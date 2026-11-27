@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "theme-designer-pr1321",
+      "runtimeExecutable": "pwsh",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-File",
+        "C:\\Code\\CrestApps\\oc-td\\src\\Startup\\CrestApps.OrchardCore.Cms.Web\\App_Data_Theme\\start-site.ps1"
+      ],
+      "port": 5650,
+      "url": "https://localhost:5650"
+    }
+  ]
+}
