@@ -31,6 +31,7 @@ public sealed class AnonymousCourseSurveyCompletions
     private readonly ISurveyManager _surveyManager;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
+    private readonly Dictionary<string, IReadOnlyList<Survey>> _anonymousSurveysByCourse = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AnonymousCourseSurveyCompletions"/> class.
@@ -73,10 +74,11 @@ public sealed class AnonymousCourseSurveyCompletions
         => CatchUpCoreAsync(survey, enrollment, itemId, staffActor: null, cancellationToken);
 
     /// <summary>
-    /// Records, when a learner's access ended (the upkeep expired the enrollment), every anonymous survey or quiz of the
-    /// course they completed without their request and their progress doesn't show yet, such as an attempt the deadline
-    /// task submitted near the end of access, which their next visit would otherwise have recorded. Their access is over,
-    /// so it is recorded on the staff path, as the Learning system; an expired enrollment never completes from it.
+    /// Records, when a learner's access ended (the upkeep expired the enrollment, and on each upkeep run while it expired
+    /// recently), every anonymous survey or quiz of the course they completed without their request and their progress
+    /// doesn't show yet, such as an attempt the deadline task submitted near or after the end of access, which their next
+    /// visit would otherwise have recorded. Their access is over, so it is recorded on the staff path, as the Learning
+    /// system; an expired enrollment never completes from it.
     /// </summary>
     /// <param name="enrollment">The enrollment whose access ended.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
@@ -88,36 +90,49 @@ public sealed class AnonymousCourseSurveyCompletions
             return 0;
         }
 
-        var course = await _courseStructure.GetCourseAsync(enrollment.CourseId);
-
-        if (course is null)
-        {
-            return 0;
-        }
-
-        var owners = (await _courseStructure.GetOutlineAsync(course)).Entries
-            .Where(entry => entry.Item is not null && !entry.Inline)
-            .Select(entry => LearningSurveyContexts.Owner(entry.Item.ContentItemId))
-            .ToArray();
-
-        if (owners.Length == 0)
-        {
-            return 0;
-        }
-
         var recorded = 0;
 
-        foreach (var survey in await _surveyManager.ListByOwnersAsync(owners, cancellationToken))
+        foreach (var survey in await AnonymousSurveysOfAsync(enrollment.CourseId, cancellationToken))
         {
-            if (survey?.Access?.Anonymity == AnonymityMode.Anonymous
-                && survey.Owner is { } owner
-                && await CatchUpCoreAsync(survey, enrollment, owner.Id, DefaultEnrollmentService.SystemActor, cancellationToken))
+            if (await CatchUpCoreAsync(survey, enrollment, survey.Owner.Value.Id, DefaultEnrollmentService.SystemActor, cancellationToken))
             {
                 recorded++;
             }
         }
 
         return recorded;
+    }
+
+    // The anonymous surveys of a course's items, read once per course in this scope: the upkeep catches up many expired
+    // enrollments of the same courses in one run, and most courses have none, which then costs one read per run.
+    private async Task<IReadOnlyList<Survey>> AnonymousSurveysOfAsync(string courseId, CancellationToken cancellationToken)
+    {
+        if (_anonymousSurveysByCourse.TryGetValue(courseId, out var cached))
+        {
+            return cached;
+        }
+
+        IReadOnlyList<Survey> surveys = [];
+        var course = await _courseStructure.GetCourseAsync(courseId);
+
+        if (course is not null)
+        {
+            var owners = (await _courseStructure.GetOutlineAsync(course)).Entries
+                .Where(entry => entry.Item is not null && !entry.Inline)
+                .Select(entry => LearningSurveyContexts.Owner(entry.Item.ContentItemId))
+                .ToArray();
+
+            if (owners.Length > 0)
+            {
+                surveys = (await _surveyManager.ListByOwnersAsync(owners, cancellationToken))
+                    .Where(survey => survey?.Access?.Anonymity == AnonymityMode.Anonymous && survey.Owner is not null)
+                    .ToArray();
+            }
+        }
+
+        _anonymousSurveysByCourse[courseId] = surveys;
+
+        return surveys;
     }
 
     private async Task<bool> CatchUpCoreAsync(Survey survey, Enrollment enrollment, string itemId, string staffActor, CancellationToken cancellationToken)

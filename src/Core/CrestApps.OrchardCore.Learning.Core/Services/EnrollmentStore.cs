@@ -210,6 +210,27 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
     }
 
     /// <summary>
+    /// Lists expired enrollments whose access ended within a window, in pages, the earliest end first.
+    /// </summary>
+    /// <param name="fromUtc">The start of the window (excluded), in UTC.</param>
+    /// <param name="toUtc">The end of the window, in UTC.</param>
+    /// <param name="skip">How many to skip.</param>
+    /// <param name="take">The page size.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The enrollments.</returns>
+    public async Task<IReadOnlyList<Enrollment>> ListExpiredAsync(DateTime fromUtc, DateTime toUtc, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        return (await Session.Query<Enrollment, EnrollmentIndex>(
+                index => index.Status == EnrollmentStatus.Expired && index.AccessEndsUtc != null && index.AccessEndsUtc > fromUtc && index.AccessEndsUtc <= toUtc,
+                collection: CollectionName)
+            .OrderBy(index => index.AccessEndsUtc)
+            .ThenBy(index => index.Id)
+            .Skip(skip)
+            .Take(take)
+            .ListAsync(cancellationToken)).ToArray();
+    }
+
+    /// <summary>
     /// Lists active enrollments whose access ends within a window, soonest first.
     /// </summary>
     /// <param name="fromUtc">The start of the window, in UTC.</param>
