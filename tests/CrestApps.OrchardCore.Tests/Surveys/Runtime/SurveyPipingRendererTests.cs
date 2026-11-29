@@ -42,4 +42,26 @@ public sealed class SurveyPipingRendererTests
         // Assert
         Assert.Equal("[]", text);
     }
+
+    [Fact]
+    public async Task Render_MatchesQuestionRowAndVariableNamesIgnoringCase()
+    {
+        // Arrange
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var rated = RuntimeSurveys.Text("q1");
+        rated.Rows = [new SurveySubQuestion { Id = "r1", Name = "speed", Text = "Speed" }];
+        var definition = RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("name"), rated));
+        definition.Variables.Add(new SurveyVariable { Name = "total" });
+        var response = new SurveyResponse();
+
+        response.Answers["name"] = new SurveyAnswer { Values = ["Ann"] };
+        response.Answers["q1"] = new SurveyAnswer { Rows = new Dictionary<string, List<string>> { ["r1"] = ["Fast"] } };
+        response.Variables["total"] = "12";
+
+        // Act
+        var text = await harness.RunAsync(services => Task.FromResult(services.GetRequiredService<SurveyPipingRenderer>().Render("{Name}|{Q1.Speed}|{var:Total}|{TOTAL}", definition, response)));
+
+        // Assert
+        Assert.Equal("Ann|Fast|12|12", text);
+    }
 }

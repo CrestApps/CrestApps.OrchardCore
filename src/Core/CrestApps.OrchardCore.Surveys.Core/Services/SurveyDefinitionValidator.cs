@@ -222,7 +222,9 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
 
             if (!string.IsNullOrEmpty(question.ChoicesFrom))
             {
-                if (!map.QuestionPage.TryGetValue(question.ChoicesFrom, out var sourcePage) || sourcePage >= map.QuestionPage[question.Id])
+                // A question without an id has no page in the map; its missing id is reported already.
+                if (!map.QuestionPage.TryGetValue(question.ChoicesFrom, out var sourcePage)
+                    || (map.QuestionPage.TryGetValue(question.Id ?? string.Empty, out var ownPage) && sourcePage >= ownPage))
                 {
                     context.AddError("invalid-carry-forward", S["The question {0} carries forward choices from a question that is not on an earlier page.", Label(question)], question.Id, page.Id);
                 }
@@ -597,31 +599,52 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
     {
         var definition = context.Definition;
 
+        // A text and every translation of it, which render in the same place and so follow the same rules.
+        void Check(string text, string key, int pageIndex, int position, string questionId, string pageId)
+        {
+            CheckPipes(context, map, text, pageIndex, position, questionId, pageId, null);
+
+            if (key is null)
+            {
+                return;
+            }
+
+            foreach (var (culture, texts) in definition.Translations ?? [])
+            {
+                if (texts is not null && texts.TryGetValue(key, out var translated) && !string.Equals(translated, text, StringComparison.Ordinal))
+                {
+                    CheckPipes(context, map, translated, pageIndex, position, questionId, pageId, culture);
+                }
+            }
+        }
+
         for (var pageIndex = 0; pageIndex < definition.Pages.Count; pageIndex++)
         {
             var page = definition.Pages[pageIndex];
+            var hasPageId = !string.IsNullOrEmpty(page.Id);
 
-            CheckPipes(context, map, page.Title, pageIndex, -1, null, page.Id);
-            CheckPipes(context, map, page.Description, pageIndex, -1, null, page.Id);
+            Check(page.Title, hasPageId ? SurveyTextKeys.PageTitle(page.Id) : null, pageIndex, -1, null, page.Id);
+            Check(page.Description, hasPageId ? SurveyTextKeys.PageDescription(page.Id) : null, pageIndex, -1, null, page.Id);
 
             for (var position = 0; position < page.Questions.Count; position++)
             {
                 var question = page.Questions[position];
+                var hasId = !string.IsNullOrEmpty(question.Id);
 
-                CheckPipes(context, map, question.Title, pageIndex, position, question.Id, page.Id);
-                CheckPipes(context, map, question.Description, pageIndex, position, question.Id, page.Id);
+                Check(question.Title, hasId ? SurveyTextKeys.QuestionTitle(question.Id) : null, pageIndex, position, question.Id, page.Id);
+                Check(question.Description, hasId ? SurveyTextKeys.QuestionDescription(question.Id) : null, pageIndex, position, question.Id, page.Id);
 
                 foreach (var choice in question.Choices)
                 {
-                    CheckPipes(context, map, choice.Text, pageIndex, position, question.Id, page.Id);
+                    Check(choice.Text, hasId && !string.IsNullOrEmpty(choice.Id) ? SurveyTextKeys.Choice(question.Id, choice.Id) : null, pageIndex, position, question.Id, page.Id);
                 }
             }
         }
 
         foreach (var ending in definition.Endings)
         {
-            CheckPipes(context, map, ending.Message, definition.Pages.Count, int.MaxValue, null, null);
-            CheckPipes(context, map, ending.RedirectUrl, definition.Pages.Count, int.MaxValue, null, null);
+            Check(ending.Message, string.IsNullOrEmpty(ending.Id) ? null : SurveyTextKeys.EndingMessage(ending.Id), definition.Pages.Count, int.MaxValue, null, null);
+            Check(ending.RedirectUrl, null, definition.Pages.Count, int.MaxValue, null, null);
         }
     }
 
@@ -905,7 +928,7 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
             ? formula
             : null;
 
-    private void CheckPipes(SurveyDefinitionValidationContext context, DefinitionMap map, string text, int pageIndex, int position, string questionId, string pageId)
+    private void CheckPipes(SurveyDefinitionValidationContext context, DefinitionMap map, string text, int pageIndex, int position, string questionId, string pageId, string culture)
     {
         if (string.IsNullOrEmpty(text) || !text.Contains('{'))
         {
@@ -925,13 +948,16 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
             {
                 if (!context.Definition.Variables.Any(variable => string.Equals(variable.Name, name.Substring(4), StringComparison.OrdinalIgnoreCase)))
                 {
-                    context.AddError("unknown-pipe", S["The text {{{0}}} names a variable that does not exist.", name], questionId, pageId);
+                    context.AddError("unknown-pipe", culture is null
+                        ? S["The text {{{0}}} names a variable that does not exist.", name]
+                        : S["The {1} translation's text {{{0}}} names a variable that does not exist.", name, culture], questionId, pageId);
                 }
 
                 continue;
             }
 
-            var baseName = name.Split('.')[0];
+            var parts = name.Split('.');
+            var baseName = parts[0];
 
             if (context.Definition.Variables.Any(variable => string.Equals(variable.Name, baseName, StringComparison.OrdinalIgnoreCase)))
             {
@@ -940,7 +966,19 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
 
             if (!map.QuestionsByName.TryGetValue(baseName, out var source))
             {
-                context.AddError("unknown-pipe", S["The text {{{0}}} names a question that does not exist.", name], questionId, pageId);
+                context.AddError("unknown-pipe", culture is null
+                    ? S["The text {{{0}}} names a question that does not exist.", name]
+                    : S["The {1} translation's text {{{0}}} names a question that does not exist.", name, culture], questionId, pageId);
+
+                continue;
+            }
+
+            // A row is matched by its name or id, without regard to case, as the text renders it.
+            if (parts.Length > 1 && !(source.Rows ?? []).Any(row => string.Equals(row.Name, parts[1], StringComparison.OrdinalIgnoreCase) || string.Equals(row.Id, parts[1], StringComparison.OrdinalIgnoreCase)))
+            {
+                context.AddError("unknown-pipe", culture is null
+                    ? S["The text {{{0}}} names a row that the question does not have.", name]
+                    : S["The {1} translation's text {{{0}}} names a row that the question does not have.", name, culture], questionId, pageId);
 
                 continue;
             }
@@ -950,7 +988,9 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
 
             if (sourcePage > pageIndex || (sourcePage == pageIndex && sourcePosition >= position))
             {
-                context.AddError("late-pipe", S["The text {{{0}}} names a question that comes later in the survey.", name], questionId, pageId);
+                context.AddError("late-pipe", culture is null
+                    ? S["The text {{{0}}} names a question that comes later in the survey.", name]
+                    : S["The {1} translation's text {{{0}}} names a question that comes later in the survey.", name, culture], questionId, pageId);
             }
         }
     }

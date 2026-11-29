@@ -167,9 +167,7 @@ public sealed class SurveyPipingRenderer
 
         if (name.StartsWith("var:", StringComparison.Ordinal))
         {
-            name = name.Substring(4);
-
-            return response.Variables.TryGetValue(name, out var variable) ? variable : null;
+            return Variable(name.Substring(4), definition, response);
         }
 
         var questionName = name;
@@ -182,14 +180,16 @@ public sealed class SurveyPipingRenderer
             rowName = name.Substring(dot + 1);
         }
 
+        // Publishing keeps question and variable names unique without regard to case, and checks references the same
+        // way, so they are matched ignoring case here too.
         var question = definition.Pages?
             .SelectMany(page => page.Questions ?? [])
-            .FirstOrDefault(item => string.Equals(item.Name, questionName, StringComparison.Ordinal));
+            .FirstOrDefault(item => string.Equals(item.Name, questionName, StringComparison.OrdinalIgnoreCase));
 
         if (question is null)
         {
             // Variables may be referred to without the var: prefix: names are unique across questions and variables.
-            return rowName is null && response.Variables.TryGetValue(name, out var value) ? value : null;
+            return rowName is null ? Variable(name, definition, response) : null;
         }
 
         if (hidden is not null && hidden.Contains(question.Id))
@@ -209,7 +209,7 @@ public sealed class SurveyPipingRenderer
             return handler.FormatAnswer(question, answer, format);
         }
 
-        var row = question.Rows?.FirstOrDefault(item => string.Equals(item.Name, rowName, StringComparison.Ordinal) || string.Equals(item.Id, rowName, StringComparison.Ordinal));
+        var row = question.Rows?.FirstOrDefault(item => string.Equals(item.Name, rowName, StringComparison.OrdinalIgnoreCase) || string.Equals(item.Id, rowName, StringComparison.OrdinalIgnoreCase));
 
         if (row is null || answer.Rows is null || !answer.Rows.TryGetValue(row.Id, out var values))
         {
@@ -219,6 +219,19 @@ public sealed class SurveyPipingRenderer
         var rowAnswer = new SurveyAnswer { Values = values };
 
         return handler.FormatAnswer(question, rowAnswer, format);
+    }
+
+    // A variable's value, by its name written in any case: the response keys values by the name as defined.
+    private static string Variable(string name, SurveyDefinition definition, SurveyResponse response)
+    {
+        if (response.Variables.TryGetValue(name, out var value))
+        {
+            return value;
+        }
+
+        var defined = definition.Variables?.FirstOrDefault(variable => string.Equals(variable.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
+
+        return defined is not null && response.Variables.TryGetValue(defined, out value) ? value : null;
     }
 
     private static CultureInfo CultureFor(string culture)

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Conditions;
 using CrestApps.OrchardCore.Surveys.Core.Services;
+using CrestApps.OrchardCore.Surveys.Core.Translations;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
 
@@ -213,6 +214,52 @@ public sealed partial class SurveyDefinitionValidatorTests
         definition.Pages[1].Questions[0].Title = "About {nothing}";
 
         Assert.Contains("unknown-pipe", await CodesAsync(definition));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PipingARowTheQuestionDoesNotHave_IsAnError()
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[1].Questions[0].Title = "About {color.badrow}";
+
+        Assert.Contains("unknown-pipe", await CodesAsync(definition));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_PipingARowByNameInAnyCase_IsNotAnError()
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[0].Questions[0].Rows = [new SurveySubQuestion { Id = "r1", Name = "speed", Text = "Speed" }];
+        definition.Pages[1].Questions[0].Title = "About {COLOR.Speed}";
+
+        Assert.DoesNotContain("unknown-pipe", await CodesAsync(definition));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_ATranslationPipingALaterQuestion_IsAnError()
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Translations["fr"] = new Dictionary<string, string> { [SurveyTextKeys.QuestionTitle("q2")] = "Pourquoi {why}" };
+
+        Assert.Contains("late-pipe", await CodesAsync(definition));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_ATranslationPipingAnUnknownName_IsAnError()
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Translations["fr"] = new Dictionary<string, string> { [SurveyTextKeys.EndingMessage("e1")] = "Merci {nothing}" };
+
+        Assert.Contains("unknown-pipe", await CodesAsync(definition));
+    }
+
+    [Fact]
+    public async Task ValidateAsync_AQuestionWithoutAnIdCarryingChoicesForward_ReportsTheMissingIdWithoutThrowing()
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Pages[1].Questions.Add(new SurveyQuestion { Id = null, Name = "again", ControlType = AuthoringSurveyHarness.ChoiceControl, Title = "Again", ChoicesFrom = "q1" });
+
+        Assert.Contains("missing-id", await CodesAsync(definition));
     }
 
     [Fact]
