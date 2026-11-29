@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Core.Surveys;
 using CrestApps.OrchardCore.Learning.Models;
+using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.Surveys;
 using CrestApps.OrchardCore.Learning.Surveys.Core;
 using CrestApps.OrchardCore.Learning.Surveys.Core.Upgrades;
@@ -27,6 +28,7 @@ public static class LearningSurveysCoreServiceCollectionExtensions
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ILearningSurveyItemResultProvider, CourseSurveyResultProvider>());
         services.TryAddScoped<AnonymousCourseSurveyCompletions>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IEnrollmentObserver, AnonymousCompletionsAccessEndedObserver>());
         services.AddResumableStep<LegacyCourseSurveyUpgradeStep>();
         services.AddCourseItemKind<CourseSurveyPart>(LearningSurveysConstants.SurveyKind, kind =>
         {

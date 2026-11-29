@@ -69,6 +69,13 @@ public sealed class StartResponseRequest
     public bool StatementAccepted { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the respondent asked for a new response, such as a learner's "Attempt Again": a response in
+    /// progress whose time ran out (its deadline and grace passed) is ended, and a new one starts when the rules allow it.
+    /// Otherwise the ended response is handed back, so its ending shows and no response starts that nobody asked for.
+    /// </summary>
+    public bool StartNewWhenTimeRanOut { get; set; }
+
+    /// <summary>
     /// Gets or sets the culture, or <see langword="null"/>.
     /// </summary>
     public string Culture { get; set; }

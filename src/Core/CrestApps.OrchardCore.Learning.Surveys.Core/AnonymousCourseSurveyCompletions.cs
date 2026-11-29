@@ -19,13 +19,16 @@ namespace CrestApps.OrchardCore.Learning.Surveys.Core;
 /// can't tell whose progress it completes; the learner's own visit can: the survey's participation record, kept under a
 /// pseudonymous key of the learner (the same key the survey's limits count), says they completed a response, and the item
 /// is recorded as submitted by the day only, as an anonymous completion always is. Nothing links the learner to the
-/// response itself.
+/// response itself. A learner who doesn't come back before their access ends has it recorded when the upkeep expires
+/// their enrollment (<see cref="AnonymousCompletionsAccessEndedObserver"/>).
 /// </summary>
 public sealed class AnonymousCourseSurveyCompletions
 {
     private readonly SurveyAnonymitySecrets _secrets;
     private readonly SurveyParticipationService _participation;
     private readonly ILearnerProgressService _progress;
+    private readonly ICourseStructureService _courseStructure;
+    private readonly ISurveyManager _surveyManager;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
 
@@ -35,18 +38,24 @@ public sealed class AnonymousCourseSurveyCompletions
     /// <param name="secrets">The anonymity secrets of surveys, for the learner's pseudonymous key.</param>
     /// <param name="participation">The participation records of surveys.</param>
     /// <param name="progress">The learner progress service.</param>
+    /// <param name="courseStructure">The course structure, for the items of a course.</param>
+    /// <param name="surveyManager">The survey manager, for the surveys of a course's items.</param>
     /// <param name="siteService">The site service, for the site's time zone.</param>
     /// <param name="clock">The clock.</param>
     public AnonymousCourseSurveyCompletions(
         SurveyAnonymitySecrets secrets,
         SurveyParticipationService participation,
         ILearnerProgressService progress,
+        ICourseStructureService courseStructure,
+        ISurveyManager surveyManager,
         ISiteService siteService,
         IClock clock)
     {
         _secrets = secrets;
         _participation = participation;
         _progress = progress;
+        _courseStructure = courseStructure;
+        _surveyManager = surveyManager;
         _siteService = siteService;
         _clock = clock;
     }
@@ -60,7 +69,58 @@ public sealed class AnonymousCourseSurveyCompletions
     /// <param name="itemId">The course item.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="true"/> when the item was recorded.</returns>
-    public async Task<bool> CatchUpAsync(Survey survey, Enrollment enrollment, string itemId, CancellationToken cancellationToken = default)
+    public Task<bool> CatchUpAsync(Survey survey, Enrollment enrollment, string itemId, CancellationToken cancellationToken = default)
+        => CatchUpCoreAsync(survey, enrollment, itemId, staffActor: null, cancellationToken);
+
+    /// <summary>
+    /// Records, when a learner's access ended (the upkeep expired the enrollment), every anonymous survey or quiz of the
+    /// course they completed without their request and their progress doesn't show yet, such as an attempt the deadline
+    /// task submitted near the end of access, which their next visit would otherwise have recorded. Their access is over,
+    /// so it is recorded on the staff path, as the Learning system; an expired enrollment never completes from it.
+    /// </summary>
+    /// <param name="enrollment">The enrollment whose access ended.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>How many items were recorded.</returns>
+    public async Task<int> CatchUpEndedAccessAsync(Enrollment enrollment, CancellationToken cancellationToken = default)
+    {
+        if (enrollment is null || string.IsNullOrEmpty(enrollment.UserId) || string.IsNullOrEmpty(enrollment.CourseId))
+        {
+            return 0;
+        }
+
+        var course = await _courseStructure.GetCourseAsync(enrollment.CourseId);
+
+        if (course is null)
+        {
+            return 0;
+        }
+
+        var owners = (await _courseStructure.GetOutlineAsync(course)).Entries
+            .Where(entry => entry.Item is not null && !entry.Inline)
+            .Select(entry => LearningSurveyContexts.Owner(entry.Item.ContentItemId))
+            .ToArray();
+
+        if (owners.Length == 0)
+        {
+            return 0;
+        }
+
+        var recorded = 0;
+
+        foreach (var survey in await _surveyManager.ListByOwnersAsync(owners, cancellationToken))
+        {
+            if (survey?.Access?.Anonymity == AnonymityMode.Anonymous
+                && survey.Owner is { } owner
+                && await CatchUpCoreAsync(survey, enrollment, owner.Id, DefaultEnrollmentService.SystemActor, cancellationToken))
+            {
+                recorded++;
+            }
+        }
+
+        return recorded;
+    }
+
+    private async Task<bool> CatchUpCoreAsync(Survey survey, Enrollment enrollment, string itemId, string staffActor, CancellationToken cancellationToken)
     {
         if (survey?.Access?.Anonymity != AnonymityMode.Anonymous
             || enrollment is null
@@ -106,7 +166,9 @@ public sealed class AnonymousCourseSurveyCompletions
 
         result.AnonymousDayUtc = LearningSurveyResultObserver.StartOfDayUtc(_clock.UtcNow, site?.TimeZoneId);
 
-        var update = await _progress.RecordWithRetryAsync(enrollment, result, cancellationToken);
+        var update = string.IsNullOrEmpty(staffActor)
+            ? await _progress.RecordWithRetryAsync(enrollment, result, cancellationToken)
+            : await _progress.RecordStaffResultAsync(enrollment, result, staffActor, cancellationToken);
 
         return update?.RefusedReason is null;
     }

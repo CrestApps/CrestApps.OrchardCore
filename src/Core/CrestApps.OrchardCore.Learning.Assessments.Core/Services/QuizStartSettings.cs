@@ -97,4 +97,40 @@ public sealed class QuizStartSettings
         SurveyCollectorManager.SetPassword(collector, removeAccessCode ? null : code);
         await _collectorManager.SaveAsync(collector, isNew, cancellationToken);
     }
+
+    /// <summary>
+    /// Gives a copied quiz's survey the access code of the original, so a copied proctored quiz still asks for it. Only
+    /// the hash is copied; the code itself is never stored. The honor statement travels with the survey's access settings.
+    /// </summary>
+    /// <param name="sourceSurveyId">The original quiz's survey.</param>
+    /// <param name="copy">The copy's survey.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    public async Task CopyAccessCodeAsync(string sourceSurveyId, Survey copy, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(sourceSurveyId) || copy is null || string.Equals(sourceSurveyId, copy.ItemId, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var source = await _collectorStore.FindDefaultAsync(sourceSurveyId, cancellationToken);
+
+        if (string.IsNullOrEmpty(source?.PasswordHash))
+        {
+            return;
+        }
+
+        var collector = await _collectorStore.FindDefaultAsync(copy.ItemId, cancellationToken);
+        var isNew = collector is null;
+
+        if (isNew)
+        {
+            collector = _collectorManager.New(copy.ItemId, CollectorKind);
+            collector.Name = "Course access";
+            collector.IsDefault = true;
+        }
+
+        collector.PasswordHash = source.PasswordHash;
+        await _collectorManager.SaveAsync(collector, isNew, cancellationToken);
+    }
 }

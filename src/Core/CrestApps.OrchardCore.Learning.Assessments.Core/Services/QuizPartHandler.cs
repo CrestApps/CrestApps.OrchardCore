@@ -20,6 +20,7 @@ public sealed class QuizPartHandler : ContentPartHandler<QuizPart>
 {
     private readonly ILearningSurveyService _learningSurveys;
     private readonly ISurveyManager _surveyManager;
+    private readonly QuizStartSettings _startSettings;
     private readonly ILogger _logger;
     private readonly HashSet<string> _importing = new(StringComparer.Ordinal);
 
@@ -28,11 +29,13 @@ public sealed class QuizPartHandler : ContentPartHandler<QuizPart>
     /// </summary>
     /// <param name="learningSurveys">The Learning survey service.</param>
     /// <param name="surveyManager">The survey manager.</param>
+    /// <param name="startSettings">The access code and honor statement of quizzes, for a copy.</param>
     /// <param name="logger">The logger.</param>
-    public QuizPartHandler(ILearningSurveyService learningSurveys, ISurveyManager surveyManager, ILogger<QuizPartHandler> logger)
+    public QuizPartHandler(ILearningSurveyService learningSurveys, ISurveyManager surveyManager, QuizStartSettings startSettings, ILogger<QuizPartHandler> logger)
     {
         _learningSurveys = learningSurveys;
         _surveyManager = surveyManager;
+        _startSettings = startSettings;
         _logger = logger;
     }
 
@@ -77,6 +80,9 @@ public sealed class QuizPartHandler : ContentPartHandler<QuizPart>
         }
 
         var survey = await _learningSurveys.CopyOwnedSurveyAsync(context.CloneContentItem, part.SurveyId, SurveyKinds.Quiz, SurveyTemplateNames.Quiz);
+
+        // The access code is the password of the survey's default link, which the survey copy doesn't carry.
+        await _startSettings.CopyAccessCodeAsync(part.SurveyId, survey);
 
         clone.SurveyId = survey?.ItemId;
         context.CloneContentItem.Apply(clone);

@@ -256,9 +256,17 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                     // attempt starts that they never asked for.
                     var expired = await SubmitAtDeadlineCoreAsync(existing.ItemId, identity, cancellationToken);
 
-                    return expired.Error == SurveyErrorCode.Busy
-                        ? new SurveyStartResult { Error = SurveyErrorCode.Busy }
-                        : await HandBackAsync(expired.Response ?? existing, identity, cancellationToken);
+                    if (expired.Error == SurveyErrorCode.Busy)
+                    {
+                        return new SurveyStartResult { Error = SurveyErrorCode.Busy };
+                    }
+
+                    // A respondent who asked for a new response (a learner's "Attempt Again") gets one, when the rules
+                    // below allow it, counting the attempt just ended.
+                    if (!request.StartNewWhenTimeRanOut)
+                    {
+                        return await HandBackAsync(expired.Response ?? existing, identity, cancellationToken);
+                    }
                 }
                 else if (await ClosedForAsync(survey, existing, identity, now.AddSeconds(-SurveyAvailability.GraceSeconds(version.Definition)), cancellationToken))
                 {

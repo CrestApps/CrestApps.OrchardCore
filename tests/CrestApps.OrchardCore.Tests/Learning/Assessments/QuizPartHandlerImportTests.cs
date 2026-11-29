@@ -29,7 +29,7 @@ public sealed class QuizPartHandlerImportTests
     {
         // Arrange
         var (learningSurveys, manager) = Services();
-        var handler = new QuizPartHandler(learningSurveys.Object, manager.Object, NullLogger<QuizPartHandler>.Instance);
+        var handler = new QuizPartHandler(learningSurveys.Object, manager.Object, startSettings: null, NullLogger<QuizPartHandler>.Instance);
         var item = Item<QuizPart>("quiz1", part => part.SurveyId = "incoming");
         var part = item.Get<QuizPart>(nameof(QuizPart));
 
@@ -48,7 +48,7 @@ public sealed class QuizPartHandlerImportTests
     {
         // Arrange
         var (learningSurveys, manager) = Services();
-        var handler = new QuizPartHandler(learningSurveys.Object, manager.Object, NullLogger<QuizPartHandler>.Instance);
+        var handler = new QuizPartHandler(learningSurveys.Object, manager.Object, startSettings: null, NullLogger<QuizPartHandler>.Instance);
         var item = Item<QuizPart>("quiz1", part => part.SurveyId = "gone");
         var part = item.Get<QuizPart>(nameof(QuizPart));
 

@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Assessments;
 using CrestApps.OrchardCore.Learning.Assessments.Core.Services;
 using CrestApps.OrchardCore.Learning.Core.Surveys;
+using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.Surveys.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
@@ -27,6 +28,7 @@ public static class LearningAssessmentsCoreServiceCollectionExtensions
         services.TryAddScoped<GradingQueue>();
         services.TryAddScoped<QuizStartSettings>();
         services.TryAddScoped<AnonymousCourseSurveyCompletions>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IEnrollmentObserver, AnonymousCompletionsAccessEndedObserver>());
         services.AddGradingQueueSource<QuizResponseGradingQueueSource>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ILearningSurveyItemResultProvider, QuizResultProvider>());
         services.AddSurveyAccessProvider<AssessmentsSurveyAccessProvider>();

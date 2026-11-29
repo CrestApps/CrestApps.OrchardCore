@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Learning.Assessments.ViewModels;
 using CrestApps.OrchardCore.Learning.Core.Surveys;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.Surveys.Core;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -89,7 +90,8 @@ internal sealed class QuizPartLearnerDisplayDriver : ContentPartDisplayDriver<Qu
             model.Enrolled = true;
 
             // An anonymous attempt submitted without the learner's request (at its deadline) names nobody; the learner's
-            // own visit records it, by the day only, as the course survey panel does.
+            // own visit records it, by the day only, as the course survey panel does (and the upkeep does when their access
+            // ends first).
             if (model.Survey.Access?.Anonymity == AnonymityMode.Anonymous)
             {
                 await _anonymousCompletions.CatchUpAsync(model.Survey, access.Enrollment, part.ContentItem.ContentItemId);
@@ -102,10 +104,6 @@ internal sealed class QuizPartLearnerDisplayDriver : ContentPartDisplayDriver<Qu
             var versions = new Dictionary<string, SurveyVersion>(StringComparer.Ordinal);
             var now = _clock.UtcNow;
 
-            // An open attempt past its deadline is submitted when the learner presses the button, and a new attempt starts,
-            // so the start form asks for what a new attempt needs.
-            model.OpenExpired = model.Open?.DeadlineUtc is { } deadline && now >= deadline;
-
             foreach (var attempt in model.Attempts)
             {
                 var versionId = attempt.SurveyVersionId ?? string.Empty;
@@ -117,6 +115,16 @@ internal sealed class QuizPartLearnerDisplayDriver : ContentPartDisplayDriver<Qu
                 }
 
                 model.Shows[attempt.ItemId] = _reviewPolicy.GetAllowed(model.Survey, version?.Definition, attempt, now);
+            }
+
+            // An open attempt past its deadline and the grace of its version (a last page still in flight is not cut off)
+            // is submitted when the learner presses the button, and a new attempt starts, so the start form asks for what
+            // a new attempt needs. Inside the grace the attempt is still continued.
+            if (model.Open?.DeadlineUtc is { } deadline)
+            {
+                var openDefinition = versions.GetValueOrDefault(model.Open.SurveyVersionId ?? string.Empty)?.Definition ?? model.Definition;
+
+                model.OpenExpired = now >= deadline.AddSeconds(SurveyAvailability.GraceSeconds(openDefinition));
             }
 
             // Whether a new attempt may start, and the attempts left, as the start itself decides them.

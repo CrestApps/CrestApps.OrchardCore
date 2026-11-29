@@ -215,6 +215,10 @@ public sealed class LearningSurveyService : ILearningSurveyService
         request.Password = password;
         request.StatementAccepted = statementAccepted;
 
+        // A quiz's "Attempt Again" over an attempt whose time ran out ends that attempt and starts the new one the learner
+        // asked for (attempts permitting), with the access code and statement they just gave.
+        request.StartNewWhenTimeRanOut = string.Equals((await _surveyManager.FindByIdAsync(request.SurveyId, cancellationToken))?.Kind, SurveyKinds.Quiz, StringComparison.Ordinal);
+
         return await responses.StartAsync(request, cancellationToken);
     }
 
