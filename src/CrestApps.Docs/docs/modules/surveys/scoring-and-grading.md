@@ -13,7 +13,7 @@ Any survey can be scored; a quiz is a survey of kind `Quiz` with scoring on.
 
 `SurveyDefinition.Scoring`: `Enabled`, `PassMarkPercent`, `DefaultPoints`, `NegativeMarking`, `ShowScoreToRespondent`, `FeedbackMode` (`Deferred` or `Immediate`), `RoundingDecimals` and `ScoreFormula` (the sum of the points when empty).
 
-A score formula reads the response being scored: `[score:category]` for a category's total, `SCORE('question name')` for a question's points, and `[score]` and `[percent]` for the plain sum of the points and its percent of the maximum, before the formula and before rounding (`ISurveyScoreFormulaEvaluator`). For example, `[score:reading] * 2 + [score:writing]` counts reading twice.
+A score formula reads the response being scored: `[score:category]` for a category's total, `SCORE('question name')` for a question's points, and `[score]` and `[percent]` for the plain sum of the points and its percent of the maximum, before the formula and before rounding (`ISurveyScoreFormulaEvaluator`). For example, `[score:reading] * 2 + [score:writing]` counts reading twice. A category with nothing counted (its questions hidden or on a skipped page) reads as 0, and so does `SCORE` of a question without points (unanswered, hidden or skipped); `SCORE` matches the question name ignoring case, as piping does. A name no question has leaves the formula without a result, and the plain sum is kept.
 
 `RoundingDecimals` rounds the score and the percent that are stored and shown. The pass mark and the score band are decided on the unrounded percent, so 69.5% does not pass a 70% pass mark at 0 decimals.
 

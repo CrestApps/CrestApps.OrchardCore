@@ -143,9 +143,32 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
             response.Score = total;
             response.Percent = max > 0 ? total / max * 100m : null;
 
-            if (_formulaEvaluator.Evaluate(definition, response) is { } formulaTotal)
+            // A category with nothing counted (its questions hidden or on a skipped page) reads as 0: a missing value
+            // would leave the formula without a result and keep the plain sum. It isn't stored, so the reports still
+            // count only the categories a response has points in.
+            var empty = new List<string>();
+
+            foreach (var category in definition.ScoreCategories ?? [])
             {
-                total = formulaTotal;
+                if (!string.IsNullOrEmpty(category?.Id) && response.CategoryScores.TryAdd(category.Id, 0))
+                {
+                    empty.Add(category.Id);
+                }
+            }
+
+            try
+            {
+                if (_formulaEvaluator.Evaluate(definition, response) is { } formulaTotal)
+                {
+                    total = formulaTotal;
+                }
+            }
+            finally
+            {
+                foreach (var id in empty)
+                {
+                    response.CategoryScores.Remove(id);
+                }
             }
         }
 

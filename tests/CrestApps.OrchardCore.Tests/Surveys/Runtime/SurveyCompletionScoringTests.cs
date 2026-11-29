@@ -345,6 +345,98 @@ public sealed class SurveyCompletionScoringTests
         Assert.True(scored.Passed);
     }
 
+    [Fact]
+    public async Task ScoreFormula_ReadsACategoryWithNothingCountedAsZero_NotTheRawSum()
+    {
+        // Arrange: category "a" holds q1, category "b" holds q2, which shows only when q1 is wrong; q1 is right, so q2 is
+        // hidden and "b" has nothing counted.
+        var hidden = Scored("q2", "c2");
+        hidden.Visibility = RuntimeSurveys.ShowWhen("q1", ConditionOperator.Is, "wrong");
+
+        var definition = Quiz(RuntimeSurveys.Page("p1", Scored("q1", "c1"), hidden));
+        definition.ScoreCategories.Add(new ScoreCategory { Id = "c1", Name = "a" });
+        definition.ScoreCategories.Add(new ScoreCategory { Id = "c2", Name = "b" });
+        definition.Scoring.ScoreFormula = "[score:a] * 2 + [score:b]";
+
+        var response = new SurveyResponse
+        {
+            Status = SurveyResponseStatus.Completed,
+            Answers =
+            {
+                ["q1"] = new SurveyAnswer { Values = ["right"] },
+            },
+        };
+
+        // Act: a = 2 and b has nothing counted, so the total is 2 * 2 + 0 = 4, not the raw sum 2.
+        var scored = await ScoreAsync(definition, response);
+
+        // Assert: the category with nothing counted is read as 0 but isn't stored.
+        Assert.Equal(4m, scored.Score);
+        Assert.Equal(2m, scored.MaxScore);
+        Assert.False(scored.CategoryScores.ContainsKey("c2"));
+    }
+
+    [Fact]
+    public async Task ScoreFormula_ReadsAnUnansweredQuestionAsZero_AndMatchesItsNameIgnoringCase()
+    {
+        // Arrange: two 2-point questions; q2 is left unanswered and the formula names q1 as "Q1".
+        var definition = Quiz(RuntimeSurveys.Page("p1", Scored("q1"), Scored("q2")));
+        definition.Scoring.ScoreFormula = "SCORE('Q1') * 3 + SCORE('q2')";
+
+        var response = new SurveyResponse
+        {
+            Status = SurveyResponseStatus.Completed,
+            Answers =
+            {
+                ["q1"] = new SurveyAnswer { Values = ["right"] },
+            },
+        };
+
+        // Act: SCORE('Q1') = 2 and SCORE('q2') = 0, so the total is 2 * 3 + 0 = 6, not the raw sum 2.
+        var scored = await ScoreAsync(definition, response);
+
+        // Assert
+        Assert.Equal(6m, scored.Score);
+        Assert.Equal(4m, scored.MaxScore);
+    }
+
+    [Fact]
+    public async Task ScoreFormula_NamingAQuestionThatDoesNotExist_KeepsTheRawSum()
+    {
+        // Arrange
+        var definition = Quiz(RuntimeSurveys.Page("p1", Scored("q1"), Scored("q2")));
+        definition.Scoring.ScoreFormula = "SCORE('missing') * 3";
+
+        var response = new SurveyResponse
+        {
+            Status = SurveyResponseStatus.Completed,
+            Answers =
+            {
+                ["q1"] = new SurveyAnswer { Values = ["right"] },
+            },
+        };
+
+        // Act
+        var scored = await ScoreAsync(definition, response);
+
+        // Assert: an unknown name has no score, so the formula has no result and the raw sum stays.
+        Assert.Equal(2m, scored.Score);
+    }
+
+    private static async Task<SurveyResponse> ScoreAsync(SurveyDefinition definition, SurveyResponse response)
+    {
+        await using var harness = await CreateHarnessAsync();
+
+        return await harness.RunAsync(async services =>
+        {
+            var engine = services.GetRequiredService<ISurveyScoringEngine>();
+            await engine.PrepareAsync();
+            engine.Score(definition, response);
+
+            return response;
+        });
+    }
+
     private static Task<SurveyResponse> RegradeAsync(RuntimeTestHarness harness, SurveyDefinition definition, SurveyResponse stored)
         => harness.RunAsync(services =>
         {

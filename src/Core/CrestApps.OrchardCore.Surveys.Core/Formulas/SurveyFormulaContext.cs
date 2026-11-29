@@ -31,15 +31,22 @@ public sealed class SurveyFormulaContext
     public DateOnly Today { get; set; }
 
     /// <summary>
-    /// Gets the score of a question by its name, or <see langword="null"/>.
+    /// Gets the score of a question by its name, ignoring case as piping does: 0 for a question without a score (left
+    /// unanswered, hidden, on a skipped page or waiting for a grader), as it counts in the sum of the points, and
+    /// <see langword="null"/> for a name no question has.
     /// </summary>
     /// <param name="questionName">The question name.</param>
     /// <returns>The score, or <see langword="null"/>.</returns>
     public decimal? ScoreOf(string questionName)
     {
-        var question = Definition?.Pages?.SelectMany(page => page.Questions ?? []).FirstOrDefault(item => string.Equals(item.Name, questionName, StringComparison.Ordinal));
+        var question = Definition?.Pages?.SelectMany(page => page.Questions ?? []).FirstOrDefault(item => string.Equals(item?.Name, questionName, StringComparison.OrdinalIgnoreCase));
 
-        return question is not null && Response?.Answers is not null && Response.Answers.TryGetValue(question.Id, out var answer) ? answer.Score : null;
+        if (question is null)
+        {
+            return null;
+        }
+
+        return Response?.Answers is not null && Response.Answers.TryGetValue(question.Id, out var answer) ? answer?.Score ?? 0 : 0;
     }
 
     /// <summary>
