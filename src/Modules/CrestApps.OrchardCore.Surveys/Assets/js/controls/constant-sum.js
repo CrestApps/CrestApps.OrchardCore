@@ -1,6 +1,13 @@
 // Shows the running total of a constant sum question and whether it matches the required total.
 export function initConstantSums(root) {
     for (const control of root.querySelectorAll('[data-survey-constant-sum]')) {
+        // Initialized once, however often the page's controls are initialized.
+        if (control.dataset.surveyControlReady === 'true') {
+            continue;
+        }
+
+        control.dataset.surveyControlReady = 'true';
+
         const total = Number(control.dataset.total);
         const output = control.querySelector('[data-constant-sum-total]');
         const inputs = control.querySelectorAll('input[type="number"]');

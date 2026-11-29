@@ -13,10 +13,13 @@ const prefix = 'q.';
 
 /**
  * Groups the values of a form by question id and row: `q.{id}` gives the question, `q.{id}.{row}` a row of it.
+ * Questions in `unset` are left out, as the server doesn't count them as answered (a slider the respondent hasn't
+ * set still posts its middle value).
  * @param {Iterable<[string, FormDataEntryValue]>} entries the form entries
+ * @param {Set<string>} [unset] the ids of questions whose posted values don't count yet
  * @returns {Map<string, string[]>} the values by source key (`{id}` or `{id}.{row}`)
  */
-export function readAnswers(entries) {
+export function readAnswers(entries, unset) {
     /** @type {Map<string, string[]>} */
     const answers = new Map();
 
@@ -27,7 +30,7 @@ export function readAnswers(entries) {
 
         const key = name.substring(prefix.length);
 
-        if (key.endsWith('.other')) {
+        if (key.endsWith('.other') || unset?.has(key.split('.')[0])) {
             continue;
         }
 
@@ -101,6 +104,17 @@ export function isQuestionHidden(questionId, locked, hiddenNow, hiddenQuestions)
 }
 
 /**
+ * Reads the locked marker of a question (`data-survey-locked`): only "true" means its answer is checked and locked.
+ * The page writes the attribute on every question, with an empty value when it is not locked, so its presence alone
+ * says nothing.
+ * @param {string | null} value the attribute's value, or null when it is missing
+ * @returns {boolean} whether the answer is locked
+ */
+export function isLockedMarker(value) {
+    return value === 'true';
+}
+
+/**
  * Works out how the runner locks a form control once its answer is checked. `readonly` does nothing on a radio, a
  * checkbox or a drop-down, so those are disabled, as the server renders a locked answer (the server never reads a locked
  * answer from a post anyway); text-like controls become read-only, and hidden inputs stay as they are.
@@ -117,6 +131,18 @@ export function lockAttribute(tagName, type) {
     }
 
     return tag === 'INPUT' && kind === 'hidden' ? null : 'readonly';
+}
+
+/**
+ * Works out whether the runner asks the respondent to confirm before the page is posted: only for Finish, when the
+ * survey asks for a confirmation, and never when the time is up, since the survey is submitted then anyway.
+ * @param {string | undefined} submitterValue the value of the button that posts the page
+ * @param {string | undefined} message the confirmation message, when the survey asks for one
+ * @param {boolean} timeUp whether the time limit ran out
+ * @returns {boolean} whether to ask
+ */
+export function needsConfirm(submitterValue, message, timeUp) {
+    return submitterValue === 'finish' && !!message && !timeUp;
 }
 
 /**

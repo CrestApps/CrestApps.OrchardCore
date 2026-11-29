@@ -5,7 +5,7 @@
 // feedback, and keeps a page from being submitted twice. The server decides everything again when the page is posted,
 // and the page works without this script.
 
-import { debounce, evaluateRules, formatTimeLeft, isQuestionHidden, isRetryable, kioskActivityEvents, lockAttribute, readAnswers, retryDelay } from './survey-runner-logic.js';
+import { debounce, evaluateRules, formatTimeLeft, isLockedMarker, isQuestionHidden, isRetryable, kioskActivityEvents, lockAttribute, needsConfirm, readAnswers, retryDelay } from './survey-runner-logic.js';
 
 const autosaveDelay = 10000;
 const evaluateDelay = 300;
@@ -119,11 +119,16 @@ function setText(target, key, text) {
  * @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} hidden
  */
 function applyVisibility(form, hidden) {
+    // A preview with Show hidden questions shows every question and choice, whatever the rules say.
+    if (form.dataset.showHidden === 'true') {
+        return;
+    }
+
     for (const question of form.querySelectorAll('[data-question-id]')) {
         const element = /** @type {HTMLElement} */ (question);
         const id = element.dataset.questionId ?? '';
 
-        const locked = element.hasAttribute('data-survey-locked');
+        const locked = isLockedMarker(element.getAttribute('data-survey-locked'));
 
         element.hidden = isQuestionHidden(id, locked, element.hidden === true, hidden.questions);
 
@@ -143,6 +148,23 @@ function applyVisibility(form, hidden) {
 
             const wrapper = /** @type {HTMLElement} */ (choice.closest('.form-check') ?? choice);
             wrapper.hidden = hiddenChoices.has(choice.value);
+        }
+
+        // The items of a ranking list are choices too. A hidden item isn't ranked, as the server ranks only the items
+        // it shows; the inputs of a list the script didn't turn on (read-only) stay as they are.
+        for (const item of element.querySelectorAll('[data-ranking-list] input[type="hidden"]')) {
+            const input = /** @type {HTMLInputElement} */ (item);
+            const list = /** @type {HTMLElement | null} */ (input.closest('[data-ranking-list]'));
+            const row = /** @type {HTMLElement | null} */ (input.closest('li'));
+            const hide = hiddenChoices.has(input.value);
+
+            if (row) {
+                row.hidden = hide;
+            }
+
+            if (list && !list.hidden) {
+                input.disabled = hide;
+            }
         }
     }
 }
@@ -165,9 +187,15 @@ function initForm(form) {
         }
     };
 
+    // The questions whose posted value the server doesn't count yet: a slider the respondent hasn't set posts its
+    // middle value, and the server keeps it only once it is set.
+    const unsetQuestions = () => new Set(Array.from(form.querySelectorAll('[data-survey-slider]'))
+        .filter((control) => !(/** @type {HTMLInputElement | null} */ (control.querySelector('[data-slider-set]'))?.checked ?? true))
+        .map((control) => /** @type {HTMLElement} */ (control).dataset.questionId ?? ''));
+
     const evaluateLocal = () => {
         if (Object.keys(rules).length > 0) {
-            applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries()), questionIds));
+            applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries(), unsetQuestions()), questionIds));
         }
     };
 
@@ -194,7 +222,7 @@ function initForm(form) {
         }
     };
 
-    const hasLocks = () => form.querySelector('[data-survey-locked]') !== null;
+    const hasLocks = () => form.querySelector('[data-survey-locked="true"]') !== null;
 
     const evaluateServer = debounce(async () => {
         // With a checked answer on the response, the server also says whether a change would skip or hide it.
@@ -273,7 +301,8 @@ function initForm(form) {
             return;
         }
 
-        if (submitter?.value === 'finish' && confirmMessage && !window.confirm(confirmMessage)) {
+        // When the time is up the page is submitted without asking: a cancelled dialog would leave the answers unsent.
+        if (needsConfirm(submitter?.value, confirmMessage, form.dataset.surveyTimeUp === 'true') && !window.confirm(confirmMessage)) {
             event.preventDefault();
 
             return;
@@ -434,14 +463,23 @@ function initTimer(form, announce) {
         }
 
         if (left <= 0) {
-            announce(form.dataset.timeUp ?? '');
             const finish = /** @type {HTMLButtonElement | null} */ (form.querySelector('button[value="finish"], button[value="next"]'));
 
-            if (finish) {
-                finish.click();
-            } else {
-                form.submit();
+            if (form.dataset.surveyTimeUp !== 'true') {
+                announce(form.dataset.timeUp ?? '');
+                form.dataset.surveyTimeUp = 'true';
             }
+
+            if (!finish) {
+                form.submit();
+
+                return;
+            }
+
+            // The runner ignores a click while a post is on its way, so trying again until the page leaves sends the
+            // answers again when a post failed (the network, or the survey too busy).
+            finish.click();
+            setTimeout(tick, 5000);
 
             return;
         }

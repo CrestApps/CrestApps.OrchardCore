@@ -7,9 +7,12 @@ export function initSliders(root) {
         const output = control.querySelector('output');
         const set = control.querySelector('[data-slider-set]');
 
-        if (!range) {
+        // Initialized once, however often the page's controls are initialized.
+        if (!range || control.dataset.surveyControlReady === 'true') {
             continue;
         }
+
+        control.dataset.surveyControlReady = 'true';
 
         const update = () => {
             if (output) {

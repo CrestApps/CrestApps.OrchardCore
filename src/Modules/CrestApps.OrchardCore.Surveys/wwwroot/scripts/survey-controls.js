@@ -6,6 +6,8 @@
 	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/controls/constant-sum.js
 	function initConstantSums(root) {
 		for (const control of root.querySelectorAll("[data-survey-constant-sum]")) {
+			if (control.dataset.surveyControlReady === "true") continue;
+			control.dataset.surveyControlReady = "true";
 			const total = Number(control.dataset.total);
 			const output = control.querySelector("[data-constant-sum-total]");
 			const inputs = control.querySelectorAll("input[type=\"number\"]");
@@ -34,12 +36,13 @@
 	}
 	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/controls/ranking.js
 	function renumber(list) {
-		list.querySelectorAll("[data-ranking-position]").forEach((position, index) => {
+		list.querySelectorAll("li:not([hidden]) [data-ranking-position]").forEach((position, index) => {
 			position.textContent = String(index + 1);
 		});
 	}
 	function move(list, item, offset) {
-		const sibling = offset < 0 ? item.previousElementSibling : item.nextElementSibling;
+		let sibling = offset < 0 ? item.previousElementSibling : item.nextElementSibling;
+		while (sibling?.hidden) sibling = offset < 0 ? sibling.previousElementSibling : sibling.nextElementSibling;
 		if (!sibling) return;
 		if (offset < 0) list.insertBefore(item, sibling);
 		else list.insertBefore(sibling, item);
@@ -50,7 +53,8 @@
 		for (const control of root.querySelectorAll("[data-survey-ranking]")) {
 			const list = control.querySelector("[data-ranking-list]");
 			const selects = control.querySelector("[data-ranking-selects]");
-			if (!list || !selects || control.dataset.readonly === "true") continue;
+			if (!list || !selects || control.dataset.readonly === "true" || control.dataset.surveyControlReady === "true") continue;
+			control.dataset.surveyControlReady = "true";
 			selects.hidden = true;
 			selects.querySelectorAll("select").forEach((select) => {
 				select.disabled = true;
@@ -69,26 +73,48 @@
 		}
 	}
 	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/controls/signature.js
+	/**
+	* Works out the size of a canvas bitmap for the size the canvas shows at, so strokes land under the pointer.
+	* @param {number} cssWidth the width the canvas shows at, in CSS pixels
+	* @param {number} cssHeight the height the canvas shows at, in CSS pixels
+	* @param {number} ratio the device pixel ratio
+	* @returns {{ width: number, height: number } | null} the bitmap size, or null while the canvas is hidden
+	*/
+	function bitmapSize(cssWidth, cssHeight, ratio) {
+		if (!(cssWidth > 0) || !(cssHeight > 0)) return null;
+		return {
+			width: Math.round(cssWidth * ratio),
+			height: Math.round(cssHeight * ratio)
+		};
+	}
 	function initSignatures(root) {
 		for (const control of root.querySelectorAll("[data-survey-signature]")) {
 			const canvas = control.querySelector("canvas");
 			const input = control.querySelector("input[type=\"hidden\"]");
 			const clear = control.querySelector("[data-signature-clear]");
-			if (!canvas || !input || control.dataset.readonly === "true") continue;
+			if (!canvas || !input || control.dataset.readonly === "true" || control.dataset.surveyControlReady === "true") continue;
+			control.dataset.surveyControlReady = "true";
 			control.querySelector("[data-signature-pad]").hidden = false;
 			const context = canvas.getContext("2d");
-			const ratio = window.devicePixelRatio || 1;
 			let drawing = false;
 			let drawn = false;
+			const redraw = () => {
+				if (!input.value) return;
+				const image = new Image();
+				image.onload = () => context.drawImage(image, 0, 0, canvas.clientWidth, canvas.clientHeight);
+				image.src = input.value;
+			};
 			const resize = () => {
-				const width = canvas.clientWidth;
-				const height = canvas.clientHeight;
-				canvas.width = width * ratio;
-				canvas.height = height * ratio;
-				context.scale(ratio, ratio);
+				const ratio = window.devicePixelRatio || 1;
+				const size = bitmapSize(canvas.clientWidth, canvas.clientHeight, ratio);
+				if (!size || size.width === canvas.width && size.height === canvas.height) return;
+				canvas.width = size.width;
+				canvas.height = size.height;
+				context.setTransform(ratio, 0, 0, ratio, 0, 0);
 				context.lineWidth = 2;
 				context.lineCap = "round";
 				context.strokeStyle = getComputedStyle(control).color;
+				redraw();
 			};
 			const point = (event) => {
 				const rect = canvas.getBoundingClientRect();
@@ -98,6 +124,7 @@
 				};
 			};
 			canvas.addEventListener("pointerdown", (event) => {
+				resize();
 				drawing = true;
 				canvas.setPointerCapture(event.pointerId);
 				const { x, y } = point(event);
@@ -127,6 +154,8 @@
 				drawn = false;
 				notifyChange(control, control.dataset.questionId);
 			});
+			if (typeof ResizeObserver === "function") new ResizeObserver(() => resize()).observe(canvas);
+			else window.addEventListener("resize", resize);
 			resize();
 		}
 	}
@@ -136,7 +165,8 @@
 			const range = control.querySelector("input[type=\"range\"]");
 			const output = control.querySelector("output");
 			const set = control.querySelector("[data-slider-set]");
-			if (!range) continue;
+			if (!range || control.dataset.surveyControlReady === "true") continue;
+			control.dataset.surveyControlReady = "true";
 			const update = () => {
 				if (output) output.value = range.value;
 			};

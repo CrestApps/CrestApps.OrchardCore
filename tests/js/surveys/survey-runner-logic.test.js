@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
     evaluateRules,
     formatTimeLeft,
+    isLockedMarker,
     isQuestionHidden,
     isRetryable,
     kioskActivityEvents,
     lockAttribute,
+    needsConfirm,
     readAnswers,
     retryDelay,
 } from '../../../src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/survey-runner-logic.js';
@@ -30,6 +32,14 @@ describe('readAnswers', () => {
         expect(answers.get('c')).toEqual([]);
         expect(answers.has('pageId')).toBe(false);
         expect(answers.has('a.other')).toBe(false);
+    });
+
+    it('leaves out the questions the server does not count as answered yet', () => {
+        // An untouched slider posts its middle value, which the server ignores until the respondent sets it.
+        const answers = readAnswers([['q.s', '5'], ['q.t', 'x']], new Set(['s']));
+
+        expect(answers.has('s')).toBe(false);
+        expect(answers.get('t')).toEqual(['x']);
     });
 });
 
@@ -127,5 +137,27 @@ describe('isRetryable', () => {
 describe('kioskActivityEvents', () => {
     it('counts reading a page (moving the mouse or the focus, scrolling) as being there, not only typing', () => {
         expect(kioskActivityEvents).toEqual(expect.arrayContaining(['mousemove', 'focusin', 'scroll', 'keydown', 'pointerdown']));
+    });
+});
+
+describe('needsConfirm', () => {
+    it('asks before the respondent finishes, but not when the time is up', () => {
+        expect(needsConfirm('finish', 'Submit your answers?', false)).toBe(true);
+        expect(needsConfirm('finish', 'Submit your answers?', true)).toBe(false);
+    });
+
+    it('never asks for another button or without a message', () => {
+        expect(needsConfirm('next', 'Submit your answers?', false)).toBe(false);
+        expect(needsConfirm('finish', '', false)).toBe(false);
+        expect(needsConfirm(undefined, 'Submit your answers?', false)).toBe(false);
+    });
+});
+
+describe('isLockedMarker', () => {
+    it('reads a question as locked only when its marker says true', () => {
+        // The page renders the marker with an empty value on every question that is not locked.
+        expect(isLockedMarker('true')).toBe(true);
+        expect(isLockedMarker('')).toBe(false);
+        expect(isLockedMarker(null)).toBe(false);
     });
 });

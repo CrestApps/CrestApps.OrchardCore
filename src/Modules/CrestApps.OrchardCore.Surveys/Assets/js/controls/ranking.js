@@ -3,14 +3,19 @@
 // without script.
 import { notifyChange } from './survey-change.js';
 
+// Items a choice rule hides are skipped: they aren't ranked.
 function renumber(list) {
-    list.querySelectorAll('[data-ranking-position]').forEach((position, index) => {
+    list.querySelectorAll('li:not([hidden]) [data-ranking-position]').forEach((position, index) => {
         position.textContent = String(index + 1);
     });
 }
 
 function move(list, item, offset) {
-    const sibling = offset < 0 ? item.previousElementSibling : item.nextElementSibling;
+    let sibling = offset < 0 ? item.previousElementSibling : item.nextElementSibling;
+
+    while (sibling?.hidden) {
+        sibling = offset < 0 ? sibling.previousElementSibling : sibling.nextElementSibling;
+    }
 
     if (!sibling) {
         return;
@@ -31,10 +36,13 @@ export function initRanking(root) {
         const list = control.querySelector('[data-ranking-list]');
         const selects = control.querySelector('[data-ranking-selects]');
 
-        if (!list || !selects || control.dataset.readonly === 'true') {
+        // The controls of a page initialize on DOMContentLoaded and again on the runner's page-loaded event: a list
+        // wired twice would move an item two places per click.
+        if (!list || !selects || control.dataset.readonly === 'true' || control.dataset.surveyControlReady === 'true') {
             continue;
         }
 
+        control.dataset.surveyControlReady = 'true';
         selects.hidden = true;
         selects.querySelectorAll('select').forEach((select) => {
             select.disabled = true;

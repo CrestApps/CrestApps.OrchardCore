@@ -280,16 +280,19 @@
 	var prefix = "q.";
 	/**
 	* Groups the values of a form by question id and row: `q.{id}` gives the question, `q.{id}.{row}` a row of it.
+	* Questions in `unset` are left out, as the server doesn't count them as answered (a slider the respondent hasn't
+	* set still posts its middle value).
 	* @param {Iterable<[string, FormDataEntryValue]>} entries the form entries
+	* @param {Set<string>} [unset] the ids of questions whose posted values don't count yet
 	* @returns {Map<string, string[]>} the values by source key (`{id}` or `{id}.{row}`)
 	*/
-	function readAnswers(entries) {
+	function readAnswers(entries, unset) {
 		/** @type {Map<string, string[]>} */
 		const answers = /* @__PURE__ */ new Map();
 		for (const [name, value] of entries) {
 			if (!name.startsWith(prefix) || typeof value !== "string") continue;
 			const key = name.substring(prefix.length);
-			if (key.endsWith(".other")) continue;
+			if (key.endsWith(".other") || unset?.has(key.split(".")[0])) continue;
 			const trimmed = value.trim();
 			const values = answers.get(key) ?? [];
 			if (trimmed !== "") values.push(trimmed);
@@ -340,6 +343,16 @@
 		return locked ? hiddenNow : hiddenQuestions.has(questionId);
 	}
 	/**
+	* Reads the locked marker of a question (`data-survey-locked`): only "true" means its answer is checked and locked.
+	* The page writes the attribute on every question, with an empty value when it is not locked, so its presence alone
+	* says nothing.
+	* @param {string | null} value the attribute's value, or null when it is missing
+	* @returns {boolean} whether the answer is locked
+	*/
+	function isLockedMarker(value) {
+		return value === "true";
+	}
+	/**
 	* Works out how the runner locks a form control once its answer is checked. `readonly` does nothing on a radio, a
 	* checkbox or a drop-down, so those are disabled, as the server renders a locked answer (the server never reads a locked
 	* answer from a post anyway); text-like controls become read-only, and hidden inputs stay as they are.
@@ -352,6 +365,17 @@
 		const kind = (type ?? "").toLowerCase();
 		if (tag === "SELECT" || tag === "INPUT" && (kind === "radio" || kind === "checkbox")) return "disabled";
 		return tag === "INPUT" && kind === "hidden" ? null : "readonly";
+	}
+	/**
+	* Works out whether the runner asks the respondent to confirm before the page is posted: only for Finish, when the
+	* survey asks for a confirmation, and never when the time is up, since the survey is submitted then anyway.
+	* @param {string | undefined} submitterValue the value of the button that posts the page
+	* @param {string | undefined} message the confirmation message, when the survey asks for one
+	* @param {boolean} timeUp whether the time limit ran out
+	* @returns {boolean} whether to ask
+	*/
+	function needsConfirm(submitterValue, message, timeUp) {
+		return submitterValue === "finish" && !!message && !timeUp;
 	}
 	/**
 	* Formats the time left as m:ss, or h:mm:ss past an hour.
@@ -509,10 +533,11 @@
 	* @param {{ questions: Set<string>, choices: Map<string, Set<string>> }} hidden
 	*/
 	function applyVisibility(form, hidden) {
+		if (form.dataset.showHidden === "true") return;
 		for (const question of form.querySelectorAll("[data-question-id]")) {
 			const element = question;
 			const id = element.dataset.questionId ?? "";
-			const locked = element.hasAttribute("data-survey-locked");
+			const locked = isLockedMarker(element.getAttribute("data-survey-locked"));
 			element.hidden = isQuestionHidden(id, locked, element.hidden === true, hidden.questions);
 			if (locked) continue;
 			const hiddenChoices = hidden.choices.get(id) ?? /* @__PURE__ */ new Set();
@@ -521,6 +546,14 @@
 				if (!choice.value) continue;
 				const wrapper = choice.closest(".form-check") ?? choice;
 				wrapper.hidden = hiddenChoices.has(choice.value);
+			}
+			for (const item of element.querySelectorAll("[data-ranking-list] input[type=\"hidden\"]")) {
+				const input = item;
+				const list = input.closest("[data-ranking-list]");
+				const row = input.closest("li");
+				const hide = hiddenChoices.has(input.value);
+				if (row) row.hidden = hide;
+				if (list && !list.hidden) input.disabled = hide;
 			}
 		}
 	}
@@ -538,8 +571,9 @@
 		const announce = (text) => {
 			if (live) live.textContent = text;
 		};
+		const unsetQuestions = () => new Set(Array.from(form.querySelectorAll("[data-survey-slider]")).filter((control) => !(control.querySelector("[data-slider-set]")?.checked ?? true)).map((control) => control.dataset.questionId ?? ""));
 		const evaluateLocal = () => {
-			if (Object.keys(rules).length > 0) applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries()), questionIds));
+			if (Object.keys(rules).length > 0) applyVisibility(form, evaluateRules(rules, readAnswers(new FormData(form).entries(), unsetQuestions()), questionIds));
 		};
 		const showLockErrors = (errors) => {
 			let first = "";
@@ -552,7 +586,7 @@
 			}
 			if (first) announce(first);
 		};
-		const hasLocks = () => form.querySelector("[data-survey-locked]") !== null;
+		const hasLocks = () => form.querySelector("[data-survey-locked=\"true\"]") !== null;
 		const evaluateServer = debounce(async () => {
 			if (serverRules.length === 0 && !hasLocks() || !form.dataset.evaluateUrl) return;
 			const result = await post(form, form.dataset.evaluateUrl);
@@ -598,7 +632,7 @@
 				event.preventDefault();
 				return;
 			}
-			if (submitter?.value === "finish" && confirmMessage && !window.confirm(confirmMessage)) {
+			if (needsConfirm(submitter?.value, confirmMessage, form.dataset.surveyTimeUp === "true") && !window.confirm(confirmMessage)) {
 				event.preventDefault();
 				return;
 			}
@@ -692,10 +726,17 @@
 				announce((form.dataset.timeWarning ?? "{0}").replace("{0}", String(minutes)));
 			}
 			if (left <= 0) {
-				announce(form.dataset.timeUp ?? "");
 				const finish = form.querySelector("button[value=\"finish\"], button[value=\"next\"]");
-				if (finish) finish.click();
-				else form.submit();
+				if (form.dataset.surveyTimeUp !== "true") {
+					announce(form.dataset.timeUp ?? "");
+					form.dataset.surveyTimeUp = "true";
+				}
+				if (!finish) {
+					form.submit();
+					return;
+				}
+				finish.click();
+				setTimeout(tick, 5e3);
 				return;
 			}
 			setTimeout(tick, 1e3);
