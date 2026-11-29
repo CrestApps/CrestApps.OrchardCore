@@ -148,6 +148,13 @@ public sealed class SurveyAccessRulesTests
     [InlineData("https://partner.example/x", true)]
     [InlineData("https://evil.example/x", false)]
     [InlineData("javascript:alert(1)", false)]
+    [InlineData("/", true)]
+    [InlineData("/\\evil.example", false)]
+    [InlineData("/\t/evil.example", false)]
+    [InlineData("/\n/evil.example", false)]
+    [InlineData("/\r\n/evil.example", false)]
+    [InlineData("/thanks\u0000", false)]
+    [InlineData("https://partner.example/a\nb", false)]
     public void EndingRedirect_IsLocalOrAllowed(string url, bool expected)
         => Assert.Equal(expected, SurveyEndingService.IsAllowedRedirect(url, "site.example", ["partner.example"]));
 

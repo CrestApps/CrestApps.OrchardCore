@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Http;
 using CrestApps.OrchardCore.Surveys.Core.Logic;
 using CrestApps.OrchardCore.Surveys.Core.Scoring;
 using CrestApps.OrchardCore.Surveys.Core.Services;
@@ -143,14 +144,16 @@ public sealed class SurveyEndingService
     /// <returns><see langword="true"/> when allowed.</returns>
     public static bool IsAllowedRedirect(string url, string requestHost, IEnumerable<string> allowedHosts)
     {
-        if (string.IsNullOrWhiteSpace(url))
+        // Browsers drop tabs and line breaks from a URL, so "/<tab>/evil.example" would leave the site as
+        // "//evil.example": a redirect with a control character anywhere is refused, local or not.
+        if (string.IsNullOrWhiteSpace(url) || LocalUrls.HasControlCharacter(url))
         {
             return false;
         }
 
-        if (url.StartsWith('/') && !url.StartsWith("//", StringComparison.Ordinal) && !url.StartsWith("/\\", StringComparison.Ordinal))
+        if (url.StartsWith('/'))
         {
-            return true;
+            return LocalUrls.IsLocal(url);
         }
 
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))

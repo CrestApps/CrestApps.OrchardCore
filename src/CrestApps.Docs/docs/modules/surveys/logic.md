@@ -42,7 +42,7 @@ The designer edits the rule of a choice and of an ending only. A formula or an "
 
 When a page is completed, its `Branches` are evaluated in order; the first that holds goes to a **later** page or to an ending. Without a branch, the next visible page in the plan follows. Skipped pages leave the page path and their answers are dropped. Going back (when the survey and the page allow it) saves the page without checking it.
 
-After the last page, the response is scored and then the first ending whose condition holds is used, else the default ending, so an ending on `score` reads this response's score. A branch that goes to an ending names it directly. An ending with the outcome **Screened out** ends the response as screened out. Ending messages are restricted Liquid with sanitized HTML; a redirect goes only to the site or a host listed in the site settings.
+After the last page, the response is scored and then the first ending whose condition holds is used, else the default ending, so an ending on `score` reads this response's score. A branch that goes to an ending names it directly. An ending with the outcome **Screened out** ends the response as screened out. Ending messages are restricted Liquid with sanitized HTML; a redirect goes only to the site or a host listed in the site settings, and never when it holds a control character such as a tab or a line break (browsers drop them, so `/<tab>/evil.example` would leave the site; `LocalUrls`, the rule of ASP.NET Core's `Url.IsLocalUrl`).
 
 An ending message renders in this order (`LiquidSurveyEndingRenderer`):
 
