@@ -31,8 +31,8 @@
                     }
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-open-picker="@surveyPage.Id" title="@T["Add a question to this page"]" aria-label="@T["Add a question to this page"]"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="movePage" data-page-id="@surveyPage.Id" data-index="@(p - 1)" disabled="@(p == 0)" title="@T["Move up"]" aria-label="@T["Move up"]"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="movePage" data-page-id="@surveyPage.Id" data-index="@(p + 1)" disabled="@(p == definition.Pages.Count - 1)" title="@T["Move down"]" aria-label="@T["Move down"]"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="movePage" data-page-id="@surveyPage.Id" data-index="@(p - 1)" disabled="@(p == 0)" title="@T["Move Up"]" aria-label="@T["Move Up"]"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="movePage" data-page-id="@surveyPage.Id" data-index="@(p + 1)" disabled="@(p == definition.Pages.Count - 1)" title="@T["Move Down"]" aria-label="@T["Move Down"]"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="duplicatePage" data-page-id="@surveyPage.Id" title="@T["Duplicate"]" aria-label="@T["Duplicate"]"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
                 <button type="button" class="btn btn-sm btn-outline-danger" data-survey-command="deletePage" data-page-id="@surveyPage.Id" data-confirm="page" disabled="@(definition.Pages.Count == 1)" title="@T["Delete"]" aria-label="@T["Delete"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
             </div>
@@ -82,8 +82,8 @@
                         {
                             <i class="fa-solid fa-shuffle text-body-secondary" title="@T["In a question pool"]" aria-hidden="true"></i>
                         }
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="move" data-question-id="@question.Id" data-to-page-id="@surveyPage.Id" data-index="@(q - 1)" disabled="@(q == 0)" title="@T["Move up"]" aria-label="@T["Move up"]"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="move" data-question-id="@question.Id" data-to-page-id="@surveyPage.Id" data-index="@(q + 1)" disabled="@(q == surveyPage.Questions.Count - 1)" title="@T["Move down"]" aria-label="@T["Move down"]"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="move" data-question-id="@question.Id" data-to-page-id="@surveyPage.Id" data-index="@(q - 1)" disabled="@(q == 0)" title="@T["Move Up"]" aria-label="@T["Move Up"]"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="move" data-question-id="@question.Id" data-to-page-id="@surveyPage.Id" data-index="@(q + 1)" disabled="@(q == surveyPage.Questions.Count - 1)" title="@T["Move Down"]" aria-label="@T["Move Down"]"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" data-survey-command="duplicate" data-question-id="@question.Id" title="@T["Duplicate"]" aria-label="@T["Duplicate"]"><i class="fa-regular fa-copy" aria-hidden="true"></i></button>
                         <button type="button" class="btn btn-sm btn-outline-danger" data-survey-command="delete" data-question-id="@question.Id" data-confirm="question" title="@T["Delete"]" aria-label="@T["Delete"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
                     </li>

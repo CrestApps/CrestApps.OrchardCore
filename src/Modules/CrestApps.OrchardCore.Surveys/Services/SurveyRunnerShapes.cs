@@ -132,7 +132,6 @@ public sealed class SurveyRunnerShapes
             model.Presentation = definition.Presentation ?? new SurveyPresentationSettings();
             model.Questions = questions;
             model.Message = message;
-            model.ImmediateFeedback = definition.Scoring?.FeedbackMode == FeedbackMode.Immediate;
             model.ConfirmBeforeSubmit = definition.Navigation?.ConfirmBeforeSubmit == true;
             model.IsPreview = preview;
             model.ShowHidden = showHidden;

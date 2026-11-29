@@ -29,7 +29,7 @@
                             var current = Model.RowValue(MatrixDropdownControlHandler.CellKey(row.Id, column.Id));
                             <td>
                                 <label class="visually-hidden" for="@id">@row.Text: @column.Text</label>
-                                <select class="form-select form-select-sm" id="@id" name="@(Model.Prefix).@(row.Id).@(column.Id)" disabled="@Model.ReadOnly">
+                                <select class="form-select form-select-sm" id="@id" name="@(Model.Prefix).@(row.Id).@(column.Id)" disabled="@Model.ReadOnly" aria-invalid="@(Model.HasErrors ? "true" : null)">
                                     <option value=""></option>
                                     @foreach (var choice in Model.Choices)
                                     {

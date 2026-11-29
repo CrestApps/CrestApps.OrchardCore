@@ -11,7 +11,7 @@
     var maxLabel = !string.IsNullOrWhiteSpace(settings.MaxLabel) ? settings.MaxLabel : settings.Metric == RatingMetric.Nps ? T["Extremely likely"].Value : settings.Metric == RatingMetric.Csat ? T["Very satisfied"].Value : null;
     string[] faces = ["fa-face-angry", "fa-face-frown", "fa-face-meh", "fa-face-smile", "fa-face-grin-stars"];
 }
-<fieldset class="survey-rating" role="radiogroup" aria-required="@(Model.Question.Required ? "true" : null)" aria-describedby="@Model.DescribedBy()">
+<fieldset class="survey-rating" role="radiogroup" aria-required="@(Model.Question.Required ? "true" : null)" aria-describedby="@Model.DescribedBy()" aria-invalid="@(Model.HasErrors ? "true" : null)">
     <legend class="visually-hidden">@Model.Question.Title</legend>
     <div class="d-flex flex-wrap gap-1">
         @for (var value = min; value <= max; value++)

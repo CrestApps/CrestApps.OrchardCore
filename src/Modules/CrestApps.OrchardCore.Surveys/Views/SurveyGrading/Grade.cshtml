@@ -126,7 +126,7 @@
 @if (Model.CanChangeScores)
 {
     <div class="card mb-3">
-        <div class="card-header">@T["Change the total score"]</div>
+        <div class="card-header">@T["Change the Total Score"]</div>
         <div class="card-body">
             <form asp-action="ChangeScore" asp-route-responseId="@Model.Response.ItemId" method="post">
                 <div class="ocat-wrapper">
@@ -171,7 +171,7 @@
 @if (Model.Response.ScoreHistory.Count > 0)
 {
     <div class="card mb-3">
-        <div class="card-header">@T["Score history"]</div>
+        <div class="card-header">@T["Score History"]</div>
         <ul class="list-group list-group-flush">
             @foreach (var change in Model.Response.ScoreHistory.AsEnumerable().Reverse())
             {

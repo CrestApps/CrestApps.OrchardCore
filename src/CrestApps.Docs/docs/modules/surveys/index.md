@@ -53,7 +53,7 @@ The **Surveys** menu holds **Surveys**, **Question Banks**, **Grading** and **Te
 | `surveys/{id}/design` | Designer |
 | `surveys/{id}/publish` | Publish with checks and changes |
 | `surveys/{id}/versions` | Versions, compare and restore |
-| `surveys/{id}/access` | Access and settings |
+| `surveys/{id}/access` | Access and Settings |
 | `surveys/{id}/logic` | Logic overview |
 | `surveys/{id}/collectors` | Links, kiosks and invitation lists |
 | `surveys/{id}/responses` | Responses |

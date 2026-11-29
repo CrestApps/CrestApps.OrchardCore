@@ -37,7 +37,7 @@
     }
 
     <div class="card mb-3">
-        <div class="card-header">@(Model.Kind == SurveyCollectorKinds.Kiosk ? T["Kiosk"] : T["Web link"])</div>
+        <div class="card-header">@(Model.Kind == SurveyCollectorKinds.Kiosk ? T["Kiosk"] : T["Web Link"])</div>
         <div class="card-body">
             <div class="ocat-wrapper">
                 <label asp-for="Name" class="ocat-label">@T["Name"]</label>
@@ -79,7 +79,7 @@
     </div>
 
     <div class="card mb-3">
-        <div class="card-header">@T["Password and variables"]</div>
+        <div class="card-header">@T["Password and Variables"]</div>
         <div class="card-body">
             <div class="ocat-wrapper">
                 <label asp-for="Password" class="ocat-label">@T["Password"]</label>

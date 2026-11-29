@@ -23,7 +23,7 @@
     @if (errors.Count > 0)
     {
         <div class="card mb-3 border-danger">
-            <div class="card-header">@T["Fix these problems before publishing"]</div>
+            <div class="card-header">@T["Fix These Problems Before Publishing"]</div>
             <ul class="list-group list-group-flush">
                 @foreach (var message in errors)
                 {
@@ -36,7 +36,7 @@
     @if (warnings.Count > 0)
     {
         <div class="card mb-3 border-warning">
-            <div class="card-header">@T["Check these before publishing"]</div>
+            <div class="card-header">@T["Check These Before Publishing"]</div>
             <ul class="list-group list-group-flush">
                 @foreach (var message in warnings)
                 {
@@ -47,7 +47,7 @@
     }
 
     <div class="card mb-3">
-        <div class="card-header">@(firstPublish ? T["First version"] : T["Changes since version {0}", survey.PublishedVersionNumber])</div>
+        <div class="card-header">@(firstPublish ? T["First Version"] : T["Changes Since Version {0}", survey.PublishedVersionNumber])</div>
         <div class="card-body">
             @if (firstPublish)
             {

@@ -16,7 +16,7 @@
         {
             var current = Model.ValueAt(i);
             @segments[i]
-            <select class="form-select d-inline-block w-auto mx-1" name="@(Model.Prefix).@i" aria-label="@T["Blank {0}", i + 1]" disabled="@Model.ReadOnly">
+            <select class="form-select d-inline-block w-auto mx-1" name="@(Model.Prefix).@i" aria-label="@T["Blank {0}", i + 1]" disabled="@Model.ReadOnly" aria-invalid="@(Model.HasErrors ? "true" : null)">
                 <option value=""></option>
                 @foreach (var word in words)
                 {

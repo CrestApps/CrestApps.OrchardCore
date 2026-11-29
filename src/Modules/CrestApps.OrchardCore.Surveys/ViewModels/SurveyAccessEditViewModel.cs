@@ -170,10 +170,4 @@ public class SurveyAccessEditViewModel
     /// Gets or sets what retention does.
     /// </summary>
     public RetentionAction RetentionAction { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether the survey was identified when the editor was built.
-    /// </summary>
-    [BindNever]
-    public bool WasIdentified { get; set; }
 }

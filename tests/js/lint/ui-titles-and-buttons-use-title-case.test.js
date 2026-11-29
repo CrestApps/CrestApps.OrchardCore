@@ -177,3 +177,53 @@ describe('page titles, breadcrumb items and buttons', () => {
         expect(wrong).toEqual([]);
     });
 });
+
+// The Surveys views also name their cards, headings and action tooltips in Title Case. They were checked by hand once
+// and the ones that weren't renamed; this keeps them so. Other modules join when they are checked.
+function surveyHeadings(text) {
+    const found = [];
+    const add = (kind, source) => {
+        for (const match of source.matchAll(localized)) {
+            if (isLabel(match[1], 8)) {
+                found.push({ kind, text: match[1] });
+            }
+        }
+    };
+
+    for (const [, content] of text.matchAll(/<div class="card-header[^"]*"[^>]*>([\s\S]*?)<(?:\/div|div|button|a|span)\b/g)) {
+        add('card header', content);
+    }
+
+    for (const match of text.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/g)) {
+        add('heading', match[2]);
+    }
+
+    for (const [, label] of text.matchAll(/<(?:button|a)\b[^>]*?\btitle="(@T\[[^"]*"[^"]*")[^>]*data-(?:survey-command|ranking-up|ranking-down)/g)) {
+        add('action tooltip', label);
+    }
+
+    for (const [, label] of text.matchAll(/<(?:button|a)\b[^>]*data-(?:survey-command|ranking-up|ranking-down)[^>]*?\btitle="(@T\[[^"]*"[^"]*")/g)) {
+        add('action tooltip', label);
+    }
+
+    return found;
+}
+
+describe('Surveys card headers, headings and action tooltips', () => {
+    const surveys = views().filter(({ path }) => path.includes(`CrestApps.OrchardCore.Surveys${sep}Views`));
+    const used = surveys.flatMap(({ path, text }) => surveyHeadings(text).map(candidate => ({ path, ...candidate })));
+
+    it('are found, so the check below is not passing on nothing', () => {
+        expect(used.filter(({ kind }) => kind === 'card header').length).toBeGreaterThan(30);
+        expect(used.filter(({ kind }) => kind === 'heading').length).toBeGreaterThan(10);
+        expect(used.filter(({ kind }) => kind === 'action tooltip').length).toBeGreaterThan(5);
+    });
+
+    it('are written in Title Case', () => {
+        const wrong = used
+            .filter(({ text }) => titleCase(text) !== text)
+            .map(({ path, kind, text }) => `${path}: ${kind} "${text}" should be "${titleCase(text)}"`);
+
+        expect(wrong).toEqual([]);
+    });
+});

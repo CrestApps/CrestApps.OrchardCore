@@ -199,7 +199,6 @@ internal sealed class SurveyAccessDisplayDriver : DisplayDriver<Survey>
         model.AudienceIds = [.. access.AudienceIds ?? []];
         await BuildAudienceOptionsAsync(model);
         model.Anonymity = access.Anonymity;
-        model.WasIdentified = access.Anonymity == AnonymityMode.Identified;
         model.CollectIpAddress = access.CollectIpAddress;
         model.Opens = await LocalAsync(access.OpensUtc);
         model.Closes = await LocalAsync(access.ClosesUtc);

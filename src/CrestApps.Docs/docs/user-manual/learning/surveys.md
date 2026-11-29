@@ -10,7 +10,7 @@ A **feedback survey** asks learners what they thought of a course. A **choice** 
 
 | | |
 | --- | --- |
-| **Menu** | A course's list of lessons (create a **Feedback survey** or a **Choice**); on the lesson, **Edit questions**, **Access and settings** and **Totals** |
+| **Menu** | A course's list of lessons (create a **Feedback survey** or a **Choice**); on the lesson, **Edit questions**, **Access and Settings** and **Totals** |
 | **Permission** | Manage courses, or Manage the courses you teach for the course's staff, to build surveys and read the totals; Access learning to answer |
 | **Feature** | Learning Surveys (with Surveys) |
 
@@ -22,7 +22,7 @@ A **feedback survey** asks learners what they thought of a course. A **choice** 
 2. Give it a title and, if you like, an introduction, and save it. Saving makes the survey that holds its questions.
 3. Select **Edit questions**. The survey designer opens with a course feedback survey to start from: change, add or remove questions.
 4. Select **Publish** in the designer. Learners can answer only once the survey is published.
-5. Use **Access and settings** to choose when it closes and whether it is anonymous. On the designer's settings, choose whether learners may change a finished response and when they see the totals.
+5. Use **Access and Settings** to choose when it closes and whether it is anonymous. On the designer's settings, choose whether learners may change a finished response and when they see the totals.
 6. Publish the lesson and add it to the course outline.
 
 ## Build a choice

@@ -15,7 +15,7 @@ Every question has a **question type** (in code, a *control*), registered by nam
 | `SingleChoice` | Single choice | Choice | Yes | Right choice or points per choice; other choice; carried-forward choices |
 | `MultipleChoice` | Multiple choice | Choice | Yes | All or nothing or partial, penalties; exclusive and other choices |
 | `Boolean` | Yes or no | Choice | Yes | Yes/no, true/false, toggle or consent box |
-| `Ranking` | Ranking | Choice | Yes | Right order, partial credit; drag list script; ranks only the items the page shows (choice rules, carried-forward items) |
+| `Ranking` | Ranking | Choice | Yes | Right order, partial credit; a list ordered with Move Up and Move Down buttons (rank drop-downs without script); ranks only the items the page shows (choice rules, carried-forward items), and an item a choice rule hides as answers change leaves the list |
 | `ShortText` | Short text | Text | Yes | Accepted answers, with or without case |
 | `LongText` | Long text | Text | By a grader | Word limits; grader guidance |
 | `MultipleText` | Multiple text | Text | No | One text per row |
@@ -29,7 +29,7 @@ Every question has a **question type** (in code, a *control*), registered by nam
 | `MatrixDropdown` | Drop-down matrix | Matrix | No | A drop-down in each cell |
 | `Matching` | Matching | Assessment | Yes | Prompts matched to answers |
 | `FillInBlanks` | Fill in the blanks | Assessment | Yes | Text with `[[answer\|other]]` blanks |
-| `ChoiceBlanks` | Choose the missing words | Assessment | Yes | Drag into text or a list in each blank, with wrong words |
+| `ChoiceBlanks` | Choose the missing words | Assessment | Yes | A drop-down of words in each blank, with wrong words |
 | `TextBlock` | Text block | Content | No | Text and media; nothing to answer |
 | `Hidden` | Hidden value | Advanced | No | A variable's value |
 | `Calculated` | Calculated value | Advanced | No | A formula over earlier answers |
@@ -211,7 +211,7 @@ The runner registers the script once at the foot of every page that shows the ty
 element.dispatchEvent(new CustomEvent('survey:change', { bubbles: true, detail: { questionId } }));
 ```
 
-The runner raises `survey:page-loaded` when it inserts a new page, so a script can attach to new content.
+The runner raises `survey:page-loaded` once the page's form is ready, after the rules first ran, so a script can attach to the page and to content inserted later. The built-in control scripts also start on `DOMContentLoaded`, so a page works without the runner; each marks a control it wired with `data-survey-control-ready` and skips it the next time, and a script of your own should do the same, since both events reach it.
 
 ## The handler contract
 

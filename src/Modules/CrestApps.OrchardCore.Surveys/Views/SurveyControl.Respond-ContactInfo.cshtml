@@ -30,11 +30,11 @@
             <label class="form-label" for="@id">@label@(field.Required ? " *" : null)</label>
             @if (field.Kind == ContactInfoFieldKind.Address)
             {
-                <textarea class="form-control" id="@id" name="@(Model.Prefix).@key" rows="3" maxlength="1000" autocomplete="@autocomplete" required="@field.Required" readonly="@Model.ReadOnly">@Model.RowValue(key)</textarea>
+                <textarea class="form-control" id="@id" name="@(Model.Prefix).@key" rows="3" maxlength="1000" autocomplete="@autocomplete" required="@field.Required" readonly="@Model.ReadOnly" aria-invalid="@(Model.HasErrors ? "true" : null)">@Model.RowValue(key)</textarea>
             }
             else
             {
-                <input type="@type" class="form-control" id="@id" name="@(Model.Prefix).@key" value="@Model.RowValue(key)" maxlength="255" autocomplete="@autocomplete" required="@field.Required" readonly="@Model.ReadOnly" />
+                <input type="@type" class="form-control" id="@id" name="@(Model.Prefix).@key" value="@Model.RowValue(key)" maxlength="255" autocomplete="@autocomplete" required="@field.Required" readonly="@Model.ReadOnly" aria-invalid="@(Model.HasErrors ? "true" : null)" />
             }
         </div>
     }

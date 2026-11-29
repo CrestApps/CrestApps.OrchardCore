@@ -26,7 +26,7 @@ Create a survey from a template, then design its questions and set who may respo
 
 ## The survey list
 
-Each row has **Design** and **Preview** buttons, and a menu with **Collect responses**, **Responses**, **Results**, **Versions**, **Access and settings**, **Logic overview**, **Accommodations**, **Regrade versions**, **Grading**, **Save as a template**, **Copy as a draft**, **Close** or **Open**, **Archive** or **Unarchive**, and **Delete**. Search by name, and filter the list by its filters above the rows.
+Each row has **Design** and **Preview** buttons, and a menu with **Collect responses**, **Responses**, **Results**, **Versions**, **Access and Settings**, **Logic overview**, **Accommodations**, **Regrade versions**, **Grading**, **Save as a template**, **Copy as a draft**, **Close** or **Open**, **Archive** or **Unarchive**, and **Delete**. Search by name, and filter the list by its filters above the rows.
 
 **Copy as a draft** makes a new survey with the same questions, codes, logic and translations. **Delete** removes a survey that has no responses, together with its invitations, accommodations and test responses. A survey that belongs to something else, such as a course quiz, has no **Delete**: it goes when you delete that item.
 
@@ -38,7 +38,7 @@ Every page of a survey shows a header with its status (**Draft**, **Open**, **Cl
 
 | Group | Pages |
 | --- | --- |
-| **Build** | **Design**, **Logic**, **Access and settings**, **Translations**, **Versions** |
+| **Build** | **Design**, **Logic**, **Access and Settings**, **Translations**, **Versions** |
 | **Collect** | **Collectors** |
 | **Analyze** | **Responses**, **Results** (opens the Survey results report), **Accommodations** |
 
@@ -46,7 +46,7 @@ On a small screen the menu folds behind a button that names the page you're on.
 
 ## Who may respond and when
 
-Open the survey's menu and select **Access and settings**. These settings apply at once, without publishing again.
+Open the survey's menu and select **Access and Settings**. These settings apply at once, without publishing again.
 
 | Field | What it does |
 | --- | --- |

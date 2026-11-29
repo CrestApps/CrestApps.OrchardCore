@@ -22,7 +22,7 @@ The designer shows the pages and questions on the left and the editor on the rig
 1. Select **Add page** to add a page.
 2. Select the plus button of a page (**Add a question to this page**) and choose a question type.
 3. Select a page or a question in **Pages and questions** to edit it on the right. **Save question** or **Save page** saves that item right away; **Save draft** at the bottom of the page saves it too.
-4. Drag a question to move it (**Drag to move**), or use **Move up** and **Move down**. **Duplicate** copies it and **Delete** removes it.
+4. Drag a question to move it (**Drag to move**), or use **Move Up** and **Move Down**. **Duplicate** copies it and **Delete** removes it.
 5. Select **Save draft**. It saves the survey settings and the question or page open on the right. Respondents see nothing until you [publish](./publish-and-versions.md).
 
 If you leave the designer, or open another question, while some changes are not saved, you are asked first.
@@ -62,6 +62,6 @@ Each question type also has its own settings card, such as the lowest and highes
 
 ## Survey settings
 
-Select **Survey settings** to change the whole survey: **General** (the title and introduction respondents see), **Presentation** (numbers, page titles, progress bar, **Questions per screen**, **Page order**), **Navigation** (going back, resuming, changing a finished response), **Variables**, **Endings**, **Score categories** and **Score bands**, **Scoring**, **Time limit** and **Quotas**.
+Select **Survey Settings** to change the whole survey: **General** (the title and introduction respondents see), **Presentation** (numbers, page titles, progress bar, **Questions per screen**, **Page order**), **Navigation** (going back, resuming, changing a finished response), **Variables**, **Endings**, **Score categories** and **Score bands**, **Scoring**, **Time limit** and **Quotas**.
 
 A guest who answers without signing in comes back to a finished response in the same browser. While they may still change it, or see their answers later, the browser remembers the response for 30 days. Otherwise it remembers it for one day after the ending shows.

@@ -64,7 +64,7 @@
 @if (response.CategoryScores.Count > 0)
 {
     <div class="card mb-3">
-        <div class="card-header">@T["Score by category"]</div>
+        <div class="card-header">@T["Score by Category"]</div>
         <ul class="list-group list-group-flush">
             @foreach (var category in response.CategoryScores)
             {
@@ -88,7 +88,7 @@
 }
 
 <div class="card mb-3">
-    <div class="card-header">@T["Page visits"]</div>
+    <div class="card-header">@T["Page Visits"]</div>
     <ul class="list-group list-group-flush">
         @foreach (var visit in response.PageVisits)
         {
@@ -123,7 +123,7 @@
 @if (response.ScoreHistory.Count > 0)
 {
     <div class="card mb-3">
-        <div class="card-header">@T["Score history"]</div>
+        <div class="card-header">@T["Score History"]</div>
         <ul class="list-group list-group-flush">
             @foreach (var change in response.ScoreHistory)
             {

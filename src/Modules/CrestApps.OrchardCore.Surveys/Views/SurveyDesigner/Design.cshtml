@@ -34,11 +34,9 @@
         row = T["Row"].Value,
         comparison = T["Comparison"].Value,
         value = T["Value"].Value,
-        and = T["and"].Value,
         always = T["No conditions: it always applies."].Value,
         chooseSource = T["Choose a question"].Value,
         anyRow = T["Whole question"].Value,
-        saved = T["Saved."].Value,
         failed = T["The change could not be saved."].Value,
         confirmDelete = T["Delete this item?"].Value,
         confirmDeletePage = T["Delete this page and its questions?"].Value,
@@ -92,7 +90,7 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="survey-picker-title">@T["Add a question"]</h5>
+                <h5 class="modal-title" id="survey-picker-title">@T["Add a Question"]</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@T["Close"]"></button>
             </div>
             <div class="modal-body">
@@ -140,7 +138,7 @@
 <form method="post" asp-action="Design" asp-route-id="@survey.ItemId" class="no-multisubmit" id="survey-settings-form">
     <input type="hidden" name="draftVersion" value="@Model.DraftVersion" data-survey-draft-version />
     @Html.ValidationSummary()
-    <h5 class="mb-3">@T["Survey settings"]</h5>
+    <h5 class="mb-3">@T["Survey Settings"]</h5>
     @await DisplayAsync(Model.SettingsEditor)
 
     @* Save draft also saves the question or page open in the editor. Publish saves first, then opens the publish page.

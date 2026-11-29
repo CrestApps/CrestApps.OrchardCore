@@ -12,7 +12,7 @@
     }
     <input type="hidden" name="@Model.Prefix" value="" />
     <div data-signature-pad hidden>
-        <canvas class="border rounded w-100 d-block" style="height: @(Math.Clamp(settings.Height, 80, 400))px; touch-action: none" role="img" aria-label="@T["Signature area for {0}", Model.Question.Title]"></canvas>
+        <canvas class="border rounded w-100 d-block" style="height: @(Math.Clamp(settings.Height, 80, 400))px; touch-action: none" role="img" aria-label="@T["Signature area for {0}", Model.Question.Title]" aria-describedby="@Model.DescribedBy()" aria-invalid="@(Model.HasErrors ? "true" : null)"></canvas>
         <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-signature-clear>@T["Clear"]</button>
     </div>
     <noscript><div class="text-body-secondary">@T["Signing needs JavaScript."]</div></noscript>

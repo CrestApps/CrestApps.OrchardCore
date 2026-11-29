@@ -45,11 +45,6 @@ public class SurveyPageRespondViewModel
     public string Message { get; set; }
 
     /// <summary>
-    /// Gets or sets whether answers are checked one at a time.
-    /// </summary>
-    public bool ImmediateFeedback { get; set; }
-
-    /// <summary>
     /// Gets or sets whether respondents confirm before they finish.
     /// </summary>
     public bool ConfirmBeforeSubmit { get; set; }
