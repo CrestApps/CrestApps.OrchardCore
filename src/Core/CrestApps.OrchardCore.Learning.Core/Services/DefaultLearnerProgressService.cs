@@ -665,7 +665,10 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
             return new ProgressUpdate { Enrollment = enrollment, Progress = progress, Item = progress.Find(itemId), ItemCompleted = completedAfter };
         }
 
-        if (manual ? enrollment.Status != EnrollmentStatus.Active : !EnrollmentAccess.HasAccess(enrollment, now))
+        // Staff work (a grade, a regrade, an item marked done) reaches an active enrollment and one whose access ended: an
+        // essay handed in on the last day is graded after the hourly upkeep expired the enrollment. An expired enrollment
+        // never completes from it (only an active one does). A withdrawn or suspended enrollment takes nothing.
+        if (manual ? enrollment.Status is not (EnrollmentStatus.Active or EnrollmentStatus.Expired) : !EnrollmentAccess.HasAccess(enrollment, now))
         {
             return new ProgressUpdate { Enrollment = enrollment, Progress = progress, RefusedReason = LearningRefusals.NoAccess };
         }
