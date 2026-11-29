@@ -498,7 +498,9 @@ public sealed class SurveyInvitationService : ISurveyInvitationService
             var collector = await _collectorStore.FindByIdAsync(collectorId, CancellationToken.None);
             var survey = collector is null ? null : await FindLiveSurveyAsync(collector.SurveyId, CancellationToken.None);
 
-            if (survey is null)
+            // Nothing is sent for a survey or link that is closed (by staff or by its closing date): the link would only
+            // say so.
+            if (survey is null || SurveyAvailability.IsClosed(survey, surveyOverride: null, collector, _clock.UtcNow))
             {
                 return 0;
             }
@@ -545,7 +547,13 @@ public sealed class SurveyInvitationService : ISurveyInvitationService
         var collector = await _collectorStore.FindByIdAsync(collectorId, cancellationToken);
         var survey = collector is null ? null : await FindLiveSurveyAsync(collector.SurveyId, cancellationToken);
 
-        if (survey is null || collector.Status != CollectorStatus.Open || survey.Status != SurveyStatus.Open)
+        // The same test of a closed survey as the link itself: past the survey's or the link's closing date, a reminder or
+        // a held invitation would only lead to a page that says the survey is closed. (A respondent whose accommodation
+        // closes later still has the link they were sent.)
+        if (survey is null
+            || collector.Status != CollectorStatus.Open
+            || survey.Status != SurveyStatus.Open
+            || SurveyAvailability.IsClosed(survey, surveyOverride: null, collector, _clock.UtcNow))
         {
             return 0;
         }

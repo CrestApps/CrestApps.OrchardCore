@@ -506,7 +506,8 @@ public sealed class SurveyRunnerController : Controller
             Response = response,
             Ending = ending,
             CanReview = response.Status == SurveyResponseStatus.Completed && (shows & ReviewShows.Responses) != 0,
-            CanReopen = response.Status == SurveyResponseStatus.Completed && definition.Navigation?.AllowEditAfterSubmit == true && survey.Status == SurveyStatus.Open && !closed,
+            CanReopen = response.Status == SurveyResponseStatus.Completed && definition.Navigation?.AllowEditAfterSubmit == true && survey.Status == SurveyStatus.Open && !closed
+                && !Core.Access.SurveyAvailability.DeadlinePassed(response, _clock.UtcNow),
             ShowScore = definition.Scoring?.Enabled == true && definition.Scoring.ShowScoreToRespondent && (shows & ReviewShows.Score) != 0 && response.Grading == GradingStatus.Graded,
             ResultsUrl = ResultsLink(definition, collector, response),
             Message = TempData["SurveyMessage"] as string,
@@ -930,7 +931,7 @@ public sealed class SurveyRunnerController : Controller
     // (edit after submit while the survey is open) or review its answers (the review shown later while the survey is
     // open, or the one after it closes). An open survey closes on its close date or whenever staff close it, so a review
     // after close that shows the answers keeps the cookie too; a closed one already uses that review.
-    internal static bool CanReturnLater(Survey survey, SurveyDefinition definition, SurveyResponse response, ReviewShows later, bool closed = false)
+    internal static bool CanReturnLater(Survey survey, SurveyDefinition definition, SurveyResponse response, ReviewShows later, bool closed = false, DateTime utcNow = default)
     {
         ArgumentNullException.ThrowIfNull(survey);
         ArgumentNullException.ThrowIfNull(definition);
@@ -941,7 +942,8 @@ public sealed class SurveyRunnerController : Controller
             return false;
         }
 
-        if (definition.Navigation?.AllowEditAfterSubmit == true && survey.Status == SurveyStatus.Open && !closed)
+        // A timed response is changed only before its deadline; past it, only a review keeps the cookie.
+        if (definition.Navigation?.AllowEditAfterSubmit == true && survey.Status == SurveyStatus.Open && !closed && !Core.Access.SurveyAvailability.DeadlinePassed(response, utcNow))
         {
             return true;
         }
@@ -958,7 +960,7 @@ public sealed class SurveyRunnerController : Controller
     }
 
     private bool CanReturnLater(Survey survey, SurveyDefinition definition, SurveyResponse response, bool closed)
-        => CanReturnLater(survey, definition, response, ReviewMoment(survey, definition, response, _clock.UtcNow + SurveyResumeCookies.CompletedMaxAge), closed);
+        => CanReturnLater(survey, definition, response, ReviewMoment(survey, definition, response, _clock.UtcNow + SurveyResumeCookies.CompletedMaxAge), closed, _clock.UtcNow);
 
     // Whether the survey is closed to the respondent of a response, as the response service decides it.
     private async Task<bool> IsClosedForAsync(Survey survey, SurveyCollector collector, SurveyResponse response)

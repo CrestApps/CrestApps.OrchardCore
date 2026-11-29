@@ -392,7 +392,7 @@ public sealed class SurveyMaintenanceService
                 },
                 row => anonymize
                     ? TryAsync("anonymize", row, services => AnonymizeAsync(services, row.ItemId, now, cancellationToken), cancellationToken)
-                    : TryAsync("delete", row, async services => Done(await services.GetRequiredService<SurveyResponseService>().DeleteAsync(row.ItemId, actorId: null, cancellationToken)), cancellationToken),
+                    : TryAsync("delete", row, async services => Done(await services.GetRequiredService<SurveyResponseService>().DeleteForRetentionAsync(row.ItemId, cancellationToken)), cancellationToken),
                 cancellationToken);
         }
     }

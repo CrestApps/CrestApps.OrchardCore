@@ -68,6 +68,16 @@ public static class SurveyAvailability
         => IsClosedByStatus(survey, collector) || ClosesUtc(survey, surveyOverride, collector) is { } closes && utcNow >= closes;
 
     /// <summary>
+    /// Gets whether a timed response's deadline passed, so it can't be reopened to change: the time limit is per attempt,
+    /// and a response reopened after it would be submitted again on its next write.
+    /// </summary>
+    /// <param name="response">The response, or <see langword="null"/>.</param>
+    /// <param name="utcNow">The current time, in UTC.</param>
+    /// <returns><see langword="true"/> when the response has a deadline and it passed.</returns>
+    public static bool DeadlinePassed(SurveyResponse response, DateTime utcNow)
+        => response?.DeadlineUtc is { } deadline && utcNow >= deadline;
+
+    /// <summary>
     /// Gets whether the survey is closed for what shows only after it closes (the review after close, the totals of all
     /// responses): staff closed it, or its own closing date and the grace past it are over. Until the grace ends, another
     /// respondent's last page posted at the close can still be taken, so the right answers must not show yet.

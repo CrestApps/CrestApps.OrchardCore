@@ -246,8 +246,15 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             {
                 if (existing.DeadlineUtc is { } deadline && now >= deadline.AddSeconds(SurveyAvailability.GraceSeconds(version.Definition)))
                 {
-                    // The respondent's own call: the completion counts toward their limits like any other.
-                    await SubmitAtDeadlineCoreAsync(existing.ItemId, identity, cancellationToken);
+                    // The respondent's own call: the completion counts toward their limits like any other. The attempt
+                    // whose time ran out is what the respondent comes back to, so it is handed back ended (submitted, or
+                    // abandoned when the survey doesn't submit unfinished responses) and its ending shows; no other
+                    // attempt starts that they never asked for.
+                    var expired = await SubmitAtDeadlineCoreAsync(existing.ItemId, identity, cancellationToken);
+
+                    return expired.Error == SurveyErrorCode.Busy
+                        ? new SurveyStartResult { Error = SurveyErrorCode.Busy }
+                        : await HandBackAsync(expired.Response ?? existing, identity, cancellationToken);
                 }
                 else if (await ClosedForAsync(survey, existing, identity, now.AddSeconds(-SurveyAvailability.GraceSeconds(version.Definition)), cancellationToken))
                 {
@@ -273,26 +280,9 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 {
                     return new SurveyStartResult { Error = refusal.Error };
                 }
-                else if (IsOwner(existing, identity))
-                {
-                    return new SurveyStartResult { Response = existing, Resumed = true };
-                }
                 else
                 {
-                    // Found by its invitation: the personal link is the invitee's key, so this browser resumes the
-                    // response with a new resume token and the token held before stops working. A response that
-                    // belongs to a user account resumes only for that user. Nothing else hands a response to another
-                    // browser: there is no resume link, so only the holder of the personal link can take it over.
-                    if (string.IsNullOrEmpty(existing.ResumeTokenHash))
-                    {
-                        return new SurveyStartResult { Error = SurveyErrorCode.SignInRequired };
-                    }
-
-                    var reissued = await IssueResumeTokenAsync(existing.ItemId, cancellationToken);
-
-                    return reissued is null
-                        ? new SurveyStartResult { Error = SurveyErrorCode.Busy }
-                        : new SurveyStartResult { Response = existing, Resumed = true, ResumeToken = reissued };
+                    return await HandBackAsync(existing, identity, cancellationToken);
                 }
             }
 
@@ -481,7 +471,9 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 }
             }
 
-            if (response.DeadlineUtc is { } due && definition.Timing?.AutoSubmitAtDeadline != false)
+            // The deadline task ends the response at its deadline: it submits it, or abandons it when the survey doesn't
+            // submit unfinished responses.
+            if (response.DeadlineUtc is { } due)
             {
                 await _deadlines.EnqueueAsync(new SurveyDeadlineWork { ResponseId = response.ItemId, NextAttemptUtc = due.AddSeconds(SurveyAvailability.GraceSeconds(definition)) }, cancellationToken);
             }
@@ -986,10 +978,35 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 return new SurveyResponseResult { Error = SurveyErrorCode.InvalidState, Response = response };
             }
 
-            var error = await SubmitExpiredAsync(survey, version, response, identity, notifications, cancellationToken);
+            var error = await EndAtDeadlineAsync(survey, version, response, identity, notifications, cancellationToken);
 
             return new SurveyResponseResult { Error = error, Response = response };
         }, cancellationToken);
+
+    // Ends a response whose deadline and grace passed: it is submitted with the answers it saved, or, on a survey that
+    // doesn't submit unfinished responses when time runs out (AutoSubmitAtDeadline off), abandoned with them, neither
+    // scored nor counted. Returns Busy when the completion lock was held (nothing changed), else None.
+    private async Task<SurveyErrorCode> EndAtDeadlineAsync(Survey survey, SurveyVersion version, SurveyResponse response, SurveyRespondentIdentity identity, IList<Func<Task>> notifications, CancellationToken cancellationToken)
+    {
+        if (version.Definition.Timing?.AutoSubmitAtDeadline != false)
+        {
+            return await SubmitExpiredAsync(survey, version, response, identity, notifications, cancellationToken);
+        }
+
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync("Surveys:Complete:" + survey.ItemId, _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            return SurveyErrorCode.Busy;
+        }
+
+        await using (locker)
+        {
+            await AbandonRefusedAsync(survey, version, response, _clock.UtcNow, notifications, cancellationToken);
+        }
+
+        return SurveyErrorCode.None;
+    }
 
     /// <summary>
     /// Submits a response left in progress on a survey that closed, as it was saved before the close, for the upkeep
@@ -1127,6 +1144,13 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 return new SurveyResponseResult { Error = SurveyErrorCode.Closed, Response = response };
             }
 
+            // A timed response keeps its deadline (the time limit is per attempt), so once it passed the response isn't
+            // reopened: its next write would submit it again at once.
+            if (SurveyAvailability.DeadlinePassed(response, _clock.UtcNow))
+            {
+                return new SurveyResponseResult { Error = SurveyErrorCode.DeadlinePassed, Response = response };
+            }
+
             // The counts the completion added are taken back under the completion lock, so completing again counts once.
             var (locker, locked) = await _distributedLock.TryAcquireLockAsync("Surveys:Complete:" + survey.ItemId, _lockTimeout, _lockExpiration);
 
@@ -1208,9 +1232,26 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
 
     /// <inheritdoc />
     public Task<SurveyResponseResult> DeleteAsync(string responseId, string actorId, CancellationToken cancellationToken = default)
+        => DeleteCoreAsync(responseId, actorId, giveBackAttempt: true, cancellationToken);
+
+    /// <summary>
+    /// Deletes a response for the survey's retention, for the maintenance task. Unlike a delete by staff, it keeps the
+    /// attempt used: the respondent's participation stays as it is, so a survey with a total limit never restarts.
+    /// </summary>
+    /// <param name="responseId">The response.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result.</returns>
+    public Task<SurveyResponseResult> DeleteForRetentionAsync(string responseId, CancellationToken cancellationToken = default)
+        => DeleteCoreAsync(responseId, actorId: null, giveBackAttempt: false, cancellationToken);
+
+    private Task<SurveyResponseResult> DeleteCoreAsync(string responseId, string actorId, bool giveBackAttempt, CancellationToken cancellationToken)
         => WriteAsync<SurveyResponseResult>(responseId, () => new SurveyResponseResult { Error = SurveyErrorCode.Busy }, async (survey, version, response, notifications) =>
         {
-            await GiveBackParticipationAsync(survey, version, response, cancellationToken);
+            if (giveBackAttempt)
+            {
+                await GiveBackParticipationAsync(survey, version, response, cancellationToken);
+            }
+
             await _responseStore.DeleteAsync(response, cancellationToken);
 
             // Every file of the response goes with it, once the delete is committed.
@@ -1317,6 +1358,30 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
         }
 
         return _pageViews.Build(version.Definition, response, state, response.CurrentPageId);
+    }
+
+    // Hands a response a start found back to the caller. Its owner gets it as it is. Otherwise it was found by its
+    // invitation: the personal link is the invitee's key, so this browser resumes the response with a new resume token
+    // and the token held before stops working. A response that belongs to a user account resumes only for that user.
+    // Nothing else hands a response to another browser: there is no resume link, so only the holder of the personal link
+    // can take it over.
+    private async Task<SurveyStartResult> HandBackAsync(SurveyResponse existing, SurveyRespondentIdentity identity, CancellationToken cancellationToken)
+    {
+        if (IsOwner(existing, identity))
+        {
+            return new SurveyStartResult { Response = existing, Resumed = true };
+        }
+
+        if (string.IsNullOrEmpty(existing.ResumeTokenHash))
+        {
+            return new SurveyStartResult { Error = SurveyErrorCode.SignInRequired };
+        }
+
+        var reissued = await IssueResumeTokenAsync(existing.ItemId, cancellationToken);
+
+        return reissued is null
+            ? new SurveyStartResult { Error = SurveyErrorCode.Busy }
+            : new SurveyStartResult { Response = existing, Resumed = true, ResumeToken = reissued };
     }
 
     // Issues a new resume token for a response under its write lock and stores its hash, so the token held before
@@ -1652,6 +1717,16 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
         }
 
         _formulas.ComputeVariables(definition, response, cacheKey);
+
+        // Computing again keeps the answers of calculated questions in step with their values, so a hidden calculated
+        // question gets its answer dropped once more.
+        foreach (var questionId in state.HiddenQuestionIds)
+        {
+            if (response.Answers.TryGetValue(questionId, out var answer) && answer?.CheckedUtc is null)
+            {
+                response.Answers.Remove(questionId);
+            }
+        }
 
         return state;
     }
@@ -2213,7 +2288,7 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
 
         if (response.DeadlineUtc is { } deadline && now >= deadline.AddSeconds(grace))
         {
-            return await SubmitExpiredAsync(survey, version, response, identity, notifications, cancellationToken) == SurveyErrorCode.Busy
+            return await EndAtDeadlineAsync(survey, version, response, identity, notifications, cancellationToken) == SurveyErrorCode.Busy
                 ? SurveyErrorCode.Busy
                 : SurveyErrorCode.DeadlinePassed;
         }

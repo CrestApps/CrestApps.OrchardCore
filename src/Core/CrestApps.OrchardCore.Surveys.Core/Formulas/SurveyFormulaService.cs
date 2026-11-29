@@ -3,6 +3,8 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Controls.Calculated;
+using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.Caching.Memory;
@@ -219,7 +221,8 @@ public sealed class SurveyFormulaService
 
     /// <summary>
     /// Computes the calculated variables of a response in dependency order and stores them in its variables. A variable
-    /// caught in a cycle is left out (publishing refuses cycles).
+    /// caught in a cycle is left out (publishing refuses cycles). Calculated questions are computed too, and the answer
+    /// of each one the respondent reached is kept equal to its value.
     /// </summary>
     /// <param name="definition">The definition.</param>
     /// <param name="response">The response.</param>
@@ -245,6 +248,10 @@ public sealed class SurveyFormulaService
         }
 
         // Calculated questions keep their value under their name, in the invariant culture, where their handler reads it.
+        // Their answers are kept in step as the loop goes, so a later calculated question, a rule or a branch reads the
+        // value of this post, not the one before it.
+        HashSet<string> reached = null;
+
         foreach (var question in (definition.Pages ?? []).SelectMany(page => page?.Questions ?? []))
         {
             if (string.IsNullOrEmpty(question?.Name)
@@ -255,8 +262,66 @@ public sealed class SurveyFormulaService
             }
 
             var value = Evaluate(definition, response, formula, cacheKey);
-            response.Variables[question.Name] = value is null ? string.Empty : DataValues.ToText(value);
+            var text = value is null ? string.Empty : DataValues.ToText(value);
+
+            response.Variables[question.Name] = text;
+
+            if (control is CalculatedControlHandler)
+            {
+                reached ??= ReachedQuestions(response);
+                KeepAnswerInStep(question, response, text, reached);
+            }
         }
+    }
+
+    // Keeps the answer of a built-in calculated question equal to its value, once the respondent reached it (its screen
+    // is on their path, or it has an answer): a value that is now empty removes it. The answer is otherwise written only
+    // when its page is read, before the page's own answers count, and a JSON post that leaves it out never writes it. An
+    // answer whose value didn't change keeps when it was given, and a locked answer is never changed.
+    private void KeepAnswerInStep(SurveyQuestion question, SurveyResponse response, string text, HashSet<string> reached)
+    {
+        if (string.IsNullOrEmpty(question.Id)
+            || _registry.GetControl(question.ControlType)?.Has(SurveyControlCapabilities.Answerable) == false)
+        {
+            return;
+        }
+
+        response.Answers.TryGetValue(question.Id, out var existing);
+
+        if (existing?.CheckedUtc is not null || (existing is null && !reached.Contains(question.Id)))
+        {
+            return;
+        }
+
+        var answer = CalculatedControlHandler.AnswerOf(text);
+
+        if (answer is null)
+        {
+            response.Answers.Remove(question.Id);
+
+            return;
+        }
+
+        if (existing is not null && existing.Number == answer.Number && (existing.Values ?? []).SequenceEqual(answer.Values, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        answer.AnsweredUtc = _clock.UtcNow;
+        response.Answers[question.Id] = answer;
+    }
+
+    // The questions on the screens the respondent reached: their path, the screen they are on included.
+    private static HashSet<string> ReachedQuestions(SurveyResponse response)
+    {
+        var reached = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var screenId in (response.PagePath ?? []).Append(response.CurrentPageId))
+        {
+            reached.UnionWith(SurveyPlanNavigator.QuestionsOf(response.Plan, screenId));
+        }
+
+        return reached;
     }
 
     private IEnumerable<SurveyVariable> OrderByDependencies(SurveyDefinition definition, List<SurveyVariable> calculated, string cacheKey)

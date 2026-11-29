@@ -4,12 +4,14 @@ using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.Surveys.Core;
 using CrestApps.OrchardCore.Learning.Surveys.Models;
 using CrestApps.OrchardCore.Learning.Surveys.ViewModels;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.AspNetCore.Http;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Learning.Surveys.Drivers;
 
@@ -24,6 +26,7 @@ internal sealed class CourseSurveyPartLearnerDisplayDriver : ContentPartDisplayD
     private readonly ICourseAccessService _courseAccess;
     private readonly ILearningSurveyService _learningSurveys;
     private readonly AnonymousCourseSurveyCompletions _anonymousCompletions;
+    private readonly IClock _clock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CourseSurveyPartLearnerDisplayDriver"/> class.
@@ -34,13 +37,15 @@ internal sealed class CourseSurveyPartLearnerDisplayDriver : ContentPartDisplayD
     /// <param name="courseAccess">The course access service.</param>
     /// <param name="learningSurveys">The Learning survey service.</param>
     /// <param name="anonymousCompletions">Records anonymous responses submitted without the learner's request.</param>
+    /// <param name="clock">The clock, for a timed response's deadline.</param>
     public CourseSurveyPartLearnerDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
         ISurveyManager surveyManager,
         ISurveyVersionCache versionCache,
         ICourseAccessService courseAccess,
         ILearningSurveyService learningSurveys,
-        AnonymousCourseSurveyCompletions anonymousCompletions)
+        AnonymousCourseSurveyCompletions anonymousCompletions,
+        IClock clock)
     {
         _httpContextAccessor = httpContextAccessor;
         _surveyManager = surveyManager;
@@ -48,6 +53,7 @@ internal sealed class CourseSurveyPartLearnerDisplayDriver : ContentPartDisplayD
         _courseAccess = courseAccess;
         _learningSurveys = learningSurveys;
         _anonymousCompletions = anonymousCompletions;
+        _clock = clock;
     }
 
     /// <inheritdoc />
@@ -99,10 +105,12 @@ internal sealed class CourseSurveyPartLearnerDisplayDriver : ContentPartDisplayD
             }
 
             // Changing a submitted response follows the version it was answered on, as reopening it does; never the
-            // unpublished draft.
+            // unpublished draft. A timed response is changed only before its deadline.
             var canChange = false;
 
-            if (model.Response is { Status: SurveyResponseStatus.Completed } completed && !string.IsNullOrEmpty(completed.SurveyVersionId))
+            if (model.Response is { Status: SurveyResponseStatus.Completed } completed
+                && !string.IsNullOrEmpty(completed.SurveyVersionId)
+                && !SurveyAvailability.DeadlinePassed(completed, _clock.UtcNow))
             {
                 var version = await _versionCache.GetAsync(completed.SurveyVersionId);
 

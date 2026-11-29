@@ -129,6 +129,64 @@ public sealed class SurveyControlHandlerTests
     }
 
     [Fact]
+    public async Task Number_ADecimalComma_IsReadAsADecimal_InAnswersAndRules()
+    {
+        // Arrange: a German respondent and author; "2,5" is two and a half, never twenty-five.
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+
+        try
+        {
+            var question = Question(SurveyControlNames.Number);
+            question.Validation = [new SurveyValidationRule { Kind = SurveyValidationKind.Min, Value = "2,5" }];
+            var handler = Handler<NumberControlHandler>();
+            var read = Read(question, Form(("q.q1", ["1,5"])));
+            var json = ReadJson(question, JsonValue.Create("1,5"));
+            var above = Validate(question, new SurveyAnswer { Number = 3m });
+            var below = Validate(question, new SurveyAnswer { Number = 2.4m });
+
+            // Act
+            await handler.ReadAnswerAsync(read);
+            await handler.ReadAnswerAsync(json);
+            await handler.ValidateAnswerAsync(above);
+            await handler.ValidateAnswerAsync(below);
+
+            // Assert
+            Assert.Equal(1.5m, read.Answer?.Number);
+            Assert.Equal(1.5m, json.Answer?.Number);
+            Assert.Empty(above.Errors);
+            Assert.Single(below.Errors);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
+    public async Task Number_ADotDecimal_IsStillReadInTheInvariantCulture()
+    {
+        // Arrange: a browser's number input posts "1.5" whatever the respondent's culture.
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+
+        try
+        {
+            var context = Read(Question(SurveyControlNames.Number), Form(("q.q1", ["1.5"])));
+
+            // Act
+            await Handler<NumberControlHandler>().ReadAnswerAsync(context);
+
+            // Assert
+            Assert.Equal(1.5m, context.Answer?.Number);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
     public async Task Number_ValidateAnswer_EnforcesTheRange()
     {
         var question = Question(SurveyControlNames.Number);
@@ -276,6 +334,35 @@ public sealed class SurveyControlHandlerTests
 
         Assert.Equal(42.5m, context.Answer.Number);
         Assert.Equal("[a] * 2", ((ISurveyCalculatedControl)handler).GetFormula(question));
+    }
+
+    [Fact]
+    public async Task Calculated_ReadAnswer_KeepsATextWithCommasAsText()
+    {
+        // Arrange: a formula that joins values; its result is text, not the number 123.
+        var question = Question(SurveyControlNames.Calculated);
+        var response = new SurveyResponse { ItemId = "r1", Variables = new() { ["q_one"] = "1,2,3" } };
+        var context = Read(question, Form(), response);
+
+        // Act
+        await Handler<CalculatedControlHandler>().ReadAnswerAsync(context);
+
+        // Assert
+        Assert.Null(context.Answer.Number);
+        Assert.Equal(["1,2,3"], context.Answer.Values);
+    }
+
+    [Fact]
+    public void Calculated_RemovePersonalData_DropsTheAnswer()
+    {
+        // Arrange: a formula can copy a personal value (an e-mail address read from a hidden field).
+        var question = Question(SurveyControlNames.Calculated);
+
+        // Act
+        var kept = Handler<CalculatedControlHandler>().RemovePersonalData(question, new SurveyAnswer { Values = ["pat@example.com"] });
+
+        // Assert
+        Assert.Null(kept);
     }
 
     [Fact]

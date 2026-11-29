@@ -1,6 +1,9 @@
 using CrestApps.OrchardCore.Conditions;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Surveys;
+using CrestApps.OrchardCore.Surveys.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Controls.Calculated;
 using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -101,6 +104,72 @@ public sealed class SurveyResponseServiceTests
         Assert.True(result.Succeeded);
         Assert.False(result.Response.Answers.ContainsKey("q2"));
         Assert.True(result.Response.Answers.ContainsKey("q1"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SubmitPage_CalculatedQuestionOnTheSamePage_StoresThisPostsValue(bool json)
+    {
+        // Arrange: a, b and total = [a] + [b] on page 1, and a branch on the total that skips page 2. A JSON client
+        // leaves the calculated question out of its post.
+        await using var harness = await RuntimeTestHarness.CreateAsync(services =>
+            services.AddSurveyControl<CalculatedControlHandler>(SurveyControlNames.Calculated, descriptor => descriptor.Capabilities = SurveyControlCapabilities.Answerable | SurveyControlCapabilities.ConditionSource));
+        var total = new SurveyQuestion { Id = "total", Name = "total", Title = "Total", ControlType = SurveyControlNames.Calculated };
+        total.SetSettings(new CalculatedSettings { Formula = "[a] + [b]" });
+
+        var page1 = RuntimeSurveys.Page("p1", RuntimeSurveys.Number("a"), RuntimeSurveys.Number("b"), total);
+        page1.Branches.Add(new SurveyBranch
+        {
+            Id = "big",
+            Rule = RuntimeSurveys.ShowWhen("total", ConditionOperator.GreaterThan, "5").Rule,
+            TargetKind = BranchTargetKind.Page,
+            TargetId = "p3",
+        });
+
+        var survey = await harness.PublishAsync(RuntimeSurveys.Definition(page1, RuntimeSurveys.Page("p2", RuntimeSurveys.Text("q2")), RuntimeSurveys.Page("p3", RuntimeSurveys.Text("q3"))));
+        var identity = new SurveyRespondentIdentity { UserId = "u1" };
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+
+        // Act: 3 and 4 are posted with no autosave before.
+        var result = await harness.ResponsesAsync(responses => responses.SubmitPageAsync(new SubmitPageRequest
+        {
+            ResponseId = response.ItemId,
+            Identity = identity,
+            PageId = response.CurrentPageId,
+            Direction = SurveyPageDirection.Next,
+            Form = json ? null : RuntimeTestHarness.Form(("a", "3"), ("b", "4")),
+            Answers = json ? new System.Text.Json.Nodes.JsonObject { ["a"] = "3", ["b"] = "4" } : null,
+        }));
+        var stored = await harness.FindAsync(response.ItemId);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error.ToString());
+        Assert.Equal(7m, stored.Answers.GetValueOrDefault("total")?.Number);
+        Assert.Equal("p3", stored.CurrentPageId);
+    }
+
+    [Fact]
+    public async Task SubmitPage_AHiddenCalculatedQuestion_StoresNoAnswer()
+    {
+        // Arrange: the total shows only when a isn't 0.
+        await using var harness = await RuntimeTestHarness.CreateAsync(services =>
+            services.AddSurveyControl<CalculatedControlHandler>(SurveyControlNames.Calculated, descriptor => descriptor.Capabilities = SurveyControlCapabilities.Answerable | SurveyControlCapabilities.ConditionSource));
+        var total = new SurveyQuestion { Id = "total", Name = "total", Title = "Total", ControlType = SurveyControlNames.Calculated };
+        total.SetSettings(new CalculatedSettings { Formula = "[a] + [b]" });
+        total.Visibility = RuntimeSurveys.HideWhen("a", ConditionOperator.Is, "0");
+
+        var survey = await harness.PublishAsync(RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Number("a"), RuntimeSurveys.Number("b"), total), RuntimeSurveys.Page("p2", RuntimeSurveys.Text("q2"))));
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+
+        // Act
+        var result = await harness.PostAsync(response, new SurveyRespondentIdentity { UserId = "u1" }, SurveyPageDirection.Next, ("a", "0"), ("b", "4"));
+        var stored = await harness.FindAsync(response.ItemId);
+
+        // Assert
+        Assert.True(result.Succeeded, result.Error.ToString());
+        Assert.False(stored.Answers.ContainsKey("total"));
+        Assert.Equal("4", stored.Variables["total"]);
     }
 
     [Fact]

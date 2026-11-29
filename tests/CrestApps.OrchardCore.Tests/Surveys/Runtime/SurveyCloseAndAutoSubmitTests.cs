@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Surveys.Runtime;
 
@@ -430,6 +431,125 @@ public sealed class SurveyCloseAndAutoSubmitTests
         Assert.Equal(SurveyResponseStatus.InProgress, (await harness.FindAsync(old.Response.ItemId)).Status);
         Assert.Equal(SurveyResponseStatus.Completed, (await harness.FindAsync(current.Response.ItemId)).Status);
         Assert.Equal(SurveyResponseStatus.Completed, (await harness.FindAsync(closedByStaff.Response.ItemId)).Status);
+    }
+
+    [Fact]
+    public async Task Reopen_AfterTheDeadline_IsRefused_AndBeforeItKeepsTheDeadline()
+    {
+        // Arrange: a 10-minute attempt that may be changed after finishing.
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var definition = Timed(minutes: 10);
+        definition.Navigation.AllowEditAfterSubmit = true;
+
+        var survey = await harness.PublishAsync(definition);
+        var start = await harness.StartAsync(survey, "u1");
+        var deadline = start.Response.DeadlineUtc;
+        await harness.PostAsync(start.Response, _u1, SurveyPageDirection.Finish, ("q1", "a"));
+
+        // Act: reopened within the time, finished again, then reopened once the time is up.
+        harness.Clock.UtcNow = RuntimeTestHarness.Now.AddMinutes(5);
+        var inTime = await harness.ResponsesAsync(responses => responses.ReopenAsync(start.Response.ItemId, _u1));
+        var reopened = await harness.FindAsync(start.Response.ItemId);
+        await harness.PostAsync(reopened, _u1, SurveyPageDirection.Finish, ("q1", "b"));
+
+        harness.Clock.UtcNow = RuntimeTestHarness.Now.AddMinutes(11);
+        var late = await harness.ResponsesAsync(responses => responses.ReopenAsync(start.Response.ItemId, _u1));
+        var stored = await harness.FindAsync(start.Response.ItemId);
+
+        // Assert
+        Assert.True(inTime.Succeeded, inTime.Error.ToString());
+        Assert.Equal(deadline, reopened.DeadlineUtc);
+        Assert.Equal(SurveyErrorCode.DeadlinePassed, late.Error);
+        Assert.Equal(SurveyResponseStatus.Completed, stored.Status);
+        Assert.Equal("b", Assert.Single(stored.Answers["q1"].Values));
+    }
+
+    [Fact]
+    public async Task Start_FindsAnExpiredResponse_SubmitsIt_AndStartsNoOtherAttempt()
+    {
+        // Arrange: two attempts of 10 minutes each.
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var survey = await harness.PublishAsync(Timed(minutes: 10), item => item.Access.Limits = new RespondentLimits { Total = 2 });
+        var start = await harness.StartAsync(survey, "u1");
+
+        // Act: the respondent comes back after the time is up.
+        harness.Clock.UtcNow = RuntimeTestHarness.Now.AddMinutes(11);
+        var again = await harness.StartAsync(survey, "u1");
+        var count = await harness.RunAsync(services => services.GetRequiredService<SurveyResponseStore>().YesSqlSession
+            .QueryIndex<CrestApps.OrchardCore.Surveys.Core.Indexes.SurveyResponseIndex>(index => index.SurveyId == survey.ItemId, SurveysConstants.ResponsesCollectionName)
+            .CountAsync(TestContext.Current.CancellationToken));
+        var submitted = await harness.FindAsync(start.Response.ItemId);
+
+        // Assert
+        Assert.True(again.Succeeded, again.Error.ToString());
+        Assert.Equal(start.Response.ItemId, again.Response.ItemId);
+        Assert.Equal(SurveyResponseStatus.Completed, submitted.Status);
+        Assert.True(submitted.AutoSubmitted);
+        Assert.Equal(1, count);
+    }
+
+    [Fact]
+    public async Task Deadline_WithAutoSubmitOff_AbandonsTheResponse_OnAPostOnAStartAndInUpkeep()
+    {
+        // Arrange: unfinished responses are not submitted when the time runs out.
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var definition = Timed(minutes: 10);
+        definition.Timing.AutoSubmitAtDeadline = false;
+
+        var survey = await harness.PublishAsync(definition, item => item.Access.Limits = new RespondentLimits { Total = 3, Counts = LimitCount.Completed });
+        var byPost = await harness.StartAsync(survey, "u1");
+        var byStart = await harness.StartAsync(survey, "u2");
+        var byUpkeep = await harness.StartAsync(survey, "u3");
+
+        await harness.ResponsesAsync(responses => responses.SaveAsync(new SavePageRequest
+        {
+            ResponseId = byPost.Response.ItemId,
+            Identity = _u1,
+            PageId = byPost.Response.CurrentPageId,
+            Form = RuntimeTestHarness.Form(("q1", "saved")),
+        }));
+
+        // Act
+        harness.Clock.UtcNow = RuntimeTestHarness.Now.AddMinutes(15);
+        var posted = await harness.PostAsync(byPost.Response, _u1, SurveyPageDirection.Finish, ("q1", "late"));
+        var restarted = await harness.StartAsync(survey, "u2");
+        await harness.RunInShellAsync(async services =>
+        {
+            await services.GetRequiredService<SurveyMaintenanceService>().RunAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        var afterPost = await harness.FindAsync(byPost.Response.ItemId);
+        var afterStart = await harness.FindAsync(byStart.Response.ItemId);
+        var afterUpkeep = await harness.FindAsync(byUpkeep.Response.ItemId);
+        var counts = await harness.RunAsync(services => services.GetRequiredService<SurveyParticipationService>().CountAsync(survey, "u:u1", null, harness.Clock.UtcNow));
+
+        // Assert: each ends abandoned with what was saved, uncounted and unscored.
+        Assert.Equal(SurveyErrorCode.DeadlinePassed, posted.Error);
+        Assert.True(posted.Ended);
+        Assert.Equal(SurveyResponseStatus.Abandoned, afterPost.Status);
+        Assert.Null(afterPost.CompletedUtc);
+        Assert.Null(afterPost.Score);
+        Assert.Equal("saved", Assert.Single(afterPost.Answers["q1"].Values));
+        Assert.Equal(0, counts.Completed.Total);
+
+        // The start shows the attempt that ran out rather than starting another one.
+        Assert.True(restarted.Succeeded, restarted.Error.ToString());
+        Assert.Equal(byStart.Response.ItemId, restarted.Response.ItemId);
+        Assert.Equal(SurveyResponseStatus.Abandoned, afterStart.Status);
+
+        Assert.Equal(SurveyResponseStatus.Abandoned, afterUpkeep.Status);
+        Assert.Null(afterUpkeep.CompletedUtc);
+    }
+
+    private static SurveyDefinition Timed(int minutes)
+    {
+        var definition = OnePage();
+        definition.Timing.TimeLimitMinutes = minutes;
+        definition.Timing.GraceSeconds = 0;
+
+        return definition;
     }
 
     private static SurveyDefinition OnePage()

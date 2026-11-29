@@ -166,6 +166,28 @@ public sealed class SurveyAccessRulesTests
         Assert.False(SurveyResumeTokens.Matches(token + "x", hash));
     }
 
+    [Fact]
+    public async Task Total_ACompletionInAContext_DoesNotUseTheAttemptOfAStartWithoutContext()
+    {
+        // Arrange: one attempt per person; u1 finished it inside a course enrollment.
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var survey = await harness.PublishAsync(
+            RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1"))),
+            item => item.Access.Limits = new RespondentLimits { Total = 1, Counts = LimitCount.Completed });
+        var enrollment = new CrestApps.OrchardCore.Records.RecordRef("Enrollment", "x");
+        var inCourse = await harness.StartAsync(survey, "u1", request => request.Context = enrollment);
+        await harness.PostAsync(inCourse.Response, new SurveyRespondentIdentity { UserId = "u1" }, SurveyPageDirection.Finish, ("q1", "a"));
+
+        // Act: the same person opens the survey's own link, with no context.
+        var onTheLink = await harness.StartAsync(survey, "u1");
+        var inCourseAgain = await harness.StartAsync(survey, "u1", request => request.Context = enrollment);
+
+        // Assert: each context keeps its own attempts and numbering.
+        Assert.True(onTheLink.Succeeded, onTheLink.Error.ToString());
+        Assert.Equal(1, onTheLink.Response.AttemptNumber);
+        Assert.Equal(SurveyErrorCode.LimitReached, inCourseAgain.Error);
+    }
+
     private static string TimeZoneId()
         => OperatingSystem.IsWindows() ? "Eastern Standard Time" : "America/New_York";
 }

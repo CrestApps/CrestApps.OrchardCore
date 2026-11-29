@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Models;
 
 namespace CrestApps.OrchardCore.Surveys.Core.Runtime;
@@ -106,9 +107,11 @@ public sealed partial class SurveyResponseService
             return null;
         }
 
+        // A calculated question's answer follows the answers its formula reads, so it is never the one to blame.
         var changed = postedQuestionIds
             .Distinct(StringComparer.Ordinal)
             .Where(questionId => !SameAnswer(before.Answers.GetValueOrDefault(questionId), after.Answers.GetValueOrDefault(questionId)))
+            .Where(questionId => FindQuestion(definition, questionId) is not { } question || _registry.GetHandler(question.ControlType) is not ISurveyCalculatedControl)
             .ToList();
 
         // Each probe costs a copy of the response and a walk of its path, so a post that changes many answers at once

@@ -25,7 +25,6 @@ public sealed class SurveyRuntimeIntegrityTests
         var definition = RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1")), RuntimeSurveys.Page("p2", RuntimeSurveys.Text("q2")));
         definition.Timing.TimeLimitMinutes = 1;
         definition.Timing.GraceSeconds = 0;
-        definition.Timing.AutoSubmitAtDeadline = false;
 
         var survey = await harness.PublishAsync(definition);
         var identity = new SurveyRespondentIdentity { UserId = "u1" };

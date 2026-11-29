@@ -237,6 +237,79 @@ public sealed class SurveyMaintenanceTests
     }
 
     [Fact]
+    public async Task Run_AnonymizeRetention_RemovesCalculatedAnswers()
+    {
+        // Arrange: a calculated question copies the e-mail address of a hidden field; anonymizing drops the variables and
+        // the hidden answer, so the copy must go too.
+        await using var harness = await RuntimeTestHarness.CreateAsync(services =>
+        {
+            services.AddSurveyControl<HiddenControlHandler>(SurveyControlNames.Hidden, descriptor => descriptor.Capabilities = SurveyControlCapabilities.Answerable);
+            services.AddSurveyControl<CrestApps.OrchardCore.Surveys.Core.Controls.Calculated.CalculatedControlHandler>(SurveyControlNames.Calculated, descriptor => descriptor.Capabilities = SurveyControlCapabilities.Answerable);
+        });
+        var copy = new SurveyQuestion { Id = "copy", Name = "copy", ControlType = SurveyControlNames.Calculated };
+        CrestApps.OrchardCore.Surveys.Core.Controls.SurveyQuestionSettingsExtensions.SetSettings(copy, new CrestApps.OrchardCore.Surveys.Core.Controls.Calculated.CalculatedSettings { Formula = "[email]" });
+        var definition = RuntimeSurveys.Definition(RuntimeSurveys.Page(
+            "p1",
+            RuntimeSurveys.Text("q1"),
+            new SurveyQuestion { Id = "hidden", Name = "email", ControlType = SurveyControlNames.Hidden },
+            copy));
+        var survey = await harness.PublishAsync(definition, item => item.Retention = new SurveyRetentionSettings { Days = 30, Action = RetentionAction.Anonymize });
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+
+        await harness.PostAsync(response, new SurveyRespondentIdentity { UserId = "u1" }, SurveyPageDirection.Finish, ("q1", "a"));
+        await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<SurveyResponseStore>();
+            var stored = await store.FindByIdAsync(response.ItemId);
+
+            stored.Answers["hidden"] = new SurveyAnswer { Values = ["pat@example.com"] };
+            stored.Answers["copy"] = new SurveyAnswer { Values = ["pat@example.com"] };
+            await store.UpdateAsync(stored);
+
+            return true;
+        });
+
+        // Act
+        harness.Clock.UtcNow = RuntimeTestHarness.Now.AddDays(40);
+        await RunMaintenanceAsync(harness);
+
+        // Assert
+        var anonymized = await harness.FindAsync(response.ItemId);
+
+        Assert.NotNull(anonymized.AnonymizedUtc);
+        Assert.Equal("a", anonymized.Answers["q1"].Values.Single());
+        Assert.False(anonymized.Answers.ContainsKey("copy"));
+    }
+
+    [Theory]
+    [InlineData(LimitCount.Completed)]
+    [InlineData(LimitCount.Started)]
+    public async Task Run_DeleteRetention_OnASurveyWithATotalLimit_KeepsTheAttemptUsed(LimitCount counts)
+    {
+        // Arrange: one attempt per person, and responses are deleted after 30 days. Only a staff delete gives an attempt
+        // back; retention doesn't.
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var survey = await harness.PublishAsync(
+            RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1"))),
+            item =>
+            {
+                item.Retention = new SurveyRetentionSettings { Days = 30, Action = RetentionAction.Delete };
+                item.Access.Limits = new RespondentLimits { Total = 1, Counts = counts };
+            });
+        var start = await harness.StartAsync(survey, "u1");
+        await harness.PostAsync(start.Response, new SurveyRespondentIdentity { UserId = "u1" }, SurveyPageDirection.Finish, ("q1", "a"));
+
+        // Act
+        harness.Clock.UtcNow = RuntimeTestHarness.Now.AddDays(40);
+        await RunMaintenanceAsync(harness);
+        var again = await harness.StartAsync(survey, "u1");
+
+        // Assert
+        Assert.Null(await harness.FindAsync(start.Response.ItemId));
+        Assert.Equal(SurveyErrorCode.LimitReached, again.Error);
+    }
+
+    [Fact]
     public async Task Run_AnonymizeRetention_ClearsWhenTheRespondentAcceptedTheStatement()
     {
         // Arrange: a completed response whose respondent accepted the survey's statement; the time they accepted it is

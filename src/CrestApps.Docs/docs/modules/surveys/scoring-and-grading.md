@@ -48,7 +48,12 @@ A locked answer (`SurveyAnswer.CheckedUtc` is set; `SurveyAnswer.IsLocked`) is n
 
 `SurveyDefinition.Timing`: `TimeLimitMinutes`, `GraceSeconds` (default 5, kept between 0 and 300 by `SurveyAvailability.GraceSeconds` whatever a recipe or an import stores) and `AutoSubmitAtDeadline`. The deadline is set when the response starts (plus any accommodation's extra minutes, capped at the close time the respondent is held to: the accommodation's, else the survey's, or the link's when that comes first). The close gets the same grace as the deadline, so a last page posted at a deadline cut to the close is still taken. A page may also have its own time limit, counted from the respondent's first visit to the page; a page split into several screens by **Questions per page** gets its limit once, not once per screen. The server enforces both; the runner shows a timer.
 
-A response whose deadline and grace passed is submitted with what was saved in time, by the respondent's next request or by the deadline task. Either way the completion counts toward the survey's per-person limits: the response keeps the key its start was counted under until it completes. The completion rules decide as for a submit; a submission they refuse ends the response **Abandoned** ([Submitting for the respondent](./collecting.md#submitting-for-the-respondent)).
+A response whose deadline and grace passed ends with what was saved in time, by the respondent's next request (a page post, a save, a check or a new start), by the deadline task or by upkeep. What happens depends on `AutoSubmitAtDeadline`:
+
+- On (the default, **Submit unfinished responses when time runs out**): the response is submitted. The completion counts toward the survey's per-person limits: the response keeps the key its start was counted under until it completes. The completion rules decide as for a submit; a submission they refuse ends the response **Abandoned** ([Submitting for the respondent](./collecting.md#submitting-for-the-respondent)).
+- Off: the response ends **Abandoned**, as in Moodle's "attempts must be submitted before time expires". Its answers are kept for staff, but it is neither scored nor counted toward the limits, and its respondent sees that it was not submitted.
+
+A start that finds the respondent's response whose time ran out ends it the same way and shows it, rather than starting another attempt. A survey that closes while a response is in progress submits it either way ([When a survey closes](./collecting.md#when-a-survey-closes)).
 
 ## Grading
 

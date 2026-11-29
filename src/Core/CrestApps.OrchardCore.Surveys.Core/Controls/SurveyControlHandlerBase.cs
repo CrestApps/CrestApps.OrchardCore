@@ -313,7 +313,9 @@ public abstract class SurveyControlHandlerBase<TSettings> : ISurveyControlHandle
         => TryParseNumber(ReadValue(context, name), out number);
 
     /// <summary>
-    /// Parses a number in the invariant culture first and then the current culture.
+    /// Parses a number in the invariant culture first (a decimal point and no group separators, as a browser's number
+    /// input posts it) and then the current culture, with its own separators. So "2,5" is two and a half in a culture
+    /// whose decimal separator is a comma, never twenty-five.
     /// </summary>
     /// <param name="value">The text.</param>
     /// <param name="number">The number.</param>
@@ -323,7 +325,7 @@ public abstract class SurveyControlHandlerBase<TSettings> : ISurveyControlHandle
         number = 0;
 
         return !string.IsNullOrWhiteSpace(value)
-            && (decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out number)
+            && (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number)
                 || decimal.TryParse(value, NumberStyles.Number, CultureInfo.CurrentCulture, out number));
     }
 

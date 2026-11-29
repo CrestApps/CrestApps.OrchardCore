@@ -79,6 +79,35 @@ public sealed class SurveyInvitationDeliveryTests
     }
 
     [Fact]
+    public async Task Remind_AfterTheClosingDate_SendsNoReminderNorHeldInvitation()
+    {
+        // Arrange: one e-mail a day; the first invitation goes out, the second is held, a third is only created, and the
+        // survey closes by date before the site's next day.
+        var sender = new RecordingSender();
+        await using var harness = await CreateAsync(sender, emailsPerDay: 1);
+        harness.Clock.UtcNow = _evening;
+        var survey = await harness.PublishAsync(
+            RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1"))),
+            item => item.Access.ClosesUtc = _evening.AddHours(3));
+        var first = await InviteAsync(harness, survey, "first@example.com");
+        var held = await InviteAsync(harness, survey, "held@example.com");
+        var created = await harness.RunAsync(services => services.GetRequiredService<SurveyInvitationService>().CreateAsync(new SurveyInvitationRequest { SurveyId = survey.ItemId, Email = "created@example.com" }));
+        var collectorId = first.Invitation.CollectorId;
+
+        // Act: the site's next day, after the close.
+        harness.Clock.UtcNow = _evening.AddHours(6.5);
+        var sentPending = await harness.RunAsync(services => services.GetRequiredService<SurveyInvitationService>().SendPendingAsync(collectorId));
+        var reminded = await harness.RunAsync(services => services.GetRequiredService<SurveyInvitationService>().RemindAsync(collectorId, force: true));
+
+        // Assert: nothing more goes out to a link that would only say the survey is closed.
+        Assert.Equal(0, sentPending);
+        Assert.Equal(0, reminded);
+        Assert.Equal([first.Link], sender.Sent);
+        Assert.Equal(SurveyInvitationStatus.Pending, (await FindAsync(harness, held.Invitation.ItemId)).Status);
+        Assert.Equal(SurveyInvitationStatus.Pending, (await FindAsync(harness, created.Invitation.ItemId)).Status);
+    }
+
+    [Fact]
     public async Task TheDailyLimit_CountsEmails_NotInvitations()
     {
         // Arrange: two e-mails a day.

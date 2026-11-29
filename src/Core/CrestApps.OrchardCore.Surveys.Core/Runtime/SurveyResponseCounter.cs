@@ -72,10 +72,10 @@ public sealed class SurveyResponseCounter
         var voided = nameof(SurveyResponseStatus.Voided);
         var query = _store.YesSqlSession.QueryIndex<SurveyResponseIndex>(index => index.SurveyId == surveyId && index.UserId == userId && !index.IsTest, collection: SurveysConstants.ResponsesCollectionName);
 
-        if (contextRef is not null)
-        {
-            query = query.Where(index => index.ContextRef == contextRef);
-        }
+        // Each context keeps its own attempts, the responses without a context too, as the participation records do.
+        query = contextRef is null
+            ? query.Where(index => index.ContextRef == null)
+            : query.Where(index => index.ContextRef == contextRef);
 
         if (!countStarted)
         {
@@ -97,10 +97,9 @@ public sealed class SurveyResponseCounter
     {
         var query = _store.YesSqlSession.QueryIndex<SurveyResponseIndex>(index => index.SurveyId == surveyId && index.UserId == userId && !index.IsTest, collection: SurveysConstants.ResponsesCollectionName);
 
-        if (contextRef is not null)
-        {
-            query = query.Where(index => index.ContextRef == contextRef);
-        }
+        query = contextRef is null
+            ? query.Where(index => index.ContextRef == null)
+            : query.Where(index => index.ContextRef == contextRef);
 
         var largest = await query.OrderByDescending(index => index.AttemptNumber).FirstOrDefaultAsync();
 

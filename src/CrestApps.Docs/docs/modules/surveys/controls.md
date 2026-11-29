@@ -32,7 +32,7 @@ Every question has a **question type** (in code, a *control*), registered by nam
 | `ChoiceBlanks` | Choose the missing words | Assessment | Yes | A drop-down of words in each blank, with wrong words |
 | `TextBlock` | Text block | Content | No | Text and media; nothing to answer |
 | `Hidden` | Hidden value | Advanced | No | A variable's value |
-| `Calculated` | Calculated value | Advanced | No | A formula over earlier answers |
+| `Calculated` | Calculated value | Advanced | No | A formula over other answers (on earlier pages or the same page); its stored answer always holds the value of the latest post, a JSON post that leaves it out included, so a rule or a branch on the same page reads it |
 | `Signature` | Signature | Advanced | No | Drawn on a canvas; saved as a file when Attachments is on |
 | `FileUpload` | File upload | Files | By a grader | Registered only when the Attachments feature is on; files are attachments owned by the response |
 
@@ -229,6 +229,6 @@ The runner raises `survey:page-loaded` once the page's form is ready, after the 
 | `FormatAnswer(question, answer, context)` | Piping, exports, notifications, workflow inputs |
 | `DescribeColumns`, `WriteColumns` | Exports and the wide data set |
 | `GetIndexRows(question, answer)` | A response is completed; rows feed the SQL aggregates |
-| `RemovePersonalData(question, answer)` | A person's data is erased or retention anonymizes a response; return the answer to keep, or `null` to drop an answer that names the person. The default keeps the answer; Contact information, Signature and Hidden drop theirs |
+| `RemovePersonalData(question, answer)` | A person's data is erased or retention anonymizes a response; return the answer to keep, or `null` to drop an answer that names the person. The default keeps the answer; Contact information, Signature, Hidden and Calculated value drop theirs |
 
 `ISurveyControlScorer` has `Score` (a result without points means a grader scores it), `MaxPoints`, `GetFeedback` and `AnswerKeyIsOrder` (`false` by default). A type whose answer key is an order of its choices, such as Ranking, returns `true`: its choices then always start shuffled in a respondent's plan, the API definition shuffles them and the public results page lists them by text. `ISurveyControlAnalyzer` has `SummarizeAsync` (aggregates from `ISurveyAnswerAggregates`) and `ToReportSections`; an analyzer hides groups smaller than `context.MinimumGroupSize`.
