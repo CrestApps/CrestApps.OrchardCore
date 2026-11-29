@@ -22,10 +22,12 @@ public static partial class QtiQuestionMapper
     /// </summary>
     public const string SourcePrefix = "qti:";
 
-    // The elements a prompt may hold and still be shown as its title: paragraphs, line breaks and inline text.
+    // The elements a prompt may hold and still be shown as its title, which is plain text: paragraphs, line breaks and
+    // inline formatting whose loss keeps the meaning. A superscript or subscript (x², H₂O), code and a link mean
+    // something the plain text loses, so a prompt with one keeps its markup in the description.
     private static readonly HashSet<string> _simpleTags = new(StringComparer.OrdinalIgnoreCase)
     {
-        "p", "br", "span", "b", "strong", "i", "em", "u", "s", "del", "ins", "mark", "small", "sub", "sup", "code", "a", "abbr", "q", "cite",
+        "p", "br", "span", "b", "strong", "i", "em", "u", "s", "del", "ins", "mark", "small", "abbr", "q", "cite",
     };
 
     /// <summary>
@@ -47,7 +49,8 @@ public static partial class QtiQuestionMapper
 
         question.Name = "q_" + question.Id.ToLowerInvariant();
         // A prompt of paragraphs and inline text becomes the title alone. A prompt with a picture, table, list or other
-        // block keeps its markup in the description and takes the item's title, so its text shows once.
+        // block, or with markup that carries meaning (a link, code, a superscript or subscript), keeps its markup in the
+        // description and takes the item's title, so its text shows once.
         if (IsRich(qti.Prompt))
         {
             question.Title = Title(item.Title, qti.Prompt);

@@ -216,6 +216,21 @@ public sealed class QtiQuestionMapperTests
         Assert.DoesNotContain("Look at the text in the picture.", question.Title, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("<p>What is x<sup>2</sup> when x = 3?</p>")]
+    [InlineData("<p>How many atoms are in H<sub>2</sub>O?</p>")]
+    [InlineData("<p>What does <code>a &amp;&amp; b</code> return?</p>")]
+    [InlineData("<p>Read <a href=\"https://example.com/policy\">the policy</a> first.</p>")]
+    public void Map_APromptWithMarkupThatCarriesMeaning_KeepsItsHtmlInTheDescription(string prompt)
+    {
+        // Act
+        var question = QtiQuestionMapper.Map(Item(new QtiQuestion { QuestionType = QtiQuestionTypes.Essay, Prompt = prompt })).Question;
+
+        // Assert: the title is plain text, so markup whose loss changes the meaning stays in the description.
+        Assert.Equal("Item", question.Title);
+        Assert.Equal(prompt, question.Description);
+    }
+
     private static QtiItem Item(QtiQuestion question)
         => new() { Identifier = "item-1", Title = "Item", Question = question };
 }
