@@ -63,7 +63,8 @@ public sealed class SurveyRunnerShapes
         _logic = logic;
         _pageViews = pageViews;
         _resourceManager = resourceManager;
-        _reviewPolicy = reviewPolicies.FirstOrDefault();
+        // The last registered policy wins, as a replacement in Orchard Core does and as the ending service resolves it.
+        _reviewPolicy = reviewPolicies.LastOrDefault();
         _clock = clock;
     }
 
