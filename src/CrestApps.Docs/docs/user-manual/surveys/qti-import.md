@@ -44,6 +44,8 @@ Importing the same package again into the same bank updates the questions it imp
 
 Each question keeps its points, its feedback, and the feedback of each choice.
 
+A question written as plain paragraphs becomes the question's text. A question with a picture, a table, a list or other layout takes the item's title as its text and keeps the full question, as written, in its description, so respondents see it once.
+
 ## Items that are left out
 
 An item is left out when the bank couldn't keep it as it was written. The page lists each one with its name and the reason, for example:

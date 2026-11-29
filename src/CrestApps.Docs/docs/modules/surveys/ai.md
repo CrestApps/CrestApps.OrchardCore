@@ -20,7 +20,7 @@ See [AI tools](../../ai/tools.md).
 
 ## Pages
 
-- **Summarize answers** (`admin/surveys/{id}/ai/summarize`): themes and sentiment of the latest 200 answers to a written question of the published version. It never names a respondent, and refuses below the minimum group size of an anonymous survey.
+- **Summarize answers** (`admin/surveys/{id}/ai/summarize`): themes and sentiment of the latest 200 answers given to a written question of the published version (answers to older versions are left out, as in the results). It never names a respondent, and refuses below the minimum group size of an anonymous survey.
 - **Translate with AI** (`admin/surveys/{id}/ai/translate`): translates the draft's texts into a culture in batches, optionally replacing existing translations; the author reviews them on the Translations page. The survey is read again before saving and the translations are saved only if nobody changed the draft while the model ran; otherwise nothing is saved and the author is asked to try again (`SurveyTranslationAssistant.TranslateAsync` returns a `SurveyTranslationResult` with `SurveyErrorCode.Busy`).
 - **Suggest a score with AI**: a button on the grading page for answers a grader scores. It suggests points and a comment and records the AI help on the answer (`ISurveyGradingService.RecordScoringHelpAsync`); the grader decides and saves.
 

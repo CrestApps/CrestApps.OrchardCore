@@ -17,7 +17,7 @@ Every Surveys record has a recipe step and a deployment step with schemas (when 
 | `SurveyOverrides` | Accommodations, people by user name | Id |
 | `SurveyInvitations` | Invitations, token hashes only; the invitation list travels by name (`CollectorName`) and is matched by name on import, then by id among the survey's invitation lists, then the survey's first invitation list, else a new personal links list | Id |
 
-Surveys and question banks carry their owner as `OwnerUserName`, set on the target when the record is created or has no owner yet. A response names its collector by `CollectorName` (matched by name, then by `CollectorId`, then the survey's default collector) and keeps its `InvitationId` only when an invitation of the same survey with that id is on the site, so import the `SurveyInvitations` step before `SurveyResponses`. Responses of anonymous surveys are exported without their `Number` (one sequence numbers every response of the site, so it could name the respondent next to identified responses), and the import gives them, and any response without a number, a new one from the target's sequence. The `SurveyResponses`, `SurveyInvitations` and `SurveyOverrides` deployment steps hold personal data (answers, e-mail addresses, names, reasons for accommodations): they write records only for a signed-in user with Export survey responses, and an empty list otherwise, a scheduled or remote export included.
+Surveys and question banks carry their owner as `OwnerUserName`, set on the target when the record is created or has no owner yet. A response names its collector by `CollectorName` (matched by name, then by `CollectorId`, then the survey's default collector) and keeps its `InvitationId` only when an invitation of the same survey with that id is on the site, so import the `SurveyInvitations` step before `SurveyResponses`. Responses of anonymous surveys are exported without their `Number` (one sequence numbers every response of the site, so it could name the respondent next to identified responses), and an anonymous response is imported without a number. A new identified response keeps its number unless a response of the target already has it, and the target's sequence moves past a kept number, so the next response started never repeats it; an identified response with no number, or with one the target uses, gets the target's next number. The `SurveyResponses`, `SurveyInvitations` and `SurveyOverrides` deployment steps hold personal data (answers, e-mail addresses, names, reasons for accommodations): they write records only for a signed-in user with Export survey responses, and an empty list otherwise, a scheduled or remote export included.
 
 Survey site settings travel in Orchard Core's `Settings` step as `SurveySettings`.
 
@@ -68,9 +68,11 @@ Survey site settings travel in Orchard Core's `Settings` step as `SurveySettings
 }
 ```
 
-- A version number the site already has is skipped (versions are immutable); missing ones are created; `PublishedVersionNumber` is set last.
+- A version number the site already has is skipped (versions are immutable); missing ones are created; `PublishedVersionNumber` is set last. A file without a published version, imported onto a survey that has one, leaves the survey on the version it already serves: there is no unpublishing.
 - Collector tokens and password hashes are exported only when the deployment step's **Include secrets** option is on, which needs Export survey responses with respondent identity; otherwise import makes new tokens.
 - The survey's anonymity secret is never exported; import makes a new one.
+- A survey's delete mark stays on its site: it is never exported, and an import keeps the target survey's own.
+- As on the access page, a survey's anonymity can't change once it has responses other than test responses: the import keeps the anonymity the survey has and adds a recipe error. Turning a survey with only test responses anonymous clears their numbers.
 - A survey `Name` must be lowercase letters, digits and dashes, as in the editor, and not used by another survey; otherwise the survey is skipped with a recipe error.
 - The steps write the stores directly, so catalog handlers do not run on import.
 
