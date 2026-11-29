@@ -9,6 +9,7 @@
  * opening another item asks before it replaces unsaved edits, and leaving the page asks too.
  */
 import { withDraftStamp } from './designer/draft-stamp.js';
+import { shouldClosePanel } from './designer/panel.js';
 import { initRepeaters } from './designer/repeater.js';
 import { initRuleBuilders } from './designer/rule-builder.js';
 
@@ -237,7 +238,8 @@ if (designer) {
     /**
      * Sends an outline command and shows the new outline.
      * @param {Record<string, any>} command The command.
-     * @returns {Promise<string | null>} The id of the item added, or null.
+     * @returns {Promise<string | null>} The id of the item added, an empty string for another command that went through,
+     * or null when it failed.
      */
     const send = async command => {
         const url = outline()?.dataset.commandsUrl;
@@ -262,7 +264,7 @@ if (designer) {
         outlineHost.innerHTML = await response.text();
         trackVersion(response);
 
-        return response.headers.get('X-Survey-Item');
+        return response.headers.get('X-Survey-Item') ?? '';
     };
 
     /**
@@ -316,8 +318,17 @@ if (designer) {
             } else if (id && (command === 'addPage' || command === 'duplicatePage')) {
                 editPage(id);
             } else if (command === 'delete' || command === 'deletePage') {
-                panel.innerHTML = '';
-                resetPanelBaseline();
+                // The panel closes only when the delete took the open item with it; any other item keeps its edits.
+                const form = panelForm();
+                const kind = form?.dataset.surveyPanelKind === 'page' ? 'page' : 'question';
+                const open = form?.dataset.surveyPanelId ? { kind, id: form.dataset.surveyPanelId } : null;
+                const inOutline = (/** @type {string} */ itemKind, /** @type {string} */ itemId) =>
+                    !!outline()?.querySelector(`[data-${itemKind === 'page' ? 'page' : 'question'}-id="${CSS.escape(itemId)}"]`);
+
+                if (shouldClosePanel(id !== null, /** @type {any} */ (open), inOutline)) {
+                    panel.innerHTML = '';
+                    resetPanelBaseline();
+                }
             }
 
             return;
@@ -421,9 +432,7 @@ if (designer) {
     settingsForm?.addEventListener('submit', async event => {
         const submitter = /** @type {HTMLButtonElement | null} */ (/** @type {SubmitEvent} */ (event).submitter ?? null);
 
-        if (leaving || submitter?.hasAttribute('data-survey-discard')) {
-            leaving = true;
-
+        if (leaving) {
             return;
         }
 

@@ -49,6 +49,14 @@ internal sealed class SurveyDefinitionEndingsDisplayDriver : DisplayDriver<Surve
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var endings = new List<SurveyEnding>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+
+        // The editor shows the rule of an ending only, so a kept ending keeps its "hide when" mode and its formula (set
+        // by a recipe or an import). This editor saves with every Save draft, even when nobody opened Endings.
+        var earlier = definition.Endings
+            .Where(ending => !string.IsNullOrEmpty(ending?.Id))
+            .GroupBy(ending => ending.Id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().Condition, StringComparer.Ordinal);
 
         for (var i = 0; i < model.Endings.Count; i++)
         {
@@ -59,13 +67,25 @@ internal sealed class SurveyDefinitionEndingsDisplayDriver : DisplayDriver<Surve
                 continue;
             }
 
-            ending.Id = string.IsNullOrWhiteSpace(ending.Id) ? IdGenerator.GenerateId() : ending.Id;
+            var existing = !string.IsNullOrWhiteSpace(ending.Id) && earlier.ContainsKey(ending.Id);
+            var kept = existing ? earlier[ending.Id] : null;
+
+            // A new ending comes with the id the list script gave it, so it can be picked as the default before it is
+            // saved. An id that is missing or repeated is replaced, and so is a new one that isn't plain letters and digits.
+            if (string.IsNullOrWhiteSpace(ending.Id)
+                || (!existing && !ending.Id.All(char.IsAsciiLetterOrDigit))
+                || !ids.Add(ending.Id))
+            {
+                ending.Id = IdGenerator.GenerateId();
+                ids.Add(ending.Id);
+            }
+
             ending.Name = SurveyNames.IsValidVariableCode(ending.Name?.Trim()) ? ending.Name.Trim() : $"ending_{endings.Count + 1}";
             ending.Message = string.IsNullOrWhiteSpace(ending.Message) ? null : _htmlSanitizer.Sanitize(ending.Message);
             ending.RedirectUrl = string.IsNullOrWhiteSpace(ending.RedirectUrl) ? null : ending.RedirectUrl.Trim();
 
             var rule = i < model.EndingRules.Count ? SurveyRuleJson.Read(model.EndingRules[i]) : null;
-            ending.Condition = rule is null ? new SurveyVisibility() : new SurveyVisibility { Mode = VisibilityMode.ShowWhen, Rule = rule };
+            ending.Condition = SurveyVisibilityEdits.WithRule(kept, rule);
             endings.Add(ending);
         }
 

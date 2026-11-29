@@ -367,6 +367,7 @@ public sealed class SurveyDesignerController : Controller
             {
                 Mode = model.VisibilityMode,
                 Rule = model.VisibilityMode == VisibilityMode.Always ? null : SurveyRuleJson.Read(model.VisibilityRule),
+                Formula = model.VisibilityMode == VisibilityMode.Always || string.IsNullOrWhiteSpace(model.VisibilityFormula) ? null : model.VisibilityFormula.Trim(),
             };
             page.QuestionOrder = model.QuestionOrder;
             page.AllowBack = model.AllowBack;
@@ -681,6 +682,7 @@ public sealed class SurveyDesignerController : Controller
             Description = page.Description,
             VisibilityMode = page.Visibility?.Mode ?? VisibilityMode.Always,
             VisibilityRule = SurveyRuleJson.Write(page.Visibility?.Rule),
+            VisibilityFormula = page.Visibility?.Formula,
             QuestionOrder = page.QuestionOrder,
             AllowBack = page.AllowBack,
             TimeLimitSeconds = page.TimeLimitSeconds,

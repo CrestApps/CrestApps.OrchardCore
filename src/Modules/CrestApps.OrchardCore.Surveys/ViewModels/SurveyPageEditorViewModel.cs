@@ -45,6 +45,11 @@ public class SurveyPageEditorViewModel
     public string VisibilityRule { get; set; }
 
     /// <summary>
+    /// Gets or sets the visibility formula, checked on the server with the rule.
+    /// </summary>
+    public string VisibilityFormula { get; set; }
+
+    /// <summary>
     /// Gets or sets the order of the questions.
     /// </summary>
     public QuestionOrder QuestionOrder { get; set; }

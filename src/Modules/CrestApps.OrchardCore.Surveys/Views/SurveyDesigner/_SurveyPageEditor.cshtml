@@ -3,7 +3,7 @@
 
 @* A sub-form of the designer's editor card: it saves this item only, so its button stays with its fields. *@
 <div class="card border-0">
-    <form method="post" asp-action="Page" asp-controller="SurveyDesigner" asp-route-id="@Model.SurveyId" asp-route-pageId="@Model.PageId" data-survey-panel-form class="survey-page-editor">
+    <form method="post" asp-action="Page" asp-controller="SurveyDesigner" asp-route-id="@Model.SurveyId" asp-route-pageId="@Model.PageId" data-survey-panel-form data-survey-panel-kind="page" data-survey-panel-id="@Model.PageId" class="survey-page-editor">
         <div class="d-flex align-items-center mb-2">
             <h6 class="mb-0 me-auto">@T["Page"]</h6>
             @if (Model.Saved)
@@ -65,7 +65,7 @@
         </div>
 
         <div class="card mb-3">
-            <div class="card-header">@T["When the page shows"]</div>
+            <div class="card-header">@T["When the Page Shows"]</div>
             <div class="card-body">
                 <div class="ocat-wrapper">
                     <label asp-for="VisibilityMode" class="ocat-label">@T["Shows"]</label>
@@ -84,6 +84,13 @@
                         <span class="hint">@T["A page rule may read questions of earlier pages."]</span>
                     </div>
                 </div>
+                <div class="ocat-wrapper">
+                    <label asp-for="VisibilityFormula" class="ocat-label">@T["And this formula holds"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="VisibilityFormula" class="form-control font-monospace" />
+                        <span class="hint">@T["Optional, such as [age] >= 18. Checked on the server, and may read questions of earlier pages."]</span>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -94,112 +101,28 @@
                 <div data-repeater-items>
                     @for (var i = 0; i < Model.Branches.Count; i++)
                     {
-                        <div class="border rounded p-2 mb-2" data-repeater-item>
-                            <input type="hidden" asp-for="Branches[i].Id" />
-                            <div data-rule-field>
-                                <input type="hidden" asp-for="Branches[i].Rule" data-rule-value />
-                                <div data-rule-builder></div>
-                            </div>
-                            <div class="input-group mt-2">
-                                <span class="input-group-text">@T["Go to"]</span>
-                                <select asp-for="Branches[i].TargetId" asp-items="Model.Targets" class="form-select"></select>
-                                <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
-                            </div>
-                        </div>
+                        <partial name="_SurveyBranchRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Branches).ToString(), Index = i }" />
                     }
                 </div>
                 <template data-repeater-template>
-                    <div class="border rounded p-2 mb-2" data-repeater-item>
-                        <input type="hidden" name="@(Html.NameFor(m => m.Branches))[__index__].Id" value="" />
-                        <div data-rule-field>
-                            <input type="hidden" name="@(Html.NameFor(m => m.Branches))[__index__].Rule" value="" data-rule-value />
-                            <div data-rule-builder></div>
-                        </div>
-                        <div class="input-group mt-2">
-                            <span class="input-group-text">@T["Go to"]</span>
-                            <select name="@(Html.NameFor(m => m.Branches))[__index__].TargetId" class="form-select">
-                                @foreach (var target in Model.Targets)
-                                {
-                                    <option value="@target.Value">@target.Text</option>
-                                }
-                            </select>
-                            <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
-                        </div>
-                    </div>
+                    <partial name="_SurveyBranchRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Branches).ToString() }" />
                 </template>
                 <button type="button" class="btn btn-sm btn-secondary" data-repeater-add disabled="@(Model.Targets.Count == 0)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Branch"]</button>
             </div>
         </div>
 
         <div class="card mb-3">
-            <div class="card-header">@T["Question pools"]</div>
+            <div class="card-header">@T["Question Pools"]</div>
             <div class="card-body" data-repeater data-repeater-prefix="@Html.NameFor(m => m.Pools)">
                 <p class="hint">@T["A pool shows each respondent a random number of its questions. Put a question in a pool from the question editor, or draw from a question bank."]</p>
                 <div data-repeater-items>
                     @for (var i = 0; i < Model.Pools.Count; i++)
                     {
-                        <div class="border rounded p-2 mb-2" data-repeater-item>
-                            <input type="hidden" asp-for="Pools[i].Id" />
-                            <input type="hidden" asp-for="Pools[i].Name" />
-                            <div class="input-group mb-2">
-                                <input asp-for="Pools[i].Title" class="form-control" placeholder="@T["Pool name"]" aria-label="@T["Pool name"]" />
-                                <span class="input-group-text">@T["Draw"]</span>
-                                <input asp-for="Pools[i].DrawCount" type="number" min="0" class="form-control" aria-label="@T["Questions drawn"]" />
-                                <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input asp-for="Pools[i].Shuffle" type="checkbox" class="form-check-input" />
-                                <label asp-for="Pools[i].Shuffle" class="form-check-label">@T["Shuffle"]</label>
-                            </div>
-                            <div class="form-check form-check-inline">
-                                <input asp-for="Pools[i].EvenlyPresent" type="checkbox" class="form-check-input" />
-                                <label asp-for="Pools[i].EvenlyPresent" class="form-check-label">@T["Present evenly"]</label>
-                            </div>
-                            @if (Model.CanUseBanks)
-                            {
-                                <div class="input-group mt-2">
-                                    <span class="input-group-text">@T["Bank"]</span>
-                                    <select asp-for="Pools[i].BankId" class="form-select" aria-label="@T["Question bank"]">
-                                        <option value="">@T["None"]</option>
-                                        @foreach (var bank in Model.Banks)
-                                        {
-                                            <option value="@bank.Value" selected="@(bank.Value == Model.Pools[i].BankId)">@bank.Text</option>
-                                        }
-                                    </select>
-                                    <input asp-for="Pools[i].BankTags" class="form-control" placeholder="@T["Tags"]" aria-label="@T["Tags"]" />
-                                    <input asp-for="Pools[i].BankDifficulty" type="number" min="1" max="5" class="form-control" placeholder="@T["Difficulty"]" aria-label="@T["Difficulty"]" />
-                                    <input asp-for="Pools[i].BankMaxCandidates" type="number" min="1" max="2000" class="form-control" placeholder="@T["Most questions"]" aria-label="@T["Most questions"]" />
-                                </div>
-                            }
-                        </div>
+                        <partial name="_SurveyPoolRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Pools).ToString(), Index = i }" />
                     }
                 </div>
                 <template data-repeater-template>
-                    <div class="border rounded p-2 mb-2" data-repeater-item>
-                        <input type="hidden" name="@(Html.NameFor(m => m.Pools))[__index__].Id" value="" />
-                        <input type="hidden" name="@(Html.NameFor(m => m.Pools))[__index__].Name" value="" />
-                        <div class="input-group mb-2">
-                            <input name="@(Html.NameFor(m => m.Pools))[__index__].Title" class="form-control" placeholder="@T["Pool name"]" aria-label="@T["Pool name"]" />
-                            <span class="input-group-text">@T["Draw"]</span>
-                            <input name="@(Html.NameFor(m => m.Pools))[__index__].DrawCount" type="number" min="0" value="1" class="form-control" aria-label="@T["Questions drawn"]" />
-                            <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
-                        </div>
-                        <input type="hidden" name="@(Html.NameFor(m => m.Pools))[__index__].Shuffle" value="true" />
-                        @if (Model.CanUseBanks)
-                        {
-                            <div class="input-group mt-2">
-                                <span class="input-group-text">@T["Bank"]</span>
-                                <select name="@(Html.NameFor(m => m.Pools))[__index__].BankId" class="form-select" aria-label="@T["Question bank"]">
-                                    <option value="">@T["None"]</option>
-                                    @foreach (var bank in Model.Banks)
-                                    {
-                                        <option value="@bank.Value">@bank.Text</option>
-                                    }
-                                </select>
-                                <input name="@(Html.NameFor(m => m.Pools))[__index__].BankTags" class="form-control" placeholder="@T["Tags"]" aria-label="@T["Tags"]" />
-                            </div>
-                        }
-                    </div>
+                    <partial name="_SurveyPoolRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Pools).ToString() }" />
                 </template>
                 <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Pool"]</button>
             </div>

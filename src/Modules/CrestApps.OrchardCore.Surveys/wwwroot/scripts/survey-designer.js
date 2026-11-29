@@ -19,6 +19,22 @@
 		url.searchParams.set("draft", version);
 		return url.toString();
 	}
+	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/designer/panel.js
+	/**
+	* @typedef {{ kind: 'question' | 'page', id: string }} PanelItem
+	*/
+	/**
+	* Works out whether a delete in the outline closes the editor panel: only when the delete went through and the item
+	* open in the panel is gone from the new outline (deleted, or on the page that was deleted). Unsaved edits of any other
+	* item stay in the panel.
+	* @param {boolean} succeeded whether the server applied the delete
+	* @param {PanelItem | null} open the item open in the panel, or null
+	* @param {(kind: 'question' | 'page', id: string) => boolean} inOutline whether the new outline still has an item
+	* @returns {boolean} whether to close the panel
+	*/
+	function shouldClosePanel(succeeded, open, inOutline) {
+		return succeeded && !!open?.id && !inOutline(open.kind, open.id);
+	}
 	// src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/designer/repeater.js
 	/**
 	* @param {string} value The text to escape.
@@ -26,6 +42,15 @@
 	*/
 	function escapeRegExp(value) {
 		return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+	}
+	/**
+	* Makes a new id for a row: 26 lowercase letters and digits, as the server's ids.
+	* @returns {string} The id.
+	*/
+	function newRowId() {
+		const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+		const bytes = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(26));
+		return Array.from(bytes, (byte) => alphabet[byte % 36]).join("");
 	}
 	/**
 	* Renumbers the names, ids and labels of the rows of a list.
@@ -107,7 +132,7 @@
 				if (add && add.closest("[data-repeater]") === repeater && template) {
 					event.preventDefault();
 					const index = list.querySelectorAll(":scope > [data-repeater-item]").length;
-					const html = template.innerHTML.replace(/__index__/g, String(index));
+					const html = template.innerHTML.replace(/__index__/g, String(index)).replace(/__id__/g, newRowId());
 					const holder = document.createElement("div");
 					holder.innerHTML = html.trim();
 					const item = holder.firstElementChild;
@@ -602,7 +627,8 @@
 		/**
 		* Sends an outline command and shows the new outline.
 		* @param {Record<string, any>} command The command.
-		* @returns {Promise<string | null>} The id of the item added, or null.
+		* @returns {Promise<string | null>} The id of the item added, an empty string for another command that went through,
+		* or null when it failed.
 		*/
 		const send = async (command) => {
 			const url = outline()?.dataset.commandsUrl;
@@ -623,7 +649,7 @@
 			}
 			outlineHost.innerHTML = await response.text();
 			trackVersion(response);
-			return response.headers.get("X-Survey-Item");
+			return response.headers.get("X-Survey-Item") ?? "";
 		};
 		/**
 		* Reloads the outline after an editor saved.
@@ -661,8 +687,17 @@
 				if (id && command === "duplicate") editQuestion(id);
 				else if (id && (command === "addPage" || command === "duplicatePage")) editPage(id);
 				else if (command === "delete" || command === "deletePage") {
-					panel.innerHTML = "";
-					resetPanelBaseline();
+					const form = panelForm();
+					const kind = form?.dataset.surveyPanelKind === "page" ? "page" : "question";
+					const open = form?.dataset.surveyPanelId ? {
+						kind,
+						id: form.dataset.surveyPanelId
+					} : null;
+					const inOutline = (itemKind, itemId) => !!outline()?.querySelector(`[data-${itemKind === "page" ? "page" : "question"}-id="${CSS.escape(itemId)}"]`);
+					if (shouldClosePanel(id !== null, open, inOutline)) {
+						panel.innerHTML = "";
+						resetPanelBaseline();
+					}
 				}
 				return;
 			}
@@ -722,10 +757,7 @@
 		});
 		settingsForm?.addEventListener("submit", async (event) => {
 			const submitter = event.submitter ?? null;
-			if (leaving || submitter?.hasAttribute("data-survey-discard")) {
-				leaving = true;
-				return;
-			}
+			if (leaving) return;
 			const form = panelForm();
 			if (form && isPanelDirty()) {
 				event.preventDefault();

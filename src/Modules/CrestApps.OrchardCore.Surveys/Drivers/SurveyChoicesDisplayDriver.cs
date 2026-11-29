@@ -67,6 +67,13 @@ internal sealed class SurveyChoicesDisplayDriver : DisplayDriver<SurveyQuestion>
         var choices = new List<SurveyChoice>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
 
+        // The editor shows the rule of a choice only, so a kept choice keeps its "hide when" mode and its formula (set
+        // by a recipe or an import).
+        var earlier = question.Choices
+            .Where(choice => !string.IsNullOrEmpty(choice?.Id))
+            .GroupBy(choice => choice.Id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().Visibility, StringComparer.Ordinal);
+
         for (var i = 0; i < model.Choices.Count; i++)
         {
             var choice = model.Choices[i];
@@ -76,17 +83,23 @@ internal sealed class SurveyChoicesDisplayDriver : DisplayDriver<SurveyQuestion>
                 continue;
             }
 
+            SurveyVisibility kept = null;
+
             if (string.IsNullOrWhiteSpace(choice.Id) || !ids.Add(choice.Id))
             {
                 choice.Id = IdGenerator.GenerateId();
                 ids.Add(choice.Id);
+            }
+            else
+            {
+                earlier.TryGetValue(choice.Id, out kept);
             }
 
             var rule = i < model.ChoiceRules.Count ? SurveyRuleJson.Read(model.ChoiceRules[i]) : null;
 
             choice.Text = choice.Text?.Trim();
             choice.Value = string.IsNullOrWhiteSpace(choice.Value) ? (choices.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : choice.Value.Trim();
-            choice.Visibility = rule is null ? new SurveyVisibility() : new SurveyVisibility { Mode = VisibilityMode.ShowWhen, Rule = rule };
+            choice.Visibility = SurveyVisibilityEdits.WithRule(kept, rule);
             choices.Add(choice);
         }
 

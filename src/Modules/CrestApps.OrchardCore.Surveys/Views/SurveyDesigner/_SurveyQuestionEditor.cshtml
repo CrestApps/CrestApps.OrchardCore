@@ -3,7 +3,7 @@
 
 @* A sub-form of the designer's editor card: it saves this item only, so its button stays with its fields. *@
 <div class="card border-0">
-    <form method="post" asp-action="Question" asp-controller="SurveyDesigner" asp-route-id="@Model.SurveyId" asp-route-questionId="@Model.QuestionId" data-survey-panel-form class="survey-question-editor">
+    <form method="post" asp-action="Question" asp-controller="SurveyDesigner" asp-route-id="@Model.SurveyId" asp-route-questionId="@Model.QuestionId" data-survey-panel-form data-survey-panel-kind="question" data-survey-panel-id="@Model.QuestionId" class="survey-question-editor">
         <div class="d-flex align-items-center mb-2">
             <h6 class="mb-0 me-auto">@Model.ControlName</h6>
             @if (Model.Saved)

@@ -1,7 +1,8 @@
 // @ts-check
 /*
  * Lists of rows a form edits (choices, rows, endings, branches...). A row is added from the list's template, where
- * __index__ stands for its position, and removed with its button. The inputs of the rows are renumbered after every
+ * __index__ stands for its position and __id__ for a new id (for a row other inputs refer to before it is saved, such
+ * as the default ending), and removed with its button. The inputs of the rows are renumbered after every
  * change, so the posted indexes run from 0 without gaps, as model binding expects. Rows of a sortable list can be
  * dragged to a new place.
  */
@@ -12,6 +13,17 @@
  */
 function escapeRegExp(value) {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Makes a new id for a row: 26 lowercase letters and digits, as the server's ids.
+ * @returns {string} The id.
+ */
+export function newRowId() {
+    const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    const bytes = crypto.getRandomValues(new Uint8Array(26));
+
+    return Array.from(bytes, byte => alphabet[byte % alphabet.length]).join('');
 }
 
 /**
@@ -126,7 +138,7 @@ export function initRepeaters(root, onAdd) {
                 event.preventDefault();
 
                 const index = list.querySelectorAll(':scope > [data-repeater-item]').length;
-                const html = template.innerHTML.replace(/__index__/g, String(index));
+                const html = template.innerHTML.replace(/__index__/g, String(index)).replace(/__id__/g, newRowId());
                 const holder = document.createElement('div');
 
                 holder.innerHTML = html.trim();
