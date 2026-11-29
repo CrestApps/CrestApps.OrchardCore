@@ -180,6 +180,34 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
         return $"Surveys:Start:{surveyId}:{who}";
     }
 
+    private static SurveyAccessContext CheckOnlyCopy(SurveyAccessContext context)
+        => new()
+        {
+            Survey = context.Survey,
+            Version = context.Version,
+            Collector = context.Collector,
+            Invitation = context.Invitation,
+            Identity = context.Identity,
+            RespondentKey = context.RespondentKey,
+            Context = context.Context,
+            Response = context.Response,
+            Override = context.Override,
+            CheckOnly = true,
+            UtcNow = context.UtcNow,
+            IsTest = context.IsTest,
+            AutoSubmitted = context.AutoSubmitted,
+        };
+
+    // Refusals about what the respondent typed on the start form, which they can correct and send again.
+    private static bool IsTypedInputError(SurveyErrorCode error)
+        => error is SurveyErrorCode.PasswordRequired
+            or SurveyErrorCode.PasswordInvalid
+            or SurveyErrorCode.PasswordLockedOut
+            or SurveyErrorCode.PasswordBusy
+            or SurveyErrorCode.StatementNotAccepted
+            or SurveyErrorCode.CaptchaRequired
+            or SurveyErrorCode.CaptchaUnavailable;
+
     /// <inheritdoc />
     public async Task<SurveyStartResult> StartAsync(StartResponseRequest request, CancellationToken cancellationToken = default)
     {
@@ -324,13 +352,21 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 IsTest = isTest,
             };
 
+            // A new response asked for over one whose time ran out: when none could start whatever the respondent typed
+            // (no response left, the respondent no longer allowed, the survey closed), they land on the ended one and its
+            // ending. The rules judge first without what was typed, so a password isn't tried for a start that can't happen.
+            if (ended is not null
+                && await _access.CheckStartAsync(CheckOnlyCopy(accessContext)) is { IsAllowed: false } impossible
+                && impossible.Error != SurveyErrorCode.Busy)
+            {
+                return await HandBackAsync(ended, identity, cancellationToken);
+            }
+
             var decision = await _access.CheckStartAsync(accessContext);
 
             if (!decision.IsAllowed)
             {
-                // A new response asked for over one whose time ran out, refused because no response is left (the limit,
-                // the wait between responses, the most responses): the respondent lands on the ended one and its ending.
-                if (ended is not null && decision.Error is SurveyErrorCode.LimitReached or SurveyErrorCode.CooldownActive or SurveyErrorCode.MaxResponsesReached)
+                if (ended is not null && decision.Error != SurveyErrorCode.Busy && !IsTypedInputError(decision.Error))
                 {
                     return await HandBackAsync(ended, identity, cancellationToken);
                 }

@@ -127,6 +127,44 @@ public sealed class SecretAttemptLimiterTests
         Assert.True(await limiter.IsLockedOutAsync(Scope, "owner", "ip:2", cancellationToken));
     }
 
+    [Fact]
+    public async Task EndAttemptAsync_ALockBusyOnlyAMoment_CountsTheWrongTryWithoutLockingOut()
+    {
+        // Arrange: the counting lock is busy once, as during a burst of tries from one address, then free.
+        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        var limiter = new SecretAttemptLimiter(cache, new BusyOnceLock(), Mock.Of<IClock>(clock => clock.UtcNow == _now));
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var begun = await limiter.BeginAttemptAsync(Scope, "owner", "ip:1", cancellationToken);
+
+        // Act: one typo.
+        var lockedOut = await limiter.EndAttemptAsync(Scope, "owner", "ip:1", begun, succeeded: false, cancellationToken);
+
+        // Assert: the try counted, and nobody behind the address is locked out for one typo.
+        Assert.True(begun.IsAllowed);
+        Assert.False(lockedOut);
+        Assert.False(await limiter.IsLockedOutAsync(Scope, "owner", "ip:1", cancellationToken));
+    }
+
+    /// <summary>
+    /// A lock that is free for the first call, busy for the second, and free after that.
+    /// </summary>
+    private sealed class BusyOnceLock : IDistributedLock
+    {
+        private readonly LocalLock _inner = new(NullLogger<LocalLock>.Instance);
+        private int _calls;
+
+        public Task<(ILocker locker, bool locked)> TryAcquireLockAsync(string key, TimeSpan timeout, TimeSpan? expiration = null)
+            => Interlocked.Increment(ref _calls) == 2
+                ? Task.FromResult<(ILocker, bool)>((null, false))
+                : _inner.TryAcquireLockAsync(key, timeout, expiration);
+
+        public Task<ILocker> AcquireLockAsync(string key, TimeSpan? expiration = null)
+            => _inner.AcquireLockAsync(key, expiration);
+
+        public Task<bool> IsLockAcquiredAsync(string key)
+            => _inner.IsLockAcquiredAsync(key);
+    }
+
     /// <summary>
     /// Creates a limiter on a cache, with Orchard Core's in-process lock and a fixed clock.
     /// </summary>

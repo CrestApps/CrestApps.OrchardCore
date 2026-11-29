@@ -69,6 +69,25 @@ public sealed class WorkStartedWithAccessTests
         Assert.Equal(LearningRefusals.NoAccess, update.RefusedReason);
     }
 
+    [Fact]
+    public async Task R13F2_ALearnerSuspendedAfterTheWorkStarted_IsRefusedOnceTheEnrollmentExpired()
+    {
+        // Arrange: the attempt started an hour ago, staff suspended the learner since, and the upkeep then expired the
+        // suspended enrollment because its access ended.
+        var (harness, enrollment) = await EnrollAsync(accessEndsUtc: LearningTestHarness.Now.AddMinutes(-30));
+        await using var _ = harness;
+        await harness.RunAsync(services => services.GetRequiredService<IEnrollmentService>().ChangeStatusAsync(enrollment.ItemId, EnrollmentStatus.Suspended, "admin", "Test"));
+        await harness.RunAsync(services => services.GetRequiredService<IEnrollmentService>().ExpireEndedAsync());
+        var expired = await harness.RunAsync(services => services.GetRequiredService<IEnrollmentStore>().FindByIdAsync(enrollment.ItemId));
+
+        // Act
+        var update = await RecordAsync(harness, enrollment, LearningTestHarness.Now.AddHours(-1));
+
+        // Assert
+        Assert.Equal(EnrollmentStatus.Expired, expired.Status);
+        Assert.Equal(LearningRefusals.NoAccess, update.RefusedReason);
+    }
+
     private static Task<ProgressUpdate> RecordAsync(CalendarTestHarness harness, Enrollment enrollment, DateTime? workStartedUtc)
         => harness.RunAsync(async services =>
         {

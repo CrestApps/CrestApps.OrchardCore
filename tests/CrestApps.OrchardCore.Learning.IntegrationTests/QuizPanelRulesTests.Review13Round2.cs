@@ -1,6 +1,7 @@
 using System.Net;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Learning.Assessments;
+using CrestApps.OrchardCore.Learning.Assessments.Core.Services;
 using CrestApps.OrchardCore.Learning.Assessments.Models;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Core.Surveys;
@@ -157,6 +158,40 @@ public sealed partial class QuizPanelRulesTests
         Assert.Contains("name=\"attemptAgain\"", expired, StringComparison.Ordinal);
         var only = Assert.Single(responses);
         Assert.NotEqual(SurveyResponseStatus.InProgress, only.Status);
+        Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
+        Assert.EndsWith("/s/r/" + firstId, again.Headers.Location?.OriginalString, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task R13F4_AttemptAgain_WithNoAttemptLeftAndAWrongAccessCode_LandsOnTheEndedAttempt()
+    {
+        // Arrange: one attempt allowed on a quiz with an access code; its time ran out while the learner was away.
+        var setup = await CreateQuizCourseAsync(definition => { }, survey => survey.Access.Limits = new RespondentLimits { Total = 1, Counts = LimitCount.Completed });
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var survey = await services.GetRequiredService<ISurveyManager>().FindByIdAsync(setup.SurveyId);
+
+            await services.GetRequiredService<QuizStartSettings>().SaveAsync(survey, QuizAccessCode, removeAccessCode: false, statement: null);
+        });
+
+        using var learner = await _fixture.CreateClientAsync("learner1");
+        var path = $"learning/courses/{setup.CourseId}/play/{setup.QuizId}";
+        var player = await learner.GetStringAsync(path, TestContext.Current.CancellationToken);
+        var firstId = ResponseIdOf(await PostQuizStartAsync(learner, setup.QuizId, player, QuizAccessCode, acceptStatement: false));
+
+        await ExpireOpenAttemptAsync(setup.SurveyId, setup.EnrollmentId, DateTime.UtcNow.AddMinutes(-5));
+        var expired = await learner.GetStringAsync(path, TestContext.Current.CancellationToken);
+
+        // Act: Attempt Again with a mistyped code. No attempt could start, whatever the code.
+        var again = await learner.PostAsync($"learning/quizzes/{setup.QuizId}/start", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = LearningSiteFixture.Token(expired),
+            ["accessCode"] = QuizAccessCode + "x",
+            ["attemptAgain"] = "true",
+        }), TestContext.Current.CancellationToken);
+
+        // Assert: the ended attempt shows its ending, rather than a wrong-code error the learner can never get past.
         Assert.Equal(HttpStatusCode.Redirect, again.StatusCode);
         Assert.EndsWith("/s/r/" + firstId, again.Headers.Location?.OriginalString, StringComparison.Ordinal);
     }

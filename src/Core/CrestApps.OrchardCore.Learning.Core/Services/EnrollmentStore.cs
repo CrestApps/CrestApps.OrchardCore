@@ -210,7 +210,7 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
     }
 
     /// <summary>
-    /// Lists expired enrollments whose access ended within a window, in pages, the earliest end first.
+    /// Lists expired enrollments whose access ended within a window, in pages, the latest end first: a reader that stops after some pages reaches the ones that expired last, whose work may still end.
     /// </summary>
     /// <param name="fromUtc">The start of the window (excluded), in UTC.</param>
     /// <param name="toUtc">The end of the window, in UTC.</param>
@@ -223,8 +223,8 @@ public sealed class EnrollmentStore : DocumentCatalog<Enrollment, EnrollmentInde
         return (await Session.Query<Enrollment, EnrollmentIndex>(
                 index => index.Status == EnrollmentStatus.Expired && index.AccessEndsUtc != null && index.AccessEndsUtc > fromUtc && index.AccessEndsUtc <= toUtc,
                 collection: CollectionName)
-            .OrderBy(index => index.AccessEndsUtc)
-            .ThenBy(index => index.Id)
+            .OrderByDescending(index => index.AccessEndsUtc)
+            .ThenByDescending(index => index.Id)
             .Skip(skip)
             .Take(take)
             .ListAsync(cancellationToken)).ToArray();

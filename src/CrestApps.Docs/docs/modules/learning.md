@@ -295,9 +295,9 @@ The daily upkeep reads `OrchardCore:CrestApps:Learning:Upkeep`:
 }
 ```
 
-Zero turns a notice off. The upkeep runs every hour, expires enrollments whose access ended, and raises each notice once per enrollment. For `RecentlyExpiredHours` after an enrollment's access ended, every run also tells the enrollment observers about it (`IEnrollmentObserver.RecentlyExpiredAsync`, up to 2,000 enrollments a run), so work that ends after access ended is still recorded: Learning Surveys and Learning Assessments use it to record an anonymous attempt the deadline task submitted after the enrollment expired. Zero turns it off.
+Zero turns a notice off. The upkeep runs every hour, expires enrollments whose access ended, and raises each notice once per enrollment. For `RecentlyExpiredHours` after an enrollment's access ended, every run also tells the enrollment observers about it (`IEnrollmentObserver.RecentlyExpiredAsync`, up to 2,000 enrollments a run, the most recently expired first), so work that ends after access ended is still recorded: Learning Surveys and Learning Assessments use it to record an anonymous attempt the deadline task submitted after the enrollment expired. Zero turns it off.
 
-A timed quiz attempt the learner started while they had access may still be submitted, by them or at its deadline, after access ended, and its result is recorded as the learner's own (`CourseItemResult.WorkStartedUtc`, `EnrollmentAccess.HadAccessWhenStarted`), also once the enrollment expired; a withdrawn or suspended enrollment never takes it, and work started after access ended is refused.
+A timed quiz attempt the learner started while they had access may still be submitted, by them or at its deadline, after access ended, and its result is recorded as the learner's own (`CourseItemResult.WorkStartedUtc`, `EnrollmentAccess.HadAccessWhenStarted`), also once the enrollment expired; a withdrawn or suspended enrollment never takes it, nor one suspended or withdrawn while the work ran, and work started after access ended is refused.
 
 ### Media limits
 

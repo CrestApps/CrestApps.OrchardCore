@@ -142,6 +142,14 @@ public sealed class SecretAttemptLimiter
 
         var key = Key(scope, ownerId, subject);
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockKey(key), _lockTimeout, _lockExpiration);
+
+        if (!locked && !succeeded)
+        {
+            // A wrong try is worth one more wait: during a burst from one address the lock is busy only for a moment,
+            // and a typo then shouldn't lock out everyone behind that address.
+            (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockKey(key), _lockTimeout, _lockExpiration);
+        }
+
         var now = _clock.UtcNow;
 
         if (!locked)
