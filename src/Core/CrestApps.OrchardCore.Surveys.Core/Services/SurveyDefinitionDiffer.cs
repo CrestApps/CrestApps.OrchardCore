@@ -39,6 +39,26 @@ public sealed class SurveyDefinitionDiffer : ISurveyDefinitionDiffer
     /// </summary>
     public const string VariableTarget = "variable";
 
+    /// <summary>
+    /// The kind of item: a survey-level setting block (texts, scoring, navigation, presentation, review, timing or translations).
+    /// </summary>
+    public const string SurveyTarget = "survey";
+
+    /// <summary>
+    /// The kind of item: a score category.
+    /// </summary>
+    public const string ScoreCategoryTarget = "scoreCategory";
+
+    /// <summary>
+    /// The kind of item: a score band.
+    /// </summary>
+    public const string ScoreBandTarget = "scoreBand";
+
+    /// <summary>
+    /// The kind of item: a quota.
+    /// </summary>
+    public const string QuotaTarget = "quota";
+
     /// <inheritdoc />
     public SurveyDefinitionDiff Compare(SurveyDefinition before, SurveyDefinition after)
     {
@@ -51,12 +71,60 @@ public sealed class SurveyDefinitionDiffer : ISurveyDefinitionDiffer
             return diff;
         }
 
+        CompareSurveySettings(diff, before, after);
         ComparePages(diff, before, after);
         CompareQuestions(diff, before, after);
         CompareList(diff, EndingTarget, before.Endings, after.Endings, ending => ending.Id, ending => ending.Title ?? ending.Name, (a, b) => Json(a) != Json(b));
         CompareList(diff, VariableTarget, before.Variables, after.Variables, variable => variable.Name, variable => variable.Name, (a, b) => Json(a) != Json(b));
+        CompareList(diff, ScoreCategoryTarget, before.ScoreCategories, after.ScoreCategories, category => category.Id, category => category.Title ?? category.Name, (a, b) => Json(a) != Json(b), destructive: true);
+        CompareList(diff, ScoreBandTarget, before.ScoreBands, after.ScoreBands, band => band.Id, band => band.Label, (a, b) => Json(a) != Json(b), destructive: true);
+        CompareList(diff, QuotaTarget, before.Quotas, after.Quotas, quota => quota.Id, quota => quota.Title ?? quota.Name, (a, b) => Json(a) != Json(b));
 
         return diff;
+    }
+
+    private static void CompareSurveySettings(SurveyDefinitionDiff diff, SurveyDefinition before, SurveyDefinition after)
+    {
+        var name = after.Title ?? before.Title;
+
+        void Add(string detail, bool destructive = false)
+            => diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Changed, Target = SurveyTarget, Name = name, Detail = detail, Destructive = destructive });
+
+        if (before.Title != after.Title || before.Introduction != after.Introduction)
+        {
+            Add("content");
+        }
+
+        // Scoring settings change how every response is graded, so they affect existing results.
+        if (Json(before.Scoring) != Json(after.Scoring))
+        {
+            Add("scoring", destructive: true);
+        }
+
+        if (Json(before.Navigation) != Json(after.Navigation))
+        {
+            Add("navigation");
+        }
+
+        if (Json(before.Presentation) != Json(after.Presentation))
+        {
+            Add("presentation");
+        }
+
+        if (Json(before.Review) != Json(after.Review))
+        {
+            Add("review");
+        }
+
+        if (Json(before.Timing) != Json(after.Timing))
+        {
+            Add("timing");
+        }
+
+        if (Json(before.Translations) != Json(after.Translations))
+        {
+            Add("translations");
+        }
     }
 
     private static void ComparePages(SurveyDefinitionDiff diff, SurveyDefinition before, SurveyDefinition after)
@@ -125,6 +193,10 @@ public sealed class SurveyDefinitionDiffer : ISurveyDefinitionDiffer
             {
                 diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Changed, Target = QuestionTarget, Id = question.Id, Name = Label(question), Detail = "required", Destructive = true });
             }
+            else if (!question.Required && previous.Required)
+            {
+                diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Changed, Target = QuestionTarget, Id = question.Id, Name = Label(question), Detail = "notRequired" });
+            }
 
             if (Json(question.Scoring) != Json(previous.Scoring))
             {
@@ -138,6 +210,13 @@ public sealed class SurveyDefinitionDiffer : ISurveyDefinitionDiffer
 
             if (question.Title != previous.Title
                 || question.Description != previous.Description
+                || question.Placeholder != previous.Placeholder
+                || question.Pinned != previous.Pinned
+                || question.ShuffleChoices != previous.ShuffleChoices
+                || question.ChoicesFrom != previous.ChoicesFrom
+                || question.ChoicesFromMode != previous.ChoicesFromMode
+                || Json(question.RequiredWhen) != Json(previous.RequiredWhen)
+                || Json(question.EnabledWhen) != Json(previous.EnabledWhen)
                 || Json(question.Visibility) != Json(previous.Visibility)
                 || Json(question.Settings) != Json(previous.Settings)
                 || Json(question.Validation) != Json(previous.Validation))
@@ -207,7 +286,7 @@ public sealed class SurveyDefinitionDiffer : ISurveyDefinitionDiffer
         }
     }
 
-    private static void CompareList<T>(SurveyDefinitionDiff diff, string target, IEnumerable<T> before, IEnumerable<T> after, Func<T, string> id, Func<T, string> name, Func<T, T, bool> changed)
+    private static void CompareList<T>(SurveyDefinitionDiff diff, string target, IEnumerable<T> before, IEnumerable<T> after, Func<T, string> id, Func<T, string> name, Func<T, T, bool> changed, bool destructive = false)
     {
         var old = before.Where(item => id(item) is not null).GroupBy(id, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -225,17 +304,17 @@ public sealed class SurveyDefinitionDiffer : ISurveyDefinitionDiffer
 
             if (!old.TryGetValue(key, out var previous))
             {
-                diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Added, Target = target, Id = key, Name = name(item) });
+                diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Added, Target = target, Id = key, Name = name(item), Destructive = destructive });
             }
             else if (changed(item, previous))
             {
-                diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Changed, Target = target, Id = key, Name = name(item) });
+                diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Changed, Target = target, Id = key, Name = name(item), Destructive = destructive });
             }
         }
 
         foreach (var (key, item) in old.Where(pair => !seen.Contains(pair.Key)))
         {
-            diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Removed, Target = target, Id = key, Name = name(item) });
+            diff.Changes.Add(new SurveyDefinitionChange { Kind = SurveyChangeKind.Removed, Target = target, Id = key, Name = name(item), Destructive = destructive });
         }
     }
 
