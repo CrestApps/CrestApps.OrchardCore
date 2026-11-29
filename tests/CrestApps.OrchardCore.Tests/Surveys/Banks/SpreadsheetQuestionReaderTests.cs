@@ -82,6 +82,21 @@ public sealed class SpreadsheetQuestionReaderTests
     }
 
     [Fact]
+    public void Read_RefusesNumbersWrittenWithACommaAndReadsTheDecimalPoint()
+    {
+        // Act
+        var refused = Read(Header + "\r\n,Number,Half of seven?,,\"3,5\",\"1,5\",,,");
+        var read = Read(Header + "\r\n,Number,Half of seven?,,3.5,1.5,,,");
+
+        // Assert
+        Assert.Empty(refused.Questions);
+        Assert.Equal(2, refused.Errors.Count(error => error.StartsWith("Row 2:", StringComparison.Ordinal)));
+        Assert.Empty(read.Errors);
+        Assert.Equal(3.5m, read.Questions[0].Question.Scoring.NumberAnswer);
+        Assert.Equal(1.5m, read.Questions[0].Question.Scoring.Points);
+    }
+
+    [Fact]
     public void Read_UsesAPresetAsItsBaseTypeAndRunsItsInitializer()
     {
         // Act

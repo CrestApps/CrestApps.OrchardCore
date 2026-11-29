@@ -281,6 +281,13 @@ public sealed partial class QuestionBankManager : IQuestionBankManager
             if (existing?.Question is not null)
             {
                 SurveyDefinitionCloner.KeepIds(imported.Question, existing.Question, positionMatches);
+
+                // The file gives the question a newly generated code each time it is read. The code the question had
+                // stays, so pipes, formulas and data columns keyed by it keep working.
+                if (!string.IsNullOrWhiteSpace(existing.Question.Name))
+                {
+                    imported.Question.Name = existing.Question.Name;
+                }
             }
 
             target.Question = imported.Question;

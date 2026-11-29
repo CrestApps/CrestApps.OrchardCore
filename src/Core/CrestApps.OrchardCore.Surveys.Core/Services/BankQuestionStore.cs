@@ -90,7 +90,7 @@ public sealed class BankQuestionStore : DocumentCatalog<BankQuestion, BankQuesti
 
         HashSet<string> result = null;
 
-        foreach (var tag in tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var tag in tags.Select(BankQuestionTagIndexProvider.Normalize).Where(tag => tag.Length > 0).Distinct(StringComparer.Ordinal))
         {
             var rows = await Session.QueryIndex<BankQuestionTagIndex>(index => index.BankId == bankId && index.Tag == tag && !index.Retired, collection: SurveysConstants.CollectionName)
                 .ListAsync(cancellationToken);

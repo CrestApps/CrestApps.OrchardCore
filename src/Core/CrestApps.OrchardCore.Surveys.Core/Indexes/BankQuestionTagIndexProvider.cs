@@ -21,14 +21,24 @@ public sealed class BankQuestionTagIndexProvider : IndexProvider<BankQuestion>
         => context.For<BankQuestionTagIndex>()
             .ExclusiveToDocumentType()
             .Map(item => (item.Tags ?? [])
-                .Where(tag => !string.IsNullOrWhiteSpace(tag))
-                .Select(tag => tag.Trim())
-                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(Normalize)
+                .Where(tag => tag.Length > 0)
+                .Distinct(StringComparer.Ordinal)
                 .Select(tag => new BankQuestionTagIndex
                 {
                     BankQuestionId = item.ItemId,
                     BankId = item.BankId,
-                    Tag = tag.Length > 100 ? tag.Substring(0, 100) : tag,
+                    Tag = tag,
                     Retired = item.Retired,
                 }));
+
+    /// <summary>
+    /// Gets a bank question tag as the index holds it and as queries look for it: one line of text, trimmed, lower-cased
+    /// and cut to <see cref="SurveyTagIndexProvider.MaxTagLength"/> characters, so tags match without regard to case on
+    /// every database. The question keeps its tags as typed.
+    /// </summary>
+    /// <param name="tag">The tag.</param>
+    /// <returns>The tag as indexed, or an empty string.</returns>
+    public static string Normalize(string tag)
+        => SurveyTagIndexProvider.Normalize(tag).ToLowerInvariant();
 }

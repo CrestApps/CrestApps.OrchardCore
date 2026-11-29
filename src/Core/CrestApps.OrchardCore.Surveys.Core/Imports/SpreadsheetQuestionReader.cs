@@ -195,7 +195,7 @@ public sealed class SpreadsheetQuestionReader
 
         if (points is not null)
         {
-            if (decimal.TryParse(points, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) && value >= 0)
+            if (decimal.TryParse(points, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value >= 0)
             {
                 question.Scoring.Points = value;
             }
@@ -324,7 +324,7 @@ public sealed class SpreadsheetQuestionReader
 
         if (type is DataFieldType.Integer or DataFieldType.Decimal)
         {
-            if (decimal.TryParse(correct[0], NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
+            if (decimal.TryParse(correct[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var number))
             {
                 question.Scoring.NumberAnswer = number;
             }

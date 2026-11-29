@@ -180,6 +180,59 @@ public sealed class QuestionBankManagerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ImportAsync_AgainKeepsTheQuestionsCode()
+    {
+        // Arrange
+        await using var session = _store.Store.CreateSession();
+        var manager = BanksTestStore.Manager(session);
+        var bank = await CreateBankAsync(manager, "codes");
+        var first = Imported("src-1", "Old text");
+        first.Question.Name = "capital";
+        await manager.ImportAsync(bank.ItemId, [first], TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // A file read again gives the question a new generated code.
+        var again = Imported("src-1", "New text");
+        again.Question.Name = "q_generated";
+
+        // Act
+        var summary = await manager.ImportAsync(bank.ItemId, [again], TestContext.Current.CancellationToken);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(1, summary.Updated);
+        var updated = await new BankQuestionStore(session).FindBySourceAsync(bank.ItemId, "src-1", TestContext.Current.CancellationToken);
+        Assert.Equal("New text", updated.Question.Title);
+        Assert.Equal("capital", updated.Question.Name);
+    }
+
+    [Fact]
+    public async Task Tags_MatchWithoutRegardToCase_AndALongTagMatchesItself()
+    {
+        // Arrange
+        await using var session = _store.Store.CreateSession();
+        var manager = BanksTestStore.Manager(session);
+        var bank = await CreateBankAsync(manager, "tag-case");
+        var longTag = new string('t', 120);
+        var algebra = await CreateQuestionAsync(manager, bank.ItemId, "Solve for x", tags: ["Algebra", longTag]);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var store = new BankQuestionStore(session);
+        var queries = new QuestionBankQueries(session);
+
+        // Act
+        var byLowerCase = await store.ListIdsWithTagsAsync(bank.ItemId, ["algebra"], TestContext.Current.CancellationToken);
+        var byLongTag = await store.ListIdsWithTagsAsync(bank.ItemId, [longTag], TestContext.Current.CancellationToken);
+        var filtered = await queries.ListQuestionsAsync(new BankQuestionQuery { BankId = bank.ItemId, Tag = "ALGEBRA" }, TestContext.Current.CancellationToken);
+        var filteredByLongTag = await queries.ListQuestionsAsync(new BankQuestionQuery { BankId = bank.ItemId, Tag = longTag }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(algebra.ItemId, Assert.Single(byLowerCase));
+        Assert.Equal(algebra.ItemId, Assert.Single(byLongTag));
+        Assert.Equal(algebra.ItemId, Assert.Single(filtered.Items).ItemId);
+        Assert.Equal(algebra.ItemId, Assert.Single(filteredByLongTag.Items).ItemId);
+    }
+
+    [Fact]
     public async Task ListQuestionsAsync_FiltersByTypeTagDifficultyRetiredAndText()
     {
         // Arrange

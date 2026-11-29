@@ -75,7 +75,7 @@ public sealed class QuestionBankQueries : IQuestionBankQueries
         if (!string.IsNullOrWhiteSpace(query.Tag))
         {
             // The tag is joined in the database, so a tag on thousands of questions never becomes an IN list of their ids.
-            var tag = query.Tag.Trim();
+            var tag = BankQuestionTagIndexProvider.Normalize(query.Tag);
             root = root.With<BankQuestionTagIndex>(index => index.BankId == bankId && index.Tag == tag);
         }
 
