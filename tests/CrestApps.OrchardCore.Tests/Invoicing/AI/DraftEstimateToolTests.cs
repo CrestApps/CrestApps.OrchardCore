@@ -71,6 +71,37 @@ public sealed class DraftEstimateToolTests
     }
 
     [Fact]
+    public async Task Draft_WithoutACurrency_OnASiteWithNoDefaultCurrency_IsRefused()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync(new InvoicingSettings { DefaultCurrency = null });
+        var arguments = Training();
+        arguments.Remove("currency");
+
+        // Act
+        var answer = await _context.InvokeAsync(harness, new DraftEstimateTool(), arguments);
+
+        // Assert
+        Assert.StartsWith("Nothing was drafted: give the currency", answer, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Draft_WithoutACurrency_TakesTheSitesDefaultCurrency()
+    {
+        // Arrange
+        await using var harness = await InvoicingTestHarness.CreateAsync(new InvoicingSettings { DefaultCurrency = "EUR" });
+        var arguments = Training();
+        arguments.Remove("currency");
+
+        // Act
+        var answer = await _context.InvokeAsync(harness, new DraftEstimateTool(), arguments);
+
+        // Assert
+        using var json = JsonDocument.Parse(answer);
+        Assert.Equal("EUR", json.RootElement.GetProperty("currency").GetString());
+    }
+
+    [Fact]
     public async Task Draft_WithAnArgumentItDoesNotDeclare_IsRefused()
     {
         // Arrange

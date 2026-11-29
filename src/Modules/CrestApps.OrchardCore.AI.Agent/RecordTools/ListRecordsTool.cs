@@ -4,6 +4,8 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.AI.Records;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.AI.Agent.RecordTools;
@@ -104,12 +106,26 @@ internal sealed class ListRecordsTool : AIFunction
         public async Task<string> Visit<T>(AIRecordKind<T> kind)
             where T : CatalogItem, new()
         {
-            var result = await kind.ListAsync(_services, new AIRecordQuery
+            PageResult<T> result;
+
+            try
             {
-                Text = _query,
-                Page = _page,
-                PageSize = _pageSize,
-            }, _cancellationToken);
+                result = await kind.ListAsync(_services, new AIRecordQuery
+                {
+                    Text = _query,
+                    Page = _page,
+                    PageSize = _pageSize,
+                }, _cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The kind's store can throw on this site's database, such as a missing index table. The tool answers
+                // so the model can tell the user, instead of failing the chat.
+                _services.GetService<ILoggerFactory>()?.CreateLogger<ListRecordsTool>()
+                    .LogWarning(ex, "AI tool '{ToolName}' could not list the records of the kind '{Kind}'.", TheName, kind.Name);
+
+                return $"The '{kind.Name}' records could not be listed: the site failed to read them ({ex.GetType().Name}){(_query is null ? string.Empty : " with the query")}. Try again without a query, or open the records' admin page. The site's log has the details.";
+            }
 
             var scope = AIRecordScopeChanges.Get(_services);
             var items = (result?.Entries ?? Array.Empty<T>())

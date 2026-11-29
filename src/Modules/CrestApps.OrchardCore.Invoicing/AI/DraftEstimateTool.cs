@@ -47,7 +47,7 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
         },
         "currency": {
           "type": "string",
-          "description": "A three-letter currency code such as USD; the store's default when left out."
+          "description": "A three-letter currency code such as USD. Left out, the site's default invoice currency; needed when the site has none."
         },
         "reference": {
           "type": "string",
@@ -199,6 +199,13 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
         if (!string.IsNullOrEmpty(estimate.Currency) && estimate.Currency.Length != 3)
         {
             return "Nothing was drafted: the currency must be a three-letter code, such as USD.";
+        }
+
+        // Sending refuses an estimate without a currency ("Choose the currency of the invoice"), so a draft without one
+        // could never go out. Ask for it now rather than when it is sent.
+        if (string.IsNullOrWhiteSpace(estimate.Currency))
+        {
+            return "Nothing was drafted: give the currency, a three-letter code such as USD. The site has no default invoice currency, and an estimate without one can't be sent.";
         }
 
         await InvoiceCalculation.ApplyAsync(services.GetRequiredService<IDocumentCalculator>(), estimate, settings, issueDate: null, cancellationToken);

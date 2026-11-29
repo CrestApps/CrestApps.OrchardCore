@@ -170,6 +170,34 @@ public sealed class RecordToolsTests
     }
 
     [Fact]
+    public async Task ListRecords_WhenTheKindsStoreFails_SaysTheRecordsCouldNotBeListed()
+    {
+        // Arrange
+        var harness = new RecordToolHarness
+        {
+            Configure = services => services.AddAIRecordKind<TestRecord>("brokenRecord", kind => kind
+                .WithDescription("a record whose store fails")
+                .WithPermission(ManageRecords)
+                .WithReadPermission(ViewRecords)
+                .WithProjection(record => new { id = record.ItemId })
+                .ListUsing((_, _, _) => throw new InvalidOperationException("no such table: AI_INameAwareIndex_AI_Document"))),
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ListRecordsTool(Kinds(services)), services, new()
+        {
+            ["kind"] = "brokenRecord",
+            ["query"] = "UIT",
+        });
+
+        // Assert
+        Assert.StartsWith("The 'brokenRecord' records could not be listed: the site failed to read them (InvalidOperationException) with the query.", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("no such table", result, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task GetRecord_ReturnsTheAllowListedFields_WithoutSecrets()
     {
         // Arrange
