@@ -12,6 +12,8 @@ namespace CrestApps.OrchardCore.Learning.Core.Surveys;
 /// Lets only enrolled learners respond to the survey of a course item: the response must be started, resumed and completed
 /// through the learner's own active enrollment, with the item published in its course and released to them. A survey's
 /// link or the API therefore never opens a course quiz to someone outside the course, nor an unpublished one to anybody.
+/// A timed response started while the learner had access may still complete after their access ended
+/// (<see cref="EnrollmentAccess.HadAccessWhenStarted"/>).
 /// </summary>
 public sealed class LearningEnrollmentAccessRule : ISurveyAccessRule
 {
@@ -60,19 +62,21 @@ public sealed class LearningEnrollmentAccessRule : ISurveyAccessRule
 
     /// <inheritdoc />
     public Task<SurveyAccessDecision> CheckStartAsync(SurveyAccessContext context)
-        => CheckAsync(context, starting: true);
+        => CheckAsync(context, starting: true, completing: false);
 
     /// <inheritdoc />
     public Task<SurveyAccessDecision> CheckResumeAsync(SurveyAccessContext context)
-        => CheckAsync(context, starting: false);
+        => CheckAsync(context, starting: false, completing: false);
 
     /// <inheritdoc />
     public Task<SurveyAccessDecision> CheckCompleteAsync(SurveyAccessContext context)
-        => CheckAsync(context, starting: false);
+        => CheckAsync(context, starting: false, completing: true);
 
     // The same check runs when a response starts, resumes and completes: a learner withdrawn from the course, or an item
-    // unpublished or moved out of it meanwhile, stops the response there.
-    private async Task<SurveyAccessDecision> CheckAsync(SurveyAccessContext context, bool starting)
+    // unpublished or moved out of it meanwhile, stops the response there. One exception on completion: a timed response
+    // the learner started while they had access may still complete after access ended (at its deadline, say), because
+    // the attempt keeps its own time; a withdrawn or suspended learner's never does.
+    private async Task<SurveyAccessDecision> CheckAsync(SurveyAccessContext context, bool starting, bool completing)
     {
         ArgumentNullException.ThrowIfNull(context);
 
@@ -119,7 +123,12 @@ public sealed class LearningEnrollmentAccessRule : ISurveyAccessRule
         // The learner must be enrolled and the item released to them now.
         var access = await _courseAccess.GetItemAccessAsync(user, item);
 
-        if (access.Reason != CourseItemAccessReason.Enrolled || access.Enrollment is null)
+        var startedWithAccess = completing
+            && access.Reason == CourseItemAccessReason.AccessEnded
+            && context.Response is { DeadlineUtc: not null } timed
+            && EnrollmentAccess.HadAccessWhenStarted(access.Enrollment, timed.StartedUtc);
+
+        if ((access.Reason != CourseItemAccessReason.Enrolled && !startedWithAccess) || access.Enrollment is null)
         {
             return SurveyAccessDecision.Deny(SurveyErrorCode.NotInAudience);
         }

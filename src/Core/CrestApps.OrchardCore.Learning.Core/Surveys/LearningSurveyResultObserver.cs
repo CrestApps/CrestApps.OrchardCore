@@ -177,6 +177,14 @@ public sealed class LearningSurveyResultObserver : ISurveyResponseObserver
         // window ends. The learner's own completion stays on the learner path, with its access and release checks. An
         // anonymous survey's result is its completion only, which the learner's own completion already recorded.
         var byStaff = !byRespondent && !result.CompletionOnly;
+
+        // The learner's own completion carries when the attempt started: one started while they had access is still
+        // recorded when it ends after access ended (a timed attempt the deadline task submits), as their own work.
+        if (!byStaff && context.AtCompletion)
+        {
+            result.WorkStartedUtc = response.StartedUtc;
+        }
+
         var update = byStaff
             ? await _progress.RecordStaffResultAsync(enrollment, result, context.ActorId)
             : await _progress.RecordWithRetryAsync(enrollment, result);

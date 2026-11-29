@@ -73,10 +73,19 @@ public sealed class CourseItemResult
     /// <summary>
     /// Gets or sets the user id of the member of the course staff who gave the result, such as a grader. A result with
     /// one is recorded on the manual path, as <see cref="ILearnerProgressService.CompleteItemAsync"/> is: the enrollment
-    /// must be active, but the learner's access window and the item's release rules are not checked, because work handed
-    /// in while the learner had access is graded later. <see langword="null"/> for a result of the learner's own work.
+    /// must be active or expired (not withdrawn or suspended), but the learner's access window and the item's release rules
+    /// are not checked, because work handed in while the learner had access is graded later. <see langword="null"/> for a
+    /// result of the learner's own work.
     /// </summary>
     public string RecordedBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets, for a result of the learner's own work that has a start (a quiz attempt), when that work started, in
+    /// UTC. A result whose work started while the learner had access is recorded on the learner path also when it ends
+    /// after access ended, such as a timed attempt submitted at its deadline, as long as the enrollment is active or
+    /// expired (never withdrawn or suspended). <see langword="null"/> when the work has no start of its own.
+    /// </summary>
+    public DateTime? WorkStartedUtc { get; set; }
 
     /// <summary>
     /// Gets or sets, for a result of an anonymous response (such as an anonymous course survey), the start of the day it

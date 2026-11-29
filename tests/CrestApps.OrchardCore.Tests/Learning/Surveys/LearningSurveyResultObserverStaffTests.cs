@@ -105,6 +105,25 @@ public sealed class LearningSurveyResultObserverStaffTests
     }
 
     [Fact]
+    public async Task R13F2_TheCompletionAndItsGrade_CarryWhenTheAttemptStarted()
+    {
+        // Arrange: a timed attempt the deadline task submits after the learner's access ended still started inside it.
+        var (observer, recorded) = Observer();
+        var context = Event(actorId: null);
+        var started = new DateTime(2026, 11, 29, 16, 30, 0, DateTimeKind.Utc);
+        context.AtCompletion = true;
+        context.Response.StartedUtc = started;
+
+        // Act
+        await observer.CompletedAsync(context);
+        await observer.GradedAsync(context);
+
+        // Assert
+        Assert.Equal(2, recorded.Count);
+        Assert.All(recorded, result => Assert.Equal(started, result.WorkStartedUtc));
+    }
+
+    [Fact]
     public async Task R8_ARetentionDelete_LeavesTheLearnersProgressAlone()
     {
         // Arrange

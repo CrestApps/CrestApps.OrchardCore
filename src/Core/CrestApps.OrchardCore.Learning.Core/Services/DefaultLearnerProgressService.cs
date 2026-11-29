@@ -207,7 +207,7 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
             context.Result = result;
 
             return null;
-        }, cancellationToken, manual: !string.IsNullOrEmpty(result.RecordedBy), whenCompleted: completed => AfterCompletionAsync(completed, result, cancellationToken));
+        }, cancellationToken, manual: !string.IsNullOrEmpty(result.RecordedBy), whenCompleted: completed => AfterCompletionAsync(completed, result, cancellationToken), workStartedUtc: result.WorkStartedUtc);
     }
 
     // After completion the enrollment is a record, with two exceptions. A first score of a gradable item, such as work
@@ -594,7 +594,7 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
         enrollment.Status = EnrollmentStatus.Completed;
     }
 
-    private Task<ProgressUpdate> UpdateAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, CancellationToken cancellationToken, bool manual = false, Func<CompletedContext, Task> whenCompleted = null)
+    private Task<ProgressUpdate> UpdateAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, CancellationToken cancellationToken, bool manual = false, Func<CompletedContext, Task> whenCompleted = null, DateTime? workStartedUtc = null)
     {
         if (enrollment is null || string.IsNullOrEmpty(itemId))
         {
@@ -603,12 +603,12 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         return _writeGate.RunAsync(
             enrollment.ItemId,
-            notifications => UpdateCoreAsync(enrollment, itemId, apply, notifications, manual, cancellationToken, whenCompleted),
+            notifications => UpdateCoreAsync(enrollment, itemId, apply, notifications, manual, cancellationToken, whenCompleted, workStartedUtc),
             () => new ProgressUpdate { Enrollment = enrollment, RefusedReason = LearningRefusals.Busy },
             cancellationToken);
     }
 
-    private async Task<ProgressUpdate> UpdateCoreAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, IList<Func<Task>> notifications, bool manual, CancellationToken cancellationToken, Func<CompletedContext, Task> whenCompleted = null)
+    private async Task<ProgressUpdate> UpdateCoreAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, IList<Func<Task>> notifications, bool manual, CancellationToken cancellationToken, Func<CompletedContext, Task> whenCompleted = null, DateTime? workStartedUtc = null)
     {
         // Read the enrollment again inside the lock: a caller may hold a copy read earlier or in another scope, and
         // deciding on that copy could complete the course twice or save a second document.
@@ -667,8 +667,14 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         // Staff work (a grade, a regrade, an item marked done) reaches an active enrollment and one whose access ended: an
         // essay handed in on the last day is graded after the hourly upkeep expired the enrollment. An expired enrollment
-        // never completes from it (only an active one does). A withdrawn or suspended enrollment takes nothing.
-        if (manual ? enrollment.Status is not (EnrollmentStatus.Active or EnrollmentStatus.Expired) : !EnrollmentAccess.HasAccess(enrollment, now))
+        // never completes from it (only an active one does). A withdrawn or suspended enrollment takes nothing. The
+        // learner's own work needs access now, unless it started while they had access: a timed attempt started before
+        // access ended and submitted at its deadline afterwards is still theirs.
+        var noAccess = manual
+            ? enrollment.Status is not (EnrollmentStatus.Active or EnrollmentStatus.Expired)
+            : !EnrollmentAccess.HasAccess(enrollment, now) && !EnrollmentAccess.HadAccessWhenStarted(enrollment, workStartedUtc);
+
+        if (noAccess)
         {
             return new ProgressUpdate { Enrollment = enrollment, Progress = progress, RefusedReason = LearningRefusals.NoAccess };
         }
