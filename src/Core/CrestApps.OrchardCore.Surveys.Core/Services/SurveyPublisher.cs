@@ -129,6 +129,12 @@ public sealed class SurveyPublisher : ISurveyPublisher
 
         await _surveyManager.UpdateAsync(survey, data: null, cancellationToken);
 
+        // The concurrency check runs when the survey is written, so it is written now, before the observers run: a
+        // publish that lost the race throws here (and its session rolls back) instead of at the end of the request, after
+        // webhooks, workflows and the audit trail heard of a version that was never saved. A flush doesn't commit, so
+        // nothing read earlier is detached.
+        await _session.FlushAsync(cancellationToken);
+
         if (!survey.NoDefaultWebLink && await _collectorStore.FindDefaultAsync(survey.ItemId, cancellationToken) is null)
         {
             await _collectorStore.CreateAsync(new SurveyCollector

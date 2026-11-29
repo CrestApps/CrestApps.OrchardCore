@@ -121,7 +121,7 @@ internal sealed class AuthoringSurveyHarness : IAsyncDisposable
     /// </summary>
     public SurveyFilesFakeAttachmentService Attachments { get; } = new();
 
-    public AuthoringServices CreateServices(ISession session, ISurveyFormulaValidator formulaValidator = null, Func<ISurveyResponseQueries, ISurveyResponseQueries> responseQueries = null)
+    public AuthoringServices CreateServices(ISession session, ISurveyFormulaValidator formulaValidator = null, Func<ISurveyResponseQueries, ISurveyResponseQueries> responseQueries = null, IEnumerable<ISurveyObserver> observers = null)
     {
         var clock = new Mock<IClock>();
 
@@ -172,7 +172,7 @@ internal sealed class AuthoringSurveyHarness : IAsyncDisposable
             validator,
             new SurveyDefinitionDiffer(),
             new SurveyBankDrawResolver(bankQuestionStore, new AuthoringLocalizer<SurveyBankDrawResolver>()),
-            [],
+            observers ?? [],
             clock.Object,
             session);
 

@@ -49,9 +49,9 @@ public sealed class SurveyPublisherTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task R12L15_TwoConcurrentPublishes_NeverSaveTwoVersionsWithOneNumber()
+    public async Task R12L15_TwoConcurrentPublishes_SaveOneVersion_AndTheLoserFailsBeforeTheObserversHearOfIt()
     {
-        // Arrange: a survey with a draft, committed.
+        // Arrange: a survey with a draft and no default web link (so no lookup writes the survey early), committed.
         var cancellationToken = TestContext.Current.CancellationToken;
         string surveyId;
 
@@ -63,18 +63,25 @@ public sealed class SurveyPublisherTests : IAsyncLifetime
             surveyId = created.ItemId;
         }
 
-        // Act: two requests publish at once; both read the version numbers before either commits.
+        // Two requests publish at once: the second reads the survey, then the first publishes it and commits.
         await using var first = _harness.Store.CreateSession();
         await using var second = _harness.Store.CreateSession();
+        var observer = new PublishedObserver();
+        var secondServices = _harness.CreateServices(second, observers: [observer]);
+        await secondServices.Manager.FindByIdAsync(surveyId, cancellationToken);
+
         var firstResult = await _harness.CreateServices(first).Publisher.PublishAsync(surveyId, "first", "a", cancellationToken);
-        var secondResult = await _harness.CreateServices(second).Publisher.PublishAsync(surveyId, "second", "b", cancellationToken);
-
         await first.SaveChangesAsync(cancellationToken);
-        var secondSave = await Record.ExceptionAsync(() => second.SaveChangesAsync(cancellationToken));
 
-        // Assert: both computed version 1, but only one of them is saved; the other request's save fails.
+        // Act: the second request publishes the copy it read, and its request ends.
+        var secondPublish = await Record.ExceptionAsync(() => secondServices.Publisher.PublishAsync(surveyId, "second", "b", cancellationToken));
+        await Record.ExceptionAsync(() => second.SaveChangesAsync(cancellationToken));
+
+        // Assert: only the first version is saved, and the second publish fails before any observer (webhooks,
+        // workflows, the audit trail) hears of it.
         Assert.True(firstResult.Succeeded);
-        Assert.True(secondResult.Succeeded);
+        Assert.IsType<global::YesSql.ConcurrencyException>(secondPublish);
+        Assert.Empty(observer.Published);
 
         await using var check = _harness.Store.CreateSession();
         var numbers = await new SurveyVersionStore(check).ListNumbersAsync(surveyId, cancellationToken);
@@ -82,7 +89,18 @@ public sealed class SurveyPublisherTests : IAsyncLifetime
 
         Assert.Equal([1], numbers);
         Assert.Single(versions);
-        Assert.IsType<global::YesSql.ConcurrencyException>(secondSave);
+    }
+
+    private sealed class PublishedObserver : ISurveyObserver
+    {
+        public List<int> Published { get; } = [];
+
+        public Task PublishedAsync(Survey survey, SurveyVersion version)
+        {
+            Published.Add(version.Number);
+
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]
