@@ -92,6 +92,14 @@ public sealed class SurveyRunnerShapes
         var uploadsFiles = false;
         var now = _clock.UtcNow;
 
+        // The choices the page hides, so a checked answer's feedback counts only the choices shown, as its check did.
+        var hiddenChoicesState = new SurveyLogicState();
+
+        foreach (var (questionId, choiceIds) in page.HiddenChoiceIds ?? [])
+        {
+            hiddenChoicesState.HiddenChoiceIds[questionId] = (choiceIds ?? []).ToHashSet(StringComparer.Ordinal);
+        }
+
         foreach (var view in page.Questions)
         {
             var question = Find(definition, view.Id);
@@ -120,7 +128,7 @@ public sealed class SurveyRunnerShapes
                 hiddenChoiceIds: page.HiddenChoiceIds.TryGetValue(view.Id, out var hiddenChoices) ? hiddenChoices : null,
                 canCheck: definition.Scoring?.FeedbackMode == FeedbackMode.Immediate && !checkedAnswer,
                 culture: response.Culture,
-                feedback: checkedAnswer ? CheckedFeedback(survey, definition, response, question, answer, now) : null,
+                feedback: checkedAnswer ? CheckedFeedback(survey, definition, response, hiddenChoicesState, question, answer, now) : null,
                 locked: checkedAnswer));
         }
 
@@ -217,7 +225,7 @@ public sealed class SurveyRunnerShapes
             response.Answers.TryGetValue(questionId, out var answer);
 
             var view = _pageViews.Project(definition, response, state, question, handler, null, state.HiddenQuestionIds, showScore);
-            var feedback = Feedback(question, answer, shows);
+            var feedback = Feedback(definition, response, state, question, answer, shows);
             var showsAnswer = (shows & ReviewShows.Responses) != 0 && answer is not null;
 
             // The review templates of text-like types show the answer as the type itself formats it.
@@ -245,7 +253,7 @@ public sealed class SurveyRunnerShapes
     }
 
     // A checked answer shown again (after a reload, or back on its page) shows what its check showed.
-    private SurveyAnswerFeedback CheckedFeedback(Survey survey, SurveyDefinition definition, SurveyResponse response, SurveyQuestion question, SurveyAnswer answer, DateTime now)
+    private SurveyAnswerFeedback CheckedFeedback(Survey survey, SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, SurveyQuestion question, SurveyAnswer answer, DateTime now)
     {
         if (_registry.GetScorer(question.ControlType) is not { } scorer)
         {
@@ -254,10 +262,10 @@ public sealed class SurveyRunnerShapes
 
         var during = _reviewPolicy?.GetAllowedFor(survey, definition, response, question.Id, now) ?? definition.Review?.During ?? ReviewShows.None;
 
-        return SurveyFeedbackFilter.ForCheckedAnswer(scorer.GetFeedback(question, answer), during);
+        return SurveyFeedbackFilter.ForCheckedAnswer(scorer.GetFeedback(question, answer, SurveyScoringEngine.CreateContext(definition, question, response, state)), during);
     }
 
-    private SurveyAnswerFeedback Feedback(SurveyQuestion question, SurveyAnswer answer, ReviewShows shows)
+    private SurveyAnswerFeedback Feedback(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, SurveyQuestion question, SurveyAnswer answer, ReviewShows shows)
     {
         var scorer = _registry.GetScorer(question.ControlType);
 
@@ -266,7 +274,7 @@ public sealed class SurveyRunnerShapes
             return null;
         }
 
-        var feedback = scorer.GetFeedback(question, answer);
+        var feedback = scorer.GetFeedback(question, answer, SurveyScoringEngine.CreateContext(definition, question, response, state));
 
         if (feedback is null)
         {

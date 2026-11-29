@@ -243,6 +243,23 @@ public sealed class SurveyControlScorerTests
     }
 
     [Fact]
+    public void Ranking_GetFeedback_WithAHiddenItem_SaysRightAndNamesTheShownItemsInTheirRightOrder()
+    {
+        // Arrange: the key is A, B, C and the respondent was shown A and C only.
+        var question = Question(SurveyControlNames.Ranking, ("a", "A"), ("b", "B"), ("c", "C"));
+        question.Scoring = new SurveyQuestionScoring { Points = 3, CorrectChoiceIds = ["a", "b", "c"] };
+        var context = ScoringContext();
+        context.ShownChoiceIds = ["c", "a"];
+
+        // Act
+        var feedback = new RankingScorer().GetFeedback(question, new SurveyAnswer { Values = ["a", "c"] }, context);
+
+        // Assert
+        Assert.True(feedback.Correct);
+        Assert.Equal("A, C", feedback.RightAnswer);
+    }
+
+    [Fact]
     public void FillInBlanks_Score_GivesEachBlankItsShare()
     {
         var question = Question(SurveyControlNames.FillInBlanks);

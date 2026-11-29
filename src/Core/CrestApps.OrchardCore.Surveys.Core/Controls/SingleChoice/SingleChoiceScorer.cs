@@ -51,6 +51,6 @@ public sealed class SingleChoiceScorer : SurveyControlScorerBase
             : base.MaxPoints(question, context);
 
     /// <inheritdoc />
-    protected override string RightAnswer(SurveyQuestion question)
-        => ChoiceTexts(question, question.Scoring?.CorrectChoiceIds);
+    protected override string RightAnswer(SurveyQuestion question, SurveyScoringContext context)
+        => ChoiceTexts(question, question.Scoring?.CorrectChoiceIds, context?.Definition);
 }

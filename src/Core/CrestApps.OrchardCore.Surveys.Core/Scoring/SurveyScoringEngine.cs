@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Surveys.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Logic;
+using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -60,7 +62,8 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
         }
 
         var decimals = Math.Clamp(settings.RoundingDecimals, 0, 6);
-        var hidden = _hiddenQuestionResolver.GetHiddenQuestionIds(definition, response);
+        var state = _hiddenQuestionResolver.GetHiddenState(definition, response);
+        var hidden = state.HiddenQuestionIds;
         var total = 0m;
         var max = 0m;
         var pending = false;
@@ -72,13 +75,7 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
                 continue;
             }
 
-            var context = new SurveyScoringContext
-            {
-                Definition = definition,
-                Settings = settings,
-                ShownChoiceIds = response.Plan?.ChoiceOrder is { } order && order.TryGetValue(question.Id, out var choices) ? choices : [],
-            };
-
+            var context = CreateContext(definition, question, response, state);
             var questionMax = scorer.MaxPoints(question, context);
 
             if (questionMax <= 0)
@@ -189,6 +186,34 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
         response.Grading = pending ? GradingStatus.Pending : GradingStatus.Graded;
 
         ApplyResult(definition, response, percent);
+    }
+
+    /// <summary>
+    /// Creates the scoring context of a question in a response: the definition, its scoring settings and the choices the
+    /// respondent could pick (in the order shown, not hidden by a rule, and for carried-forward choices those the earlier
+    /// answer allows). The scoring engine, the answer check and the review use it alike, so a feedback says what the score
+    /// says.
+    /// </summary>
+    /// <param name="definition">The definition.</param>
+    /// <param name="question">The question.</param>
+    /// <param name="response">The response.</param>
+    /// <param name="state">What logic decided for the response, or <see langword="null"/> to hide no choice.</param>
+    /// <returns>The context.</returns>
+    public static SurveyScoringContext CreateContext(SurveyDefinition definition, SurveyQuestion question, SurveyResponse response, SurveyLogicState state)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+        ArgumentNullException.ThrowIfNull(question);
+        ArgumentNullException.ThrowIfNull(response);
+
+        response.Plan ??= new SurveyResponsePlan();
+        response.Answers ??= [];
+
+        return new SurveyScoringContext
+        {
+            Definition = definition,
+            Settings = definition.Scoring ?? new SurveyScoringSettings(),
+            ShownChoiceIds = SurveyPageViewBuilder.AllowedChoices(definition, question, response, state),
+        };
     }
 
     /// <summary>

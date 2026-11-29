@@ -32,6 +32,10 @@ public sealed class SurveyLogicHiddenQuestionResolver : ISurveyHiddenQuestionRes
     }
 
     /// <inheritdoc />
+    public SurveyLogicState GetHiddenState(SurveyDefinition definition, SurveyResponse response)
+        => definition is null || response is null ? new SurveyLogicState() : _logic.Evaluate(definition, response);
+
+    /// <inheritdoc />
     public Task PrepareAsync()
         => _logic.PrepareAsync();
 }

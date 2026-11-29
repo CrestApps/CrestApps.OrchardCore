@@ -24,15 +24,19 @@ public abstract class SurveyControlScorerBase : ISurveyControlScorer
 
     /// <inheritdoc />
     public virtual SurveyAnswerFeedback GetFeedback(SurveyQuestion question, SurveyAnswer answer)
+        => GetFeedback(question, answer, null);
+
+    /// <inheritdoc />
+    public virtual SurveyAnswerFeedback GetFeedback(SurveyQuestion question, SurveyAnswer answer, SurveyScoringContext context)
     {
         ArgumentNullException.ThrowIfNull(question);
 
         var scoring = question.Scoring ?? new SurveyQuestionScoring();
-        var result = Score(question, answer, new SurveyScoringContext());
+        var result = Score(question, answer, context ?? new SurveyScoringContext());
         var feedback = new SurveyAnswerFeedback
         {
             Correct = result.Points is null ? null : result.Correct,
-            RightAnswer = RightAnswer(question),
+            RightAnswer = RightAnswer(question, context),
             CorrectChoiceIds = scoring.CorrectChoiceIds?.ToList() ?? [],
             GeneralFeedback = scoring.GeneralFeedback,
         };
@@ -64,6 +68,15 @@ public abstract class SurveyControlScorerBase : ISurveyControlScorer
         => null;
 
     /// <summary>
+    /// Gets the right answer as text, in the scoring context of the response. The default ignores the context.
+    /// </summary>
+    /// <param name="question">The question.</param>
+    /// <param name="context">The scoring context, or <see langword="null"/>.</param>
+    /// <returns>The text, or <see langword="null"/>.</returns>
+    protected virtual string RightAnswer(SurveyQuestion question, SurveyScoringContext context)
+        => RightAnswer(question);
+
+    /// <summary>
     /// Gets the penalty of one wrong choice when negative marking is on.
     /// </summary>
     /// <param name="question">The question.</param>
@@ -79,5 +92,19 @@ public abstract class SurveyControlScorerBase : ISurveyControlScorer
     /// <param name="ids">The choice ids.</param>
     /// <returns>The texts.</returns>
     protected static string ChoiceTexts(SurveyQuestion question, IEnumerable<string> ids)
-        => string.Join(", ", (ids ?? []).Select(id => question?.Choices?.FirstOrDefault(choice => choice?.Id == id)?.Text ?? id));
+        => ChoiceTexts(question, ids, null);
+
+    /// <summary>
+    /// Gets the texts of choices, joined, following carried-forward choices.
+    /// </summary>
+    /// <param name="question">The question.</param>
+    /// <param name="ids">The choice ids.</param>
+    /// <param name="definition">The definition, or <see langword="null"/>.</param>
+    /// <returns>The texts.</returns>
+    protected static string ChoiceTexts(SurveyQuestion question, IEnumerable<string> ids, SurveyDefinition definition)
+    {
+        var choices = SurveyChoiceSource.GetChoices(question, definition);
+
+        return string.Join(", ", (ids ?? []).Select(id => choices.FirstOrDefault(choice => choice?.Id == id)?.Text ?? id));
+    }
 }

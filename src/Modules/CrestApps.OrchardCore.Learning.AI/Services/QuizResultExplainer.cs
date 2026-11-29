@@ -218,7 +218,10 @@ internal static partial class QuizResultExplainer
             var feedback = new List<string>();
             var rightAnswer = (string)null;
 
-            if (registry.GetScorer(question.ControlType) is { } scorer && scorer.GetFeedback(question, answer) is { } given)
+            // The definition lets a question with carried-forward choices name its right answer with their texts.
+            var scoring = new SurveyScoringContext { Definition = definition, Settings = definition.Scoring ?? new SurveyScoringSettings() };
+
+            if (registry.GetScorer(question.ControlType) is { } scorer && scorer.GetFeedback(question, answer, scoring) is { } given)
             {
                 if ((shows & ReviewShows.RightAnswers) != 0)
                 {

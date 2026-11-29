@@ -39,6 +39,18 @@ public interface ISurveyControlScorer
     SurveyAnswerFeedback GetFeedback(SurveyQuestion question, SurveyAnswer answer);
 
     /// <summary>
+    /// Gets the feedback of an answer in the scoring context of its response: the definition, so a question with
+    /// carried-forward choices names its right answer with the texts of the choices it carries, and the choices the
+    /// respondent was shown. The default ignores the context.
+    /// </summary>
+    /// <param name="question">The question, with its key.</param>
+    /// <param name="answer">The answer, or <see langword="null"/>.</param>
+    /// <param name="context">The scoring context, or <see langword="null"/>.</param>
+    /// <returns>The feedback.</returns>
+    SurveyAnswerFeedback GetFeedback(SurveyQuestion question, SurveyAnswer answer, SurveyScoringContext context)
+        => GetFeedback(question, answer);
+
+    /// <summary>
     /// Gets whether the answer key is an order of the choices, as in a ranking. The choices of such a type are never
     /// shown in their designed order outside a respondent's own shuffled plan: the runner shuffles them, and the API
     /// definition and the public results do not give the designed order away.

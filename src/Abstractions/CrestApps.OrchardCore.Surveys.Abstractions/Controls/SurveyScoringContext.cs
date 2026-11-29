@@ -18,7 +18,8 @@ public sealed class SurveyScoringContext
     public SurveyScoringSettings Settings { get; set; } = new();
 
     /// <summary>
-    /// Gets or sets the choice ids the respondent saw, in order, or empty.
+    /// Gets or sets the choice ids the respondent could pick, in the order shown: not hidden by a rule, not retired and,
+    /// for carried-forward choices, those the earlier answer allows. Empty when not known.
     /// </summary>
     public IReadOnlyList<string> ShownChoiceIds { get; set; } = [];
 

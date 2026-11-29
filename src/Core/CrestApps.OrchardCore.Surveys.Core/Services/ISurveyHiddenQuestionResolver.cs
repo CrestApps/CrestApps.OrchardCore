@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Surveys.Core.Logic;
 using CrestApps.OrchardCore.Surveys.Models;
 
 namespace CrestApps.OrchardCore.Surveys.Core.Services;
@@ -15,6 +16,22 @@ public interface ISurveyHiddenQuestionResolver
     /// <param name="response">The response.</param>
     /// <returns>The question ids.</returns>
     IReadOnlySet<string> GetHiddenQuestionIds(SurveyDefinition definition, SurveyResponse response);
+
+    /// <summary>
+    /// Gets what logic hid for a response: its questions and, by question, its choices, so a scorer counts only the
+    /// choices the respondent could pick. The default hides only the questions of <see cref="GetHiddenQuestionIds"/>.
+    /// </summary>
+    /// <param name="definition">The definition of the response's version.</param>
+    /// <param name="response">The response.</param>
+    /// <returns>The logic state.</returns>
+    SurveyLogicState GetHiddenState(SurveyDefinition definition, SurveyResponse response)
+    {
+        var state = new SurveyLogicState();
+
+        state.HiddenQuestionIds.UnionWith(GetHiddenQuestionIds(definition, response) ?? new HashSet<string>(StringComparer.Ordinal));
+
+        return state;
+    }
 
     /// <summary>
     /// Reads what the evaluation needs before it runs, such as the site's time zone that rules on the date or time read.

@@ -941,18 +941,12 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
 
             if (scorer is not null)
             {
-                var scoring = new SurveyScoringContext
-                {
-                    Definition = definition,
-                    Settings = definition.Scoring ?? new SurveyScoringSettings(),
-                    ShownChoiceIds = response.Plan.ChoiceOrder.TryGetValue(question.Id, out var shown) ? shown : [],
-                };
-
+                var scoring = SurveyScoringEngine.CreateContext(definition, question, response, state);
                 var score = scorer.Score(question, answer, scoring);
                 answer.AutoScore = score.Points;
                 answer.MaxPoints = score.MaxPoints;
 
-                var feedback = scorer.GetFeedback(question, answer);
+                var feedback = scorer.GetFeedback(question, answer, scoring);
                 check.Feedback = SurveyFeedbackFilter.ForCheckedAnswer(feedback, during);
 
                 if ((during & ReviewShows.Score) != 0)
