@@ -605,13 +605,16 @@ public sealed class SurveyRunnerController : Controller
             return MessagePage(S["Review"], S["The review of this response is not available."]);
         }
 
+        // The questions get what the page itself shows: a score piped into a question text follows the same gate.
+        var allowed = version.Definition.Scoring?.ShowScoreToRespondent == false ? shows & ~ReviewShows.Score : shows;
+
         return View("Review", new SurveyReviewViewModel
         {
             Survey = survey,
             Title = string.IsNullOrWhiteSpace(version.Definition.Title) ? survey.Title : version.Definition.Title,
             Response = response,
-            Shows = version.Definition.Scoring?.ShowScoreToRespondent == false ? shows & ~ReviewShows.Score : shows,
-            Questions = await _shapes.BuildReviewAsync(survey, version, response, shows, forRespondent: true),
+            Shows = allowed,
+            Questions = await _shapes.BuildReviewAsync(survey, version, response, allowed, forRespondent: true),
         });
     }
 

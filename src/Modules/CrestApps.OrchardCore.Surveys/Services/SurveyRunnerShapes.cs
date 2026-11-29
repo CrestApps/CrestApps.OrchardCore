@@ -164,7 +164,8 @@ public sealed class SurveyRunnerShapes
     /// <param name="survey">The survey.</param>
     /// <param name="version">The version.</param>
     /// <param name="response">The response.</param>
-    /// <param name="shows">What the review shows.</param>
+    /// <param name="shows">What the review shows, as the review policy allows it at this moment; without
+    /// <see cref="ReviewShows.Score"/>, score references in question texts render empty.</param>
     /// <param name="forRespondent">Whether the respondent sees the review. Hidden questions hold values the respondent
     /// never saw nor typed (from the link, a consumer or a workflow), so only staff see them.</param>
     /// <returns>The question shapes.</returns>
@@ -174,6 +175,10 @@ public sealed class SurveyRunnerShapes
         ArgumentNullException.ThrowIfNull(response);
 
         var definition = version.Definition;
+
+        // A score piped into a question text shows only when the review shows the score, and to the respondent only once
+        // every question is graded, as the review's own score line.
+        var showScore = (shows & ReviewShows.Score) != 0 && (!forRespondent || response.Grading == GradingStatus.Graded);
 
         // A rule on the date or time reads the completion time, in the site's time zone, as the completion did.
         await _logic.PrepareAsync();
@@ -210,7 +215,7 @@ public sealed class SurveyRunnerShapes
 
             response.Answers.TryGetValue(questionId, out var answer);
 
-            var view = _pageViews.Project(definition, response, state, question, handler, null, state.HiddenQuestionIds);
+            var view = _pageViews.Project(definition, response, state, question, handler, null, state.HiddenQuestionIds, showScore);
             var feedback = Feedback(question, answer, shows);
             var showsAnswer = (shows & ReviewShows.Responses) != 0 && answer is not null;
 

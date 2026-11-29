@@ -158,8 +158,10 @@ public sealed class SurveyPageViewBuilder
     /// <param name="handler">The handler of its type.</param>
     /// <param name="number">The number shown, or <see langword="null"/>.</param>
     /// <param name="hiddenQuestions">The hidden questions, which pipe as empty.</param>
+    /// <param name="showScore">Whether <c>{score}</c>, <c>{percent}</c> and <c>{score:category}</c> show; a respondent's
+    /// review passes what the review policy allows at that moment.</param>
     /// <returns>The view.</returns>
-    public SurveyQuestionView Project(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, SurveyQuestion question, ISurveyControlHandler handler, int? number, ISet<string> hiddenQuestions)
+    public SurveyQuestionView Project(SurveyDefinition definition, SurveyResponse response, SurveyLogicState state, SurveyQuestion question, ISurveyControlHandler handler, int? number, ISet<string> hiddenQuestions, bool showScore = true)
     {
         ArgumentNullException.ThrowIfNull(question);
         ArgumentNullException.ThrowIfNull(handler);
@@ -176,7 +178,7 @@ public sealed class SurveyPageViewBuilder
         // A title and a description are HTML (shown sanitized), so piped values are HTML-encoded in them. Choice and row
         // texts and placeholders are plain text that the page encodes itself: encoding the values there too would show
         // O'Brien as O&#39;Brien.
-        var view = _projector.Project(question, definition, response.Plan, hiddenChoices, (key, text) => _piping.Render(text, definition, response, hiddenQuestions, encode: IsHtmlText(key)));
+        var view = _projector.Project(question, definition, response.Plan, hiddenChoices, (key, text) => _piping.Render(text, definition, response, hiddenQuestions, encode: IsHtmlText(key), showScore: showScore));
 
         view.Number = number;
         view.Required = state?.RequiredQuestionIds.Contains(question.Id) ?? question.Required;
