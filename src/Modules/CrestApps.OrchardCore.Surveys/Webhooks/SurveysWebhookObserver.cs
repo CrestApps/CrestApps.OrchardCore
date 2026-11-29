@@ -1,3 +1,4 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 
@@ -33,7 +34,9 @@ internal sealed class SurveysWebhookObserver : ISurveyResponseObserver, ISurveyO
 
         if (await PayloadAsync(context.Survey, response) is { } payload)
         {
-            _sender.Publish(SurveyWebhookEvents.ResponseCompleted, response.ItemId + ":completed", payload);
+            // A receiver drops an id it has seen, so each completion of a response (a reopened one completes again) has
+            // its own. The count, not the time, makes it unique: an anonymous payload carries the day only.
+            _sender.Publish(SurveyWebhookEvents.ResponseCompleted, response.ItemId + ":completed:" + response.Completions.ToString(CultureInfo.InvariantCulture), payload);
         }
     }
 
@@ -47,7 +50,7 @@ internal sealed class SurveysWebhookObserver : ISurveyResponseObserver, ISurveyO
 
         if (await PayloadAsync(context.Survey, response) is { } payload)
         {
-            _sender.Publish(SurveyWebhookEvents.ResponseGraded, response.ItemId + ":graded:" + response.ScoreHistory.Count, payload);
+            _sender.Publish(SurveyWebhookEvents.ResponseGraded, response.ItemId + ":graded:" + response.Completions.ToString(CultureInfo.InvariantCulture) + ":" + response.ScoreHistory.Count.ToString(CultureInfo.InvariantCulture), payload);
         }
     }
 

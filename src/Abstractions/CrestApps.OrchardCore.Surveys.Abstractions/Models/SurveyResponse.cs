@@ -101,6 +101,12 @@ public sealed class SurveyResponse : CatalogItem
     public DateTime? CompletedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets how many times it was completed. A response reopened and submitted again completes once more, so
+    /// each completion has its own count.
+    /// </summary>
+    public int Completions { get; set; }
+
+    /// <summary>
     /// Gets or sets when the response last changed, in UTC, for incremental reads.
     /// </summary>
     public DateTime ModifiedUtc { get; set; }

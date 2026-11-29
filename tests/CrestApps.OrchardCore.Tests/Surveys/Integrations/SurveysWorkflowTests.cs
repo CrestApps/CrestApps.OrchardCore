@@ -127,6 +127,7 @@ public sealed class SurveysWorkflowTests
             context.Response.CollectorId = collectorId;
             context.Response.VersionNumber = 1;
             context.Response.Context = null;
+            context.Response.Completions = 1;
 
             return context;
         }
@@ -142,7 +143,31 @@ public sealed class SurveysWorkflowTests
         Assert.All(trigger.Events, item => Assert.Equal("a0", item.CorrelationId));
         Assert.Equal("main", trigger.Events[0].Input[SurveyWorkflowInput.CollectorId]);
         Assert.Null(trigger.Events[0].Input["ContextId"]);
-        Assert.Equal("a0:completed", Assert.Single(sender.Published).EventId);
+        Assert.Equal("a0:completed:1", Assert.Single(sender.Published).EventId);
+    }
+
+    [Fact]
+    public async Task TheWebhooks_GiveEachCompletionOfAReopenedResponseItsOwnEventIds()
+    {
+        // Arrange: receivers drop an event id they have seen, so a response completed again after a reopen needs new ids.
+        var sender = new RecordingSender();
+        var webhooks = new SurveysWebhookObserver(sender, new ServiceCollection().BuildServiceProvider());
+        var first = CompletedContext(AnonymityMode.Identified, "c1");
+        first.Response.Completions = 1;
+        var again = CompletedContext(AnonymityMode.Identified, "c1");
+        again.Response.Completions = 2;
+
+        // Act
+        await webhooks.CompletedAsync(first);
+        await webhooks.GradedAsync(first);
+        await webhooks.CompletedAsync(again);
+        await webhooks.GradedAsync(again);
+
+        // Assert
+        var completed = sender.Published.Where(item => item.EventName == SurveyWebhookEvents.ResponseCompleted).Select(item => item.EventId).ToList();
+        var graded = sender.Published.Where(item => item.EventName == SurveyWebhookEvents.ResponseGraded).Select(item => item.EventId).ToList();
+        Assert.Equal(2, completed.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(2, graded.Distinct(StringComparer.Ordinal).Count());
     }
 
     [Fact]

@@ -454,6 +454,31 @@ public sealed class SurveyResponseServiceTests
     }
 
     [Fact]
+    public async Task Finish_CountsEachCompletion_SoAReopenedResponseCompletesAgainUnderANewCount()
+    {
+        // Arrange
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var definition = RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1")));
+        definition.Navigation.AllowEditAfterSubmit = true;
+
+        var survey = await harness.PublishAsync(definition);
+        var identity = new SurveyRespondentIdentity { UserId = "u1" };
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+
+        // Act
+        await harness.PostAsync(response, identity, SurveyPageDirection.Finish, ("q1", "a"));
+        var first = (await harness.FindAsync(response.ItemId)).Completions;
+        var reopened = await harness.ResponsesAsync(responses => responses.ReopenAsync(response.ItemId, identity));
+        await harness.PostAsync(reopened.Response, identity, SurveyPageDirection.Finish, ("q1", "b"));
+        var second = await harness.FindAsync(response.ItemId);
+
+        // Assert
+        Assert.Equal(1, first);
+        Assert.Equal(SurveyResponseStatus.Completed, second.Status);
+        Assert.Equal(2, second.Completions);
+    }
+
+    [Fact]
     public async Task Save_KeepsAnswersWithoutValidation_AndStaleTabIsBusy()
     {
         // Arrange

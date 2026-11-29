@@ -1991,6 +1991,7 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             response.EndingId = ending?.Id;
             response.Status = screenedByQuota || ending?.Outcome == EndingOutcome.ScreenedOut ? SurveyResponseStatus.ScreenedOut : SurveyResponseStatus.Completed;
             response.CompletedUtc = now;
+            response.Completions++;
             response.AutoSubmitted = autoSubmitted;
             response.LastActivityUtc = now;
             response.ModifiedUtc = now;
