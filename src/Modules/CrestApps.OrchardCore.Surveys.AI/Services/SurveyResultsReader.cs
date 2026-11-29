@@ -135,7 +135,11 @@ public sealed class SurveyResultsReader
             }
 
             var summary = await analyzer.SummarizeAsync(question, context, cancellationToken);
-            var choices = SurveyChoiceSource.GetChoices(question, version.Definition).Where(choice => choice is not null).ToDictionary(choice => choice.Id ?? string.Empty, choice => choice.Text, StringComparer.Ordinal);
+            // An imported version is not checked for duplicate choice ids, so the first choice of an id names it.
+            var choices = SurveyChoiceSource.GetChoices(question, version.Definition)
+                .Where(choice => choice is not null)
+                .GroupBy(choice => choice.Id ?? string.Empty, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First().Text, StringComparer.Ordinal);
             var samples = includeSamples
                 ? (summary.TextSamples ?? []).Select(SurveyRespondentText.Clean).Where(text => text.Length > 0).Take(MaxTextSamples).ToList()
                 : null;

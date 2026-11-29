@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Results;
+using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Reports;
@@ -84,6 +85,78 @@ public sealed class SurveyResultsReportTests : IAsyncLifetime
 
         // Assert
         Assert.NotNull(Assert.Single(document.Sections).EmptyMessage);
+    }
+
+    [Fact]
+    public async Task TheTrendReport_StartsWeeksOnTheSitesFirstDay_NotTheViewersCulture()
+    {
+        // Arrange: answers on a Sunday and the Monday after. The site's weeks start on Monday; the viewer's culture
+        // (en-US) starts them on Sunday.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using (var write = _store.OpenSession())
+        {
+            var version = ResultsSqliteStore.Version("trend-v1", "trend", 1, ResultsSqliteStore.NumberQuestion("q1", "rating"));
+            await write.SaveAsync(new Survey { ItemId = "trend", Name = "trend", Title = "trend", Status = SurveyStatus.Open, PublishedVersionId = version.ItemId, PublishedVersionNumber = 1, Access = new SurveyAccessSettings() }, false, SurveysConstants.CollectionName, cancellationToken);
+            await write.SaveAsync(version, false, SurveysConstants.CollectionName, cancellationToken);
+            await write.SaveChangesAsync(cancellationToken);
+            await write.SaveAsync(ResultsSqliteStore.Response("trend-sunday", version, SurveyResponseStatus.Completed, new DateTime(2026, 11, 8, 12, 0, 0, DateTimeKind.Utc), ("q1", new SurveyAnswer { Number = 4 })), false, SurveysConstants.ResponsesCollectionName, cancellationToken);
+            await write.SaveAsync(ResultsSqliteStore.Response("trend-monday", version, SurveyResponseStatus.Completed, new DateTime(2026, 11, 9, 12, 0, 0, DateTimeKind.Utc), ("q1", new SurveyAnswer { Number = 2 })), false, SurveysConstants.ResponsesCollectionName, cancellationToken);
+            await write.SaveChangesAsync(cancellationToken);
+        }
+
+        await using var session = _store.OpenSession();
+        var services = new ServiceCollection()
+            .AddSingleton(Data(session))
+            .AddSingleton(new SurveyResultsQueries(session))
+            .AddSingleton(RecipeRoundTrip.Localizer<SurveyTrendReport>())
+            .AddSingleton<ISurveyWeekStartProvider>(new MondayWeekStart())
+            .BuildServiceProvider();
+        var report = ActivatorUtilities.CreateInstance<SurveyTrendReport>(services);
+        var filter = new ReportFilter { ReportName = SurveyReportNames.Trend };
+        filter.Set(SurveyReportKeys.SurveyId, "trend");
+        filter.Set(SurveyReportKeys.TrendQuestionId, "q1");
+        filter.Set(SurveyReportKeys.TrendPeriod, "week");
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+
+        // Act
+        ReportDocument document;
+
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            document = await report.RunAsync(new ReportContext(filter) { User = TestSecurity.User("kim") }, cancellationToken);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
+
+        // Assert: the Sunday answer falls in the week before the Monday answer.
+        var table = Assert.Single(document.Sections);
+        Assert.Equal(2, table.Rows.Count);
+    }
+
+    private static SurveyReportData Data(ISession session)
+    {
+        var authorization = TestSecurity.Granting(SurveysPermissions.ViewSurveyResponses, SurveysPermissions.ViewOwnSurveyResponses);
+        var services = new ServiceCollection().BuildServiceProvider();
+
+        return new SurveyReportData(
+            new SurveyStore(session),
+            new SurveyVersionStore(session),
+            authorization,
+            services,
+            new FixedOffsetLocalClock(() => _day, TimeSpan.Zero),
+            new SurveyRespondentNames(services, RecipeRoundTrip.Localizer<SurveyRespondentNames>()),
+            RecipeRoundTrip.Localizer<SurveyReportData>(),
+            new SurveyAccessScopes(authorization, [], new SurveyIndexReader(session, new SurveyStore(session))),
+            new SurveyIndexReader(session, new SurveyStore(session)));
+    }
+
+    private sealed class MondayWeekStart : ISurveyWeekStartProvider
+    {
+        public Task<DayOfWeek> GetFirstDayOfWeekAsync()
+            => Task.FromResult(DayOfWeek.Monday);
     }
 
     private static SurveyResultsReport Report(ISession session)

@@ -56,14 +56,7 @@ public sealed class SurveyAnswerSummarizer
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The questions.</returns>
     public async Task<IReadOnlyList<SurveyQuestion>> ListTextQuestionsAsync(Survey survey, CancellationToken cancellationToken)
-    {
-        var version = await _versions.GetPublishedAsync(survey, cancellationToken);
-
-        return version?.Definition?.Pages?
-            .SelectMany(page => page.Questions ?? [])
-            .Where(question => question is not null && IsText(question.ControlType))
-            .ToList() ?? [];
-    }
+        => TextQuestions(await _versions.GetPublishedAsync(survey, cancellationToken));
 
     /// <summary>
     /// Summarizes the answers to a question.
@@ -83,14 +76,17 @@ public sealed class SurveyAnswerSummarizer
             return new SurveyAnswerSummaryResult { Error = SurveyAnswerSummaryResult.NotFound };
         }
 
-        var question = (await ListTextQuestionsAsync(survey, cancellationToken)).FirstOrDefault(item => string.Equals(item.Id, questionId, StringComparison.Ordinal));
+        var version = await _versions.GetPublishedAsync(survey, cancellationToken);
+        var question = TextQuestions(version).FirstOrDefault(item => string.Equals(item.Id, questionId, StringComparison.Ordinal));
 
         if (question is null)
         {
             return new SurveyAnswerSummaryResult { Error = SurveyAnswerSummaryResult.NotFound };
         }
 
-        var filter = new SurveyAnswerFilter { SurveyId = survey.ItemId };
+        // Only the published version, as the results say: older versions may ask other questions.
+        var filter = new SurveyAnswerFilter { SurveyId = survey.ItemId, VersionNumbers = [version.Number] };
+
         // Respondents' answers are untrusted: links and markup are removed and each is shortened before the model reads
         // them, as the results tool does, so injected text can't plant a link or a fake theme in the summary.
         var answers = (await _aggregates.TextSamplesAsync(filter, question.Id, SurveysAIConstants.MaxSummarizedAnswers, cancellationToken) ?? [])
@@ -140,6 +136,13 @@ public sealed class SurveyAnswerSummarizer
             return culture;
         }
     }
+
+    // The questions of a version that hold written answers.
+    private List<SurveyQuestion> TextQuestions(SurveyVersion version)
+        => version?.Definition?.Pages?
+            .SelectMany(page => page.Questions ?? [])
+            .Where(question => question is not null && IsText(question.ControlType))
+            .ToList() ?? [];
 
     // A question holds written answers when its type is in the Text category and collects an answer.
     private bool IsText(string controlType)

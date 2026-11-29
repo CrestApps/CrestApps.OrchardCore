@@ -112,10 +112,29 @@ public sealed class SurveyResultsReaderTests
     private static Survey Survey()
         => new() { ItemId = "s1", Name = "s1", Title = "S1", Access = new SurveyAccessSettings { Anonymity = AnonymityMode.Identified } };
 
-    private static SurveyResultsReader Reader(int versionNumber = 1, List<SurveyAnswerFilter> filters = null, bool carriedForward = false)
+    [Fact]
+    public async Task ReadAsync_ReadsAQuestionWhoseChoicesHaveNoOrTheSameIds()
+    {
+        // Arrange: an imported version is not checked for duplicate choice ids, so two choices may share one, or have none.
+        var reader = Reader(arrange: question =>
+        {
+            question.ControlType = "SingleChoice";
+            question.Choices = [new SurveyChoice { Text = "Red", Value = "1" }, new SurveyChoice { Text = "Green", Value = "2" }, new SurveyChoice { Id = "c", Text = "Blue", Value = "3" }, new SurveyChoice { Id = "c", Text = "Navy", Value = "4" }];
+        });
+
+        // Act
+        var json = JsonSerializer.Serialize(await reader.ReadAsync(new ClaimsPrincipal(), Survey(), TestContext.Current.CancellationToken));
+
+        // Assert
+        using var document = JsonDocument.Parse(json);
+        Assert.Equal("comments", document.RootElement.GetProperty("questions")[0].GetProperty("name").GetString());
+    }
+
+    private static SurveyResultsReader Reader(int versionNumber = 1, List<SurveyAnswerFilter> filters = null, bool carriedForward = false, Action<SurveyQuestion> arrange = null)
     {
         var question = new SurveyQuestion { Id = "q1", Name = "comments", Title = "Comments", ControlType = "LongText" };
         var definition = new SurveyDefinition { Pages = [new SurveyPage { Id = "p1", Name = "p1", Questions = [question] }] };
+        arrange?.Invoke(question);
 
         if (carriedForward)
         {

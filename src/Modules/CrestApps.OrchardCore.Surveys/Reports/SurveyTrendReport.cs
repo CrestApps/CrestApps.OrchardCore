@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Surveys.Core.Results;
+using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
 using OrchardCore.Security.Permissions;
@@ -16,16 +17,19 @@ internal sealed class SurveyTrendReport : IReport
 {
     private readonly SurveyReportData _data;
     private readonly SurveyResultsQueries _queries;
+    private readonly ISurveyWeekStartProvider _weekStart;
 
     internal readonly IStringLocalizer S;
 
     public SurveyTrendReport(
         SurveyReportData data,
         SurveyResultsQueries queries,
+        ISurveyWeekStartProvider weekStart,
         IStringLocalizer<SurveyTrendReport> stringLocalizer)
     {
         _data = data;
         _queries = queries;
+        _weekStart = weekStart;
         S = stringLocalizer;
     }
 
@@ -66,7 +70,8 @@ internal sealed class SurveyTrendReport : IReport
         }
 
         var period = context.Filter.GetOrDefault<string>(SurveyReportKeys.TrendPeriod) ?? "week";
-        var firstDay = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+        // Weeks start on the site's first day, as the weekly response limits count them, whatever the viewer's culture.
+        var firstDay = await _weekStart.GetFirstDayOfWeekAsync();
         var buckets = new SortedDictionary<DateTime, List<decimal>>();
 
         foreach (var (completedUtc, value) in await _queries.ListNumberValuesAsync(scope.AnswerFilter, question.Id, cancellationToken))
