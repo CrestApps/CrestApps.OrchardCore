@@ -71,10 +71,15 @@ public sealed class LearningSecretVerifier
             return SecretCheck.LockedOut;
         }
 
+        // The try is counted before the secret is checked, so tries sent at the same moment can't all be checked before
+        // any of them is counted; a right one clears the count below.
+        if (!await _attempts.TryBeginAttemptAsync(AttemptScope(kind), ownerId, userId, cancellationToken))
+        {
+            return SecretCheck.LockedOut;
+        }
+
         if (!EnrollmentKeys.Verify(secret?.Trim(), stored.Hash))
         {
-            await _attempts.RecordFailureAsync(AttemptScope(kind), ownerId, userId, cancellationToken);
-
             return SecretCheck.Rejected;
         }
 

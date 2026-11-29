@@ -85,7 +85,7 @@
                 <label asp-for="Password" class="ocat-label">@T["Password"]</label>
                 <div class="ocat-end">
                     <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" placeholder="@(Model.HasPassword ? T["Saved. Enter a new password to replace it."] : null)" />
-                    <span class="hint">@T["Respondents enter it before they start. Leave it empty for no password."]</span>
+                    <span class="hint">@T["Respondents enter it before they start; spaces around it are ignored. Leave it empty for no password."]</span>
                 </div>
             </div>
             @if (Model.HasPassword)

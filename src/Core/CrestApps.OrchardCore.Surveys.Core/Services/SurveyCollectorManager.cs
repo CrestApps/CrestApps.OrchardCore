@@ -1,5 +1,5 @@
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Models;
-using Microsoft.AspNetCore.Identity;
 using OrchardCore;
 using OrchardCore.Modules;
 
@@ -10,8 +10,6 @@ namespace CrestApps.OrchardCore.Surveys.Core.Services;
 /// </summary>
 public sealed class SurveyCollectorManager
 {
-    private static readonly PasswordHasher<SurveyCollector> _passwordHasher = new();
-
     private readonly SurveyCollectorStore _store;
     private readonly IClock _clock;
 
@@ -49,12 +47,15 @@ public sealed class SurveyCollectorManager
     /// Sets or clears the password of a collector.
     /// </summary>
     /// <param name="collector">The collector.</param>
-    /// <param name="password">The password, or empty to clear it.</param>
+    /// <param name="password">The password, or empty to clear it. Spaces and line breaks around it are not kept, as
+    /// they are ignored when a password is checked.</param>
     public static void SetPassword(SurveyCollector collector, string password)
     {
         ArgumentNullException.ThrowIfNull(collector);
 
-        collector.PasswordHash = string.IsNullOrEmpty(password) ? null : _passwordHasher.HashPassword(collector, password);
+        var trimmed = password?.Trim();
+
+        collector.PasswordHash = string.IsNullOrEmpty(trimmed) ? null : PasswordRule.HashPassword(collector, trimmed);
     }
 
     /// <summary>
@@ -72,7 +73,7 @@ public sealed class SurveyCollectorManager
             return true;
         }
 
-        return !string.IsNullOrEmpty(password) && _passwordHasher.VerifyHashedPassword(collector, collector.PasswordHash, password) != PasswordVerificationResult.Failed;
+        return !string.IsNullOrWhiteSpace(password) && PasswordRule.Verify(collector, password);
     }
 
     /// <summary>

@@ -274,7 +274,7 @@ public sealed class SurveyCollectorsController : Controller
         {
             SurveyCollectorManager.SetPassword(collector, null);
         }
-        else if (!string.IsNullOrEmpty(model.Password))
+        else if (!string.IsNullOrWhiteSpace(model.Password))
         {
             SurveyCollectorManager.SetPassword(collector, model.Password);
         }
