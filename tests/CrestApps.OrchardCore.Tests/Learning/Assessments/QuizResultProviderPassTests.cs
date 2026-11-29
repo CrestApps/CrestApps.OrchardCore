@@ -45,6 +45,21 @@ public sealed class QuizResultProviderPassTests
     }
 
     [Fact]
+    public void R14L16_Average_IsDecidedOnTheUnroundedAverage()
+    {
+        // Arrange: 69 and 70.99 average 69.995, which the grade shows as 70.00 but which doesn't reach a 70 pass mark.
+        var attempts = new[] { Attempt("a1", 69, passed: false, 0), Attempt("a2", 70.99m, passed: true, 1) };
+        var score = QuizGradeCalculator.Calculate(attempts, GradingMethod.Average);
+
+        // Act
+        var passed = QuizResultProvider.Passed(attempts, GradingMethod.Average, _v2, score);
+
+        // Assert
+        Assert.Equal(70.00m, score);
+        Assert.False(passed);
+    }
+
+    [Fact]
     public void AnAttemptWithNoPassOfItsOwn_IsDecidedByTheOnePassRule()
     {
         var attempts = new[] { Attempt("a1", 75, passed: null, 0) };

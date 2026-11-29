@@ -84,7 +84,13 @@ public sealed class QuizResultProvider : ILearningSurveyItemResultProvider
                 .FirstOrDefault(),
         };
 
+        // An average is decided on its unrounded value, as Surveys decides an attempt's pass on its unrounded percent: an
+        // average that only rounds up to the pass mark (69.995 shown as 70.00) doesn't reach it.
+        var exact = method == GradingMethod.Average && graded.Count > 0
+            ? graded.Average(response => response.Percent.Value)
+            : score;
+
         // An attempt with no pass decision of its own (scored before Surveys stored one) is decided as an average is.
-        return chosen?.Passed ?? SurveyPassRule.Decide(definition, score);
+        return chosen?.Passed ?? SurveyPassRule.Decide(definition, exact);
     }
 }
