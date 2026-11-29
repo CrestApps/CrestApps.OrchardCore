@@ -1,4 +1,6 @@
+using System.Text;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using MimeKit.Cryptography;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 
@@ -21,43 +23,37 @@ public static class InboundEmailAuthentication
     /// </summary>
     /// <remarks>
     /// Read it only from a header the receiving system added (the topmost one, from a mailbox host that always adds it),
-    /// never from one a webhook passes on unchecked, since the sender may have written that one.
+    /// never from one a webhook passes on unchecked, since the sender may have written that one. Pass the header's raw
+    /// text, not its decoded value: the host copies text the sender chose (such as the envelope sender) into its own
+    /// header, and decoding an encoded word in it can turn it into a result of its own. The header is read with MimeKit's
+    /// RFC 8601 parser, which honors quoted strings and comments; a header it cannot read counts as no pass, and so does
+    /// one with any DMARC result that is not a pass.
     /// </remarks>
-    /// <param name="authenticationResults">The header's value.</param>
+    /// <param name="authenticationResults">The header's raw value.</param>
     /// <param name="fromAddress">The email's <c>From</c> address.</param>
     /// <returns><see langword="true"/> when DMARC passed for the <c>From</c> domain.</returns>
     public static bool HasDmarcPass(string authenticationResults, string fromAddress)
     {
         var domain = GetDomain(fromAddress);
 
-        if (string.IsNullOrWhiteSpace(authenticationResults) || domain is null)
+        if (domain is null || !TryParse(authenticationResults, out var results))
         {
             return false;
         }
 
-        // The first part is the receiving system's own name; each part after it is one method's result with its
-        // properties, such as "dmarc=pass (p=none) header.from=contoso.com".
-        foreach (var part in authenticationResults.Split(';').Skip(1))
+        var dmarc = results.Results
+            .Where(result => string.Equals(result.Method, "dmarc", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (dmarc.Count == 0 || dmarc.Any(result => !string.Equals(result.Result, "pass", StringComparison.OrdinalIgnoreCase)))
         {
-            var tokens = RemoveComments(part).Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-
-            if (tokens.Length == 0 || !string.Equals(tokens[0], "dmarc=pass", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var headerFrom = tokens
-                .Where(token => token.StartsWith("header.from=", StringComparison.OrdinalIgnoreCase))
-                .Select(token => token["header.from=".Length..].Trim('"', '\'', '<', '>'))
-                .FirstOrDefault();
-
-            if (string.Equals(headerFrom, domain, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
+            return false;
         }
 
-        return false;
+        return dmarc.Any(result => result.Properties.Any(property =>
+            string.Equals(property.PropertyType, "header", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(property.Property, "from", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(property.Value?.Trim('"', '\'', '<', '>'), domain, StringComparison.OrdinalIgnoreCase)));
     }
 
     /// <summary>
@@ -108,7 +104,7 @@ public static class InboundEmailAuthentication
     /// the topmost of them, so on a host that adds no header the sender's own is never read instead. A host removes the
     /// headers that arrive claiming its own <c>authserv-id</c>, as RFC 8601 asks.
     /// </remarks>
-    /// <param name="headers">The values of the email's <c>Authentication-Results</c> headers, topmost first.</param>
+    /// <param name="headers">The raw values of the email's <c>Authentication-Results</c> headers, topmost first.</param>
     /// <param name="trustedServerId">The <c>authserv-id</c> of the server whose results are believed, or
     /// <see langword="null"/> to take the topmost header.</param>
     /// <returns>The header's value, or <see langword="null"/> when no header may be believed.</returns>
@@ -135,18 +131,9 @@ public static class InboundEmailAuthentication
     /// <param name="authenticationResults">The header's value.</param>
     /// <returns>The identifier, or <see langword="null"/> when the header names none (Microsoft 365 writes none).</returns>
     internal static string GetServerId(string authenticationResults)
-    {
-        if (string.IsNullOrWhiteSpace(authenticationResults))
-        {
-            return null;
-        }
-
-        var first = authenticationResults.Split(';', 2)[0];
-        var tokens = RemoveComments(first).Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-
-        // A header that starts with a result ("spf=pass ...") names no server.
-        return tokens.Length == 0 || tokens[0].Contains('=') ? null : tokens[0];
-    }
+        => TryParse(authenticationResults, out var results) && !string.IsNullOrEmpty(results.AuthenticationServiceIdentifier)
+            ? results.AuthenticationServiceIdentifier
+            : null;
 
     private static string GetDomain(string address)
     {
@@ -156,28 +143,11 @@ public static class InboundEmailAuthentication
         return at > 0 && at < normalized.Length - 1 ? normalized[(at + 1)..] : null;
     }
 
-    // Comments in parentheses, such as "(signature was verified)", can hold any text, including "header.from=".
-    private static string RemoveComments(string value)
+    private static bool TryParse(string authenticationResults, out AuthenticationResults results)
     {
-        var builder = new System.Text.StringBuilder(value.Length);
-        var depth = 0;
+        results = null;
 
-        foreach (var character in value)
-        {
-            if (character == '(')
-            {
-                depth++;
-            }
-            else if (character == ')' && depth > 0)
-            {
-                depth--;
-            }
-            else if (depth == 0)
-            {
-                builder.Append(character);
-            }
-        }
-
-        return builder.ToString();
+        return !string.IsNullOrWhiteSpace(authenticationResults) &&
+            AuthenticationResults.TryParse(Encoding.UTF8.GetBytes(authenticationResults), out results);
     }
 }

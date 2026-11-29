@@ -15,6 +15,7 @@ public sealed class EmailConnectionTester : IEmailConnectionTester
 {
     private readonly IEmailSecretProtector _secretProtector;
     private readonly IEmailMailboxReader _mailboxReader;
+    private readonly EmailConnectionFailures _connectionFailures;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -23,16 +24,19 @@ public sealed class EmailConnectionTester : IEmailConnectionTester
     /// </summary>
     /// <param name="secretProtector">The protector the passwords are read with.</param>
     /// <param name="mailboxReader">The mailbox reader, which tests the IMAP connection.</param>
+    /// <param name="connectionFailures">The words a failed connection is described with.</param>
     /// <param name="logger">The logger the reason a test failed is written to.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public EmailConnectionTester(
         IEmailSecretProtector secretProtector,
         IEmailMailboxReader mailboxReader,
+        EmailConnectionFailures connectionFailures,
         ILogger<EmailConnectionTester> logger,
         IStringLocalizer<EmailConnectionTester> stringLocalizer)
     {
         _secretProtector = secretProtector;
         _mailboxReader = mailboxReader;
+        _connectionFailures = connectionFailures;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -68,7 +72,7 @@ public sealed class EmailConnectionTester : IEmailConnectionTester
             // cannot be used to find out which hosts and ports answer on the site's network.
             _logger.LogWarning(ex, "Testing the SMTP server '{Host}' failed.", server.Host.SanitizeLogValue());
 
-            return EmailServerConnection.DescribeFailure(ex, S);
+            return _connectionFailures.Describe(ex);
         }
     }
 

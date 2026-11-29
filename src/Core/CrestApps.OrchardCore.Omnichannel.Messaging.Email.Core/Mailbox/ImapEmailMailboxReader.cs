@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using System.Text;
 using CrestApps.Core.Services;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -47,6 +48,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
     private readonly ICatalog<EmailMailboxSyncState> _syncStates;
     private readonly IEmailSecretProtector _secretProtector;
     private readonly IClock _clock;
+    private readonly EmailConnectionFailures _connectionFailures;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -57,6 +59,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
     /// <param name="syncStates">The catalog the read positions are kept in.</param>
     /// <param name="secretProtector">The protector the mailbox password is read with.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="connectionFailures">The words a failed connection is described with.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ImapEmailMailboxReader(
@@ -64,6 +67,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
         ICatalog<EmailMailboxSyncState> syncStates,
         IEmailSecretProtector secretProtector,
         IClock clock,
+        EmailConnectionFailures connectionFailures,
         ILogger<ImapEmailMailboxReader> logger,
         IStringLocalizer<ImapEmailMailboxReader> stringLocalizer)
     {
@@ -71,6 +75,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
         _syncStates = syncStates;
         _secretProtector = secretProtector;
         _clock = clock;
+        _connectionFailures = connectionFailures;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -368,7 +373,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
     private string DescribeFailure(Exception exception)
         => exception is FolderNotFoundException notFound
             ? S["The mailbox has no folder named '{0}'.", notFound.FolderName]
-            : EmailServerConnection.DescribeFailure(exception, S);
+            : _connectionFailures.Describe(exception);
 
     // A failure of the connection (it dropped, or the server stopped answering as it should) says nothing about the
     // email being received and would fail every email after it too, so it ends the read rather than passing the email
@@ -465,11 +470,12 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
             email = MimeInboundEmailParser.Parse(message);
 
             // Every Authentication-Results header, topmost first: the one believed is the trusted server's own when the
-            // mailbox names one, otherwise the topmost.
+            // mailbox names one, otherwise the topmost. The raw text is read, because the decoded value would turn an
+            // encoded word the sender wrote (into its envelope sender, say) into results of its own.
             authenticationResults = InboundEmailAuthentication.SelectAuthenticationResults(
                 message.Headers
                     .Where(header => string.Equals(header.Field, InboundEmailAuthentication.AuthenticationResultsHeader, StringComparison.OrdinalIgnoreCase))
-                    .Select(header => header.Value),
+                    .Select(header => Encoding.UTF8.GetString(header.RawValue)),
                 trustedAuthenticationServerId);
         }
         catch (Exception ex) when (IsEmailFailure(ex))

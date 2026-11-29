@@ -72,6 +72,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IEmailUnsubscribeLinks, EmailUnsubscribeLinks>();
         services.AddScoped<IEmailOptOutService, EmailOptOutService>();
         services.AddScoped<IEmailWebhookUrls, EmailWebhookUrls>();
+        services.AddScoped<EmailConnectionFailures>();
         services.AddScoped<IEmailConnectionTester, EmailConnectionTester>();
 
         // The ways an address can send. A provider's HTTP API is added by another feature with AddEmailTransport.

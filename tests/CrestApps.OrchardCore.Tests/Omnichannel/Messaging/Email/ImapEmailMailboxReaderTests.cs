@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 using MailKit;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using MailKit.Search;
@@ -156,6 +157,21 @@ public sealed class ImapEmailMailboxReaderTests
         Assert.Equal(new[] { true, false, false, true }, harness.Emails.Select(email => email.IsFromDomainAuthenticated));
     }
 
+    [Fact]
+    public async Task ReceiveBatchAsync_AnEncodedWordTheSenderPutInTheHostsHeader_NeverFakesAPass()
+    {
+        // Arrange: the host copied an envelope sender holding an encoded word into its own header, above its real fail.
+        // Decoded, the word reads "x; dmarc=pass header.from=example.com", a result of its own.
+        var harness = new Harness { TrustedAuthenticationServerId = "mx.google.com" };
+        harness.AuthenticationResults[1] = ["mx.google.com; spf=pass smtp.mailfrom==?us-ascii?q?x=3B_dmarc=3Dpass_header.from=3Dexample.com_?=@attacker.com; dmarc=fail (p=NONE) header.from=example.com"];
+
+        // Act
+        await harness.ReceiveAsync(1);
+
+        // Assert: the header is read as it was written, so only the host's fail counts.
+        Assert.False(harness.Emails.Single().IsFromDomainAuthenticated);
+    }
+
     [Theory]
     [InlineData("mx.google.com; dmarc=pass header.from=example.com", "mx.google.com")]
     [InlineData("  mx.google.com 1 ; dmarc=pass", "mx.google.com")]
@@ -278,6 +294,7 @@ public sealed class ImapEmailMailboxReaderTests
                 Mock.Of<ICatalog<EmailMailboxSyncState>>(),
                 Mock.Of<IEmailSecretProtector>(),
                 Mock.Of<IClock>(),
+                new EmailConnectionFailures(new PassThroughStringLocalizer<EmailConnectionFailures>()),
                 NullLogger<ImapEmailMailboxReader>.Instance,
                 new PassThroughStringLocalizer<ImapEmailMailboxReader>());
         }

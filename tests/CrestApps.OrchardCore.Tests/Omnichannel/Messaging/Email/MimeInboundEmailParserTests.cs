@@ -231,10 +231,11 @@ public sealed class MimeInboundEmailParserTests
     [InlineData("Jane <jane@bigcorp.com@attacker.com>")]
     [InlineData("<jane@bigcorp.com> <x@attacker.com>")]
     [InlineData("jane@bigcorp.com, x@attacker.com")]
+    [InlineData("jane@bigcorp.com\nFrom: x@attacker.com")]
     public async Task ParseAsync_AFromThatDoesNotClearlyNameOneMailbox_LeavesTheSenderUnknown(string from)
     {
         // Arrange: MimeKit's lenient parser reads each of these as jane@bigcorp.com, but a mail host may have checked
-        // DMARC for attacker.com.
+        // DMARC for attacker.com. The last is two From headers, which name no one sender either.
         var raw = $"""
             From: {from}
             To: support@contoso.com

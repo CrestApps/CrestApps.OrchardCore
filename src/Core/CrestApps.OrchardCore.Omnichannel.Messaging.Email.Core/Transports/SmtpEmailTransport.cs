@@ -20,6 +20,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 public sealed class SmtpEmailTransport : IEmailTransport
 {
     private readonly IEmailSecretProtector _secretProtector;
+    private readonly EmailConnectionFailures _connectionFailures;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -27,14 +28,17 @@ public sealed class SmtpEmailTransport : IEmailTransport
     /// Initializes a new instance of the <see cref="SmtpEmailTransport"/> class.
     /// </summary>
     /// <param name="secretProtector">The protector the server password is read with.</param>
+    /// <param name="connectionFailures">The words a failed connection is described with.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public SmtpEmailTransport(
         IEmailSecretProtector secretProtector,
+        EmailConnectionFailures connectionFailures,
         ILogger<SmtpEmailTransport> logger,
         IStringLocalizer<SmtpEmailTransport> stringLocalizer)
     {
         _secretProtector = secretProtector;
+        _connectionFailures = connectionFailures;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -100,21 +104,15 @@ public sealed class SmtpEmailTransport : IEmailTransport
         {
             _logger.LogWarning(ex, "The SMTP server {Host} refused the address's sign-in.", server.Host.SanitizeLogValue());
 
-            return MessageDispatchResult.Failed(S["The mail server refused the sign-in. Check the user name and password on the address."]);
+            return MessageDispatchResult.Failed(_connectionFailures.Describe(ex));
         }
-        catch (EmailConnectionNotSecureException ex)
+        catch (Exception ex) when (ex is EmailConnectionNotSecureException or EmailPasswordNotStoredException or EmailStoredPasswordUnusableException)
         {
             // A setting to fix, not a send to throw: the email fails with the words that say which setting, and goes
-            // out on a later attempt once the security is fixed.
-            _logger.LogWarning("The SMTP server {Host} offered no encrypted connection, so the address's password was not sent.", server.Host.SanitizeLogValue());
+            // out on a later attempt once it is fixed. The password was not sent.
+            _logger.LogWarning("The address's password was not sent to the SMTP server {Host}: {Reason}", server.Host.SanitizeLogValue(), ex.Message);
 
-            return MessageDispatchResult.Failed(S["The mail server at '{0}' did not offer an encrypted connection, so the password was not sent. Choose STARTTLS or SSL/TLS, or None to send it unencrypted.", ex.Host]);
-        }
-        catch (EmailStoredPasswordUnusableException ex)
-        {
-            _logger.LogWarning("The stored password of the SMTP server {Host} was saved for other settings, so it was not sent.", server.Host.SanitizeLogValue());
-
-            return MessageDispatchResult.Failed(S["The stored password for the mail server at '{0}' was saved for other settings, so it was not sent. Type the password again on the address.", ex.Host]);
+            return MessageDispatchResult.Failed(_connectionFailures.Describe(ex));
         }
         catch (SmtpCommandException ex)
         {

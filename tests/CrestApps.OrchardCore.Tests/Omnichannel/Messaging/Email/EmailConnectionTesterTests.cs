@@ -24,7 +24,7 @@ public sealed class EmailConnectionTesterTests
 
     private const string UnreachableMessage = "The mail server could not be reached, or it did not answer as a mail server. Check the host, port and security; the details are in the site's log.";
 
-    private static readonly IStringLocalizer Localizer = new PassThroughStringLocalizer<EmailConnectionTester>();
+    private static readonly EmailConnectionFailures Failures = new(new PassThroughStringLocalizer<EmailConnectionFailures>());
 
     [Fact]
     public async Task TestSmtpAsync_WhenTheHostIsNotAMailServer_NeverShowsWhatTheHostAnswered()
@@ -59,28 +59,48 @@ public sealed class EmailConnectionTesterTests
     public void DescribeFailure_TellsARefusedSignInApartFromEveryOtherFailure()
     {
         // Act & Assert
-        Assert.Equal(RefusedSignInMessage, EmailServerConnection.DescribeFailure(new AuthenticationException("535 5.7.8 Bad credentials"), Localizer));
-        Assert.Equal(UnreachableMessage, EmailServerConnection.DescribeFailure(new SocketException((int)SocketError.ConnectionRefused), Localizer));
-        Assert.Equal(UnreachableMessage, EmailServerConnection.DescribeFailure(new IOException("The handshake failed."), Localizer));
+        Assert.Equal(RefusedSignInMessage, Failures.Describe(new AuthenticationException("535 5.7.8 Bad credentials")));
+        Assert.Equal(UnreachableMessage, Failures.Describe(new SocketException((int)SocketError.ConnectionRefused)));
+        Assert.Equal(UnreachableMessage, Failures.Describe(new IOException("The handshake failed.")));
     }
 
     [Fact]
-    public void DescribeFailure_GoesThroughTheCallersLocalizer()
+    public void Describe_IsTranslatedUnderItsOwnClass()
     {
-        // Arrange
-        var localizer = new Mock<IStringLocalizer>();
+        // Arrange: a translation filed under EmailConnectionFailures, the class the words are written in, which is the
+        // context PO extraction gives them.
+        var localizer = new Mock<IStringLocalizer<EmailConnectionFailures>>();
         localizer
             .Setup(value => value[It.IsAny<string>(), It.IsAny<object[]>()])
             .Returns((string name, object[] arguments) => new LocalizedString(name, "fr: " + string.Format(name, arguments)));
         localizer
             .Setup(value => value[It.IsAny<string>()])
             .Returns((string name) => new LocalizedString(name, "fr: " + name));
+        var failures = new EmailConnectionFailures(localizer.Object);
 
-        // Act & Assert: every failure, including the ones that name the host, is shown in the reader's culture.
-        Assert.Equal("fr: " + RefusedSignInMessage, EmailServerConnection.DescribeFailure(new AuthenticationException("535"), localizer.Object));
-        Assert.Equal("fr: " + UnreachableMessage, EmailServerConnection.DescribeFailure(new IOException("x"), localizer.Object));
-        Assert.StartsWith("fr: The mail server at 'smtp.contoso.com' did not offer", EmailServerConnection.DescribeFailure(new EmailConnectionNotSecureException("smtp.contoso.com"), localizer.Object), StringComparison.Ordinal);
-        Assert.StartsWith("fr: The stored password for the mail server at 'smtp.contoso.com'", EmailServerConnection.DescribeFailure(new EmailStoredPasswordUnusableException("smtp.contoso.com"), localizer.Object), StringComparison.Ordinal);
+        // Act & Assert: every failure, including the ones that name the host, is shown in the current culture.
+        Assert.Equal("fr: " + RefusedSignInMessage, failures.Describe(new AuthenticationException("535")));
+        Assert.Equal("fr: " + UnreachableMessage, failures.Describe(new IOException("x")));
+        Assert.StartsWith("fr: The mail server at 'smtp.contoso.com' did not offer", failures.Describe(new EmailConnectionNotSecureException("smtp.contoso.com")), StringComparison.Ordinal);
+        Assert.StartsWith("fr: The stored password for the mail server at 'smtp.contoso.com'", failures.Describe(new EmailStoredPasswordUnusableException("smtp.contoso.com")), StringComparison.Ordinal);
+        Assert.StartsWith("fr: No password is stored for the mail server at 'smtp.contoso.com'", failures.Describe(new EmailPasswordNotStoredException("smtp.contoso.com")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ConnectAsync_AUserNameWithNoPassword_AsksForThePasswordWithoutContactingTheServer()
+    {
+        // Arrange: a user name was typed, the password never was.
+        var server = new EmailServerSettings { Host = "smtp.contoso.com", Port = 587, Security = EmailConnectionSecurity.StartTls, UserName = "support@contoso.com" };
+        var client = new Mock<MailKit.IMailService>();
+
+        // Act
+        var failure = await Assert.ThrowsAsync<EmailPasswordNotStoredException>(
+            () => EmailServerConnection.ConnectAsync(client.Object, server, 587, new ReversibleProtector(), TestContext.Current.CancellationToken));
+
+        // Assert: the admin is asked to type the password, not told one was saved for other settings.
+        Assert.Equal(failure.Message, Failures.Describe(failure));
+        Assert.DoesNotContain("other settings", Failures.Describe(failure), StringComparison.Ordinal);
+        client.Verify(value => value.ConnectAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<SecureSocketOptions>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -142,7 +162,7 @@ public sealed class EmailConnectionTesterTests
         var failure = new EmailConnectionNotSecureException("smtp.contoso.com");
 
         // Act
-        var description = EmailServerConnection.DescribeFailure(failure, Localizer);
+        var description = Failures.Describe(failure);
 
         // Assert
         Assert.Equal(failure.Message, description);
@@ -192,7 +212,7 @@ public sealed class EmailConnectionTesterTests
         else
         {
             var failure = await Assert.ThrowsAsync<EmailStoredPasswordUnusableException>(() => connecting);
-            Assert.Equal(failure.Message, EmailServerConnection.DescribeFailure(failure, Localizer));
+            Assert.Equal(failure.Message, Failures.Describe(failure));
             client.Verify(value => value.ConnectAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<SecureSocketOptions>(), It.IsAny<CancellationToken>()), Times.Never);
             client.Verify(value => value.AuthenticateAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         }
@@ -229,10 +249,11 @@ public sealed class EmailConnectionTesterTests
             Mock.Of<ICatalog<EmailMailboxSyncState>>(),
             Mock.Of<IEmailSecretProtector>(),
             Mock.Of<IClock>(),
+            Failures,
             NullLogger<ImapEmailMailboxReader>.Instance,
             new PassThroughStringLocalizer<ImapEmailMailboxReader>());
 
-        return new EmailConnectionTester(Mock.Of<IEmailSecretProtector>(), reader, NullLogger<EmailConnectionTester>.Instance, new PassThroughStringLocalizer<EmailConnectionTester>());
+        return new EmailConnectionTester(Mock.Of<IEmailSecretProtector>(), reader, Failures, NullLogger<EmailConnectionTester>.Instance, new PassThroughStringLocalizer<EmailConnectionTester>());
     }
 
     private sealed class ReversibleProtector : IEmailSecretProtector

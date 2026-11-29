@@ -245,10 +245,15 @@ public static class MimeInboundEmailParser
     // mailboxes, or none clearly, leaves the sender unknown.
     private static MailboxAddress ReadSender(MimeMessage message)
     {
-        var header = message.Headers.FirstOrDefault(candidate => candidate.Id == HeaderId.From) ??
-            message.Headers.FirstOrDefault(candidate => candidate.Id == HeaderId.Sender);
+        // Two From headers (or, with none, two Sender headers) name no one sender, as two mailboxes in one header don't.
+        var headers = message.Headers.Where(candidate => candidate.Id == HeaderId.From).Take(2).ToArray();
 
-        return header?.RawValue is { Length: > 0 } raw ? ParseSingleMailbox(raw) : null;
+        if (headers.Length == 0)
+        {
+            headers = message.Headers.Where(candidate => candidate.Id == HeaderId.Sender).Take(2).ToArray();
+        }
+
+        return headers.Length == 1 && headers[0].RawValue is { Length: > 0 } raw ? ParseSingleMailbox(raw) : null;
     }
 
     private static MailboxAddress SingleMailbox(InternetAddressList list)

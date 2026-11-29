@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using MailKit;
 using MailKit.Security;
-using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 
@@ -161,33 +160,6 @@ public static class EmailServerConnection
             server.UserName?.Trim().ToLowerInvariant() ?? string.Empty) + '\0';
 
     /// <summary>
-    /// Describes why connecting or signing in to a mail server failed, in words that are safe to show to whoever typed
-    /// the settings.
-    /// </summary>
-    /// <remarks>
-    /// Only a refused sign-in, a server that offered no encryption and a stored password saved for other settings are
-    /// told apart. Every other failure gets the same
-    /// words, because the exception's own message (connection refused, no such host, an unexpected greeting) would tell
-    /// whether a host and port answer, which would turn the connection test into a probe of the site's own network. The
-    /// exception belongs in the log.
-    /// </remarks>
-    /// <param name="exception">The failure.</param>
-    /// <param name="S">The localizer of the caller that shows the words.</param>
-    /// <returns>The words to show, in the current culture.</returns>
-    public static string DescribeFailure(Exception exception, IStringLocalizer S)
-    {
-        ArgumentNullException.ThrowIfNull(S);
-
-        return exception switch
-        {
-            AuthenticationException => S["The mail server refused the sign-in. Check the user name and password (or app password)."],
-            EmailConnectionNotSecureException notSecure => S["The mail server at '{0}' did not offer an encrypted connection, so the password was not sent. Choose STARTTLS or SSL/TLS, or None to send it unencrypted.", notSecure.Host],
-            EmailStoredPasswordUnusableException unusable => S["The stored password for the mail server at '{0}' was saved for other settings, so it was not sent. Type the password again on the address.", unusable.Host],
-            _ => S["The mail server could not be reached, or it did not answer as a mail server. Check the host, port and security; the details are in the site's log."],
-        };
-    }
-
-    /// <summary>
     /// Connects a client and signs it in when the server settings name a user.
     /// </summary>
     /// <param name="client">The MailKit client.</param>
@@ -210,8 +182,15 @@ public static class EmailServerConnection
 
         var signsIn = !string.IsNullOrWhiteSpace(server.UserName);
 
+        // A user name with no password typed is told apart from a password that no longer reads back, so the admin is
+        // asked for the right thing. Neither contacts the server.
+        if (signsIn && string.IsNullOrEmpty(server.Password))
+        {
+            throw new EmailPasswordNotStoredException(server.Host.Trim());
+        }
+
         // A password protected for another account (moved next to another server or user name, or with the security
-        // turned off) does not read back, and the server is not even contacted.
+        // turned off) does not read back.
         var protocol = client is MailKit.Net.Imap.IImapClient ? ImapProtocol : SmtpProtocol;
         var password = signsIn ? UnprotectPassword(secretProtector, protocol, server, port) : null;
 
