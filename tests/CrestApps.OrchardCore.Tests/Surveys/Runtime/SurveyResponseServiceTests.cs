@@ -479,6 +479,44 @@ public sealed class SurveyResponseServiceTests
     }
 
     [Fact]
+    public async Task Reopen_DropsAScoreStaffChanged_AndRecordsIt()
+    {
+        // Arrange: a finished response whose total staff changed to 4.
+        await using var harness = await RuntimeTestHarness.CreateAsync();
+        var definition = RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1")));
+        definition.Navigation.AllowEditAfterSubmit = true;
+
+        var survey = await harness.PublishAsync(definition);
+        var identity = new SurveyRespondentIdentity { UserId = "u1" };
+        var response = (await harness.StartAsync(survey, "u1")).Response;
+
+        await harness.PostAsync(response, identity, SurveyPageDirection.Finish, ("q1", "a"));
+        await harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<CrestApps.OrchardCore.Surveys.Core.Services.SurveyResponseStore>();
+            var stored = await store.FindByIdAsync(response.ItemId);
+
+            stored.Score = 4;
+            stored.ScoreOverride = 4;
+            await store.UpdateAsync(stored);
+
+            return true;
+        });
+
+        // Act
+        var reopened = await harness.ResponsesAsync(responses => responses.ReopenAsync(response.ItemId, identity));
+        var after = await harness.FindAsync(response.ItemId);
+
+        // Assert
+        Assert.True(reopened.Succeeded);
+        Assert.Null(after.ScoreOverride);
+        var change = after.ScoreHistory.Last();
+        Assert.Equal(ScoreChangeKind.ChangeReverted, change.Kind);
+        Assert.Equal(4m, change.From);
+        Assert.Null(change.To);
+    }
+
+    [Fact]
     public async Task Save_KeepsAnswersWithoutValidation_AndStaleTabIsBusy()
     {
         // Arrange

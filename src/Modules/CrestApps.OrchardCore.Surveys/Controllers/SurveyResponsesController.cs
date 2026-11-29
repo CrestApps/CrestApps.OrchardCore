@@ -49,7 +49,7 @@ public sealed class SurveyResponsesController : Controller
     private readonly SurveyRespondentIdentityFactory _identities;
     private readonly IDisplayManager<SurveyResponse> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
-    private readonly IAuthorizationService _authorizationService;
+    private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISession _session;
     private readonly INotifier _notifier;
@@ -70,11 +70,11 @@ public sealed class SurveyResponsesController : Controller
     /// <param name="identities">The respondent identity factory.</param>
     /// <param name="displayManager">The display manager of responses.</param>
     /// <param name="updateModelAccessor">The update model accessor.</param>
-    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="surveyAuthorization">The survey authorization service.</param>
     /// <param name="shapeFactory">The shape factory.</param>
     /// <param name="session">The YesSql session.</param>
     /// <param name="notifier">The notifier.</param>
-    /// <param name="serviceProvider">The services, for the optional survey authorization service.</param>
+    /// <param name="serviceProvider">The services.</param>
     /// <param name="stringLocalizer">The localizer.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public SurveyResponsesController(
@@ -88,7 +88,7 @@ public sealed class SurveyResponsesController : Controller
         SurveyRespondentIdentityFactory identities,
         IDisplayManager<SurveyResponse> displayManager,
         IUpdateModelAccessor updateModelAccessor,
-        IAuthorizationService authorizationService,
+        ISurveyAuthorizationService surveyAuthorization,
         IShapeFactory shapeFactory,
         ISession session,
         INotifier notifier,
@@ -106,7 +106,7 @@ public sealed class SurveyResponsesController : Controller
         _identities = identities;
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
-        _authorizationService = authorizationService;
+        _surveyAuthorization = surveyAuthorization;
         _shapeFactory = shapeFactory;
         _session = session;
         _notifier = notifier;
@@ -338,6 +338,7 @@ public sealed class SurveyResponsesController : Controller
         var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var done = 0;
         var refused = 0;
+        var busy = false;
 
         foreach (var responseId in itemIds?.Take(SurveysConstants.PageSize) ?? [])
         {
@@ -368,6 +369,14 @@ public sealed class SurveyResponsesController : Controller
             {
                 done++;
             }
+            else if (result?.Error == SurveyErrorCode.Busy)
+            {
+                // A response being changed elsewhere refused the save, and after a refused save the request's session
+                // takes no more: the rest are left for another try.
+                busy = true;
+
+                break;
+            }
         }
 
         // The notice counts only the responses that changed, and says how many were left alone and why.
@@ -376,6 +385,11 @@ public sealed class SurveyResponsesController : Controller
         if (refused > 0)
         {
             await _notifier.WarningAsync(H["{0} responses were left as they were: they are your own, or they carry a grade you aren't allowed to change.", refused]);
+        }
+
+        if (busy)
+        {
+            await _notifier.WarningAsync(H["Some responses were being changed and were left as they were. Try again."]);
         }
 
         return RedirectToAction(nameof(Index), new { id });
@@ -562,7 +576,22 @@ public sealed class SurveyResponsesController : Controller
             return Forbid();
         }
 
-        await _responses.DeleteAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier));
+        var result = await _responses.DeleteAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier));
+
+        if (result.Error == SurveyErrorCode.Busy)
+        {
+            await _notifier.ErrorAsync(H["Someone changed the response meanwhile. Reload the page and try again."]);
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        if (!result.Succeeded)
+        {
+            await _notifier.ErrorAsync(H["The response could not be deleted."]);
+
+            return RedirectToAction(nameof(Index), new { id = survey.ItemId });
+        }
+
         await _notifier.SuccessAsync(H["The response was deleted."]);
 
         return RedirectToAction(nameof(Index), new { id = survey.ItemId });
@@ -796,23 +825,6 @@ public sealed class SurveyResponsesController : Controller
             || _serviceProvider.GetService<SurveyScoreChangeChecks>() is not { } checks
             || await checks.AllowAsync(User, survey, response, HttpContext.RequestAborted));
 
-    private async Task<bool> AuthorizeAsync(Survey survey, SurveyOperation operation)
-    {
-        if (_serviceProvider.GetService<ISurveyAuthorizationService>() is { } surveys)
-        {
-            return await surveys.AuthorizeAsync(User, survey, operation, HttpContext.RequestAborted);
-        }
-
-        var own = !string.IsNullOrEmpty(survey.OwnerId) && survey.OwnerId == User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        return operation switch
-        {
-            SurveyOperation.ViewResponses => await _authorizationService.AuthorizeAsync(User, SurveysPermissions.ViewSurveyResponses)
-                || (own && await _authorizationService.AuthorizeAsync(User, SurveysPermissions.ViewOwnSurveyResponses)),
-            SurveyOperation.DeleteResponses or SurveyOperation.RetryUpkeep => await _authorizationService.AuthorizeAsync(User, SurveysPermissions.DeleteSurveyResponses),
-            _ => await _authorizationService.AuthorizeAsync(User, SurveysPermissions.ManageSurveys)
-                || (own && await _authorizationService.AuthorizeAsync(User, SurveysPermissions.ManageOwnSurveys)),
-        };
-    }
-
+    private Task<bool> AuthorizeAsync(Survey survey, SurveyOperation operation)
+        => _surveyAuthorization.AuthorizeAsync(User, survey, operation, HttpContext.RequestAborted);
 }

@@ -188,6 +188,7 @@ public sealed class SurveyGradingService : ISurveyGradingService
 
         var before = response.Score;
         var wasGrading = response.Grading;
+        var reverted = DropScoreOverride(response);
 
         _scoringEngine.Score(definition, response);
 
@@ -197,7 +198,7 @@ public sealed class SurveyGradingService : ISurveyGradingService
             {
                 ChangedUtc = _clock.UtcNow,
                 Actor = actorId,
-                Kind = ScoreChangeKind.Regraded,
+                Kind = reverted ? ScoreChangeKind.ChangeReverted : ScoreChangeKind.Regraded,
                 From = before,
                 To = response.Score,
                 Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
@@ -286,6 +287,7 @@ public sealed class SurveyGradingService : ISurveyGradingService
                     var response = await _responses.FindByIdAsync(item.ItemId, cancellationToken) ?? item;
                     var before = response.Score;
                     var wasGrading = response.Grading;
+                    var reverted = DropScoreOverride(response);
 
                     ScoreKeeping(definition, response, kept);
 
@@ -297,7 +299,7 @@ public sealed class SurveyGradingService : ISurveyGradingService
                     {
                         ChangedUtc = _clock.UtcNow,
                         Actor = actorId,
-                        Kind = ScoreChangeKind.Regraded,
+                        Kind = reverted ? ScoreChangeKind.ChangeReverted : ScoreChangeKind.Regraded,
                         From = before,
                         To = response.Score,
                         Reason = $"{reason.Trim()} (key of version {keyVersion.Number})",
@@ -365,6 +367,10 @@ public sealed class SurveyGradingService : ISurveyGradingService
         response.Score = Math.Round(score, decimals, MidpointRounding.AwayFromZero);
         response.Percent = max > 0 ? Math.Round(score / max * 100m, decimals, MidpointRounding.AwayFromZero) : null;
         response.Grading = GradingStatus.Graded;
+
+        // The engine keeps this total from now on, so a later grading save (a comment, say) doesn't undo it; Score again,
+        // Regrade versions and a reopen drop it.
+        response.ScoreOverride = score;
 
         // The pass is decided on the exact percent, as the scoring engine decides it.
         SurveyScoringEngine.ApplyResult(definition, response, max > 0 ? score / max * 100m : null);
@@ -505,6 +511,20 @@ public sealed class SurveyGradingService : ISurveyGradingService
                 answer.AutoScore = auto;
             }
         }
+    }
+
+    // Score again and Regrade versions score the response from its points: a total staff set with Change score is
+    // dropped, and the history entry says so (ScoreChangeKind.ChangeReverted).
+    private static bool DropScoreOverride(SurveyResponse response)
+    {
+        if (response.ScoreOverride is null)
+        {
+            return false;
+        }
+
+        response.ScoreOverride = null;
+
+        return true;
     }
 
     private static SurveyResponseResult Fail(SurveyErrorCode error, SurveyResponse response)

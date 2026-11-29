@@ -136,7 +136,7 @@ public sealed class SurveyInvitationUnsubscribeController : Controller
         });
     }
 
-    private static async Task UnsubscribeAsync(IServiceProvider services, string invitationId, CancellationToken cancellationToken)
+    internal static async Task UnsubscribeAsync(IServiceProvider services, string invitationId, CancellationToken cancellationToken)
     {
         var invitationStore = services.GetRequiredService<SurveyInvitationStore>();
         var invitation = await invitationStore.FindByIdAsync(invitationId, cancellationToken);
@@ -146,11 +146,19 @@ public sealed class SurveyInvitationUnsubscribeController : Controller
             return;
         }
 
-        if (invitation.Status != SurveyInvitationStatus.Completed && invitation.Status != SurveyInvitationStatus.OptedOut)
+        // The request loaded the invitation when it began, so the opt-out is written to the current copy: a send that saved
+        // its marks (a reminder's time and count) in the meantime keeps them.
+        invitation = await invitationStore.UpdateCurrentAsync(invitation, current =>
         {
-            invitation.Status = SurveyInvitationStatus.OptedOut;
-            await invitationStore.UpdateAsync(invitation, cancellationToken);
-        }
+            if (current.Status is SurveyInvitationStatus.Completed or SurveyInvitationStatus.OptedOut)
+            {
+                return false;
+            }
+
+            current.Status = SurveyInvitationStatus.OptedOut;
+
+            return true;
+        }, cancellationToken: cancellationToken);
 
         // Recorded through the consent service: the survey invitations source keeps the address, and the sources of
         // other modules (contacts, for one) record it too when they keep address opt-outs.

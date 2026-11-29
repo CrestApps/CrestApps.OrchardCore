@@ -307,8 +307,10 @@ public sealed class SurveyLockedAnswerPathTests
         await CheckAsync(harness, response, "q2", ("q2", "right"));
 
         // Act
-        var result = await harness.RunAsync(services => SurveysApiEndpoints.CompleteAsync(
+        // The page post of page 1 ("complete" answers only the last page).
+        var result = await harness.RunAsync(services => SurveysApiEndpoints.SubmitPageAsync(
             response.ItemId,
+            "p1",
             new SubmitPageInput { Answers = new JsonObject { ["q1"] = "no", ["q3"] = "x" } },
             new DefaultHttpContext { RequestServices = services, User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "u1")], "Api")) },
             Allow(),

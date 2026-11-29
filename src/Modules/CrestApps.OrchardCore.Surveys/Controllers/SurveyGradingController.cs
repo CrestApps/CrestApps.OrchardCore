@@ -34,7 +34,7 @@ public sealed class SurveyGradingController : Controller
     private readonly ISurveyVersionCache _versionCache;
     private readonly ISurveyControlRegistry _registry;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IEnumerable<ISurveyAuthorizationService> _surveyAuthorization;
+    private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly UserManager<IUser> _userManager;
     private readonly INotifier _notifier;
 
@@ -50,7 +50,7 @@ public sealed class SurveyGradingController : Controller
     /// <param name="versionCache">The version cache.</param>
     /// <param name="registry">The question types.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="surveyAuthorization">The survey authorization service, when registered.</param>
+    /// <param name="surveyAuthorization">The survey authorization service.</param>
     /// <param name="userManager">The user manager.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The localizer.</param>
@@ -62,7 +62,7 @@ public sealed class SurveyGradingController : Controller
         ISurveyVersionCache versionCache,
         ISurveyControlRegistry registry,
         IAuthorizationService authorizationService,
-        IEnumerable<ISurveyAuthorizationService> surveyAuthorization,
+        ISurveyAuthorizationService surveyAuthorization,
         UserManager<IUser> userManager,
         INotifier notifier,
         IHtmlLocalizer<SurveyGradingController> htmlLocalizer)
@@ -565,8 +565,7 @@ public sealed class SurveyGradingController : Controller
             return true;
         }
 
-        return _surveyAuthorization.FirstOrDefault() is { } authorization
-            && await authorization.AuthorizeAsync(User, survey, SurveyOperation.Grade, HttpContext.RequestAborted);
+        return await _surveyAuthorization.AuthorizeAsync(User, survey, SurveyOperation.Grade, HttpContext.RequestAborted);
     }
 
     // Changing given scores (the total, a regrade, grades of a graded response, another version's key) passes every

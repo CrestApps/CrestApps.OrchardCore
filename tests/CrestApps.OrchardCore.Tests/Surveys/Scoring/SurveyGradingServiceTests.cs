@@ -134,6 +134,50 @@ public sealed class SurveyGradingServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ChangeScoreAsync_ThenAGradingSaveOfACommentOnly_KeepsTheChangedScore()
+    {
+        // Arrange: the essay is graded 3 (total 5 of 6), then a lead changes the total to 6.
+        await RunAsync(service => service.GradeAsync("response1", new Dictionary<string, decimal> { ["essay"] = 3 }, null, null, "grader1"));
+        await RunAsync(service => service.ChangeScoreAsync("response1", 6, "lead", "Appeal upheld"));
+        _dispatcher.Events.Clear();
+
+        // Act: a grader saves only a comment.
+        var result = await RunAsync(service => service.GradeAsync("response1", null, new Dictionary<string, string> { ["essay"] = "Clear argument" }, null, "grader1"));
+
+        // Assert: the changed score stands, and nobody hears of a score change that didn't happen.
+        Assert.True(result.Succeeded);
+
+        var response = await LoadAsync();
+        Assert.Equal(6m, response.Score);
+        Assert.Equal(100m, response.Percent);
+        Assert.Equal(ScoreChangeKind.Changed, response.ScoreHistory.Last().Kind);
+        Assert.Empty(_dispatcher.Events);
+    }
+
+    [Fact]
+    public async Task ChangeScoreAsync_ThenScoreAgain_DropsTheChangedScore_AndRecordsIt()
+    {
+        // Arrange
+        await RunAsync(service => service.GradeAsync("response1", new Dictionary<string, decimal> { ["essay"] = 3 }, null, null, "grader1"));
+        await RunAsync(service => service.ChangeScoreAsync("response1", 6, "lead", "Appeal upheld"));
+
+        // Act
+        var result = await RunAsync(service => service.RegradeAsync("response1", "lead", "Key fix"));
+
+        // Assert: the response scores its points again, and the history says the changed score was dropped.
+        Assert.True(result.Succeeded);
+
+        var response = await LoadAsync();
+        Assert.Equal(5m, response.Score);
+        Assert.Null(response.ScoreOverride);
+        var last = response.ScoreHistory.Last();
+        Assert.Equal(ScoreChangeKind.ChangeReverted, last.Kind);
+        Assert.Equal(6m, last.From);
+        Assert.Equal(5m, last.To);
+        Assert.Equal("Key fix", last.Reason);
+    }
+
+    [Fact]
     public async Task RegradeVersionsAsync_UsesTheOtherKey_OnlyForQuestionsOfTheSameType()
     {
         // Arrange

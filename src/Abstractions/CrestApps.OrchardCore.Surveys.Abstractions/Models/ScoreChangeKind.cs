@@ -29,4 +29,10 @@ public enum ScoreChangeKind
     /// The response was voided.
     /// </summary>
     Voided,
+
+    /// <summary>
+    /// A total staff changed was dropped (Score again, Regrade versions or a reopen): the score is the sum of the points
+    /// again.
+    /// </summary>
+    ChangeReverted,
 }

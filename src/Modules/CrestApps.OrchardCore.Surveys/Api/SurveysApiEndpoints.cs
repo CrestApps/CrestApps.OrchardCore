@@ -468,9 +468,9 @@ internal static class SurveysApiEndpoints
         => PostAsync(responseId, pageId, input, string.Equals(input?.Direction, "back", StringComparison.OrdinalIgnoreCase) ? SurveyPageDirection.Back : SurveyPageDirection.Next, httpContext, authorizationService, responses);
 
     internal static Task<IResult> CompleteAsync(string responseId, SubmitPageInput input, HttpContext httpContext, IAuthorizationService authorizationService, ISurveyResponseService responses)
-        => PostAsync(responseId, null, input, SurveyPageDirection.Finish, httpContext, authorizationService, responses);
+        => PostAsync(responseId, null, input, SurveyPageDirection.Finish, httpContext, authorizationService, responses, requireLastPage: true);
 
-    private static async Task<IResult> PostAsync(string responseId, string pageId, SubmitPageInput input, SurveyPageDirection direction, HttpContext httpContext, IAuthorizationService authorizationService, ISurveyResponseService responses)
+    private static async Task<IResult> PostAsync(string responseId, string pageId, SubmitPageInput input, SurveyPageDirection direction, HttpContext httpContext, IAuthorizationService authorizationService, ISurveyResponseService responses, bool requireLastPage = false)
     {
         if (!await authorizationService.AuthorizeAsync(httpContext.User, SurveysPermissions.RespondToSurveys))
         {
@@ -482,6 +482,7 @@ internal static class SurveysApiEndpoints
             ResponseId = responseId,
             PageId = pageId,
             Direction = direction,
+            RequireLastPage = requireLastPage,
             Identity = Identity(httpContext),
             Answers = input?.Answers ?? [],
         }, httpContext.RequestAborted);

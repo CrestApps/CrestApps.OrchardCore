@@ -161,6 +161,58 @@ public sealed class SurveyInvitationTests
     public void UnsubscribeLink_FollowsTheInvitationLink()
         => Assert.Equal("https://example.com/s/i/abc/unsubscribe", SurveyInvitationSender.UnsubscribeLink("https://example.com/s/i/abc"));
 
+    [Fact]
+    public async Task Unsubscribe_KeepsTheMarksASendSavedAfterThePageLoadedTheInvitation()
+    {
+        // Arrange
+        await using var harness = await RuntimeTestHarness.CreateAsync(services =>
+        {
+            services.AddHttpContextAccessor();
+            services.AddSurveysInvitations();
+            services.AddSingleton<ISurveyInvitationSender>(new RecordingSender());
+            services.AddScoped<SurveyInvitationOptOutStore>();
+            services.AddConsentSource<SurveyInvitationConsentSource>();
+        });
+
+        var survey = await harness.PublishAsync(RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1"))));
+        var invited = await harness.RunAsync(services => services.GetRequiredService<ISurveyInvitationService>().InviteAsync(new SurveyInvitationRequest
+        {
+            SurveyId = survey.ItemId,
+            Email = "kim@example.com",
+        }));
+        var invitationId = invited.Invitation.ItemId;
+
+        // Act: the unsubscribe request loads the invitation first; a reminder send commits its marks before the
+        // request unsubscribes.
+        await harness.RunAsync(async services =>
+        {
+            await services.GetRequiredService<SurveyInvitationStore>().FindByIdAsync(invitationId);
+
+            await harness.RunAsync(async other =>
+            {
+                var store = other.GetRequiredService<SurveyInvitationStore>();
+                var current = await store.FindByIdAsync(invitationId);
+
+                current.RemindersSent = 1;
+                current.LastReminderUtc = RuntimeTestHarness.Now;
+                await store.UpdateAsync(current);
+
+                return true;
+            });
+
+            await CrestApps.OrchardCore.Surveys.Controllers.SurveyInvitationUnsubscribeController.UnsubscribeAsync(services, invitationId, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        var stored = await harness.RunAsync(services => services.GetRequiredService<SurveyInvitationStore>().FindByIdAsync(invitationId).AsTask());
+
+        // Assert: the address opted out, and the reminder the send recorded is still counted.
+        Assert.Equal(SurveyInvitationStatus.OptedOut, stored.Status);
+        Assert.Equal(1, stored.RemindersSent);
+        Assert.Equal(RuntimeTestHarness.Now, stored.LastReminderUtc);
+    }
+
     private sealed class RecordingSender : ISurveyInvitationSender
     {
         public List<string> Sent { get; } = [];

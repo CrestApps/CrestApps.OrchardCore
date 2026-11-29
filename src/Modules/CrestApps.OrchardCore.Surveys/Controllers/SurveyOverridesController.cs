@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -32,7 +33,7 @@ public sealed class SurveyOverridesController : Controller
     private readonly ISurveyOverrideService _overrides;
     private readonly ICatalog<Survey> _surveys;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IEnumerable<ISurveyAuthorizationService> _surveyAuthorization;
+    private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly IEnumerable<IUserAudienceService> _audiences;
     private readonly UserManager<IUser> _userManager;
     private readonly ILocalClock _localClock;
@@ -46,7 +47,7 @@ public sealed class SurveyOverridesController : Controller
     /// <param name="overrides">The accommodation service.</param>
     /// <param name="surveys">The survey store.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="surveyAuthorization">The survey authorization service, when registered.</param>
+    /// <param name="surveyAuthorization">The survey authorization service.</param>
     /// <param name="audiences">The user audience service, when the Audiences feature is on.</param>
     /// <param name="userManager">The user manager.</param>
     /// <param name="localClock">The local clock.</param>
@@ -56,7 +57,7 @@ public sealed class SurveyOverridesController : Controller
         ISurveyOverrideService overrides,
         ICatalog<Survey> surveys,
         IAuthorizationService authorizationService,
-        IEnumerable<ISurveyAuthorizationService> surveyAuthorization,
+        ISurveyAuthorizationService surveyAuthorization,
         IEnumerable<IUserAudienceService> audiences,
         UserManager<IUser> userManager,
         ILocalClock localClock,
@@ -104,15 +105,11 @@ public sealed class SurveyOverridesController : Controller
             return Forbid();
         }
 
-        // A page at a time, and each user named on it is looked up once.
+        // A page at a time, and the users named on it are looked up in one query.
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var (count, items) = await store.PageBySurveyAsync(surveyId, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
-        var userNames = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        foreach (var userId in items.SelectMany(item => new[] { item.UserId, item.Actor }).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal))
-        {
-            userNames[userId] = (await _userManager.FindByIdAsync(userId))?.UserName;
-        }
+        var userLookup = HttpContext.RequestServices.GetRequiredService<ISurveyUserLookup>();
+        var userNames = new Dictionary<string, string>(await userLookup.GetUserNamesAsync(items.SelectMany(item => new[] { item.UserId, item.Actor })), StringComparer.Ordinal);
 
         var rows = items.Select(item => new SurveyOverrideListItem
         {
@@ -323,7 +320,6 @@ public sealed class SurveyOverridesController : Controller
             return true;
         }
 
-        return _surveyAuthorization.FirstOrDefault() is { } authorization
-            && await authorization.AuthorizeAsync(User, survey, SurveyOperation.ManageOverrides, HttpContext.RequestAborted);
+        return await _surveyAuthorization.AuthorizeAsync(User, survey, SurveyOperation.ManageOverrides, HttpContext.RequestAborted);
     }
 }

@@ -62,6 +62,35 @@ public sealed partial class SurveyAuthoringConflictTests
     }
 
     [Fact]
+    public async Task DesignerSave_WithADraftStampPastTheLargestDate_IsNotAServerError()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var surveyId = await _fixture.InTenantAsync(async services =>
+            (await services.GetRequiredService<ISurveyManager>().CreateSurveyAsync(new SurveyCreateRequest { Title = "Stamp " + Guid.NewGuid().ToString("N")[..6] }, cancellationToken)).ItemId);
+        using var client = await _fixture.CreateClientAsync("admin");
+        var page = await client.GetStringAsync($"Admin/surveys/{surveyId}/design", cancellationToken);
+
+        // Act: the designer's own form, posted with a crafted stamp that is no date.
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        var form = page[page.IndexOf("id=\"survey-settings-form\"", StringComparison.Ordinal)..];
+        form = form[..form.IndexOf("</form>", StringComparison.Ordinal)];
+
+        foreach (var input in DesignerInputPattern().Matches(form).Concat(DesignerTextAreaPattern().Matches(form)))
+        {
+            fields.TryAdd(System.Net.WebUtility.HtmlDecode(input.Groups["name"].Value), System.Net.WebUtility.HtmlDecode(input.Groups["value"].Value).Trim());
+        }
+
+        fields["__RequestVerificationToken"] = SurveysSiteFixture.Token(page);
+        fields["draftVersion"] = long.MaxValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var saved = await client.PostAsync($"Admin/surveys/{surveyId}/design", new FormUrlEncodedContent(fields), cancellationToken);
+
+        // Assert: the stamp is ignored, as an invalid stamp always is, and the draft is saved.
+        Assert.Equal(HttpStatusCode.Redirect, saved.StatusCode);
+    }
+
+    [Fact]
     public async Task Delete_OfASurveyAnotherFeatureOwns_IsRefused()
     {
         // Arrange
@@ -133,4 +162,12 @@ public sealed partial class SurveyAuthoringConflictTests
 
     [GeneratedRegex("name=\"draftVersion\" value=\"(?<version>\\d+)\"")]
     private static partial Regex DraftVersionPattern();
+
+    // An input of a form that posts its value (not a checkbox, radio or button), with its value.
+    [GeneratedRegex("<input(?![^>]*type=\"(?:checkbox|radio|submit|button|file)\")(?=[^>]*name=\"(?<name>[^\"]+)\")(?=[^>]*value=\"(?<value>[^\"]*)\")[^>]*>")]
+    private static partial Regex DesignerInputPattern();
+
+    // A text area of a form, with its text.
+    [GeneratedRegex("<textarea(?=[^>]*name=\"(?<name>[^\"]+)\")[^>]*>(?<value>[^<]*)</textarea>")]
+    private static partial Regex DesignerTextAreaPattern();
 }

@@ -67,6 +67,10 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
     private readonly IStringLocalizer S;
     private readonly ILogger _logger;
 
+    // A save another save beat (a ConcurrencyException) cancels the session: every later write on it would save nothing
+    // while its notifications (observers, file deletes) still ran, so they are refused as Busy instead.
+    private bool _sessionSpent;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SurveyResponseService"/> class.
     /// </summary>
@@ -581,6 +585,12 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             {
                 // A stale tab posted an older page: show the current page again without changing anything.
                 return new SurveyPageResult { Error = SurveyErrorCode.Busy, Response = response, Page = BuildPage(version, response) };
+            }
+
+            if (request.RequireLastPage && BuildPage(version, response) is { IsLast: false } current)
+            {
+                // "Complete" answers the last page only: on an earlier page nothing is saved and the page stays.
+                return new SurveyPageResult { Error = SurveyErrorCode.InvalidState, Response = response, Page = current };
             }
 
             var definition = version.Definition;
@@ -1169,6 +1179,20 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 response.CompletedUtc = null;
                 response.EndingId = null;
 
+                // A total staff changed goes with the result it changed; the history says so.
+                if (response.ScoreOverride is not null)
+                {
+                    response.ScoreHistory.Add(new ScoreChange
+                    {
+                        ChangedUtc = now,
+                        Actor = identity?.UserId,
+                        Kind = ScoreChangeKind.ChangeReverted,
+                        From = response.Score,
+                        To = null,
+                    });
+                    response.ScoreOverride = null;
+                }
+
                 // The earlier completion's result goes too: rules on the score read the score of the next completion,
                 // never an old one, and completing again scores the response afresh.
                 response.Score = null;
@@ -1415,6 +1439,8 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             }
             catch (ConcurrencyException)
             {
+                _sessionSpent = true;
+
                 return null;
             }
 
@@ -2342,6 +2368,11 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             return new T { Error = SurveyErrorCode.NotFound };
         }
 
+        if (_sessionSpent)
+        {
+            return busy();
+        }
+
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(ResponseLockKey(responseId), _lockTimeout, _lockExpiration);
 
         if (!locked)
@@ -2390,6 +2421,7 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             }
             catch (ConcurrencyException)
             {
+                _sessionSpent = true;
                 notifications.Clear();
                 result = busy();
                 await Files.DiscardUncommittedAsync();

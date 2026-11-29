@@ -132,7 +132,8 @@ public sealed class SurveyDesignerController : Controller
             return View(nameof(Design), await BuildDesignerAsync(survey, editor));
         }
 
-        var expected = draftVersion > 0 ? new DateTime(draftVersion, DateTimeKind.Utc) : (DateTime?)null;
+        // A stamp that is no date (0, negative or past the largest date) checks nothing, as everywhere else.
+        var expected = SurveyDraftStamp.ToUtc(draftVersion);
 
         if (await _manager.SaveDraftAsync(survey, draft, expected, HttpContext.RequestAborted) == SurveyErrorCode.Busy)
         {
@@ -504,14 +505,7 @@ public sealed class SurveyDesignerController : Controller
         }
         else
         {
-            var restored = await _manager.FindByIdAsync(id);
-
-            if (restored is not null)
-            {
-                restored.HasUnpublishedChanges = false;
-                await _manager.UpdateAsync(restored, null, HttpContext.RequestAborted);
-            }
-
+            // Restoring the published version leaves the draft with no unpublished changes (SurveyPublisher.RestoreAsync).
             await _notifier.SuccessAsync(H["The draft has been replaced with the published version."]);
         }
 

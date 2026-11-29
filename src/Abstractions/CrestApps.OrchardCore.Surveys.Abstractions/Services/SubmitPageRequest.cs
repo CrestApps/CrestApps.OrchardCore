@@ -29,6 +29,13 @@ public class SubmitPageRequest
     public SurveyPageDirection Direction { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the post must be on the response's last page, as the API's <c>complete</c> is: on an earlier
+    /// page it is refused with <see cref="SurveyErrorCode.InvalidState"/> and nothing changes. The runner's Finish
+    /// button leaves it off, so a page whose answers add a page moves on to it.
+    /// </summary>
+    public bool RequireLastPage { get; set; }
+
+    /// <summary>
     /// Gets or sets the posted form, or <see langword="null"/> for JSON.
     /// </summary>
     public IFormCollection Form { get; set; }

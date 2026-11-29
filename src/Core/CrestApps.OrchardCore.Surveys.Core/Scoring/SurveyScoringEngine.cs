@@ -149,6 +149,14 @@ public sealed class SurveyScoringEngine : ISurveyScoringEngine
             }
         }
 
+        // A total staff set with Change score stays the total (within the most points) until Score again, Regrade
+        // versions or a reopen drops it; the response is graded, as Change score left it.
+        if (response.ScoreOverride is { } changed)
+        {
+            total = Math.Clamp(changed, 0, max);
+            pending = false;
+        }
+
         // The pass and the band are decided on the exact percent: 69.5% doesn't pass a 70% mark because it shows as 70%.
         var percent = max > 0 ? total / max * 100m : (decimal?)null;
 

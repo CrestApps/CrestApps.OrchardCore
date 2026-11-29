@@ -216,6 +216,37 @@ public sealed class SurveyPublisherTests : IAsyncLifetime
         Assert.Equal(SurveyErrorCode.None, result);
         Assert.Equal(2, survey.Draft.Pages[0].Questions.Count);
         Assert.DoesNotContain(survey.Draft.Pages[1].Questions, question => question.Id == "bq");
+
+        // The draft is the published version again, so it has no unpublished changes.
+        Assert.False(survey.HasUnpublishedChanges);
+    }
+
+    [Fact]
+    public async Task RestoreAsync_AnOlderVersion_LeavesUnpublishedChanges()
+    {
+        // Arrange: version 1, then version 2 with another page title.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var session = _harness.Store.CreateSession();
+        var services = _harness.CreateServices(session);
+        var created = await services.Manager.CreateSurveyAsync(new SurveyCreateRequest { Title = "Restore", Definition = AuthoringDefinitions.TwoPages() }, cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
+        var first = await services.Publisher.PublishAsync(created.ItemId, null, "admin-id", cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
+        var survey = await services.Manager.FindByIdAsync(created.ItemId, cancellationToken);
+        var draft = SurveyDefinitionCloner.Clone(survey.Draft);
+        draft.Pages[0].Title = "Second";
+        await services.Manager.SaveDraftAsync(survey, draft, cancellationToken: cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
+        await services.Publisher.PublishAsync(created.ItemId, null, "admin-id", cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
+
+        // Act
+        var result = await services.Publisher.RestoreAsync(created.ItemId, first.Version.ItemId, cancellationToken: cancellationToken);
+        await session.SaveChangesAsync(cancellationToken);
+        survey = await services.Manager.FindByIdAsync(created.ItemId, cancellationToken);
+
+        // Assert
+        Assert.Equal(SurveyErrorCode.None, result);
         Assert.True(survey.HasUnpublishedChanges);
     }
 

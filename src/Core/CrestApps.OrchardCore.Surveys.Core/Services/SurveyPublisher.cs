@@ -174,7 +174,17 @@ public sealed class SurveyPublisher : ISurveyPublisher
         var draft = SurveyDefinitionCloner.Clone(version.Definition);
         SurveyBankDrawResolver.RemoveResolved(draft);
 
-        return await _surveyManager.SaveDraftAsync(survey, draft, expectedDraftModifiedUtc, cancellationToken);
+        var result = await _surveyManager.SaveDraftAsync(survey, draft, expectedDraftModifiedUtc, cancellationToken);
+
+        // The draft is the published version again (Discard, or restoring it on the versions page), so it has no
+        // unpublished changes. Both writes are to the same survey in one uncommitted session, so they commit once.
+        if (result == SurveyErrorCode.None && string.Equals(versionId, survey.PublishedVersionId, StringComparison.Ordinal))
+        {
+            survey.HasUnpublishedChanges = false;
+            await _surveyManager.UpdateAsync(survey, null, cancellationToken);
+        }
+
+        return result;
     }
 
     private async Task<(SurveyDefinition Resolved, List<SurveyValidationMessage> Messages)> ResolveAndValidateAsync(Survey survey, CancellationToken cancellationToken)

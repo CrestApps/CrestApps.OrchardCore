@@ -164,6 +164,13 @@ public sealed class SurveyResponse : CatalogItem
     public decimal? Score { get; set; }
 
     /// <summary>
+    /// Gets or sets the total score staff set with <b>Change score</b>, or <see langword="null"/> when the score is the sum
+    /// of the points. The scoring engine keeps it as the total (a later grading save doesn't undo it); <b>Score again</b>,
+    /// <b>Regrade versions</b> and a reopen drop it, recording that in the score history.
+    /// </summary>
+    public decimal? ScoreOverride { get; set; }
+
+    /// <summary>
     /// Gets or sets the most points possible.
     /// </summary>
     public decimal? MaxScore { get; set; }
