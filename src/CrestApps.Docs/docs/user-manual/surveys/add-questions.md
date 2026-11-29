@@ -58,7 +58,7 @@ If you leave the designer, or open another question, while some changes are not 
 
 **Validation** adds checks: a length, a number range, a pattern, an e-mail or web address, or a formula, each with an optional **Message**.
 
-Each question type also has its own settings card, such as the lowest and highest value of a slider. For a date and time question, **Earliest** and **Latest** count only what the question asks for: a time, a day, or both. After you change what it asks for, save the question to enter them in the new form.
+Each question type also has its own settings card, such as the lowest and highest value of a slider. For a date and time question, **Earliest** and **Latest** count only what the question asks for: a time, a day, or both. After you change what it asks for, save the question and enter them again in the new form: saving clears them, unless the question asked for a date and a time, whose limits keep the part it now asks for.
 
 ## Survey settings
 

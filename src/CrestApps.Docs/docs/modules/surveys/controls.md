@@ -23,7 +23,7 @@ Every question has a **question type** (in code, a *control*), registered by nam
 | `Number` | Number | Number | Yes | Right number with a tolerance |
 | `Slider` | Slider | Number | Yes | Script shows the value |
 | `ConstantSum` | Constant sum | Number | No | Numbers that must add up to a total |
-| `Date` | Date and time | Date | No | Date, time or both, with limits; only the part the mode asks for is compared (the time of day in Time mode, the day in Date mode) and saved for Earliest and Latest |
+| `Date` | Date and time | Date | No | Date, time or both, with limits; only the part the mode asks for is compared (the time of day in Time mode, the day in Date mode) and saved for Earliest and Latest; when the mode changes, Earliest and Latest are cleared, unless the question asked for a date and a time, whose limits keep the part the new mode asks for |
 | `Rating` | Rating | Rating | No | Stars, numbers or smileys; presets **Net Promoter Score** (`Nps`, 0 to 10) and **Customer satisfaction** (`Csat`, 1 to 5), whose results show the NPS and CSAT scores; publishing refuses the NPS metric on any scale other than 0 to 10 (`rating-nps-scale`), the scale its bands are defined on |
 | `Matrix` | Matrix | Matrix | Yes | Rows by columns, one or several per row |
 | `MatrixDropdown` | Drop-down matrix | Matrix | No | A drop-down in each cell |
