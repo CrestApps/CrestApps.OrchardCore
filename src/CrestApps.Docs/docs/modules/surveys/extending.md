@@ -41,11 +41,11 @@ An `ISurveyOwnerLinkProvider` answers `GetLinkAsync(owner)` with a `SurveyOwnerL
 
 ## Starting responses for your records
 
-Call `ISurveyResponseService.StartAsync` with a `StartResponseRequest`: the survey (or a collector token), the respondent identity, a `Context` (`RecordRef`, such as `Ticket:{id}`), variables and properties. Server code is trusted with the context and the variables it passes; the API is not ([API](./api.md#what-the-api-does-not-trust)). Responses stay pinned to their version; the context and properties travel to observers, workflows, webhooks and data sets. `ISurveyLinkService` makes public and personal links.
+Call `ISurveyResponseService.StartAsync` with a `StartResponseRequest`: the survey (or a collector token), the respondent identity, a `Context` (`RecordRef`, such as `Ticket:{id}`), variables and properties. A start that finds the respondent's response whose time ran out ends it and hands it back, so its ending shows; set `StartNewWhenTimeRanOut` when the respondent asked for a new response (a quiz's **Attempt Again**), and a new one starts when the rules allow it. Server code is trusted with the context and the variables it passes; the API is not ([API](./api.md#what-the-api-does-not-trust)). Responses stay pinned to their version; the context and properties travel to observers, workflows, webhooks and data sets. `ISurveyLinkService` makes public and personal links.
 
 ## Observers
 
-Every `ISurveyResponseObserver` method does nothing by default: `StartedAsync`, `PageCompletedAsync`, `CompletingAsync` (before the save; observers may add properties), `CompletedAsync`, `ScreenedOutAsync`, `AbandonedAsync`, `NeedsGradingAsync`, `GradedAsync`, `ScoreChangedAsync`, `VoidedAsync`, `DeletedAsync`, `ReopenedAsync` and `OverrideGrantedAsync`. The methods ending in *-ed* run after the change is saved.
+Every `ISurveyResponseObserver` method does nothing by default: `StartedAsync`, `PageCompletedAsync`, `CompletingAsync` (before the save; observers may add properties), `CompletedAsync`, `ScreenedOutAsync`, `AbandonedAsync`, `NeedsGradingAsync`, `GradedAsync`, `ScoreChangedAsync`, `VoidedAsync`, `DeletedAsync`, `ReopenedAsync` and `OverrideGrantedAsync`. The methods ending in *-ed* run after the change is saved. The `SurveyResponseEventContext` says who caused the event (`ActorId`, empty for the respondent; `CausedByWorkflow`), whether it is part of the response's completion (`AtCompletion`: the grade an auto-graded response gets when it is submitted is the respondent's, not a later grade by staff), and whether a delete comes from the survey's retention (`ForRetention`), so an observer can keep a result the response gave.
 
 ## Access rules
 
