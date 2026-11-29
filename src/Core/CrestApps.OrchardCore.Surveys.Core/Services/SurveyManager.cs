@@ -116,6 +116,20 @@ public sealed class SurveyManager : NamedCatalogManager<Survey>, ISurveyManager
         survey.Access.MinimumGroupSize = Math.Max(settings.DefaultMinimumGroupSize, SurveyAnonymity.Floor(settings));
         survey.Retention.Days = settings.DefaultRetentionDays;
 
+        // A poll takes one vote a person: a signed-in user is recognized by their account and a guest by a browser cookie.
+        // A guest can clear the cookie, as the setting says, but it stops casual repeat votes, which recognizing only
+        // accounts never does for guests. The author can change both on the Access page.
+        if (string.Equals(survey.Kind, SurveyKinds.Poll, StringComparison.Ordinal))
+        {
+            survey.Access.Limits ??= new RespondentLimits();
+            survey.Access.Limits.Total ??= 1;
+
+            if (survey.Access.Limits.Uniqueness == UniquenessMode.SignedInUser)
+            {
+                survey.Access.Limits.Uniqueness = UniquenessMode.Cookie;
+            }
+        }
+
         if (survey.CreatedUtc == default)
         {
             survey.CreatedUtc = _clock.UtcNow;

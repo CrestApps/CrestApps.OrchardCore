@@ -656,7 +656,10 @@ public sealed class SurveyDefinitionValidator : ISurveyDefinitionValidator
         {
             if (!string.IsNullOrWhiteSpace(formula) && !_formulaValidator.TryCompile(definition, formula, out var error))
             {
-                context.AddError("invalid-formula", S["The formula {0} is not valid: {1}", formula, error ?? string.Empty], questionId, pageId);
+                // A category is read by its Code, not the Name the editor shows first, so say so when the formula reads one.
+                context.AddError("invalid-formula", formula.Contains("[score:", StringComparison.OrdinalIgnoreCase)
+                    ? S["The formula {0} is not valid: {1} A category score is read by the category's Code, such as [score:skills].", formula, error ?? string.Empty]
+                    : S["The formula {0} is not valid: {1}", formula, error ?? string.Empty], questionId, pageId);
             }
         }
 

@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Surveys.Core.Services;
+using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -81,5 +82,29 @@ public sealed class SurveyTemplatesTests
         // Assert
         Assert.Equal("Quick poll", title);
         Assert.Equal(1, count);
+    }
+
+    [Fact]
+    public async Task CreateSurvey_AsAPoll_TakesOneVoteAPersonAndRecognizesGuestsByACookie()
+    {
+        // Arrange: review 13 round 3, E6. A poll recognized guests by nothing, so one guest could vote again and again.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var suffix = Guid.NewGuid().ToString("N")[..6];
+
+        // Act
+        var (poll, survey) = await _fixture.InTenantAsync(async services =>
+        {
+            var manager = services.GetRequiredService<ISurveyManager>();
+            var createdPoll = await manager.CreateSurveyAsync(new SurveyCreateRequest { Title = "Poll " + suffix, Kind = SurveyKinds.Poll, Template = SurveyTemplateNames.Poll }, cancellationToken);
+            var createdSurvey = await manager.CreateSurveyAsync(new SurveyCreateRequest { Title = "Survey " + suffix, Kind = SurveyKinds.Survey, Template = SurveyTemplateNames.Blank }, cancellationToken);
+
+            return (createdPoll, createdSurvey);
+        });
+
+        // Assert: the poll takes one vote a person, guests included; any other survey keeps the plain defaults.
+        Assert.Equal(1, poll.Access.Limits.Total);
+        Assert.Equal(UniquenessMode.Cookie, poll.Access.Limits.Uniqueness);
+        Assert.Null(survey.Access.Limits.Total);
+        Assert.Equal(UniquenessMode.SignedInUser, survey.Access.Limits.Uniqueness);
     }
 }

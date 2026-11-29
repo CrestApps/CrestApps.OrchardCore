@@ -666,8 +666,8 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
         }
 
         // Staff work (a grade, a regrade, an item marked done) reaches an active enrollment and one whose access ended: an
-        // essay handed in on the last day is graded after the hourly upkeep expired the enrollment. An expired enrollment
-        // never completes from it (only an active one does). A withdrawn or suspended enrollment takes nothing. The
+        // essay handed in on the last day is graded after the hourly upkeep expired the enrollment. An enrollment whose
+        // access ended never completes from it (see below). A withdrawn or suspended enrollment takes nothing. The
         // learner's own work needs access now, unless it started while they had access: a timed attempt started before
         // access ended and submitted at its deadline afterwards is still theirs.
         var noAccess = manual
@@ -790,7 +790,12 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         var courseCompleted = false;
 
-        if (enrollment.Status == EnrollmentStatus.Active && await _completionEvaluator.IsCompleteAsync(outline, enrollment, progress, grade))
+        // Only an active enrollment whose access hasn't ended completes. A result recorded after access ended (a late staff
+        // grade, a timed attempt submitted at its deadline) is kept on the item, but never completes the course, whether
+        // or not the hourly upkeep has expired the enrollment yet, so the outcome doesn't depend on when the upkeep ran.
+        var accessEnded = enrollment.AccessEndsUtc is { } accessEnds && accessEnds <= now;
+
+        if (enrollment.Status == EnrollmentStatus.Active && !accessEnded && await _completionEvaluator.IsCompleteAsync(outline, enrollment, progress, grade))
         {
             Complete(enrollment, outline, progress, stamp, grade, passed, manual ? context.Result?.RecordedBy ?? context.Item.CompletedBy : enrollment.UserId);
             enrollmentChanged = true;

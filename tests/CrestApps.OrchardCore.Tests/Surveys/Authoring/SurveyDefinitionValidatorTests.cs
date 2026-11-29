@@ -291,6 +291,24 @@ public sealed partial class SurveyDefinitionValidatorTests
     }
 
     [Fact]
+    public async Task ValidateAsync_ScoreFormulaThatDoesNotCompile_SaysCategoriesAreReadByTheirCode()
+    {
+        // Arrange: review 13 round 3, E4. An author who wrote a category's Name instead of its Code got only "The field
+        // [score:a] does not exist".
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Scoring.ScoreFormula = "[score:a] * 10";
+        definition.Variables.Add(new SurveyVariable { Name = "total", Kind = VariableKind.Calculated, Formula = "[color] +" });
+
+        // Act
+        var context = await Validator(new RejectingFormulas()).ValidateAsync(null, definition, TestContext.Current.CancellationToken);
+        var messages = context.Messages.Where(message => message.Code == "invalid-formula").Select(message => message.Message).ToList();
+
+        // Assert: the score formula's message names the Code; a formula that reads no category doesn't.
+        Assert.Contains(messages, message => message.Contains("[score:a] * 10", StringComparison.Ordinal) && message.Contains("Code", StringComparison.Ordinal));
+        Assert.Contains(messages, message => message.Contains("[color] +", StringComparison.Ordinal) && !message.Contains("Code", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ValidateAsync_PageFormulaReadingALaterPage_IsAnError()
     {
         // Arrange: page 1 shows by a formula on the answer to q3, on page 2 (R6-L1).
