@@ -109,6 +109,42 @@ public sealed partial class SurveyRespondingTests
         Assert.Equal(4m, completed.MaxScore);
     }
 
+    [Fact]
+    public async Task LockedAnswer_ShownAgain_KeepsTheFeedbackItsCheckShowed()
+    {
+        // Arrange: during the response the review shows right answers and feedback; q4 is checked with a wrong answer.
+        var (_, token, ids) = await PublishLockedAnswerQuizAsync(branched: false, during: ReviewShows.RightAnswers | ReviewShows.Feedback);
+        using var http = await _fixture.CreateClientAsync();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (responsePath, page) = await StartQuizAsync(http, token);
+        var antiforgery = SurveysSiteFixture.Token(page);
+
+        var checkedAnswer = await http.PostAsync($"{responsePath}/check/{ids["q4"]}", Form(antiforgery, page, (ids["q4"], ids["q4b"])), cancellationToken);
+        var checkedJson = await checkedAnswer.Content.ReadAsStringAsync(cancellationToken);
+
+        // Act: the respondent reloads the page.
+        var reloaded = await http.GetStringAsync(responsePath, cancellationToken);
+
+        // Assert: the locked answer still shows that it was wrong, once, under the question; unchecked ones show nothing.
+        Assert.True(checkedJson.Contains("\"ok\":true", StringComparison.Ordinal), checkedJson);
+        Assert.Contains("\"correct\":false", checkedJson, StringComparison.Ordinal);
+
+        var question = QuestionHtml(reloaded, ids["q4"]);
+
+        Assert.Equal(1, CountOf(question, "class=\"survey-feedback"));
+        Assert.Contains("Incorrect", question, StringComparison.Ordinal);
+        Assert.Equal(1, CountOf(reloaded, "class=\"survey-feedback"));
+    }
+
+    private static string QuestionHtml(string page, string questionId)
+    {
+        var start = page.IndexOf($"data-question-id=\"{questionId}\"", StringComparison.Ordinal);
+        Assert.True(start >= 0, $"The page lists question {questionId}.");
+        var end = page.IndexOf("data-question-id=", start + 1, StringComparison.Ordinal);
+
+        return end < 0 ? page[start..] : page[start..end];
+    }
+
     private static async Task<(string ResponsePath, string Page)> StartQuizAsync(HttpClient http, string token)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -156,7 +192,7 @@ public sealed partial class SurveyRespondingTests
         return content;
     }
 
-    private Task<(string SurveyId, string Token, Dictionary<string, string> Ids)> PublishLockedAnswerQuizAsync(bool branched)
+    private Task<(string SurveyId, string Token, Dictionary<string, string> Ids)> PublishLockedAnswerQuizAsync(bool branched, ReviewShows during = ReviewShows.None)
         => _fixture.InTenantAsync(async services =>
         {
             static SurveyQuestion Choice(string id, string title, decimal points, string correct, SurveyVisibility visibility = null)
@@ -227,6 +263,7 @@ public sealed partial class SurveyRespondingTests
 
             definition.Scoring.Enabled = true;
             definition.Scoring.FeedbackMode = FeedbackMode.Immediate;
+            definition.Review.During = during;
 
             var manager = services.GetRequiredService<ISurveyManager>();
             var survey = await manager.CreateSurveyAsync(new SurveyCreateRequest { Title = definition.Title, Kind = SurveyKinds.Quiz, Definition = definition });

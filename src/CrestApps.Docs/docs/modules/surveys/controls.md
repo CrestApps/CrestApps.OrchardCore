@@ -173,12 +173,14 @@ The runner renders each question with the `SurveyControl` shape in a display typ
 | View | Display type |
 | --- | --- |
 | `SurveyControl-Acme.Thumbs.Respond.cshtml` | Respond: the inputs |
-| `SurveyControl-Acme.Thumbs.Review.cshtml` | Review: the answer, read-only, with feedback as the review settings allow |
+| `SurveyControl-Acme.Thumbs.Review.cshtml` | Review: the answer, read-only |
 | `SurveyControl-Acme.Thumbs-customer_feedback.Respond.cshtml` | Respond, only in the survey named `customer-feedback` |
 
 Orchard Core reads the text after the **last** dot of a view name as its display type. The form the built-in views use, `SurveyControl.Respond-Boolean.cshtml`, works only for a name without a dot: `SurveyControl.Respond-Acme.Thumbs.cshtml` would be read as the display type `Thumbs`, and respondents would see "This question type is not available".
 
 The model is `SurveyControlViewModel`: `Question` (the respondent projection), `Settings`, `Answer`, `Prefix` (the input name, `q.{questionId}`), `Choices` in plan order, `Errors`, `ReadOnly`, `Feedback`, `Culture`, and `InputId`, `HintId` and `ErrorId` for the ARIA attributes. A template uses `fieldset` and `legend` for groups, labels every input, sets `aria-required`, `aria-invalid` and `aria-describedby`, renders its own errors under `ErrorId`, and works without JavaScript. Inputs for rows are named `q.{questionId}.{rowId}` and the other text `q.{questionId}.other`.
+
+A template does not render the answer's feedback: the `SurveyQuestion_Respond` wrapper around it shows right or wrong, the right answer and the feedback texts, as the review settings allow, on the review and under an answer checked with immediate feedback. `Feedback` is on the model for marks of the template's own, such as the built-in choice types marking the right choices (`Feedback.CorrectChoiceIds`).
 
 Surveys shows questions in the Respond and Review display types only; there is no print or results display type to add.
 

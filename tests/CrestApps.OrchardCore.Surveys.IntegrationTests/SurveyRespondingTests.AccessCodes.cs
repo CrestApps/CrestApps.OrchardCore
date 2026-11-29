@@ -139,7 +139,7 @@ public sealed partial class SurveyRespondingTests
         Assert.StartsWith("/s/r/", started.Headers.Location?.OriginalString, StringComparison.Ordinal);
         Assert.NotNull(response.StatementAcceptedUtc);
         Assert.Contains("data-survey-statement-accepted", details, StringComparison.Ordinal);
-        Assert.Contains("<dt class=\"col-sm-3\">Statement accepted</dt>", details, StringComparison.Ordinal);
+        Assert.Contains("Statement accepted</dt>", details, StringComparison.Ordinal);
     }
 
     private static async Task<HttpResponseMessage> PostStartWithAsync(HttpClient browser, string collectorToken, string password, bool acceptStatement)

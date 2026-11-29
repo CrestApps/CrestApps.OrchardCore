@@ -82,9 +82,12 @@ public sealed partial class SurveyRespondingTests
         var (responsePath, page1) = await StartQuizAsync(http, token);
         var antiforgery = SurveysSiteFixture.Token(page1);
 
-        await http.PostAsync(responsePath, Multipart(antiforgery, page1, "next", (ids["track"], ids["a"])), cancellationToken);
+        var next = await http.PostAsync(responsePath, Multipart(antiforgery, page1, "next", (ids["track"], ids["a"])), cancellationToken);
         var trackA = await http.GetStringAsync(responsePath, cancellationToken);
-        await http.PostAsync(responsePath, Multipart(antiforgery, trackA, "finish", (ids["qa1"], ids["qa1a"]), (ids["qa2"], ids["qa2b"])), cancellationToken);
+        var finished = await http.PostAsync(responsePath, Multipart(antiforgery, trackA, "finish", (ids["qa1"], ids["qa1a"]), (ids["qa2"], ids["qa2b"])), cancellationToken);
+
+        Assert.Equal(HttpStatusCode.Redirect, next.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, finished.StatusCode);
 
         // Act
         var review = await http.GetStringAsync($"{responsePath}/review", cancellationToken);

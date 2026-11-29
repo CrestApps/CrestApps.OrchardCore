@@ -5,6 +5,8 @@ using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Surveys.ViewModels;
 using CrestApps.OrchardCore.Users;
+using CrestApps.OrchardCore.Users.Core;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -79,8 +81,20 @@ internal sealed class SurveyAccessDisplayDriver : DisplayDriver<Survey>
 
         var access = survey.Access ??= new SurveyAccessSettings();
 
+        var chosen = (model.AudienceIds ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()).Distinct(StringComparer.Ordinal).ToList();
+        var existing = new HashSet<string>(access.AudienceIds ?? [], StringComparer.Ordinal);
+
+        // A survey's staff may list and invite the members of its audiences (SurveyReportData.CanListAudienceAsync,
+        // the Invite page), so adding an audience takes the right to read every member list. Audiences already on the
+        // survey may stay or go.
+        if (chosen.Any(name => !existing.Contains(name)) && !await CanAddAudiencesAsync())
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.AudienceIds), S["Only a person who may manage user audiences can add an audience to a survey."]);
+            chosen = chosen.Where(existing.Contains).ToList();
+        }
+
         access.Audience = model.Audience;
-        access.AudienceIds = (model.AudienceIds ?? []).Where(name => !string.IsNullOrWhiteSpace(name)).Select(name => name.Trim()).Distinct(StringComparer.Ordinal).ToList();
+        access.AudienceIds = chosen;
 
         if (access.Audience == SurveyAudienceMode.Audiences && access.AudienceIds.Count == 0)
         {
@@ -230,13 +244,21 @@ internal sealed class SurveyAccessDisplayDriver : DisplayDriver<Survey>
     {
         var chosen = new HashSet<string>(model.AudienceIds ?? [], StringComparer.Ordinal);
 
+        model.CanAddAudiences = await CanAddAudiencesAsync();
+
         if (_serviceProvider.GetService<IUserAudienceService>() is { } audiences)
         {
             model.AudiencesAvailable = true;
 
             foreach (var audience in (await audiences.ListAsync()).OrderBy(audience => audience.DisplayName ?? audience.Name, StringComparer.CurrentCultureIgnoreCase))
             {
-                model.AudienceOptions.Add(new SelectListItem(audience.DisplayName ?? audience.Name, audience.Name, chosen.Remove(audience.Name)));
+                var selected = chosen.Remove(audience.Name);
+
+                // Without Manage user audiences only the survey's own audiences are offered, to keep or remove.
+                if (selected || model.CanAddAudiences)
+                {
+                    model.AudienceOptions.Add(new SelectListItem(audience.DisplayName ?? audience.Name, audience.Name, selected));
+                }
             }
         }
 
@@ -245,6 +267,11 @@ internal sealed class SurveyAccessDisplayDriver : DisplayDriver<Survey>
             model.AudienceOptions.Add(new SelectListItem(S["{0} (not found)", missing], missing, true));
         }
     }
+
+    private async Task<bool> CanAddAudiencesAsync()
+        => _serviceProvider.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext?.User is { } user
+            && _serviceProvider.GetService<IAuthorizationService>() is { } authorizationService
+            && await authorizationService.AuthorizeAsync(user, UserPermissions.ManageUserAudiences);
 
     private async Task<int> FloorAsync()
         => SurveyAnonymity.Floor(_serviceProvider.GetService<ISiteService>() is { } siteService ? await siteService.GetSettingsAsync<SurveySettings>() : null);

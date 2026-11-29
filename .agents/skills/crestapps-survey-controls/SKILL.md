@@ -121,6 +121,9 @@ A Respond template:
 - uses `fieldset`/`legend` for groups and labels every input;
 - sets `aria-required`, `aria-invalid` and `aria-describedby`;
 - renders its own errors under `ErrorId` (the wrapper does not);
+- leaves the answer's feedback to the wrapper, which shows right or wrong, the right answer and the feedback texts on
+  the review and under a checked answer (use `Feedback` only for marks of the template's own, such as the right
+  choices);
 - names inputs `q.{id}`, `q.{id}.{rowId}`, `q.{id}.other`;
 - works without JavaScript (plain form post; the form is multipart for files).
 

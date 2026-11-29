@@ -33,6 +33,14 @@ public class SurveyAccessEditViewModel
     public bool AudiencesAvailable { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the person editing may add any audience (Manage user audiences). Without it they may keep
+    /// or remove the survey's audiences but not add one, since a survey's staff may list and invite its audiences'
+    /// members.
+    /// </summary>
+    [BindNever]
+    public bool CanAddAudiences { get; set; }
+
+    /// <summary>
     /// Gets or sets whether responses record who responded.
     /// </summary>
     public AnonymityMode Anonymity { get; set; }

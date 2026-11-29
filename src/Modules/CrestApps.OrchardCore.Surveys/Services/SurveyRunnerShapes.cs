@@ -4,10 +4,12 @@ using CrestApps.OrchardCore.Surveys.Core.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Logic;
 using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Core.Scoring;
+using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Core.ViewModels;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.ViewModels;
 using OrchardCore.DisplayManagement;
+using OrchardCore.Modules;
 using OrchardCore.ResourceManagement;
 
 namespace CrestApps.OrchardCore.Surveys.Services;
@@ -34,6 +36,8 @@ public sealed class SurveyRunnerShapes
     private readonly SurveyLogicEngine _logic;
     private readonly SurveyPageViewBuilder _pageViews;
     private readonly IResourceManager _resourceManager;
+    private readonly ISurveyReviewPolicy _reviewPolicy;
+    private readonly IClock _clock;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SurveyRunnerShapes"/> class.
@@ -43,18 +47,24 @@ public sealed class SurveyRunnerShapes
     /// <param name="logic">The logic engine.</param>
     /// <param name="pageViews">The page view builder.</param>
     /// <param name="resourceManager">The resource manager, which loads the scripts of the types on a page.</param>
+    /// <param name="reviewPolicies">The review policy, which decides what a checked answer shows on the form.</param>
+    /// <param name="clock">The clock.</param>
     public SurveyRunnerShapes(
         IShapeFactory shapeFactory,
         ISurveyControlRegistry registry,
         SurveyLogicEngine logic,
         SurveyPageViewBuilder pageViews,
-        IResourceManager resourceManager)
+        IResourceManager resourceManager,
+        IEnumerable<ISurveyReviewPolicy> reviewPolicies,
+        IClock clock)
     {
         _shapeFactory = shapeFactory;
         _registry = registry;
         _logic = logic;
         _pageViews = pageViews;
         _resourceManager = resourceManager;
+        _reviewPolicy = reviewPolicies.FirstOrDefault();
+        _clock = clock;
     }
 
     /// <summary>
@@ -79,6 +89,7 @@ public sealed class SurveyRunnerShapes
         var definition = version.Definition;
         var questions = new List<IShape>();
         var uploadsFiles = false;
+        var now = _clock.UtcNow;
 
         foreach (var view in page.Questions)
         {
@@ -108,6 +119,7 @@ public sealed class SurveyRunnerShapes
                 hiddenChoiceIds: page.HiddenChoiceIds.TryGetValue(view.Id, out var hiddenChoices) ? hiddenChoices : null,
                 canCheck: definition.Scoring?.FeedbackMode == FeedbackMode.Immediate && !checkedAnswer,
                 culture: response.Culture,
+                feedback: checkedAnswer ? CheckedFeedback(survey, definition, response, question, answer, now) : null,
                 locked: checkedAnswer));
         }
 
@@ -224,6 +236,19 @@ public sealed class SurveyRunnerShapes
         }
 
         return shapes;
+    }
+
+    // A checked answer shown again (after a reload, or back on its page) shows what its check showed.
+    private SurveyAnswerFeedback CheckedFeedback(Survey survey, SurveyDefinition definition, SurveyResponse response, SurveyQuestion question, SurveyAnswer answer, DateTime now)
+    {
+        if (_registry.GetScorer(question.ControlType) is not { } scorer)
+        {
+            return null;
+        }
+
+        var during = _reviewPolicy?.GetAllowedFor(survey, definition, response, question.Id, now) ?? definition.Review?.During ?? ReviewShows.None;
+
+        return SurveyFeedbackFilter.ForCheckedAnswer(scorer.GetFeedback(question, answer), during);
     }
 
     private SurveyAnswerFeedback Feedback(SurveyQuestion question, SurveyAnswer answer, ReviewShows shows)

@@ -37,7 +37,37 @@
         <div class="survey-lock-error text-danger small mt-1" data-survey-lock-error="@question.Id" hidden></div>
     }
 
-    @* The control's own review template shows the answer's feedback (SurveyControl.Review and its alternates). *@
+    @* The one place an answer's feedback shows: on the review, and on the form under an answer checked with immediate
+       feedback. A control template may still use Feedback for marks of its own (such as the right choices). *@
+    @if (Model.Feedback is { } feedback)
+    {
+        <div class="survey-feedback mt-2" data-survey-feedback="@question.Id">
+            @if (feedback.Correct == true)
+            {
+                <div class="text-success"><i class="fa-solid fa-check" aria-hidden="true"></i> @T["Correct"]</div>
+            }
+            else if (feedback.Correct == false)
+            {
+                <div class="text-danger"><i class="fa-solid fa-xmark" aria-hidden="true"></i> @T["Incorrect"]</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(feedback.RightAnswer) && feedback.Correct != true)
+            {
+                <div class="small">@T["Right answer: {0}", feedback.RightAnswer]</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(feedback.Feedback))
+            {
+                <div class="small">@Html.Raw(HtmlSanitizer.Sanitize(feedback.Feedback))</div>
+            }
+            @foreach (var choiceFeedback in feedback.ChoiceFeedback)
+            {
+                <div class="small">@Html.Raw(HtmlSanitizer.Sanitize(choiceFeedback.Value))</div>
+            }
+            @if (!string.IsNullOrWhiteSpace(feedback.GeneralFeedback))
+            {
+                <div class="small text-body-secondary">@Html.Raw(HtmlSanitizer.Sanitize(feedback.GeneralFeedback))</div>
+            }
+        </div>
+    }
 
     @if (Model.CanCheck && Model.Answerable)
     {

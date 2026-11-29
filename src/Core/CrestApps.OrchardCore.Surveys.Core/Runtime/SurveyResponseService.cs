@@ -951,7 +951,7 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                 answer.MaxPoints = score.MaxPoints;
 
                 var feedback = scorer.GetFeedback(question, answer);
-                check.Feedback = FilterFeedback(feedback, during);
+                check.Feedback = SurveyFeedbackFilter.ForCheckedAnswer(feedback, during);
 
                 if ((during & ReviewShows.Score) != 0)
                 {
@@ -2239,24 +2239,6 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
         {
             visit.LeftUtc = now;
         }
-    }
-
-    private static SurveyAnswerFeedback FilterFeedback(SurveyAnswerFeedback feedback, ReviewShows shows)
-    {
-        if (feedback is null || shows == ReviewShows.None)
-        {
-            return null;
-        }
-
-        return new SurveyAnswerFeedback
-        {
-            Correct = (shows & (ReviewShows.Feedback | ReviewShows.RightAnswers | ReviewShows.Score)) != 0 ? feedback.Correct : null,
-            RightAnswer = (shows & ReviewShows.RightAnswers) != 0 ? feedback.RightAnswer : null,
-            CorrectChoiceIds = (shows & ReviewShows.RightAnswers) != 0 ? feedback.CorrectChoiceIds : [],
-            Feedback = (shows & ReviewShows.Feedback) != 0 ? feedback.Feedback : null,
-            ChoiceFeedback = (shows & ReviewShows.Feedback) != 0 ? feedback.ChoiceFeedback : [],
-            GeneralFeedback = (shows & ReviewShows.GeneralFeedback) != 0 ? feedback.GeneralFeedback : null,
-        };
     }
 
     private static SurveyQuestion FindQuestion(SurveyDefinition definition, string questionId)
