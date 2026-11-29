@@ -24,7 +24,7 @@ Every question has a **question type** (in code, a *control*), registered by nam
 | `Slider` | Slider | Number | Yes | Script shows the value |
 | `ConstantSum` | Constant sum | Number | No | Numbers that must add up to a total |
 | `Date` | Date and time | Date | No | Date, time or both, with limits; only the part the mode asks for is compared (the time of day in Time mode, the day in Date mode) and saved for Earliest and Latest |
-| `Rating` | Rating | Rating | No | Stars, numbers or smileys; presets **Net Promoter Score** (`Nps`, 0 to 10) and **Customer satisfaction** (`Csat`, 1 to 5), whose results show the NPS and CSAT scores |
+| `Rating` | Rating | Rating | No | Stars, numbers or smileys; presets **Net Promoter Score** (`Nps`, 0 to 10) and **Customer satisfaction** (`Csat`, 1 to 5), whose results show the NPS and CSAT scores; publishing refuses the NPS metric on any scale other than 0 to 10 (`rating-nps-scale`), the scale its bands are defined on |
 | `Matrix` | Matrix | Matrix | Yes | Rows by columns, one or several per row |
 | `MatrixDropdown` | Drop-down matrix | Matrix | No | A drop-down in each cell |
 | `Matching` | Matching | Assessment | Yes | Prompts matched to answers |
@@ -231,4 +231,4 @@ The runner raises `survey:page-loaded` once the page's form is ready, after the 
 | `GetIndexRows(question, answer)` | A response is completed; rows feed the SQL aggregates |
 | `RemovePersonalData(question, answer)` | A person's data is erased or retention anonymizes a response; return the answer to keep, or `null` to drop an answer that names the person. The default keeps the answer; Contact information, Signature, Hidden and Calculated value drop theirs |
 
-`ISurveyControlScorer` has `Score` (a result without points means a grader scores it), `MaxPoints`, `GetFeedback` and `AnswerKeyIsOrder` (`false` by default). A type whose answer key is an order of its choices, such as Ranking, returns `true`: its choices then always start shuffled in a respondent's plan, the API definition shuffles them and the public results page lists them by text. `ISurveyControlAnalyzer` has `SummarizeAsync` (aggregates from `ISurveyAnswerAggregates`) and `ToReportSections`; an analyzer hides groups smaller than `context.MinimumGroupSize`.
+`ISurveyControlScorer` has `Score` (a result without points means a grader scores it), `MaxPoints`, `GetFeedback` and `AnswerKeyIsOrder` (`false` by default). A type whose answer key is an order of its choices, such as Ranking, returns `true`: its choices then always start shuffled in a respondent's plan, the API definition shuffles them and the public results page lists them by text. `ISurveyControlAnalyzer` has `SummarizeAsync` (aggregates from `ISurveyAnswerAggregates`) and `ToReportSections`; an analyzer hides a question when the responses counted, or the people who answered it, are fewer than `context.MinimumGroupSize` (`SurveyAnalyzerBase.IsTooSmall`, the rule the public results page follows too).

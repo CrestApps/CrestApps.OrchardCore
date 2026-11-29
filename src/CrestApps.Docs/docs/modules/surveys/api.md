@@ -16,7 +16,7 @@ With **Surveys API** on, these endpoints are under `/api/surveys` on the `Api` a
 | `POST /api/surveys/responses` | Respond to surveys | Starts, or resumes, the caller's response |
 | `GET /api/surveys/responses/{responseId}` | Respond to surveys | The current page of the caller's response |
 | `PUT /api/surveys/responses/{responseId}/pages/{pageId}` | Respond to surveys | Answers the current page and moves on (or back) |
-| `POST /api/surveys/responses/{responseId}/complete` | Respond to surveys | Answers the last page and completes the response |
+| `POST /api/surveys/responses/{responseId}/complete` | Respond to surveys | Answers the last page and completes the response. On a page that isn't the last it returns `409` (`InvalidState`) and saves nothing: send that page with `PUT` instead, including a page whose own answers would make it the last |
 
 Start a response:
 
