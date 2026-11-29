@@ -22,6 +22,12 @@ public static partial class QtiQuestionMapper
     /// </summary>
     public const string SourcePrefix = "qti:";
 
+    // The elements a prompt may hold and still be shown as its title: paragraphs, line breaks and inline text.
+    private static readonly HashSet<string> _simpleTags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "p", "br", "span", "b", "strong", "i", "em", "u", "s", "del", "ins", "mark", "small", "sub", "sup", "code", "a", "abbr", "q", "cite",
+    };
+
     /// <summary>
     /// Maps a QTI item to a bank question.
     /// </summary>
@@ -40,8 +46,17 @@ public static partial class QtiQuestionMapper
         };
 
         question.Name = "q_" + question.Id.ToLowerInvariant();
-        question.Title = Title(qti.Prompt, item.Title);
-        question.Description = HasMarkup(qti.Prompt) ? qti.Prompt : null;
+        // A prompt of paragraphs and inline text becomes the title alone. A prompt with a picture, table, list or other
+        // block keeps its markup in the description and takes the item's title, so its text shows once.
+        if (IsRich(qti.Prompt))
+        {
+            question.Title = Title(item.Title, qti.Prompt);
+            question.Description = qti.Prompt;
+        }
+        else
+        {
+            question.Title = Title(qti.Prompt, item.Title);
+        }
         question.Scoring.Points = qti.Points;
         question.Scoring.GeneralFeedback = qti.GeneralFeedback;
         question.Scoring.PartialCredit = qti.PartialCredit;
@@ -191,23 +206,50 @@ public static partial class QtiQuestionMapper
         }
     }
 
-    private static string Title(string prompt, string fallback)
+    // The plain text of the first of the two that has any, cut to the length of a title.
+    private static string Title(string text, string fallback)
     {
-        var text = string.IsNullOrEmpty(prompt) ? null : WebUtility.HtmlDecode(Spaces().Replace(Tags().Replace(prompt, " "), " ")).Trim();
+        var plain = Plain(text);
 
-        if (string.IsNullOrEmpty(text))
+        if (string.IsNullOrEmpty(plain))
         {
-            text = fallback?.Trim() ?? string.Empty;
+            plain = Plain(fallback);
         }
 
-        return text.Length > 1000 ? text.Substring(0, 1000) : text;
+        return plain.Length > 1000 ? plain.Substring(0, 1000) : plain;
     }
 
-    private static bool HasMarkup(string prompt)
-        => !string.IsNullOrEmpty(prompt) && Tags().IsMatch(prompt);
+    // Block elements and line breaks part words; inline formatting (bold, a link) does not, so "prime</b>?" stays "prime?".
+    private static string Plain(string html)
+        => string.IsNullOrEmpty(html) ? string.Empty : WebUtility.HtmlDecode(Spaces().Replace(Tags().Replace(BlockTags().Replace(html, " "), string.Empty), " ")).Trim();
+
+    // A prompt is rich when it has any element other than paragraphs, line breaks and inline text formatting.
+    private static bool IsRich(string prompt)
+    {
+        if (string.IsNullOrEmpty(prompt))
+        {
+            return false;
+        }
+
+        foreach (Match match in TagNames().Matches(prompt))
+        {
+            if (!_simpleTags.Contains(match.Groups["name"].Value))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Tags();
+
+    [GeneratedRegex(@"<\s*/?\s*(p|br|div|li|ul|ol|tr|td|th|table|h[1-6]|blockquote|pre|hr|img)\b[^>]*>", RegexOptions.IgnoreCase)]
+    private static partial Regex BlockTags();
+
+    [GeneratedRegex(@"<\s*/?\s*(?<name>[a-zA-Z][a-zA-Z0-9-]*)")]
+    private static partial Regex TagNames();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

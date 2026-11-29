@@ -173,6 +173,49 @@ public sealed class QtiQuestionMapperTests
         Assert.All(mapped, question => Assert.Equal(SurveyControlNames.SingleChoice, question.Question.ControlType));
     }
 
+    [Fact]
+    public void Map_APlainParagraphPrompt_BecomesTheTitleOnly()
+    {
+        // Act
+        var question = QtiQuestionMapper.Map(Item(new QtiQuestion { QuestionType = QtiQuestionTypes.Essay, Prompt = "<p>Which number is <b>prime</b>?</p>" })).Question;
+
+        // Assert
+        Assert.Equal("Which number is prime?", question.Title);
+        Assert.Null(question.Description);
+    }
+
+    [Fact]
+    public void Map_ARichPrompt_TakesTheItemTitleAndKeepsTheHtmlOnce()
+    {
+        // Arrange
+        const string prompt = "<p>Look at the picture.</p><p><img src=\"sign.png\" alt=\"Sign\"/></p>";
+
+        // Act
+        var question = QtiQuestionMapper.Map(Item(new QtiQuestion { QuestionType = QtiQuestionTypes.Essay, Prompt = prompt })).Question;
+
+        // Assert
+        Assert.Equal("Item", question.Title);
+        Assert.Equal(prompt, question.Description);
+    }
+
+    [Fact]
+    public void Map_TheSampleChoiceItem_ShowsItsPromptOnce()
+    {
+        // Arrange
+        using var package = BanksQtiSamples.Package(
+            BanksQtiSamples.Manifest30(("a", "items/a.xml")),
+            [("items/a.xml", BanksQtiSamples.Choice30())],
+            ("items/images/sign.png", BanksQtiSamples.Png));
+
+        // Act
+        var question = QtiReader.Read(package, "package.zip").Items.Where(item => item.Imported).Select(QtiQuestionMapper.Map).Single().Question;
+
+        // Assert
+        Assert.Equal("Unattended Luggage", question.Title);
+        Assert.Contains("<img", question.Description, StringComparison.Ordinal);
+        Assert.DoesNotContain("Look at the text in the picture.", question.Title, StringComparison.Ordinal);
+    }
+
     private static QtiItem Item(QtiQuestion question)
         => new() { Identifier = "item-1", Title = "Item", Question = question };
 }

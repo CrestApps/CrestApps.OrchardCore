@@ -224,6 +224,35 @@ public sealed class MoodleQuestionMapperTests
         Assert.Equal(MoodleQuestionRefusals.MarkupInAnswer, markupMapping.Refusal);
     }
 
+    [Fact]
+    public void AParagraphQuestionText_BecomesTheQuestionTitleOnly_ThroughTheBankMapping()
+    {
+        // Arrange
+        var question = Question("essay", "<p>Describe the <b>evacuation</b> route.</p>");
+
+        // Act
+        var mapped = QtiQuestionMapper.Map(MoodleQuestionMapper.Map(question, "id", "file").Item).Question;
+
+        // Assert
+        Assert.Equal("Describe the evacuation route.", mapped.Title);
+        Assert.Null(mapped.Description);
+    }
+
+    [Fact]
+    public void AQuestionTextWithATable_KeepsItsHtmlInTheDescription_AndTakesTheQuestionNameAsTitle()
+    {
+        // Arrange
+        const string text = "<p>Read the table.</p><table><tr><td>Exit A</td><td>North</td></tr></table>";
+        var question = Question("essay", text);
+
+        // Act
+        var mapped = QtiQuestionMapper.Map(MoodleQuestionMapper.Map(question, "id", "file").Item).Question;
+
+        // Assert
+        Assert.Equal("Question essay", mapped.Title);
+        Assert.Equal(text, mapped.Description);
+    }
+
     private static MoodleQuestion Question(string type, string text, IList<MoodleAnswer> answers = null)
         => new()
         {
