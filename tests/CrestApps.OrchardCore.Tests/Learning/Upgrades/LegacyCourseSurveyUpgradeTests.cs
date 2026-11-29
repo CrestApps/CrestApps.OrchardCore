@@ -132,6 +132,25 @@ public sealed class LegacyCourseSurveyUpgradeTests
         Assert.Equal(questions.Count, questions.Select(question => question.Id).Distinct().Count());
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void R5_ToDefinition_LetsLearnersChangeTheirAnswers_WhenTheOldSurveyDid(bool allowChangeAnswer)
+    {
+        // Arrange: the upgraded survey takes one response per learner, so changing an answer reopens it.
+        var legacy = new JsonObject
+        {
+            ["AllowChangeAnswer"] = allowChangeAnswer,
+            ["Questions"] = new JsonArray { new JsonObject { ["Text"] = "Pace?", ["Options"] = new JsonArray("Slow", "Fast") } },
+        };
+
+        // Act
+        var definition = LegacyCourseSurveyUpgrade.ToDefinition(legacy, "Course feedback");
+
+        // Assert
+        Assert.Equal(allowChangeAnswer, definition.Navigation.AllowEditAfterSubmit);
+    }
+
     [Fact]
     public void ToDefinition_WithoutQuestions_GivesNothing()
     {

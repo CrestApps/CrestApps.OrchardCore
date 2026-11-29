@@ -68,7 +68,8 @@ public static class LegacyCourseSurveyUpgrade
     }
 
     /// <summary>
-    /// Builds the survey definition of a legacy part's questions: single and multiple choice, rating (1 to 5) and text.
+    /// Builds the survey definition of a legacy part's questions: single and multiple choice, rating (1 to 5) and text,
+    /// and whether learners may change their answers.
     /// </summary>
     /// <param name="legacy">The legacy part.</param>
     /// <param name="title">The title respondents see.</param>
@@ -145,6 +146,13 @@ public static class LegacyCourseSurveyUpgrade
         {
             Title = title,
             Pages = [page],
+
+            // A course survey takes one response per learner, so a survey that let learners change their answers lets
+            // them reopen that response ("Change your answers").
+            Navigation = new SurveyNavigationSettings
+            {
+                AllowEditAfterSubmit = legacy["AllowChangeAnswer"] is JsonValue allowChange && allowChange.TryGetValue<bool>(out var canChange) && canChange,
+            },
         };
     }
 
