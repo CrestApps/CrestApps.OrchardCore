@@ -87,6 +87,38 @@ public sealed class LearningSurveyResultObserverStaffTests
         Assert.Null(result.RecordedBy);
     }
 
+    [Fact]
+    public async Task R7_TheGradeOfTheLearnersOwnAutoGradedSubmit_StaysOnTheLearnerPath()
+    {
+        // Arrange: the completion of an auto-graded attempt raises Completed, then Graded, with the same context.
+        var (observer, recorded) = Observer();
+        var context = Event(actorId: null);
+        context.AtCompletion = true;
+
+        // Act
+        await observer.CompletedAsync(context);
+        await observer.GradedAsync(context);
+
+        // Assert: neither write goes on the staff path, so the access and release checks apply to both.
+        Assert.Equal(2, recorded.Count);
+        Assert.All(recorded, result => Assert.Null(result.RecordedBy));
+    }
+
+    [Fact]
+    public async Task R8_ARetentionDelete_LeavesTheLearnersProgressAlone()
+    {
+        // Arrange
+        var (observer, recorded) = Observer();
+        var context = Event(actorId: null);
+        context.ForRetention = true;
+
+        // Act
+        await observer.DeletedAsync(context);
+
+        // Assert
+        Assert.Empty(recorded);
+    }
+
     private static SurveyResponseEventContext Event(string actorId)
         => new()
         {

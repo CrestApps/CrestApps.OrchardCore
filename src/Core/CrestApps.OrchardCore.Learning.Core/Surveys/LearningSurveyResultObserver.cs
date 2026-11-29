@@ -75,11 +75,15 @@ public sealed class LearningSurveyResultObserver : ISurveyResponseObserver
 
     /// <inheritdoc />
     public Task CompletedAsync(SurveyResponseEventContext context)
-        => RecordAsync(context, deleted: false, byRespondent: context is { CausedByWorkflow: false } && string.IsNullOrEmpty(context.ActorId));
+        => RecordAsync(context, deleted: false, byRespondent: ByRespondent(context));
 
     /// <inheritdoc />
+    /// <remarks>
+    /// The grade an auto-graded response gets when the learner submits it is part of their own completion, so it takes
+    /// the learner path as the completion does; a later grade is the course staff's.
+    /// </remarks>
     public Task GradedAsync(SurveyResponseEventContext context)
-        => RecordAsync(context, deleted: false, byRespondent: false);
+        => RecordAsync(context, deleted: false, byRespondent: context is { AtCompletion: true } && ByRespondent(context));
 
     /// <inheritdoc />
     public Task ScoreChangedAsync(SurveyResponseEventContext context)
@@ -90,8 +94,16 @@ public sealed class LearningSurveyResultObserver : ISurveyResponseObserver
         => RecordAsync(context, deleted: false, byRespondent: false);
 
     /// <inheritdoc />
+    /// <remarks>
+    /// A delete for the survey's retention ends the keeping of the answers, not the learner's result: a quiz the learner
+    /// passed a year ago stays completed when its responses are purged.
+    /// </remarks>
     public Task DeletedAsync(SurveyResponseEventContext context)
-        => RecordAsync(context, deleted: true, byRespondent: false);
+        => context is { ForRetention: true } ? Task.CompletedTask : RecordAsync(context, deleted: true, byRespondent: false);
+
+    // The respondent's own change: no actor, and no workflow.
+    private static bool ByRespondent(SurveyResponseEventContext context)
+        => context is { CausedByWorkflow: false } && string.IsNullOrEmpty(context.ActorId);
 
     private async Task RecordAsync(SurveyResponseEventContext context, bool deleted, bool byRespondent)
     {

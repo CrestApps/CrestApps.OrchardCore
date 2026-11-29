@@ -41,4 +41,16 @@ public sealed class SurveyResponseEventContext
     /// Gets or sets whether a workflow caused the event, so workflow events can ignore their own changes.
     /// </summary>
     public bool CausedByWorkflow { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the event is part of the response's completion, such as the grade an auto-graded response
+    /// gets when it is submitted, so it can be told from a later grade by staff.
+    /// </summary>
+    public bool AtCompletion { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the event comes from the survey's retention: the response was deleted because its keep period
+    /// ended, not by a person.
+    /// </summary>
+    public bool ForRetention { get; set; }
 }

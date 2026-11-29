@@ -1250,22 +1250,24 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
 
     /// <inheritdoc />
     public Task<SurveyResponseResult> DeleteAsync(string responseId, string actorId, CancellationToken cancellationToken = default)
-        => DeleteCoreAsync(responseId, actorId, giveBackAttempt: true, cancellationToken);
+        => DeleteCoreAsync(responseId, actorId, forRetention: false, cancellationToken);
 
     /// <summary>
     /// Deletes a response for the survey's retention, for the maintenance task. Unlike a delete by staff, it keeps the
-    /// attempt used: the respondent's participation stays as it is, so a survey with a total limit never restarts.
+    /// attempt used: the respondent's participation stays as it is, so a survey with a total limit never restarts. Its
+    /// <see cref="ISurveyResponseObserver.DeletedAsync"/> is marked <see cref="SurveyResponseEventContext.ForRetention"/>,
+    /// so an observer can keep a result the response gave (a completed course item, say).
     /// </summary>
     /// <param name="responseId">The response.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The result.</returns>
     public Task<SurveyResponseResult> DeleteForRetentionAsync(string responseId, CancellationToken cancellationToken = default)
-        => DeleteCoreAsync(responseId, actorId: null, giveBackAttempt: false, cancellationToken);
+        => DeleteCoreAsync(responseId, actorId: null, forRetention: true, cancellationToken);
 
-    private Task<SurveyResponseResult> DeleteCoreAsync(string responseId, string actorId, bool giveBackAttempt, CancellationToken cancellationToken)
+    private Task<SurveyResponseResult> DeleteCoreAsync(string responseId, string actorId, bool forRetention, CancellationToken cancellationToken)
         => WriteAsync<SurveyResponseResult>(responseId, () => new SurveyResponseResult { Error = SurveyErrorCode.Busy }, async (survey, version, response, notifications) =>
         {
-            if (giveBackAttempt)
+            if (!forRetention)
             {
                 await GiveBackParticipationAsync(survey, version, response, cancellationToken);
             }
@@ -1275,7 +1277,7 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             // Every file of the response goes with it, once the delete is committed.
             notifications.Add(() => Files.DeleteAllAsync(response, CancellationToken.None));
 
-            var context = new SurveyResponseEventContext { Survey = survey, Version = version, Response = response, ActorId = actorId };
+            var context = new SurveyResponseEventContext { Survey = survey, Version = version, Response = response, ActorId = actorId, ForRetention = forRetention };
             notifications.Add(() => NotifyAsync(observer => observer.DeletedAsync(context)));
 
             return new SurveyResponseResult { Response = response };
@@ -2066,7 +2068,9 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             response.RespondentKey = null;
             response.Accommodation = null;
 
-            var context = new SurveyResponseEventContext { Survey = survey, Version = version, Response = response };
+            // Every event of the completion says so, so the grade an auto-graded response gets when it is submitted is told
+            // from a later grade by staff.
+            var context = new SurveyResponseEventContext { Survey = survey, Version = version, Response = response, AtCompletion = true };
 
             await NotifyAsync(observer => observer.CompletingAsync(context));
             await _responseStore.UpdateAsync(response, cancellationToken);
