@@ -194,9 +194,23 @@ public sealed class SurveysAIController : Controller
             return View(page);
         }
 
-        if (!result.Succeeded)
+        if (result.Error == SurveyErrorCode.NotFound)
+        {
+            await _notifier.ErrorAsync(H["This survey was deleted while it was being translated, so nothing was saved."]);
+
+            return RedirectToRoute("SurveysIndex");
+        }
+
+        if (result.Error == SurveyErrorCode.NotAvailableNow)
         {
             await _notifier.ErrorAsync(H["The survey could not be translated. Check that an AI model is set up."]);
+
+            return View(page);
+        }
+
+        if (!result.Succeeded)
+        {
+            await _notifier.ErrorAsync(H["The survey could not be translated, so nothing was saved. Try again."]);
 
             return View(page);
         }
