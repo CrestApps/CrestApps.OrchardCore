@@ -204,6 +204,12 @@ public sealed class LearningSurveyService : ILearningSurveyService
             {
                 return new SurveyStartResult { Response = reopened.Response, Resumed = true };
             }
+
+            // A timed response whose time is over isn't changed any more, and that is no reason to start another one.
+            if (reopened.Error == SurveyErrorCode.DeadlinePassed)
+            {
+                return new SurveyStartResult { Error = SurveyErrorCode.DeadlinePassed, Response = completed };
+            }
         }
 
         request.Password = password;

@@ -1401,6 +1401,13 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             return new SurveyStartResult { Error = SurveyErrorCode.SignInRequired };
         }
 
+        // An ended response (its time ran out on this start) is never handed to another browser: its ending and review
+        // stay with the browser that answered, and its resume token keeps working there.
+        if (existing.Status != SurveyResponseStatus.InProgress)
+        {
+            return new SurveyStartResult { Error = string.IsNullOrEmpty(existing.InvitationId) ? SurveyErrorCode.LimitReached : SurveyErrorCode.InvitationUsed };
+        }
+
         var reissued = await IssueResumeTokenAsync(existing.ItemId, cancellationToken);
 
         return reissued is null

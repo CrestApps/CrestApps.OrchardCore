@@ -146,6 +146,16 @@ export function needsConfirm(submitterValue, message, timeUp) {
 }
 
 /**
+ * Whether the page sends the answers when the time runs out. A survey that doesn't submit unfinished responses ends
+ * them unfinished on the server instead, so the page only says the time is up.
+ * @param {string | undefined} autoSubmit the form's data-auto-submit value
+ * @returns {boolean} whether to submit
+ */
+export function submitsAtTimeUp(autoSubmit) {
+    return autoSubmit !== 'false';
+}
+
+/**
  * Formats the time left as m:ss, or h:mm:ss past an hour.
  * @param {number} milliseconds the time left
  * @returns {string} the text

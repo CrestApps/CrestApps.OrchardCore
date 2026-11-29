@@ -87,6 +87,44 @@ public sealed class SurveyInvitationTests
     }
 
     [Fact]
+    public async Task InvitationLink_InAnotherBrowserAfterTheTimeRanOut_DoesNotTakeTheEndedResponse()
+    {
+        // Arrange: a timed survey; the invitee starts in one browser and lets the time run out.
+        var sender = new RecordingSender();
+        await using var harness = await RuntimeTestHarness.CreateAsync(services =>
+        {
+            services.AddHttpContextAccessor();
+            services.AddSurveysInvitations();
+            services.AddSingleton<ISurveyInvitationSender>(sender);
+        });
+
+        var definition = RuntimeSurveys.Definition(RuntimeSurveys.Page("p1", RuntimeSurveys.Text("q1")));
+        definition.Timing.TimeLimitMinutes = 10;
+
+        var survey = await harness.PublishAsync(definition);
+        var invited = await harness.RunAsync(services => services.GetRequiredService<ISurveyInvitationService>().InviteAsync(new SurveyInvitationRequest
+        {
+            SurveyId = survey.ItemId,
+            Email = "guest@example.com",
+        }));
+
+        var token = Uri.UnescapeDataString(invited.Link.AsSpan(invited.Link.LastIndexOf('/') + 1));
+        var started = await harness.StartAsync(survey, configure: request => request.InvitationToken = token);
+
+        // Act: the link is opened in a second browser, which has no resume token, after the time is up.
+        harness.Clock.UtcNow = RuntimeTestHarness.Now.AddMinutes(11);
+        var elsewhere = await harness.StartAsync(survey, configure: request => request.InvitationToken = token);
+        var firstBrowser = await harness.ResponsesAsync(responses => responses.FindForRespondentAsync(started.Response.ItemId, new SurveyRespondentIdentity { ResumeToken = started.ResumeToken }));
+
+        // Assert: the ended response stays with the browser that answered; the other gets no token for it.
+        Assert.True(started.Succeeded, started.Error.ToString());
+        Assert.Equal(SurveyErrorCode.InvitationUsed, elsewhere.Error);
+        Assert.Null(elsewhere.ResumeToken);
+        Assert.NotNull(firstBrowser);
+        Assert.Equal(SurveyResponseStatus.Completed, firstBrowser.Status);
+    }
+
+    [Fact]
     public async Task Invite_SameRecipientTwice_RenewsTheOpenInvitation()
     {
         // Arrange

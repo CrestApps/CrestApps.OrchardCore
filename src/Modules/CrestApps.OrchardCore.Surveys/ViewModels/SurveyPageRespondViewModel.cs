@@ -50,6 +50,12 @@ public class SurveyPageRespondViewModel
     public bool ConfirmBeforeSubmit { get; set; }
 
     /// <summary>
+    /// Gets or sets whether a response whose time runs out is submitted (otherwise it ends unfinished, and the page only
+    /// says the time is up).
+    /// </summary>
+    public bool AutoSubmitAtDeadline { get; set; } = true;
+
+    /// <summary>
     /// Gets or sets whether this is a staff preview.
     /// </summary>
     public bool IsPreview { get; set; }

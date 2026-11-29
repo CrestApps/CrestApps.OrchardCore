@@ -53,7 +53,7 @@ A locked answer (`SurveyAnswer.CheckedUtc` is set; `SurveyAnswer.IsLocked`) is n
 A response whose deadline and grace passed ends with what was saved in time, by the respondent's next request (a page post, a save, a check or a new start), by the deadline task or by upkeep. What happens depends on `AutoSubmitAtDeadline`:
 
 - On (the default, **Submit unfinished responses when time runs out**): the response is submitted. The completion counts toward the survey's per-person limits: the response keeps the key its start was counted under until it completes. The completion rules decide as for a submit; a submission they refuse ends the response **Abandoned** ([Submitting for the respondent](./collecting.md#submitting-for-the-respondent)).
-- Off: the response ends **Abandoned**, as in Moodle's "attempts must be submitted before time expires". Its answers are kept for staff, but it is neither scored nor counted toward the limits, and its respondent sees that it was not submitted.
+- Off: the response ends **Abandoned**, as in Moodle's "attempts must be submitted before time expires". Its answers are kept for staff, but it is neither scored nor counted toward the limits, and its respondent sees that it was not submitted. A page still open when the time runs out says so and stops taking answers (the form carries `data-auto-submit="false"`); with the setting on, the page sends what is on it.
 
 A start that finds the respondent's response whose time ran out ends it the same way and shows it, rather than starting another attempt. A survey that closes while a response is in progress submits it either way ([When a survey closes](./collecting.md#when-a-survey-closes)).
 

@@ -135,6 +135,7 @@ public sealed class SurveyRunnerShapes
             model.ConfirmBeforeSubmit = definition.Navigation?.ConfirmBeforeSubmit == true;
             model.IsPreview = preview;
             model.ShowHidden = showHidden;
+            model.AutoSubmitAtDeadline = definition.Timing?.AutoSubmitAtDeadline != false;
             model.UploadsFiles = uploadsFiles;
 
             if (preview)

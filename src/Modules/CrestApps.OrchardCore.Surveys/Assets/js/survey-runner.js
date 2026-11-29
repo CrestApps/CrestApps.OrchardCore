@@ -5,7 +5,7 @@
 // feedback, and keeps a page from being submitted twice. The server decides everything again when the page is posted,
 // and the page works without this script.
 
-import { debounce, evaluateRules, formatTimeLeft, isLockedMarker, isQuestionHidden, isRetryable, kioskActivityEvents, lockAttribute, needsConfirm, readAnswers, retryDelay } from './survey-runner-logic.js';
+import { debounce, evaluateRules, formatTimeLeft, isLockedMarker, isQuestionHidden, isRetryable, kioskActivityEvents, lockAttribute, needsConfirm, readAnswers, retryDelay, submitsAtTimeUp } from './survey-runner-logic.js';
 
 const autosaveDelay = 10000;
 const evaluateDelay = 300;
@@ -468,6 +468,15 @@ function initTimer(form, announce) {
             if (form.dataset.surveyTimeUp !== 'true') {
                 announce(form.dataset.timeUp ?? '');
                 form.dataset.surveyTimeUp = 'true';
+            }
+
+            // A survey that doesn't submit unfinished responses ends this one on the server; the page stops taking
+            // answers and says the time is up.
+            if (!submitsAtTimeUp(form.dataset.autoSubmit)) {
+                output.textContent = form.dataset.timeUp ?? '';
+                form.querySelectorAll('button[type="submit"], [data-survey-check]').forEach((button) => button.setAttribute('disabled', 'disabled'));
+
+                return;
             }
 
             if (!finish) {

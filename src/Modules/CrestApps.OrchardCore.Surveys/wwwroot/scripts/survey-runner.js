@@ -378,6 +378,15 @@
 		return submitterValue === "finish" && !!message && !timeUp;
 	}
 	/**
+	* Whether the page sends the answers when the time runs out. A survey that doesn't submit unfinished responses ends
+	* them unfinished on the server instead, so the page only says the time is up.
+	* @param {string | undefined} autoSubmit the form's data-auto-submit value
+	* @returns {boolean} whether to submit
+	*/
+	function submitsAtTimeUp(autoSubmit) {
+		return autoSubmit !== "false";
+	}
+	/**
 	* Formats the time left as m:ss, or h:mm:ss past an hour.
 	* @param {number} milliseconds the time left
 	* @returns {string} the text
@@ -730,6 +739,11 @@
 				if (form.dataset.surveyTimeUp !== "true") {
 					announce(form.dataset.timeUp ?? "");
 					form.dataset.surveyTimeUp = "true";
+				}
+				if (!submitsAtTimeUp(form.dataset.autoSubmit)) {
+					output.textContent = form.dataset.timeUp ?? "";
+					form.querySelectorAll("button[type=\"submit\"], [data-survey-check]").forEach((button) => button.setAttribute("disabled", "disabled"));
+					return;
 				}
 				if (!finish) {
 					form.submit();

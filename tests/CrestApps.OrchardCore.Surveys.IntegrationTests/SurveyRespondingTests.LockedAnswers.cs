@@ -136,6 +136,27 @@ public sealed partial class SurveyRespondingTests
         Assert.Equal(1, CountOf(reloaded, "class=\"survey-feedback"));
     }
 
+    [Theory]
+    [InlineData(true, "true")]
+    [InlineData(false, "false")]
+    public async Task TimedPage_TellsTheScriptWhetherTimeUpSubmits(bool autoSubmit, string expected)
+    {
+        // Arrange: a timed survey that does, or doesn't, submit unfinished responses when the time runs out.
+        var (_, _, token) = await PublishAsync("Time-up submit " + expected, definition =>
+        {
+            definition.Timing.TimeLimitMinutes = 10;
+            definition.Timing.AutoSubmitAtDeadline = autoSubmit;
+        });
+        using var http = await _fixture.CreateClientAsync();
+
+        // Act
+        var (_, page) = await StartQuizAsync(http, token);
+
+        // Assert: the page script only says the time is up when the server ends the response unfinished instead.
+        Assert.Contains("data-survey-timer", page, StringComparison.Ordinal);
+        Assert.Contains($"data-auto-submit=\"{expected}\"", page, StringComparison.Ordinal);
+    }
+
     private static string QuestionHtml(string page, string questionId)
     {
         var start = page.IndexOf($"data-question-id=\"{questionId}\"", StringComparison.Ordinal);

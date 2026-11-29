@@ -62,6 +62,7 @@
           data-check-url="@Url.Content("~/s/r/" + Model.Response.ItemId + "/check/")"
           data-server-rules="@string.Join(" ", screen.ServerRuleKeys)"
           data-show-hidden="@(Model.ShowHidden ? "true" : null)"
+          data-auto-submit="@(Model.AutoSubmitAtDeadline ? "true" : "false")"
           data-confirm-message="@(Model.ConfirmBeforeSubmit ? T["Submit your answers? You cannot change them afterwards."].Value : string.Empty)"
           data-time-warning="@T["{0} minutes left."].Value"
           data-time-up="@T["Your time is up."].Value"

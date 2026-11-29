@@ -10,6 +10,7 @@ import {
     needsConfirm,
     readAnswers,
     retryDelay,
+    submitsAtTimeUp,
 } from '../../../src/Modules/CrestApps.OrchardCore.Surveys/Assets/js/survey-runner-logic.js';
 
 const showWhen = (source, value) => ({ Match: 'All', Conditions: [{ Source: source, Operator: 'Is', Values: [value] }] });
@@ -150,6 +151,14 @@ describe('needsConfirm', () => {
         expect(needsConfirm('next', 'Submit your answers?', false)).toBe(false);
         expect(needsConfirm('finish', '', false)).toBe(false);
         expect(needsConfirm(undefined, 'Submit your answers?', false)).toBe(false);
+    });
+});
+
+describe('submitsAtTimeUp', () => {
+    it('sends the answers when the time runs out unless the survey ends unfinished responses instead', () => {
+        expect(submitsAtTimeUp('true')).toBe(true);
+        expect(submitsAtTimeUp(undefined)).toBe(true);
+        expect(submitsAtTimeUp('false')).toBe(false);
     });
 });
 

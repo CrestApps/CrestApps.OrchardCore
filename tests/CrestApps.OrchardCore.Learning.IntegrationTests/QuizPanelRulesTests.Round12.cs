@@ -105,6 +105,53 @@ public sealed partial class QuizPanelRulesTests
     }
 
     [Fact]
+    public async Task ChangeYourAnswers_AfterTheResponsesTimeRanOut_StartsNoOtherResponse()
+    {
+        // Arrange: a completed course survey response whose time is over, on a survey whose one-response limit an
+        // administrator removed, so only the deadline stands between the learner and a second response.
+        var setup = await CreateCourseSurveyAsync(AnonymityMode.Identified, allowChange: true);
+        using var learner = await _fixture.CreateClientAsync("learner1");
+        var player = await learner.GetStringAsync(setup.PlayerPath, TestContext.Current.CancellationToken);
+
+        await LearningSurveyTestSupport.AnswerOverHttpAsync(learner, $"learning/surveys/{setup.ItemId}/start", player, new Dictionary<string, string>
+        {
+            ["q.again"] = "yes",
+        });
+
+        await _fixture.InTenantAsync(async services =>
+        {
+            var surveys = services.GetRequiredService<CrestApps.OrchardCore.Surveys.Core.Services.SurveyStore>();
+            var survey = await surveys.FindByIdAsync(setup.SurveyId);
+
+            survey.Access.Limits = new RespondentLimits();
+            await surveys.UpdateAsync(survey);
+
+            var store = services.GetRequiredService<CrestApps.OrchardCore.Surveys.Core.Services.SurveyResponseStore>();
+            var response = (await services.GetRequiredService<ILearningSurveyService>().ListEnrollmentResponsesAsync(setup.SurveyId, setup.EnrollmentId)).Single();
+            var stored = await store.FindByIdAsync(response.ItemId);
+
+            stored.DeadlineUtc = DateTime.UtcNow.AddHours(-1);
+            await store.UpdateAsync(stored);
+            await services.GetRequiredService<global::YesSql.ISession>().SaveChangesAsync();
+        });
+
+        var answered = await learner.GetStringAsync(setup.PlayerPath, TestContext.Current.CancellationToken);
+
+        // Act: the learner posts Start anyway (the panel no longer offers Change Your Answers).
+        await learner.PostAsync($"learning/surveys/{setup.ItemId}/start", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = LearningSiteFixture.Token(answered),
+        }), TestContext.Current.CancellationToken);
+        var responses = await _fixture.InTenantAsync(services =>
+            services.GetRequiredService<ILearningSurveyService>().ListEnrollmentResponsesAsync(setup.SurveyId, setup.EnrollmentId));
+
+        // Assert: the one response stays completed, and no second one starts.
+        Assert.DoesNotContain("Change Your Answers", answered, StringComparison.Ordinal);
+        var only = Assert.Single(responses);
+        Assert.Equal(SurveyResponseStatus.Completed, only.Status);
+    }
+
+    [Fact]
     public async Task R12M5_AnAnonymousQuizCompletedWithoutTheLearner_IsRecordedOnTheirNextVisit()
     {
         // Arrange: an anonymous quiz the learner completed, whose completion never reached their progress (as when the
