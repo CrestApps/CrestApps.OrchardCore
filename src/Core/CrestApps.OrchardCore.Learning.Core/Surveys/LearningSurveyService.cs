@@ -183,7 +183,11 @@ public sealed class LearningSurveyService : ILearningSurveyService
         => StartAsync(user, item, surveyId, returnUrl, password: null, statementAccepted: false, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<SurveyStartResult> StartAsync(ClaimsPrincipal user, ContentItem item, string surveyId, string returnUrl, string password, bool statementAccepted, CancellationToken cancellationToken = default)
+    public Task<SurveyStartResult> StartAsync(ClaimsPrincipal user, ContentItem item, string surveyId, string returnUrl, string password, bool statementAccepted, CancellationToken cancellationToken = default)
+        => StartAsync(user, item, surveyId, returnUrl, password, statementAccepted, attemptAgain: false, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<SurveyStartResult> StartAsync(ClaimsPrincipal user, ContentItem item, string surveyId, string returnUrl, string password, bool statementAccepted, bool attemptAgain, CancellationToken cancellationToken = default)
     {
         var (request, error) = await BuildStartRequestAsync(user, item, surveyId, returnUrl, cancellationToken);
 
@@ -215,9 +219,11 @@ public sealed class LearningSurveyService : ILearningSurveyService
         request.Password = password;
         request.StatementAccepted = statementAccepted;
 
-        // A quiz's "Attempt Again" over an attempt whose time ran out ends that attempt and starts the new one the learner
-        // asked for (attempts permitting), with the access code and statement they just gave.
-        request.StartNewWhenTimeRanOut = string.Equals((await _surveyManager.FindByIdAsync(request.SurveyId, cancellationToken))?.Kind, SurveyKinds.Quiz, StringComparison.Ordinal);
+        // Only a quiz's "Attempt Again" over an attempt whose time ran out ends that attempt and starts the new one the
+        // learner asked for (attempts permitting), with the access code and statement they just gave. "Continue Your
+        // Attempt" pressed after the time ran out lands on the ended attempt and uses up no other.
+        request.StartNewWhenTimeRanOut = attemptAgain
+            && string.Equals((await _surveyManager.FindByIdAsync(request.SurveyId, cancellationToken))?.Kind, SurveyKinds.Quiz, StringComparison.Ordinal);
 
         return await responses.StartAsync(request, cancellationToken);
     }

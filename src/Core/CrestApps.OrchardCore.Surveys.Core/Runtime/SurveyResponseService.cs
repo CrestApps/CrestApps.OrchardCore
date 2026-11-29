@@ -246,6 +246,9 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
             var now = _clock.UtcNow;
             var existing = await FindOpenAsync(survey, request, identity, invitation, anonymous, isTest, cancellationToken);
 
+            // The response whose time ran out that this start ended, when the respondent asked for a new one.
+            SurveyResponse ended = null;
+
             if (existing is not null)
             {
                 if (existing.DeadlineUtc is { } deadline && now >= deadline.AddSeconds(SurveyAvailability.GraceSeconds(version.Definition)))
@@ -267,6 +270,8 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
                     {
                         return await HandBackAsync(expired.Response ?? existing, identity, cancellationToken);
                     }
+
+                    ended = expired.Response ?? existing;
                 }
                 else if (await ClosedForAsync(survey, existing, identity, now.AddSeconds(-SurveyAvailability.GraceSeconds(version.Definition)), cancellationToken))
                 {
@@ -323,6 +328,13 @@ public sealed partial class SurveyResponseService : ISurveyResponseService
 
             if (!decision.IsAllowed)
             {
+                // A new response asked for over one whose time ran out, refused because no response is left (the limit,
+                // the wait between responses, the most responses): the respondent lands on the ended one and its ending.
+                if (ended is not null && decision.Error is SurveyErrorCode.LimitReached or SurveyErrorCode.CooldownActive or SurveyErrorCode.MaxResponsesReached)
+                {
+                    return await HandBackAsync(ended, identity, cancellationToken);
+                }
+
                 return new SurveyStartResult { Error = decision.Error };
             }
 

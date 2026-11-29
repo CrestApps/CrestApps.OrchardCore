@@ -146,12 +146,13 @@ public sealed partial class QuizPanelRulesTests
         var expired = await learner.GetStringAsync(path, TestContext.Current.CancellationToken);
 
         // Act
-        var again = await PostQuizStartAsync(learner, setup.QuizId, expired, accessCode: null, acceptStatement: false);
+        var again = await PostAttemptAgainAsync(learner, setup.QuizId, expired);
         var responses = await _fixture.InTenantAsync(services =>
             services.GetRequiredService<ILearningSurveyService>().ListEnrollmentResponsesAsync(setup.SurveyId, setup.EnrollmentId));
 
         // Assert: the attempt whose time ran out is ended, and the learner lands on a new one.
         Assert.Contains("Attempt Again", expired, StringComparison.Ordinal);
+        Assert.Contains("name=\"attemptAgain\"", expired, StringComparison.Ordinal);
         Assert.Equal(2, responses.Count);
         Assert.NotEqual(SurveyResponseStatus.InProgress, responses.Single(response => response.ItemId == firstId).Status);
         var next = responses.Single(response => response.ItemId != firstId);

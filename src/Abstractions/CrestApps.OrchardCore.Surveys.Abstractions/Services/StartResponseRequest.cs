@@ -70,8 +70,10 @@ public sealed class StartResponseRequest
 
     /// <summary>
     /// Gets or sets whether the respondent asked for a new response, such as a learner's "Attempt Again": a response in
-    /// progress whose time ran out (its deadline and grace passed) is ended, and a new one starts when the rules allow it.
-    /// Otherwise the ended response is handed back, so its ending shows and no response starts that nobody asked for.
+    /// progress whose time ran out (its deadline and grace passed) is ended, and a new one starts when the rules allow it;
+    /// when no response is left (the limit, the wait between responses, the most responses), the ended one is handed back.
+    /// Otherwise the ended response is handed back, so its ending shows and no response starts that nobody asked for. Set
+    /// it only from an explicit request for a new response, never from a "continue" action.
     /// </summary>
     public bool StartNewWhenTimeRanOut { get; set; }
 

@@ -55,10 +55,11 @@ public sealed class QuizAttemptController : Controller
     /// <param name="returnUrl">The page of the quiz to come back to.</param>
     /// <param name="accessCode">The quiz's access code, when it has one.</param>
     /// <param name="acceptStatement">Whether the learner accepted the quiz's honor statement.</param>
+    /// <param name="attemptAgain">Whether the learner pressed "Attempt Again" over an attempt whose time ran out.</param>
     /// <returns>A redirect to the attempt, or back with a message.</returns>
     [HttpPost("learning/quizzes/{quizId}/start")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Start(string quizId, string returnUrl, string accessCode = null, bool acceptStatement = false)
+    public async Task<IActionResult> Start(string quizId, string returnUrl, string accessCode = null, bool acceptStatement = false, bool attemptAgain = false)
     {
         var item = string.IsNullOrEmpty(quizId) ? null : await _contentManager.GetAsync(quizId, VersionOptions.Published);
         var part = item is not null && item.TryGet<QuizPart>(out var found) ? found : null;
@@ -73,7 +74,7 @@ public sealed class QuizAttemptController : Controller
 
         try
         {
-            result = await _learningSurveys.StartAsync(User, item, part.SurveyId, back, accessCode, acceptStatement, HttpContext.RequestAborted);
+            result = await _learningSurveys.StartAsync(User, item, part.SurveyId, back, accessCode, acceptStatement, attemptAgain, HttpContext.RequestAborted);
         }
         catch (SurveyAnonymitySecretUnreadableException)
         {

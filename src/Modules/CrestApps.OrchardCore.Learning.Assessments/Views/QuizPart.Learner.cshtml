@@ -102,6 +102,12 @@
             <form method="post" action="@Url.Content("~/learning/quizzes/" + Model.QuizId + "/start")">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="returnUrl" value="@returnUrl" />
+                @if (Model.Open is not null && Model.OpenExpired)
+                {
+                    @* Only "Attempt Again" over an attempt whose time ran out asks for a new attempt; "Continue Your Attempt"
+                       lands on the attempt, or its ending once its time is over. *@
+                    <input type="hidden" name="attemptAgain" value="true" />
+                }
                 @if ((Model.Open is null || Model.OpenExpired) && Model.NeedsAccessCode)
                 {
                     <div class="mb-3">

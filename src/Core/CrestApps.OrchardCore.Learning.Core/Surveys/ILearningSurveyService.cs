@@ -64,6 +64,24 @@ public interface ILearningSurveyService
     Task<SurveyStartResult> StartAsync(ClaimsPrincipal user, ContentItem item, string surveyId, string returnUrl, string password, bool statementAccepted, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Starts or resumes the learner's response as the start form above does, and says whether the learner asked for a new
+    /// attempt ("Attempt Again" on a quiz whose attempt in progress ran out of time). Only then does an attempt whose time
+    /// ran out end and a new one start (attempts permitting); when the new attempt is refused for the attempts left, the
+    /// ended attempt is handed back, so its ending shows. Without it ("Continue Your Attempt"), an attempt whose time ran
+    /// out is ended and handed back.
+    /// </summary>
+    /// <param name="user">The learner.</param>
+    /// <param name="item">The course item.</param>
+    /// <param name="surveyId">The survey of the item.</param>
+    /// <param name="returnUrl">The local URL the ending links back to.</param>
+    /// <param name="password">The access code entered, or <see langword="null"/>.</param>
+    /// <param name="statementAccepted">Whether the learner accepted the survey's statement.</param>
+    /// <param name="attemptAgain">Whether the learner asked for a new attempt of a quiz.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result: the response and, for an anonymous survey, the resume token.</returns>
+    Task<SurveyStartResult> StartAsync(ClaimsPrincipal user, ContentItem item, string surveyId, string returnUrl, string password, bool statementAccepted, bool attemptAgain, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Tells whether the learner may start a new response to the survey of a course item now, and how many attempts are
     /// left, with the access rules Surveys runs on a start (limits with their counting mode and accommodations
     /// included) and the same request <see cref="StartAsync"/> makes. Nothing is started.
