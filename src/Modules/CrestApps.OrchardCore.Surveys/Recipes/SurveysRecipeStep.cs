@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Surveys.Core.Access;
+using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -8,6 +9,7 @@ using OrchardCore;
 using OrchardCore.Modules;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Surveys.Recipes;
 
@@ -89,7 +91,10 @@ internal sealed class SurveysRecipeStep : NamedRecipeStepHandler
 
                 continue;
             }
-            string[] handled = ["Versions", "Collectors", nameof(Survey.AnonymitySecret), nameof(Survey.PublishedVersionId), SurveysRecipeJson.OwnerUserName];
+
+            // The delete mark belongs to the site: a new survey starts without one, and an existing one keeps its own, so
+            // a delete that stopped halfway still finishes.
+            string[] handled = ["Versions", "Collectors", nameof(Survey.AnonymitySecret), nameof(Survey.PublishedVersionId), nameof(Survey.DeletingUtc), SurveysRecipeJson.OwnerUserName];
             var now = _clock.UtcNow;
             var isNew = survey is null;
 
@@ -103,8 +108,24 @@ internal sealed class SurveysRecipeStep : NamedRecipeStepHandler
             else
             {
                 var wasAnonymous = SurveyAnonymity.IsAnonymous(survey);
+                var anonymity = survey.Access?.Anonymity ?? AnonymityMode.Identified;
 
                 SurveysRecipeJson.Populate(survey, token, handled);
+
+                // The same rule as the access page: anonymity can't change once the survey has real responses, which
+                // were given under the other promise.
+                survey.Access ??= new SurveyAccessSettings();
+
+                if (survey.Access.Anonymity != anonymity && await HasResponsesAsync(survey.ItemId))
+                {
+                    context.Errors.Add($"The anonymity of the survey '{name}' can't change once it has responses; it stays {anonymity}.");
+                    survey.Access.Anonymity = anonymity;
+                }
+
+                if (survey.Access.Anonymity == AnonymityMode.Anonymous)
+                {
+                    survey.Access.CollectIpAddress = false;
+                }
 
                 // A recipe that turns an identified survey anonymous clears its responses' site-wide numbers, which an
                 // anonymous survey never shows next to a named response's number.
@@ -208,7 +229,26 @@ internal sealed class SurveysRecipeStep : NamedRecipeStepHandler
             survey.PublishedVersionNumber = existing.Count > 0 ? existing.Keys.Max() : 0;
             survey.PublishedVersionId = existing.Count > 0 ? existing[survey.PublishedVersionNumber].ItemId : null;
         }
+        else if (!string.IsNullOrEmpty(survey.PublishedVersionId))
+        {
+            // A file of a survey never published, imported onto one that is: there is no unpublishing, so the survey keeps
+            // the version it serves, and its number stays in step with it.
+            var kept = existing.Values.FirstOrDefault(version => string.Equals(version.ItemId, survey.PublishedVersionId, StringComparison.Ordinal));
+
+            if (kept is not null)
+            {
+                survey.PublishedVersionNumber = kept.Number;
+            }
+            else
+            {
+                survey.PublishedVersionId = null;
+            }
+        }
     }
+
+    // Whether the survey has a response that is not a test response.
+    private async Task<bool> HasResponsesAsync(string surveyId)
+        => await _session.QueryIndex<SurveyResponseIndex>(index => index.SurveyId == surveyId && !index.IsTest, collection: SurveysConstants.ResponsesCollectionName).CountAsync() > 0;
 
     private async Task ImportCollectorsAsync(Survey survey, JsonObject token)
     {

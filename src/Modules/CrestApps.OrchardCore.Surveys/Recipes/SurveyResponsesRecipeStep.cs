@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
@@ -9,6 +10,7 @@ using CrestApps.OrchardCore.Surveys.Services;
 using OrchardCore;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Recipes.Services;
+using YesSql;
 
 namespace CrestApps.OrchardCore.Surveys.Recipes;
 
@@ -28,6 +30,7 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
     private readonly SurveyInvitationStore _invitationStore;
     private readonly INumberSequence _numberSequence;
     private readonly ISurveyUserLookup _userLookup;
+    private readonly global::YesSql.ISession _session;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SurveyResponsesRecipeStep"/> class.
@@ -37,8 +40,10 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
     /// <param name="versionStore">The version store.</param>
     /// <param name="collectorStore">The collector store.</param>
     /// <param name="invitationStore">The invitation store.</param>
-    /// <param name="numberSequences">The number sequence, to number a response the file gives no number (an anonymous one).</param>
+    /// <param name="numberSequences">The number sequence, to number an identified response the file gives no number or
+    /// a number the site already uses, and to move past the numbers kept.</param>
     /// <param name="userLookup">The user lookup, which turns user ids into user names and back.</param>
+    /// <param name="session">The YesSql session, to find the numbers the site's responses already use.</param>
     public SurveyResponsesRecipeStep(
         SurveyResponseStore responseStore,
         SurveyStore surveyStore,
@@ -46,9 +51,11 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
         SurveyCollectorStore collectorStore,
         SurveyInvitationStore invitationStore,
         IEnumerable<INumberSequence> numberSequences,
-        ISurveyUserLookup userLookup)
+        ISurveyUserLookup userLookup,
+        global::YesSql.ISession session)
         : base(SurveysRecipeSteps.Responses)
     {
+        _session = session;
         _responseStore = responseStore;
         _surveyStore = surveyStore;
         _versionStore = versionStore;
@@ -167,9 +174,9 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
             {
                 response.Number = null;
             }
-            else if (existing is null && string.IsNullOrEmpty(response.Number))
+            else if (existing is null)
             {
-                response.Number = await NextNumberAsync();
+                response.Number = await ImportedNumberAsync(response.Number);
             }
 
             if (existing is null)
@@ -183,6 +190,30 @@ internal sealed class SurveyResponsesRecipeStep : NamedRecipeStepHandler
                 await _responseStore.UpdateAsync(response);
             }
         }
+    }
+
+    // The number of a new identified response. The file's number is kept unless a response of this site already has it,
+    // and the site's sequence moves past a kept number of its own series, so the next response started never repeats it.
+    // A response with no number, or with one the site uses, gets the site's next number.
+    private async Task<string> ImportedNumberAsync(string number)
+    {
+        if (string.IsNullOrEmpty(number)
+            || await _session.QueryIndex<SurveyResponseIndex>(index => index.Number == number, collection: SurveysConstants.ResponsesCollectionName).CountAsync() > 0)
+        {
+            return await NextNumberAsync();
+        }
+
+        if (_numberSequence is not null
+            && number.Length > 1
+            && number[0] == 'R'
+            && long.TryParse(number.AsSpan(1), NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+            && value < long.MaxValue
+            && value > (await _numberSequence.GetLastAsync(SurveyResponseService.NumberSeries) ?? 0))
+        {
+            await _numberSequence.SetNextAsync(SurveyResponseService.NumberSeries, value + 1);
+        }
+
+        return number;
     }
 
     // The same numbers the response service gives (R and seven digits), or an opaque one when no sequence is registered.

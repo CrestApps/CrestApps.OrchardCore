@@ -1,9 +1,12 @@
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Numbering;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Surveys;
+using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Recipes;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore;
@@ -242,7 +245,8 @@ public sealed class SurveysRecipeRoundTripTests
     [Fact]
     public async Task ARecipeThatTurnsASurveyAnonymous_ClearsItsResponsesNumbers()
     {
-        // Arrange: R7-Mi15, an identified survey whose responses took numbers from the site-wide sequence.
+        // Arrange: R7-Mi15, an identified survey whose test responses took numbers from the site-wide sequence. Test
+        // responses are the only ones a survey that changes its anonymity may have.
         await using var target = await IntegrationsTestHarness.CreateAsync();
         await target.RunAsync(async services =>
         {
@@ -250,7 +254,7 @@ public sealed class SurveysRecipeRoundTripTests
 
             for (var index = 0; index < 3; index++)
             {
-                await services.GetRequiredService<SurveyResponseStore>().CreateAsync(new SurveyResponse { ItemId = $"turning-{index}", SurveyId = "turning", Number = $"R000000{index}", Status = SurveyResponseStatus.Completed });
+                await services.GetRequiredService<SurveyResponseStore>().CreateAsync(new SurveyResponse { ItemId = $"turning-{index}", SurveyId = "turning", Number = $"R000000{index}", Status = SurveyResponseStatus.Completed, IsTest = true });
             }
         });
 
@@ -272,6 +276,152 @@ public sealed class SurveysRecipeRoundTripTests
         Assert.Empty(errors);
         var responses = await target.RunAsync(async services => await services.GetRequiredService<SurveyResponseStore>().GetAllAsync());
         Assert.Equal(3, responses.Count(response => response.Number is null));
+    }
+
+    [Theory]
+    [InlineData(AnonymityMode.Identified, AnonymityMode.Anonymous)]
+    [InlineData(AnonymityMode.Anonymous, AnonymityMode.Identified)]
+    public async Task ARecipeCantChangeTheAnonymityOfASurveyWithRealResponses(AnonymityMode stored, AnonymityMode imported)
+    {
+        // Arrange: responses given under one promise are never shown under the other, as on the access page.
+        await using var target = await IntegrationsTestHarness.CreateAsync();
+        await target.RunAsync(async services =>
+        {
+            await services.GetRequiredService<SurveyStore>().CreateAsync(IntegrationsTestHarness.NewSurvey("locked", "locked", stored));
+            await services.GetRequiredService<SurveyResponseStore>().CreateAsync(new SurveyResponse { ItemId = "locked-1", SurveyId = "locked", Number = stored == AnonymityMode.Identified ? "R0000001" : null, Status = SurveyResponseStatus.Completed });
+        });
+
+        var step = new JsonObject
+        {
+            ["name"] = SurveysRecipeSteps.Surveys,
+            [SurveysRecipeSteps.SurveysSection] = new JsonArray(new JsonObject
+            {
+                ["ItemId"] = "locked",
+                ["Name"] = "locked",
+                ["Title"] = "Imported title",
+                ["Access"] = new JsonObject { ["Anonymity"] = imported.ToString(), ["CollectIpAddress"] = true },
+            }),
+        };
+
+        // Act
+        var errors = await target.ImportAsync<SurveysRecipeStep>(step);
+
+        // Assert
+        var error = Assert.Single(errors);
+        Assert.Contains("locked", error, StringComparison.Ordinal);
+        var (survey, response) = await target.RunAsync(async services => (
+            await services.GetRequiredService<SurveyStore>().FindByIdAsync("locked"),
+            Assert.Single(await services.GetRequiredService<SurveyResponseStore>().GetAllAsync())));
+        Assert.Equal(stored, survey.Access.Anonymity);
+        Assert.Equal("Imported title", survey.Title);
+        Assert.Equal(stored == AnonymityMode.Identified, survey.Access.CollectIpAddress);
+        Assert.Equal(stored == AnonymityMode.Identified ? "R0000001" : null, response.Number);
+    }
+
+    [Fact]
+    public async Task ImportedResponseNumbers_NeverRepeatTheTargetsNumbers_AndMoveItsSequencePastThem()
+    {
+        // Arrange: the target issued R0000001 to R0000003 itself.
+        var sequence = new InMemoryNumberSequence();
+        await using var source = await IntegrationsTestHarness.CreateAsync();
+        await SeedSurveyAsync(source);
+        await using var target = await IntegrationsTestHarness.CreateAsync(services => services.AddSingleton<INumberSequence>(sequence));
+        await target.ImportAsync<SurveysRecipeStep>(await ExportSurveysAsync(source, includeSecrets: false));
+        await target.RunAsync(async services =>
+        {
+            for (var index = 1; index <= 3; index++)
+            {
+                var number = await sequence.NextAsync(SurveyResponseService.NumberSeries, cancellationToken: TestContext.Current.CancellationToken);
+                await services.GetRequiredService<SurveyResponseStore>().CreateAsync(new SurveyResponse { ItemId = $"own-{index}", SurveyId = SurveyId, SurveyVersionId = Version2Id, VersionNumber = 2, Number = $"R{number:D7}", Status = SurveyResponseStatus.Completed });
+            }
+        });
+
+        var step = new JsonObject
+        {
+            ["name"] = SurveysRecipeSteps.Responses,
+            ["Responses"] = new JsonArray(
+                new JsonObject { ["ItemId"] = IdGenerator.GenerateId(), ["SurveyName"] = "csat", ["VersionNumber"] = 2, ["Number"] = "R0000002", ["Status"] = nameof(SurveyResponseStatus.Completed) },
+                new JsonObject { ["ItemId"] = IdGenerator.GenerateId(), ["SurveyName"] = "csat", ["VersionNumber"] = 2, ["Number"] = "R0000010", ["Status"] = nameof(SurveyResponseStatus.Completed) }),
+        };
+
+        // Act
+        var errors = await target.ImportAsync<SurveyResponsesRecipeStep>(step);
+
+        // Assert
+        Assert.Empty(errors);
+        var numbers = (await target.RunAsync(async services => await services.GetRequiredService<SurveyResponseStore>().GetAllAsync())).Select(response => response.Number).ToList();
+        Assert.Equal(numbers.Count, numbers.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(1, numbers.Count(number => number == "R0000002"));
+        Assert.Contains("R0000004", numbers);
+        Assert.Contains("R0000010", numbers);
+        Assert.Equal(11, await sequence.NextAsync(SurveyResponseService.NumberSeries, cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Export_LeavesOutTheDeleteMark_AndImportKeepsTheTargetsOwn()
+    {
+        // Arrange: a survey whose delete stopped halfway on the source, and one on the target.
+        var deleting = new DateTime(2026, 11, 20, 8, 0, 0, DateTimeKind.Utc);
+        await using var source = await IntegrationsTestHarness.CreateAsync();
+        await source.RunAsync(async services =>
+        {
+            var survey = IntegrationsTestHarness.NewSurvey("doomed", "doomed");
+            survey.DeletingUtc = deleting;
+            await services.GetRequiredService<SurveyStore>().CreateAsync(survey);
+        });
+
+        await using var target = await IntegrationsTestHarness.CreateAsync();
+        await target.RunAsync(async services =>
+        {
+            var survey = IntegrationsTestHarness.NewSurvey("halfway", "halfway");
+            survey.DeletingUtc = deleting;
+            await services.GetRequiredService<SurveyStore>().CreateAsync(survey);
+        });
+
+        var onto = new JsonObject
+        {
+            ["name"] = SurveysRecipeSteps.Surveys,
+            [SurveysRecipeSteps.SurveysSection] = new JsonArray(new JsonObject { ["ItemId"] = "halfway", ["Name"] = "halfway", ["DeletingUtc"] = null }),
+        };
+
+        // Act
+        var exported = await ExportSurveysAsync(source, includeSecrets: false);
+        var exportErrors = await target.ImportAsync<SurveysRecipeStep>(exported);
+        var ontoErrors = await target.ImportAsync<SurveysRecipeStep>(onto);
+
+        // Assert
+        Assert.False(exported["Surveys"]![0]!.AsObject().ContainsKey("DeletingUtc"));
+        Assert.Empty(exportErrors);
+        Assert.Empty(ontoErrors);
+        var (imported, kept) = await target.RunAsync(async services => (
+            await services.GetRequiredService<SurveyStore>().FindByNameAsync("doomed"),
+            await services.GetRequiredService<SurveyStore>().FindByIdAsync("halfway")));
+        Assert.Null(imported.DeletingUtc);
+        Assert.Equal(deleting, kept.DeletingUtc);
+    }
+
+    [Fact]
+    public async Task ImportingAnUnpublishedExport_OntoAPublishedSurvey_KeepsItsPublishedVersion()
+    {
+        // Arrange
+        await using var source = await IntegrationsTestHarness.CreateAsync();
+        await SeedSurveyAsync(source);
+        var step = await ExportSurveysAsync(source, includeSecrets: false);
+        await using var target = await IntegrationsTestHarness.CreateAsync();
+        await target.ImportAsync<SurveysRecipeStep>(step);
+        var unpublished = step.DeepClone().AsObject();
+        var survey = unpublished["Surveys"]![0]!.AsObject();
+        survey["PublishedVersionNumber"] = 0;
+        survey["Versions"] = new JsonArray();
+
+        // Act
+        var errors = await target.ImportAsync<SurveysRecipeStep>(unpublished);
+
+        // Assert
+        Assert.Empty(errors);
+        var stored = await target.RunAsync(async services => await services.GetRequiredService<SurveyStore>().FindByNameAsync("csat"));
+        Assert.Equal(2, stored.PublishedVersionNumber);
+        Assert.Equal(Version2Id, stored.PublishedVersionId);
     }
 
     [Fact]

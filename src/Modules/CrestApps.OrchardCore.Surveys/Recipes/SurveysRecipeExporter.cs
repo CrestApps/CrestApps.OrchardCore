@@ -47,7 +47,7 @@ internal sealed class SurveysRecipeExporter
     }
 
     /// <summary>
-    /// Writes a survey with its versions and collectors. The anonymity secret is never written; collector tokens and
+    /// Writes a survey with its versions and collectors. The anonymity secret and the delete mark are never written; collector tokens and
     /// password hashes only when <paramref name="includeSecrets"/> is set.
     /// </summary>
     /// <param name="survey">The survey.</param>
@@ -58,7 +58,8 @@ internal sealed class SurveysRecipeExporter
     {
         ArgumentNullException.ThrowIfNull(survey);
 
-        var node = SurveysRecipeJson.Write(survey, nameof(Survey.AnonymitySecret), nameof(Survey.PublishedVersionId));
+        // The delete mark belongs to the site the survey is on, as the published version's id does.
+        var node = SurveysRecipeJson.Write(survey, nameof(Survey.AnonymitySecret), nameof(Survey.PublishedVersionId), nameof(Survey.DeletingUtc));
         var versions = (await _versionStore.ListBySurveyAsync(survey.ItemId, cancellationToken)).OrderBy(version => version.Number).ToList();
         var names = await _userLookup.GetUserNamesAsync(versions.Select(version => version.PublishedBy).Append(survey.OwnerId));
         var versionArray = new JsonArray();
