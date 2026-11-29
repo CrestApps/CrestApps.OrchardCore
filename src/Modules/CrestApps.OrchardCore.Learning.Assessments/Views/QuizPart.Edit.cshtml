@@ -74,6 +74,7 @@
                 <div class="ocat-end">
                     <input asp-for="AccessCode" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore value="" />
                     <span class="hint">@(Model.HasAccessCode ? T["The quiz has an access code. Enter a new one to replace it, or leave this empty to keep it."] : T["A code learners enter to start an attempt, such as one given out in an exam room. After five wrong codes in fifteen minutes, a learner waits fifteen minutes."])</span>
+                    <span class="hint">@T["The access code and honor statement apply as soon as you save, even when you save a draft."]</span>
                     @if (Model.HasAccessCode)
                     {
                         <div class="form-check mt-2">
