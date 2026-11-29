@@ -27,7 +27,7 @@ public sealed class SurveyRunnerShapesTests
         definition.Scoring.FeedbackMode = FeedbackMode.Immediate;
         var response = new SurveyResponse { ItemId = "r1" };
         response.Answers["q1"] = new SurveyAnswer { CheckedUtc = RuntimeTestHarness.Now };
-        var scorer = new Mock<ISurveyControlScorer>();
+        var scorer = new Mock<ISurveyControlScorer> { CallBase = true };
         scorer.Setup(item => item.GetFeedback(It.IsAny<SurveyQuestion>(), It.IsAny<SurveyAnswer>())).Returns(new SurveyAnswerFeedback { Correct = true, Feedback = "Well done" });
         var registry = new Mock<ISurveyControlRegistry>();
         registry.Setup(item => item.GetScorer(SurveyControlNames.SingleChoice)).Returns(scorer.Object);

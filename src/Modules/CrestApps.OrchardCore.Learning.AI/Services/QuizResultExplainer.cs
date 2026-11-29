@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Surveys.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Scoring;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 
@@ -218,8 +219,9 @@ internal static partial class QuizResultExplainer
             var feedback = new List<string>();
             var rightAnswer = (string)null;
 
-            // The definition lets a question with carried-forward choices name its right answer with their texts.
-            var scoring = new SurveyScoringContext { Definition = definition, Settings = definition.Scoring ?? new SurveyScoringSettings() };
+            // Built as the stored score's is, so a question with carried-forward choices is judged on, and names its right answer
+            // with, the choices it carried. Choices hidden by a rule are not known here, as no logic state is evaluated.
+            var scoring = SurveyScoringEngine.CreateContext(definition, question, response, state: null);
 
             if (registry.GetScorer(question.ControlType) is { } scorer && scorer.GetFeedback(question, answer, scoring) is { } given)
             {
