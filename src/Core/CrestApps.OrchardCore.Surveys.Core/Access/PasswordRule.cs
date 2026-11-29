@@ -8,9 +8,10 @@ namespace CrestApps.OrchardCore.Surveys.Core.Access;
 /// <summary>
 /// Asks for the collector's password (an access code) when it has one. Wrong passwords are limited with
 /// <see cref="SecretAttemptLimiter"/>: after five wrong tries within fifteen minutes, the respondent (the signed-in user,
-/// or a visitor's IP address) waits fifteen minutes, so a password can't be guessed by trying. Each try is counted
-/// before the password is checked, so tries sent at the same moment can't get past the limit. The CAPTCHA rule runs
-/// first, so no try is made without solving it.
+/// or a visitor's IP address) waits fifteen minutes, so a password can't be guessed by trying. No more than five tries
+/// are checked at once (with the wrong tries counted), so tries sent at the same moment can't get past the limit; a try
+/// refused only because others are being checked is told <see cref="SurveyErrorCode.PasswordBusy"/>. The CAPTCHA rule
+/// runs first, so no try is made without solving it.
 /// </summary>
 public sealed class PasswordRule : ISurveyAccessRule
 {
@@ -59,24 +60,27 @@ public sealed class PasswordRule : ISurveyAccessRule
             return SurveyAccessDecision.Deny(SurveyErrorCode.PasswordRequired);
         }
 
-        // The try is counted before the password is checked, so wrong passwords sent at the same moment can't all be
-        // checked before any of them is counted; a right one clears the count below.
-        if (_attempts is not null && !await _attempts.TryBeginAttemptAsync(AttemptScope, context.Collector.ItemId, subject))
+        // The try is held as being checked before the password is checked, so wrong passwords sent at the same moment
+        // get no more than the limit checked. Only a confirmed wrong password counts toward the lockout; a try refused
+        // because enough others are being checked (people behind one address starting together) is told to try again
+        // in a moment.
+        if (_attempts is null)
         {
-            return SurveyAccessDecision.Deny(SurveyErrorCode.PasswordLockedOut);
+            return Verify(context.Collector, context.Password) ? SurveyAccessDecision.Allow : SurveyAccessDecision.Deny(SurveyErrorCode.PasswordInvalid);
         }
 
-        if (!Verify(context.Collector, context.Password))
+        var attempt = await _attempts.BeginAttemptAsync(AttemptScope, context.Collector.ItemId, subject);
+
+        if (!attempt.IsAllowed)
         {
-            return SurveyAccessDecision.Deny(SurveyErrorCode.PasswordInvalid);
+            return SurveyAccessDecision.Deny(attempt.Status == SecretAttemptStatus.LockedOut ? SurveyErrorCode.PasswordLockedOut : SurveyErrorCode.PasswordBusy);
         }
 
-        if (_attempts is not null)
-        {
-            await _attempts.ResetAsync(AttemptScope, context.Collector.ItemId, subject);
-        }
+        var right = Verify(context.Collector, context.Password);
 
-        return SurveyAccessDecision.Allow;
+        await _attempts.EndAttemptAsync(AttemptScope, context.Collector.ItemId, subject, attempt, right);
+
+        return right ? SurveyAccessDecision.Allow : SurveyAccessDecision.Deny(SurveyErrorCode.PasswordInvalid);
     }
 
     // Who the wrong tries are counted for: the signed-in user, else the visitor's IP address. Visitors without either

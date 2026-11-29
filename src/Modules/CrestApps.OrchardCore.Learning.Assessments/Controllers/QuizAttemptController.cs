@@ -93,6 +93,7 @@ public sealed class QuizAttemptController : Controller
                 SurveyErrorCode.PasswordRequired => H["Enter the quiz's access code."],
                 SurveyErrorCode.PasswordInvalid => H["The access code is not correct."],
                 SurveyErrorCode.PasswordLockedOut => H["Too many wrong access codes. Wait 15 minutes, then try again."],
+                SurveyErrorCode.PasswordBusy => H["Your access code is being checked. Try again in a moment."],
                 SurveyErrorCode.StatementNotAccepted => H["Accept the honor statement to start the quiz."],
                 _ => H["You cannot attempt this quiz now."],
             });

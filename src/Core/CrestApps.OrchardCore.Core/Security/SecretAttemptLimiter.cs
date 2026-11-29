@@ -13,11 +13,19 @@ namespace CrestApps.OrchardCore.Core.Security;
 /// is kept in the distributed cache, so every node of the tenant counts the same tries. A right try clears the count.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Each count is read and written under a short distributed lock on its key, so tries sent at the same moment are all
-/// counted. Call <see cref="TryBeginAttemptAsync"/> before checking the secret and <see cref="ResetAsync"/> after a right
-/// one: a try is counted before it is checked, so a burst of tries sent together can't all be checked before the first
-/// of them is counted. When the lock can't be taken, the limiter fails closed: the try is refused, or the person is
-/// locked out.
+/// counted. Call <see cref="BeginAttemptAsync"/> before checking the secret and <see cref="EndAttemptAsync"/> after.
+/// </para>
+/// <para>
+/// Only a confirmed wrong try counts toward the lockout. A try being checked is held apart, and the wrong tries plus
+/// the tries being checked may not pass <see cref="MaxFailures"/>, so a burst of guesses sent together gets no more
+/// than that many checked. A try refused only because others are being checked is told
+/// <see cref="SecretAttemptStatus.Busy"/>, never locked out: people sharing one address (a class behind one router)
+/// who all type the right secret at once wait a moment at most. A try being checked is forgotten after
+/// <see cref="InFlightExpiry"/>, so a request that dies before it ends its try holds nothing for long. When the lock
+/// can't be taken, a try is refused as busy, and a wrong try that can't be counted locks the person out.
+/// </para>
 /// </remarks>
 public sealed class SecretAttemptLimiter
 {
@@ -30,6 +38,11 @@ public sealed class SecretAttemptLimiter
     /// The window the wrong tries are counted in, and how long a locked-out person waits.
     /// </summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
+
+    /// <summary>
+    /// How long a try being checked is held when its request never ends it.
+    /// </summary>
+    public static readonly TimeSpan InFlightExpiry = TimeSpan.FromSeconds(30);
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(10);
@@ -63,48 +76,111 @@ public sealed class SecretAttemptLimiter
     {
         var state = await ReadAsync(Key(scope, ownerId, subject), cancellationToken);
 
-        return IsLocked(state, _clock.UtcNow);
+        return state?.LockedUntilUtc is { } until && _clock.UtcNow < until;
     }
 
     /// <summary>
-    /// Begins a try before the secret is checked: refuses it when the person is locked out, else counts it as a wrong
-    /// try until <see cref="ResetAsync"/> clears the count after a right one.
+    /// Begins a try before the secret is checked. An allowed try is held as being checked until
+    /// <see cref="EndAttemptAsync"/> ends it, or <see cref="InFlightExpiry"/> passes.
     /// </summary>
     /// <param name="scope">The kind of secret, prefixed by the module that owns it.</param>
     /// <param name="ownerId">The record the secret belongs to.</param>
     /// <param name="subject">Who is trying: a user id, or a visitor's IP address.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns><see langword="true"/> when the secret may be checked; <see langword="false"/> when the person is
-    /// locked out, or the try could not be counted.</returns>
-    public async Task<bool> TryBeginAttemptAsync(string scope, string ownerId, string subject, CancellationToken cancellationToken = default)
+    /// <returns>The try: allowed, locked out by confirmed wrong tries, or busy because enough tries are being checked
+    /// (or the count couldn't be read).</returns>
+    public async Task<SecretAttempt> BeginAttemptAsync(string scope, string ownerId, string subject, CancellationToken cancellationToken = default)
     {
         var key = Key(scope, ownerId, subject);
         var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockKey(key), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
-            // A try that can't be counted isn't checked: the lock is busy only under a flood of tries.
-            return false;
+            return new SecretAttempt(SecretAttemptStatus.Busy, null);
         }
 
         await using (locker)
         {
             var now = _clock.UtcNow;
-            var state = await ReadAsync(key, cancellationToken);
+            var state = Prune(await ReadAsync(key, cancellationToken), now);
 
-            if (IsLocked(state, now))
+            if (state.LockedUntilUtc is not null)
             {
-                return false;
+                return new SecretAttempt(SecretAttemptStatus.LockedOut, null);
             }
 
-            await CountAsync(key, state, now, cancellationToken);
+            if (state.Failures + state.InFlight.Count >= MaxFailures)
+            {
+                return new SecretAttempt(SecretAttemptStatus.Busy, null);
+            }
 
-            return true;
+            var id = Guid.NewGuid().ToString("N");
+            state.InFlight[id] = now + InFlightExpiry;
+            await WriteAsync(key, state, cancellationToken);
+
+            return new SecretAttempt(SecretAttemptStatus.Allowed, id);
         }
     }
 
     /// <summary>
-    /// Records a wrong try.
+    /// Ends a try begun with <see cref="BeginAttemptAsync"/>: a right one clears the wrong tries, a wrong one counts.
+    /// Other tries still being checked are kept. A try that wasn't allowed changes nothing.
+    /// </summary>
+    /// <param name="scope">The kind of secret, prefixed by the module that owns it.</param>
+    /// <param name="ownerId">The record the secret belongs to.</param>
+    /// <param name="subject">Who is trying: a user id, or a visitor's IP address.</param>
+    /// <param name="attempt">The try.</param>
+    /// <param name="succeeded">Whether the secret was right.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns><see langword="true"/> when this try locked the person out.</returns>
+    public async Task<bool> EndAttemptAsync(string scope, string ownerId, string subject, SecretAttempt attempt, bool succeeded, CancellationToken cancellationToken = default)
+    {
+        if (!attempt.IsAllowed)
+        {
+            return false;
+        }
+
+        var key = Key(scope, ownerId, subject);
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(LockKey(key), _lockTimeout, _lockExpiration);
+        var now = _clock.UtcNow;
+
+        if (!locked)
+        {
+            // A right try that can't be recorded leaves its entry to expire; a wrong one locks the person out rather
+            // than going uncounted.
+            return !succeeded && await LockOutAsync(key, now, cancellationToken);
+        }
+
+        await using (locker)
+        {
+            var state = Prune(await ReadAsync(key, cancellationToken), now);
+            state.InFlight.Remove(attempt.Id ?? string.Empty);
+
+            if (succeeded)
+            {
+                state.Failures = 0;
+                state.LockedUntilUtc = null;
+            }
+            else
+            {
+                CountFailure(state, now);
+            }
+
+            if (state.Failures == 0 && state.InFlight.Count == 0)
+            {
+                await _cache.RemoveAsync(key, cancellationToken);
+            }
+            else
+            {
+                await WriteAsync(key, state, cancellationToken);
+            }
+
+            return state.LockedUntilUtc is not null;
+        }
+    }
+
+    /// <summary>
+    /// Records a wrong try that wasn't begun with <see cref="BeginAttemptAsync"/>.
     /// </summary>
     /// <param name="scope">The kind of secret, prefixed by the module that owns it.</param>
     /// <param name="ownerId">The record the secret belongs to.</param>
@@ -120,21 +196,21 @@ public sealed class SecretAttemptLimiter
         if (!locked)
         {
             // A wrong try that can't be counted locks the person out rather than going uncounted.
-            await WriteAsync(key, new AttemptState { WindowStartUtc = now, Failures = MaxFailures, LockedUntilUtc = now + Window }, cancellationToken);
-
-            return true;
+            return await LockOutAsync(key, now, cancellationToken);
         }
 
         await using (locker)
         {
-            var state = await CountAsync(key, await ReadAsync(key, cancellationToken), now, cancellationToken);
+            var state = Prune(await ReadAsync(key, cancellationToken), now);
+            CountFailure(state, now);
+            await WriteAsync(key, state, cancellationToken);
 
             return state.LockedUntilUtc is not null;
         }
     }
 
     /// <summary>
-    /// Clears someone's wrong tries after a right one.
+    /// Clears someone's wrong tries, and the tries being checked, at once.
     /// </summary>
     /// <param name="scope">The kind of secret, prefixed by the module that owns it.</param>
     /// <param name="ownerId">The record the secret belongs to.</param>
@@ -144,15 +220,34 @@ public sealed class SecretAttemptLimiter
     public Task ResetAsync(string scope, string ownerId, string subject, CancellationToken cancellationToken = default)
         => _cache.RemoveAsync(Key(scope, ownerId, subject), cancellationToken);
 
-    private static bool IsLocked(AttemptState state, DateTime now)
-        => state?.LockedUntilUtc is { } until && now < until;
-
-    // Adds a wrong try to the count, which starts again once its window or its lockout is over. Called under the lock.
-    private async Task<AttemptState> CountAsync(string key, AttemptState state, DateTime now, CancellationToken cancellationToken)
+    // Forgets what has run out: tries being checked past their expiry, and wrong tries once their window or the lockout
+    // they caused is over.
+    private static AttemptState Prune(AttemptState state, DateTime now)
     {
-        if (state is null || now - state.WindowStartUtc > Window || (state.LockedUntilUtc is { } until && now >= until))
+        state ??= new AttemptState();
+        state.InFlight ??= new Dictionary<string, DateTime>(StringComparer.Ordinal);
+
+        foreach (var expired in state.InFlight.Where(entry => entry.Value <= now).Select(entry => entry.Key).ToList())
         {
-            state = new AttemptState { WindowStartUtc = now };
+            state.InFlight.Remove(expired);
+        }
+
+        var over = state.LockedUntilUtc is { } until ? now >= until : now - state.WindowStartUtc > Window;
+
+        if (over)
+        {
+            state.Failures = 0;
+            state.LockedUntilUtc = null;
+        }
+
+        return state;
+    }
+
+    private static void CountFailure(AttemptState state, DateTime now)
+    {
+        if (state.Failures == 0)
+        {
+            state.WindowStartUtc = now;
         }
 
         state.Failures++;
@@ -161,10 +256,13 @@ public sealed class SecretAttemptLimiter
         {
             state.LockedUntilUtc = now + Window;
         }
+    }
 
-        await WriteAsync(key, state, cancellationToken);
+    private async Task<bool> LockOutAsync(string key, DateTime now, CancellationToken cancellationToken)
+    {
+        await WriteAsync(key, new AttemptState { WindowStartUtc = now, Failures = MaxFailures, LockedUntilUtc = now + Window }, cancellationToken);
 
-        return state;
+        return true;
     }
 
     private Task WriteAsync(string key, AttemptState state, CancellationToken cancellationToken)
@@ -190,5 +288,7 @@ public sealed class SecretAttemptLimiter
         public DateTime WindowStartUtc { get; set; }
 
         public DateTime? LockedUntilUtc { get; set; }
+
+        public Dictionary<string, DateTime> InFlight { get; set; } = new(StringComparer.Ordinal);
     }
 }

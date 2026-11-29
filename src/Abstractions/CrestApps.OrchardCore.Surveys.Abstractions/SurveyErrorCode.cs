@@ -141,4 +141,10 @@ public enum SurveyErrorCode
     /// Too many wrong passwords were entered; the respondent waits before trying again.
     /// </summary>
     PasswordLockedOut,
+
+    /// <summary>
+    /// As many password tries as the limit allows are being checked at this moment (people behind one address starting
+    /// together); the respondent tries again in a moment. Nothing was counted.
+    /// </summary>
+    PasswordBusy,
 }

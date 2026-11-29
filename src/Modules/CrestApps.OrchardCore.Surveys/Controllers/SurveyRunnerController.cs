@@ -848,9 +848,9 @@ public sealed class SurveyRunnerController : Controller
         {
             var model = await LandingModelAsync(token, survey, collector);
             model.Message = _messages.For(result.Error);
-            model.NeedsPassword |= result.Error is SurveyErrorCode.PasswordRequired or SurveyErrorCode.PasswordInvalid;
+            model.NeedsPassword |= result.Error is SurveyErrorCode.PasswordRequired or SurveyErrorCode.PasswordInvalid or SurveyErrorCode.PasswordBusy;
             model.NeedsCaptcha |= result.Error == SurveyErrorCode.CaptchaRequired;
-            model.CanStart = result.Error is SurveyErrorCode.PasswordRequired or SurveyErrorCode.PasswordInvalid or SurveyErrorCode.CaptchaRequired
+            model.CanStart = result.Error is SurveyErrorCode.PasswordRequired or SurveyErrorCode.PasswordInvalid or SurveyErrorCode.PasswordBusy or SurveyErrorCode.CaptchaRequired
                 or SurveyErrorCode.StatementNotAccepted or SurveyErrorCode.Busy;
 
             return View("Landing", model);

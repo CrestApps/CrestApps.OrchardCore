@@ -533,7 +533,7 @@ internal static class SurveysApiEndpoints
                 or SurveyErrorCode.PasswordRequired or SurveyErrorCode.PasswordInvalid or SurveyErrorCode.CaptchaRequired
                 or SurveyErrorCode.StatementNotAccepted
                 or SurveyErrorCode.InvitationInvalid or SurveyErrorCode.InvitationUsed => StatusCodes.Status403Forbidden,
-            SurveyErrorCode.PasswordLockedOut => StatusCodes.Status429TooManyRequests,
+            SurveyErrorCode.PasswordLockedOut or SurveyErrorCode.PasswordBusy => StatusCodes.Status429TooManyRequests,
             SurveyErrorCode.Busy or SurveyErrorCode.AlreadyInProgress or SurveyErrorCode.InvalidState => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status422UnprocessableEntity,
         };

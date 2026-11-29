@@ -15,6 +15,9 @@ public enum SecretCheck
 
     /// <summary>Too many wrong tries; the person waits before trying again.</summary>
     LockedOut,
+
+    /// <summary>Enough tries are being checked at this moment; the person tries again in a moment.</summary>
+    Busy,
 }
 
 /// <summary>
@@ -71,21 +74,20 @@ public sealed class LearningSecretVerifier
             return SecretCheck.LockedOut;
         }
 
-        // The try is counted before the secret is checked, so tries sent at the same moment can't all be checked before
-        // any of them is counted; a right one clears the count below.
-        if (!await _attempts.TryBeginAttemptAsync(AttemptScope(kind), ownerId, userId, cancellationToken))
+        // The try is held as being checked before the secret is checked, so tries sent at the same moment get no more
+        // than the limit checked; only a confirmed wrong one counts toward the lockout.
+        var attempt = await _attempts.BeginAttemptAsync(AttemptScope(kind), ownerId, userId, cancellationToken);
+
+        if (!attempt.IsAllowed)
         {
-            return SecretCheck.LockedOut;
+            return attempt.Status == SecretAttemptStatus.LockedOut ? SecretCheck.LockedOut : SecretCheck.Busy;
         }
 
-        if (!EnrollmentKeys.Verify(secret?.Trim(), stored.Hash))
-        {
-            return SecretCheck.Rejected;
-        }
+        var right = EnrollmentKeys.Verify(secret?.Trim(), stored.Hash);
 
-        await _attempts.ResetAsync(AttemptScope(kind), ownerId, userId, cancellationToken);
+        await _attempts.EndAttemptAsync(AttemptScope(kind), ownerId, userId, attempt, right, cancellationToken);
 
-        return SecretCheck.Accepted;
+        return right ? SecretCheck.Accepted : SecretCheck.Rejected;
     }
 
     private static string AttemptScope(string kind)
