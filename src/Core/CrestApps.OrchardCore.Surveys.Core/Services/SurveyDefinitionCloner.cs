@@ -386,6 +386,46 @@ public static class SurveyDefinitionCloner
         }
     }
 
+    /// <summary>
+    /// Copies the translations of items to the copies of them a map names: every translated text, and the fingerprint of
+    /// its original, whose key names an old id is added again under the new ids. The original keys stay.
+    /// </summary>
+    /// <param name="definition">The definition holding both the items and their copies, changed in place.</param>
+    /// <param name="map">The map from the ids of the items to the ids of their copies.</param>
+    public static void CopyTranslations(SurveyDefinition definition, IReadOnlyDictionary<string, string> map)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        if (map is not { Count: > 0 })
+        {
+            return;
+        }
+
+        CopyKeys(definition.Translations, map);
+        CopyKeys(definition.TranslationSources, map);
+    }
+
+    private static void CopyKeys(Dictionary<string, Dictionary<string, string>> cultures, IReadOnlyDictionary<string, string> map)
+    {
+        foreach (var texts in (cultures ?? []).Values)
+        {
+            if (texts is null)
+            {
+                continue;
+            }
+
+            foreach (var (key, value) in texts.ToList())
+            {
+                var copied = RemapKey(key, map);
+
+                if (!string.Equals(copied, key, StringComparison.Ordinal))
+                {
+                    texts.TryAdd(copied, value);
+                }
+            }
+        }
+    }
+
     private static string RemapKey(string key, IReadOnlyDictionary<string, string> map)
     {
         if (string.IsNullOrEmpty(key) || !key.Contains(':'))

@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Surveys.Core.Services;
+using CrestApps.OrchardCore.Surveys.Core.Translations;
+using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Tests.Surveys.TestSupport;
 
 namespace CrestApps.OrchardCore.Tests.Surveys.Authoring;
@@ -86,5 +88,53 @@ public sealed class SurveyDraftEditorTests
         Assert.Equal(2, copy.Questions.Count);
         var names = definition.Pages.SelectMany(page => page.Questions).Select(question => question.Name).ToList();
         Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void Apply_DuplicateQuestion_CopiesItsTranslations()
+    {
+        var definition = Translated();
+
+        var result = _editor.Apply(definition, new SurveyDraftCommand { Command = "duplicate", QuestionId = "q1" });
+
+        var copy = definition.Pages[0].Questions[1];
+        var french = definition.Translations["fr"];
+        Assert.Equal(result.ItemId, copy.Id);
+        Assert.Equal("Couleur", french[SurveyTextKeys.QuestionTitle(copy.Id)]);
+        Assert.Equal("Rouge", french[SurveyTextKeys.Choice(copy.Id, copy.Choices[0].Id)]);
+        Assert.Equal("hash", definition.TranslationSources["fr"][SurveyTextKeys.QuestionTitle(copy.Id)]);
+        Assert.Equal("Couleur", french[SurveyTextKeys.QuestionTitle("q1")]);
+        Assert.Equal("Rouge", french[SurveyTextKeys.Choice("q1", "red")]);
+    }
+
+    [Fact]
+    public void Apply_DuplicatePage_CopiesTheTranslationsOfThePageAndItsQuestions()
+    {
+        var definition = Translated();
+
+        _editor.Apply(definition, new SurveyDraftCommand { Command = "duplicatePage", PageId = "p1" });
+
+        var copy = definition.Pages[1];
+        var question = copy.Questions[0];
+        var french = definition.Translations["fr"];
+        Assert.Equal("Page un", french[SurveyTextKeys.PageTitle(copy.Id)]);
+        Assert.Equal("Couleur", french[SurveyTextKeys.QuestionTitle(question.Id)]);
+        Assert.Equal("Rouge", french[SurveyTextKeys.Choice(question.Id, question.Choices[0].Id)]);
+        Assert.Equal("Page un", french[SurveyTextKeys.PageTitle("p1")]);
+        Assert.Equal("Couleur", french[SurveyTextKeys.QuestionTitle("q1")]);
+    }
+
+    private static SurveyDefinition Translated()
+    {
+        var definition = AuthoringDefinitions.TwoPages();
+        definition.Translations["fr"] = new Dictionary<string, string>
+        {
+            [SurveyTextKeys.PageTitle("p1")] = "Page un",
+            [SurveyTextKeys.QuestionTitle("q1")] = "Couleur",
+            [SurveyTextKeys.Choice("q1", "red")] = "Rouge",
+        };
+        definition.TranslationSources["fr"] = new Dictionary<string, string> { [SurveyTextKeys.QuestionTitle("q1")] = "hash" };
+
+        return definition;
     }
 }
