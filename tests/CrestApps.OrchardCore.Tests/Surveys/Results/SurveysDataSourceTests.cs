@@ -2,6 +2,8 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Access;
+using CrestApps.OrchardCore.Surveys.Core.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Controls.Date;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.DataSources;
 using CrestApps.OrchardCore.Surveys.Models;
@@ -379,6 +381,61 @@ public sealed class SurveysDataSourceTests : IAsyncLifetime
         // Assert
         Assert.Equal("red", rows["r1"]["ChoiceValue"]);
         Assert.Equal("BLUE", rows["r2"]["ChoiceText"]);
+    }
+
+    [Fact]
+    public async Task DataSets_AWallClockTimeAnswer_ComeOutAsTheTimeEntered()
+    {
+        // Arrange: a Time answer of 09:00. A report shows a DateTime field, a moment in UTC, in the viewer's time zone,
+        // so the time the respondent typed would move.
+        var time = new SurveyQuestion { Id = "t1", Name = "arrival", Title = "arrival", ControlType = SurveyControlNames.Date };
+        time.SetSettings(new DateSettings { Mode = DateMode.Time });
+        // Stored as Orchard Core's serializer reads a stored answer back: the clock time typed, marked UTC.
+        await SaveIdentifiedAsync("survey3", "times", ResultsSqliteStore.Version("v3", "survey3", 1, time), ("t1", new SurveyAnswer { Date = new DateTime(2000, 1, 1, 9, 0, 0, DateTimeKind.Utc) }));
+        await using var session = _store.OpenSession();
+        var source = Source(session, SurveysPermissions.ViewSurveyResponses, SurveysPermissions.ViewOwnSurveyResponses);
+
+        // Act
+        var schema = await source.GetSchemaAsync("SurveyAnswers", new DataSourceContext { User = TestSecurity.User("kim") }, TestContext.Current.CancellationToken);
+        var answers = await ReadAsync(source, "SurveyAnswers", TestSecurity.User("kim"), "ResponseId");
+        var wide = await ReadAsync(source, "SurveyResponses_times", TestSecurity.User("kim"));
+
+        // Assert
+        Assert.Equal(DataFieldType.Text, schema.FindField("DateValue").Type);
+        Assert.Equal("09:00", answers["survey3-r1"]["DateValue"]);
+        Assert.Equal("09:00", wide["survey3-r1"]["arrival"]);
+    }
+
+    [Fact]
+    public async Task SurveyAnswers_ACarriedForwardQuestion_NamesTheSourceQuestionsChoice()
+    {
+        // Arrange: "again" offers the choices of "color" and has none of its own.
+        var carried = new SurveyQuestion { Id = "q2", Name = "again", Title = "again", ControlType = ResultsTestControlHandler.Name, ChoicesFrom = "q1" };
+        await SaveIdentifiedAsync("survey3", "carried", ResultsSqliteStore.Version("v3", "survey3", 1, ResultsSqliteStore.ChoiceQuestion("q1", "color", "red", "blue"), carried), ("q2", new SurveyAnswer { Values = ["blue"] }));
+        await using var session = _store.OpenSession();
+        var source = Source(session, SurveysPermissions.ViewSurveyResponses, SurveysPermissions.ViewOwnSurveyResponses);
+
+        // Act
+        var rows = await ReadAsync(source, "SurveyAnswers", TestSecurity.User("kim"), "ResponseId");
+
+        // Assert
+        Assert.Equal("blue", rows["survey3-r1"]["ChoiceValue"]);
+        Assert.Equal("BLUE", rows["survey3-r1"]["ChoiceText"]);
+    }
+
+    [Fact]
+    public async Task SurveyResponses_AnOwnerKnownOnlyByTheSubjectClaim_ReadsTheirSurveys()
+    {
+        // Arrange: an API token carries the user id as "sub" only.
+        await using var session = _store.OpenSession();
+        var source = Source(session, SurveysPermissions.ViewOwnSurveyResponses);
+        var caller = new ClaimsPrincipal(new ClaimsIdentity([new Claim(SurveyUserIds.SubjectClaimType, "pat-id")], "Api"));
+
+        // Act
+        var rows = await ReadAsync(source, "SurveyResponses", caller);
+
+        // Assert
+        Assert.Equal(["r1"], rows.Keys);
     }
 
     [Fact]
@@ -896,6 +953,19 @@ public sealed class SurveysDataSourceTests : IAsyncLifetime
         Assert.Equal(labels.Count, labels.Distinct(StringComparer.Ordinal).Count());
     }
 
+    // Saves an identified survey of Pat's with one completed response, "{id}-r1".
+    private async Task SaveIdentifiedAsync(string id, string name, SurveyVersion version, params (string QuestionId, SurveyAnswer Answer)[] answers)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await using var write = _store.OpenSession();
+        await write.SaveAsync(Survey(id, name, version.ItemId, "pat-id", AnonymityMode.Identified), false, SurveysConstants.CollectionName, cancellationToken);
+        await write.SaveAsync(version, false, SurveysConstants.CollectionName, cancellationToken);
+        await write.SaveChangesAsync(cancellationToken);
+        await write.SaveAsync(ResultsSqliteStore.Response(id + "-r1", version, SurveyResponseStatus.Completed, _day, answers), false, SurveysConstants.ResponsesCollectionName, cancellationToken);
+        await write.SaveChangesAsync(cancellationToken);
+    }
+
     // A condition every response passes that the data set evaluates on its documents, so the anonymous survey's count
     // reads them instead of the index.
     private static DataCondition[] DocumentsCondition(bool readsDocuments)
@@ -1036,8 +1106,13 @@ public sealed class SurveysDataSourceTests : IAsyncLifetime
             Name = ResultsTestControlHandler.Name,
             Capabilities = SurveyControlCapabilities.Answerable | SurveyControlCapabilities.UsesChoices,
         };
+        options.Controls[SurveyControlNames.Date] = new SurveyControlDescriptor
+        {
+            Name = SurveyControlNames.Date,
+            Capabilities = SurveyControlCapabilities.Answerable,
+        };
 
-        return new SurveyControlRegistry(Options.Create(options), [new ResultsTestControlHandler()], [], []);
+        return new SurveyControlRegistry(Options.Create(options), [new ResultsTestControlHandler(), new DateControlHandler(RecipeRoundTrip.Localizer<DateControlHandler>())], [], []);
     }
 
     private static Survey Survey(string id, string name, string versionId, string ownerId, AnonymityMode anonymity)

@@ -7,6 +7,12 @@ namespace CrestApps.OrchardCore.Surveys.Models;
 /// </summary>
 public sealed class SurveyQuestionScoring
 {
+    private Dictionary<string, decimal> _choicePoints = [];
+    private List<string> _correctChoiceIds = [];
+    private List<string> _acceptedAnswers = [];
+    private Dictionary<string, string> _pairs = [];
+    private Dictionary<string, string> _choiceFeedback = [];
+
     /// <summary>
     /// Gets or sets the points; null uses the survey default and 0 leaves the question unscored.
     /// </summary>
@@ -28,19 +34,33 @@ public sealed class SurveyQuestionScoring
     public string CategoryId { get; set; }
 
     /// <summary>
-    /// Gets or sets the points of each choice by choice id (may be negative).
+    /// Gets or sets the points of each choice by choice id (may be negative). Setting <see langword="null"/> (a recipe or
+    /// an API client sending <c>null</c>) keeps an empty dictionary, as the key's other lists do, so no scorer meets a
+    /// missing list.
     /// </summary>
-    public Dictionary<string, decimal> ChoicePoints { get; set; } = [];
+    public Dictionary<string, decimal> ChoicePoints
+    {
+        get => _choicePoints;
+        set => _choicePoints = value ?? [];
+    }
 
     /// <summary>
     /// Gets or sets the ids of the right choices.
     /// </summary>
-    public List<string> CorrectChoiceIds { get; set; } = [];
+    public List<string> CorrectChoiceIds
+    {
+        get => _correctChoiceIds;
+        set => _correctChoiceIds = value ?? [];
+    }
 
     /// <summary>
     /// Gets or sets the accepted text answers.
     /// </summary>
-    public List<string> AcceptedAnswers { get; set; } = [];
+    public List<string> AcceptedAnswers
+    {
+        get => _acceptedAnswers;
+        set => _acceptedAnswers = value ?? [];
+    }
 
     /// <summary>
     /// Gets or sets whether text answers compare with case.
@@ -60,7 +80,11 @@ public sealed class SurveyQuestionScoring
     /// <summary>
     /// Gets or sets the right pairs of a matching question: row id, then choice id.
     /// </summary>
-    public Dictionary<string, string> Pairs { get; set; } = [];
+    public Dictionary<string, string> Pairs
+    {
+        get => _pairs;
+        set => _pairs = value ?? [];
+    }
 
     /// <summary>
     /// Gets or sets the feedback shown for any answer.
@@ -80,7 +104,11 @@ public sealed class SurveyQuestionScoring
     /// <summary>
     /// Gets or sets the feedback of each choice by choice id.
     /// </summary>
-    public Dictionary<string, string> ChoiceFeedback { get; set; } = [];
+    public Dictionary<string, string> ChoiceFeedback
+    {
+        get => _choiceFeedback;
+        set => _choiceFeedback = value ?? [];
+    }
 
     /// <summary>
     /// Gets or sets guidance for graders of manually graded questions.

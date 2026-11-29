@@ -1,3 +1,6 @@
+using System.Globalization;
+using CrestApps.OrchardCore.Surveys.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Results;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -38,7 +41,9 @@ internal sealed class SurveyAnswersDataSet : SurveyResponseChildDataSet
         AddValue("ChoiceValue", S["Choice value"], DataFieldType.Text, group);
         AddValue("ChoiceText", S["Choice text"], DataFieldType.Text, group);
         AddValue("NumberValue", S["Number"], DataFieldType.Decimal, group);
-        AddValue("DateValue", S["Date"], DataFieldType.DateTime, group);
+        // A date or time answer is the wall-clock value the respondent typed, not a moment in UTC: it is text (as an input
+        // holds it: "2026-03-05", "09:00" or "2026-03-05T09:00"), so a report never shifts it to the viewer's time zone.
+        AddValue("DateValue", S["Date"], DataFieldType.Text, group);
         AddValue("TextValue", S["Text"], DataFieldType.Text, group);
         AddValue("Score", S["Score"], DataFieldType.Decimal, group);
         AddValue("MaxPoints", S["Max points"], DataFieldType.Decimal, group);
@@ -57,7 +62,10 @@ internal sealed class SurveyAnswersDataSet : SurveyResponseChildDataSet
 
         foreach (var row in SurveyAnswerIndexRows.Build(response, definition, _registry))
         {
-            var choice = questions.GetValueOrDefault(row.QuestionId ?? string.Empty)?.Choices.FirstOrDefault(candidate => candidate.Id == row.ChoiceId);
+            var question = questions.GetValueOrDefault(row.QuestionId ?? string.Empty);
+
+            // Carried-forward choices are those of the question they come from.
+            var choice = row.ChoiceId is null ? null : SurveyChoiceSource.GetChoices(question, definition).FirstOrDefault(candidate => candidate?.Id == row.ChoiceId);
 
             yield return new Dictionary<string, object>(StringComparer.Ordinal)
             {
@@ -71,12 +79,27 @@ internal sealed class SurveyAnswersDataSet : SurveyResponseChildDataSet
                 ["ChoiceValue"] = choice?.Value,
                 ["ChoiceText"] = choice?.Text,
                 ["NumberValue"] = row.NumberValue,
-                ["DateValue"] = Utc(row.DateValue),
+                ["DateValue"] = DateText(question, row.DateValue),
                 ["TextValue"] = row.TextValue,
                 ["Score"] = row.Score,
                 ["MaxPoints"] = row.MaxPoints,
                 ["CompletedUtc"] = TimeOf(response.SurveyId, row.CompletedUtc),
             };
         }
+    }
+
+    // The answer as its question type writes the value (a Date question: the part its mode asks for, as an input holds
+    // it); the whole value, without a time zone, when the type is turned off.
+    private string DateText(SurveyQuestion question, DateTime? value)
+    {
+        if (value is not { } date)
+        {
+            return null;
+        }
+
+        var handler = question is null ? null : _registry.GetHandler(question.ControlType);
+        var text = handler?.FormatAnswer(question, new SurveyAnswer { Date = date }, new SurveyFormatContext { UseValues = true });
+
+        return string.IsNullOrEmpty(text) ? date.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture) : text;
     }
 }

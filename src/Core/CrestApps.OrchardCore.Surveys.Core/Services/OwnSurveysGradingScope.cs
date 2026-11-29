@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -28,7 +29,7 @@ public sealed class OwnSurveysGradingScope : ISurveyGradingScope
     /// <inheritdoc />
     public async Task<IReadOnlyCollection<string>> GetGradableSurveyIdsAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
-        var userId = user?.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = SurveyUserIds.Of(user);
 
         if (string.IsNullOrEmpty(userId)
             || await _authorizationService.AuthorizeAsync(user, SurveysPermissions.GradeSurveyResponses)

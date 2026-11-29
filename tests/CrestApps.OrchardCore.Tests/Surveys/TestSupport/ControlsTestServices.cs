@@ -2,9 +2,13 @@ using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Surveys.Core;
+using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Moq;
+using OrchardCore.Entities;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Surveys.TestSupport;
 
@@ -13,10 +17,18 @@ namespace CrestApps.OrchardCore.Tests.Surveys.TestSupport;
 /// </summary>
 public static class ControlsTestServices
 {
-    public static ServiceProvider Build()
+    public static ServiceProvider Build(SurveySettings settings = null)
     {
         var services = new ServiceCollection();
+        var site = new SiteSettings();
 
+        site.Put(settings ?? new SurveySettings());
+
+        var siteService = new Mock<ISiteService>();
+
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
+
+        services.AddSingleton(siteService.Object);
         services.AddOptions();
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(ControlsTestLocalizer<>));
         services.AddScoped<IAttachmentService, ControlsFakeAttachmentService>();

@@ -365,25 +365,6 @@ public sealed class SurveyResultsQueries
     }
 
     /// <summary>
-    /// Counts the non-test responses of a survey that wait for a grader.
-    /// </summary>
-    /// <param name="surveyId">The survey.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The count.</returns>
-    public async Task<int> CountPendingGradingAsync(string surveyId, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrEmpty(surveyId))
-        {
-            return 0;
-        }
-
-        var pending = nameof(GradingStatus.Pending);
-
-        return await _session.QueryIndex<SurveyResponseIndex>(index => index.SurveyId == surveyId && index.Grading == pending && !index.IsTest, collection: SurveysConstants.ResponsesCollectionName)
-            .CountAsync(cancellationToken);
-    }
-
-    /// <summary>
     /// Lists the surveys that have completed, non-test responses waiting for a grader, without loading a document.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>

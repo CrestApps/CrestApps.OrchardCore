@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Surveys;
 using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Core.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Controls.LongText;
 using CrestApps.OrchardCore.Surveys.Core.Controls.Ranking;
 using CrestApps.OrchardCore.Surveys.Core.Controls.Rating;
 using CrestApps.OrchardCore.Surveys.Core.Controls.SingleChoice;
@@ -45,6 +46,37 @@ public sealed class SurveyControlAnalyzerTests
 
         Assert.Empty(summary.ChoiceCounts);
         Assert.Empty(section.Bars);
+        Assert.NotNull(section.EmptyMessage);
+    }
+
+    [Fact]
+    public async Task Summarize_QuestionAnsweredByFewerThanTheMinimum_ShowsNothing()
+    {
+        // Fifty responses meet the minimum, but one person answered this question: its counts would show that person.
+        var question = Question(SurveyControlNames.SingleChoice, ("a", "Apple"));
+        var analyzer = new SingleChoiceAnalyzer(new ControlsTestLocalizer<SingleChoiceAnalyzer>());
+        var context = new SurveyAnalysisContext { Aggregates = new ControlsFakeAggregates(50, 1, new() { [string.Empty] = new() { ["a"] = 1 } }), MinimumGroupSize = 5 };
+
+        var summary = await analyzer.SummarizeAsync(question, context, CancellationToken.None);
+        var section = analyzer.ToReportSections(question, summary, context).Single();
+
+        Assert.Empty(summary.ChoiceCounts);
+        Assert.Empty(section.Bars);
+        Assert.NotNull(section.EmptyMessage);
+    }
+
+    [Fact]
+    public async Task Summarize_LongTextAnsweredByFewerThanTheMinimum_ShowsNoWrittenAnswer()
+    {
+        var question = Question(SurveyControlNames.LongText);
+        var analyzer = new LongTextAnalyzer(new ControlsTestLocalizer<LongTextAnalyzer>());
+        var context = new SurveyAnalysisContext { Aggregates = new ControlsFakeAggregates(50, 1, [], textSamples: ["Only I wrote this"]), MinimumGroupSize = 5 };
+
+        var summary = await analyzer.SummarizeAsync(question, context, CancellationToken.None);
+        var section = analyzer.ToReportSections(question, summary, context).Single();
+
+        Assert.Empty(summary.TextSamples);
+        Assert.Empty(section.Rows);
         Assert.NotNull(section.EmptyMessage);
     }
 
@@ -124,13 +156,15 @@ public sealed class SurveyControlAnalyzerTests
         private readonly long _answered;
         private readonly Dictionary<string, Dictionary<string, long>> _choices;
         private readonly SurveyNumberStatistics _numbers;
+        private readonly IReadOnlyList<string> _textSamples;
 
-        public ControlsFakeAggregates(long responses, long answered, Dictionary<string, Dictionary<string, long>> choices, SurveyNumberStatistics numbers = null)
+        public ControlsFakeAggregates(long responses, long answered, Dictionary<string, Dictionary<string, long>> choices, SurveyNumberStatistics numbers = null, IReadOnlyList<string> textSamples = null)
         {
             _responses = responses;
             _answered = answered;
             _choices = choices;
             _numbers = numbers ?? new SurveyNumberStatistics();
+            _textSamples = textSamples ?? [];
         }
 
         public Task<long> CountResponsesAsync(SurveyAnswerFilter filter, CancellationToken cancellationToken = default)
@@ -146,7 +180,7 @@ public sealed class SurveyControlAnalyzerTests
             => Task.FromResult(_numbers);
 
         public Task<IReadOnlyList<string>> TextSamplesAsync(SurveyAnswerFilter filter, string questionId, int take, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<string>>([]);
+            => Task.FromResult(_textSamples);
 
         public Task<IReadOnlyCollection<string>> ResponsesWithChoiceAsync(SurveyAnswerFilter filter, string questionId, string choiceId, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyCollection<string>>([]);

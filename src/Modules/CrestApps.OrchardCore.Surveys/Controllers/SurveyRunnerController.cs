@@ -721,18 +721,32 @@ public sealed class SurveyRunnerController : Controller
         }
 
         var registry = _serviceProvider.GetService<ISurveyControlRegistry>();
+        var minimum = Core.Access.SurveyAnonymity.MinimumGroupSize(survey, siteSettings);
 
-        foreach (var question in version.Definition.Pages.SelectMany(page => page.Questions ?? []).Where(question => question.Choices?.Count > 0 && question.Rows?.Count == 0))
+        foreach (var question in version.Definition.Pages.SelectMany(page => page.Questions ?? []).Where(question => question is not null && question.Rows?.Count == 0))
         {
-            if (Core.Access.SurveyAnonymity.IsAnonymous(survey) && Core.Access.SurveyAnonymity.IsTooSmall(survey, siteSettings, await aggregates.CountAnsweredAsync(filter, question.Id)))
+            // Carried-forward choices are those of the question they come from.
+            var source = Core.Controls.SurveyChoiceSource.GetChoices(question, version.Definition);
+
+            if (source.Count == 0)
+            {
+                continue;
+            }
+
+            // Each choice's share is of the people who answered the question, as in the admin results, so the shares of
+            // a multiple-choice question can add up to more than 100%. A question too few people answered is left out,
+            // under the rule every results output follows.
+            var answered = await aggregates.CountAnsweredAsync(filter, question.Id);
+
+            if (Core.Controls.SurveyAnalyzerBase.IsTooSmall(model.Responses, answered, minimum))
             {
                 continue;
             }
 
             var counts = await aggregates.CountChoicesAsync(filter, question.Id);
             var row = counts.TryGetValue(string.Empty, out var values) ? values : new Dictionary<string, long>();
-            var total = Math.Max(row.Values.Sum(), 1);
-            var choices = question.Choices.Where(choice => !choice.Retired);
+            var total = Math.Max(answered, 1);
+            var choices = source.Where(choice => choice is not null && !choice.Retired);
 
             if (registry?.GetScorer(question.ControlType)?.AnswerKeyIsOrder == true)
             {
@@ -1021,8 +1035,9 @@ public sealed class SurveyRunnerController : Controller
             return true;
         }
 
+        // One count of the user's completed responses to this survey, however many newer responses they have elsewhere.
         return !string.IsNullOrEmpty(identity.UserId)
-            && (await _counter.ListForUserAsync(identity.UserId, SurveysConstants.PageSize)).Any(response => response.SurveyId == survey.ItemId && response.Status == SurveyResponseStatus.Completed);
+            && await _counter.CountCompletedForUserAsync(survey.ItemId, identity.UserId, contextRef: null) > 0;
     }
 
     private async Task<(Survey Survey, SurveyCollector Collector)> FindByTokenAsync(string token)

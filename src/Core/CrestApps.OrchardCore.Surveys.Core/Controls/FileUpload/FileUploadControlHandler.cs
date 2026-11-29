@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Surveys.Controls;
 using CrestApps.OrchardCore.Surveys.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Surveys.Core.Controls.FileUpload;
 
@@ -13,16 +14,19 @@ namespace CrestApps.OrchardCore.Surveys.Core.Controls.FileUpload;
 /// </summary>
 public sealed class FileUploadControlHandler : SurveyControlHandlerBase<FileUploadSettings>
 {
-    private const int DefaultMaxMegabytes = 10;
     private const int MaxFilesLimit = 20;
+
+    private readonly ISiteService _siteService;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileUploadControlHandler"/> class.
     /// </summary>
+    /// <param name="siteService">The site service, for the site's largest upload.</param>
     /// <param name="stringLocalizer">The localizer.</param>
-    public FileUploadControlHandler(IStringLocalizer<FileUploadControlHandler> stringLocalizer)
+    public FileUploadControlHandler(ISiteService siteService, IStringLocalizer<FileUploadControlHandler> stringLocalizer)
         : base(stringLocalizer)
     {
+        _siteService = siteService;
     }
 
     /// <inheritdoc />
@@ -43,7 +47,10 @@ public sealed class FileUploadControlHandler : SurveyControlHandlerBase<FileUplo
         // validation: an evaluation, an autosave, a check or going back never keeps a file.
         if (context.Mode == SurveyAnswerReadMode.Commit && context.Form?.Files is { Count: > 0 } files && context.Response is not null)
         {
-            var maxBytes = (long)(settings.MaxMegabytes is > 0 ? settings.MaxMegabytes.Value : DefaultMaxMegabytes) * 1024 * 1024;
+            // The smaller of the question's limit and the site's largest upload (Settings > Surveys); a question without
+            // its own limit takes the site's.
+            var siteMegabytes = Math.Max(1, (await _siteService.GetSettingsAsync<SurveySettings>() ?? new SurveySettings()).MaxUploadMegabytes);
+            var maxBytes = (long)(settings.MaxMegabytes is > 0 ? Math.Min(settings.MaxMegabytes.Value, siteMegabytes) : siteMegabytes) * 1024 * 1024;
             var added = 0;
 
             foreach (var file in files.Where(file => string.Equals(file.Name, context.Prefix, StringComparison.Ordinal) && file.Length > 0))

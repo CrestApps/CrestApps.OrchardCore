@@ -212,6 +212,72 @@ public sealed class SurveyControlHandlerTests
     }
 
     [Fact]
+    public async Task Date_ReadAnswer_IgnoresAnOffset()
+    {
+        // An API client may send a round-trip value with an offset: the clock time written is kept, never moved to the
+        // server's time zone.
+        var question = Question(SurveyControlNames.Date);
+        question.SetSettings(new DateSettings { Mode = DateMode.DateTime });
+        var withOffset = Read(question, Form(("q.q1", ["2026-03-08T02:30:00.0000000+05:00"])));
+        var inUtc = Read(question, Form(("q.q1", ["2026-03-08T02:30:00.0000000Z"])));
+
+        await Handler<DateControlHandler>().ReadAnswerAsync(withOffset);
+        await Handler<DateControlHandler>().ReadAnswerAsync(inUtc);
+
+        Assert.Equal(new DateTime(2026, 3, 8, 2, 30, 0), withOffset.Answer.Date);
+        Assert.Equal(DateTimeKind.Unspecified, withOffset.Answer.Date.Value.Kind);
+        Assert.Equal(new DateTime(2026, 3, 8, 2, 30, 0), inUtc.Answer.Date);
+    }
+
+    [Theory]
+    [InlineData(DateMode.Time, "09:00")]
+    [InlineData(DateMode.DateTime, "2026-03-08T09:00")]
+    public void Date_Columns_ExportAWallClockTimeAsText(DateMode mode, string expected)
+    {
+        // A data set's DateTime field is a moment in UTC that a report shows in the viewer's time zone, so a time the
+        // respondent typed is exported as text and never shifted.
+        var question = Question(SurveyControlNames.Date);
+        question.SetSettings(new DateSettings { Mode = mode });
+        var handler = Handler<DateControlHandler>();
+        var row = new Dictionary<string, object>();
+
+        var column = Assert.Single(handler.DescribeColumns(question));
+        handler.WriteColumns(question, new SurveyAnswer { Date = new DateTime(2026, 3, 8, 9, 0, 0) }, row, new SurveyFormatContext { UseValues = true });
+
+        Assert.Equal(DataFieldType.Text, column.Type);
+        Assert.Equal(expected, row[question.Name]);
+    }
+
+    [Fact]
+    public void Date_Columns_ExportADateOnlyAnswerAsADate()
+    {
+        var question = Question(SurveyControlNames.Date);
+        question.SetSettings(new DateSettings { Mode = DateMode.Date });
+
+        var column = Assert.Single(Handler<DateControlHandler>().DescribeColumns(question));
+
+        Assert.Equal(DataFieldType.Date, column.Type);
+    }
+
+    [Fact]
+    public async Task Rating_ValidateDefinition_RefusesNpsOnAScaleOtherThanZeroToTen()
+    {
+        var handler = Handler<RatingControlHandler>();
+        var fivePoint = Question(SurveyControlNames.Rating);
+        fivePoint.SetSettings(new RatingSettings { Min = 1, Max = 5, Metric = RatingMetric.Nps });
+        var elevenPoint = Question(SurveyControlNames.Rating);
+        elevenPoint.SetSettings(new RatingSettings { Min = 0, Max = 10, Metric = RatingMetric.Nps });
+        var refused = new SurveyDefinitionValidationContext(new Survey(), new SurveyDefinition());
+        var accepted = new SurveyDefinitionValidationContext(new Survey(), new SurveyDefinition());
+
+        await handler.ValidateDefinitionAsync(fivePoint, refused);
+        await handler.ValidateDefinitionAsync(elevenPoint, accepted);
+
+        Assert.Contains(refused.Messages, message => message.IsError && message.Code == "rating-nps-scale");
+        Assert.True(accepted.Succeeded);
+    }
+
+    [Fact]
     public async Task Rating_ReadAnswer_RefusesAValueOutsideTheScale()
     {
         var question = Question(SurveyControlNames.Rating);
@@ -363,6 +429,34 @@ public sealed class SurveyControlHandlerTests
 
         // Assert
         Assert.Null(kept);
+    }
+
+    [Fact]
+    public async Task FileUpload_ReadAnswer_RefusesAFileOverTheSitesLargestUpload_ThoughTheQuestionAllowsMore()
+    {
+        // Arrange: the site allows 1 MB; the question allows 10 MB.
+        var question = Question(SurveyControlNames.FileUpload);
+        question.SetSettings(new FileUploadSettings { MaxMegabytes = 10 });
+        var bytes = new byte[(2 * 1024 * 1024) + 1];
+        var files = new Microsoft.AspNetCore.Http.FormFileCollection
+        {
+            new Microsoft.AspNetCore.Http.FormFile(new MemoryStream(bytes), 0, bytes.Length, "q.q1", "big.txt")
+            {
+                Headers = new Microsoft.AspNetCore.Http.HeaderDictionary(),
+                ContentType = "text/plain",
+            },
+        };
+        var context = Read(question, new Microsoft.AspNetCore.Http.FormCollection([], files));
+        context.Mode = SurveyAnswerReadMode.Commit;
+        var handler = ControlsTestServices.Build(new SurveySettings { MaxUploadMegabytes = 1 }).CreateScope().ServiceProvider
+            .GetServices<ISurveyControlHandler>().OfType<FileUploadControlHandler>().Single();
+
+        // Act
+        await handler.ReadAnswerAsync(context);
+
+        // Assert
+        Assert.Empty(context.PendingFiles);
+        Assert.Single(context.Errors);
     }
 
     [Fact]

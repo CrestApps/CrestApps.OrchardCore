@@ -110,6 +110,7 @@ internal sealed class SurveyRuleDescriber
         return ($"“{label}”", question);
     }
 
-    private static string ValueLabel(SurveyQuestion question, string value)
-        => question?.Choices.FirstOrDefault(choice => choice.Id == value)?.Text ?? value;
+    // Carried-forward choices are those of the question they come from.
+    private string ValueLabel(SurveyQuestion question, string value)
+        => Core.Controls.SurveyChoiceSource.GetChoices(question, _definition).FirstOrDefault(choice => choice?.Id == value)?.Text ?? value;
 }

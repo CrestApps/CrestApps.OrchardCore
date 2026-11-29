@@ -39,6 +39,12 @@ public sealed class RatingControlHandler : SurveyControlHandlerBase<RatingSettin
         {
             context.AddError("rating-scale", S["The scale of question {0} must run from 0 or more up to a larger value, with at most {1} values.", question.Name, MaxScale], question.Id);
         }
+
+        // The Net Promoter Score's bands (detractors 0 to 6, passives 7 and 8, promoters 9 and 10) are defined on 0 to 10.
+        if (settings.Metric == RatingMetric.Nps && (settings.Min != 0 || settings.Max != 10))
+        {
+            context.AddError("rating-nps-scale", S["Question {0} shows a Net Promoter Score, which needs a scale from 0 to 10.", question.Name], question.Id);
+        }
     }
 
     /// <inheritdoc />

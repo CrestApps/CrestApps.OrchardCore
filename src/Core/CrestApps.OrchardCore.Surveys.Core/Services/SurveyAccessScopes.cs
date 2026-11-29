@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.AspNetCore.Authorization;
 
@@ -68,7 +69,7 @@ public sealed class SurveyAccessScopes
         }
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = SurveyUserIds.Of(user);
 
         if (own is not null && !string.IsNullOrEmpty(userId) && await _authorizationService.AuthorizeAsync(user, own))
         {

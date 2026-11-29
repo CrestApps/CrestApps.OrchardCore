@@ -48,7 +48,8 @@ internal static class SurveyRuleSources
             {
                 id = question.Id,
                 label,
-                choices = question.Choices.Where(choice => !choice.Retired).Select(choice => new { id = choice.Id, text = choice.Text ?? choice.Value }),
+                // Carried-forward choices are those of the question they come from.
+                choices = Core.Controls.SurveyChoiceSource.GetChoices(question, definition).Where(choice => choice is not null && !choice.Retired).Select(choice => new { id = choice.Id, text = choice.Text ?? choice.Value }),
                 rows = question.Rows.Where(row => !row.Retired).Select(row => new { id = row.Id, text = row.Text ?? row.Name }),
             });
         }

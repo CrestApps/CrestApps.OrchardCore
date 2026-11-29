@@ -147,14 +147,14 @@ internal sealed class SurveyWorkflowInputBuilder
                 answerValues[key] = answer?.Values?.ToArray() ?? [];
 
                 var values = handler.GetConditionValue(question, answer, null)?.Values?.ToArray() ?? [];
-                var withValues = WithChoiceValues(question, values);
+                var withValues = WithChoiceValues(question, definition, values);
 
                 conditionValues[question.Id] = withValues;
                 conditionValues[key] = withValues;
 
                 foreach (var row in question.Rows)
                 {
-                    var rowValues = WithChoiceValues(question, handler.GetConditionValue(question, answer, row.Id)?.Values?.ToArray() ?? []);
+                    var rowValues = WithChoiceValues(question, definition, handler.GetConditionValue(question, answer, row.Id)?.Values?.ToArray() ?? []);
 
                     conditionValues[question.Id + "." + row.Id] = rowValues;
 
@@ -171,16 +171,19 @@ internal sealed class SurveyWorkflowInputBuilder
         input[SurveyWorkflowInput.ConditionValues] = conditionValues;
     }
 
-    // A rule written by hand names choices by their export value as often as by id, so both are offered.
-    private static string[] WithChoiceValues(SurveyQuestion question, string[] values)
+    // A rule written by hand names choices by their export value as often as by id, so both are offered. Carried-forward
+    // choices are those of the question they come from.
+    private static string[] WithChoiceValues(SurveyQuestion question, SurveyDefinition definition, string[] values)
     {
-        if (question.Choices.Count == 0 || values.Length == 0)
+        var choices = Core.Controls.SurveyChoiceSource.GetChoices(question, definition);
+
+        if (choices.Count == 0 || values.Length == 0)
         {
             return values;
         }
 
         var extra = values
-            .Select(value => question.Choices.FirstOrDefault(choice => choice.Id == value)?.Value)
+            .Select(value => choices.FirstOrDefault(choice => choice?.Id == value)?.Value)
             .Where(value => !string.IsNullOrEmpty(value));
 
         return values.Concat(extra).Distinct(StringComparer.Ordinal).ToArray();

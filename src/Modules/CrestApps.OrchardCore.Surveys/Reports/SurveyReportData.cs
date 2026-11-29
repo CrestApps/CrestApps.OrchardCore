@@ -117,7 +117,7 @@ internal sealed class SurveyReportData
             return true;
         }
 
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = SurveyUserIds.Of(user);
 
         return !string.IsNullOrEmpty(userId)
             && string.Equals(survey.OwnerId, userId, StringComparison.Ordinal)

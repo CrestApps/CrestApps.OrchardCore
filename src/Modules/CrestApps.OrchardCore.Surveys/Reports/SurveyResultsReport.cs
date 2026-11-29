@@ -127,7 +127,8 @@ internal sealed class SurveyResultsReport : IReport
         var segments = new List<(string Label, IReadOnlyCollection<string> ResponseIds)>();
         var hidden = 0;
 
-        foreach (var choice in segmentQuestion.Choices.Where(choice => !choice.Retired).Take(MaxSegments))
+        // Carried-forward choices are those of the question they come from.
+        foreach (var choice in Core.Controls.SurveyChoiceSource.GetChoices(segmentQuestion, scope.Definition).Where(choice => choice is not null && !choice.Retired).Take(MaxSegments))
         {
             var ids = await _aggregates.ResponsesWithChoiceAsync(scope.AnswerFilter, segmentQuestion.Id, choice.Id, cancellationToken);
 
@@ -169,8 +170,8 @@ internal sealed class SurveyResultsReport : IReport
                 totals.Add(ids.Count);
             }
 
-            var rows = question.Choices
-                .Where(choice => !choice.Retired)
+            var rows = Core.Controls.SurveyChoiceSource.GetChoices(question, scope.Definition)
+                .Where(choice => choice is not null && !choice.Retired)
                 .Select(choice => new ReportRow(
                 [
                     choice.Text ?? choice.Value,

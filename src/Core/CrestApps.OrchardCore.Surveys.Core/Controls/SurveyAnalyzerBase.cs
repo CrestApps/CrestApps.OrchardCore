@@ -69,7 +69,7 @@ public abstract class SurveyAnalyzerBase : ISurveyControlAnalyzer
                 {
                     Title = title,
                     Kind = ReportSectionKind.Metrics,
-                    EmptyMessage = S["Too few responses to show this question without identifying respondents."],
+                    EmptyMessage = S["Too few answers to show this question without identifying respondents."],
                 },
             ];
         }
@@ -128,6 +128,19 @@ public abstract class SurveyAnalyzerBase : ISurveyControlAnalyzer
     protected ReportMetric AnsweredMetric(SurveyQuestionSummary summary)
         => new(S["Answered"], ReportFormat.Number(summary.Answered), S["of {0} responses", ReportFormat.Number(summary.Responses)]);
 
+    /// <summary>
+    /// Gets whether a question's results must be hidden: the responses counted, or the people who answered the question,
+    /// are fewer than the minimum group size. A question few people answered would show those few people's answers, even
+    /// when the survey has many responses. The admin results, <c>get_survey_results</c> and the public results page all
+    /// decide with this rule.
+    /// </summary>
+    /// <param name="responses">How many responses are counted.</param>
+    /// <param name="answered">How many of them answered the question.</param>
+    /// <param name="minimumGroupSize">The minimum group size, or 0 when there is none.</param>
+    /// <returns><see langword="true"/> when the question's results must be hidden.</returns>
+    public static bool IsTooSmall(long responses, long answered, int minimumGroupSize)
+        => minimumGroupSize > 0 && Math.Min(responses, answered) < minimumGroupSize;
+
     private static bool IsTooSmall(SurveyQuestionSummary summary, SurveyAnalysisContext context)
-        => context.MinimumGroupSize > 0 && summary.Responses < context.MinimumGroupSize;
+        => IsTooSmall(summary.Responses, summary.Answered, context.MinimumGroupSize);
 }

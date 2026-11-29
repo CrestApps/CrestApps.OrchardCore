@@ -73,6 +73,47 @@ public sealed class SurveyResultsReportTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task RunAsync_SegmentedByACarriedForwardQuestion_SplitsByTheSourceQuestionsChoices()
+    {
+        // Arrange: "again" offers the choices of "color" and has none of its own.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var carried = new SurveyQuestion { Id = "q2", Name = "again", Title = "again", ControlType = ResultsTestControlHandler.Name, ChoicesFrom = "q1" };
+        var version = ResultsSqliteStore.Version("seg-v1", "seg", 1, ResultsSqliteStore.ChoiceQuestion("q1", "color", "red", "blue"), carried);
+
+        await using (var write = _store.OpenSession())
+        {
+            await write.SaveAsync(new Survey { ItemId = "seg", Name = "seg", Title = "seg", Status = SurveyStatus.Open, PublishedVersionId = version.ItemId, PublishedVersionNumber = 1 }, false, SurveysConstants.CollectionName, cancellationToken);
+            await write.SaveAsync(version, false, SurveysConstants.CollectionName, cancellationToken);
+            await write.SaveChangesAsync(cancellationToken);
+
+            foreach (var (id, color, again) in new[] { ("seg-r1", "red", "blue"), ("seg-r2", "blue", "blue"), ("seg-r3", "red", "red") })
+            {
+                await write.SaveAsync(ResultsSqliteStore.Response(id, version, SurveyResponseStatus.Completed, _day, ("q1", new SurveyAnswer { Values = [color] }), ("q2", new SurveyAnswer { Values = [again] })), false, SurveysConstants.ResponsesCollectionName, cancellationToken);
+            }
+
+            await write.SaveChangesAsync(cancellationToken);
+        }
+
+        await using var session = _store.OpenSession();
+        var byAgain = Context("seg");
+        byAgain.Filter.Set(SurveyReportKeys.SegmentQuestionId, "q2");
+        var byColor = Context("seg");
+        byColor.Filter.Set(SurveyReportKeys.SegmentQuestionId, "q1");
+
+        // Act
+        var splitByAgain = await Report(session).RunAsync(byAgain, cancellationToken);
+        var splitByColor = await Report(session).RunAsync(byColor, cancellationToken);
+
+        // Assert: "color" is split by the two choices of "again", which are the choices of "color"; split by "color",
+        // "again" lists those choices as its answers.
+        var table = Assert.Single(splitByAgain.Sections, section => section.Title == "color by again");
+        Assert.Equal(["Answer", "RED", "BLUE"], table.Columns.Select(column => column.Label));
+        Assert.Equal(["RED", "BLUE"], table.Rows.Select(row => row.Cells[0]));
+        var carriedTable = Assert.Single(splitByColor.Sections, section => section.Title == "again by color");
+        Assert.Equal(["RED", "BLUE"], carriedTable.Rows.Select(row => row.Cells[0]));
+    }
+
+    [Fact]
     public async Task RunAsync_WithoutASurvey_AsksToChooseOne()
     {
         // Arrange

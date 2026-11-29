@@ -21,6 +21,30 @@ namespace CrestApps.OrchardCore.Tests.Surveys.Controls;
 /// </summary>
 public sealed class SurveyControlScorerTests
 {
+    [Fact]
+    public void Scorers_AKeyWhoseListsAreNull_ScoreNothing_WithoutFailing()
+    {
+        // A recipe or an API client may send the key's lists as null.
+        var scoring = System.Text.Json.JsonSerializer.Deserialize<SurveyQuestionScoring>("""{"Points":2,"ChoicePoints":null,"CorrectChoiceIds":null,"AcceptedAnswers":null,"Pairs":null,"ChoiceFeedback":null}""");
+        var single = Question(SurveyControlNames.SingleChoice, ("a", "A"), ("b", "B"));
+        var multiple = Question(SurveyControlNames.MultipleChoice, ("a", "A"), ("b", "B"));
+        var text = Question(SurveyControlNames.ShortText);
+        single.Scoring = scoring;
+        multiple.Scoring = scoring;
+        text.Scoring = scoring;
+
+        var singleResult = new SingleChoiceScorer().Score(single, new SurveyAnswer { Values = ["a"] }, ScoringContext());
+        var multipleResult = new MultipleChoiceScorer().Score(multiple, new SurveyAnswer { Values = ["a"] }, ScoringContext());
+        var textResult = new ShortTextScorer().Score(text, new SurveyAnswer { Values = ["anything"] }, ScoringContext());
+
+        Assert.Equal(0, singleResult.Points);
+        Assert.Equal(0, multipleResult.Points);
+        Assert.Equal(0, textResult.Points);
+        Assert.NotNull(scoring.ChoicePoints);
+        Assert.NotNull(scoring.Pairs);
+        Assert.NotNull(scoring.ChoiceFeedback);
+    }
+
     [Theory]
     [InlineData(new[] { "b" }, 2)]
     [InlineData(new[] { "a" }, 0)]

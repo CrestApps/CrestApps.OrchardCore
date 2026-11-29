@@ -221,6 +221,27 @@ public sealed class SurveysWorkflowTests
     }
 
     [Fact]
+    public async Task TheMatchesConditionEvent_OnACarriedForwardQuestion_MatchesTheSourceChoicesValue()
+    {
+        // Arrange: q2 offers the choices of q1 and has none of its own; the respondent picked "Very happy" there.
+        var trigger = new RecordingTrigger();
+        var observer = new SurveysWorkflowObserver(new SurveyWorkflowInputBuilder(Registry()), trigger, new ServiceCollection().BuildServiceProvider());
+        var context = CompletedContext(AnonymityMode.Identified, "c1");
+        context.Version.Definition.Pages[0].Questions.Add(new SurveyQuestion { Id = "q2", Name = "q_again", ControlType = "Choice", ChoicesFrom = "q1" });
+        context.Response.Answers["q2"] = new SurveyAnswer { Values = ["c2"] };
+        await observer.CompletedAsync(context);
+        var input = trigger.Events.Single(item => item.Name == nameof(SurveyResponseMatchesConditionEvent)).Input;
+
+        var byValue = new SurveyResponseMatchesConditionEvent(new Localizer<SurveyResponseMatchesConditionEvent>())
+        {
+            Rule = new ConditionRule { Conditions = [new Condition { Source = "q_again", Operator = ConditionOperator.Is, Values = ["5"] }] },
+        };
+
+        // Act & Assert
+        Assert.True(byValue.CanExecute(Context(input), null));
+    }
+
+    [Fact]
     public void TheEventEditor_ReadsARuleWrittenAsJson_AndIgnoresText()
     {
         // Act
