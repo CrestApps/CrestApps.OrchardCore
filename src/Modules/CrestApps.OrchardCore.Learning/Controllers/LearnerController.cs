@@ -211,6 +211,7 @@ public sealed class LearnerController : Controller
             {
                 EnrollmentErrors.InvalidKey => H["The enrollment key is not right."],
                 EnrollmentErrors.TooManyAttempts => H["Too many wrong keys. Try again in 15 minutes."],
+                EnrollmentErrors.Busy => H["Your enrollment is being processed. Try again in a moment."],
                 EnrollmentErrors.Closed => H["This course does not take enrollments on its page."],
                 EnrollmentErrors.PrerequisitesNotMet => H["Complete the prerequisite courses first."],
                 EnrollmentErrors.CourseNotFound => H["The course is not available."],

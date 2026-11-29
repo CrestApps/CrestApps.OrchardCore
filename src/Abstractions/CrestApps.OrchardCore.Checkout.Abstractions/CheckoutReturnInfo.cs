@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Http;
 using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Checkout;
@@ -55,49 +56,10 @@ public sealed class CheckoutReturnInfo
     /// <summary>
     /// Gets whether <paramref name="url"/> is local to this site: a path that starts with <c>/</c> or <c>~/</c>, but
     /// not a protocol-relative <c>//</c> or <c>/\</c> address, and with no control characters. It applies the same
-    /// rule as ASP.NET Core's <c>IUrlHelper.IsLocalUrl</c>, which a service that has no request cannot call.
+    /// rule as ASP.NET Core's <c>IUrlHelper.IsLocalUrl</c>, which a service that has no request cannot call
+    /// (<see cref="LocalUrls.IsLocal(string)"/>).
     /// </summary>
     /// <param name="url">The URL to check.</param>
     public static bool IsLocalUrl(string url)
-    {
-        if (string.IsNullOrEmpty(url))
-        {
-            return false;
-        }
-
-        if (url[0] == '/')
-        {
-            if (url.Length == 1)
-            {
-                return true;
-            }
-
-            return url[1] != '/' && url[1] != '\\' && !HasControlCharacter(url, 1);
-        }
-
-        if (url[0] == '~' && url.Length > 1 && url[1] == '/')
-        {
-            if (url.Length == 2)
-            {
-                return true;
-            }
-
-            return url[2] != '/' && url[2] != '\\' && !HasControlCharacter(url, 2);
-        }
-
-        return false;
-    }
-
-    private static bool HasControlCharacter(string value, int startIndex)
-    {
-        for (var i = startIndex; i < value.Length; i++)
-        {
-            if (char.IsControl(value[i]))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        => LocalUrls.IsLocal(url);
 }

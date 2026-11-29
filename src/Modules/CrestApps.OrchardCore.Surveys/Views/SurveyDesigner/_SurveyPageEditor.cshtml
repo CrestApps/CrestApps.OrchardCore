@@ -1,0 +1,138 @@
+@using CrestApps.OrchardCore.Surveys.ViewModels
+@model SurveyPageEditorViewModel
+
+@* A sub-form of the designer's editor card: it saves this item only, so its button stays with its fields. *@
+<div class="card border-0">
+    <form method="post" asp-action="Page" asp-controller="SurveyDesigner" asp-route-id="@Model.SurveyId" asp-route-pageId="@Model.PageId" data-survey-panel-form data-survey-panel-kind="page" data-survey-panel-id="@Model.PageId" class="survey-page-editor">
+        <div class="d-flex align-items-center mb-2">
+            <h6 class="mb-0 me-auto">@T["Page"]</h6>
+            @if (Model.Saved)
+            {
+                <span class="text-success small" role="status"><i class="fa-solid fa-check" aria-hidden="true"></i> @T["Saved."]</span>
+            }
+        </div>
+        <div asp-validation-summary="All" class="text-danger"></div>
+
+        <div class="card mb-3">
+            <div class="card-header">@T["Page"]</div>
+            <div class="card-body">
+                <div class="ocat-wrapper">
+                    <label asp-for="Title" class="ocat-label">@T["Title"]</label>
+                    <div class="ocat-end"><input asp-for="Title" class="form-control" /></div>
+                </div>
+                <div class="ocat-wrapper">
+                    <label asp-for="Name" class="ocat-label">@T["Code"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="Name" class="form-control" required />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="ocat-wrapper">
+                    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+                    <div class="ocat-end">
+                        <textarea asp-for="Description" class="form-control" rows="2"></textarea>
+                        <span class="hint">@T["Shown under the title. HTML is allowed and cleaned; use {{code}} to show an earlier answer."]</span>
+                    </div>
+                </div>
+                <div class="ocat-wrapper">
+                    <label asp-for="QuestionOrder" class="ocat-label">@T["Question order"]</label>
+                    <div class="ocat-end">
+                        <select asp-for="QuestionOrder" class="form-select">
+                            <option value="@QuestionOrder.AsDefined">@T["As designed"]</option>
+                            <option value="@QuestionOrder.Shuffle">@T["Shuffled (pinned questions keep their place)"]</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <div class="form-check">
+                            <input asp-for="AllowBack" type="checkbox" class="form-check-input" />
+                            <label asp-for="AllowBack" class="form-check-label">@T["Respondents may go back from this page"]</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="ocat-wrapper">
+                    <label asp-for="TimeLimitSeconds" class="ocat-label">@T["Time on the page"]</label>
+                    <div class="ocat-end">
+                        <div class="input-group">
+                            <input asp-for="TimeLimitSeconds" type="number" min="1" class="form-control" />
+                            <span class="input-group-text">@T["seconds"]</span>
+                        </div>
+                        <span class="hint">@T["Leave it empty for no limit."]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">@T["When the Page Shows"]</div>
+            <div class="card-body">
+                <div class="ocat-wrapper">
+                    <label asp-for="VisibilityMode" class="ocat-label">@T["Shows"]</label>
+                    <div class="ocat-end">
+                        <select asp-for="VisibilityMode" class="form-select" data-rule-mode>
+                            <option value="@VisibilityMode.Always">@T["Always"]</option>
+                            <option value="@VisibilityMode.ShowWhen">@T["Only when"]</option>
+                            <option value="@VisibilityMode.HideWhen">@T["Unless"]</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ocat-wrapper" data-rule-field data-rule-sources="@Model.PageRuleSources">
+                    <div class="ocat-end-offset">
+                        <input type="hidden" asp-for="VisibilityRule" data-rule-value />
+                        <div data-rule-builder></div>
+                        <span class="hint">@T["A page rule may read questions of earlier pages."]</span>
+                    </div>
+                </div>
+                <div class="ocat-wrapper">
+                    <label asp-for="VisibilityFormula" class="ocat-label">@T["And this formula holds"]</label>
+                    <div class="ocat-end">
+                        <input asp-for="VisibilityFormula" class="form-control font-monospace" />
+                        <span class="hint">@T["Optional, such as [age] >= 18. Checked on the server, and may read questions of earlier pages."]</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">@T["Branches"]</div>
+            <div class="card-body" data-repeater data-repeater-prefix="@Html.NameFor(m => m.Branches)" data-rule-sources="@Model.BranchRuleSources">
+                <p class="hint">@T["When respondents leave the page, the first branch whose rule holds sends them to a later page or an ending."]</p>
+                <div data-repeater-items>
+                    @for (var i = 0; i < Model.Branches.Count; i++)
+                    {
+                        <partial name="_SurveyBranchRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Branches).ToString(), Index = i }" />
+                    }
+                </div>
+                <template data-repeater-template>
+                    <partial name="_SurveyBranchRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Branches).ToString() }" />
+                </template>
+                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add disabled="@(Model.Targets.Count == 0)"><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Branch"]</button>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">@T["Question Pools"]</div>
+            <div class="card-body" data-repeater data-repeater-prefix="@Html.NameFor(m => m.Pools)">
+                <p class="hint">@T["A pool shows each respondent a random number of its questions. Put a question in a pool from the question editor, or draw from a question bank."]</p>
+                <div data-repeater-items>
+                    @for (var i = 0; i < Model.Pools.Count; i++)
+                    {
+                        <partial name="_SurveyPoolRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Pools).ToString(), Index = i }" />
+                    }
+                </div>
+                <template data-repeater-template>
+                    <partial name="_SurveyPoolRow" model="new SurveyRepeaterRowViewModel<SurveyPageEditorViewModel> { Editor = Model, Prefix = Html.NameFor(m => m.Pools).ToString() }" />
+                </template>
+                <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Pool"]</button>
+            </div>
+        </div>
+
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <button type="submit" class="btn btn-primary">@T["Save Page"]</button>
+                <span class="hint dashed d-block mt-1">@T["Saves this page to the draft. Save draft at the bottom of the page also saves it."]</span>
+            </div>
+        </div>
+    </form>
+</div>

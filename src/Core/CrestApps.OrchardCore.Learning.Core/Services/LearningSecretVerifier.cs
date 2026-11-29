@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core.Security;
+
 namespace CrestApps.OrchardCore.Learning.Core.Services;
 
 /// <summary>
@@ -13,6 +15,9 @@ public enum SecretCheck
 
     /// <summary>Too many wrong tries; the person waits before trying again.</summary>
     LockedOut,
+
+    /// <summary>Enough tries are being checked at this moment; the person tries again in a moment.</summary>
+    Busy,
 }
 
 /// <summary>
@@ -22,14 +27,14 @@ public enum SecretCheck
 public sealed class LearningSecretVerifier
 {
     private readonly LearningSecretStore _store;
-    private readonly LearningSecretAttempts _attempts;
+    private readonly SecretAttemptLimiter _attempts;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LearningSecretVerifier"/> class.
     /// </summary>
     /// <param name="store">The secrets.</param>
     /// <param name="attempts">The limit on wrong tries.</param>
-    public LearningSecretVerifier(LearningSecretStore store, LearningSecretAttempts attempts)
+    public LearningSecretVerifier(LearningSecretStore store, SecretAttemptLimiter attempts)
     {
         _store = store;
         _attempts = attempts;
@@ -64,20 +69,27 @@ public sealed class LearningSecretVerifier
             return SecretCheck.Accepted;
         }
 
-        if (await _attempts.IsLockedOutAsync(kind, userId, ownerId, cancellationToken))
+        if (await _attempts.IsLockedOutAsync(AttemptScope(kind), ownerId, userId, cancellationToken))
         {
             return SecretCheck.LockedOut;
         }
 
-        if (!EnrollmentKeys.Verify(secret?.Trim(), stored.Hash))
-        {
-            await _attempts.RecordFailureAsync(kind, userId, ownerId, cancellationToken);
+        // The try is held as being checked before the secret is checked, so tries sent at the same moment get no more
+        // than the limit checked; only a confirmed wrong one counts toward the lockout.
+        var attempt = await _attempts.BeginAttemptAsync(AttemptScope(kind), ownerId, userId, cancellationToken);
 
-            return SecretCheck.Rejected;
+        if (!attempt.IsAllowed)
+        {
+            return attempt.Status == SecretAttemptStatus.LockedOut ? SecretCheck.LockedOut : SecretCheck.Busy;
         }
 
-        await _attempts.ResetAsync(kind, userId, ownerId, cancellationToken);
+        var right = EnrollmentKeys.Verify(secret?.Trim(), stored.Hash);
 
-        return SecretCheck.Accepted;
+        await _attempts.EndAttemptAsync(AttemptScope(kind), ownerId, userId, attempt, right, cancellationToken);
+
+        return right ? SecretCheck.Accepted : SecretCheck.Rejected;
     }
+
+    private static string AttemptScope(string kind)
+        => "Learning:" + kind;
 }

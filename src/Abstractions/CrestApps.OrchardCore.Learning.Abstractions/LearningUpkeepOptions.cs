@@ -19,4 +19,11 @@ public sealed class LearningUpkeepOptions
     /// Gets or sets how many days before the due date the due-soon notice is raised. Zero turns it off.
     /// </summary>
     public int DueSoonDays { get; set; } = 3;
+
+    /// <summary>
+    /// Gets or sets for how many hours after an enrollment's access ended the upkeep keeps raising
+    /// <see cref="Services.IEnrollmentObserver.RecentlyExpiredAsync"/> for it, so a timed attempt submitted at its
+    /// deadline after access ended is still recorded. Zero turns it off.
+    /// </summary>
+    public int RecentlyExpiredHours { get; set; } = 48;
 }
