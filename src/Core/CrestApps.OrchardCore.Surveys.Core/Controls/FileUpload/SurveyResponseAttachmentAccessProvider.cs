@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -131,7 +132,7 @@ public sealed class SurveyResponseAttachmentAccessProvider : IAttachmentAccessPr
 
     private static bool IsRespondent(ClaimsPrincipal user, SurveyResponse response)
     {
-        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = SurveyUserIds.Of(user);
 
         return response is not null
             && !string.IsNullOrEmpty(userId)

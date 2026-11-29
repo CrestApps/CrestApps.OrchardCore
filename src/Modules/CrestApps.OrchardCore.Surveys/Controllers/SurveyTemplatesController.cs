@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -180,7 +181,7 @@ public sealed class SurveyTemplatesController : Controller
         {
             ItemId = IdGenerator.GenerateId(),
             CreatedUtc = _clock.UtcNow,
-            OwnerId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
+            OwnerId = SurveyUserIds.Of(User),
             Author = User.Identity?.Name,
         };
 

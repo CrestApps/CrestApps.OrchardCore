@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using System.Security.Cryptography;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Runtime;
 using Microsoft.AspNetCore.Http;
 
@@ -62,7 +62,7 @@ public sealed class SurveyRespondentIdentityFactory
 
         if (httpContext.User?.Identity?.IsAuthenticated == true)
         {
-            identity.UserId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            identity.UserId = SurveyUserIds.Of(httpContext.User);
 
             if (!string.IsNullOrEmpty(identity.UserId))
             {

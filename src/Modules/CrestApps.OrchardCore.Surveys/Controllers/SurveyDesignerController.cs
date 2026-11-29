@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -561,7 +562,7 @@ public sealed class SurveyDesignerController : Controller
             return View(new SurveyPublishViewModel { Survey = survey, Preview = preview, Notes = model?.Notes });
         }
 
-        var result = await _publisher.PublishAsync(id, model?.Notes?.Trim(), User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, HttpContext.RequestAborted);
+        var result = await _publisher.PublishAsync(id, model?.Notes?.Trim(), SurveyUserIds.Of(User), HttpContext.RequestAborted);
 
         if (!result.Succeeded)
         {

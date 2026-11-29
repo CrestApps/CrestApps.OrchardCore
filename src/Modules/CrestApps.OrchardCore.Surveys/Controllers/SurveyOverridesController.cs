@@ -1,7 +1,7 @@
-using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -285,7 +285,7 @@ public sealed class SurveyOverridesController : Controller
         {
             await auditTrail.RecordAsync(SurveyAuditEvents.OverrideRevoked, new SurveyAuditEntry
             {
-                ActorId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+                ActorId = SurveyUserIds.Of(User),
                 SurveyId = survey.ItemId,
                 SurveyName = survey.Name,
                 Reason = existing.Reason,

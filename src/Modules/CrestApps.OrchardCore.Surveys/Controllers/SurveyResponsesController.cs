@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using CrestApps.OrchardCore.Surveys.Core.Results;
@@ -335,7 +334,7 @@ public sealed class SurveyResponsesController : Controller
             return Forbid();
         }
 
-        var actor = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var actor = SurveyUserIds.Of(User);
         var done = 0;
         var refused = 0;
         var busy = false;
@@ -528,7 +527,7 @@ public sealed class SurveyResponsesController : Controller
             return Forbid();
         }
 
-        var result = await _responses.VoidAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier), reason);
+        var result = await _responses.VoidAsync(id, SurveyUserIds.Of(User), reason);
 
         if (result.Succeeded)
         {
@@ -576,7 +575,7 @@ public sealed class SurveyResponsesController : Controller
             return Forbid();
         }
 
-        var result = await _responses.DeleteAsync(id, User.FindFirstValue(ClaimTypes.NameIdentifier));
+        var result = await _responses.DeleteAsync(id, SurveyUserIds.Of(User));
 
         if (result.Error == SurveyErrorCode.Busy)
         {

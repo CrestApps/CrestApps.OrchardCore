@@ -98,7 +98,7 @@ public sealed class AudienceRule : ISurveyAccessRule
 
     private ClaimsPrincipal PrincipalOf(SurveyRespondentIdentity identity)
         => _serviceProvider.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()?.HttpContext?.User is { Identity.IsAuthenticated: true } user
-            && string.Equals(user.FindFirstValue(ClaimTypes.NameIdentifier), identity.UserId, StringComparison.Ordinal)
+            && string.Equals(SurveyUserIds.Of(user), identity.UserId, StringComparison.Ordinal)
                 ? user
                 : null;
 }

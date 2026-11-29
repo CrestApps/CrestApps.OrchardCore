@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Invitations;
@@ -447,7 +446,7 @@ public sealed class SurveysController : Controller
         await _manager.UpdateAsync(survey, null, HttpContext.RequestAborted);
         await auditTrail.RecordAsync(SurveyAuditEvents.AccessChanged, new SurveyAuditEntry
         {
-            ActorId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            ActorId = SurveyUserIds.Of(User),
             SurveyId = survey.ItemId,
             SurveyName = survey.Name,
         }, HttpContext.RequestAborted);
@@ -499,7 +498,7 @@ public sealed class SurveysController : Controller
 
         await auditTrail.RecordAsync(SurveyAuditEvents.AccessChanged, new SurveyAuditEntry
         {
-            ActorId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            ActorId = SurveyUserIds.Of(User),
             SurveyId = survey.ItemId,
             SurveyName = survey.Name,
         }, HttpContext.RequestAborted);
@@ -600,7 +599,7 @@ public sealed class SurveysController : Controller
     }
 
     private string CurrentUserId()
-        => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        => SurveyUserIds.Of(User);
 
     private IActionResult LocalRedirect(string returnUrl, string fallbackAction)
         => !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(fallbackAction);

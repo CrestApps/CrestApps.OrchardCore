@@ -16,7 +16,7 @@ public static class SurveyOwnWork
     /// <param name="user">The user.</param>
     /// <returns>The user id.</returns>
     public static string UserIdOf(ClaimsPrincipal user)
-        => user?.Identity?.IsAuthenticated == true ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        => user?.Identity?.IsAuthenticated == true ? SurveyUserIds.Of(user) : null;
 
     /// <summary>
     /// Gets whether a response is the user's own.

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -50,7 +51,7 @@ internal sealed class SurveysExportAuthorizer
     /// </summary>
     /// <returns>The user id.</returns>
     public string CurrentUserId()
-        => _httpContextAccessor.HttpContext?.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        => SurveyUserIds.Of(_httpContextAccessor.HttpContext?.User);
 
     /// <summary>
     /// The property a refused export step carries, saying why it holds no record.

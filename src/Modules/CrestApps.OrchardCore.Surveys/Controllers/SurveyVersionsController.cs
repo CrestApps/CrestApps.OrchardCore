@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
@@ -215,7 +215,7 @@ public sealed class SurveyVersionsController : Controller
 
             await auditTrail.RecordAsync(SurveyAuditEvents.SurveyRestored, new SurveyAuditEntry
             {
-                ActorId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+                ActorId = SurveyUserIds.Of(User),
                 SurveyId = survey.ItemId,
                 SurveyName = survey.Name,
                 VersionNumber = version?.Number,
