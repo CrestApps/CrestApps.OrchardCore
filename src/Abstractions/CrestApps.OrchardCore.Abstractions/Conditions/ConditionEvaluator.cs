@@ -10,6 +10,8 @@ namespace CrestApps.OrchardCore.Conditions;
 /// </summary>
 public static partial class ConditionEvaluator
 {
+    private const NumberStyles PlainNumber = NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite | NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
+
     /// <summary>
     /// Tells whether a rule is met.
     /// </summary>
@@ -194,8 +196,11 @@ public static partial class ConditionEvaluator
     private static bool TryCount(string value, out int count)
         => int.TryParse(value?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out count);
 
+    // A plain invariant number, as the browser evaluator reads it: an optional leading sign, digits and a decimal point,
+    // with white space around. No thousands separator, decimal comma or trailing sign, so "1,000", "2,5" and "5-" are
+    // not numbers on either side.
     private static bool TryNumber(string value, out decimal number)
-        => decimal.TryParse(value?.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out number);
+        => decimal.TryParse(value?.Trim(), PlainNumber, CultureInfo.InvariantCulture, out number);
 
     // An ISO 8601 date (2026-01-31) or date and time (2026-01-31T09:30, with seconds, a fraction and an offset or Z
     // when given). A value without an offset is read as UTC, as the browser evaluator reads it.
