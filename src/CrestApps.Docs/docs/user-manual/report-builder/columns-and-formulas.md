@@ -167,12 +167,7 @@ A column can turn each of its values into a link, like a URL action in Tableau: 
 | **A call to the number in the cell** | `tel:{value}` |
 | **An address I write** | Any address you type, built from the row's values. |
 
-In the **Address**, `{value}` is the cell's value and `{id}` is the value of another column of the same row, where `id` is that column's identifier. Click a column's button under the address to add it. A column you hide from tables can still feed an address, so you can link a name to its record by its id:
-
-```text
-/Admin/Contents/ContentItems/{orderId}/Edit
-https://crm.example.com/accounts/{accountId}?tab=orders
-```
+In the **Address**, `{value}` is the cell's value and `{id}` is the value of another column of the same row, where `id` is that column's identifier. Click a column's button under the address to add it. A column you hide from tables can still feed an address, so you can link a name to its record by its id, such as `/Admin/Contents/ContentItems/{orderId}/Edit` or `https://crm.example.com/accounts/{accountId}?tab=orders`.
 
 Values placed in an address are encoded, so spaces and symbols are safe, except when the whole address is one placeholder, such as `{website}`. Only addresses on the site (starting with `/`) and `http`, `https`, `mailto` and `tel` addresses become links; any other address leaves the cell as plain text.
 
