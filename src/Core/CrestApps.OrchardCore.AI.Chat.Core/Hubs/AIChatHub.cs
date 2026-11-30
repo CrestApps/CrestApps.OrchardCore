@@ -647,6 +647,12 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         using var builder = ZString.CreateStringBuilder();
         var references = new Dictionary<string, AICompletionReference>();
 
+        // The session is saved, and the commit releases the YesSql connection, before the model runs. A turn waits on
+        // the model for seconds, or for minutes when the provider throttles, and a connection held for that time drains
+        // the pool for every other request. The session manager saves the session read before the commit onto the
+        // stored one, so the save after the answer updates it instead of adding a second one.
+        await SaveChatSessionAsync(services, sessionManager, chatSession);
+
         await foreach (var chunk in completionService.CompleteStreamingAsync(chatDeployment, [new ChatMessage(ChatRole.User, generatedPrompt)], completionContext, cancellationToken))
         {
             if (string.IsNullOrEmpty(chunk.Text))
@@ -670,7 +676,8 @@ public class AIChatHub : AIChatHubCore<IAIChatHubClient>
         assistantMessage.Content = builder.ToString();
         assistantMessage.References = references;
 
-        await promptStore.CreateAsync(assistantMessage, cancellationToken);
+        // The answer has streamed, so a Stop click from here on must not lose it.
+        await promptStore.CreateAsync(assistantMessage, CancellationToken.None);
         await SaveChatSessionAsync(services, sessionManager, chatSession);
     }
 }
