@@ -22,11 +22,11 @@ Opening the page changes nothing. The person must click a button, so an e-mail s
 
 | The link came from | The page asks | Buttons |
 | --- | --- | --- |
-| A mailing list e-mail | *Unsubscribe from Weekly news?* | **Unsubscribe** leaves that list. **Stop all marketing e-mail** leaves every list and stops all your marketing. |
+| A mailing list e-mail | *Unsubscribe from Weekly news?* | **Unsubscribe** leaves that list. **Stop All Marketing E-mail** leaves every list and stops all your marketing. |
 | A Marketing campaign e-mail | *Unsubscribe from all marketing e-mail?* | **Unsubscribe** stops all your marketing. |
-| A list that was deleted since | *Unsubscribe from our marketing e-mail?* | **Stop all marketing e-mail**. |
+| A list that was deleted since | *Unsubscribe from our marketing e-mail?* | **Stop All Marketing E-mail**. |
 
-After leaving one list, the page offers **Stop all marketing e-mail** too.
+After leaving one list, the page offers **Stop All Marketing E-mail** too.
 
 When the person stops all marketing, the page tells them that e-mails they asked for, such as order and account notices, still come.
 

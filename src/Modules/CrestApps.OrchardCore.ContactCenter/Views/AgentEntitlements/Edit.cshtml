@@ -2,22 +2,15 @@
 @model AgentEntitlementViewModel
 
 <zone Name="Title">
-    <breadcrumb name="ContactCenterAgentEntitlementsEdit" title="@T["Edit agent entitlements"]">
-        <breadcrumb-item id="ContactCenterAgentEntitlements" action="Index" controller="AgentEntitlements" area="CrestApps.OrchardCore.ContactCenter" permission="@ContactCenterPermissions.ManageAgents.Name">@T["Agent entitlements"]</breadcrumb-item>
+    <breadcrumb name="ContactCenterAgentEntitlementsEdit" title="@T["Edit Agent Entitlements"]">
+        <breadcrumb-item id="ContactCenterAgentEntitlements" action="Index" controller="AgentEntitlements" area="CrestApps.OrchardCore.ContactCenter" permission="@ContactCenterPermissions.ManageAgents.Name">@T["Agent Entitlements"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
 <form method="post" class="no-multisubmit">
     @Html.ValidationSummary()
 
-    <div class="ocat-wrapper">
-        <label class="ocat-label">@T["User"]</label>
-        <div class="ocat-end">
-            <input class="form-control" value="@Model.UserDisplayName" readonly />
-        </div>
-    </div>
-
-    @await Html.PartialAsync("_EntitlementFields", Model)
+    @await DisplayAsync(Model.Editor)
 
     <div class="action-bar-bottom">
         <button class="btn btn-primary" type="submit">@T["Save"]</button>

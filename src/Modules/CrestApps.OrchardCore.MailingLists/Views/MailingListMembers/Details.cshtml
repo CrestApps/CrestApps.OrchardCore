@@ -20,7 +20,7 @@
 
 <zone Name="Title">
     <breadcrumb name="MailingListMembersDetails" title="@T["Member {0}", member.Contact?.Email ?? member.NormalizedEmail]">
-        <breadcrumb-item id="MailingListsIndex" action="Index" controller="MailingLists" area="CrestApps.OrchardCore.MailingLists" permission="@MailingListsPermissions.ViewMailingListMembers.Name">@T["Mailing lists"]</breadcrumb-item>
+        <breadcrumb-item id="MailingListsIndex" action="Index" controller="MailingLists" area="CrestApps.OrchardCore.MailingLists" permission="@MailingListsPermissions.ViewMailingListMembers.Name">@T["Mailing Lists"]</breadcrumb-item>
         <breadcrumb-item id="MailingListMembersIndex" action="Index" controller="MailingListMembers" area="CrestApps.OrchardCore.MailingLists" route-listId="@Model.MailingList.ItemId" permission="@MailingListsPermissions.ViewMailingListMembers.Name">@Model.MailingList.DisplayText</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -115,7 +115,7 @@
         {
             @if (member.Status is MailingListMemberStatus.Pending || (member.Status == MailingListMemberStatus.Subscribed && member.EmailVerifiedUtc is null))
             {
-                <button type="submit" class="btn btn-secondary" asp-action="Resend" asp-route-listId="@Model.MailingList.ItemId" asp-route-id="@member.ItemId">@T["Send a new link"]</button>
+                <button type="submit" class="btn btn-secondary" asp-action="Resend" asp-route-listId="@Model.MailingList.ItemId" asp-route-id="@member.ItemId">@T["Send a New Link"]</button>
             }
             @if (member.Status is MailingListMemberStatus.Pending or MailingListMemberStatus.Subscribed)
             {

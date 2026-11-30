@@ -41,7 +41,7 @@ internal sealed class MailingListProviderDisplayDriver : DisplayDriver<MailingLi
             {
                 model.Providers.Add(new SelectListItem(S["{0} (not available)", name], name, true));
             }
-        }).Location("Content:10");
+        }).Location(l => l.Zone("Content", "10").Card(S["Provider"], "30"));
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
     {

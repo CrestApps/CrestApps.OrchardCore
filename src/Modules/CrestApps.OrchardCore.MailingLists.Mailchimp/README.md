@@ -21,7 +21,7 @@ Reference the `CrestApps.OrchardCore.MailingLists.Mailchimp` package (or `CrestA
 ## Configuration
 
 1. Create an API key in Mailchimp (**Profile** → **Extras** → **API keys**) and save it as an Orchard Core text secret, such as `Mailchimp.ApiKey`.
-2. On **Settings** → **Mailing Lists**, choose the secret in **API key secret**, set **Server prefix** when the key doesn't end with its data center, save, and click **Test the connection**.
+2. On **Settings** → **Mailing Lists**, choose the secret in **API key secret**, set **Server prefix** when the key doesn't end with its data center, save, and click **Test the Connection**.
 
 Or in a recipe (create the secret with the `Secrets` step first):
 
@@ -43,7 +43,7 @@ Or in a recipe (create the secret with the `Secrets` step first):
 
 1. On a list's editor, set **Where the list lives** to **Mailchimp** and save.
 2. In the **Mailchimp** card, choose the **Audience**, add **Tags** if you like, and save.
-3. Click **Register the webhook**.
+3. Click **Register the Webhook**.
 4. To let Mailchimp send the confirmation e-mail, set the list's **Confirm sign-ups** to **The provider sends its own confirmation e-mail**.
 
 ## Limitations

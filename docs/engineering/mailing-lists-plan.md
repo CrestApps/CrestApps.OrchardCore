@@ -122,7 +122,7 @@ Namespace `CrestApps.OrchardCore.MailingLists`. References only other `.Abstract
 
 **Unsubscribe:** every e-mail the module sends carries `IUnsubscribeLinks` for scope `MailingList:{id}`; the preferences page unsubscribes the list, or every list and all marketing. Admins can unsubscribe members in bulk. Each path ends in `UnsubscribeAsync`, which pushes `Unsubscribe` to the provider.
 
-**Welcome coupon** (feature **Mailing List Welcome Coupon**, `[RequireFeatures(CheckoutConstants.Features.Area)]`, references `Checkout.Abstractions` only):
+**Welcome Coupon** (feature **Mailing List Welcome Coupon**, `[RequireFeatures(CheckoutConstants.Features.Area)]`, references `Checkout.Abstractions` only):
 
 | List confirmation | Coupon "when" | What the person gets |
 | --- | --- | --- |
@@ -258,7 +258,7 @@ Everything in "Slices" is built, with these differences:
 - **Shared pieces extracted beyond the plan:** `TextSecretSelectList` (Core) for the Orchard Core Secrets picker of Plaid and Mailchimp; the personal-data contributor of issued coupon codes (`CouponCodeIndex.NormalizedEmail`).
 - **Referrals** still issue bearer `REF-` codes with `GenerateCodesAsync`.
 - **Tokens in the query string.** The confirmation and e-mail preferences links carry their signed token as `?token=…`. IIS and HTTP.sys refuse a URL path segment longer than 260 characters with `400`, and a signed token is longer. The old `/{token}` routes still answer for hosts that accept them.
-- **Add member** lives at `mailing-lists/{listId}/add-member`; `members/add` was caught by the member details route `members/{id}`.
+- **Add Member** lives at `mailing-lists/{listId}/add-member`; `members/add` was caught by the member details route `members/{id}`.
 - **Provider settings rules.** Mailchimp's checks of a list (audience id, merge tag) run through `IMailingListSettingsValidator`, which `MailingListHandler` calls, so recipes check them too. The provider select keeps the list's provider when an unknown name is posted; a recipe may name a provider whose feature is not on yet.
 
 Verified: 2,075 unit, architecture and public API tests; the view lint tests; a full web build with no warnings; an end-to-end run on a fresh local site (sign-up widget → confirmation e-mail → Confirm button → welcome code shown and e-mailed, bound to the address with its own expiry → unsubscribe and "stop all marketing" → signing up again returns the same code); and an upgrade of copies of existing local tenants (the new coupon-code columns added, and a feature's new dependency loaded with its tables); and a live run under IIS Express on a local copy of a store tenant (18 cases: double and single opt-in, an invalid address, the trap field, aliases and capitals, unsubscribe, stop all marketing and signing up again, a signed-in user, a resent link, RFC 8058 one-click, the rate limit, a newsletter campaign to a list, the code at checkout bound to its address, and admin Add member). Not verified: Mailchimp against a real account, and the full docs site build (`npm run build` fails on this machine for a local tool permission reason; `npm run check:manuals` passes).

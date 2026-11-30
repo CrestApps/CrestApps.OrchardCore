@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -14,7 +15,9 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
 /// <summary>
-/// The rows of the employer list and the employer editor: details, contact, tax registrations and the address.
+/// The rows of the employer list and the employer editor: details, contact, tax registrations and the address. The
+/// company's own payroll edits the company with it, as "Company" and with no "Runs payroll" switch; Multiple Employers
+/// edits every employer.
 /// </summary>
 internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
 {
@@ -23,11 +26,18 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     private readonly IAddressEditorService _addressEditor;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISiteService _siteService;
+    private readonly bool _multipleEmployers;
 
     internal readonly IStringLocalizer S;
 
-    public EmployerDisplayDriver(IAddressEditorService addressEditor, IShapeFactory shapeFactory, ISiteService siteService, IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
+    public EmployerDisplayDriver(
+        IAddressEditorService addressEditor,
+        IShapeFactory shapeFactory,
+        ISiteService siteService,
+        IOptions<PayrollEmployerOptions> employerOptions,
+        IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
     {
+        _multipleEmployers = employerOptions?.Value.MultipleEmployers ?? false;
         _addressEditor = addressEditor;
         _shapeFactory = shapeFactory;
         _siteService = siteService;
@@ -90,7 +100,11 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         employer.ContactName = model.ContactName;
         employer.ContactEmail = model.ContactEmail;
         employer.ContactPhone = model.ContactPhone;
-        employer.Status = model.Active ? EmployerStatus.Active : EmployerStatus.Inactive;
+        // The company always runs payroll; only Multiple Employers shows the switch.
+        if (_multipleEmployers)
+        {
+            employer.Status = model.Active ? EmployerStatus.Active : EmployerStatus.Inactive;
+        }
         employer.Registrations = ReadRegistrations(model.Registrations, context);
         employer.WorkJurisdictions = [.. (model.WorkJurisdictions ?? string.Empty).Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
 
@@ -172,47 +186,55 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         return registrations;
     }
 
-    private ShapeResult Details(Employer employer)
-        => Initialize<EmployerViewModel>("EmployerFields_Edit", model =>
-        {
-            model.Name = employer.Name;
-            model.LegalName = employer.LegalName;
-            model.TaxId = employer.TaxId;
-            model.CountryPack = employer.CountryPack;
-            model.Currency = employer.Currency;
-            model.LogoPath = employer.LogoPath;
-            model.SignatoryName = employer.SignatoryName;
-            model.SignatoryTitle = employer.SignatoryTitle;
-            model.ContactName = employer.ContactName;
-            model.ContactEmail = employer.ContactEmail;
-            model.ContactPhone = employer.ContactPhone;
-            model.Active = employer.Status == EmployerStatus.Active;
-            model.WorkJurisdictions = string.Join(", ", employer.WorkJurisdictions ?? []);
-
-            foreach (var registration in employer.Registrations)
+    private CombinedResult Details(Employer employer)
+        => Combine(
+            Initialize<EmployerViewModel>("EmployerFields_Edit", model =>
             {
-                var rates = registration.Rates.Count == 0 ? [null] : registration.Rates.OrderBy(rate => rate.EffectiveFrom).Cast<DatedRate>().ToList();
+                model.Name = employer.Name;
+                model.LegalName = employer.LegalName;
+                model.TaxId = employer.TaxId;
+                model.CountryPack = employer.CountryPack;
+                model.Currency = employer.Currency;
+                model.LogoPath = employer.LogoPath;
+                model.Active = employer.Status == EmployerStatus.Active;
+                model.ShowStatus = _multipleEmployers;
+            }).Location(l => l.Zone("Content", "1").Card(_multipleEmployers ? S["Employer"] : S["Company"], "10")),
+            Initialize<EmployerViewModel>("EmployerContact_Edit", model =>
+            {
+                model.SignatoryName = employer.SignatoryName;
+                model.SignatoryTitle = employer.SignatoryTitle;
+                model.ContactName = employer.ContactName;
+                model.ContactEmail = employer.ContactEmail;
+                model.ContactPhone = employer.ContactPhone;
+            }).Location(l => l.Zone("Content", "1").Card(S["Signatory and Contact"], "20")),
+            Initialize<EmployerViewModel>("EmployerRegistrations_Edit", model =>
+            {
+                model.WorkJurisdictions = string.Join(", ", employer.WorkJurisdictions ?? []);
 
-                foreach (var rate in rates)
+                foreach (var registration in employer.Registrations)
                 {
-                    model.Registrations.Add(new EmployerRegistrationRow
-                    {
-                        Jurisdiction = registration.Jurisdiction,
-                        Agency = registration.Agency,
-                        AccountId = registration.AccountId,
-                        DepositFrequency = registration.DepositFrequency,
-                        Categories = string.Join(", ", registration.Categories ?? []),
-                        Rate = rate?.Rate.ToString("0.####", CultureInfo.InvariantCulture),
-                        RateFrom = rate?.EffectiveFrom,
-                    });
-                }
-            }
+                    var rates = registration.Rates.Count == 0 ? [null] : registration.Rates.OrderBy(rate => rate.EffectiveFrom).Cast<DatedRate>().ToList();
 
-            for (var i = 0; i < BlankRegistrationRows; i++)
-            {
-                model.Registrations.Add(new EmployerRegistrationRow());
-            }
-        }).Location("Content:1");
+                    foreach (var rate in rates)
+                    {
+                        model.Registrations.Add(new EmployerRegistrationRow
+                        {
+                            Jurisdiction = registration.Jurisdiction,
+                            Agency = registration.Agency,
+                            AccountId = registration.AccountId,
+                            DepositFrequency = registration.DepositFrequency,
+                            Categories = string.Join(", ", registration.Categories ?? []),
+                            Rate = rate?.Rate.ToString("0.####", CultureInfo.InvariantCulture),
+                            RateFrom = rate?.EffectiveFrom,
+                        });
+                    }
+                }
+
+                for (var i = 0; i < BlankRegistrationRows; i++)
+                {
+                    model.Registrations.Add(new EmployerRegistrationRow());
+                }
+            }).Location(l => l.Zone("Content", "1").Card(S["Tax Registrations"], "30")));
 
     private async Task<ShapeResult> AddressAsync(AddressEditorViewModel address)
     {
@@ -222,7 +244,7 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         {
             model.Address = address;
             model.AddressEditor = editor;
-        }).Location("Content:3");
+        }).Location(l => l.Zone("Content", "3").Card(S["Address"], "40"));
     }
 
     private static AddressEditorOptions AddressOptions(string country)

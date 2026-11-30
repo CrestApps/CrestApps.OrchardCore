@@ -1,12 +1,23 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.Routing;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.RoutingRules;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Webhooks;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.Teams;
+using CrestApps.OrchardCore.Webhooks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Environment.Shell;
@@ -242,6 +253,137 @@ public sealed class MessagingFeatureActivationTests
 
         Assert.Empty(channelsWithoutSms);
         Assert.Equal([OmnichannelConstants.Channels.Sms], channelsWithSms);
+    }
+
+    [Fact]
+    public async Task FreshTenant_EmailChannelAlone_ResolvesTheWholeInboundAndOutboundChain()
+    {
+        // Arrange
+        await using var host = await ContactCenterFeatureActivationHost.StartAsync();
+        var tenant = await host.CreateTenantAsync(new ContactCenterTenantProfile
+        {
+            Id = "messaging-email-channel",
+            ProviderProfile = "none",
+            Features = [MessagingConstants.Feature.Email],
+        });
+
+        // Act & Assert
+        // Every source of inbound mail (the webhook parsers, the mailbox poller) ends in the receiver and the durable
+        // inbox handler, and every send in the dispatcher and a transport; all of it must resolve on a tenant that
+        // enabled nothing but the email channel.
+        await host.ExecuteInTenantScopeAsync(tenant, services =>
+        {
+            Assert.NotNull(services.GetRequiredService<IEmailInboundReceiver>());
+            Assert.NotNull(services.GetRequiredService<IEmailMailboxPoller>());
+            Assert.NotNull(services.GetRequiredService<IEmailDispatcher>());
+            Assert.NotEmpty(services.GetServices<IEmailTransport>());
+
+            Assert.Equal(
+                [
+                    EmailChannelConstants.Providers.Json,
+                    EmailChannelConstants.Providers.Mailgun,
+                    EmailChannelConstants.Providers.Mime,
+                    EmailChannelConstants.Providers.Postmark,
+                    EmailChannelConstants.Providers.SendGrid,
+                    EmailChannelConstants.Providers.AmazonSes,
+                ],
+                services.GetServices<IInboundEmailWebhookParser>().Select(parser => parser.Name).Order(StringComparer.Ordinal));
+
+            var inboxHandler = Assert.Single(
+                services.GetServices<IProviderWebhookInboxHandler>(),
+                handler => handler.TechnicalName == EmailChannelConstants.InboxHandlerName);
+            Assert.Equal(WebhookHandlerReplaySafety.GuardedByDurableStore, inboxHandler.ReplaySafety);
+
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
+    public async Task FreshTenant_EmailChannel_IsTheOnlyChannelItAdds()
+    {
+        await using var host = await ContactCenterFeatureActivationHost.StartAsync();
+        var tenant = await host.CreateTenantAsync(new ContactCenterTenantProfile
+        {
+            Id = "messaging-email-only",
+            ProviderProfile = "none",
+            Features = [MessagingConstants.Feature.Email],
+        });
+
+        var channels = await host.ExecuteInTenantScopeAsync(
+            tenant,
+            services => Task.FromResult(services.GetRequiredService<IMessagingChannelResolver>().GetAll().Select(channel => channel.Name).ToArray()));
+
+        Assert.Equal([OmnichannelConstants.Channels.Email], channels);
+    }
+
+    [Fact]
+    public async Task FreshTenant_EmailAutomation_RegistersTheEmailActivityProcessor()
+    {
+        await using var host = await ContactCenterFeatureActivationHost.StartAsync();
+        var tenant = await host.CreateTenantAsync(new ContactCenterTenantProfile
+        {
+            Id = "omnichannel-email-automation",
+            ProviderProfile = "none",
+            Features = ["CrestApps.OrchardCore.Omnichannel.Email"],
+        });
+
+        var channels = await host.ExecuteInTenantScopeAsync(
+            tenant,
+            services => Task.FromResult(services.GetServices<IOmnichannelProcessor>().Select(processor => processor.Channel).ToArray()));
+
+        Assert.Contains(OmnichannelConstants.Channels.Email, channels);
+    }
+
+    [Fact]
+    public async Task FreshTenant_MessagingWorkspace_HasRoutingRules_AndEnablesTeamsAndQueues()
+    {
+        // Arrange
+        // The routing rules are part of the workspace. They pick through Teams assignment and read queue sign-ins, so
+        // the workspace brings both by dependency, and the rules' catalog, router and evaluator resolve on a fresh tenant.
+        await using var host = await ContactCenterFeatureActivationHost.StartAsync();
+        var tenant = await host.CreateTenantAsync(new ContactCenterTenantProfile
+        {
+            Id = "messaging-routing-rules",
+            ProviderProfile = "none",
+            Features = [MessagingConstants.Feature.Sms],
+        });
+
+        await host.ExecuteInTenantScopeAsync(tenant, async services =>
+        {
+            var rules = services.GetRequiredService<ICatalogManager<MessagingRoutingRule>>();
+            var rule = await rules.NewAsync();
+            rule.DisplayText = "Replies to a named user";
+            rule.CandidateSource = MessagingRoutingCandidateSources.Users;
+            rule.UserIds = ["nobody-with-an-agent-profile"];
+
+            await rules.CreateAsync(rule);
+        });
+
+        // Act
+        var (enabledFeatureIds, routerNames, match, ruleCount) = await host.ExecuteInTenantScopeAsync(tenant, async services =>
+        {
+            var features = await services.GetRequiredService<IShellFeaturesManager>().GetEnabledFeaturesAsync();
+            var routers = services.GetServices<IMessagingInboundRouter>().Select(router => router.GetType().Name).ToArray();
+            var evaluator = services.GetRequiredService<IMessagingRoutingRuleEvaluator>();
+            var assigned = await evaluator.AssignAsync(new MessagingRoutingRuleRequest
+            {
+                Conversation = new MessagingConversation { ItemId = "c1", Channel = OmnichannelConstants.Channels.Sms },
+                Trigger = MessagingRoutingRuleTriggers.ContactReplied,
+            });
+
+            var stored = await services.GetRequiredService<ICatalogManager<MessagingRoutingRule>>().GetAllAsync();
+
+            return (features.Select(feature => feature.Id).ToArray(), routers, assigned, stored.Count());
+        });
+
+        // Assert
+        Assert.Contains(TeamsConstants.Features.Teams, enabledFeatureIds);
+        Assert.Contains(ContactCenterConstants.Feature.Queues, enabledFeatureIds);
+        Assert.Contains("RoutingRulesRouter", routerNames);
+        Assert.Equal(1, ruleCount);
+
+        // The rule's only user has no agent profile, so nobody is assigned and the conversation is left as it was.
+        Assert.Null(match);
     }
 
     [Fact]

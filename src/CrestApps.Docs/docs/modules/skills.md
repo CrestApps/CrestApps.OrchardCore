@@ -8,7 +8,7 @@ user_manual:
   - user-manual/learning/certifications
 ---
 
-The **Skills** module keeps one skill catalog for the site. Contact Center routing and workforce scheduling read the same skills, so a person's skills are set once. It adds:
+The **Skills** module keeps one skill catalog for the site. Contact Center routing and workforce scheduling read the same skills, so a person's skills are set once. A skill is how good someone is at something (1 to 5); which pool someone belongs to, such as agent, technician or cashier, is a Staff capability instead (see [Capabilities](./staff.md#capabilities)). It adds:
 
 - **Skills**: a name, a category, a description and an optional required certification.
 - **Skill assignments**: a person holds a skill at a proficiency from 1 to 5, optionally between two dates. A person is an Orchard Core user, or a workforce worker who may have no user account.
@@ -86,7 +86,7 @@ var holders = await assignmentService.FindHoldersAsync(spanish.ItemId, minimumPr
 | `ISkillAssignmentHandler` | In the request, after a person's skills changed and before the session commits; also once a day for each person whose assignment starts or ends that day (`EffectiveDatesOnly`). | Keeping a copy of a person's skills in step, as Contact Center does for agents. |
 | `ICertificationExpiryObserver` | From the daily check: `ExpiringAsync` once per reminder offset and expiry date, `ExpiredAsync` once when a certificate is marked expired. | Notifications. A failing observer is logged and doesn't stop the check. |
 | `ICatalogEntryHandler<Skill>`, `ICatalogEntryHandler<Certification>` | The catalog managers' lifecycle. | Reacting to catalog changes. |
-| `SkillSubjectSkillsDisplayDriverBase<TModel>` (in `CrestApps.OrchardCore.Skills.Core`) | When the editor of a record that holds skills is built and updated. | Adding a Skills section to that editor: one proficiency choice per enabled skill, shown only to users with **Assign skills**. Derive a small driver that says who holds the skills (`GetSubject`, an empty subject hides the section), names the section's shape (`ShapeType`, whose view takes a `SubjectSkillsViewModel`) and may move it (`Location`, `Content:10` by default), and register it with `services.AddDisplayDriver<TModel, TDriver>()`. The assignments are written while the editor is updated, so the editor cancels the session when the record isn't saved. Skills uses it for the user editor (`UserSkills_Edit`), and Workforce for the worker editor (`WorkerSkills_Edit`). |
+| `SkillSubjectSkillsDisplayDriverBase<TModel>` (in `CrestApps.OrchardCore.Skills.Core`) | When the editor of a record that holds skills is built and updated. | Adding a Skills section to that editor: one proficiency choice per enabled skill, shown only to users with **Assign skills**. Derive a small driver that says who holds the skills (`GetSubject`, an empty subject hides the section), names the section's shape (`ShapeType`, whose view takes a `SubjectSkillsViewModel`) and may move it (`Location`, `Content:10` by default), pass an `IStringLocalizer` to the base constructor (it titles the section's card "Skills", placed with `CardPosition`, `Location`'s position by default), and register it with `services.AddDisplayDriver<TModel, TDriver>()`. The assignments are written while the editor is updated, so the editor cancels the session when the record isn't saved. Skills uses it for the user editor (`UserSkills_Edit`), and Workforce for the worker editor (`WorkerSkills_Edit`). |
 
 ## Daily check
 
@@ -141,6 +141,10 @@ Skills are matched by name in any case. A new name adds a skill; a known one in 
 ## Reports
 
 With Reports on, the **Skill holders** report (`skills-skill-holders`, View skills) shows who holds each enabled skill today: holders and average level per skill, and one row per person and skill with the level, the effective dates and who gave it, up to 5,000 rows. The **Category (framework)** filter (`SkillsReportFilters.Category`) narrows it to one category; the date range counts the skills given or changed in it.
+
+## Admin menu
+
+**Content** → **Skills**, **Certification Types** and **Certificates** sit under Orchard's **Content** menu (id `content`, `NavigationConstants.AdminMenuContentPosition`), so they merge with the Contents module's items. A site without the Contents feature still shows **Content** with Orchard's icon: the module has a copy of Orchard's `NavigationItemText-content.Id.cshtml`, as Teams and Agreements do.
 
 ## Permissions
 

@@ -26,7 +26,7 @@ The codes are made from one of your [coupons](../commerce/coupons.md), and work 
 ## Turn on the welcome coupon
 
 1. On **Mailing Lists** → **Lists**, click **Edit** on the list.
-2. In the **Welcome coupon** card, tick **Give each new address a welcome coupon**.
+2. In the **Welcome Coupon** card, tick **Give each new address a welcome coupon**.
 3. Fill in the fields below.
 4. Click **Save**.
 
@@ -61,7 +61,7 @@ More things to know:
 
 Each address gets one code per list, ever. Unsubscribing and signing up again gives no second code. Neither does another spelling of the same mailbox, such as *john.smith+news@contoso.com* for *john.smith@contoso.com*, or a Gmail address written with or without its dots.
 
-People you add yourself with **Add member**, or that a recipe brings in, never get a code. People who join through a workflow, or at the outside service (a Mailchimp form, or added by a Mailchimp admin), do.
+People you add yourself with **Add Member**, or that a recipe brings in, never get a code. People who join through a workflow, or at the outside service (a Mailchimp form, or added by a Mailchimp admin), do.
 
 ## See the codes
 

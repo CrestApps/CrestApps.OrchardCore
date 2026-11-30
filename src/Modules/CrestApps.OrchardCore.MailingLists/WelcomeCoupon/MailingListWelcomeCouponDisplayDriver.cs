@@ -58,7 +58,7 @@ internal sealed partial class MailingListWelcomeCouponDisplayDriver : DisplayDri
                     string.IsNullOrWhiteSpace(coupon.Description) ? coupon.Code : $"{coupon.Code} ({coupon.Description})",
                     coupon.ItemId,
                     coupon.ItemId == settings.CouponId))];
-        }).Location("Content:20");
+        }).Location(l => l.Zone("Content", "20").Card(S["Welcome Coupon"], "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
     {

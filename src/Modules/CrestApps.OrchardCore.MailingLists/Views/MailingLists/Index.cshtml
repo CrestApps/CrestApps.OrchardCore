@@ -6,7 +6,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="MailingListsIndex" title="@T["Mailing lists"]" />
+    <breadcrumb name="MailingListsIndex" title="@T["Mailing Lists"]" />
 </zone>
 
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
@@ -24,7 +24,7 @@
                 @if (canManage)
                 {
                     <div class="col-auto">
-                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add mailing list"]</a>
+                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Mailing List"]</a>
                     </div>
                 }
             </div>
@@ -36,7 +36,7 @@
                 empty-message="@T["<strong>Nothing here!</strong> There are no mailing lists at the moment."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
-            <admin-list-column name="Name" position="20" title="@T["Mailing list"]" />
+            <admin-list-column name="Name" position="20" title="@T["Mailing List"]" />
             <admin-list-column name="Settings" position="30" title="@T["Settings"]" width="auto" />
             <admin-list-column name="Members" position="40" title="@T["Members"]" width="auto" />
             <admin-list-column type="Actions" title="@T["Actions"]" />

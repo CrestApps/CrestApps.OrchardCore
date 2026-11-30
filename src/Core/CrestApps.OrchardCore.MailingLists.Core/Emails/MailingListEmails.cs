@@ -321,7 +321,7 @@ public sealed class MailingListEmails : IMailingListEmails
 
         if (!string.IsNullOrEmpty(coupon.Url))
         {
-            Button(html, coupon.Url, S["Use my code"]);
+            Button(html, coupon.Url, S["Use My Code"]);
         }
     }
 

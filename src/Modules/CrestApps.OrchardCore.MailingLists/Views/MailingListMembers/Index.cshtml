@@ -2,7 +2,7 @@
 
 <zone Name="Title">
     <breadcrumb name="MailingListMembersIndex" title="@T["Members of '{0}'", Model.MailingList.DisplayText]">
-        <breadcrumb-item id="MailingListsIndex" action="Index" controller="MailingLists" area="CrestApps.OrchardCore.MailingLists" permission="@MailingListsPermissions.ViewMailingListMembers.Name">@T["Mailing lists"]</breadcrumb-item>
+        <breadcrumb-item id="MailingListsIndex" action="Index" controller="MailingLists" area="CrestApps.OrchardCore.MailingLists" permission="@MailingListsPermissions.ViewMailingListMembers.Name">@T["Mailing Lists"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -25,7 +25,7 @@
                 @if (Model.CanManage)
                 {
                     <div class="col-auto">
-                        <a class="btn btn-secondary create" role="button" asp-action="Create" asp-route-listId="@Model.MailingList.ItemId">@T["Add member"]</a>
+                        <a class="btn btn-secondary create" role="button" asp-action="Create" asp-route-listId="@Model.MailingList.ItemId">@T["Add Member"]</a>
                     </div>
                 }
             </div>
@@ -42,7 +42,7 @@
                 <admin-list-column type="Select" />
                 <admin-list-column name="Email" position="20" title="@T["E-mail"]" />
                 <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
-                <admin-list-column name="Changed" position="40" title="@T["Last change"]" width="auto" />
+                <admin-list-column name="Changed" position="40" title="@T["Last Change"]" width="auto" />
                 <admin-list-column type="Actions" title="@T["Actions"]" />
             </admin-list-grid>
         </admin-list>
@@ -56,7 +56,7 @@
             <admin-list-grid>
                 <admin-list-column name="Email" position="20" title="@T["E-mail"]" />
                 <admin-list-column name="Status" position="30" title="@T["Status"]" width="auto" />
-                <admin-list-column name="Changed" position="40" title="@T["Last change"]" width="auto" />
+                <admin-list-column name="Changed" position="40" title="@T["Last Change"]" width="auto" />
                 <admin-list-column type="Actions" title="@T["Actions"]" />
             </admin-list-grid>
         </admin-list>

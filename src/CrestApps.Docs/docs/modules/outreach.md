@@ -90,14 +90,17 @@ run that names a `ConsentChannel`, just before it is sent, with the run's `Conse
 purpose is skipped too (a "stop all marketing" from the [e-mail preferences page](consent.md)); without one, only a
 recipient who opted out of every purpose is (see [purposes](consent.md#purposes)). A recipient any consent source reports as opted out (a STOP keyword, a do-not-text flag on any record that
 holds the number, an unsubscribe link, a customer who doesn't accept marketing) is counted as skipped. Because the
-question is asked at send time, an opt-out recorded after the run started still stops the message. A run without a
-`ConsentChannel` leaves consent to its sender, and no check is made while no feature registers the consent service.
+question is asked at send time, an opt-out recorded after the run started still stops the message. A source that
+can't tell right now (`ConsentStatus.IsUnknown`, such as the survey invitations source while its key can't be read) has
+no say: the other sources still decide, so one module's unreadable store neither fails the run nor skips every
+recipient. A run without a `ConsentChannel` leaves consent to its sender, and no check is made while no feature
+registers the consent service.
 
 ## The two built-in senders of runs
 
 | Record | Source | Sender | Renderer | Policies |
 | --- | --- | --- | --- | --- |
-| Messaging broadcast | `MessagingBroadcastRecipients`: the broadcast's recipient list, by position | `Messaging`: each recipient in their own 1:1 thread, quiet hours where the channel observes them | `Text` | Consent on the broadcast's channel, as a CRM contact |
+| Messaging broadcast | `MessagingBroadcastRecipients`: the broadcast's recipient list, by position | `Messaging`: each recipient on their own, as bulk mail that opens no conversation until the recipient replies; quiet hours where the channel observes them; a message the channel holds back counts on the broadcast as queued until it is sent | `Text` | Consent on the broadcast's channel, as a CRM contact |
 | Marketing campaign | `MarketingSegment`: the segment's customers, by document id; customers who don't accept marketing are skipped | `Email` | `MarketingCampaign`: the campaign's Liquid and the address's unsubscribe link to the e-mail preferences page | Consent on `Email`, as a commerce customer, for the `Marketing` purpose |
 
 [Mailing Lists](mailing-lists.md#sending-to-a-list) adds the `MailingList` audience source (the subscribed members of one list) for runs a module starts.

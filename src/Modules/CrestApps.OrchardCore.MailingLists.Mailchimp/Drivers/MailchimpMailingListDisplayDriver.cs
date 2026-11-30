@@ -93,7 +93,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
             }
 
             await LoadAudiencesAsync(model, settings.AudienceId);
-        }).Location("Content:11");
+        }).Location(l => l.Zone("Content", "11").Card(S["Mailchimp"], "40"));
     }
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)

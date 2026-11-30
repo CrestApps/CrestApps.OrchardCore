@@ -47,7 +47,7 @@ The person's page has these cards:
 
 | Card | What it shows |
 | --- | --- |
-| **Membership** | **E-mail**, **Name**, **Status**, **Status since**, **Address verified**, **Joined through**, **Last subscribed**, **Last unsubscribed** (with the reason, when there is one), **Welcome coupon** (when a code was given) and **Provider** (where the list lives, whether the last change reached it, and why it waits or failed). |
+| **Membership** | **E-mail**, **Name**, **Status**, **Status since**, **Address verified**, **Joined through**, **Last subscribed**, **Last unsubscribed** (with the reason, when there is one), **Welcome Coupon** (when a code was given) and **Provider** (where the list lives, whether the last change reached it, and why it waits or failed). |
 | **Evidence of consent** | **Agreed** (when), **Where** (the page or form), **From address** (the internet address the sign-up came from) and **Text agreed to**. A person the outside service told the site about may have no evidence. |
 | **History** | Every change of the person on this list, when the Timeline feature is on. |
 
@@ -55,7 +55,7 @@ At the bottom of the page:
 
 | Button | What it does |
 | --- | --- |
-| **Send a new link** | Sends a new confirmation link to a pending person, or a new claim link to a person who still has to confirm their address. Older links stop working. |
+| **Send a New Link** | Sends a new confirmation link to a pending person, or a new claim link to a person who still has to confirm their address. Older links stop working. |
 | **Unsubscribe** | Removes the person from this list. |
 | **Erase** | Erases the address from every list. See [Erase an address](#erase-an-address). |
 | **Back** | Goes back to the members. |
@@ -64,7 +64,7 @@ At the bottom of the page:
 
 Add a person only when you hold their consent, for example a sign-up on paper at a trade fair.
 
-1. On the list's members, click **Add member**.
+1. On the list's members, click **Add Member**.
 2. Enter the **E-mail** and, if you like, the **Name**.
 3. In **Where the person agreed**, write where they gave their consent, such as *Signed up on paper at the trade fair*. It is kept as the proof of consent.
 4. Tick **I hold this person's consent to receive** the list.
@@ -112,7 +112,7 @@ Erasing can't be undone. At Mailchimp, an erased address is deleted permanently,
 
 While the outside service's feature is off, the erasure waits on the site and reaches the service once it is back.
 
-If the person also clicked **Stop all marketing e-mail**, the site keeps that request after the erasure, so they are never sent marketing again. See [E-mail Preferences Page](email-preferences.md).
+If the person also clicked **Stop All Marketing E-mail**, the site keeps that request after the erasure, so they are never sent marketing again. See [E-mail Preferences Page](email-preferences.md).
 
 ## People marked not synced
 

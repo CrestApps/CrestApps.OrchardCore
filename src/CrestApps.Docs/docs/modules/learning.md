@@ -64,7 +64,7 @@ The admin's course pickers (the prerequisites, the courses of a learning path se
 
 ### Course item part
 
-`CompletionMode` (`Viewed`, `MarkedDone`, `MinimumTime`, `Watched`, `Acknowledged`, and the modes other kinds add, such as `MinimumScore` for learning packages: the score reaches the pass mark whatever the package reports about passing), `MinimumMinutes`, `EstimatedMinutes`, `Gradable`, `Weight`, `GradeCategoryId` (the gradebook category of its course), `PassMark`, `FreePreview` (anyone may open it), `AllowSelfReported` and `ReleaseRules`.
+`CompletionMode` (`Viewed`, `MarkedDone`, `MinimumTime`, `Watched`, `Acknowledged`, and the modes other kinds add, such as `MinimumScore` for learning packages: the score reaches the pass mark whatever the package reports about passing), `MinimumMinutes`, `EstimatedMinutes`, `Gradable`, `Weight`, `GradeCategoryId` (the gradebook category of its course), `PassMark` (not used, and not offered by the editor, for a kind that decides its own pass, such as a quiz: `CourseItemKindDescriptor.DecidesPass`), `FreePreview` (anyone may open it), `AllowSelfReported` and `ReleaseRules`.
 
 ## Records
 
@@ -91,7 +91,7 @@ Each has its own index table (`EnrollmentIndex`, `EnrollmentGrantIndex`, `Enroll
 
 `ILearnerProgressService` records what a learner does: opening an item, time spent (a heartbeat from the player when the item opens, every half minute while the page is visible, and once more with `navigator.sendBeacon` when the learner leaves the item or hides the page, so a visit shorter than the half minute counts; the quiz attempt page sends it for the quiz; at most 60 seconds a call, and never more than the time since the enrollment's last access), the share of a video watched, marking an item done and confirming an acknowledgement. A staff member with the right to manage enrollments can complete an item by hand with a reason.
 
-An item is complete when its completion mode is met. The course is complete when every required item is complete and every completion criterion passes: `MinimumGrade`, `MinimumTime`, `ItemPassed` and `StaffApproval`. A course marked `NeverCompletes` never completes. Another module adds a criterion with `AddCourseCompletionCriterion<T>()`.
+An item is complete when its completion mode is met. The course is complete when every required item is complete and every completion criterion passes: `MinimumGrade`, `MinimumTime`, `ItemPassed` and `StaffApproval`. A course marked `NeverCompletes` never completes. Only an active enrollment whose access hasn't ended completes: a result recorded after access ended (a late staff grade, a timed attempt submitted at its deadline) is kept on the item, but doesn't complete the course, whether or not the hourly upkeep has expired the enrollment yet. Another module adds a criterion with `AddCourseCompletionCriterion<T>()`.
 
 `StaffApproval` takes an optional `Role` value, a course staff role (the course editor's **Who approves**). With a role, only the course's staff in that role may approve (`CompletionApprovers.MayApprove`); the progress service refuses anyone else with `NotApprover`, and the enrollment page offers **Approve the completion** only to them. Without a role, anyone who manages the enrollment may approve, as before. With or without a role, the approver needs **Manage enrollments** on the enrollment (`EnrollmentsController` checks it before `MayApprove`), which `LearningRecordAuthorizationHandler` gives course staff only to Instructors and Assistants holding **Manage the courses you teach**: a Grader or Observer named as the approving role approves only when a role also grants **Manage enrollments**.
 
@@ -232,7 +232,7 @@ With **Learner Pages** on, `/learning/catalog` (route `LearningCatalog`, for peo
 | Export learner records | Yes | |
 | Access learning | Yes | Authenticated |
 
-The **Learning roles** recipe creates Learning Administrator, Course Author, Instructor, Grader, Training Manager and Learner roles.
+The **Learning roles** recipe creates Learning Administrator, Course Author, Instructor, Grader, Training Manager and Learner roles. They get no site-wide Surveys permission (which would reach every survey of the site): only the own-survey ones, and the Learning access providers give them the surveys course items own (see [Learning Assessments](./learning-assessments)).
 
 ## Workflows
 
@@ -286,7 +286,8 @@ The daily upkeep reads `OrchardCore:CrestApps:Learning:Upkeep`:
         "Upkeep": {
           "AccessEndingNoticeDays": 7,
           "InactiveDays": 14,
-          "DueSoonDays": 3
+          "DueSoonDays": 3,
+          "RecentlyExpiredHours": 48
         }
       }
     }
@@ -294,7 +295,9 @@ The daily upkeep reads `OrchardCore:CrestApps:Learning:Upkeep`:
 }
 ```
 
-Zero turns a notice off. The upkeep runs every hour, expires enrollments whose access ended, and raises each notice once per enrollment.
+Zero turns a notice off. The upkeep runs every hour, expires enrollments whose access ended, and raises each notice once per enrollment. For `RecentlyExpiredHours` after an enrollment's access ended, every run also tells the enrollment observers about it (`IEnrollmentObserver.RecentlyExpiredAsync`, up to 2,000 enrollments a run, the most recently expired first), so work that ends after access ended is still recorded: Learning Surveys and Learning Assessments use it to record an anonymous attempt the deadline task submitted after the enrollment expired. Zero turns it off.
+
+A timed quiz attempt the learner started while they had access may still be submitted, by them or at its deadline, after access ended, and its result is recorded as the learner's own (`CourseItemResult.WorkStartedUtc`, `EnrollmentAccess.HadAccessWhenStarted`), also once the enrollment expired; a withdrawn or suspended enrollment never takes it, nor one suspended or withdrawn while the work ran, and work started after access ended is refused.
 
 ### Media limits
 

@@ -24,7 +24,7 @@ If you send your newsletters with Mailchimp, a mailing list can live in a Mailch
 4. In **API key secret**, choose the secret.
 5. Leave **Server prefix** empty, unless your key doesn't end with a dash and its data center (such as *-us21*). Then enter the data center, which is also at the start of the address of your Mailchimp pages.
 6. Click **Save**.
-7. Click **Test the connection**. The message *Mailchimp answered at ...: the settings work.* confirms it.
+7. Click **Test the Connection**. The message *Mailchimp answered at ...: the settings work.* confirms it.
 
 To turn Mailchimp off, empty **API key secret** and save.
 
@@ -34,16 +34,16 @@ To turn Mailchimp off, empty **API key secret** and save.
 2. On **Mailing Lists** → **Lists**, click **Edit** on the list.
 3. In the **Provider** card, choose **Mailchimp** in **Where the list lives**, and click **Save**. The **Mailchimp** card shows.
 4. Fill in the **Mailchimp** card (see below), and click **Save**.
-5. Click **Register the webhook**, so changes made in Mailchimp come back at once.
+5. Click **Register the Webhook**, so changes made in Mailchimp come back at once.
 
 | Field | What it does |
 | --- | --- |
 | **Audience** | The Mailchimp audience the list's people are kept in. Changing it forgets the list's webhook: register it again, and delete the old one in Mailchimp (**Audience** → **Settings** → **Webhooks**). |
 | **Tags** | Tags added to each person sent to Mailchimp, separated by commas, such as *website-signup*. Mailchimp creates a tag that doesn't exist yet. |
 | **Send the name in the FNAME and LNAME merge fields** | The first word of the name goes in FNAME and the rest in LNAME. Name changes made in Mailchimp come back to the site. |
-| **Coupon merge tag** | Used only when the list's [welcome coupon](welcome-coupon.md) is sent by Mailchimp: each person's code is written to this merge field, such as *COUPON*. **Create the merge field in Mailchimp** adds it to the audience. |
+| **Coupon merge tag** | Used only when the list's [welcome coupon](welcome-coupon.md) is sent by Mailchimp: each person's code is written to this merge field, such as *COUPON*. **Create the Merge Field in Mailchimp** adds it to the audience. |
 | **Confirmation e-mail** | Says who sends the confirmation e-mail. To let Mailchimp send it, set **Confirm sign-ups** in the **Confirmation** card to **The provider sends its own confirmation e-mail**. |
-| **Webhook** | Whether the webhook is registered. **Register the webhook** (or **Register the webhook again**) sets it up. Mailchimp must reach your site from the internet over HTTPS, at your site's base URL (**Settings** → **General**). |
+| **Webhook** | Whether the webhook is registered. **Register the Webhook** (or **Register the Webhook Again**) sets it up. Mailchimp must reach your site from the internet over HTTPS, at your site's base URL (**Settings** → **General**). |
 
 ## What goes to Mailchimp
 

@@ -30,11 +30,11 @@ The site keeps every list and every person on it, with the proof of what they ag
 
 ## Create a list
 
-1. On **Mailing Lists** → **Lists**, click **Add mailing list**.
+1. On **Mailing Lists** → **Lists**, click **Add Mailing List**.
 2. Fill in the **General** card. Give the list a **Name** people see, such as *Weekly news*, and a **Technical name**, such as *weekly-news*.
 3. In the **Confirmation** card, choose how a sign-up is confirmed (see [How a sign-up is confirmed](#how-a-sign-up-is-confirmed)).
 4. In the **Provider** card, choose **Where the list lives**. Keep **This site** unless you use an outside service.
-5. Fill in the **Welcome coupon** card if you want to give new people a discount code. The card shows only when the welcome coupon feature is on. See [Welcome Coupon](welcome-coupon.md).
+5. Fill in the **Welcome Coupon** card if you want to give new people a discount code. The card shows only when the welcome coupon feature is on. See [Welcome Coupon](welcome-coupon.md).
 6. Click **Save**. The message *The mailing list has been created.* confirms it.
 
 To put the list on a page, add a [sign-up form](signup-form.md).
@@ -77,7 +77,7 @@ When you choose **Mailchimp** and save, a **Mailchimp** card shows. See [Mailchi
 More things to know:
 
 - The page the confirmation link opens changes nothing until the person clicks **Confirm**. E-mail security scanners that open every link don't subscribe anyone.
-- If the link expired, or a newer link was sent, the page says so and offers **Send me a new link**.
+- If the link expired, or a newer link was sent, the page says so and offers **Send Me a New Link**.
 - One address gets at most 3 confirmation e-mails per list in 15 minutes.
 - The sign-up form shows the same message whether or not the address was already on the list, so nobody can find out who is subscribed.
 - An address that bounced (**Cleaned**) must confirm again, whatever the list says.
@@ -130,7 +130,7 @@ Every mailing list e-mail has an unsubscribe link. It opens the [e-mail preferen
 
 A person is also unsubscribed from every list when they:
 
-- click **Stop all marketing e-mail** on the e-mail preferences page;
+- click **Stop All Marketing E-mail** on the e-mail preferences page;
 - unsubscribe through the link in an older Marketing campaign e-mail;
 - untick **Send me news and offers** in their store account, or you untick **Accepts marketing** on their customer record.
 

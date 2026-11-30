@@ -12,13 +12,16 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers;
 
 /// <summary>
-/// Composes and lists broadcasts (one composer → many recipients as individual 1:1 threads) on any messaging
-/// channel that supports them.
+/// Composes and lists broadcasts (one composer, many recipients, each getting the message on their own) on any
+/// messaging channel that supports them. A broadcast opens no conversation; one opens when a recipient replies.
 /// </summary>
 [Admin]
 public sealed class BroadcastsController : Controller
@@ -30,6 +33,8 @@ public sealed class BroadcastsController : Controller
     private readonly MessagingContactSearch _contactSearch;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
+    private readonly IDisplayManager<BroadcastCreateViewModel> _createDisplayManager;
+    private readonly IUpdateModelAccessor _updateModelAccessor;
 
     private readonly IHtmlLocalizer H;
     private readonly IStringLocalizer S;
@@ -42,6 +47,8 @@ public sealed class BroadcastsController : Controller
         MessagingContactSearch contactSearch,
         IAuthorizationService authorizationService,
         INotifier notifier,
+        IDisplayManager<BroadcastCreateViewModel> createDisplayManager,
+        IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<BroadcastsController> htmlLocalizer,
         IStringLocalizer<BroadcastsController> stringLocalizer)
     {
@@ -52,6 +59,8 @@ public sealed class BroadcastsController : Controller
         _contactSearch = contactSearch;
         _authorizationService = authorizationService;
         _notifier = notifier;
+        _createDisplayManager = createDisplayManager;
+        _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -90,6 +99,8 @@ public sealed class BroadcastsController : Controller
 
         await PopulateEndpointsAsync(model);
 
+        model.Editor = await _createDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
+
         return View(model);
     }
 
@@ -102,6 +113,11 @@ public sealed class BroadcastsController : Controller
         {
             return Forbid();
         }
+
+        // The editor shapes copy the endpoint options, so they are read before the editor is built.
+        await PopulateEndpointsAsync(model);
+
+        model.Editor = await _createDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
 
         var endpoint = string.IsNullOrEmpty(model.EndpointId) ? null : await _endpointManager.FindByIdAsync(model.EndpointId);
         // An address can be used on several channels; the composer sends on the first messaging channel it has.
@@ -164,7 +180,7 @@ public sealed class BroadcastsController : Controller
             ModelState.AddModelError(nameof(model.RecipientsText), S["At least one recipient is required."]);
         }
 
-        // Each recipient is written to in their own conversation, and one that already exists may belong to a
+        // A recipient who already has a conversation gets the message in it, and that conversation may belong to a
         // colleague or another queue. The broadcast is sent later with nobody signed in to check, so it is checked now.
         if (channel is not null && recipients.Count > 0)
         {
@@ -178,8 +194,6 @@ public sealed class BroadcastsController : Controller
 
         if (!ModelState.IsValid)
         {
-            await PopulateEndpointsAsync(model);
-
             return View(model);
         }
 
@@ -190,6 +204,7 @@ public sealed class BroadcastsController : Controller
         broadcast.Name = model.Name.Trim();
         broadcast.Channel = channel.Name;
         broadcast.ServiceAddress = endpoint.Value;
+        broadcast.Subject = channel.Capabilities.SupportsSubject ? MessagingSubjects.Clean(model.Subject) : null;
         broadcast.Body = model.Body.Trim();
         broadcast.Recipients = recipients;
         broadcast.OwnerAgentId = agent?.ItemId;
@@ -207,5 +222,6 @@ public sealed class BroadcastsController : Controller
 
         model.Endpoints = options.Items;
         model.EndpointChannels = options.EndpointChannels;
+        model.SubjectChannels = MessagingSubjects.GetChannelNames(_channelResolver);
     }
 }

@@ -79,8 +79,8 @@ A module adds a kind with an `IUnsubscribeScopeHandler` (see [Extension points](
 
 | Request | What it does |
 | --- | --- |
-| `GET email-preferences?token=` | Shows the page. It changes nothing, so a mail scanner that follows the link unsubscribes nobody. A scope link shows **Unsubscribe** (the scope) and **Stop all marketing e-mail**; an all-marketing link shows one **Unsubscribe** button. A link that is not valid says so. |
-| `POST email-preferences/update?token=` | The page's buttons, with the form's antiforgery token. `stopAll=false` stops the scope; `stopAll=true` also stops all marketing. After a scope is stopped, the page offers **Stop all marketing e-mail** too. |
+| `GET email-preferences?token=` | Shows the page. It changes nothing, so a mail scanner that follows the link unsubscribes nobody. A scope link shows **Unsubscribe** (the scope) and **Stop All Marketing E-mail**; an all-marketing link shows one **Unsubscribe** button. A link that is not valid says so. |
+| `POST email-preferences/update?token=` | The page's buttons, with the form's antiforgery token. `stopAll=false` stops the scope; `stopAll=true` also stops all marketing. After a scope is stopped, the page offers **Stop All Marketing E-mail** too. |
 | `POST email-preferences?token=` | The RFC 8058 one-click unsubscribe. A mail app posts the form value `List-Unsubscribe=One-Click` without an antiforgery token; the link's scope is stopped (all marketing for an all-marketing link or an unknown kind). It answers 200, or 400 for a missing form value or a token that is not valid. |
 
 "Stop all marketing e-mail" records `ConsentChange { OptedOut = true, Purpose = Marketing, Source = "unsubscribe-link" }` for the address on the `Email` channel. Every source hears it: the address opt-outs keep it, Customers turns **Accepts marketing** off on every customer that holds the address, and Mailing Lists unsubscribes the address from every list. A CRM contact's **Do not email** is not set, so the person's own conversations and order notices still come.

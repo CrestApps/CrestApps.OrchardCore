@@ -2,8 +2,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <OrchardCoreVersion>4.0.0-preview-19234</OrchardCoreVersion>
-    <CrestAppsCoreVersion>2.0.0-preview.386</CrestAppsCoreVersion>
+    <OrchardCoreVersion>4.0.0-preview-19240</OrchardCoreVersion>
+    <CrestAppsCoreVersion>2.0.0-preview.389</CrestAppsCoreVersion>
     <ModelContextProtocolVersion>2.4.0</ModelContextProtocolVersion>
   </PropertyGroup>
   <ItemGroup>
@@ -17,8 +17,10 @@
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.43" />
     <PackageVersion Include="JsonSchema.Net" Version="9.7.0" />
     <PackageVersion Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00018" />
+    <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageVersion Include="MimeKit" Version="4.18.2" />
     <PackageVersion Include="NodaTime" Version="3.3.7" />
     <PackageVersion Include="NLayer" Version="3.0.1" />
     <PackageVersion Include="NLog" Version="6.2.2" />
@@ -41,6 +43,7 @@
     <PackageVersion Include="OrchardCore.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Admin.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Application.Cms.Core.Targets" Version="$(OrchardCoreVersion)" />
+    <PackageVersion Include="TheOldAdmin" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Alias" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.ArchiveLater" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Autoroute" Version="$(OrchardCoreVersion)" />
@@ -67,6 +70,7 @@
     <PackageVersion Include="OrchardCore.DisplayManagement" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.DisplayManagement.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Email.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageVersion Include="OrchardCore.Email.Core" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.Features" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.FileStorage.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageVersion Include="OrchardCore.FileStorage.AzureBlob" Version="$(OrchardCoreVersion)" />

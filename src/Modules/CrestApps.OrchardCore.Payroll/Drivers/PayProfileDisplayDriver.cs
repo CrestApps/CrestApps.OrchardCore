@@ -113,7 +113,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         if (context.GroupId == PayrollConstants.MyPayEditorGroup)
         {
             return Combine(
-                (await ElectionsAsync(profile, new PayProfileElectionsViewModel { NewEffectiveFrom = await TodayAsync() })).OnGroup(PayrollConstants.MyPayEditorGroup),
+                await ElectionsAsync(profile, new PayProfileElectionsViewModel { NewEffectiveFrom = await TodayAsync() }, PayrollConstants.MyPayEditorGroup),
                 (await DistributionAsync(profile, null)).OnGroup(PayrollConstants.MyPayEditorGroup));
         }
 
@@ -131,7 +131,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             var (typedElections, typedRows) = await UpdateElectionsAndDistributionAsync(profile, context);
 
             return Combine(
-                (await ElectionsAsync(profile, typedElections)).OnGroup(PayrollConstants.MyPayEditorGroup),
+                await ElectionsAsync(profile, typedElections, PayrollConstants.MyPayEditorGroup),
                 (await DistributionAsync(profile, typedRows)).OnGroup(PayrollConstants.MyPayEditorGroup));
         }
 
@@ -144,7 +144,6 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             profile.StaffMemberId = model.StaffMemberId;
         }
 
-        profile.EmployerId = model.EmployerId;
         profile.PayScheduleId = string.IsNullOrEmpty(model.PayScheduleId) ? null : model.PayScheduleId;
         profile.WorkerType = Enum.TryParse<PayWorkerType>(model.WorkerType, out var workerType) ? workerType : PayWorkerType.Employee;
         profile.OvertimeStatus = Enum.TryParse<OvertimeStatus>(model.OvertimeStatus, out var overtime) ? overtime : OvertimeStatus.NonExempt;
@@ -357,11 +356,10 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         return result;
     }
 
-    private async Task<ShapeResult> MainAsync(EmployeePayProfile profile, bool isNew)
+    private async Task<CombinedResult> MainAsync(EmployeePayProfile profile, bool isNew)
     {
         var user = _httpContextAccessor.HttpContext?.User;
         var manage = await _scope.GetScopeAsync(user, PayrollPermissions.ManagePayProfiles);
-        var employers = (await _employers.ListAsync()).Where(employer => manage.Allows(employer.ItemId) || employer.ItemId == profile.EmployerId).ToList();
         var schedules = await _schedules.GetAllAsync();
         var teams = _services.GetService<PayrollTeamsFeature>() is not null && _services.GetService<ITeamManager>() is { } teamManager ? (await teamManager.ListTreeAsync()).Select(item => item.Team).ToList() : [];
         IReadOnlyDictionary<string, string> staffNames = string.IsNullOrEmpty(profile.StaffMemberId) ? new Dictionary<string, string>() : await _staff.GetNamesAsync([profile.StaffMemberId]);
@@ -376,14 +374,13 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             staffOptions = [.. (await _staff.SearchAsync(null, take: 500)).OrderBy(staff => staff.DisplayName, StringComparer.CurrentCultureIgnoreCase).Select(staff => new SelectListItem(staff.DisplayName, staff.ItemId))];
         }
 
-        return Initialize<PayProfileViewModel>("PayProfileFields_Edit", model =>
+        void Populate(PayProfileViewModel model)
         {
             model.IsNew = isNew;
             model.ProfileId = profile.ItemId;
             model.StaffMemberId = profile.StaffMemberId;
             model.StaffName = staffNames.GetValueOrDefault(profile.StaffMemberId ?? string.Empty);
             model.StaffMembers = staffOptions;
-            model.EmployerId = profile.EmployerId;
             model.PayScheduleId = profile.PayScheduleId;
             model.WorkerType = profile.WorkerType.ToString();
             model.OvertimeStatus = profile.OvertimeStatus.ToString();
@@ -399,11 +396,18 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             model.TaxIdHint = profile.TaxId is { HasValue: true } ? profile.TaxId.ToString() : null;
             model.CanRevealTaxId = canReveal;
             model.SameTaxIdStaff = SameTaxIdLabels(same, manage, sameNames, S["another pay profile"]);
-            model.Employers = [.. employers.Select(employer => new SelectListItem(employer.Name, employer.ItemId, employer.ItemId == profile.EmployerId))];
             model.Schedules = [.. schedules.Where(schedule => schedule.Enabled || schedule.ItemId == profile.PayScheduleId).Select(schedule => new SelectListItem(schedule.Name, schedule.ItemId, schedule.ItemId == profile.PayScheduleId))];
             model.Teams = [.. teams.Select(team => new SelectListItem(team.Name, team.ItemId))];
             model.Blockers = blockers;
-        }).Location("Content:1");
+        }
+
+        return Combine(
+            Initialize<PayProfileViewModel>("PayProfileFields_Edit", Populate)
+                .Location(l => l.Zone("Content", "1").Card(S["Pay Profile"], "10")),
+            Initialize<PayProfileViewModel>("PayProfileTaxId_Edit", Populate)
+                .Location(l => l.Zone("Content", "1").Card(S["Tax ID"], "20")),
+            Initialize<PayProfileViewModel>("PayProfileAllocation_Edit", Populate)
+                .Location(l => l.Zone("Content", "1").Card(S["Where the Cost Goes"], "30")));
     }
 
     /// <summary>
@@ -449,7 +453,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         {
             model.Address = address;
             model.AddressEditor = editor;
-        }).Location("Content:3");
+        }).Location(l => l.Zone("Content", "3").Card(S["Home Address"], "40"));
     }
 
     /// <summary>
@@ -465,7 +469,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
                 || employer.Registrations.Any(registration => string.Equals(registration.Jurisdiction, "CA", StringComparison.OrdinalIgnoreCase)))
             && !CanadaSin.IsValid(taxId);
 
-    private async Task<ShapeResult> ElectionsAsync(EmployeePayProfile profile, PayProfileElectionsViewModel typed)
+    private async Task<CombinedResult> ElectionsAsync(EmployeePayProfile profile, PayProfileElectionsViewModel typed, string group = null)
     {
         var employer = string.IsNullOrEmpty(profile.EmployerId) ? null : await _employers.FindByIdAsync(profile.EmployerId);
         var jurisdictions = (employer?.Registrations ?? []).Select(registration => registration.Jurisdiction)
@@ -478,7 +482,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             .GroupBy(field => field.Name, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => _localizerFactory.Localize(group.First().Label).Value, StringComparer.Ordinal);
 
-        return Initialize<PayProfileElectionsViewModel>("PayProfileElections_Edit", model =>
+        void Populate(PayProfileElectionsViewModel model)
         {
             model.NewJurisdiction = typed.NewJurisdiction;
             model.NewEffectiveFrom = typed.NewEffectiveFrom;
@@ -487,7 +491,16 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             model.Jurisdictions = jurisdictions;
             model.Fields = fieldSet?.Fields ?? [];
             model.FieldLabels = labels;
-        }).Prefix(Prefix + "Elections").Location("Content:5");
+        }
+
+        var history = Initialize<PayProfileElectionsViewModel>("PayProfileElections_Edit", Populate)
+            .Prefix(Prefix + "Elections")
+            .Location(l => l.Zone("Content", "5").Card(S["Tax Elections"], "50"));
+        var added = Initialize<PayProfileElectionsViewModel>("PayProfileNewElection_Edit", Populate)
+            .Prefix(Prefix + "Elections")
+            .Location(l => l.Zone("Content", "5").Card(S["New Tax Election"], "55"));
+
+        return group is null ? Combine(history, added) : Combine(history.OnGroup(group), added.OnGroup(group));
     }
 
     private async Task<ShapeResult> DistributionAsync(EmployeePayProfile profile, IList<NetPayRowViewModel> typed)
@@ -515,7 +528,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
             {
                 model.Rows.Add(new NetPayRowViewModel());
             }
-        }).Prefix(Prefix + "Distribution").Location("Content:7");
+        }).Prefix(Prefix + "Distribution").Location(l => l.Zone("Content", "7").Card(S["Net Pay"], "60"));
     }
 
     private static AddressEditorOptions AddressOptions(string country)

@@ -50,7 +50,7 @@ internal sealed class MailchimpSettingsDisplayDriver : SiteDisplayDriver<Mailchi
                 model.Secrets = await TextSecretSelectList.BuildAsync(_secretManager, model.SecretName, S);
                 model.IsConfigured = settings.IsConfigured();
             })
-            .Location("Content:10")
+            .Location(l => l.Zone("Content", "10").Card(S["Mailchimp"], "30"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MailingListsPermissions.ManageMailingListSettings))
             .OnGroup(SettingsGroupId);
 

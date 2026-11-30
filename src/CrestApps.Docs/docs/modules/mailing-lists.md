@@ -124,7 +124,7 @@ A confirmation or claim link opens `mailing-lists/verify?token=…` (route `Mail
 
 Opening the link changes nothing: the themed page (`MailingListVerify` shape) shows what will be confirmed, with a **Confirm** button. Only the button's `POST` verifies the address, and no script submits it, so a mail scanner that opens every link never subscribes anyone. The signed token is the authorization; the endpoints are anonymous.
 
-`VerifyAsync` refuses a link whose nonce changed (a newer link was sent), whose time is over, or whose member left the list: the page then offers **Send me a new link** (`POST mailing-lists/verify/resend?token=…`, route `MailingListVerifyResend`), which says the same whether or not a link left. Otherwise it sets `EmailVerifiedUtc`, moves `Pending` to `Subscribed`, records a `Marketing` opt-in for the address (see [Consent](#consent)), sends the welcome e-mail when the list asks for it or a coupon was issued, and shows the confirmation page with the welcome code when one was issued. A second click shows "already confirmed" and changes nothing.
+`VerifyAsync` refuses a link whose nonce changed (a newer link was sent), whose time is over, or whose member left the list: the page then offers **Send Me a New Link** (`POST mailing-lists/verify/resend?token=…`, route `MailingListVerifyResend`), which says the same whether or not a link left. Otherwise it sets `EmailVerifiedUtc`, moves `Pending` to `Subscribed`, records a `Marketing` opt-in for the address (see [Consent](#consent)), sends the welcome e-mail when the list asks for it or a coupon was issued, and shows the confirmation page with the welcome code when one was issued. A second click shows "already confirmed" and changes nothing.
 
 ## The e-mails
 
@@ -151,7 +151,7 @@ The unsubscribe link needs the site's base URL. Without it, the e-mails go witho
 
 ## Welcome coupon
 
-The **Mailing List Welcome Coupon** feature adds a **Welcome coupon** card to the list editor (`MailingListWelcomeCouponDisplayDriver`), kept in the list's properties as `MailingListWelcomeCoupon`:
+The **Mailing List Welcome Coupon** feature adds a **Welcome Coupon** card to the list editor (`MailingListWelcomeCouponDisplayDriver`), kept in the list's properties as `MailingListWelcomeCoupon`:
 
 | Property | Default | What it is |
 | --- | --- | --- |
@@ -191,11 +191,11 @@ Mailing lists use the [consent purposes](consent.md#purposes) of the Consent bui
 - **Opt-outs of every purpose refuse a sign-up.** The sign-up asks the consent service with an empty purpose, which only opt-outs of every purpose answer, such as an e-mail opt-out the CRM keeps for an address no contact holds. A CRM contact's **Do not email** flag is kept on the contact, not on the address, so it does not refuse a sign-up with that address.
 - **The person's own marketing opt-out does not refuse a new sign-up.** Someone who stopped all marketing last year can join again. On a double opt-in list the confirmation proves it is them; on a single opt-in list such an address gets a confirmation link anyway.
 - **Confirming records a marketing opt-in.** When an address is verified, the module records `ConsentChange { OptedOut = false, Purpose = Marketing, Source = "mailing-lists" }` for the address. This clears an earlier `Marketing` opt-out of the address. With Customers on, its consent source also sets **Accepts marketing** on every customer record that holds the address, so those customers get Marketing campaigns too.
-- **An opt-out recorded through the consent service unsubscribes every list.** `MailingListConsentSource` is a consent source that only reacts: it never reports an opt-out (list membership is not consent), and an opt-in changes no list. When an `Email` opt-out with the `Marketing` purpose or with no purpose is recorded through `IConsentService.RecordAsync` (the e-mail preferences page's **Stop all marketing e-mail**, a Marketing campaign's old unsubscribe link, a customer who unticks **Send me news and offers**, an admin who unticks **Accepts marketing**), it unsubscribes the address from every list, which also reaches each list's provider. It ignores the changes the module records itself (source `mailing-lists`). Ticking **Do not email** in a CRM contact's editor sets the flag on the contact directly, without the consent service, so it doesn't unsubscribe lists.
+- **An opt-out recorded through the consent service unsubscribes every list.** `MailingListConsentSource` is a consent source that only reacts: it never reports an opt-out (list membership is not consent), and an opt-in changes no list. When an `Email` opt-out with the `Marketing` purpose or with no purpose is recorded through `IConsentService.RecordAsync` (the e-mail preferences page's **Stop All Marketing E-mail**, a Marketing campaign's old unsubscribe link, a customer who unticks **Send me news and offers**, an admin who unticks **Accepts marketing**), it unsubscribes the address from every list, which also reaches each list's provider. It ignores the changes the module records itself (source `mailing-lists`). Ticking **Do not email** in a CRM contact's editor sets the flag on the contact directly, without the consent service, so it doesn't unsubscribe lists.
 
 ### Unsubscribe links
 
-Every e-mail the module sends carries an `IUnsubscribeLinks` link with the scope `MailingList:{listId}` (`MailingListsConstants.UnsubscribeScopeKind`). `MailingListUnsubscribeScopeHandler` gives the page the list's name and unsubscribes the list. The page also offers **Stop all marketing e-mail**. See [E-mail Preferences and Consent](consent.md).
+Every e-mail the module sends carries an `IUnsubscribeLinks` link with the scope `MailingList:{listId}` (`MailingListsConstants.UnsubscribeScopeKind`). `MailingListUnsubscribeScopeHandler` gives the page the list's name and unsubscribes the list. The page also offers **Stop All Marketing E-mail**. See [E-mail Preferences and Consent](consent.md).
 
 ## Providers and the provider outbox
 
@@ -232,10 +232,10 @@ A list whose confirmation is **The provider sends its own confirmation e-mail** 
 | Screen | Route | Permission |
 | --- | --- | --- |
 | **Mailing Lists** → **Lists** | `Admin/mailing-lists` | View the members of mailing lists |
-| A list's editor (**Add mailing list**, **Edit**) | `Admin/mailing-lists/create`, `Admin/mailing-lists/edit/{id}` | Manage mailing lists |
+| A list's editor (**Add Mailing List**, **Edit**) | `Admin/mailing-lists/create`, `Admin/mailing-lists/edit/{id}` | Manage mailing lists |
 | A list's members | `Admin/mailing-lists/{listId}/members` | View the members of mailing lists; bulk actions need Manage the members of mailing lists |
-| A member's page | `Admin/mailing-lists/{listId}/members/{id}` | View the members of mailing lists; **Send a new link**, **Unsubscribe** and **Erase** need Manage the members of mailing lists |
-| **Add member** | `Admin/mailing-lists/{listId}/add-member` | Manage the members of mailing lists |
+| A member's page | `Admin/mailing-lists/{listId}/members/{id}` | View the members of mailing lists; **Send a New Link**, **Unsubscribe** and **Erase** need Manage the members of mailing lists |
+| **Add Member** | `Admin/mailing-lists/{listId}/add-member` | Manage the members of mailing lists |
 | **Settings** → **Mailing Lists** | `Admin/Settings/mailing-lists` | Manage the mailing lists settings |
 
 The lists and members render through Orchard Core's `AdminList` (rows from display drivers with `SummaryAdmin` and `SummaryAdminGrid` locations). The members list searches by e-mail address in the action bar, and filters in the toolbar by status (all, Subscribed, Pending, Unsubscribed, Cleaned, Not synced) and by how members joined (all sources, Sign-up widget, Workflow, Added by an admin, Import, The provider). Its bulk actions are **Unsubscribe**, **Send a new confirmation link**, **Retry sync** (on a list kept at an outside provider) and **Erase (privacy request)**. The editor is `IDisplayManager<MailingList>`, so other features add their own cards.
@@ -249,7 +249,7 @@ The lists and members render through Orchard Core's `AdminList` (rows from displ
 
 The Administrator role holds all four. The `mailing-lists` settings group registers `ManageMailingListSettings` with `AddSiteSettingsPermission`.
 
-**Add member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent, and keeps the admin's note (or a default text) as the evidence. It sends no e-mail and gives no welcome coupon.
+**Add Member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent, and keeps the admin's note (or a default text) as the evidence. It sends no e-mail and gives no welcome coupon.
 
 ## Sign-up widget
 
@@ -407,7 +407,7 @@ The module registers the Outreach audience source `MailingList` (`MailingListAud
 With [Marketing](marketing.md) on (it needs commerce), a campaign can go to a mailing list instead of a segment. Marketing's `MailingListsStartup` (`[RequireFeatures("CrestApps.OrchardCore.MailingLists")]`) replaces its `ICampaignMailingLists` default, and the campaign editor's **Audience** card then shows **Send to** (**The customers of a segment** or **The members of a mailing list**) and a **Mailing list** select with the enabled lists. The campaign keeps `Campaign.AudienceKind` (`Segment`, also when empty for campaigns made before, or `MailingList`) and `Campaign.MailingListId`.
 
 - The campaign's outreach run uses the `MailingList` audience source with the list in the run's `MailingListId` property, `ConsentChannel = Email` and `ConsentPurpose = Marketing`. It goes to the list's subscribed members as the list is when each batch goes out, except addresses that stopped marketing e-mail.
-- Each e-mail's unsubscribe link has the scope `MailingList:{listId}`, so the e-mail preferences page unsubscribes the person from that list, and also offers **Stop all marketing e-mail**.
+- Each e-mail's unsubscribe link has the scope `MailingList:{listId}`, so the e-mail preferences page unsubscribes the person from that list, and also offers **Stop All Marketing E-mail**.
 - A member is not a customer. The Liquid has `{{ Recipient.Name }}` and `{{ Recipient.Email }}` for both audiences; `{{ Customer.FirstName }}` and `{{ Customer.Name }}` carry the name the member gave, which may be empty, and their orders are not known.
 - Only an enabled list can be chosen. The `MarketingCampaigns` recipe step carries `AudienceKind` and `MailingListId`, and imports a campaign to a list only while Mailing Lists is on.
 

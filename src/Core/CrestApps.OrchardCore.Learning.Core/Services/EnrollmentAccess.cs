@@ -47,4 +47,34 @@ public static class EnrollmentAccess
 
         return enrollment.AccessEndsUtc is null || enrollment.AccessEndsUtc > utcNow;
     }
+
+    /// <summary>
+    /// Tells whether work that started at a time (a timed quiz attempt) started while the enrollment gave access, so it may
+    /// still end, and be recorded, after access ended: the enrollment is active or expired (never withdrawn, suspended or
+    /// pending), was not suspended or withdrawn since the work started, has a grant, and its access had not ended when the
+    /// work started.
+    /// </summary>
+    /// <param name="enrollment">The enrollment.</param>
+    /// <param name="startedUtc">When the work started, in UTC, or <see langword="null"/> when it has no start.</param>
+    /// <returns><see langword="true"/> when the work started inside the access window.</returns>
+    public static bool HadAccessWhenStarted(Enrollment enrollment, DateTime? startedUtc)
+    {
+        if (startedUtc is not { } started
+            || enrollment is null
+            || enrollment.Status is not (EnrollmentStatus.Active or EnrollmentStatus.Expired)
+            || enrollment.Grants is null
+            || enrollment.Grants.Count == 0)
+        {
+            return false;
+        }
+
+        // A learner suspended or withdrawn after the work started (and since expired) lost their access while it ran:
+        // the work doesn't count, as it wouldn't have had the enrollment stayed suspended or withdrawn.
+        if (enrollment.History?.Any(change => change.ChangedUtc >= started && change.To is not (EnrollmentStatus.Active or EnrollmentStatus.Expired)) == true)
+        {
+            return false;
+        }
+
+        return enrollment.AccessEndsUtc is null || enrollment.AccessEndsUtc > started;
+    }
 }

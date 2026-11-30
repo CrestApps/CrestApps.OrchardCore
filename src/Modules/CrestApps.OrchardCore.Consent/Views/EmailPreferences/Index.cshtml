@@ -5,7 +5,7 @@
 @* The e-mail preferences page an unsubscribe link opens. Opening it changes nothing; only a button does. *@
 
 <zone Name="Title">
-    <breadcrumb name="ConsentEmailPreferences" title="@T["E-mail preferences"]" />
+    <breadcrumb name="ConsentEmailPreferences" title="@T["E-mail Preferences"]" />
 </zone>
 
 <meta asp-name="robots" content="noindex, nofollow" />
@@ -28,7 +28,7 @@
         <form asp-route="@EmailPreferencesController.UpdateRouteName" asp-route-token="@Model.Token" method="post" class="no-multisubmit">
             <input type="hidden" name="stopAll" value="true" />
             <p>@T["Stop all our marketing e-mail too?"]</p>
-            <button type="submit" class="btn btn-outline-secondary">@T["Stop all marketing e-mail"]</button>
+            <button type="submit" class="btn btn-outline-secondary">@T["Stop All Marketing E-mail"]</button>
         </form>
     }
     else if (Model.IsAllMarketing)
@@ -58,7 +58,7 @@
             {
                 <button type="submit" name="stopAll" value="false" class="btn btn-primary">@T["Unsubscribe"]</button>
             }
-            <button type="submit" name="stopAll" value="true" class="btn @(Model.CanUnsubscribeScope ? "btn-outline-secondary" : "btn-primary")">@T["Stop all marketing e-mail"]</button>
+            <button type="submit" name="stopAll" value="true" class="btn @(Model.CanUnsubscribeScope ? "btn-outline-secondary" : "btn-primary")">@T["Stop All Marketing E-mail"]</button>
         </form>
     }
 </div>

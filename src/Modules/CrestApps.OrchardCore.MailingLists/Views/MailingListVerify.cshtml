@@ -15,7 +15,7 @@
 }
 else if (Model.Outcome == MailingListVerifyOutcome.Ready)
 {
-    <h1 class="h4">@(Model.AlreadySubscribed ? T["Confirm your e-mail address"] : T["Confirm your subscription"])</h1>
+    <h1 class="h4">@(Model.AlreadySubscribed ? T["Confirm Your E-mail Address"] : T["Confirm Your Subscription"])</h1>
     <p>
         @if (Model.AlreadySubscribed)
         {
@@ -54,7 +54,7 @@ else if (Model.Outcome == MailingListVerifyOutcome.Verified || Model.Outcome == 
                 }
                 @if (!string.IsNullOrEmpty(Model.Coupon.Url))
                 {
-                    <a href="@Model.Coupon.Url" class="btn btn-primary">@T["Use my code"]</a>
+                    <a href="@Model.Coupon.Url" class="btn btn-primary">@T["Use My Code"]</a>
                 }
                 <p class="text-body-secondary small mt-3 mb-0">@T["We also sent the code to your e-mail address."]</p>
             </div>
@@ -68,7 +68,7 @@ else if (Model.Outcome == MailingListVerifyOutcome.Expired)
     @if (Model.CanResend)
     {
         <form method="post" asp-route="@MailingListsConstants.RouteNames.VerifyResend" asp-route-token="@Model.Token" class="no-multisubmit">
-            <button type="submit" class="btn btn-primary">@T["Send me a new link"]</button>
+            <button type="submit" class="btn btn-primary">@T["Send Me a New Link"]</button>
         </form>
     }
 }

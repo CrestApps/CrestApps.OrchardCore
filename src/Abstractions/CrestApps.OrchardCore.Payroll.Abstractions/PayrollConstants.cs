@@ -91,6 +91,11 @@ public static class PayrollConstants
     public const string FilingsRecipeStepName = "PayrollFilings";
 
     /// <summary>
+    /// The tax form source of the forms Payroll prepares from pay statements.
+    /// </summary>
+    public const string TaxFormSource = "Payroll";
+
+    /// <summary>
     /// The name of the recipe step of tax deposits.
     /// </summary>
     public const string TaxDepositsRecipeStepName = "PayrollTaxDeposits";
@@ -176,9 +181,16 @@ public static class PayrollConstants
         public const string PaySetup = "CrestApps.OrchardCore.Payroll.PaySetup";
 
         /// <summary>
-        /// Payroll: employers, pay profiles, pay runs, the engine and statements.
+        /// Payroll: the company's own payroll (the company, pay profiles, pay runs, the engine and statements).
         /// </summary>
         public const string Payroll = "CrestApps.OrchardCore.Payroll";
+
+        /// <summary>
+        /// Multiple Employers: payroll for more than one employer, such as the companies of a group or the clients of a
+        /// payroll service. Adds the employers list, an employer on pay runs and pay profiles, employer filters and
+        /// permissions per employer to the Payroll feature.
+        /// </summary>
+        public const string MultipleEmployers = "CrestApps.OrchardCore.Payroll.MultipleEmployers";
 
         /// <summary>
         /// My Pay: a person's own statements, tax elections and where their pay goes.
@@ -192,14 +204,14 @@ public static class PayrollConstants
         public const string AI = "CrestApps.OrchardCore.Payroll.AI";
 
         /// <summary>
-        /// United States Payroll Filings: Forms 941, 940, 945, W-2 and W-3, 1099-NEC and 1096, the EFW2 file and year
-        /// end, over Taxation's United States Income Tax.
+        /// United States Payroll Filings: adds Forms 941, 940, 945, W-2 and W-3, 1099-NEC and 1096 as tax forms from its
+        /// recipe, and the EFW2 file, over Taxation's United States Income Tax.
         /// </summary>
         public const string UnitedStates = "CrestApps.OrchardCore.Payroll.UnitedStates";
 
         /// <summary>
-        /// Canada Payroll Filings: source deductions remittances to the CRA and Revenu Québec, T4 and RL-1 slips with
-        /// their summaries, and the T4 XML file, over Taxation's Canada Income Tax.
+        /// Canada Payroll Filings: source deductions remittances to the CRA and Revenu Québec, the T4 and RL-1 tax forms
+        /// from its recipe, and the T4 XML file, over Taxation's Canada Income Tax.
         /// </summary>
         public const string Canada = "CrestApps.OrchardCore.Payroll.Canada";
 
