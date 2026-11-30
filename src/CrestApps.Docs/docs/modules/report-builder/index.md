@@ -77,7 +77,20 @@ Values are formatted with the current culture. A column's **Format** is a .NET f
 | `/reports/view/{id}` | A report shared with users or roles, outside the admin, for people without admin access. |
 | `/SharedLinks/{linkId}?token=...` | A report opened through a share link. The page is Orchard Core's, and opens the report through the Report Builder's handler; see [Share links](permissions.md#share-links). |
 
-Run and export pages read exposed filter values from the query string: `applied=1`, then `f.{filterId}` (repeatable) or `f.{filterId}.from` and `f.{filterId}.to` for ranges.
+Run and export pages read exposed filter values from the query string: `applied=1`, then `f.{filterId}` (repeatable) or `f.{filterId}.from` and `f.{filterId}.to` for ranges. `f.{filterId}.not=1` turns a multi-select filter that sets `allowExclude` around (`In` becomes `NotIn`), and `sort.{visualId}=columnId` (or `-columnId` for descending) sorts a table that sets `allowSorting`. A report that sets `runOnRequest` opens with its filters only until the form posts `applied=1`; it then lists the choices of its filters with `ReportQueryEngine.ListFilterOptionsAsync`, which reads and filters rows without grouping or keeping them.
+
+### Viewer features
+
+These design members give viewers the controls analysts know from Tableau. All of them travel through the `ReportDesigns` recipe step and the deployment step.
+
+| Member | Effect |
+| --- | --- |
+| `ReportDesign.RunOnRequest` | Opens the report with its filters only, until the viewer clicks **Run Report**. Exports, workflows, share link exports and the Custom Report widget always run it. |
+| `ReportColumnDefinition.Link` (`ReportColumnLink`: `url`, `text`, `openInNewTab`) | Renders each cell as a link. `{value}` is the cell's raw value and `{columnId}` another column of the row (hidden columns included). Values are URL-encoded (`@` and `+` stay in `mailto:` and `tel:` addresses) unless the whole address is one placeholder. `ReportValue.Link` renders only site paths and `http`, `https`, `mailto` and `tel` addresses; exports write the text. |
+| `ReportVisualDefinition.AllowSorting` | Adds a sort button to each header of a table (not a cross-tab). The document builder sorts the rows the table shows, after `limit`, and sets `ReportColumn.SortKey` and `ReportColumn.Sort`. |
+| `ReportFilterDefinition.OptionSource` (`ReportFilterOptionSource`: `kind` `Data`, `DataSet` or `List`; `source`, `dataSet`, `valueField`, `textField`; `items` of `value` and `text`) | Where a drop-down or multi-select filter takes its choices. A `DataSet` source is read as a small grouped query with the report owner's access (distinct value and text pairs sorted by text, at most `MaxFilterOptions`); a `List` is typed in the designer. Such filters don't stop a data source from grouping rows itself. |
+| `ReportFilterDefinition.AllowExclude` | Shows an **Exclude** switch next to a multi-select filter. |
+| Relative date values | A `RelativeDate` filter's value is a number of days back or a period token resolved by `ReportRelativeDates`: `this:{unit}`, `previous:{unit}`, `next:{unit}`, `todate:{unit}`, `last:{n}:{unit}` or `next:{n}:{unit}`, with the units `day`, `week`, `month`, `quarter` and `year`. Each run turns a token into a `Between` range of whole days in the site's time zone. |
 
 The builder talks to JSON endpoints under `/Admin/reports/builder/api/` (`sources`, `datasets`, `schema`, `functions`, `plan`, `users`), `/Admin/reports/builder/preview`, `/Admin/reports/builder/save`, `/Admin/reports/views/save`, the draft and version endpoints described in [Drafts, versions and real time](drafts-versions-and-real-time.md), and the share link endpoints under `/Admin/reports/builder/{id}/links` (list, `create`, and `{linkId}/revoke`). They are internal to the builder and may change.
 

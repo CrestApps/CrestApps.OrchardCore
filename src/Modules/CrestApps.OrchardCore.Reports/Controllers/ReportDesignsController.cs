@@ -313,6 +313,7 @@ public sealed class ReportDesignsController : Controller
             Containers = design.Containers,
             Queries = design.Queries,
             AllowExport = design.AllowExport,
+            RunOnRequest = design.RunOnRequest,
         };
 
         var result = await _designService.SaveAsync(copy, null, User, canSharePublicly: false);
