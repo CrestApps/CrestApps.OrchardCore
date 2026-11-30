@@ -1,0 +1,8 @@
+@model CrestApps.OrchardCore.Surveys.Core.ViewModels.SurveyControlViewModel
+
+<ol class="survey-answer mb-0">
+    @foreach (var id in Model.Answer?.Values ?? [])
+    {
+        <li>@(Model.Choices.FirstOrDefault(choice => choice.Id == id)?.Text ?? id)</li>
+    }
+</ol>

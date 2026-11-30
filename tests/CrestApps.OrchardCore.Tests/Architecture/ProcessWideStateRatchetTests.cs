@@ -43,6 +43,11 @@ public sealed partial class ProcessWideStateRatchetTests
         // Existing debt from main's #1330 (help desk), baselined when PR #1319 merged main;
         // remove as it is paid down.
         ["src/Abstractions/CrestApps.OrchardCore.Tickets.Abstractions/TicketsPermissions.cs"] = 1,
+
+        // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+        // baselined when PR #1319 merged main; remove as it is paid down. Amazon SNS's signing certificates, the same for
+        // every tenant.
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Webhooks/AmazonSnsMessageVerifier.cs"] = 1,
     };
 
     [Fact]

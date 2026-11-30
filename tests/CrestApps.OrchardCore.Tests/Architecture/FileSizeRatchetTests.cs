@@ -96,15 +96,25 @@ public sealed class FileSizeRatchetTests
 
         // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
         // remove as it is paid down.
-        ["src/Core/CrestApps.OrchardCore.Learning.Assessments.Core/Qti/QtiItemParser.cs"] = 1244,
-        ["src/Core/CrestApps.OrchardCore.Learning.Assessments.Core/Services/DefaultAssessmentAttemptService.cs"] = 905,
-        ["src/Core/CrestApps.OrchardCore.Learning.Core/Services/DefaultLearnerProgressService.cs"] = 961,
+        ["src/Core/CrestApps.OrchardCore.Learning.Core/Services/DefaultLearnerProgressService.cs"] = 1010, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Learning.Coursework.Core/Services/DefaultSubmissionService.cs"] = 868,
         ["src/Core/CrestApps.OrchardCore.Learning.Packages.Core/Scorm/Scorm2004DataModel.cs"] = 822,
         ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Services/XapiStatementService.cs"] = 951,
         ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Validation/XapiStatementValidator.cs"] = 879,
         ["src/Core/CrestApps.OrchardCore.Scheduling.Core/Services/DefaultSchedulingSessionService.cs"] = 843,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleImportHandler.cs"] = 1213,
+        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleImportHandler.cs"] = 1231, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+
+        // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Invitations/SurveyInvitationService.cs"] = 1723,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Qti/QtiItemParser.cs"] = 1244,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyMaintenanceService.cs"] = 1011,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs"] = 2539,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Services/SurveyDefinitionValidator.cs"] = 1099,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/QuestionBanksController.cs"] = 805,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyResponsesController.cs"] = 829,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyRunnerController.cs"] = 1100,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/DataSources/SurveysDataSetBase.cs"] = 996,
     };
 
     [Fact]

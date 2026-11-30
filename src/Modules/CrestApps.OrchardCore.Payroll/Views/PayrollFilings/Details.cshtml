@@ -94,7 +94,7 @@
 {
     <form asp-action="MarkFiled" asp-route-id="@filing.ItemId" method="post" class="no-multisubmit">
         <div class="card mb-3">
-            <div class="card-header">@T["Mark as filed"]</div>
+            <div class="card-header">@T["Mark as Filed"]</div>
             <div class="card-body">
                 <div class="ocat-wrapper">
                     <label for="filedOn" class="ocat-label">@T["Filed on"]</label>
@@ -110,8 +110,8 @@
             </div>
         </div>
         <div class="action-bar-bottom">
-            <button type="submit" class="btn btn-primary">@T["Mark as filed"]</button>
-            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("PrepareAgain", new { id = filing.ItemId })">@T["Prepare again"]</button>
+            <button type="submit" class="btn btn-primary">@T["Mark as Filed"]</button>
+            <button type="submit" class="btn btn-secondary action-bar-secondary" formaction="@Url.Action("PrepareAgain", new { id = filing.ItemId })">@T["Prepare Again"]</button>
             <button type="submit" class="btn btn-danger action-bar-secondary" formaction="@Url.Action("Delete", new { id = filing.ItemId })" data-confirm-title="@T["Delete"]" data-confirm="@T["Delete the draft?"]">@T["Delete"]</button>
             <a class="btn btn-secondary cancel" role="button" asp-action="Index" asp-route-employerId="@filing.EmployerId">@T["Back"]</a>
         </div>

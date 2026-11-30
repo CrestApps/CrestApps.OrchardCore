@@ -199,7 +199,7 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Payroll/Controllers/PayrollFilingsController.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/GarnishmentOrderDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/PayItemDisplayDriver.cs"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/PayProfileDisplayDriver.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/PayProfileDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/PayRunDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/PayrollPayCodeDisplayDriver.cs"] = 1,
 
@@ -236,9 +236,6 @@ public sealed partial class UnboundedQueryRatchetTests
         // remove as it is paid down.
         ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Controllers/GradeScalesController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Controllers/GradebookController.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Controllers/QuestionPickerController.cs"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Drivers/QuizPartDisplayDriver.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Drivers/QuizPartLearnerDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning.Certifications/Controllers/MyCompetenciesController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning.Certifications/Drivers/CertificationPathDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning.Certifications/Drivers/CompetenciesPartDisplayDriver.cs"] = 2,
@@ -246,7 +243,6 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Learning.Credentials/Controllers/CredentialAwardsAdminController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Learning.Lti/Controllers/LtiServicesController.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Learning.Programs/Controllers/RequiredLearningController.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Surveys/Controllers/SurveyResultsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning/Cohorts/LearningCohortsDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Learning/Drivers/CourseItemPartDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Skills/Drivers/SkillCategoryReportFilterDisplayDriver.cs"] = 1,
@@ -263,5 +259,24 @@ public sealed partial class UnboundedQueryRatchetTests
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/FollowUpRoutingSubjectActionDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Drivers/MessagingRoutingRuleDisplayDriver.cs"] = 4,
+
+        // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Modules/CrestApps.OrchardCore.Learning.AI/Controllers/AuthoringController.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Drivers/EmailAddressSettingsDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Drivers/EmailInboundSettingsDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/StaffPayrollDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Api/SurveysApiEndpoints.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyDesignerController.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyGradingController.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyInvitationsController.cs"] = 2,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyOverridesController.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyTemplatesController.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveysController.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Drivers/SurveyAccessDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Drivers/SurveyPartDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Drivers/SurveyVersionDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Reports/SurveyReportFilterDisplayDriver.cs"] = 1,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Workflows/SurveyEventActivityDisplayDriver.cs"] = 1,
     };
 }

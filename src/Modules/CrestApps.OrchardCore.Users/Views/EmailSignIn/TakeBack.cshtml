@@ -23,8 +23,8 @@
         <input type="hidden" name="Token" value="@Model.Token" />
         <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
         <div class="card-footer d-grid gap-2">
-            <button type="submit" class="btn btn-danger">@T["Remove {0} and sign in", Model.SignInMethods ?? Model.LoginProviders]</button>
-            <a class="btn btn-outline-secondary" href="@Url.Action("Login", "Account", new { area = "OrchardCore.Users", returnUrl = Model.ReturnUrl })">@T["Cancel and sign in with {0}", Model.SignInMethods ?? Model.LoginProviders]</a>
+            <button type="submit" class="btn btn-danger">@T["Remove {0} and Sign In", Model.SignInMethods ?? Model.LoginProviders]</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("Login", "Account", new { area = "OrchardCore.Users", returnUrl = Model.ReturnUrl })">@T["Cancel and Sign in With {0}", Model.SignInMethods ?? Model.LoginProviders]</a>
         </div>
     </form>
 </div>

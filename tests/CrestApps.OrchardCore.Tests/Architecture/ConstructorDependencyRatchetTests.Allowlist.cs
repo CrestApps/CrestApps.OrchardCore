@@ -58,7 +58,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Inventory/Controllers/InventoryAdminController.cs: InventoryAdminController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Inventory/Controllers/PurchaseOrdersAdminController.cs: PurchaseOrdersAdminController"] = 16, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Controllers/ActivitiesController.cs: ActivitiesController"] = 19,
-        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityBatchDisplayDriver.cs: OmnichannelActivityBatchDisplayDriver"] = 16,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityBatchDisplayDriver.cs: OmnichannelActivityBatchDisplayDriver"] = 17, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Drivers/OmnichannelActivityDisplayDriver.cs: OmnichannelActivityDisplayDriver"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/DefaultContactActivityBatchLoader.cs: DefaultContactActivityBatchLoader"] = 16,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Controllers/AdminController.cs: AdminController"] = 17,
@@ -107,11 +107,10 @@ public sealed partial class ConstructorDependencyRatchetTests
 
         // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
         // remove as it is paid down.
-        ["src/Core/CrestApps.OrchardCore.Learning.Assessments.Core/Services/DefaultAssessmentAttemptService.cs: DefaultAssessmentAttemptService"] = 19,
         ["src/Core/CrestApps.OrchardCore.Learning.Certifications.Core/Services/DefaultCertificationPathService.cs: DefaultCertificationPathService"] = 16,
         ["src/Core/CrestApps.OrchardCore.Scheduling.Core/Services/DefaultSchedulingSessionService.cs: DefaultSchedulingSessionService"] = 13,
         ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultShiftService.cs: DefaultShiftService"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleImportHandler.cs: MoodleImportHandler"] = 14,
+        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleImportHandler.cs: MoodleImportHandler"] = 18, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Learning.Commerce/Services/LearningPurchaseProcessor.cs: LearningPurchaseProcessor"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Learning.Credentials/Controllers/CredentialAwardsAdminController.cs: CredentialAwardsAdminController"] = 16, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Learning/Controllers/EnrollmentsController.cs: EnrollmentsController"] = 15, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
@@ -129,7 +128,6 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollFilings.cs: PayrollFilingService"] = 13,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/EstimatesAdminController.cs: EstimatesAdminController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/RecurringPlansAdminController.cs: RecurringPlansAdminController"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Controllers/GradingController.cs: GradingController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Marketplace/Controllers/VendorsAdminController.cs: VendorsAdminController"] = 13,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/DefaultSubjectActionExecutor.cs: DefaultSubjectActionExecutor"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Orders/Controllers/GiftCardsAdminController.cs: GiftCardsAdminController"] = 13,
@@ -139,5 +137,19 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.WorkOrders/Controllers/WorkOrderSettingsController.cs: WorkOrderSettingsController"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Workforce/Controllers/OpenShiftsController.cs: OpenShiftsController"] = 14,
         ["src/Modules/CrestApps.OrchardCore.Workforce/Controllers/ShiftTradesController.cs: ShiftTradesController"] = 14,
+
+        // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationHandler.cs: AutomatedConversationHandler"] = 24,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedConversationProcessor.cs: AutomatedConversationProcessor"] = 13,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedEntryPointConversationStarter.cs: AutomatedEntryPointConversationStarter"] = 14,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Automation.Core/AutomatedFollowUpService.cs: AutomatedFollowUpService"] = 22,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs: SurveyResponseService"] = 25,
+        ["src/Modules/CrestApps.OrchardCore.Payroll/Controllers/PayrollFilingsController.cs: PayrollFilingsController"] = 16,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/QuestionBanksController.cs: QuestionBanksController"] = 16,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyDesignerController.cs: SurveyDesignerController"] = 16,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyInvitationsController.cs: SurveyInvitationsController"] = 15,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyResponsesController.cs: SurveyResponsesController"] = 17,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyRunnerController.cs: SurveyRunnerController"] = 14,
     };
 }

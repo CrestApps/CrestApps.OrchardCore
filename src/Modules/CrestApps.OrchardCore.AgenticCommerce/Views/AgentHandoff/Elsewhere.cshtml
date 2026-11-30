@@ -6,7 +6,7 @@
    buyer sees it. *@
 
 <zone Name="Title">
-    <breadcrumb name="AgentCheckoutElsewhere" title="@(Model.Placed ? T["Order placed"] : T["Checkout opened elsewhere"])" />
+    <breadcrumb name="AgentCheckoutElsewhere" title="@(Model.Placed ? T["Order Placed"] : T["Checkout opened elsewhere"])" />
 </zone>
 
 <div class="container my-4" style="max-width: 640px;">
@@ -19,13 +19,13 @@
         <div class="d-flex flex-wrap gap-2">
             @if (User.Identity?.IsAuthenticated == true)
             {
-                <a class="btn btn-primary" asp-route="AccountOrders">@T["My orders"]</a>
+                <a class="btn btn-primary" asp-route="AccountOrders">@T["My Orders"]</a>
             }
             else
             {
-                <a class="btn btn-primary" href="@Url.Action("Login", "Account", new { area = "OrchardCore.Users", returnUrl = Url.RouteUrl("AccountOrders") })">@T["Sign in"]</a>
+                <a class="btn btn-primary" href="@Url.Action("Login", "Account", new { area = "OrchardCore.Users", returnUrl = Url.RouteUrl("AccountOrders") })">@T["Sign In"]</a>
             }
-            <a class="btn btn-outline-secondary" asp-route="@OrderConstants.RouteNames.Find">@T["Find your order"]</a>
+            <a class="btn btn-outline-secondary" asp-route="@OrderConstants.RouteNames.Find">@T["Find Your Order"]</a>
         </div>
     }
     else
@@ -36,9 +36,9 @@
         <div class="d-flex flex-wrap gap-2">
             @if (User.Identity?.IsAuthenticated != true)
             {
-                <a class="btn btn-primary" href="@Url.Action("Login", "Account", new { area = "OrchardCore.Users", returnUrl = (Context.Request.PathBase + Context.Request.Path).Value })">@T["Sign in"]</a>
+                <a class="btn btn-primary" href="@Url.Action("Login", "Account", new { area = "OrchardCore.Users", returnUrl = (Context.Request.PathBase + Context.Request.Path).Value })">@T["Sign In"]</a>
             }
-            <a class="btn btn-outline-secondary" href="@Url.Content("~/")">@T["Back to the home page"]</a>
+            <a class="btn btn-outline-secondary" href="@Url.Content("~/")">@T["Back to the Home Page"]</a>
         </div>
     }
 </div>

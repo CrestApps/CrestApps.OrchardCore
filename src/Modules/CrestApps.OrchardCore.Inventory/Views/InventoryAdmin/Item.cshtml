@@ -26,7 +26,7 @@
         <div class="card">
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-6">@T["On hand"]</dt>
+                    <dt class="col-6">@T["On Hand"]</dt>
                     <dd class="col-6 text-end fs-5">@item.OnHand</dd>
                     <dt class="col-6">@T["Reserved"]</dt>
                     <dd class="col-6 text-end">@item.Reserved</dd>
@@ -47,7 +47,7 @@
                         <thead>
                             <tr>
                                 <th scope="col">@T["Location"]</th>
-                                <th scope="col" class="text-end">@T["On hand"]</th>
+                                <th scope="col" class="text-end">@T["On Hand"]</th>
                                 <th scope="col" class="text-end">@T["Available"]</th>
                             </tr>
                         </thead>
@@ -77,7 +77,7 @@
                 }
             </div>
             <div class="card-footer">
-                <a class="btn btn-sm btn-secondary" href="@Url.Action("Edit", "Admin", new { area = "OrchardCore.Contents", contentItemId = item.ContentItemId })">@T["Open the product"]</a>
+                <a class="btn btn-sm btn-secondary" href="@Url.Action("Edit", "Admin", new { area = "OrchardCore.Contents", contentItemId = item.ContentItemId })">@T["Open the Product"]</a>
             </div>
         </div>
 
@@ -138,7 +138,7 @@
                         <div class="mb-2">
                             <input asp-for="Count.Reason" class="form-control" maxlength="200" aria-label="@T["Reason"]" placeholder="@T["Note (optional)"]" />
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm">@T["Record count"]</button>
+                        <button type="submit" class="btn btn-primary btn-sm">@T["Record Count"]</button>
                     </form>
                 </div>
             </div>
@@ -214,7 +214,7 @@
             @if (Model.CanManage)
             {
                 <form asp-action="Rebuild" asp-route-stockItemId="@item.ItemId" method="post" class="no-multisubmit">
-                    <button type="submit" class="btn btn-sm btn-link" title="@T["Recompute the units on hand from this history."]">@T["Recount from history"]</button>
+                    <button type="submit" class="btn btn-sm btn-link" title="@T["Recompute the units on hand from this history."]">@T["Recount From History"]</button>
                 </form>
             }
         </div>
@@ -227,7 +227,7 @@
                 <admin-list-column name="When" position="10" title="@T["When"]" width="auto" no-wrap="true" />
                 <admin-list-column name="What" position="20" title="@T["What"]" />
                 <admin-list-column name="Change" position="30" title="@T["Change"]" width="auto" alignment="End" />
-                <admin-list-column name="OnHand" position="40" title="@T["On hand"]" width="auto" alignment="End" />
+                <admin-list-column name="OnHand" position="40" title="@T["On Hand"]" width="auto" alignment="End" />
                 <admin-list-column name="By" position="50" title="@T["By"]" width="auto" />
             </admin-list-grid>
         </admin-list>

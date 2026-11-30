@@ -525,6 +525,26 @@ public sealed class MigrationAdditiveOnlyGuardTests
             null,
             "SQL Server refuses to drop a column while a default constraint still references it, so on SQL Server alone the auto-named default constraint DoNotChat shipped with in stable 2.0.0 is dropped immediately before the column, and only when the catalog shows one is present. The constraint belongs to the column being retired in the same step and has no meaning without it; PostgreSQL, MySQL, and SQLite drop the default with the column, so the statement never runs there."),
         new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Migrations/EmailDeliverabilityMigrations.cs",
+            "EmailDeliverabilityMigrations",
+            "DeleteIndexRowAsync",
+            "raw SQL",
+            "delete",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "A row-level repair, not a schema change: before the unique indexes on the suppressed address and on the sending address are created, it removes the index row of a later copy of a record created twice by a race (or of a record without an address). The oldest record of each address stays, so every suppression and every sending state is kept. No table, column or index is removed."),
+        new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging.Email/Migrations/EmailDeliverabilityMigrations.cs",
+            "EmailDeliverabilityMigrations",
+            "DeleteDocumentAsync",
+            "raw SQL",
+            "delete",
+            MigrationContractJustification.ReviewedAdditive,
+            "3.0.0",
+            null,
+            "A row-level repair, not a schema change: the document of a later copy of a suppression or sending state created twice by a race, removed right after its index row in the same step. The oldest record of each address stays, and it is the one every node reads. No table, column or index is removed."),
+        new MigrationContractEntry(
             "src/Modules/CrestApps.OrchardCore.ContactCenter/Migrations/InteractionDuplicateRepair.cs",
             "InteractionDuplicateRepair",
             "DeleteIndexRowAsync",
@@ -754,6 +774,16 @@ public sealed class MigrationAdditiveOnlyGuardTests
             "Workforce_TeamIndex",
             "The index of the team documents Workforce kept in its own collection before teams had their own module. Workforce is new in 3.0.0, so no stable release created the table. It is dropped in the same step that saves every one of those teams again in the Teams collection with the same id, where the Teams module's own index serves them."),
         new MigrationContractEntry(
+            "src/Modules/CrestApps.OrchardCore.Learning.Surveys/Migrations/LearningSurveysMigrations.cs",
+            "LearningSurveysMigrations",
+            "CreateAsync",
+            "DropTableAsync",
+            "LearningSurveyResponses_SurveyResponseIndex",
+            MigrationContractJustification.NeverReleased,
+            "3.0.0",
+            "LearningSurveyResponses_SurveyResponseIndex",
+            "The index table of the first Learning release's course survey responses, which now live in the Surveys module as survey responses. Learning is new in 3.0.0, so no stable release created the table. It is dropped in the step that moves every quiz onto a survey, and no version of this release reads it."),
+        new MigrationContractEntry(
             "src/Modules/CrestApps.OrchardCore.KnowledgeBase/Migrations/KnowledgeBaseMigrations.cs",
             "KnowledgeBaseMigrations",
             "UpdateFrom4Async",
@@ -968,6 +998,12 @@ public sealed class MigrationAdditiveOnlyGuardTests
 
     private static readonly ReviewedDynamicSqlEntry[] _reviewedDynamicSqlSites =
     [
+        new ReviewedDynamicSqlEntry(
+            "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Migrations/MessagingOutboxBackfill.cs",
+            "MessagingOutboxBackfill",
+            "RunAsync",
+            "6ab05da26ab293b0",
+            "Deferred backfill that runs after the outbox index migration commits. It reads the outbound messages of the last two days through YesSql's typed query (a SELECT on the omnichannel message index) and saves the queued ones again so the outbox index maps them. It reads and rewrites documents only; it creates, alters and drops no schema object."),
         new ReviewedDynamicSqlEntry(
             "src/Core/CrestApps.OrchardCore.YesSql.Core/Migrations/IndexTableIndexCreation.cs",
             "IndexTableIndexCreation",

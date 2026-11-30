@@ -27,13 +27,13 @@
 {
     <div class="card mb-4">
         <div class="card-body">
-            <h2 class="h6 mb-1">@T["Save your details for next time"]</h2>
+            <h2 class="h6 mb-1">@T["Save Your Details for Next Time"]</h2>
             <p class="small text-muted mb-3">@T["Make an account with {0}. We'll email that address a link to choose your password; this order goes into the account then, and next time you check out faster.", Model.Email]</p>
             <form action="@Url.RouteUrl("OrderCreateAccount")" method="post" class="no-multisubmit">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Token" value="@Model.AccountToken" />
                 <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                <button type="submit" class="btn btn-primary px-4">@T["Create account"]</button>
+                <button type="submit" class="btn btn-primary px-4">@T["Create Account"]</button>
             </form>
         </div>
     </div>

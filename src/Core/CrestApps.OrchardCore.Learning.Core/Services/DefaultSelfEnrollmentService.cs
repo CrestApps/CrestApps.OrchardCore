@@ -70,6 +70,8 @@ public sealed class DefaultSelfEnrollmentService : ISelfEnrollmentService
                 {
                     case SecretCheck.LockedOut:
                         return EnrollmentResult.Fail(EnrollmentErrors.TooManyAttempts);
+                    case SecretCheck.Busy:
+                        return EnrollmentResult.Fail(EnrollmentErrors.Busy);
                     case SecretCheck.Rejected:
                         return EnrollmentResult.Fail(EnrollmentErrors.InvalidKey);
                 }

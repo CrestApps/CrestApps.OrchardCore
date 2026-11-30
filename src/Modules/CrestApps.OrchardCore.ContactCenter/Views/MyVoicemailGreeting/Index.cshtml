@@ -50,14 +50,14 @@
             <audio controls data-vm-preview style="max-width: 30rem;"></audio>
         </div>
 
-        <button type="button" class="btn btn-primary" data-vm-save disabled>@T["Save greeting"]</button>
+        <button type="button" class="btn btn-primary" data-vm-save disabled>@T["Save Greeting"]</button>
         <span class="ms-2" data-vm-save-status></span>
 
         @if (Model.HasAudioGreeting)
         {
             <form method="post" action="@clearUrl" class="d-inline ms-2 no-multisubmit">
                 @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-danger" data-url-af="RemoveUrl" data-title="@T["Remove greeting"]" data-message="@T["Remove your greeting?"]" data-ok-text="@T["Remove greeting"]" data-cancel-text="@T["Cancel"]">@T["Remove greeting"]</button>
+                <button type="submit" class="btn btn-outline-danger" data-url-af="RemoveUrl" data-title="@T["Remove Greeting"]" data-message="@T["Remove your greeting?"]" data-ok-text="@T["Remove Greeting"]" data-cancel-text="@T["Cancel"]">@T["Remove Greeting"]</button>
             </form>
         }
     </div>

@@ -60,7 +60,6 @@ public sealed partial class ExceptionHandlingRatchetTests
 
         // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
         // remove as it is paid down.
-        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Recipes/LearningAttemptsRecipeStep.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/Recipes/LearningGradeScalesRecipeStep.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning.Certifications/Recipes/LearningCertificationPathsRecipeStep.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Learning.Certifications/Recipes/LearningCreditTypesRecipeStep.cs"] = 1,
@@ -73,5 +72,12 @@ public sealed partial class ExceptionHandlingRatchetTests
         // Existing debt from main's #1371-#1377 (admin forms grouped in cards, Taxation tax forms, Omnichannel routing rules),
         // baselined when PR #1319 merged main; remove as it is paid down.
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/TaxForms/TaxFormFormulas.cs"] = 1,
+
+        // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+        // baselined when PR #1319 merged main; remove as it is paid down. The email transports keep the provider's and the
+        // mail server's own words in the failure because EmailFailureClassifier reads them to tell a throttle or a block
+        // from a passing failure, so they need a classification code of their own before the text can go.
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Transports/OrchardCoreEmailTransport.cs"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Transports/SmtpEmailTransport.cs"] = 3,
     };
 }

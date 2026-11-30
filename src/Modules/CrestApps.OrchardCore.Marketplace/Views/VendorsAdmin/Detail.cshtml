@@ -17,7 +17,7 @@
     @if (Model.CanPayOut)
     {
         <form asp-action="PayOut" asp-route-itemId="@vendor.ItemId" method="post" class="no-multisubmit">
-            <button type="submit" class="btn btn-primary btn-sm" data-url-af="RemoveUrl" data-title="@T["Pay out"]" data-message="@T["Pay out what is ready to the vendor's Stripe account now?"]" data-ok-text="@T["Pay out"]" data-cancel-text="@T["Cancel"]">@T["Pay out what's ready"]</button>
+            <button type="submit" class="btn btn-primary btn-sm" data-url-af="RemoveUrl" data-title="@T["Pay Out"]" data-message="@T["Pay out what is ready to the vendor's Stripe account now?"]" data-ok-text="@T["Pay Out"]" data-cancel-text="@T["Cancel"]">@T["Pay Out What's Ready"]</button>
         </form>
     }
 </div>
@@ -46,7 +46,7 @@
             @foreach (var payout in Model.PayoutsToCheck)
             {
                 <form asp-action="ConfirmNoTransfer" asp-route-itemId="@vendor.ItemId" asp-route-payoutId="@payout.ItemId" method="post" class="no-multisubmit">
-                    <button type="submit" class="btn btn-outline-danger btn-sm" data-url-af="RemoveUrl" data-title="@T["No transfer was made"]" data-message="@T["Did you check the vendor's account at the payout provider and find no transfer for this payout? Its earnings are paid again by the next payout."]" data-ok-text="@T["No transfer was made"]" data-cancel-text="@T["Cancel"]">@T["No transfer was made for order {0} ({1})", payout.OrderNumber, ProductPriceFormatter.Format(payout.Amount, payout.Currency)]</button>
+                    <button type="submit" class="btn btn-outline-danger btn-sm" data-url-af="RemoveUrl" data-title="@T["No Transfer Was Made"]" data-message="@T["Did you check the vendor's account at the payout provider and find no transfer for this payout? Its earnings are paid again by the next payout."]" data-ok-text="@T["No Transfer Was Made"]" data-cancel-text="@T["Cancel"]">@T["No transfer was made for order {0} ({1})", payout.OrderNumber, ProductPriceFormatter.Format(payout.Amount, payout.Currency)]</button>
                 </form>
             }
         </div>
@@ -57,13 +57,13 @@
 
 @if (heldOrders.Count > 0)
 {
-    <h5 class="mt-4">@T["Release now"]</h5>
+    <h5 class="mt-4">@T["Release Now"]</h5>
     <p class="small text-body-secondary">@T["Release an order's sales before their hold ends, such as a service delivered or a milestone reached."]</p>
     <div class="d-flex flex-wrap gap-2">
         @foreach (var (orderId, orderNumber) in heldOrders)
         {
             <form asp-action="Release" asp-route-itemId="@vendor.ItemId" asp-route-orderId="@orderId" method="post" class="no-multisubmit">
-                <button type="submit" class="btn btn-outline-secondary btn-sm" data-url-af="RemoveUrl" data-title="@T["Release now"]" data-message="@T["Release this order's sales before their hold ends? They are paid out with the next payout."]" data-ok-text="@T["Release"]" data-cancel-text="@T["Cancel"]">@T["Release order {0}", orderNumber]</button>
+                <button type="submit" class="btn btn-outline-secondary btn-sm" data-url-af="RemoveUrl" data-title="@T["Release Now"]" data-message="@T["Release this order's sales before their hold ends? They are paid out with the next payout."]" data-ok-text="@T["Release"]" data-cancel-text="@T["Cancel"]">@T["Release Order {0}", orderNumber]</button>
             </form>
         }
     </div>

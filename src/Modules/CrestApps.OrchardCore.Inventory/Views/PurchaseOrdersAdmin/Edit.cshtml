@@ -15,8 +15,8 @@
 <script asp-name="crestapps-browser" at="Foot"></script>
 
 <zone Name="Title">
-    <breadcrumb name="PurchaseOrdersEdit" title="@T["Purchase order {0}", order.Number]">
-        <breadcrumb-item id="PurchaseOrdersIndex" action="Index" controller="PurchaseOrdersAdmin" area="CrestApps.OrchardCore.Inventory" permission="@InventoryPermissions.ViewInventory.Name">@T["Purchase orders"]</breadcrumb-item>
+    <breadcrumb name="PurchaseOrdersEdit" title="@T["Purchase Order {0}", order.Number]">
+        <breadcrumb-item id="PurchaseOrdersIndex" action="Index" controller="PurchaseOrdersAdmin" area="CrestApps.OrchardCore.Inventory" permission="@InventoryPermissions.ViewInventory.Name">@T["Purchase Orders"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
@@ -38,12 +38,12 @@
         <div class="ms-auto d-flex flex-wrap gap-2">
             @if (order.IsDraft)
             {
-                <button type="submit" form="purchase-order-ordered" class="btn btn-sm btn-success" disabled="@(order.Lines.Count == 0)">@T["Mark as ordered"]</button>
-                <button type="submit" form="purchase-order-delete" class="btn btn-sm btn-danger" data-confirm-title="@T["Delete draft"]" data-confirm="@T["Delete this draft purchase order?"]" data-confirm-ok="@T["Delete"]">@T["Delete"]</button>
+                <button type="submit" form="purchase-order-ordered" class="btn btn-sm btn-success" disabled="@(order.Lines.Count == 0)">@T["Mark as Ordered"]</button>
+                <button type="submit" form="purchase-order-delete" class="btn btn-sm btn-danger" data-confirm-title="@T["Delete Draft"]" data-confirm="@T["Delete this draft purchase order?"]" data-confirm-ok="@T["Delete"]">@T["Delete"]</button>
             }
             else if (order.Status is not (PurchaseOrderStatus.Received or PurchaseOrderStatus.Canceled))
             {
-                <button type="submit" form="purchase-order-cancel" class="btn btn-sm btn-outline-danger" data-confirm-title="@T["Cancel purchase order"]" data-confirm="@T["Cancel what's still to come? What was received stays in stock."]" data-confirm-ok="@T["Cancel order"]" data-confirm-cancel="@T["Keep it"]">@T["Cancel order"]</button>
+                <button type="submit" form="purchase-order-cancel" class="btn btn-sm btn-outline-danger" data-confirm-title="@T["Cancel Purchase Order"]" data-confirm="@T["Cancel what's still to come? What was received stays in stock."]" data-confirm-ok="@T["Cancel Order"]" data-confirm-cancel="@T["Keep It"]">@T["Cancel Order"]</button>
             }
         </div>
     }
@@ -60,8 +60,8 @@
             <button type="submit" class="btn btn-primary">@T["Save"]</button>
             @if (canReceive)
             {
-                <button type="submit" class="btn btn-success" formaction="@Url.Action("Receive", new { purchaseOrderId = order.ItemId })">@T["Receive what arrived"]</button>
-                <button type="submit" class="btn btn-outline-success action-bar-secondary" formaction="@Url.Action("Receive", new { purchaseOrderId = order.ItemId, all = true })" data-confirm-title="@T["Receive everything"]" data-confirm="@T["Receive every item still to come, at {0}?", Model.LocationName]" data-confirm-ok="@T["Receive everything"]">@T["Receive everything still to come"]</button>
+                <button type="submit" class="btn btn-success" formaction="@Url.Action("Receive", new { purchaseOrderId = order.ItemId })">@T["Receive What Arrived"]</button>
+                <button type="submit" class="btn btn-outline-success action-bar-secondary" formaction="@Url.Action("Receive", new { purchaseOrderId = order.ItemId, all = true })" data-confirm-title="@T["Receive Everything"]" data-confirm="@T["Receive every item still to come, at {0}?", Model.LocationName]" data-confirm-ok="@T["Receive Everything"]">@T["Receive Everything Still to Come"]</button>
             }
         </div>
     }

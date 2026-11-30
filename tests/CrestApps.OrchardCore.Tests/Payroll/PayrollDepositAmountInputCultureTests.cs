@@ -6,13 +6,17 @@ using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Payroll.Controllers;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Tests.Core.ModelBinding;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using Moq;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
@@ -85,6 +89,10 @@ public sealed class PayrollDepositAmountInputCultureTests
             Mock.Of<ILocalClock>(),
             notifier,
             Mock.Of<IStringLocalizerFactory>(),
+            Mock.Of<IPayrollCompanyService>(),
+            Mock.Of<IDisplayManager<PayrollEmployerFilter>>(),
+            Mock.Of<IUpdateModelAccessor>(),
+            Options.Create(new PayrollEmployerOptions()),
             new EchoHtmlLocalizer<PayrollFilingsController>(),
             new PassThroughStringLocalizer<PayrollFilingsController>());
 

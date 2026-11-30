@@ -202,6 +202,13 @@ public sealed class DuplicatePatternRatchetTests
             ["src/Core/CrestApps.OrchardCore.Learning.Packages.Core/Cmi5/Cmi5LaunchService.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Learning.Packages.Core/Services/PackageLaunchTokens.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Services/XapiAuthenticator.cs"] = 1,
+
+            // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+            // baselined when PR #1319 merged main; remove as it is paid down.
+            ["src/Core/CrestApps.OrchardCore.Surveys.Core/Access/SurveyAnonymitySecretProtection.cs"] = 1,
+            ["src/Core/CrestApps.OrchardCore.Surveys.Core/Access/SurveyAnonymitySecrets.cs"] = 1,
+            ["src/Core/CrestApps.OrchardCore.Surveys.Core/Services/SurveyStore.cs"] = 1,
+            ["src/Modules/CrestApps.OrchardCore.Surveys/Invitations/SurveyInvitationOptOutStore.cs"] = 1,
         },
         ["time-limited protector by hand"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -226,6 +233,10 @@ public sealed class DuplicatePatternRatchetTests
             ["src/Core/CrestApps.OrchardCore.Accounts.Core/Services/DefaultAccountInvitationService.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Learning.Credentials.Core/OpenBadges/CredentialIdentityHash.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Http/XapiMultipart.cs"] = 1,
+
+            // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+            // baselined when PR #1319 merged main; remove as it is paid down.
+            ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResumeCookies.cs"] = 1,
         },
         ["Status429TooManyRequests"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -248,6 +259,10 @@ public sealed class DuplicatePatternRatchetTests
             // The provider ingress limiters (a concurrency gate, not an attempt counter).
             ["src/Modules/CrestApps.OrchardCore.ContactCenter/Endpoints/VoiceIngressEndpoint.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Telnyx/Endpoints/TelnyxWebhookEndpoint.cs"] = 2,
+
+            // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+            // baselined when PR #1319 merged main; remove as it is paid down.
+            ["src/Modules/CrestApps.OrchardCore.Surveys/Api/SurveysApiEndpoints.cs"] = 1,
         },
         ["RemoteIpAddress?.ToString()"] = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -262,6 +277,16 @@ public sealed class DuplicatePatternRatchetTests
             // from, kept with the acceptance as evidence.
             ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/EstimateController.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Invoicing/Controllers/EstimatesAdminController.cs"] = 1,
+
+            // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+            // baselined when PR #1319 merged main; remove as it is paid down.
+            ["src/Modules/CrestApps.OrchardCore.Surveys/Services/SurveyRespondentIdentityFactory.cs"] = 1,
+        },
+        ["HMAC signature verified by hand"] = new(StringComparer.OrdinalIgnoreCase)
+        {
+            // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+            // baselined when PR #1319 merged main; remove as it is paid down.
+            ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core/Webhooks/MailgunInboundEmailParser.cs"] = 1,
         },
     };
 

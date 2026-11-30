@@ -9,9 +9,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Learning.Core.Services;
 
 /// <summary>
-/// The timed work of Learning: expires the enrollments whose access ended, and tells the observers once about access
-/// that ends soon and about learners who stopped working on a course. Markers on the enrollment keep each notice from
-/// being raised twice.
+/// The timed work of Learning: expires the enrollments whose access ended, tells the observers about the recently
+/// expired ones on every run (for <see cref="LearningUpkeepOptions.RecentlyExpiredHours"/>), and tells them once about
+/// access that ends soon and about learners who stopped working on a course. Markers on the enrollment keep each of
+/// those notices from being raised twice.
 /// </summary>
 public sealed class LearningUpkeep
 {
@@ -36,6 +37,9 @@ public sealed class LearningUpkeep
     public const string OverdueMarker = "LearningOverdueRaised";
 
     private const int PageSize = 100;
+
+    // The most recently expired enrollments a run tells the observers about (pages of PageSize), so a run stays bounded.
+    private const int MaxRecentlyExpiredPages = 20;
 
     private readonly IEnrollmentService _enrollmentService;
     private readonly EnrollmentStore _enrollmentStore;
@@ -100,6 +104,26 @@ public sealed class LearningUpkeep
         await _enrollmentService.ExpireEndedAsync(cancellationToken);
 
         var now = _clock.UtcNow;
+
+        // Work can end after access ended (a timed attempt submitted at its deadline), so the observers hear about the
+        // recently expired enrollments on every run for a bounded time. Nothing is written here.
+        if (_options.RecentlyExpiredHours > 0)
+        {
+            for (var page = 0; page < MaxRecentlyExpiredPages && !cancellationToken.IsCancellationRequested; page++)
+            {
+                var expired = await _enrollmentStore.ListExpiredAsync(now.AddHours(-_options.RecentlyExpiredHours), now, page * PageSize, PageSize, cancellationToken);
+
+                foreach (var enrollment in expired)
+                {
+                    await NotifyAsync(observer => observer.RecentlyExpiredAsync(enrollment, cancellationToken));
+                }
+
+                if (expired.Count < PageSize)
+                {
+                    break;
+                }
+            }
+        }
 
         if (_options.AccessEndingNoticeDays > 0)
         {

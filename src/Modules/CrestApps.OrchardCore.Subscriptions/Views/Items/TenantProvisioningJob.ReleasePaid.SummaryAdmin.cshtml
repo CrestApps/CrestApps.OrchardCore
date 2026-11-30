@@ -6,11 +6,11 @@
 <form asp-action="ReleasePaid" asp-route-itemId="@Model.Value.ItemId" method="post" class="d-inline">
     <button type="submit" class="btn btn-secondary btn-sm"
             data-url-af="RemoveUrl"
-            data-title="@T["Check for the payment"]"
+            data-title="@T["Check for the Payment"]"
             data-confirm="@T["Check whether the site {0} is paid for, and create it if it is?", Model.Value.TenantName]"
             data-ok-text="@T["Check"]"
             data-cancel-text="@T["Cancel"]">
-        @T["Check for the payment"]
+        @T["Check for the Payment"]
     </button>
 </form>
 <script asp-name="crestapps-browser" at="Foot"></script>
