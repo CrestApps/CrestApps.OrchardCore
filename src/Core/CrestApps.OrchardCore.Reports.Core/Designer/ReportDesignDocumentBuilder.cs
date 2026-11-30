@@ -440,6 +440,12 @@ public sealed partial class ReportDesignDocumentBuilder
             return position < 0 ? null : _formatter.Format(values[position], result.Columns[position]);
         }
 
+        // A link that names a value the row doesn't have would open the wrong address, so the cell stays text.
+        if (ReportLinkTemplates.GetPlaceholders(link.Url).Any(name => name != ReportLinkTemplates.ValuePlaceholder && Raw(name) is null))
+        {
+            return text;
+        }
+
         var url = ReportLinkTemplates.FillUrl(link.Url, Raw);
         var linkText = string.IsNullOrWhiteSpace(link.Text) ? text : ReportLinkTemplates.FillText(link.Text, Shown);
 
@@ -520,11 +526,24 @@ public sealed partial class ReportDesignDocumentBuilder
             return null;
         }
 
-        var shown = visual.ColumnIds
+        var listed = visual.ColumnIds
             .Distinct(StringComparer.Ordinal)
             .Select(id => columns.FirstOrDefault(column => column.Id == id))
-            .Where(column => column is { IsMeasure: false })
+            .Where(column => column is not null)
+            .ToArray();
+
+        // A dimension a listed column's link names, such as the id in /orders/{orderId}, groups the table too, like a
+        // field on Tableau's Detail shelf: each row keeps the value its link opens, though the table doesn't show it.
+        var linked = listed
+            .Where(column => !string.IsNullOrWhiteSpace(column.Link?.Url))
+            .SelectMany(column => ReportLinkTemplates.GetPlaceholders(column.Link.Url))
+            .Select(name => columns.FirstOrDefault(column => column.Id == name));
+
+        var shown = listed
+            .Where(column => !column.IsMeasure)
+            .Concat(linked.Where(column => column is { IsMeasure: false }))
             .Select(column => column.Id)
+            .Distinct(StringComparer.Ordinal)
             .ToArray();
 
         return shown.Length < columns.Count(column => !column.IsMeasure) ? shown : null;

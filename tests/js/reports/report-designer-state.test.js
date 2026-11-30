@@ -805,6 +805,16 @@ describe('viewer features', () => {
         expect(designer.RELATIVE_PERIODS).toEqual(expect.arrayContaining(['', '30', 'this:month', 'previous:quarter', 'todate:year']));
     });
 
+    it('reads calendar period tokens, so the designer can name any of them', () => {
+        expect(designer.parsePeriod('last:2:quarter')).toEqual({ kind: 'last', count: 2, unit: 'quarter', counted: true });
+        expect(designer.parsePeriod('next:month')).toEqual({ kind: 'next', count: 1, unit: 'month', counted: false });
+        expect(designer.parsePeriod('Next:3:Week')).toEqual({ kind: 'next', count: 3, unit: 'week', counted: true });
+        expect(designer.parsePeriod('todate:day')).toBeNull();
+        expect(designer.parsePeriod('last:0:day')).toBeNull();
+        expect(designer.parsePeriod('30')).toBeNull();
+        expect(designer.parsePeriod('')).toBeNull();
+    });
+
     it('cycles a header sort ascending, descending, then off', () => {
         expect(interactions.nextSort('None')).toBe('Ascending');
         expect(interactions.nextSort('Ascending')).toBe('Descending');

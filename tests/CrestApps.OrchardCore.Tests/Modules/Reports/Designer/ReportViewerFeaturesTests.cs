@@ -105,6 +105,73 @@ public sealed class ReportViewerFeaturesTests : IDisposable
     }
 
     [Fact]
+    public async Task Build_LinkToADimensionTheTableDoesNotShow_KeepsItsValueInEachRow()
+    {
+        // Arrange: the table lists the customer and the revenue, and the customer links to its id, which it doesn't show.
+        var query = RevenueByCustomer();
+        query.Columns.Insert(1, new ReportColumnDefinition { Id = "customerId", Field = "c.Id", Label = "Customer id" });
+        query.Columns[0].Link = new ReportColumnLink { Url = "/customers/{customerId}" };
+        var visual = new ReportVisualDefinition { Id = "table", Type = ReportVisualType.Table, ColumnIds = ["customer", "revenue"] };
+
+        // Act
+        var document = DocumentBuilder().Build(null, [visual], await RunAsync(query, [visual], SalesData()));
+
+        // Assert
+        var section = Assert.Single(document.Sections);
+        var urls = section.Rows.Select(row => ReportValue.TryGetLink(row.Cells[0], out _, out var url) ? url : null).ToList();
+        Assert.Equal(["/customers/c1", "/customers/c2", "/customers/c3"], urls);
+        Assert.Equal(["Customer", "Revenue"], section.Columns.Select(column => column.Label));
+    }
+
+    [Fact]
+    public async Task Build_LinkNamingAValueTheRowDoesNotHave_LeavesTheCellAsText()
+    {
+        // Arrange
+        var query = CustomersOnly();
+        query.Columns[1].Link = new ReportColumnLink { Url = "/Admin/customers/{missing}/Edit" };
+
+        // Act
+        var document = DocumentBuilder().Build(null, [], await RunAsync(query, [], SalesData()));
+
+        // Assert
+        var cell = Assert.Single(document.Sections).Rows[0].Cells[1];
+        Assert.False(ReportValue.TryGetLink(cell, out _, out _));
+        Assert.Equal("Acme", cell);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_RecentPeriodOnAFilterNoViewerChanges_KeepsTheWholePeriod()
+    {
+        // Arrange: a view or any other query the engine runs on its own, with no report runner around it.
+        var query = Orders([new ReportFilterDefinition { Id = "placed", Field = "o.PlacedUtc", Operator = DataFilterOperator.InLastDays, Values = ["previous:month"] }]);
+
+        // Act
+        var result = await Engine(SalesData()).ExecuteAsync(query, Context(), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["o2", "o3"], result.Rows.Select(row => row[0]));
+    }
+
+    [Theory]
+    [InlineData(DayOfWeek.Monday, "o4")]
+    [InlineData(DayOfWeek.Sunday, "")]
+    public async Task ExecuteAsync_ThisWeek_StartsOnTheFirstDayOfWeekOfTheRun(DayOfWeek firstDayOfWeek, string expected)
+    {
+        // Arrange: today is Sunday, March 15; the only order that week was placed on Saturday, March 14.
+        var query = Orders([new ReportFilterDefinition { Id = "placed", Field = "o.PlacedUtc", Operator = DataFilterOperator.InLastDays, Values = ["this:week"] }]);
+        var context = Context();
+        context.FirstDayOfWeek = firstDayOfWeek;
+
+        // Act
+        var result = await Engine(SalesData()).ExecuteAsync(query, context, TestContext.Current.CancellationToken);
+
+        // Assert
+        var actual = string.Join(",", result.Rows.Select(row => (string)row[0]));
+
+        Assert.Equal(expected, actual);
+    }
+
+    [Fact]
     public async Task Build_ViewerSortOnASortableTable_SortsTheRowsAndMarksTheHeader()
     {
         // Arrange
@@ -221,6 +288,17 @@ public sealed class ReportViewerFeaturesTests : IDisposable
                 new ReportColumnDefinition { Id = "name", Field = "c.Name", Label = "Name" },
                 new ReportColumnDefinition { Id = "region", Field = "c.Region", Label = "Region", Hidden = true },
             ],
+            Sorts = [new ReportSortDefinition { ColumnId = "id" }],
+        };
+    }
+
+    private static ReportQueryDefinition Orders(IList<ReportFilterDefinition> filters)
+    {
+        return new ReportQueryDefinition
+        {
+            DataSets = [new ReportDataSetReference { Alias = "o", Source = "Memory", DataSet = "Order" }],
+            Columns = [new ReportColumnDefinition { Id = "id", Field = "o.Id", Label = "Id" }],
+            Filters = filters,
             Sorts = [new ReportSortDefinition { ColumnId = "id" }],
         };
     }

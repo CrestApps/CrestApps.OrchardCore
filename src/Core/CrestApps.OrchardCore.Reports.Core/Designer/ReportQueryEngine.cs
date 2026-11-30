@@ -973,6 +973,49 @@ public sealed partial class ReportQueryEngine
         return filter.Values ?? [];
     }
 
+    // A filter of a run with the values it compares. A recent period such as "this month" (see ReportRelativeDates)
+    // keeps the days it covers today, whoever runs the query: a report, a view or the builder preview.
+    private static ActiveFilter Activate(PlannedFilter filter, ReportQueryExecutionContext context)
+    {
+        var values = EffectiveValues(filter.Definition, context);
+
+        if (filter.Definition.Operator != DataFilterOperator.InLastDays || values.Count == 0)
+        {
+            return new ActiveFilter(filter, values);
+        }
+
+        var range = ReportRelativeDates.ToRangeValues(values[0], DateOnly.FromDateTime(context.ToLocal(context.UtcNow)), context.FirstDayOfWeek);
+
+        if (range is null)
+        {
+            return new ActiveFilter(filter, values);
+        }
+
+        var definition = filter.Definition;
+
+        return new ActiveFilter(
+            new PlannedFilter
+            {
+                Definition = new ReportFilterDefinition
+                {
+                    Id = definition.Id,
+                    Field = definition.Field,
+                    Stage = definition.Stage,
+                    Operator = DataFilterOperator.Between,
+                    Values = range,
+                    Exposed = definition.Exposed,
+                    Label = definition.Label,
+                    Control = ReportFilterControl.DateRange,
+                    OptionSource = definition.OptionSource,
+                    AllowExclude = definition.AllowExclude,
+                },
+                Field = filter.Field,
+                ColumnIndex = filter.ColumnIndex,
+                DataType = filter.DataType,
+            },
+            range);
+    }
+
     private sealed record ActiveFilter(PlannedFilter Filter, IList<string> Values);
 
     // The keys of a join, for the field of the joined data set they are matched against.
@@ -1003,7 +1046,7 @@ public sealed partial class ReportQueryEngine
             Context = context;
             Today = context.ToLocal(context.UtcNow);
             Filters = plan.Filters
-                .Select(filter => new ActiveFilter(filter, EffectiveValues(filter.Definition, context)))
+                .Select(filter => Activate(filter, context))
                 .ToList();
             Groupings = groupings ? [.. context.Groupings] : [];
             _maxOptions = Math.Max(1, context.Limits.MaxFilterOptions);

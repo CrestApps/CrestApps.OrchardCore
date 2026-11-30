@@ -225,7 +225,8 @@
                 return;
             }
 
-            // The visuals keep their rows, and say they could not be filtered, so they aren't taken for filtered ones.
+            // The visuals keep their rows, and say they could not be updated, so they aren't taken for filtered or
+            // sorted ones.
             sections.forEach(function (section) {
                 section.classList.remove('is-refreshing');
                 section.removeAttribute('aria-busy');
@@ -235,7 +236,7 @@
 
                     alert.className = 'alert alert-warning py-1 px-2 small report-refresh-failed';
                     alert.setAttribute('role', 'alert');
-                    alert.textContent = form.getAttribute('data-report-refresh-failed-text') || 'This visual could not be filtered. Reload the page to try again.';
+                    alert.textContent = form.getAttribute('data-report-refresh-failed-text') || 'This visual could not be updated. Reload the page to try again.';
                     section.insertBefore(alert, section.firstChild);
                 }
             });

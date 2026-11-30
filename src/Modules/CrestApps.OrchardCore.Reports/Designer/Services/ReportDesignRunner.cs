@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Support;
@@ -729,37 +728,16 @@ public sealed class ReportDesignRunner
     }
 
     // Applies what the viewer chose beyond plain values to the filters of a planned query, on this run's own copies of
-    // them: a recent period such as "this month" becomes the dates it covers, and a multi-select filter the viewer
-    // turned around keeps the rows without the values picked. The designed filter is remembered to show its control.
+    // them: a multi-select filter the viewer turned around keeps the rows without the values picked. The designed
+    // filter is remembered to show its control. A recent period such as "this month" needs nothing here: the engine
+    // turns it into the days it covers for every query.
     private static void ApplyViewerChoices(ReportQueryPlan plan, ReportQueryExecutionContext context, ReportRunOptions options, ReportRunResult result)
     {
-        var today = DateOnly.FromDateTime(context.ToLocal(context.UtcNow));
-        var firstDayOfWeek = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
-
         foreach (var filter in plan.Filters)
         {
             var definition = filter.Definition;
             var exposed = definition.Exposed && !string.IsNullOrEmpty(definition.Id);
-            // A filter an earlier query of the run changed, and whose control this query shares, starts from the values
-            // it showed, such as "this month", not from the dates it became.
-            var values = exposed && result.ShownFilters.TryGetValue(definition.Id, out var earlier)
-                ? earlier.Values
-                : exposed && context.FilterValues.TryGetValue(definition.Id, out var entered) ? entered : definition.Values;
-
-            if (definition.Operator is DataFilterOperator.InLastDays &&
-                values?.Count > 0 &&
-                ReportRelativeDates.ToRangeValues(values[0], today, firstDayOfWeek) is { } range)
-            {
-                if (exposed)
-                {
-                    result.ShownFilters.TryAdd(definition.Id, new ShownFilter(definition, values, false));
-                    context.FilterValues[definition.Id] = range;
-                }
-
-                filter.Definition = CopyFilter(definition, DataFilterOperator.Between, range, ReportFilterControl.DateRange);
-
-                continue;
-            }
+            var values = exposed && context.FilterValues.TryGetValue(definition.Id, out var entered) ? entered : definition.Values;
 
             if (exposed &&
                 definition.AllowExclude &&

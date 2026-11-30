@@ -1,8 +1,14 @@
+using System.Globalization;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
+using Moq;
+using OrchardCore.Localization;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 
@@ -210,6 +216,45 @@ public sealed class ReportViewerOptionsTests
         Assert.Equal("UserId", users.ValueField);
         Assert.Null(users.TextField);
         Assert.Empty(users.Items);
+    }
+
+    [Theory]
+    [InlineData("fr-FR", DayOfWeek.Monday)]
+    [InlineData("en-US", DayOfWeek.Sunday)]
+    [InlineData(null, DayOfWeek.Sunday)]
+    public async Task ExecutionContextFactory_TakesTheFirstDayOfWeekFromTheSiteCulture(string siteCulture, DayOfWeek expected)
+    {
+        // Arrange: the request runs in another culture, as a workflow or a background refresh can.
+        var culture = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("ar-SA");
+
+        try
+        {
+            var services = new ServiceCollection();
+
+            if (siteCulture is not null)
+            {
+                var localization = new Mock<ILocalizationService>();
+                localization.Setup(service => service.GetDefaultCultureAsync()).ReturnsAsync(siteCulture);
+                services.AddSingleton(localization.Object);
+            }
+
+            var timeZone = new Mock<ITimeZone>();
+            timeZone.SetupGet(value => value.TimeZoneId).Returns("UTC");
+            var localClock = new Mock<ILocalClock>();
+            localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(timeZone.Object);
+            var factory = new ReportExecutionContextFactory(Mock.Of<IClock>(), localClock.Object, Options.Create(new ReportQueryLimits()), services.BuildServiceProvider());
+
+            // Act
+            var context = await factory.CreateAsync(null);
+
+            // Assert
+            Assert.Equal(expected, context.FirstDayOfWeek);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 
     private static QueryCollection Query(params (string Key, string Value)[] entries)

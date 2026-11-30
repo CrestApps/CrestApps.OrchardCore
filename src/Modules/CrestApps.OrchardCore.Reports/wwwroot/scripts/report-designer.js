@@ -526,6 +526,37 @@
 			"todate:year",
 			"previous:year"
 		];
+		var PERIOD_UNITS = [
+			"day",
+			"week",
+			"month",
+			"quarter",
+			"year"
+		];
+		designer.parsePeriod = function(value) {
+			var parts = String(value || "").trim().toLowerCase().split(":");
+			if (parts.length === 2 && [
+				"this",
+				"previous",
+				"next",
+				"todate"
+			].indexOf(parts[0]) >= 0 && PERIOD_UNITS.indexOf(parts[1]) >= 0 && !(parts[0] === "todate" && parts[1] === "day")) return {
+				kind: parts[0],
+				count: 1,
+				unit: parts[1],
+				counted: false
+			};
+			if (parts.length === 3 && ["last", "next"].indexOf(parts[0]) >= 0 && /^[0-9]+$/.test(parts[1]) && PERIOD_UNITS.indexOf(parts[2]) >= 0) {
+				var count = parseInt(parts[1], 10);
+				return count >= 1 && count <= 1e3 ? {
+					kind: parts[0],
+					count,
+					unit: parts[2],
+					counted: true
+				} : null;
+			}
+			return null;
+		};
 		designer.usesOptions = function(filter, dataType) {
 			if (!filter) return false;
 			switch (filter.control || "Auto") {
@@ -3672,9 +3703,28 @@
 				case "this:year": return app.t("This year");
 				case "todate:year": return app.t("Year to date");
 				case "previous:year": return app.t("Last year");
-				default: return /^[0-9]+$/.test(days) ? app.t("Last") + " " + days + " " + app.t("days") : days;
+				default: return /^[0-9]+$/.test(days) ? app.t("Last") + " " + days + " " + app.t("days") : otherPeriodLabel(days);
 			}
 		};
+		function otherPeriodLabel(value) {
+			var period = designer.parsePeriod(value);
+			if (!period) return value;
+			if (period.counted) return app.t(period.kind === "next" ? "Next" : "Last") + " " + period.count + " " + app.t({
+				day: "days",
+				week: "weeks",
+				month: "months",
+				quarter: "quarters",
+				year: "years"
+			}[period.unit]);
+			if (period.kind === "next") return app.t({
+				day: "Tomorrow",
+				week: "Next week",
+				month: "Next month",
+				quarter: "Next quarter",
+				year: "Next year"
+			}[period.unit]);
+			return period.kind === "this" && period.unit === "day" ? app.t("Today") : value;
+		}
 		function valueEditor(filter, dataType) {
 			var arity = designer.valueArity(filter.operator);
 			var inputType = designer.isTemporal(dataType) ? dataType === "DateTime" ? "datetime-local" : "date" : designer.isNumeric(dataType) ? "number" : "text";

@@ -988,9 +988,30 @@
             case 'previous:year':
                 return app.t('Last year');
             default:
-                return /^[0-9]+$/.test(days) ? app.t('Last') + ' ' + days + ' ' + app.t('days') : days;
+                return /^[0-9]+$/.test(days) ? app.t('Last') + ' ' + days + ' ' + app.t('days') : otherPeriodLabel(days);
         }
     };
+
+    // The name of a period token the list doesn't offer, such as one a recipe set: "Last 2 quarters", "Next month".
+    function otherPeriodLabel(value) {
+        var period = designer.parsePeriod(value);
+
+        if (!period) {
+            return value;
+        }
+
+        if (period.counted) {
+            var units = { day: 'days', week: 'weeks', month: 'months', quarter: 'quarters', year: 'years' };
+
+            return app.t(period.kind === 'next' ? 'Next' : 'Last') + ' ' + period.count + ' ' + app.t(units[period.unit]);
+        }
+
+        if (period.kind === 'next') {
+            return app.t({ day: 'Tomorrow', week: 'Next week', month: 'Next month', quarter: 'Next quarter', year: 'Next year' }[period.unit]);
+        }
+
+        return period.kind === 'this' && period.unit === 'day' ? app.t('Today') : value;
+    }
 
     function valueEditor(filter, dataType) {
         var arity = designer.valueArity(filter.operator);
