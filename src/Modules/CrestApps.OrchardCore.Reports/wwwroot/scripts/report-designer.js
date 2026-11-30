@@ -3846,37 +3846,19 @@
 				}
 			}, designer.formatChoiceItems(source.items)), app.t("One choice per line: the value the filter compares, then optionally = and the text people see.")));
 			if (kind === "DataSet") {
-				var sourceSelect = ui.select([{
-					value: "",
-					text: app.t("Pick a data source…")
-				}].concat((app.sources || []).map(function(candidate) {
-					return {
-						value: candidate.name,
-						text: candidate.displayName || candidate.name
-					};
-				})), source.source || "", { onchange: function(event) {
-					var value = event.target.value || null;
+				var current = source.source && source.dataSet ? source.source + SEPARATOR + source.dataSet : "";
+				var dataSetSelect = ui.select([{
+					value: current,
+					text: source.dataSet || app.t("Pick a data set…")
+				}], current, { onchange: function(event) {
+					var parts = (event.target.value || "").split(SEPARATOR);
 					update(function(target) {
-						target.source = value;
-						target.dataSet = null;
+						target.source = parts.length === 2 ? parts[0] : null;
+						target.dataSet = parts.length === 2 ? parts[1] : null;
 						target.valueField = null;
 						target.textField = null;
 					});
 				} });
-				var dataSetSelect = ui.select([{
-					value: source.dataSet || "",
-					text: source.dataSet || app.t("Pick a data set…")
-				}], source.dataSet || "", {
-					disabled: !source.source,
-					onchange: function(event) {
-						var value = event.target.value || null;
-						update(function(target) {
-							target.dataSet = value;
-							target.valueField = null;
-							target.textField = null;
-						});
-					}
-				});
 				var valueSelect = ui.select([{
 					value: source.valueField || "",
 					text: source.valueField || app.t("Pick a field…")
@@ -3910,18 +3892,25 @@
 						}, option.text));
 					});
 				};
-				if (source.source) ui.request(app.url("dataSets") + "?source=" + encodeURIComponent(source.source)).then(function(dataSets) {
-					fill(dataSetSelect, [{
+				choiceDataSets().then(function(groups) {
+					ui.clear(dataSetSelect);
+					dataSetSelect.appendChild(h("option", {
 						value: "",
-						text: app.t("Pick a data set…")
-					}].concat((dataSets || []).map(function(dataSet) {
-						return {
-							value: dataSet.name,
-							text: dataSet.displayName || dataSet.name
-						};
-					})), source.dataSet);
-				}).catch(function() {
-					return null;
+						selected: !current
+					}, app.t("Pick a data set…")));
+					groups.forEach(function(group) {
+						dataSetSelect.appendChild(h("optgroup", { label: group.label }, group.dataSets.map(function(dataSet) {
+							var value = group.name + SEPARATOR + dataSet.name;
+							return h("option", {
+								value,
+								selected: value === current
+							}, dataSet.displayName || dataSet.name);
+						})));
+					});
+					if (current && dataSetSelect.value !== current) dataSetSelect.appendChild(h("option", {
+						value: current,
+						selected: true
+					}, source.source + " / " + source.dataSet));
 				});
 				if (source.source && source.dataSet) app.fetchSchema({
 					source: source.source,
@@ -3942,9 +3931,33 @@
 						text: app.t("Same as the value")
 					}].concat(options), source.textField);
 				});
-				parts.push(labelled(app.t("Data source"), sourceSelect), labelled(app.t("Data set"), dataSetSelect), labelled(app.t("Value field"), valueSelect, app.t("The field holding the value this filter compares, such as a user id.")), labelled(app.t("Text field"), textSelect, app.t("The field people see in the list, such as a user name.")));
+				parts.push(labelled(app.t("Data set"), dataSetSelect, app.t("Grouped by the data source that provides it.")), labelled(app.t("Value field"), valueSelect, app.t("The field holding the value this filter compares, such as a user id.")), labelled(app.t("Text field"), textSelect, app.t("The field people see in the list, such as a user name.")));
 			}
 			return parts;
+		}
+		var SEPARATOR = "";
+		var choiceCatalog = null;
+		function choiceDataSets() {
+			choiceCatalog = choiceCatalog || Promise.all((app.sources || []).map(function(source) {
+				return ui.request(app.url("dataSets") + "?source=" + encodeURIComponent(source.name)).then(function(dataSets) {
+					return {
+						name: source.name,
+						label: source.displayName || source.name,
+						dataSets: dataSets || []
+					};
+				}).catch(function() {
+					return {
+						name: source.name,
+						label: source.displayName || source.name,
+						dataSets: []
+					};
+				});
+			})).then(function(groups) {
+				return groups.filter(function(group) {
+					return group.dataSets.length > 0;
+				});
+			});
+			return choiceCatalog;
 		}
 		app.renderProperties = function() {
 			var target = app.elements.properties;

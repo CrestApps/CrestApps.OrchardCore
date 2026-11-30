@@ -1184,27 +1184,15 @@
         }
 
         if (kind === 'DataSet') {
-            var sourceSelect = ui.select([{ value: '', text: app.t('Pick a data source…') }].concat((app.sources || []).map(function (candidate) {
-                return { value: candidate.name, text: candidate.displayName || candidate.name };
-            })), source.source || '', {
+            // One list of every data set, grouped by its data source, like the Add data set dialog: a choice stores both.
+            var current = source.source && source.dataSet ? source.source + SEPARATOR + source.dataSet : '';
+            var dataSetSelect = ui.select([{ value: current, text: source.dataSet || app.t('Pick a data set…') }], current, {
                 onchange: function (event) {
-                    var value = event.target.value || null;
+                    var parts = (event.target.value || '').split(SEPARATOR);
 
                     update(function (target) {
-                        target.source = value;
-                        target.dataSet = null;
-                        target.valueField = null;
-                        target.textField = null;
-                    });
-                }
-            });
-            var dataSetSelect = ui.select([{ value: source.dataSet || '', text: source.dataSet || app.t('Pick a data set…') }], source.dataSet || '', {
-                disabled: !source.source,
-                onchange: function (event) {
-                    var value = event.target.value || null;
-
-                    update(function (target) {
-                        target.dataSet = value;
+                        target.source = parts.length === 2 ? parts[0] : null;
+                        target.dataSet = parts.length === 2 ? parts[1] : null;
                         target.valueField = null;
                         target.textField = null;
                     });
@@ -1237,15 +1225,23 @@
                 });
             };
 
-            if (source.source) {
-                ui.request(app.url('dataSets') + '?source=' + encodeURIComponent(source.source)).then(function (dataSets) {
-                    fill(dataSetSelect, [{ value: '', text: app.t('Pick a data set…') }].concat((dataSets || []).map(function (dataSet) {
-                        return { value: dataSet.name, text: dataSet.displayName || dataSet.name };
-                    })), source.dataSet);
-                }).catch(function () {
-                    return null;
+            choiceDataSets().then(function (groups) {
+                ui.clear(dataSetSelect);
+                dataSetSelect.appendChild(h('option', { value: '', selected: !current }, app.t('Pick a data set…')));
+
+                groups.forEach(function (group) {
+                    dataSetSelect.appendChild(h('optgroup', { label: group.label }, group.dataSets.map(function (dataSet) {
+                        var value = group.name + SEPARATOR + dataSet.name;
+
+                        return h('option', { value: value, selected: value === current }, dataSet.displayName || dataSet.name);
+                    })));
                 });
-            }
+
+                // A data set no longer listed, such as one the designer may not read, stays picked and named.
+                if (current && dataSetSelect.value !== current) {
+                    dataSetSelect.appendChild(h('option', { value: current, selected: true }, source.source + ' / ' + source.dataSet));
+                }
+            });
 
             if (source.source && source.dataSet) {
                 app.fetchSchema({ source: source.source, dataSet: source.dataSet }).then(function (schema) {
@@ -1260,13 +1256,32 @@
             }
 
             parts.push(
-                labelled(app.t('Data source'), sourceSelect),
-                labelled(app.t('Data set'), dataSetSelect),
+                labelled(app.t('Data set'), dataSetSelect, app.t('Grouped by the data source that provides it.')),
                 labelled(app.t('Value field'), valueSelect, app.t('The field holding the value this filter compares, such as a user id.')),
                 labelled(app.t('Text field'), textSelect, app.t('The field people see in the list, such as a user name.')));
         }
 
         return parts;
+    }
+
+    var SEPARATOR = '\u001f';
+    var choiceCatalog = null;
+
+    // The data sets of every data source the designer can read, grouped by source, loaded once per page.
+    function choiceDataSets() {
+        choiceCatalog = choiceCatalog || Promise.all((app.sources || []).map(function (source) {
+            return ui.request(app.url('dataSets') + '?source=' + encodeURIComponent(source.name)).then(function (dataSets) {
+                return { name: source.name, label: source.displayName || source.name, dataSets: dataSets || [] };
+            }).catch(function () {
+                return { name: source.name, label: source.displayName || source.name, dataSets: [] };
+            });
+        })).then(function (groups) {
+            return groups.filter(function (group) {
+                return group.dataSets.length > 0;
+            });
+        });
+
+        return choiceCatalog;
     }
 
     app.renderProperties = function () {
