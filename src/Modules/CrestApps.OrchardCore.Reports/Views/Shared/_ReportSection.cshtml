@@ -107,9 +107,34 @@
                         <tr>
                             @for (var i = 0; i < reportSection.Columns.Count; i++)
                             {
-                                var headerStyle = reportSection.Columns[i].HeaderStyle?.ToInlineCss();
+                                var headerColumn = reportSection.Columns[i];
+                                var headerStyle = headerColumn.HeaderStyle?.ToInlineCss();
 
-                                <th class="@alignClasses[i]" style="@headerStyle">@reportSection.Columns[i].Label</th>
+                                if (string.IsNullOrEmpty(headerColumn.SortKey))
+                                {
+                                    <th class="@alignClasses[i]" style="@headerStyle">@headerColumn.Label</th>
+                                }
+                                else
+                                {
+                                    var sortIcon = headerColumn.Sort switch
+                                    {
+                                        ReportColumnSort.Ascending => "fa-arrow-up-short-wide",
+                                        ReportColumnSort.Descending => "fa-arrow-down-wide-short",
+                                        _ => "fa-sort text-muted opacity-50",
+                                    };
+                                    var sortTitle = headerColumn.Sort switch
+                                    {
+                                        ReportColumnSort.Ascending => T["Sorted ascending. Click to sort descending."],
+                                        ReportColumnSort.Descending => T["Sorted descending. Click to clear the sort."],
+                                        _ => T["Click to sort ascending."],
+                                    };
+
+                                    <th class="@alignClasses[i] report-sortable" style="@headerStyle" aria-sort="@(headerColumn.Sort switch { ReportColumnSort.Ascending => "ascending", ReportColumnSort.Descending => "descending", _ => "none" })">
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-reset text-decoration-none fw-semibold report-sort" data-report-sort-key="@headerColumn.SortKey" data-report-sort="@headerColumn.Sort" title="@sortTitle">
+                                            @headerColumn.Label <i class="fa-solid @sortIcon ms-1" aria-hidden="true"></i>
+                                        </button>
+                                    </th>
+                                }
                             }
                         </tr>
                     </thead>

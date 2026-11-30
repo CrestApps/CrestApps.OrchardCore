@@ -118,12 +118,16 @@ The links of every feature of the site, such as report links and the files of da
 
 **Reports** → **Report Builder** (or **Shared Reports**) lists every report you can open. Click **Run**, or the report's title, to open it. A report pinned to the menu also opens from **Reports** > *its group* (or directly from **Reports** when it is in no group).
 
-1. Change the filters shown above the report, if any, and click **Show**.
+1. Change the filters shown above the report, if any, and click **Show**. **Reset Filters** goes back to the report's default filters, without clicks or sorts.
 2. To download the report, click **Export CSV**. When the Reports (OpenXml) or Reports (PDF) feature is on, the button becomes an **Export** menu with **Export CSV**, **Export Excel (.xlsx)** and **Export PDF**. The PDF lays the report out as it looks on the page, with a band for each container, its charts as drawn, and numbered pages.
 
 The export uses the filters on screen. People the report is shared with can export it when **Let people the report is shared with export it** is on; people who may change the report can always export it. A share link exports only when its **Allow export** is checked.
 
 When you may change the report, **Edit design** opens it in the builder.
+
+### Reports that wait to be run
+
+On the **Settings** tab, check **Wait for viewers to run the report** to open the report with its filters only, like pausing auto updates in Tableau. Viewers pick their filters and click **Run Report**; only then does the report read its data. Use it for reports over a lot of data, or when every viewer should pick filters first. The lists of filter choices are still filled when the report opens. Exports, workflows, share link exports and dashboard widgets always run the report.
 
 ## Show a report on the dashboard
 

@@ -60,6 +60,11 @@ public class ReportDesignerPayload
     public bool AllowExport { get; set; } = true;
 
     /// <summary>
+    /// Gets or sets a value indicating whether the report waits for its viewer to run it.
+    /// </summary>
+    public bool RunOnRequest { get; set; }
+
+    /// <summary>
     /// Gets or sets the user names the report is shared with.
     /// </summary>
     public IList<string> SharedUserNames { get; set; } = [];
@@ -156,6 +161,7 @@ public class ReportDesignerPayload
             Queries = design.Queries,
             ShowInAdminMenu = design.ShowInAdminMenu,
             AllowExport = design.AllowExport,
+            RunOnRequest = design.RunOnRequest,
             SharedUserNames = design.SharedUserNames,
             SharedRoles = design.SharedRoles,
         };
@@ -198,6 +204,7 @@ public class ReportDesignerPayload
             Queries = Queries,
             ShowInAdminMenu = ShowInAdminMenu,
             AllowExport = AllowExport,
+            RunOnRequest = RunOnRequest,
             SharedUserNames = SharedUserNames,
             SharedRoles = SharedRoles,
         };

@@ -41,6 +41,7 @@ A table shows the result rows.
 | **Columns shown** | The columns the table shows. Leave all unchecked to show every column that is not hidden. |
 | **Show totals** | Adds a grand total row at the bottom. |
 | **Show subtotals** | Keeps rows together by their first dimensions and adds a subtotal after each group. |
+| **Let viewers sort by clicking a column header** | Each column header gets a sort button, like the sort controls of a Tableau sheet. A click sorts the table by that column from smallest to largest, the next from largest to smallest, and the next goes back to the report's own sort. Only the table reloads, and its sort is kept when viewers change filters or export the report. The sort applies to the rows the table shows, after **Top rows** keeps its rows. Cross-tabs keep their own order. |
 
 With subtotals on and columns *Role*, *User* and *Status* followed by a measure, the table shows a subtotal for each user within a role, then for each role, then the grand total. Put the dimensions in the order you want them grouped: the first column is the outermost group.
 

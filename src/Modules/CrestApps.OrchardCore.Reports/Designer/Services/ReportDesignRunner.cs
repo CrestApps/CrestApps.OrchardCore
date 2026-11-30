@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Support;
@@ -23,6 +24,7 @@ public sealed class ReportDesignRunner
     private readonly ReportDesignDocumentBuilder _documentBuilder;
     private readonly ReportExecutionContextFactory _contextFactory;
     private readonly ReportOwnerPrincipalResolver _ownerResolver;
+    private readonly ReportValueFormatter _formatter;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -34,6 +36,7 @@ public sealed class ReportDesignRunner
     /// <param name="documentBuilder">The document builder.</param>
     /// <param name="contextFactory">The run context factory.</param>
     /// <param name="ownerResolver">The report owner principal resolver.</param>
+    /// <param name="formatter">The value formatter used for filter choices.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ReportDesignRunner(
@@ -42,6 +45,7 @@ public sealed class ReportDesignRunner
         ReportDesignDocumentBuilder documentBuilder,
         ReportExecutionContextFactory contextFactory,
         ReportOwnerPrincipalResolver ownerResolver,
+        ReportValueFormatter formatter,
         ILogger<ReportDesignRunner> logger,
         IStringLocalizer<ReportDesignRunner> stringLocalizer)
     {
@@ -50,6 +54,7 @@ public sealed class ReportDesignRunner
         _documentBuilder = documentBuilder;
         _contextFactory = contextFactory;
         _ownerResolver = ownerResolver;
+        _formatter = formatter;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -207,7 +212,7 @@ public sealed class ReportDesignRunner
 
         try
         {
-            result = await RunCoreAsync(design, dataUser, filterValues, period, selections, only, source, queries, cancellationToken);
+            result = await RunCoreAsync(design, dataUser, filterValues, period, selections, only, source, queries, options ?? new ReportRunOptions(), cancellationToken);
 
             outcome = result.Errors.Count > 0 ? CrestAppsOrchardCoreTelemetry.OutcomeError : CrestAppsOrchardCoreTelemetry.OutcomeOk;
 
@@ -326,10 +331,12 @@ public sealed class ReportDesignRunner
         ISet<string> only,
         string source,
         RunQueries stats,
+        ReportRunOptions options,
         CancellationToken cancellationToken)
     {
         var result = new ReportRunResult();
         var context = await _contextFactory.CreateAsync(dataUser);
+        var choices = new FilterChoices(this, dataUser, cancellationToken);
 
         context.Source = source;
         context.ReportId = design.ItemId;
@@ -401,7 +408,7 @@ public sealed class ReportDesignRunner
         {
             try
             {
-                job.Plan = await PlanQueryAsync(job.Run, context, period, result, cancellationToken);
+                job.Plan = await PlanQueryAsync(job.Run, context, period, options, result, cancellationToken);
             }
             catch (ReportQueryException exception)
             {
@@ -430,6 +437,37 @@ public sealed class ReportDesignRunner
             context.SharedReads.Register(job.Plan);
         }
 
+        // A report that waits for its viewer to run it shows only its filters: each query lists the choices of its
+        // filters that take them from the data, and nothing else is computed.
+        if (options.FiltersOnly)
+        {
+            result.AwaitingRun = true;
+
+            foreach (var job in jobs.Where(job => job.Plan is not null && job.Run == job.Query))
+            {
+                try
+                {
+                    context.QueryId = job.Query.Id ?? string.Empty;
+                    stats.Executed++;
+
+                    var dataOptions = await _engine.ListFilterOptionsAsync(job.Plan, context, cancellationToken);
+
+                    await AddExposedFiltersAsync(job.Plan, context, result, dataOptions, choices);
+                }
+                catch (ReportQueryException exception)
+                {
+                    stats.Failed++;
+
+                    if (AddErrors(job, exception, result))
+                    {
+                        return result;
+                    }
+                }
+            }
+
+            return result;
+        }
+
         foreach (var job in jobs.Where(job => job.Plan is not null))
         {
             // The other runs of a query that failed are not run.
@@ -444,7 +482,7 @@ public sealed class ReportDesignRunner
             {
                 stats.Executed++;
 
-                var queryResult = await RunQueryAsync(job, job.IsMain && visuals.Count == 0, context, result, sections, selections, cancellationToken);
+                var queryResult = await RunQueryAsync(job, job.IsMain && visuals.Count == 0, context, result, sections, selections, options, choices, cancellationToken);
 
                 if (job.GivesRows)
                 {
@@ -521,6 +559,7 @@ public sealed class ReportDesignRunner
         ReportNamedQuery query,
         ReportQueryExecutionContext context,
         ReportRunPeriod period,
+        ReportRunOptions options,
         ReportRunResult result,
         CancellationToken cancellationToken)
     {
@@ -553,6 +592,8 @@ public sealed class ReportDesignRunner
 
             return null;
         }
+
+        ApplyViewerChoices(plan, context, options, result);
 
         // The period overrides whatever was entered for the filter it is set on. A relative date filter ("in the last
         // 30 days") covers the period as a date range: the plan is this run's own, so its copy of the filter changes
@@ -594,6 +635,8 @@ public sealed class ReportDesignRunner
         ReportRunResult result,
         List<ReportSection> sections,
         IDictionary<string, IList<string>> selections,
+        ReportRunOptions options,
+        FilterChoices choices,
         CancellationToken cancellationToken)
     {
         var query = job.Query;
@@ -630,32 +673,254 @@ public sealed class ReportDesignRunner
 
             activity?.SetTag("crestapps.report.visuals", string.Join(',', visuals.Select(visual => visual.Id)));
 
-            foreach (var section in _documentBuilder.Build(null, visuals, queryResult, selections.AsReadOnly()).Sections)
+            var sorts = options.Sorts?.Count > 0 ? options.Sorts.AsReadOnly() : null;
+
+            foreach (var section in _documentBuilder.Build(null, visuals, queryResult, selections.AsReadOnly(), sorts).Sections)
             {
                 sections.Add(section);
             }
         }
 
+        await AddExposedFiltersAsync(plan, context, result, queryResult.FilterOptions, choices);
+
+        return queryResult;
+    }
+
+    // Adds the viewer filters of a planned query that an earlier query did not add (filters with the same identifier
+    // share one control), each with the values it shows and its choices: those found in the data, or those of the
+    // data set or the list the filter takes them from.
+    private static async Task AddExposedFiltersAsync(
+        ReportQueryPlan plan,
+        ReportQueryExecutionContext context,
+        ReportRunResult result,
+        IDictionary<string, IReadOnlyList<ReportFilterOption>> dataOptions,
+        FilterChoices choices)
+    {
         foreach (var filter in plan.Filters.Where(filter => filter.Definition.Exposed))
         {
-            if (result.Filters.Any(added => added.Definition.Id == filter.Definition.Id))
+            var id = filter.Definition.Id;
+
+            if (result.Filters.Any(added => added.Definition.Id == id))
             {
                 continue;
             }
 
+            // A filter this run changed, such as a recent period turned into dates, shows as it was designed.
+            var shown = result.ShownFilters.TryGetValue(id ?? string.Empty, out var original) ? original : null;
+            var definition = shown?.Definition ?? filter.Definition;
+            var control = ResolveControl(definition, filter.DataType);
+            var options = dataOptions is not null && dataOptions.TryGetValue(id, out var found) ? found : [];
+
+            if (ReportQueryEngine.UsesOptions(definition, filter.DataType) && !ReportQueryEngine.ListsDataOptions(definition, filter.DataType))
+            {
+                options = await choices.ListAsync(definition.OptionSource, result);
+            }
+
             result.Filters.Add(new ReportExposedFilter
             {
-                Definition = filter.Definition,
+                Definition = definition,
                 DataType = filter.DataType,
-                Control = ResolveControl(filter.Definition, filter.DataType),
-                Values = context.FilterValues.TryGetValue(filter.Definition.Id, out var values)
-                    ? values
-                    : filter.Definition.Values,
-                Options = queryResult.FilterOptions.TryGetValue(filter.Definition.Id, out var options) ? options : [],
+                Control = control,
+                Values = shown?.Values ?? (context.FilterValues.TryGetValue(id, out var values) ? values : filter.Definition.Values),
+                Options = options,
+                Excluded = shown?.Excluded ?? false,
             });
         }
+    }
 
-        return queryResult;
+    // Applies what the viewer chose beyond plain values to the filters of a planned query, on this run's own copies of
+    // them: a recent period such as "this month" becomes the dates it covers, and a multi-select filter the viewer
+    // turned around keeps the rows without the values picked. The designed filter is remembered to show its control.
+    private static void ApplyViewerChoices(ReportQueryPlan plan, ReportQueryExecutionContext context, ReportRunOptions options, ReportRunResult result)
+    {
+        var today = DateOnly.FromDateTime(context.ToLocal(context.UtcNow));
+        var firstDayOfWeek = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
+
+        foreach (var filter in plan.Filters)
+        {
+            var definition = filter.Definition;
+            var exposed = definition.Exposed && !string.IsNullOrEmpty(definition.Id);
+            // A filter an earlier query of the run changed, and whose control this query shares, starts from the values
+            // it showed, such as "this month", not from the dates it became.
+            var values = exposed && result.ShownFilters.TryGetValue(definition.Id, out var earlier)
+                ? earlier.Values
+                : exposed && context.FilterValues.TryGetValue(definition.Id, out var entered) ? entered : definition.Values;
+
+            if (definition.Operator is DataFilterOperator.InLastDays &&
+                values?.Count > 0 &&
+                ReportRelativeDates.ToRangeValues(values[0], today, firstDayOfWeek) is { } range)
+            {
+                if (exposed)
+                {
+                    result.ShownFilters.TryAdd(definition.Id, new ShownFilter(definition, values, false));
+                    context.FilterValues[definition.Id] = range;
+                }
+
+                filter.Definition = CopyFilter(definition, DataFilterOperator.Between, range, ReportFilterControl.DateRange);
+
+                continue;
+            }
+
+            if (exposed &&
+                definition.AllowExclude &&
+                options.ExcludedFilterIds?.Contains(definition.Id) == true &&
+                definition.Operator is DataFilterOperator.In or DataFilterOperator.Equals)
+            {
+                result.ShownFilters.TryAdd(definition.Id, new ShownFilter(definition, values, true));
+                filter.Definition = CopyFilter(
+                    definition,
+                    definition.Operator == DataFilterOperator.In ? DataFilterOperator.NotIn : DataFilterOperator.NotEquals,
+                    values,
+                    definition.Control);
+            }
+        }
+    }
+
+    private static ReportFilterDefinition CopyFilter(ReportFilterDefinition filter, DataFilterOperator filterOperator, IList<string> values, ReportFilterControl control)
+    {
+        return new ReportFilterDefinition
+        {
+            Id = filter.Id,
+            Field = filter.Field,
+            Stage = filter.Stage,
+            Operator = filterOperator,
+            Values = values ?? [],
+            Exposed = filter.Exposed,
+            Label = filter.Label,
+            Control = control,
+            OptionSource = filter.OptionSource,
+            AllowExclude = filter.AllowExclude,
+        };
+    }
+
+    // The choices of the filters that take them from another data set or a typed list, read once per run with the
+    // access the report reads its data with.
+    private sealed class FilterChoices
+    {
+        private readonly ReportDesignRunner _runner;
+        private readonly ClaimsPrincipal _dataUser;
+        private readonly CancellationToken _cancellationToken;
+        private readonly Dictionary<string, IReadOnlyList<ReportFilterOption>> _lists = new(StringComparer.Ordinal);
+        private ReportQueryExecutionContext _context;
+
+        public FilterChoices(ReportDesignRunner runner, ClaimsPrincipal dataUser, CancellationToken cancellationToken)
+        {
+            _runner = runner;
+            _dataUser = dataUser;
+            _cancellationToken = cancellationToken;
+        }
+
+        public async Task<IReadOnlyList<ReportFilterOption>> ListAsync(ReportFilterOptionSource source, ReportRunResult result)
+        {
+            if (source is null)
+            {
+                return [];
+            }
+
+            if (source.Kind == ReportFilterOptionKind.List)
+            {
+                return (source.Items ?? [])
+                    .Where(item => !string.IsNullOrWhiteSpace(item?.Value))
+                    .Select(item => new ReportFilterOption(item.Value.Trim(), string.IsNullOrWhiteSpace(item.Text) ? item.Value.Trim() : item.Text.Trim()))
+                    .DistinctBy(option => option.Value, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+            }
+
+            if (source.Kind != ReportFilterOptionKind.DataSet ||
+                string.IsNullOrWhiteSpace(source.Source) ||
+                string.IsNullOrWhiteSpace(source.DataSet) ||
+                string.IsNullOrWhiteSpace(source.ValueField))
+            {
+                return [];
+            }
+
+            var key = string.Join('\u001F', source.Source, source.DataSet, source.ValueField, source.TextField ?? string.Empty);
+
+            if (_lists.TryGetValue(key, out var cached))
+            {
+                return cached;
+            }
+
+            _context ??= await _runner._contextFactory.CreateAsync(_dataUser);
+            _context.QueryId = "options";
+            _context.Groupings.Clear();
+
+            var options = await _runner.ReadChoicesAsync(source, _context, result, _cancellationToken);
+
+            _lists[key] = options;
+
+            return options;
+        }
+    }
+
+    // Reads the distinct value and text pairs of the data set a filter takes its choices from, sorted by their text,
+    // as a small query of its own: the data source applies its access rules, and a source that groups rows itself
+    // groups them. A data set that can't be read leaves the filter without choices and adds a warning.
+    private async Task<IReadOnlyList<ReportFilterOption>> ReadChoicesAsync(
+        ReportFilterOptionSource source,
+        ReportQueryExecutionContext context,
+        ReportRunResult result,
+        CancellationToken cancellationToken)
+    {
+        const string Alias = "o";
+
+        var hasText = !string.IsNullOrWhiteSpace(source.TextField) && !string.Equals(source.TextField, source.ValueField, StringComparison.Ordinal);
+        var columns = new List<ReportColumnDefinition>
+        {
+            new() { Id = "value", Field = Alias + "." + source.ValueField.Trim() },
+        };
+
+        if (hasText)
+        {
+            columns.Add(new ReportColumnDefinition { Id = "text", Field = Alias + "." + source.TextField.Trim() });
+        }
+
+        // A measure groups the rows, so each value and text pair is listed once.
+        columns.Add(new ReportColumnDefinition { Id = "count", Field = Alias + "." + source.ValueField.Trim(), Aggregate = DataAggregate.Count });
+
+        var query = new ReportQueryDefinition
+        {
+            DataSets = [new ReportDataSetReference { Alias = Alias, Source = source.Source.Trim(), DataSet = source.DataSet.Trim() }],
+            Columns = columns,
+            Sorts = [new ReportSortDefinition { ColumnId = hasText ? "text" : "value" }],
+            Limit = Math.Max(1, context.Limits.MaxFilterOptions),
+        };
+
+        try
+        {
+            var plan = await _planner.PlanAsync(query, context.DataSourceContext, cancellationToken);
+
+            if (!plan.IsValid)
+            {
+                result.Warnings.Add(S["The choices of a filter could not be read from '{0}': {1}", source.DataSet, string.Join(' ', plan.Errors)]);
+
+                return [];
+            }
+
+            var choices = await _engine.ExecuteAsync(plan, context, cancellationToken);
+            var valueIndex = choices.IndexOf("value");
+            var textIndex = hasText ? choices.IndexOf("text") : -1;
+
+            return choices.Rows
+                .Where(row => !DataValues.IsEmpty(row[valueIndex]))
+                .Select(row =>
+                {
+                    var value = DataValues.ToText(row[valueIndex]);
+                    var text = textIndex >= 0 && !DataValues.IsEmpty(row[textIndex])
+                        ? _formatter.Format(row[textIndex], choices.Columns[textIndex])
+                        : _formatter.Format(row[valueIndex], choices.Columns[valueIndex]);
+
+                    return new ReportFilterOption(value, string.IsNullOrEmpty(text) ? value : text);
+                })
+                .DistinctBy(option => option.Value, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        catch (ReportQueryException exception)
+        {
+            result.Warnings.Add(S["The choices of a filter could not be read from '{0}': {1}", source.DataSet, string.Join(' ', exception.Errors)]);
+
+            return [];
+        }
     }
 
     // The filters the values picked in the visuals people clicked set on the visuals their clicks filter, by the
@@ -930,7 +1195,24 @@ public sealed class ReportRunResult
     /// no period or the report has no date range or relative date filter its viewers can change.
     /// </summary>
     public string PeriodFilterId { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the report waits for its viewer to run it: the run lists its filters
+    /// and their choices, but has no document.
+    /// </summary>
+    public bool AwaitingRun { get; set; }
+
+    // The viewer filters this run changed, such as a recent period turned into dates, as designed, by identifier.
+    internal Dictionary<string, ShownFilter> ShownFilters { get; } = new(StringComparer.Ordinal);
 }
+
+/// <summary>
+/// A viewer filter as it was designed, with the values it shows, before a run changed its copy of it.
+/// </summary>
+/// <param name="Definition">The filter as designed.</param>
+/// <param name="Values">The values the filter shows, such as a recent period.</param>
+/// <param name="Excluded">Whether the viewer turned the filter around.</param>
+internal sealed record ShownFilter(ReportFilterDefinition Definition, IList<string> Values, bool Excluded);
 
 /// <summary>
 /// An exposed filter ready to render.
@@ -961,4 +1243,10 @@ public sealed class ReportExposedFilter
     /// Gets or sets the choices of a drop-down or multi-select filter.
     /// </summary>
     public IReadOnlyList<ReportFilterOption> Options { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the viewer turned a multi-select filter around, to keep the rows without
+    /// the values picked.
+    /// </summary>
+    public bool Excluded { get; set; }
 }

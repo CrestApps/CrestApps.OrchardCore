@@ -1,3 +1,4 @@
+@using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Localization
 @inject IStringLocalizerFactory LocalizerFactory
 @model DesignedReportViewModel
@@ -6,6 +7,13 @@
     var run = Model.Run;
     var hasFilters = run.Filters.Count > 0;
     var interactive = run.Document?.Sections.Any(section => section.Selection is not null) == true;
+    var sortable = run.Document?.Sections.Any(section => section.Columns.Any(column => !string.IsNullOrEmpty(column.SortKey))) == true;
+    var runOnRequest = Model.Design.RunOnRequest;
+
+    // Resetting opens the report as it was designed: its default filter values, no picks and no sorts.
+    var resetUrl = Model.HiddenFields.Count == 0
+        ? Model.FormAction
+        : QueryHelpers.AddQueryString(Model.FormAction ?? string.Empty, Model.HiddenFields.Select(field => new KeyValuePair<string, string>(field.Key, field.Value)));
 }
 
 @if (!string.IsNullOrWhiteSpace(Model.Design.Description))
@@ -29,19 +37,38 @@
             }
         }
     </div>
+    @* The columns viewers sorted tables by; the page script keeps them current, so filtering and exporting keep them. *@
+    <div data-report-sorts hidden>
+        @foreach (var (visualId, sort) in Model.Sorts)
+        {
+            <input type="hidden" name="@ReportFilterValueBinder.SortFieldName(visualId)" value="@((sort.Descending ? "-" : string.Empty) + sort.ColumnId)" />
+        }
+    </div>
 
     <div class="card">
-        @if (hasFilters || Model.ExportFormats.Count > 0 || !string.IsNullOrEmpty(Model.EditUrl))
+        @if (hasFilters || runOnRequest || Model.ExportFormats.Count > 0 || !string.IsNullOrEmpty(Model.EditUrl))
         {
             <div class="card-header">
                 <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 align-items-end g-2">
                     <partial name="_ReportFilters" model="new ReportFiltersViewModel { Filters = run.Filters }" />
                     <div class="col-auto p-1 ms-auto d-flex flex-wrap gap-1">
-                        @if (hasFilters)
+                        @if (runOnRequest)
+                        {
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fa-solid fa-play" aria-hidden="true"></i> @T["Run Report"]
+                            </button>
+                        }
+                        else if (hasFilters)
                         {
                             <button type="submit" class="btn btn-primary">
                                 <i class="fas fa-filter" aria-hidden="true"></i> @T["Show"]
                             </button>
+                        }
+                        @if (hasFilters && !run.AwaitingRun)
+                        {
+                            <a class="btn btn-outline-secondary" href="@resetUrl" title="@T["Go back to the report's default filters, without picks or sorts."]">
+                                <i class="fa-solid fa-rotate-left" aria-hidden="true"></i> @T["Reset Filters"]
+                            </a>
                         }
                         @if (run.Document is not null && Model.ExportFormats.Count == 1)
                         {
@@ -104,7 +131,14 @@
                 </div>
             }
 
-            @if (run.Document is not null && run.Document.HasContent)
+            @if (run.AwaitingRun && run.Errors.Count == 0)
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="fa-solid fa-play fa-2x mb-2 opacity-50" aria-hidden="true"></i>
+                    <p class="card-text mb-0">@(hasFilters ? T["Pick the filters you want, then click Run Report to see the data."] : T["Click Run Report to see the data."])</p>
+                </div>
+            }
+            else if (run.Document is not null && run.Document.HasContent)
             {
                 @if (interactive)
                 {
@@ -112,6 +146,10 @@
                         <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i>
                         @T["Click a row or a chart to filter the visuals it is linked to. Hold Ctrl to pick several; click it again to clear."]
                     </p>
+                }
+
+                @if (interactive || sortable)
+                {
                     <script asp-name="CrestApps.OrchardCore.Reports.Interactions" at="Foot"></script>
                 }
 

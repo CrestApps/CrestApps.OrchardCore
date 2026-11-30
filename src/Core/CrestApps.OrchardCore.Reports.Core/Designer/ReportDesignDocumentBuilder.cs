@@ -249,12 +249,17 @@ public sealed partial class ReportDesignDocumentBuilder
     /// <param name="selections">
     /// The values picked in the visuals people can click, as keys by visual identifier, highlighted in those visuals.
     /// </param>
+    /// <param name="sorts">
+    /// The column each table that lets its viewers sort is sorted by, by visual identifier; tables that don't let them
+    /// sort ignore it.
+    /// </param>
     /// <returns>The document.</returns>
     public ReportDocument Build(
         string title,
         IEnumerable<ReportVisualDefinition> visuals,
         ReportQueryResult result,
-        IReadOnlyDictionary<string, IList<string>> selections = null)
+        IReadOnlyDictionary<string, IList<string>> selections = null,
+        IReadOnlyDictionary<string, ReportSortDefinition> sorts = null)
     {
         ArgumentNullException.ThrowIfNull(result);
 
@@ -277,7 +282,7 @@ public sealed partial class ReportDesignDocumentBuilder
                 ReportVisualType.Chart => BuildChart(visual, result),
                 ReportVisualType.Metrics => BuildMetrics(visual, result),
                 ReportVisualType.Pivot => BuildPivot(visual, result),
-                _ => BuildTable(visual, result),
+                _ => BuildTable(visual, result, visual.Id is null ? null : sorts?.GetValueOrDefault(visual.Id)),
             };
 
             if (section is null)
@@ -355,7 +360,7 @@ public sealed partial class ReportDesignDocumentBuilder
         var position = Array.IndexOf(TableIndexes(visual, result), ActionIndex(visual, result));
         var row = section.Rows.FirstOrDefault(candidate => candidate.Key == key);
 
-        return position >= 0 && row is not null && position < row.Cells.Count ? row.Cells[position] : null;
+        return position >= 0 && row is not null && position < row.Cells.Count ? ReportValue.GetText(row.Cells[position]) : null;
     }
 
     // The positions in the result of the columns a table shows: those it lists, or every column the result doesn't hide,
@@ -387,7 +392,7 @@ public sealed partial class ReportDesignDocumentBuilder
 
     private ReportRow DetailRow(object[] values, ReportQueryResult result, int[] indexes, int keyIndex, ReportColumnColorizer[] colorizers)
     {
-        var row = new ReportRow(indexes.Select(index => FormatShown(values[index], result.Columns[index], IsCalculated(result, index))).ToList())
+        var row = new ReportRow(indexes.Select(index => Linked(FormatShown(values[index], result.Columns[index], IsCalculated(result, index)), values, result, index)).ToList())
         {
             Key = keyIndex >= 0 ? ReportSelectionKeys.ToKey(values[keyIndex]) : null,
         };
@@ -403,6 +408,64 @@ public sealed partial class ReportDesignDocumentBuilder
         }
 
         return row;
+    }
+
+    // A cell of a column that links somewhere, as a link value; any other cell, or a link whose address is empty or not
+    // safe, as its text.
+    private string Linked(string text, object[] values, ReportQueryResult result, int index)
+    {
+        var link = result.Columns[index].Link;
+
+        if (link is null || string.IsNullOrWhiteSpace(link.Url) || DataValues.IsEmpty(values[index]))
+        {
+            return text;
+        }
+
+        string Raw(string name)
+        {
+            var position = name == ReportLinkTemplates.ValuePlaceholder ? index : result.IndexOf(name);
+
+            return position < 0 || DataValues.IsEmpty(values[position]) ? null : DataValues.ToText(values[position]);
+        }
+
+        string Shown(string name)
+        {
+            if (name == ReportLinkTemplates.ValuePlaceholder)
+            {
+                return text;
+            }
+
+            var position = result.IndexOf(name);
+
+            return position < 0 ? null : _formatter.Format(values[position], result.Columns[position]);
+        }
+
+        var url = ReportLinkTemplates.FillUrl(link.Url, Raw);
+        var linkText = string.IsNullOrWhiteSpace(link.Text) ? text : ReportLinkTemplates.FillText(link.Text, Shown);
+
+        return url is null ? text : ReportValue.Link(string.IsNullOrEmpty(linkText) ? text : linkText, url, link.OpenInNewTab);
+    }
+
+    // The result with its rows sorted by one column, keeping their order among equal values; its totals and subtotals
+    // still regroup the rows behind it.
+    private static ReportQueryResult Sorted(ReportQueryResult result, int index, bool descending)
+    {
+        var rows = result.Rows
+            .Select((values, position) => (values, position))
+            .OrderBy(entry => entry.values[index], Comparer<object>.Create((left, right) => descending ? DataValues.Compare(right, left) : DataValues.Compare(left, right)))
+            .ThenBy(entry => entry.position)
+            .Select(entry => entry.values)
+            .ToList();
+        var original = result;
+
+        return new ReportQueryResult(
+            original.Columns,
+            rows,
+            original.IsAggregated,
+            positions => original.Regroup(positions.Select(position => original.Columns[position].Id)))
+        {
+            Today = original.Today,
+        };
     }
 
     /// <summary>
@@ -467,7 +530,7 @@ public sealed partial class ReportDesignDocumentBuilder
         return shown.Length < columns.Count(column => !column.IsMeasure) ? shown : null;
     }
 
-    private ReportSection BuildTable(ReportVisualDefinition visual, ReportQueryResult result)
+    private ReportSection BuildTable(ReportVisualDefinition visual, ReportQueryResult result, ReportSortDefinition sort)
     {
         if (result.IsAggregated && GetShelfLayout(visual, result.Columns) is { } layout)
         {
@@ -499,6 +562,18 @@ public sealed partial class ReportDesignDocumentBuilder
             return null;
         }
 
+        // A viewer sorts the rows the table shows, after its top rows are kept, the way Tableau sorts a sheet's marks.
+        var sortIndex = visual.AllowSorting && !string.IsNullOrEmpty(sort?.ColumnId) ? result.IndexOf(sort.ColumnId) : -1;
+
+        if (sortIndex >= 0 && indexes.Contains(sortIndex))
+        {
+            result = Sorted(result, sortIndex, sort.Descending);
+        }
+        else
+        {
+            sortIndex = -1;
+        }
+
         var keyIndex = ActionIndex(visual, result);
         var withSubtotals = visual.ShowSubtotals && result.IsAggregated;
         var shown = ShownRows(result, indexes, withSubtotals);
@@ -507,7 +582,11 @@ public sealed partial class ReportDesignDocumentBuilder
             .ToArray();
 
         var columns = indexes
-            .Select(index => new ReportColumn(result.Columns[index].Label, Align(result.Columns[index]), ReportColumnColorizer.HeaderStyleOf(result.Columns[index])))
+            .Select(index => new ReportColumn(result.Columns[index].Label, Align(result.Columns[index]), ReportColumnColorizer.HeaderStyleOf(result.Columns[index]))
+            {
+                SortKey = visual.AllowSorting ? result.Columns[index].Id : null,
+                Sort = index != sortIndex ? ReportColumnSort.None : sort.Descending ? ReportColumnSort.Descending : ReportColumnSort.Ascending,
+            })
             .ToList();
         var rows = withSubtotals
             ? BuildRowsWithSubtotals(result, shown, indexes, keyIndex, colorizers)
@@ -715,6 +794,7 @@ public sealed partial class ReportDesignDocumentBuilder
             Colors = column.Colors,
             ShowAs = column.ShowAs,
             ShowAsDirection = column.ShowAsDirection,
+            Link = column.Link,
         };
     }
 

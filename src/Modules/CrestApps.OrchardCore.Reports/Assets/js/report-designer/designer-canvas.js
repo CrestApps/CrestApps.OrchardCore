@@ -297,6 +297,10 @@
             { label: app.t('Format and colors…'), icon: 'fa-palette', action: function () {
                 app.select('column', column.id);
             } },
+            { label: app.t('Link…'), icon: 'fa-link', checked: !!(column.link && column.link.url), action: function () {
+                app.select('column', column.id);
+                app.focusLinkEditor = true;
+            } },
             { label: app.t('Hide from tables'), checked: !!column.hidden, action: set('hidden', !column.hidden) },
             { divider: true },
             { label: app.t('Remove'), icon: 'fa-xmark', action: function () {
@@ -851,8 +855,94 @@
                 column.hidden = value;
                 app.changed({ render: false });
             }, app.t('A hidden column still groups the data and can feed charts.')),
-            colorProperties(column, described ? described.dataType : field.dataType)
+            colorProperties(column, described ? described.dataType : field.dataType),
+            linkProperties(column)
         ];
+    }
+
+    // The link of a column, like a URL action in Tableau: the address and the text are templates, with {value} for the
+    // cell's value and {columnId} for another column of the row, so a name can open its record or an address mail it.
+    function linkProperties(column) {
+        var link = column.link || null;
+        var preset = designer.linkPreset(link);
+        var ids = app.columns().map(function (candidate) {
+            return candidate.id;
+        }).filter(function (id) {
+            return id !== column.id;
+        });
+        var update = function (apply, render) {
+            column.link = column.link || { url: null, text: null, openInNewTab: false };
+            apply(column.link);
+
+            if (!column.link.url) {
+                column.link = null;
+            }
+
+            app.changed({ render: render !== false });
+        };
+        var urlInput = textInput(link ? link.url : '', function (value) {
+            update(function (target) {
+                target.url = value;
+            });
+        }, { placeholder: '/Admin/Contents/ContentItems/{orderId}/Edit', maxlength: '2000', 'aria-label': app.t('Link address') });
+        var parts = [
+            h('div', { className: 'small fw-semibold text-muted text-uppercase mt-3 mb-1 border-top pt-2', id: 'rd-link-' + column.id }, app.t('Link')),
+            labelled(app.t('Cells link to'), ui.select([
+                { value: '', text: app.t('Nothing') },
+                { value: 'Url', text: app.t('The web address in the cell') },
+                { value: 'Email', text: app.t('An email to the address in the cell') },
+                { value: 'Phone', text: app.t('A call to the number in the cell') },
+                { value: 'Custom', text: app.t('An address I write') }
+            ], preset, {
+                onchange: function (event) {
+                    var name = event.target.value;
+
+                    update(function (target) {
+                        target.url = name === 'Custom' ? ((link && preset === 'Custom' && link.url) || '/{value}') : (designer.LINK_PRESETS[name] || null);
+                    });
+                }
+            }), app.t('Turns each value into a link, like a URL action in Tableau.'))
+        ];
+
+        if (preset) {
+            parts.push(
+                labelled(app.t('Address'), urlInput, app.t('Use {value} for this cell, or {id} for another column of the row, even a hidden one. Values are encoded, unless the whole address is one placeholder. Only site paths and http, https, mailto and tel addresses become links.')),
+                ids.length ? h('div', { className: 'd-flex flex-wrap gap-1 mb-2' }, ids.map(function (id) {
+                    return h('button', {
+                        type: 'button',
+                        className: 'btn btn-sm btn-outline-secondary py-0',
+                        title: app.t('Add this column to the address'),
+                        onclick: function () {
+                            update(function (target) {
+                                target.url = (target.url || '') + '{' + id + '}';
+                            });
+                        }
+                    }, '{' + id + '}');
+                })) : null,
+                labelled(app.t('Link text'), textInput(link ? link.text : '', function (value) {
+                    update(function (target) {
+                        target.text = value;
+                    });
+                }, { placeholder: app.t('The cell value'), maxlength: '2000' }), app.t('Leave empty to show the cell value. Placeholders show values as the report shows them.')),
+                check(app.t('Open in a new tab'), link && link.openInNewTab, function (value) {
+                    update(function (target) {
+                        target.openInNewTab = value;
+                    }, false);
+                }));
+        }
+
+        if (app.focusLinkEditor) {
+            app.focusLinkEditor = false;
+            root.setTimeout(function () {
+                var heading = root.document.getElementById('rd-link-' + column.id);
+
+                if (heading && heading.scrollIntoView) {
+                    heading.scrollIntoView({ block: 'start' });
+                }
+            }, 0);
+        }
+
+        return parts;
     }
 
     app.periodLabel = function (days) {
@@ -863,8 +953,42 @@
                 return app.t('Today');
             case '365':
                 return app.t('Last 12 months');
+            case 'previous:day':
+                return app.t('Yesterday');
+            case 'this:week':
+                return app.t('This week');
+            case 'todate:week':
+                return app.t('Week to date');
+            case 'previous:week':
+                return app.t('Last week');
+            case 'last:4:week':
+                return app.t('Last 4 weeks');
+            case 'last:6:week':
+                return app.t('Last 6 weeks');
+            case 'this:month':
+                return app.t('This month');
+            case 'todate:month':
+                return app.t('Month to date');
+            case 'previous:month':
+                return app.t('Last month');
+            case 'last:3:month':
+                return app.t('Last 3 months');
+            case 'last:6:month':
+                return app.t('Last 6 months');
+            case 'this:quarter':
+                return app.t('This quarter');
+            case 'todate:quarter':
+                return app.t('Quarter to date');
+            case 'previous:quarter':
+                return app.t('Last quarter');
+            case 'this:year':
+                return app.t('This year');
+            case 'todate:year':
+                return app.t('Year to date');
+            case 'previous:year':
+                return app.t('Last year');
             default:
-                return app.t('Last') + ' ' + days + ' ' + app.t('days');
+                return /^[0-9]+$/.test(days) ? app.t('Last') + ' ' + days + ' ' + app.t('days') : days;
         }
     };
 
@@ -882,9 +1006,12 @@
 
         // A recent period: its value is the default the report opens with, which viewers can change.
         if (filter.control === 'RelativeDate') {
-            return labelled(app.t('Default period'), ui.select(designer.RELATIVE_PERIODS.map(function (days) {
+            var current = (filter.values || [])[0] || '';
+            var periods = designer.RELATIVE_PERIODS.indexOf(current) >= 0 ? designer.RELATIVE_PERIODS : designer.RELATIVE_PERIODS.concat([current]);
+
+            return labelled(app.t('Default period'), ui.select(periods.map(function (days) {
                 return { value: days, text: app.periodLabel(days) };
-            }), (filter.values || [])[0] || '', {
+            }), current, {
                 onchange: function (event) {
                     filter.values = event.target.value ? [event.target.value] : [];
                     app.changed();
@@ -1003,8 +1130,143 @@
                     filter.operator = designer.operatorForControl(filter.control, filter.operator) || filter.operator;
                     app.changed();
                 }
-            })) : null
+            })) : null,
+            filter.exposed && filter.stage !== 'Result' && designer.usesOptions(filter, dataType) ? choiceProperties(filter) : null,
+            filter.exposed && designer.isMultiSelect(filter, dataType) ? check(app.t('Let viewers exclude the picked values'), filter.allowExclude, function (value) {
+                filter.allowExclude = value;
+                app.changed({ render: false });
+            }, app.t('Adds a switch under the list that keeps every row except those with the values picked, like Exclude Values in Tableau.')) : null
         ];
+    }
+
+    // Where a drop-down or multi-select filter takes its choices from: the values in the report's data, the rows of
+    // another data set (a value field and a text field, such as user ids shown by user name), or a list typed here.
+    function choiceProperties(filter) {
+        var source = filter.optionSource || { kind: 'Data' };
+        var kind = source.kind || 'Data';
+        var update = function (apply, render) {
+            filter.optionSource = filter.optionSource || { kind: 'Data' };
+            apply(filter.optionSource);
+
+            if ((filter.optionSource.kind || 'Data') === 'Data') {
+                filter.optionSource = null;
+            }
+
+            app.changed({ render: render !== false });
+        };
+        var parts = [labelled(app.t('Choices'), ui.select([
+            { value: 'Data', text: app.t('The values in the data') },
+            { value: 'DataSet', text: app.t('The rows of another data set') },
+            { value: 'List', text: app.t('A list I type') }
+        ], kind, {
+            onchange: function (event) {
+                var next = event.target.value;
+
+                update(function (target) {
+                    target.kind = next;
+                });
+            }
+        }), app.t('Another data set can list every user or content item, showing a name while the filter compares an id.'))];
+
+        if (kind === 'List') {
+            parts.push(labelled(app.t('Choices typed'), h('textarea', {
+                className: 'form-control form-control-sm font-monospace',
+                rows: '5',
+                placeholder: 'NV = Nevada\nCA = California',
+                onchange: function (event) {
+                    var items = designer.parseChoiceItems(event.target.value);
+
+                    update(function (target) {
+                        target.items = items;
+                    }, false);
+                }
+            }, designer.formatChoiceItems(source.items)), app.t('One choice per line: the value the filter compares, then optionally = and the text people see.')));
+        }
+
+        if (kind === 'DataSet') {
+            var sourceSelect = ui.select([{ value: '', text: app.t('Pick a data source…') }].concat((app.sources || []).map(function (candidate) {
+                return { value: candidate.name, text: candidate.displayName || candidate.name };
+            })), source.source || '', {
+                onchange: function (event) {
+                    var value = event.target.value || null;
+
+                    update(function (target) {
+                        target.source = value;
+                        target.dataSet = null;
+                        target.valueField = null;
+                        target.textField = null;
+                    });
+                }
+            });
+            var dataSetSelect = ui.select([{ value: source.dataSet || '', text: source.dataSet || app.t('Pick a data set…') }], source.dataSet || '', {
+                disabled: !source.source,
+                onchange: function (event) {
+                    var value = event.target.value || null;
+
+                    update(function (target) {
+                        target.dataSet = value;
+                        target.valueField = null;
+                        target.textField = null;
+                    });
+                }
+            });
+            var valueSelect = ui.select([{ value: source.valueField || '', text: source.valueField || app.t('Pick a field…') }], source.valueField || '', {
+                disabled: !source.dataSet,
+                onchange: function (event) {
+                    var value = event.target.value || null;
+
+                    update(function (target) {
+                        target.valueField = value;
+                    }, false);
+                }
+            });
+            var textSelect = ui.select([{ value: source.textField || '', text: source.textField || app.t('Same as the value') }], source.textField || '', {
+                disabled: !source.dataSet,
+                onchange: function (event) {
+                    var value = event.target.value || null;
+
+                    update(function (target) {
+                        target.textField = value;
+                    }, false);
+                }
+            });
+            var fill = function (select, options, selected) {
+                ui.clear(select);
+                options.forEach(function (option) {
+                    select.appendChild(h('option', { value: option.value, selected: option.value === (selected || '') }, option.text));
+                });
+            };
+
+            if (source.source) {
+                ui.request(app.url('dataSets') + '?source=' + encodeURIComponent(source.source)).then(function (dataSets) {
+                    fill(dataSetSelect, [{ value: '', text: app.t('Pick a data set…') }].concat((dataSets || []).map(function (dataSet) {
+                        return { value: dataSet.name, text: dataSet.displayName || dataSet.name };
+                    })), source.dataSet);
+                }).catch(function () {
+                    return null;
+                });
+            }
+
+            if (source.source && source.dataSet) {
+                app.fetchSchema({ source: source.source, dataSet: source.dataSet }).then(function (schema) {
+                    var fields = (schema && schema.fields) || [];
+                    var options = fields.map(function (field) {
+                        return { value: field.name, text: field.label || field.displayName || field.name };
+                    });
+
+                    fill(valueSelect, [{ value: '', text: app.t('Pick a field…') }].concat(options), source.valueField);
+                    fill(textSelect, [{ value: '', text: app.t('Same as the value') }].concat(options), source.textField);
+                });
+            }
+
+            parts.push(
+                labelled(app.t('Data source'), sourceSelect),
+                labelled(app.t('Data set'), dataSetSelect),
+                labelled(app.t('Value field'), valueSelect, app.t('The field holding the value this filter compares, such as a user id.')),
+                labelled(app.t('Text field'), textSelect, app.t('The field people see in the list, such as a user name.')));
+        }
+
+        return parts;
     }
 
     app.renderProperties = function () {
@@ -1446,7 +1708,8 @@
                 parts.push(
                     labelled(app.t('Columns shown'), checkboxList(all, visual.columnIds || [], set('columnIds')), app.t('Leave all unchecked to show every visible column.')),
                     check(app.t('Show totals'), visual.showTotals, set('showTotals', false)),
-                    check(app.t('Show subtotals'), visual.showSubtotals, set('showSubtotals', false), app.t('Adds a subtotal after each group of the leading dimensions, such as per user within each role, then per role.')));
+                    check(app.t('Show subtotals'), visual.showSubtotals, set('showSubtotals', false), app.t('Adds a subtotal after each group of the leading dimensions, such as per user within each role, then per role.')),
+                    check(app.t('Let viewers sort by clicking a column header'), visual.allowSorting, set('allowSorting', false), app.t('Each header sorts the table by its column: ascending, then descending, then back to the report order. Cross-tabs keep their order.')));
                 parts.push.apply(parts, actionProperties(visual, columns));
                 break;
         }

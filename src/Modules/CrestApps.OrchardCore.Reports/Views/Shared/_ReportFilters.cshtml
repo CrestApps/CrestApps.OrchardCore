@@ -8,6 +8,87 @@
     <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 }
 
+@{
+    // The recent periods a relative date filter offers, grouped by unit, like Tableau's relative dates. A number is a
+    // count of days back; any other value is a period token (see ReportRelativeDates).
+    var relativePeriods = new (string Group, (string Value, string Text)[] Periods)[]
+    {
+        (T["Days"].Value, new[]
+        {
+            ("1", T["Today"].Value),
+            ("previous:day", T["Yesterday"].Value),
+            ("7", T["Last 7 days"].Value),
+            ("30", T["Last 30 days"].Value),
+            ("90", T["Last 90 days"].Value),
+        }),
+        (T["Weeks"].Value, new[]
+        {
+            ("this:week", T["This week"].Value),
+            ("todate:week", T["Week to date"].Value),
+            ("previous:week", T["Last week"].Value),
+            ("last:4:week", T["Last 4 weeks"].Value),
+            ("last:6:week", T["Last 6 weeks"].Value),
+        }),
+        (T["Months"].Value, new[]
+        {
+            ("this:month", T["This month"].Value),
+            ("todate:month", T["Month to date"].Value),
+            ("previous:month", T["Last month"].Value),
+            ("last:3:month", T["Last 3 months"].Value),
+            ("last:6:month", T["Last 6 months"].Value),
+            ("365", T["Last 12 months"].Value),
+        }),
+        (T["Quarters"].Value, new[]
+        {
+            ("this:quarter", T["This quarter"].Value),
+            ("todate:quarter", T["Quarter to date"].Value),
+            ("previous:quarter", T["Last quarter"].Value),
+        }),
+        (T["Years"].Value, new[]
+        {
+            ("this:year", T["This year"].Value),
+            ("todate:year", T["Year to date"].Value),
+            ("previous:year", T["Last year"].Value),
+        }),
+    };
+
+    // The text of a period the designer typed that isn't one of the offered ones, such as "last:2:quarter".
+    string PeriodText(string value)
+    {
+        if (int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var days))
+        {
+            return T.GetString("Last {0} days", days).Value;
+        }
+
+        var parts = value.Split(':');
+
+        if (parts.Length == 3 && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var count))
+        {
+            var unit = parts[2] switch
+            {
+                "day" => T["days"].Value,
+                "week" => T["weeks"].Value,
+                "month" => T["months"].Value,
+                "quarter" => T["quarters"].Value,
+                _ => T["years"].Value,
+            };
+
+            return parts[0] == "next" ? T.GetString("Next {0} {1}", count, unit).Value : T.GetString("Last {0} {1}", count, unit).Value;
+        }
+
+        return parts.Length == 2 && parts[0] == "next"
+            ? parts[1] switch
+            {
+                "day" => T["Tomorrow"].Value,
+                "week" => T["Next week"].Value,
+                "month" => T["Next month"].Value,
+                "quarter" => T["Next quarter"].Value,
+                _ => T["Next year"].Value,
+            }
+            : value;
+    }
+}
+
 @foreach (var filter in Model.Filters)
 {
     var id = filter.Definition.Id;
@@ -64,9 +145,24 @@
         case ReportFilterControl.MultiSelect:
             {
                 var multiple = filter.Control == ReportFilterControl.MultiSelect;
+                var canExclude = multiple && filter.Definition.AllowExclude && !Model.SimpleControls;
 
                 <div class="col p-1">
-                    <label class="form-label" for="@inputId">@label</label>
+                    @if (canExclude)
+                    {
+                        @* The switch sits on the label line, so this filter lines up with the others. *@
+                        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                            <label class="form-label" for="@inputId">@label</label>
+                            <div class="form-check form-switch small mb-0" title="@T["Keep every row except those with the values picked."]">
+                                <input class="form-check-input" type="checkbox" role="switch" id="@(inputId)-not" name="@ReportFilterValueBinder.FieldName(id, ReportFilterValueBinder.ExcludePart)" value="1" checked="@filter.Excluded" />
+                                <label class="form-check-label" for="@(inputId)-not">@T["Exclude"]</label>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <label class="form-label" for="@inputId">@label</label>
+                    }
                     <select class="selectpicker show-tick" id="@inputId" name="@name" multiple="@multiple" data-width="100%" data-live-search="@(filter.Options.Count > 8 ? "true" : "false")" data-actions-box="@(multiple ? "true" : null)" data-selected-text-format="@(multiple ? "count > 2" : null)" title="@(multiple ? T["Any"].Value : null)">
                         @if (!multiple)
                         {
@@ -85,15 +181,20 @@
         case ReportFilterControl.RelativeDate:
             <div class="col p-1">
                 <label class="form-label" for="@inputId">@label</label>
-                <select class="selectpicker show-tick" id="@inputId" name="@name" data-width="100%">
+                <select class="selectpicker show-tick" id="@inputId" name="@name" data-width="100%" data-size="10">
                     <option value="" selected="@string.IsNullOrEmpty(first)">@T["All time"]</option>
-                    @foreach (var (days, text) in new[] { ("1", T["Today"]), ("7", T["Last 7 days"]), ("30", T["Last 30 days"]), ("90", T["Last 90 days"]), ("365", T["Last 12 months"]) })
+                    @if (!string.IsNullOrEmpty(first) && !relativePeriods.Any(group => group.Periods.Any(period => string.Equals(period.Value, first, StringComparison.OrdinalIgnoreCase))))
                     {
-                        <option value="@days" selected="@string.Equals(first, days, StringComparison.Ordinal)">@text</option>
+                        <option value="@first" selected>@PeriodText(first.ToLowerInvariant())</option>
                     }
-                    @if (!string.IsNullOrEmpty(first) && first is not ("1" or "7" or "30" or "90" or "365"))
+                    @foreach (var (group, periods) in relativePeriods)
                     {
-                        <option value="@first" selected>@T["Last {0} days", first]</option>
+                        <optgroup label="@group">
+                            @foreach (var (period, text) in periods)
+                            {
+                                <option value="@period" selected="@string.Equals(first, period, StringComparison.OrdinalIgnoreCase)">@text</option>
+                            }
+                        </optgroup>
                     }
                 </select>
             </div>

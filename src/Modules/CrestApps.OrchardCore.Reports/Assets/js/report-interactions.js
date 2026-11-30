@@ -7,6 +7,11 @@
  * Picking a value raises report-selection-change on the section. On a report page (a form with
  * data-report-interactive) the picked values are kept in the form, so filtering and exporting keep them, and the
  * visuals they filter are loaded again from the same page. The report builder preview listens for the event itself.
+ *
+ * A table that lets its viewers sort has a button in each column header (data-report-sort-key, with its current order
+ * in data-report-sort). Clicking it sorts the table by that column, ascending, then descending, then back to the
+ * report's own order: the order is kept in the form (sort.{visualId}), so filtering, exporting and the page address
+ * keep it, and only that table is loaded again.
  */
 (function (root) {
     'use strict';
@@ -237,8 +242,63 @@
         });
     }
 
+    // The order after a click on a column header: ascending, then descending, then the report's own order.
+    function nextSort(current) {
+        return current === 'Ascending' ? 'Descending' : current === 'Descending' ? 'None' : 'Ascending';
+    }
+
+    // Keeps the column a table is sorted by in the form, as "columnId" or "-columnId", or nothing for its own order.
+    function keepSortInForm(form, visualId, key, order) {
+        var holder = form.querySelector('[data-report-sorts]');
+
+        if (!holder) {
+            return false;
+        }
+
+        var name = 'sort.' + visualId;
+
+        holder.querySelectorAll('input[name="' + escape(name) + '"]').forEach(function (input) {
+            input.remove();
+        });
+
+        if (order !== 'None') {
+            var input = root.document.createElement('input');
+
+            input.type = 'hidden';
+            input.name = name;
+            input.value = (order === 'Descending' ? '-' : '') + key;
+            holder.appendChild(input);
+        }
+
+        return true;
+    }
+
+    function sortBy(button) {
+        var form = button.closest('form');
+        var section = button.closest('[data-report-visual]');
+
+        if (!form || !section) {
+            return;
+        }
+
+        var visualId = section.getAttribute('data-report-visual');
+
+        if (keepSortInForm(form, visualId, button.getAttribute('data-report-sort-key'), nextSort(button.getAttribute('data-report-sort')))) {
+            refresh(form, [visualId]);
+        }
+    }
+
     function bind(document) {
         document.addEventListener('click', function (event) {
+            var sort = event.target.closest('button[data-report-sort-key]');
+
+            if (sort) {
+                event.preventDefault();
+                sortBy(sort);
+
+                return;
+            }
+
             var clear = event.target.closest('.report-selection-clear');
 
             if (clear) {
@@ -296,6 +356,7 @@
 
     root.CrestAppsReportInteractions = {
         nextKeys: nextKeys,
+        nextSort: nextSort,
         highlight: highlight
     };
 

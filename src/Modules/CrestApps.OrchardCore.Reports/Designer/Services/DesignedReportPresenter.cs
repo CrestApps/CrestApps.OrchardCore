@@ -73,6 +73,9 @@ public sealed class DesignedReportPresenter
 
         options.Source = source?.ToString();
 
+        // A report that waits for its viewer to run it opens with its filters only, until the filter form is submitted.
+        options.FiltersOnly = design.RunOnRequest && filterValues is null && options.Selections.Count == 0 && options.VisualIds is null;
+
         using var activity = ReportTelemetry.Start("report.present");
 
         activity?.SetTag(ReportTelemetry.ReportIdTag, design.ItemId);
@@ -106,6 +109,7 @@ public sealed class DesignedReportPresenter
             ExportUrl = exportUrl,
             FormAction = formAction,
             Selections = options.Selections,
+            Sorts = options.Sorts,
         };
     }
 
