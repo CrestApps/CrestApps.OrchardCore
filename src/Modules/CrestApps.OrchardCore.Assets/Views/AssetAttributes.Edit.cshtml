@@ -11,16 +11,17 @@
     {
     var id = "attribute-" + field.Name.Replace(' ', '-');
     var value = Model.AttributeValues.GetValueOrDefault(field.Name);
-    <div class="ocat-wrapper">
+    var limited = field.Kind is AssetAttributeKind.Number or AssetAttributeKind.Date or AssetAttributeKind.YesNo;
+    <div class="@(limited ? "ocat-limited-wrapper" : "ocat-wrapper")">
         <label for="@id" class="ocat-label">@field.Name</label>
-        <div class="ocat-end">
+        <div class="@(limited ? "ocat-limited" : "ocat-end")">
             @switch (field.Kind)
             {
                 case AssetAttributeKind.Number:
-                    <input id="@id" name="@(attributesName)[@field.Name]" type="number" step="any" value="@value" class="form-control" style="max-width: 12rem" />
+                    <input id="@id" name="@(attributesName)[@field.Name]" type="number" step="any" value="@value" class="form-control" />
                     break;
                 case AssetAttributeKind.Date:
-                    <input id="@id" name="@(attributesName)[@field.Name]" type="date" value="@value" class="form-control" style="max-width: 12rem" />
+                    <input id="@id" name="@(attributesName)[@field.Name]" type="date" value="@value" class="form-control" />
                     break;
                 case AssetAttributeKind.YesNo:
                     <select id="@id" name="@(attributesName)[@field.Name]" class="form-select">

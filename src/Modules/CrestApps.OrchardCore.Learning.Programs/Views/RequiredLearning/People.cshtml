@@ -10,8 +10,8 @@
     <div class="card-body">
         <div class="row gx-2 align-items-center">
             <div class="col">
-                <form method="get" asp-action="People" asp-route-id="@Model.Requirement.ItemId" class="d-flex gap-2 align-items-center">
-                    <select name="state" class="form-select" style="max-width: 14rem" onchange="this.form.submit()" aria-label="@T["State"]">
+                <form method="get" asp-action="People" asp-route-id="@Model.Requirement.ItemId" class="d-flex gap-2 align-items-center flex-wrap">
+                    <select name="state" class="form-select w-auto mw-100" onchange="this.form.submit()" aria-label="@T["State"]">
                         <option value="">@T["Every state"]</option>
                         <option value="@RequiredLearningState.Required" selected="@(Model.State == RequiredLearningState.Required)">@T["Not started"]</option>
                         <option value="@RequiredLearningState.InProgress" selected="@(Model.State == RequiredLearningState.InProgress)">@T["In progress"]</option>

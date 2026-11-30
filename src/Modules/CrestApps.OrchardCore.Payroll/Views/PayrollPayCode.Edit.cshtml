@@ -3,7 +3,7 @@
 <div class="ocat-wrapper" asp-validation-class-for="Calculation">
     <label asp-for="Calculation" class="ocat-label">@T["Calculated as"]</label>
     <div class="ocat-end">
-        <select asp-for="Calculation" class="form-select" style="max-width: 24rem">
+        <select asp-for="Calculation" class="form-select">
             <option value="HoursByRate">@T["Hours times the rate"]</option>
             <option value="FixedAmount">@T["An amount (from a pay item or an input)"]</option>
             <option value="PercentOfEarnings">@T["A percent of earnings"]</option>
@@ -14,10 +14,10 @@
 </div>
 @if (Model.BaseCodes.Count > 0)
 {
-    <div class="ocat-wrapper">
+    <div class="ocat-limited-wrapper">
         <label asp-for="BaseCodeIds" class="ocat-label">@T["Percent of"]</label>
-        <div class="ocat-end">
-            <select asp-for="BaseCodeIds" asp-items="Model.BaseCodes" class="form-select" multiple size="5" style="max-width: 24rem"></select>
+        <div class="ocat-limited">
+            <select asp-for="BaseCodeIds" asp-items="Model.BaseCodes" class="form-select" multiple size="5"></select>
             <span class="hint">@T["For a percent of earnings: the earnings it is taken of. None chosen for every earning."]</span>
         </div>
     </div>

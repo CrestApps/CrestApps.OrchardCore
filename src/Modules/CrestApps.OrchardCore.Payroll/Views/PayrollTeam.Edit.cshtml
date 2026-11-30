@@ -1,9 +1,9 @@
 @model PayrollTeamViewModel
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="LedgerCode" class="ocat-label">@T["Ledger code"]</label>
-    <div class="ocat-end">
-        <input asp-for="LedgerCode" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="LedgerCode" class="form-control" />
         <span class="hint">@T["The cost center the team's pay costs go to in the payroll journal."]</span>
     </div>
 </div>

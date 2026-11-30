@@ -20,10 +20,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="OrderBumpPercentOff">
+<div class="ocat-limited-wrapper" asp-validation-class-for="OrderBumpPercentOff">
     <label asp-for="OrderBumpPercentOff" class="ocat-label">@T["Discount"]</label>
-    <div class="ocat-end">
-        <div class="input-group" style="max-width: 12rem">
+    <div class="ocat-limited">
+        <div class="input-group">
             <input asp-for="OrderBumpPercentOff" type="number" min="0" max="99" step="0.01" class="form-control" />
             <span class="input-group-text">%</span>
         </div>

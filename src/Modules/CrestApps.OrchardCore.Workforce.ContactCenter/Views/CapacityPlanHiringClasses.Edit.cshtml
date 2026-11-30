@@ -17,10 +17,10 @@
                     @for (var i = 0; i < Model.HiringClasses.Count; i++)
                     {
                         <tr>
-                            <td><input asp-for="HiringClasses[i].StartDate" type="date" class="form-control form-control-sm" aria-label="@T["First day"]" style="max-width: 12rem" /></td>
-                            <td><input asp-for="HiringClasses[i].Size" type="number" min="0" step="any" class="form-control form-control-sm" aria-label="@T["Agents"]" style="max-width: 12rem" /></td>
-                            <td><input asp-for="HiringClasses[i].TrainingWeeks" type="number" min="0" class="form-control form-control-sm" aria-label="@T["Training weeks"]" style="max-width: 12rem" /></td>
-                            <td><input asp-for="HiringClasses[i].RampWeeks" type="number" min="0" class="form-control form-control-sm" aria-label="@T["Ramp-up weeks"]" style="max-width: 12rem" /></td>
+                            <td><input asp-for="HiringClasses[i].StartDate" type="date" class="form-control form-control-sm w-auto" aria-label="@T["First day"]" /></td>
+                            <td><input asp-for="HiringClasses[i].Size" type="number" min="0" step="any" class="form-control form-control-sm w-auto" aria-label="@T["Agents"]" /></td>
+                            <td><input asp-for="HiringClasses[i].TrainingWeeks" type="number" min="0" class="form-control form-control-sm w-auto" aria-label="@T["Training weeks"]" /></td>
+                            <td><input asp-for="HiringClasses[i].RampWeeks" type="number" min="0" class="form-control form-control-sm w-auto" aria-label="@T["Ramp-up weeks"]" /></td>
                         </tr>
                     }
                 </tbody>

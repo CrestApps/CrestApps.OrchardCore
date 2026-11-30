@@ -1,19 +1,19 @@
 @model PayrollTaxFormSettingsViewModel
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Workers" class="ocat-label">@T["Pay of"]</label>
-    <div class="ocat-end">
-        <select asp-for="Workers" class="form-select" style="max-width: 18rem">
+    <div class="ocat-limited">
+        <select asp-for="Workers" class="form-select">
             <option value="Employees">@T["Employees"]</option>
             <option value="Contractors">@T["Contractors"]</option>
             <option value="Everyone">@T["Employees and contractors"]</option>
         </select>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="PeopleJurisdiction" class="ocat-label">@T["Only people taxed in"]</label>
-    <div class="ocat-end">
-        <input asp-for="PeopleJurisdiction" class="form-control" maxlength="20" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="PeopleJurisdiction" class="form-control" maxlength="20" />
         <span class="hint">@T["Leave it empty to report everyone; CA-QC reports only people with a tax line of Quebec or under it."]</span>
     </div>
 </div>
@@ -26,10 +26,10 @@
         </div>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="PayCodeFieldPrefix" class="ocat-label">@T["Pay code prefix"]</label>
-    <div class="ocat-end">
-        <input asp-for="PayCodeFieldPrefix" class="form-control" maxlength="20" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="PayCodeFieldPrefix" class="form-control" maxlength="20" />
         <span class="hint">@T["The start of the name a pay code keeps for a field that pay codes report to, such as W2: for W2:12D. Leave it empty to use the form's name and a colon."]</span>
     </div>
 </div>

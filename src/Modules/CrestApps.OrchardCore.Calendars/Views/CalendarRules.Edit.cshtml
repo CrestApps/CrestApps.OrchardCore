@@ -10,10 +10,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="Capacity">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Capacity">
     <label asp-for="Capacity" class="ocat-label">@T["Events that may overlap"]</label>
-    <div class="ocat-end">
-        <input asp-for="Capacity" type="number" min="1" class="form-control" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="Capacity" type="number" min="1" class="form-control" />
         <span asp-validation-for="Capacity" class="text-danger"></span>
         <span class="hint">@T["1 for a room; the number of desks for an office."]</span>
     </div>

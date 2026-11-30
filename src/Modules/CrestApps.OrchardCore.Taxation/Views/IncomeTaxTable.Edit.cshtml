@@ -1,26 +1,26 @@
 @model IncomeTaxTableViewModel
 
-<div class="ocat-wrapper" asp-validation-class-for="Method">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Method">
     <label asp-for="Method" class="ocat-label">@T["Worked out as"]</label>
-    <div class="ocat-end">
-        <select asp-for="Method" asp-items="Model.Methods" class="form-select" style="max-width: 20rem"></select>
+    <div class="ocat-limited">
+        <select asp-for="Method" asp-items="Model.Methods" class="form-select"></select>
         <span asp-validation-for="Method" class="text-danger"></span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="TaxTableId">
+<div class="ocat-limited-wrapper" asp-validation-class-for="TaxTableId">
     <label asp-for="TaxTableId" class="ocat-label ocat-label-required">@T["Tax table"]</label>
-    <div class="ocat-end">
-        <select asp-for="TaxTableId" asp-items="Model.Tables" class="form-select" style="max-width: 20rem">
+    <div class="ocat-limited">
+        <select asp-for="TaxTableId" asp-items="Model.Tables" class="form-select">
             <option value="">@T["None"]</option>
         </select>
         <span asp-validation-for="TaxTableId" class="text-danger"></span>
         <span class="hint">@T["A table of Commerce &gt; Taxation &gt; Tables, with rates as fractions (0.1 for 10%)."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="WageBase">
+<div class="ocat-limited-wrapper" asp-validation-class-for="WageBase">
     <label asp-for="WageBase" class="ocat-label">@T["Wage base"]</label>
-    <div class="ocat-end">
-        <input asp-for="WageBase" class="form-control" inputmode="decimal" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="WageBase" class="form-control" inputmode="decimal" />
         <span asp-validation-for="WageBase" class="text-danger"></span>
         <span class="hint">@T["The most income taxed in a calendar year; empty for no limit."]</span>
     </div>
@@ -39,10 +39,10 @@
         </div>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="AllowanceAmount">
+<div class="ocat-limited-wrapper" asp-validation-class-for="AllowanceAmount">
     <label asp-for="AllowanceAmount" class="ocat-label">@T["Each allowance"]</label>
-    <div class="ocat-end">
-        <input asp-for="AllowanceAmount" class="form-control" inputmode="decimal" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="AllowanceAmount" class="form-control" inputmode="decimal" />
         <span asp-validation-for="AllowanceAmount" class="text-danger"></span>
         <span class="hint">@T["What one allowance on the person's election lowers a year's income by; empty for none."]</span>
     </div>

@@ -9,18 +9,18 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="DueDay" class="ocat-label">@T["Due day"]</label>
-    <div class="ocat-end">
-        <input asp-for="DueDay" type="number" min="1" max="31" class="form-control" style="max-width: 8rem" />
+    <div class="ocat-limited">
+        <input asp-for="DueDay" type="number" min="1" max="31" class="form-control" />
         <span class="hint">@T["The day of the month a return is due. A day past the end of the month is its last day."]</span>
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="DueMonthsAfterPeriod" class="ocat-label">@T["Months after the period"]</label>
-    <div class="ocat-end">
-        <input asp-for="DueMonthsAfterPeriod" type="number" min="0" max="12" class="form-control" style="max-width: 8rem" />
+    <div class="ocat-limited">
+        <input asp-for="DueMonthsAfterPeriod" type="number" min="0" max="12" class="form-control" />
         <span class="hint">@T["Day 20 and 1 month: the 20th of the month after the period."]</span>
     </div>
 </div>
@@ -52,17 +52,17 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="AnnualDueDay" class="ocat-label">@T["Annual return due day"]</label>
-    <div class="ocat-end">
-        <input asp-for="AnnualDueDay" type="number" min="1" max="31" class="form-control" style="max-width: 8rem" />
+    <div class="ocat-limited">
+        <input asp-for="AnnualDueDay" type="number" min="1" max="31" class="form-control" />
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="AnnualDueMonthsAfterYear" class="ocat-label">@T["Annual return month"]</label>
-    <div class="ocat-end">
-        <input asp-for="AnnualDueMonthsAfterYear" type="number" min="0" max="12" class="form-control" style="max-width: 8rem" />
+    <div class="ocat-limited">
+        <input asp-for="AnnualDueMonthsAfterYear" type="number" min="0" max="12" class="form-control" />
         <span class="hint">@T["The month after the year: day 28 and month 2 is February 28."]</span>
     </div>
 </div>

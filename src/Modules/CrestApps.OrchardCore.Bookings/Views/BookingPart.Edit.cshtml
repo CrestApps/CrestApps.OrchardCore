@@ -9,9 +9,9 @@
 <fieldset class="mb-3" id="@(prefix)-booking" data-booking-editor>
     <legend class="h5">@T["Booking"]</legend>
 
-    <div class="ocat-limited-wrapper">
+    <div class="ocat-wrapper">
         <label asp-for="Kind" class="ocat-label">@T["What's booked"]</label>
-        <div class="ocat-limited">
+        <div class="ocat-end">
             <select asp-for="Kind" class="form-select" data-booking-kind>
                 <option value="@BookingKind.Departure">@T["A date with seats, such as a tour, an event or a class"]</option>
                 <option value="@BookingKind.Nightly">@T["Nights, such as a room or a rental"]</option>

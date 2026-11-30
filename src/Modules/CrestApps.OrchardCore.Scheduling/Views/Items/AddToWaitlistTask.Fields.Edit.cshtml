@@ -2,31 +2,45 @@
 
 @model AppointmentTaskViewModel
 
-<div class="mb-3">
-    <label asp-for="AppointmentTypeId" class="form-label">@T["Appointment type id"]</label>
-    <input asp-for="AppointmentTypeId" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="AppointmentTypeId" class="ocat-label">@T["Appointment type id"]</label>
+    <div class="ocat-end">
+        <input asp-for="AppointmentTypeId" class="form-control code" />
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="From" class="form-label">@T["From (ISO 8601)"]</label>
-    <input asp-for="From" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="From" class="ocat-label">@T["From (ISO 8601)"]</label>
+    <div class="ocat-end">
+        <input asp-for="From" class="form-control code" />
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="To" class="form-label">@T["To (ISO 8601)"]</label>
-    <input asp-for="To" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="To" class="ocat-label">@T["To (ISO 8601)"]</label>
+    <div class="ocat-end">
+        <input asp-for="To" class="form-control code" />
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="CustomerName" class="form-label">@T["Customer name"]</label>
-    <input asp-for="CustomerName" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="CustomerName" class="ocat-label">@T["Customer name"]</label>
+    <div class="ocat-end">
+        <input asp-for="CustomerName" class="form-control code" />
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="CustomerEmail" class="form-label">@T["Customer email"]</label>
-    <input asp-for="CustomerEmail" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="CustomerEmail" class="ocat-label">@T["Customer email"]</label>
+    <div class="ocat-end">
+        <input asp-for="CustomerEmail" class="form-control code" />
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="CustomerPhone" class="form-label">@T["Customer phone"]</label>
-    <input asp-for="CustomerPhone" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="CustomerPhone" class="ocat-label">@T["Customer phone"]</label>
+    <div class="ocat-end">
+        <input asp-for="CustomerPhone" class="form-control code" />
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="OutputName" class="form-label">@T["Output name"]</label>
-    <input asp-for="OutputName" class="form-control" />
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control" />
+    </div>
 </div>

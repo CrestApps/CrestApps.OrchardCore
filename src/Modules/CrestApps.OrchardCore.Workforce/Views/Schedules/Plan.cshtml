@@ -104,7 +104,7 @@
                 @if (Model.CanOverride)
                 {
                     <form method="post" asp-action="Publish" asp-route-id="@Model.Period.ItemId" class="no-multisubmit d-flex flex-wrap gap-2 align-items-center mt-2">
-                        <input type="text" name="overrideReason" class="form-control" style="max-width: 28rem" placeholder="@T["Why it should go ahead"]" aria-label="@T["Why it should go ahead"]" required />
+                        <input type="text" name="overrideReason" class="form-control w-auto" placeholder="@T["Why it should go ahead"]" aria-label="@T["Why it should go ahead"]" required />
                         <button type="submit" class="btn btn-warning">@T["Publish With an Override"]</button>
                     </form>
                     <span class="hint">@T["The reason is recorded with each rule gone ahead with, under Rule Overrides."]</span>

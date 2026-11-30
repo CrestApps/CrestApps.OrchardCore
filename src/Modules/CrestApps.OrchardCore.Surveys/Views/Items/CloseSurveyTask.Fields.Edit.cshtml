@@ -2,14 +2,18 @@
 
 @model SurveyTaskViewModel
 
-<div class="mb-3">
-    <label asp-for="SurveyId" class="form-label">@T["Survey id"]</label>
-    <input asp-for="SurveyId" class="form-control code" />
-    <span class="hint">@T["The id of the survey, a Liquid expression such as Workflow.Input.SurveyId between double braces."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="SurveyId" class="ocat-label">@T["Survey id"]</label>
+    <div class="ocat-end">
+        <input asp-for="SurveyId" class="form-control code" />
+        <span class="hint">@T["The id of the survey, a Liquid expression such as Workflow.Input.SurveyId between double braces."]</span>
+    </div>
 </div>
 
-<div class="mb-3">
-    <label asp-for="OutputName" class="form-label">@T["Output name"]</label>
-    <input asp-for="OutputName" class="form-control code" />
-    <span class="hint">@T["The workflow output that holds the result."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control code" />
+        <span class="hint">@T["The workflow output that holds the result."]</span>
+    </div>
 </div>

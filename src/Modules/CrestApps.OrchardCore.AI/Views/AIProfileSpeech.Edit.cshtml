@@ -4,19 +4,19 @@
 
 <p class="text-muted">@T["How the profile sounds and listens on phone calls and voice chats. Settings a provider does not support are ignored."]</p>
 
-<div class="ocat-wrapper" asp-validation-class-for="SpeakingRate">
+<div class="ocat-limited-wrapper" asp-validation-class-for="SpeakingRate">
     <label asp-for="SpeakingRate" class="ocat-label">@T["Speaking rate"]</label>
-    <div class="ocat-end">
-        <input asp-for="SpeakingRate" type="number" min="0.5" max="2" step="0.05" class="form-control" style="max-width: 10rem;" placeholder="1.0" />
+    <div class="ocat-limited">
+        <input asp-for="SpeakingRate" type="number" min="0.5" max="2" step="0.05" class="form-control" placeholder="1.0" />
         <span asp-validation-for="SpeakingRate" class="text-danger"></span>
         <span class="hint">@T["1 is normal; 0.9 is a little slower. Empty uses the voice's own pace."]</span>
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="SpeakingEmotion" class="ocat-label">@T["Emotion"]</label>
-    <div class="ocat-end">
-        <input asp-for="SpeakingEmotion" class="form-control" style="max-width: 20rem;" placeholder="@T["e.g., calm, friendly, excited"]" />
+    <div class="ocat-limited">
+        <input asp-for="SpeakingEmotion" class="form-control" placeholder="@T["e.g., calm, friendly, excited"]" />
         <span class="hint">@T["Where the voice provider supports it, such as Cartesia."]</span>
     </div>
 </div>
@@ -54,10 +54,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="InterruptionSensitivity">
+<div class="ocat-limited-wrapper" asp-validation-class-for="InterruptionSensitivity">
     <label asp-for="InterruptionSensitivity" class="ocat-label">@T["Interruption sensitivity"]</label>
-    <div class="ocat-end">
-        <input asp-for="InterruptionSensitivity" type="number" min="0" max="1" step="0.05" class="form-control" style="max-width: 10rem;" placeholder="0.5" />
+    <div class="ocat-limited">
+        <input asp-for="InterruptionSensitivity" type="number" min="0" max="1" step="0.05" class="form-control" placeholder="0.5" />
         <span asp-validation-for="InterruptionSensitivity" class="text-danger"></span>
         <span class="hint">@T["0 lets the caller barely interrupt; 1 stops the AI at the first sound."]</span>
     </div>
@@ -82,10 +82,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="StartingLanguage" class="ocat-label">@T["Starting language"]</label>
-    <div class="ocat-end">
-        <input asp-for="StartingLanguage" class="form-control" style="max-width: 20rem;" placeholder="{{ Workflow.Input.Variables.language }}" />
+    <div class="ocat-limited">
+        <input asp-for="StartingLanguage" class="form-control" placeholder="{{ Workflow.Input.Variables.language }}" />
         <span class="hint">@T["The language it greets in, or a conversation variable's value."]</span>
     </div>
 </div>

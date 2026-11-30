@@ -15,18 +15,20 @@
      data-currency="@scheduleCurrency"
      data-culture="@System.Globalization.CultureInfo.CurrentCulture.Name">
     <p class="hint">@T["Optional. Split what the invoice totals into parts that fall due on their own dates. When the invoice is issued, each part becomes a payment of its own, with its own reminders, and is charged to the customer's saved card when the invoice is charged automatically."]</p>
-    <div class="mb-2" role="radiogroup" aria-label="@T["Give the parts as"]">
-        <span class="me-2">@T["Give the parts as"]</span>
-        <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="ScheduleMode" id="ScheduleModeAmount" value="amount" data-schedule-mode checked="@(!schedulePercent)" />
-            <label class="form-check-label" for="ScheduleModeAmount">@T["Amounts"]</label>
-        </div>
-        <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="ScheduleMode" id="ScheduleModePercent" value="percent" data-schedule-mode checked="@schedulePercent" />
-            <label class="form-check-label" for="ScheduleModePercent">@T["Percents of the total"]</label>
+    <div class="ocat-wrapper" role="radiogroup" aria-label="@T["Give the parts as"]">
+        <span class="ocat-label">@T["Give the parts as"]</span>
+        <div class="ocat-end">
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="ScheduleMode" id="ScheduleModeAmount" value="amount" data-schedule-mode checked="@(!schedulePercent)" />
+                <label class="form-check-label" for="ScheduleModeAmount">@T["Amounts"]</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="ScheduleMode" id="ScheduleModePercent" value="percent" data-schedule-mode checked="@schedulePercent" />
+                <label class="form-check-label" for="ScheduleModePercent">@T["Percents of the total"]</label>
+            </div>
         </div>
     </div>
-    <table class="table table-sm mb-2" style="max-width: 32rem;">
+    <table class="table table-sm mb-2">
         <thead>
             <tr>
                 <th scope="col">@T["Due"]</th>

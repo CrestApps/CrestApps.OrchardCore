@@ -11,7 +11,7 @@
 <div class="ocat-wrapper" asp-validation-class-for="PaymentMethod">
     <label asp-for="PaymentMethod" class="ocat-label">@T["Paid by"]</label>
     <div class="ocat-end">
-        <select asp-for="PaymentMethod" class="form-select" style="max-width: 20rem">
+        <select asp-for="PaymentMethod" class="form-select">
             <option value="Check">@T["Check"]</option>
             <option value="BankAccount">@T["Deposit to the payee's bank account"]</option>
             <option value="Outside">@T["Outside payroll (only recorded)"]</option>
@@ -20,10 +20,10 @@
         <span class="hint">@T["A check or a deposit is made from the employer's funding account when the pay statement is processed, and stopped if the statement is voided before it goes out."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="PayeeBankAccountId">
+<div class="ocat-limited-wrapper" asp-validation-class-for="PayeeBankAccountId">
     <label asp-for="PayeeBankAccountId" class="ocat-label">@T["Payee's bank account"]</label>
-    <div class="ocat-end">
-        <select asp-for="PayeeBankAccountId" asp-items="Model.BankAccounts" class="form-select" style="max-width: 24rem">
+    <div class="ocat-limited">
+        <select asp-for="PayeeBankAccountId" asp-items="Model.BankAccounts" class="form-select">
             <option value="">@T["None"]</option>
         </select>
         <span asp-validation-for="PayeeBankAccountId" class="text-danger"></span>

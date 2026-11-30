@@ -165,7 +165,7 @@
                                 <td class="text-end">@line.Remaining</td>
                                 <td class="text-end">
                                     <input type="hidden" name="Shipment.Lines[@i].LineId" value="@line.LineId" />
-                                    <input id="shipment-line-@i" type="number" name="Shipment.Lines[@i].Quantity" value="@line.Remaining" min="0" max="@line.Remaining" class="form-control form-control-sm d-inline-block" style="width: 6rem;" />
+                                    <input id="shipment-line-@i" type="number" name="Shipment.Lines[@i].Quantity" value="@line.Remaining" min="0" max="@line.Remaining" class="form-control form-control-sm d-inline-block w-auto" />
                                 </td>
                             </tr>
                         }

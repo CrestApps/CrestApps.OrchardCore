@@ -56,7 +56,7 @@
         <div class="card-body">
             <h5 class="card-title">@(request.IsOpen ? T["Decide"] : T["Plans changed?"])</h5>
             <form method="post" class="no-multisubmit d-flex flex-wrap gap-2 align-items-center">
-                <input type="text" name="note" class="form-control" style="max-width: 24rem" placeholder="@T["Note to the worker (optional)"]" aria-label="@T["Note"]" />
+                <input type="text" name="note" class="form-control w-auto" placeholder="@T["Note to the worker (optional)"]" aria-label="@T["Note"]" />
                 @if (request.IsOpen)
                 {
                     <button type="submit" formaction="@Url.Action("Approve", new { id = request.ItemId })" class="btn btn-success">@T["Approve"]</button>

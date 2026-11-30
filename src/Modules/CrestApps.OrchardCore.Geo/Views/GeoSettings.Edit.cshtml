@@ -9,7 +9,7 @@
 <div class="ocat-wrapper">
     <label asp-for="GeocodingProvider" class="ocat-label">@T["Geocoding"]</label>
     <div class="ocat-end">
-        <select asp-for="GeocodingProvider" asp-items="Model.GeocodingProviders" class="form-select" style="max-width: 22rem"></select>
+        <select asp-for="GeocodingProvider" asp-items="Model.GeocodingProviders" class="form-select"></select>
         <span class="hint">@T["Finds the coordinates of addresses in the background, retrying when the provider fails. Turn on a provider's feature to list it here."]</span>
     </div>
 </div>
@@ -33,17 +33,17 @@
     </div>
 }
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="TravelTimeProvider" class="ocat-label">@T["Travel times"]</label>
-    <div class="ocat-end">
-        <select asp-for="TravelTimeProvider" asp-items="Model.TravelTimeProviders" class="form-select" style="max-width: 22rem"></select>
+    <div class="ocat-limited">
+        <select asp-for="TravelTimeProvider" asp-items="Model.TravelTimeProviders" class="form-select"></select>
         <span class="hint">@T["When the provider is missing or fails, the built-in estimate is used."]</span>
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="RouteProvider" class="ocat-label">@T["Routes on maps"]</label>
-    <div class="ocat-end">
-        <select asp-for="RouteProvider" asp-items="Model.RouteProviders" class="form-select" style="max-width: 22rem"></select>
+    <div class="ocat-limited">
+        <select asp-for="RouteProvider" asp-items="Model.RouteProviders" class="form-select"></select>
     </div>
 </div>

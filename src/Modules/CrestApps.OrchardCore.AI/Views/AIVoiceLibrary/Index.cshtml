@@ -15,7 +15,7 @@
             <div class="col">
                 <div class="input-group">
                     <input asp-for="Query" class="form-control" placeholder="@T["Search voices"]" type="search" />
-                    <input asp-for="Language" class="form-control" placeholder="@T["Language"]" style="max-width: 8rem;" />
+                    <input asp-for="Language" class="form-control w-auto flex-grow-0" placeholder="@T["Language"]" />
                     <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                 </div>
             </div>
