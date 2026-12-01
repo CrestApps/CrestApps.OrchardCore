@@ -990,12 +990,6 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
             UpdateStatus(plan);
 
-            // Only a plan that wasn't complete gets here, so what it pays for, such as an order paid later, hears of it once.
-            if (plan.Status == InstallmentPlanStatus.Completed)
-            {
-                await _eventHandlers.InvokeAsync((handler, context) => handler.CompletedAsync(context, cancellationToken), new InstallmentPlanCompletedContext(plan), _logger);
-            }
-
             return InstallmentPlanResult.Success(plan);
         }, cancellationToken);
 
@@ -1109,10 +1103,18 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             return new InstallmentPlanResult().Fail(string.Empty, S["The installment plan could not be found."]);
         }
 
+        var wasCompleted = plan.Status == InstallmentPlanStatus.Completed;
         var result = await mutate(plan);
 
         await _planStore.UpdateAsync(plan, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
+
+        // Once the plan is saved, still under its lock, so what it pays for (an order paid later) hears of it once, and
+        // nothing a handler commits can leave the plan's own save half done.
+        if (!wasCompleted && plan.Status == InstallmentPlanStatus.Completed)
+        {
+            await _eventHandlers.InvokeAsync((handler, context) => handler.CompletedAsync(context, cancellationToken), new InstallmentPlanCompletedContext(plan), _logger);
+        }
 
         result.Plan ??= plan;
 
