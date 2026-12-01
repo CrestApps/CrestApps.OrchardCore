@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.Core.ModelBinding;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Commerce.Core;
 using CrestApps.OrchardCore.Addresses.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Commerce;
@@ -38,6 +40,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.DisplayManagement;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
@@ -88,6 +91,19 @@ public sealed class Startup : StartupBase
         services.AddScoped<ILoginFormEvent, CustomerMergeLoginFormEvent>();
         services.AddScoped<IRegistrationFormEvents, CustomerMergeRegistrationFormEvent>();
         services.AddScoped<IUserEventHandler, CustomerMergeUserEventHandler>();
+
+        // The guest-order claim link: offered on the orders page to a user whose address isn't proved, e-mailed to the
+        // address, and limited per user and per network so it can't flood a mailbox.
+        services.AddSignedLinks();
+        services.AddCommerceEmailSender()
+            .AddCommerceEmailKind(
+                GuestOrderClaimConstants.EmailKind,
+                LocalizationSource.Create<Startup>("Guest orders claim link"),
+                LocalizationSource.Create<Startup>("{{ Url }}: the link that adds the orders placed as a guest to the account."));
+        services.AddAttemptPolicy(GuestOrderClaimConstants.NetworkAttemptPolicy, 10, TimeSpan.FromMinutes(10))
+            .AddAttemptPolicy(GuestOrderClaimConstants.UserAttemptPolicy, 3, TimeSpan.FromHours(1));
+        services.AddScoped<GuestOrderClaims>();
+        services.AddShapeTableProvider<GuestOrderClaimShapeTableProvider>();
 
         services.AddScoped<CustomerAddressBook>();
 

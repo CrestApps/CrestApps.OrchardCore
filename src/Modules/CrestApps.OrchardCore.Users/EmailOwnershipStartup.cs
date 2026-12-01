@@ -45,6 +45,10 @@ public sealed class EmailOwnershipStartup : StartupBase
         services.AddRoleGrants();
         services.AddSignedLinks();
         services.AddScoped<EmailOwnershipProof>();
+
+        // A module's own round trip to the mailbox, such as the Customers module's guest-order claim link, records the
+        // proof by the same rules.
+        services.AddScoped<IEmailOwnershipRecorder>(serviceProvider => serviceProvider.GetRequiredService<EmailOwnershipProof>());
         services.AddScoped<IEmailOwnershipConfirmationPage, EmailOwnershipConfirmationPage>();
 
         // A proof that resets an account's earlier credentials ends its earlier sessions at once, not at the next

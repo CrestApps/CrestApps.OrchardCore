@@ -1,0 +1,61 @@
+@model GuestOrderClaimViewModel
+
+<zone Name="Title">
+    <breadcrumb name="GuestOrderClaimConfirm" title="@T["Add Guest Orders"]">
+        <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CommerceConstants.Account.HomeRouteName)">@T["Your Account"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="container my-5" style="max-width: 480px">
+    <h1 class="h3 mb-2">@T["Add Guest Orders"]</h1>
+
+    @if (Model.NeedsConfirmationPage)
+    {
+        <p class="text-muted">@T["This account signs in with another provider or a passkey, which this link can't keep. Confirm that {0} is yours on the Confirm It's You page instead, where you can keep the sign-in you use.", Model.Email]</p>
+        @if (!string.IsNullOrEmpty(Model.ConfirmationPageUrl))
+        {
+            <a class="btn btn-primary" href="@Model.ConfirmationPageUrl">@T["Confirm It's You"]</a>
+        }
+        else
+        {
+            <p class="text-muted">@T["That page isn't available for this account. Ask the store to add your guest orders to it."]</p>
+        }
+    }
+    else
+    {
+        <p class="text-muted">@T["Confirming that {0} is yours adds the orders placed with it as a guest to this account.", Model.Email]</p>
+        @if (Model.RemovedLogins.Count > 0)
+        {
+            <p class="text-muted">@T["Confirming removes this account's other sign-ins ({0}) and signs out its other sessions, because they may not be yours. You keep the password you type here.", string.Join(", ", Model.RemovedLogins)]</p>
+        }
+        else
+        {
+            <p class="text-muted">@T["Confirming signs out this account's other sessions, because they may not be yours."]</p>
+        }
+        @if (Model.RemovedPasskeys == 1)
+        {
+            <p class="text-muted">@T["This account's passkey is removed too. Add yours again from your account's security settings once your email is confirmed."]</p>
+        }
+        else if (Model.RemovedPasskeys > 1)
+        {
+            <p class="text-muted">@T["This account's {0} passkeys are removed too. Add yours again from your account's security settings once your email is confirmed.", Model.RemovedPasskeys]</p>
+        }
+
+        <form action="@Url.RouteUrl(GuestOrderClaimConstants.ConfirmRouteName)" method="post" class="card">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Token" value="@Model.Token" />
+            <div class="card-body">
+                <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                @if (Model.AsksPassword)
+                {
+                    <label asp-for="Password" class="form-label">@T["Your password"]</label>
+                    <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" data-account-password required />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                }
+            </div>
+            <div class="card-footer d-grid">
+                <button type="submit" class="btn btn-primary">@T["Add My Guest Orders"]</button>
+            </div>
+        </form>
+    }
+</div>
