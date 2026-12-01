@@ -1,4 +1,4 @@
-<div class="container-fluid px-0 chat-interaction-container">
+<div class="ta-content-fluid container-fluid px-0 chat-interaction-container">
     <div class="d-flex flex-column flex-lg-row h-100">
         @if (Model.Parameters is not null)
         {
@@ -53,7 +53,7 @@
         height: auto;
     }
     /* Leave room for the breadcrumb trail above the title when it is shown. */
-    .ta-content:has(> .oc-breadcrumb) .chat-interaction-container {
+    :is(.ta-content, .ta-content-column):has(> .oc-breadcrumb) .chat-interaction-container {
         min-height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
     }
     .chat-parameters-panel {
@@ -88,7 +88,7 @@
             height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px);
             min-height: 100%;
         }
-        .ta-content:has(> .oc-breadcrumb) .chat-interaction-container {
+        :is(.ta-content, .ta-content-column):has(> .oc-breadcrumb) .chat-interaction-container {
             height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
         }
         .chat-parameters-panel {

@@ -17,7 +17,7 @@
     </breadcrumb>
 </zone>
 
-<div class="d-flex flex-row flex-grow-1 mb-3" style="min-height: 0;">
+<div class="ta-content-fluid d-flex flex-row flex-grow-1 mb-3" style="min-height: 0;">
 
     <div class="d-flex flex-column flex-grow-1 overflow-hidden">
         @await DisplayAsync(Model.Content)
@@ -47,8 +47,17 @@
         padding-right: 0 !important;
         padding-bottom: 0 !important;
     }
+    /* TheAdmin wraps the page in a centered column; it grows to fill the content area instead of shrinking to the chat. */
+    .ta-content > .ta-content-column {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+    }
     /* The page gutter is removed above, so the trail takes the same inset as the chat's container-fluid. */
-    .ta-content > .oc-breadcrumb {
+    .ta-content > .oc-breadcrumb,
+    .ta-content-column > .oc-breadcrumb {
         padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5);
         padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5);
     }
