@@ -43,7 +43,7 @@ using StatusCodes = Microsoft.AspNetCore.Http.StatusCodes;
 
 namespace CrestApps.OrchardCore.ContentTransfer.Controllers;
 
-public sealed class AdminController : Controller, IUpdateModel
+public sealed partial class AdminController : Controller, IUpdateModel
 {
     private readonly IAuthorizationService _authorizationService;
     private readonly ISession _session;
@@ -1391,80 +1391,6 @@ public sealed class AdminController : Controller, IUpdateModel
         => entry.Status == ContentTransferEntryStatus.Processing
             && entry.ProcessSaveUtc.HasValue
             && (_clock.UtcNow - entry.ProcessSaveUtc.Value).TotalMinutes > 10;
-
-    private static void TriggerImportProcessing(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "import");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-import-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_import",
-                    parent,
-                    jobScope => BackgroundTasks.ImportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
-        });
-    }
-
-    private static void TriggerExportProcessing(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "export");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-export-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_export",
-                    parent,
-                    jobScope => BackgroundTasks.ExportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
-        });
-    }
-
-    private static void TriggerEntryDeletion(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "delete");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-delete-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_delete",
-                    parent,
-                    async jobScope =>
-                    {
-                        var manager = jobScope.ServiceProvider.GetRequiredService<IContentTransferEntryManager>();
-                        await manager.DeleteAsync(id);
-                    }));
-        });
-    }
-
-    /// <summary>
-    /// Runs a job queued after the request, measured as deferred work linked to the request that queued it.
-    /// </summary>
-    private static Task RunJobAsync(
-        ShellScope scope,
-        string name,
-        string traceParent,
-        Func<ShellScope, Task> work)
-        => DeferredWork.RunAsync(name, traceParent, scope, work);
 
     // The formats that write: exports, templates and failed rows.
     private IContentTransferFileFormatProvider ResolveFileFormatProvider(string format)
