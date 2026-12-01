@@ -70,6 +70,12 @@ internal sealed class CheckRegisterDeploymentSource : DeploymentSourceBase<Check
 
             foreach (var check in page)
             {
+                // A queued check has no number yet: it isn't history, and the CheckRegister step refuses it.
+                if (check.Status == CheckStatus.Queued)
+                {
+                    continue;
+                }
+
                 var node = JsonSerializer.SerializeToNode(check, CheckRegisterRecipeStep.JsonOptions).AsObject();
 
                 node.Remove("id");
