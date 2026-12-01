@@ -1,6 +1,9 @@
+using System.Globalization;
 using System.Security.Claims;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.DataSources;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Reports.Designer.Services;
@@ -14,6 +17,8 @@ public sealed class ReportExecutionContextFactory
     private readonly IClock _clock;
     private readonly ILocalClock _localClock;
     private readonly ReportQueryLimits _limits;
+    private readonly IServiceProvider _serviceProvider;
+    private DayOfWeek? _firstDayOfWeek;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ReportExecutionContextFactory"/> class.
@@ -21,14 +26,17 @@ public sealed class ReportExecutionContextFactory
     /// <param name="clock">The clock.</param>
     /// <param name="localClock">The tenant local clock.</param>
     /// <param name="limits">The configured size limits.</param>
+    /// <param name="serviceProvider">The services, to find the site's default culture when localization is enabled.</param>
     public ReportExecutionContextFactory(
         IClock clock,
         ILocalClock localClock,
-        IOptions<ReportQueryLimits> limits)
+        IOptions<ReportQueryLimits> limits,
+        IServiceProvider serviceProvider = null)
     {
         _clock = clock;
         _localClock = localClock;
         _limits = limits.Value;
+        _serviceProvider = serviceProvider;
     }
 
     /// <summary>
@@ -58,8 +66,35 @@ public sealed class ReportExecutionContextFactory
             UtcNow = _clock.UtcNow,
             ToLocal = value => DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(value, DateTimeKind.Utc), zone), DateTimeKind.Unspecified),
             ToUtc = value => ToUtc(value, zone),
+            FirstDayOfWeek = await GetFirstDayOfWeekAsync(),
             Limits = _limits.Clone(),
         };
+    }
+
+    // The day weeks start on in the site's default culture, so a report covers the same week on its page, in a workflow
+    // email and in a background refresh, whatever culture the request or task runs in.
+    private async Task<DayOfWeek> GetFirstDayOfWeekAsync()
+    {
+        if (_firstDayOfWeek.HasValue)
+        {
+            return _firstDayOfWeek.Value;
+        }
+
+        var localization = _serviceProvider?.GetService<ILocalizationService>();
+        var name = localization is null ? null : await localization.GetDefaultCultureAsync();
+
+        try
+        {
+            _firstDayOfWeek = string.IsNullOrEmpty(name)
+                ? CultureInfo.InvariantCulture.DateTimeFormat.FirstDayOfWeek
+                : CultureInfo.GetCultureInfo(name).DateTimeFormat.FirstDayOfWeek;
+        }
+        catch (CultureNotFoundException)
+        {
+            _firstDayOfWeek = DayOfWeek.Sunday;
+        }
+
+        return _firstDayOfWeek.Value;
     }
 
     private static DateTime ToUtc(DateTime value, TimeZoneInfo zone)

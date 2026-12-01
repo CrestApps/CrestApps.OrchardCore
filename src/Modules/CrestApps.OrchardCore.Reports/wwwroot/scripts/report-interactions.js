@@ -137,14 +137,46 @@
 						var alert = root.document.createElement("div");
 						alert.className = "alert alert-warning py-1 px-2 small report-refresh-failed";
 						alert.setAttribute("role", "alert");
-						alert.textContent = form.getAttribute("data-report-refresh-failed-text") || "This visual could not be filtered. Reload the page to try again.";
+						alert.textContent = form.getAttribute("data-report-refresh-failed-text") || "This visual could not be updated. Reload the page to try again.";
 						section.insertBefore(alert, section.firstChild);
 					}
 				});
 			});
 		}
+		function nextSort(current) {
+			return current === "Ascending" ? "Descending" : current === "Descending" ? "None" : "Ascending";
+		}
+		function keepSortInForm(form, visualId, key, order) {
+			var holder = form.querySelector("[data-report-sorts]");
+			if (!holder) return false;
+			var name = "sort." + visualId;
+			holder.querySelectorAll("input[name=\"" + escape(name) + "\"]").forEach(function(input) {
+				input.remove();
+			});
+			if (order !== "None") {
+				var input = root.document.createElement("input");
+				input.type = "hidden";
+				input.name = name;
+				input.value = (order === "Descending" ? "-" : "") + key;
+				holder.appendChild(input);
+			}
+			return true;
+		}
+		function sortBy(button) {
+			var form = button.closest("form");
+			var section = button.closest("[data-report-visual]");
+			if (!form || !section) return;
+			var visualId = section.getAttribute("data-report-visual");
+			if (keepSortInForm(form, visualId, button.getAttribute("data-report-sort-key"), nextSort(button.getAttribute("data-report-sort")))) refresh(form, [visualId]);
+		}
 		function bind(document) {
 			document.addEventListener("click", function(event) {
+				var sort = event.target.closest("button[data-report-sort-key]");
+				if (sort) {
+					event.preventDefault();
+					sortBy(sort);
+					return;
+				}
 				var clear = event.target.closest(".report-selection-clear");
 				if (clear) {
 					var cleared = clear.closest(SECTION);
@@ -179,6 +211,7 @@
 		}
 		root.CrestAppsReportInteractions = {
 			nextKeys,
+			nextSort,
 			highlight
 		};
 		if (root.document && !root.CrestAppsReportInteractionsBound) {

@@ -251,6 +251,12 @@ public class DesignedReportViewModel
     /// carries them, so changing a filter or exporting keeps them.
     /// </summary>
     public IDictionary<string, IList<string>> Selections { get; set; } = new Dictionary<string, IList<string>>(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets or sets the column each table a viewer sorted is sorted by, by visual identifier. The filter form carries
+    /// them, so changing a filter or exporting keeps them.
+    /// </summary>
+    public IDictionary<string, ReportSortDefinition> Sorts { get; set; } = new Dictionary<string, ReportSortDefinition>(StringComparer.Ordinal);
 }
 
 /// <summary>
