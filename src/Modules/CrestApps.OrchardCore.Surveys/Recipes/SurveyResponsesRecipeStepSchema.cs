@@ -16,7 +16,7 @@ internal sealed class SurveyResponsesRecipeStepSchema : RecipeStepSchemaBase
     /// <inheritdoc />
     protected override JsonSchema CreateSchema()
     {
-        var response = SurveyModelSchemaBuilder.Build(typeof(SurveyResponse), [], nameof(SurveyResponse.UserId), nameof(SurveyResponse.GradedBy), nameof(SurveyResponse.SurveyId), nameof(SurveyResponse.SurveyVersionId), nameof(SurveyResponse.ResumeTokenHash))
+        var response = SurveyModelSchemaBuilder.Build(typeof(SurveyResponse), [], nameof(SurveyResponse.UserId), nameof(SurveyResponse.GradedBy), nameof(SurveyResponse.SurveyId), nameof(SurveyResponse.SurveyVersionId), nameof(SurveyResponse.ResumeTokenHash), nameof(SurveyResponse.RespondentKey), nameof(SurveyResponse.Accommodation), nameof(SurveyResponse.UpkeepFailures))
             .Properties(
                 ("SurveyName", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The technical name of the survey.")),
                 ("VersionNumber", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1).Description("The version the response is on; the site must have it.")),

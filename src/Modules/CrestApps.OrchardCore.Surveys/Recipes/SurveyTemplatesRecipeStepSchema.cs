@@ -27,7 +27,7 @@ internal sealed class SurveyTemplatesRecipeStepSchema : RecipeStepSchemaBase
     /// <inheritdoc />
     protected override JsonSchema CreateSchema()
     {
-        var entry = SurveyModelSchemaBuilder.Build(typeof(SurveyTemplate), [], nameof(SurveyTemplate.Definition))
+        var entry = SurveyModelSchemaBuilder.Build(typeof(SurveyTemplate), [], nameof(SurveyTemplate.Definition), nameof(SurveyTemplate.CreatedUtc), nameof(SurveyTemplate.ModifiedUtc), nameof(SurveyTemplate.OwnerId), nameof(SurveyTemplate.Author))
             .Properties(
                 (nameof(SurveyTemplate.Name), new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The unique technical name of the template; an existing template of that name is updated.")),
                 (nameof(SurveyTemplate.Definition), _definitionSchema.BuildDefinition().Description("The survey definition new surveys copy, with new ids.")))

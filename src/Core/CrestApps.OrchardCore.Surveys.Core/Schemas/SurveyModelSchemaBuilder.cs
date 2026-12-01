@@ -128,9 +128,20 @@ public static class SurveyModelSchemaBuilder
             return new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("A time of day, HH:mm:ss.");
         }
 
-        if (underlying == typeof(RecordRef) || underlying == typeof(PartyRef))
+        if (underlying == typeof(RecordRef))
         {
             return new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("A reference written as Kind:Id.");
+        }
+
+        if (underlying == typeof(PartyRef))
+        {
+            return new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object | SchemaValueType.Null)
+                .Properties(
+                    (nameof(PartyRef.Kind), new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The party kind, such as User, Contact or Customer.")),
+                    (nameof(PartyRef.Id), new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The party's id in its kind.")))
+                .AdditionalProperties(false)
+                .Description("A party, written as an object with its Kind and Id.");
         }
 
         if (underlying.IsEnum)
