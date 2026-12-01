@@ -159,10 +159,10 @@ public sealed class UcpRequestFilter : IEndpointFilter
                 AllowedPaymentHandlers = signedIn.AllowedPaymentHandlers ?? [],
                 UserId = linkedUserId is not null && scopes.Contains(UcpIdentityScopes.CheckoutManage) ? linkedUserId : null,
                 ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
+                OwnsUnitOfWork = true,
+                PlatformProfile = platformProfile,
             },
         };
-
-        agentRequest.Context.PlatformProfile = platformProfile;
 
         // A checkout made while AP2 is agreed keeps needing a mandate, whatever later requests negotiate.
         if (agentRequest.Has(Ap2.Ap2ProfileContributor.GetName(negotiation.Version)))

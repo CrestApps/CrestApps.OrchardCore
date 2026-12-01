@@ -160,6 +160,7 @@ public sealed class AcpRequestFilter : IEndpointFilter
                     ? authentication.UserId
                     : null,
                 ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
+                OwnsUnitOfWork = true,
             },
         };
 

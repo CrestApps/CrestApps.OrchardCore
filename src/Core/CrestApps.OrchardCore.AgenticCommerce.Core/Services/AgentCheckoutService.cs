@@ -33,7 +33,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 /// and applied to a store checkout through the same services the storefront's pages use, so an agent sees the store's
 /// prices, tax, shipping, discounts and stock holds, and pays through the checkout engine.
 /// </summary>
-public sealed class AgentCheckoutService : IAgentCheckoutService
+public sealed partial class AgentCheckoutService : IAgentCheckoutService
 {
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
@@ -141,9 +141,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         }
 
         var settings = await _siteService.GetSettingsAsync<AgenticCommerceSettings>();
-        await using var allowance = await _store.EnterAllowanceAsync(_locks, context, settings, cancellationToken);
 
-        if (allowance.IsFull)
+        // Counted again, under the platform's lock, when the checkout is made: this spares the pricing when it's full.
+        if (await _store.IsFullAsync(context, settings, cancellationToken))
         {
             return AgentCheckoutResult.Fail(AgentCheckoutFailure.TooMany, S["Too many checkouts are open. Complete or cancel some first."]);
         }
@@ -183,14 +183,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
 
         var view = await SyncAsync(checkout, context, cancellationToken);
 
-        await _store.CreateAsync(checkout, cancellationToken);
-        await _session.SaveChangesAsync(cancellationToken); // Before the allowance is let go, so the next count sees it.
-
-        return new AgentCheckoutResult
-        {
-            Checkout = checkout,
-            View = view,
-        };
+        return await OpenWithinAllowanceAsync(checkout, view, context, settings, cancellationToken);
     }
 
     /// <inheritdoc />

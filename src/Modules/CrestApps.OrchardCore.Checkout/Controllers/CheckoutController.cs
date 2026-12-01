@@ -141,8 +141,11 @@ public sealed class CheckoutController : Controller
 
         var session = await GetLiveSessionAsync(model.SessionId);
 
+        // A checkout that isn't the caller's, or is over, lets go of the lock at once: it is never held for a stranger.
         if (session is null)
         {
+            await edit.DisposeAsync();
+
             return await ShowEndedAsync(model.SessionId);
         }
 
@@ -175,6 +178,9 @@ public sealed class CheckoutController : Controller
 
         if (!_updateModelAccessor.ModelUpdater.ModelState.IsValid)
         {
+            // The payment set aside is saved before the lock is let go, as an edit would be.
+            await edit.CommitAsync(HttpContext.RequestAborted);
+
             return View(nameof(Display), new CheckoutViewModel
             {
                 SessionId = session.SessionId,
@@ -326,6 +332,8 @@ public sealed class CheckoutController : Controller
 
         if (!_updateModelAccessor.ModelUpdater.ModelState.IsValid)
         {
+            // The payment set aside is saved before the lock is let go, as an edit would be.
+            await edit.CommitAsync(HttpContext.RequestAborted);
             page.NeedsUpdate = page.ShowsPayment;
 
             return View("OnePage", page);

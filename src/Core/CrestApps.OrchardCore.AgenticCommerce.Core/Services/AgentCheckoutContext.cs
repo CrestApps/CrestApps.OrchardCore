@@ -47,6 +47,16 @@ public sealed class AgentCheckoutContext
     public bool RunsThreeDSecure { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the request does nothing but this agent call, so the checkout service may
+    /// commit its unit of work: true for the protocol endpoints. A new checkout is then counted and made under the
+    /// platform's lock and committed before the lock is let go, so parallel requests can't open more than the platform
+    /// may. A caller in the middle of a unit of work of its own, such as the store assistant's tool, leaves it false: the
+    /// checkout joins that unit of work, since a commit would detach what the caller loaded, and only the count before
+    /// the pricing holds it to the allowance.
+    /// </summary>
+    public bool OwnsUnitOfWork { get; set; }
+
+    /// <summary>
     /// Gets or sets protocol data kept with a new checkout, such as where a UCP platform's order updates go.
     /// </summary>
     public IDictionary<string, string> Properties { get; set; } = new Dictionary<string, string>();

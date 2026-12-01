@@ -1248,6 +1248,81 @@ public sealed class DefaultInstallmentPlanServiceTests
         released.Verify(handler => handler.PaymentSettledAsync(It.IsAny<global::CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext>(), It.IsAny<CancellationToken>()), Times.Once());
     }
 
+    /// <summary>
+    /// Round 5 review: the plan was saved as complete before its handlers ran, and what they changed (the order's
+    /// release) was saved later, outside the plan's lock; when that save failed, the plan was complete and never
+    /// announced again. The handlers now run before the plan is saved, so their changes are committed with it.
+    /// </summary>
+    [Fact]
+    public async Task APlansCompletion_IsAnnouncedBeforeThePlanIsSaved_AndCommittedWithIt()
+    {
+        // Arrange
+        var context = new TestContextBuilder();
+        var commits = new List<InstallmentPlanStatus>();
+        InstallmentPlan plan = null;
+        bool? savedCompleteBeforeTheHandler = null;
+
+        context.Session.Setup(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => commits.Add(plan?.Status ?? InstallmentPlanStatus.Draft))
+            .Returns(Task.CompletedTask);
+
+        var handler = new Mock<IInstallmentPlanEventHandler>();
+        handler.Setup(value => value.CompletedAsync(It.IsAny<InstallmentPlanCompletedContext>(), It.IsAny<CancellationToken>()))
+            .Callback(() => savedCompleteBeforeTheHandler = commits.Contains(InstallmentPlanStatus.Completed))
+            .Returns(Task.CompletedTask);
+        context.PlanEvents.Add(handler.Object);
+
+        var service = context.Build();
+        plan = await CreateActivePlanAsync(context, service, InstallmentCollectionMethod.Invoice);
+        PayEveryTransaction(context);
+
+        // Act
+        await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(savedCompleteBeforeTheHandler);
+        Assert.Equal(InstallmentPlanStatus.Completed, commits[^1]);
+        handler.Verify(value => value.CompletedAsync(It.IsAny<InstallmentPlanCompletedContext>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Fact]
+    public async Task WhenAHandlerOfThePlansCompletionFails_ThePlanIsNotSavedAsComplete_SoItIsAnnouncedAgainLater()
+    {
+        // Arrange
+        var context = new TestContextBuilder();
+        var commits = new List<InstallmentPlanStatus>();
+        InstallmentPlan plan = null;
+
+        context.Session.Setup(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Callback(() => commits.Add(plan?.Status ?? InstallmentPlanStatus.Draft))
+            .Returns(Task.CompletedTask);
+
+        var handler = new Mock<IInstallmentPlanEventHandler>();
+        handler.Setup(value => value.CompletedAsync(It.IsAny<InstallmentPlanCompletedContext>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The order could not be saved."));
+        context.PlanEvents.Add(handler.Object);
+
+        var service = context.Build();
+        plan = await CreateActivePlanAsync(context, service, InstallmentCollectionMethod.Invoice);
+        PayEveryTransaction(context);
+
+        // Act
+        await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert: nothing committed the plan as complete, so it is still open where it is stored and the sweep runs it again.
+        Assert.DoesNotContain(InstallmentPlanStatus.Completed, commits);
+        handler.Verify(value => value.CompletedAsync(It.IsAny<InstallmentPlanCompletedContext>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    private static void PayEveryTransaction(TestContextBuilder context)
+    {
+        foreach (var transaction in context.Transactions.Transactions)
+        {
+            transaction.AmountPaid = transaction.TotalAmount;
+            transaction.Status = TransactionStatus.Paid;
+        }
+    }
+
     [Fact]
     public async Task APlanThatCompletesWithAPaymentCanceled_LeavesTheOrderHeld()
     {
@@ -1500,6 +1575,8 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public List<IInstallmentPlanEventHandler> PlanEvents { get; } = [];
 
+        public Mock<ISession> Session { get; } = new();
+
         public InMemoryPaymentAttemptStore Attempts { get; } = new();
 
         public InMemoryInstallmentPlanStore Plans { get; } = new();
@@ -1631,7 +1708,7 @@ public sealed class DefaultInstallmentPlanServiceTests
                 SiteServiceFactory.Create(Settings),
                 new HttpContextAccessor(),
                 TestCustomerOwnerNotifier.Create(Notifications.Object, userService.Object),
-                new Mock<ISession>().Object,
+                Session.Object,
                 Clock,
                 NullLogger<DefaultInstallmentPlanService>.Instance,
                 new PassThroughStringLocalizer<DefaultInstallmentPlanService>(),

@@ -1106,19 +1106,41 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         var wasCompleted = plan.Status == InstallmentPlanStatus.Completed;
         var result = await mutate(plan);
 
+        // What the plan pays for (an order paid later) hears of its completion before the plan is saved, so what the
+        // handlers change is committed with it. When one fails, nothing of the plan is saved: it completes again, and is
+        // announced again, on its next run.
+        if (!wasCompleted && plan.Status == InstallmentPlanStatus.Completed && !await AnnounceCompletedAsync(plan, cancellationToken))
+        {
+            return result;
+        }
+
         await _planStore.UpdateAsync(plan, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
-
-        // Once the plan is saved, still under its lock, so what it pays for (an order paid later) hears of it once, and
-        // nothing a handler commits can leave the plan's own save half done.
-        if (!wasCompleted && plan.Status == InstallmentPlanStatus.Completed)
-        {
-            await _eventHandlers.InvokeAsync((handler, context) => handler.CompletedAsync(context, cancellationToken), new InstallmentPlanCompletedContext(plan), _logger);
-        }
 
         result.Plan ??= plan;
 
         return result;
+    }
+
+    private async Task<bool> AnnounceCompletedAsync(InstallmentPlan plan, CancellationToken cancellationToken)
+    {
+        var context = new InstallmentPlanCompletedContext(plan);
+
+        foreach (var handler in _eventHandlers)
+        {
+            try
+            {
+                await handler.CompletedAsync(context, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogError(exception, "The completion of installment plan '{PlanId}' could not be handled; it is tried again on the plan's next run.", plan.ItemId);
+
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Starts the schedule once the first payment is in. Returns whether the plan is active afterwards.

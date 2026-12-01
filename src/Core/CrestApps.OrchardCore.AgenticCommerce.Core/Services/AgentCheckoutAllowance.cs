@@ -19,15 +19,15 @@ public static class AgentCheckoutAllowance
     /// <summary>
     /// Counts a platform's open checkouts and carts under the lock its allowance is kept with, and keeps the lock until
     /// the returned value is disposed. Without it the count and the new record are not one step: parallel requests all
-    /// count the same open checkouts and all open one more. Create the new checkout or cart and commit it before
-    /// disposing. Unregistered platforms share one allowance, so they share one lock.
+    /// count the same open checkouts and all open one more. Hold it only to count, create the new checkout or cart and
+    /// commit it: do the pricing and setup before. Unregistered platforms share one allowance, so they share one lock.
     /// </summary>
     /// <param name="store">The agent checkout store.</param>
     /// <param name="distributedLock">The lock service.</param>
     /// <param name="context">Who asks, as for <see cref="IsFullAsync"/>.</param>
     /// <param name="settings">The agentic commerce settings.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The held allowance. <see cref="AgentCheckoutAllowanceLock.IsFull"/> is also true when the lock could not
+    /// <returns>The held allowance, or one that is <see cref="AgentCheckoutAllowanceLock.IsBusy"/> when the lock could not
     /// be taken in time.</returns>
     public static async Task<AgentCheckoutAllowanceLock> EnterAllowanceAsync(this IAgentCheckoutStore store, IDistributedLock distributedLock, AgentCheckoutContext context, AgenticCommerceSettings settings, CancellationToken cancellationToken = default)
     {
@@ -39,7 +39,7 @@ public static class AgentCheckoutAllowance
 
         if (!locked)
         {
-            return new AgentCheckoutAllowanceLock(null, isFull: true);
+            return new AgentCheckoutAllowanceLock(null, isFull: false);
         }
 
         try
