@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContentAccessControl.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
 using OrchardCore.Search.Abstractions;
@@ -21,11 +22,14 @@ public sealed class SearchStartup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddTransient<IConfigureOptions<ContentAccessSearchOptions>, ContentAccessSearchOptionsConfiguration>();
+
         ContentAccessDecorators.Decorate<ISearchService>(services, (serviceProvider, inner) => new RestrictedContentSearchService(
             inner,
             serviceProvider.GetRequiredService<IContentManager>(),
             serviceProvider.GetRequiredService<IAuthorizationService>(),
             serviceProvider.GetRequiredService<IHttpContextAccessor>(),
-            serviceProvider.GetRequiredService<IContentAccessQueryFilter>()));
+            serviceProvider.GetRequiredService<IContentAccessQueryFilter>(),
+            serviceProvider.GetRequiredService<IOptions<ContentAccessSearchOptions>>().Value.MaxScannedHits));
     }
 }

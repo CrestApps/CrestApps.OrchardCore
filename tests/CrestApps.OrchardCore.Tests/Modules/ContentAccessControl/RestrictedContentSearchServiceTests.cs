@@ -144,6 +144,39 @@ public sealed class RestrictedContentSearchServiceTests
     }
 
     [Fact]
+    public async Task AHugeRunOfRestrictedHits_IsReadOnlyUpToTheLimit_AndShowsAShortPage()
+    {
+        // Arrange: an anonymous search whose first hundred thousand hits are all restricted.
+        var hits = Hits(100_010, restricted: [.. Enumerable.Range(0, 100_000)]);
+        var site = new SearchSite(hits, Provider.Lucene);
+
+        // Act
+        var (shown, after) = await site.SearchPageAsync(pageSize: 10, after: null);
+
+        // Assert: a few reads, no more hits than the limit, and nothing restricted shown.
+        Assert.Empty(shown);
+        Assert.Null(after);
+        Assert.InRange(site.ScannedHits, 1, global::CrestApps.OrchardCore.ContentAccessControl.Services.ContentAccessSearchOptions.DefaultMaxScannedHits);
+        Assert.InRange(site.Reads, 1, 15);
+    }
+
+    [Fact]
+    public async Task TheLimit_IsConfigurable_AndAPageCutByItShowsWhatWasFound()
+    {
+        // Arrange: five public hits, then restricted ones past a limit of forty hits.
+        var hits = Hits(200, restricted: [.. Enumerable.Range(5, 100)]);
+        var site = new SearchSite(hits, Provider.Lucene, maxScannedHits: 40);
+
+        // Act
+        var (shown, after) = await site.SearchPageAsync(pageSize: 10, after: null);
+
+        // Assert
+        Assert.Equal(hits[..5], shown);
+        Assert.Null(after);
+        Assert.Equal(40, site.ScannedHits);
+    }
+
+    [Fact]
     public async Task AnIndexOfOnlyRestrictedHits_ShowsNothing_AndReadsToItsEnd()
     {
         // Arrange
@@ -172,16 +205,22 @@ public sealed class RestrictedContentSearchServiceTests
     {
         private readonly RestrictedContentSearchService _search;
 
-        public SearchSite(string[] hits, Provider provider, bool rolesIndexed = true)
+        public SearchSite(string[] hits, Provider provider, bool rolesIndexed = true, int maxScannedHits = global::CrestApps.OrchardCore.ContentAccessControl.Services.ContentAccessSearchOptions.DefaultMaxScannedHits)
         {
             var inner = new Mock<ISearchService>();
             inner.Setup(service => service.SearchAsync(It.IsAny<IndexProfile>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
-                .ReturnsAsync((IndexProfile _, string _, int start, int last) => new SearchResult
+                .ReturnsAsync((IndexProfile _, string _, int start, int last) =>
                 {
-                    Success = true,
-                    ContentItemIds = provider == Provider.Lucene
-                        ? [.. hits.Skip(start).Take(Math.Max(0, last - start))]
-                        : [.. hits.Skip(start).Take(last)],
+                    Reads++;
+                    ScannedHits = Math.Max(ScannedHits, Math.Min(hits.Length, last));
+
+                    return new SearchResult
+                    {
+                        Success = true,
+                        ContentItemIds = provider == Provider.Lucene
+                            ? [.. hits.Skip(start).Take(Math.Max(0, last - start))]
+                            : [.. hits.Skip(start).Take(last)],
+                    };
                 });
 
             var contents = new Mock<IContentManager>();
@@ -198,10 +237,15 @@ public sealed class RestrictedContentSearchServiceTests
             // The role index knows the restricted hits, or knows nothing yet and leaves them to the handler.
             var filter = new HiddenHitsFilter(id => rolesIndexed && id.StartsWith('r'));
 
-            _search = new RestrictedContentSearchService(inner.Object, contents.Object, ContentAccessSurfacesTests.Authorization(), ContentAccessSurfacesTests.Accessor(_anonymous), filter);
+            _search = new RestrictedContentSearchService(inner.Object, contents.Object, ContentAccessSurfacesTests.Authorization(), ContentAccessSurfacesTests.Accessor(_anonymous), filter, maxScannedHits);
         }
 
         public int LoadedItems { get; private set; }
+
+        // The reads of the index, and the rank after the last hit any of them asked for.
+        public int Reads { get; private set; }
+
+        public int ScannedHits { get; private set; }
 
         public async Task<List<string[]>> PageThroughAsync(int pageSize)
         {

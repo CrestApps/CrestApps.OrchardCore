@@ -195,7 +195,7 @@ public sealed class ContentAccessSurfacesTests
     internal static ContentItem Open(string id = "open")
         => new() { ContentItemId = id, ContentType = "Article", DisplayText = "For everyone" };
 
-    private static IContentDefinitionManager Definitions()
+    internal static IContentDefinitionManager Definitions()
     {
         var settings = new JsonObject
         {

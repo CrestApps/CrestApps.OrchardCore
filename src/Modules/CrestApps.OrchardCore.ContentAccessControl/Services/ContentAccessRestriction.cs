@@ -71,6 +71,15 @@ internal static class ContentAccessRestriction
         return GetRoleNames(await contentDefinitionManager.GetTypeDefinitionAsync(contentItem.ContentType), contentItem);
     }
 
+    /// <summary>
+    /// The names of the parts of a content type that restrict its items, in the order of the type: what decides the
+    /// roles each item is indexed with.
+    /// </summary>
+    /// <param name="definition">The content type, or <see langword="null"/>.</param>
+    /// <returns>The part names; empty when the type doesn't restrict its items.</returns>
+    public static string[] GetRestrictingPartNames(ContentTypeDefinition definition)
+        => definition is null ? [] : [.. definition.Parts.Where(IsRestricting).Select(part => part.Name)];
+
     private static bool IsRestricting(ContentTypePartDefinition partDefinition)
         => partDefinition.PartDefinition?.Name == nameof(RolePickerPart)
             && partDefinition.GetSettings<RolePickerPartContentAccessControlSettings>().IsContentRestricted;

@@ -71,7 +71,7 @@ so a page of a list is still a full page and its pager and item count only count
 | List parts (a blog's posts, any `ListPart`) | `ContentAccessContainerService` wraps Orchard Core's `IContainerService`: a list of published items keeps, in its query, to what the reader may open, for both the newer/older pager and the numbered pager with its item count. The admin's lists of latest, draft and own items go to Orchard Core's service unchanged. | Lists (`OrchardCore.Lists`) |
 | `list_items` and `list_count` Liquid filters | Replaced by filters with Orchard Core's names and queries, kept to what the reader may open. | Lists (`OrchardCore.Lists`) |
 | Taxonomy term pages | `ContentAccessTaxonomyListFilter` (`IContentsTaxonomyListFilter`) keeps a term's items to what the reader may open, in the query, so the term's pager counts only those. | Taxonomies (`OrchardCore.Taxonomies`) |
-| Queries (the Liquid `query` filter, the Razor `QueryAsync` and `ContentQueryAsync` helpers, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from a query's results each content item the reader may not view. Rows that aren't content items are returned as they are. A query owns its paging, so a page can come back short: see [Queries and their own paging](#queries-and-their-own-paging). | Queries Core (`OrchardCore.Queries.Core`) |
+| Queries (the Liquid `query` filter, the Razor `QueryAsync` and `ContentQueryAsync` helpers, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from the results of a query run in a request each restricted item whose roles leave the reader out. Items of types that aren't restricted, rows that aren't content items, and the results of a query run outside a request (a background task, a workflow, a deployment) come back as Orchard Core returns them. A query owns its paging, so a page can come back short: see [Queries and their own paging](#queries-and-their-own-paging). | Queries Core (`OrchardCore.Queries.Core`) |
 | GraphQL content type list queries | `ContentAccessGraphQLFilter` (an `IGraphQLFilter<ContentItem>`) keeps the query to what the reader may open, so `first` and `skip` page through what the reader can see; Orchard Core still checks `ViewContent` on every item it returns. | GraphQL (`OrchardCore.Apis.GraphQL`) |
 | GraphQL `contentItem` | Orchard Core checks `ViewContent` on the item, so this handler refuses a restricted one. | GraphQL |
 | GraphQL `listPart { contentItems }` | `ContentAccessListItemsResolver` replaces the field's resolver with the same query of the list's published items, kept to what the reader may open, so `first` and `skip` page through what the reader can see; each item is still checked. | Lists and GraphQL |
@@ -80,23 +80,25 @@ so a page of a list is still a full page and its pager and item count only count
 | GraphQL content picker fields (`contentItems`, `contentItemIds`) | The fields' resolvers are wrapped: the picked ids are checked against the role index first, so their paging arguments page through what the reader can open. | Content Fields and GraphQL |
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
-| Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full or the index has no more, however many restricted hits come first. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
+| Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full, the index has no more, or the request has read `MaxScannedHits` hits from the page's first one (3,000 by default; see [Configuration](#configuration)). Past the limit the page shows the hits found so far; Orchard's search page offers a next page only after a full one, so the searcher refines the terms to see past it. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
 | Search index | `ContentAccessIndexHandler` adds each role of a restricted item to its document as the keyword field `Content.ContentAccessControl.RoleNames`, so a query, an AI data source or a custom search page can filter by the reader's roles. | Indexing (`OrchardCore.Indexing`) |
 | Preview and clone | The handler refuses `PreviewContent` and `CloneContent` on a restricted item. | |
 | Edit, publish and delete | The handler refuses `EditContent`, `PublishContent` and `DeleteContent` (and their own and per-type forms) on a restricted item to whoever isn't in its roles. | |
 
 Members of an item's roles, users in the Administrator role and items of types that are not restricted are listed as
-before. A request with no user (a background task) is filtered as a visitor's.
+before. A list or a search run with no request (a background task) is filtered as a visitor's; a query run with no
+request is left alone.
 
 ### Rebuild the indexes
 
 - **Search indexes:** the role field is written when an item is next indexed, so documents indexed before the feature
   was enabled carry no roles until the index is rebuilt (**Search > Indexes > Rebuild**).
 - **The role index (`ContentAccessRoleIndex`):** filled when the feature is first enabled and kept up to date as items
-  are saved. Turning **Restrict content?** on or off for a content type in the editor indexes that type's published
-  items again. A recipe (or code) that changes the setting doesn't: re-save the type's items afterwards. Until then a
-  published item of a type restricted after the fact is left out of lists for everyone but administrators (it fails
-  closed), and one whose type is no longer restricted is listed as before, as its type is no longer filtered.
+  are saved. `ContentAccessDefinitionManager` wraps the content definition manager, so whenever a content type is
+  stored with a different restriction (**Restrict content?** turned on or off, or a restricting role picker added or
+  removed) the type's published items are indexed again once the definition is saved, however the type was changed:
+  the type editor, a recipe or deployment's content definition step, or code in a migration. While that runs, a
+  published item of a type just restricted is left out of lists for everyone but administrators (it fails closed).
 
 ### Known gaps
 
@@ -121,6 +123,29 @@ before. A request with no user (a background task) is filtered as a visitor's.
   PostgreSQL). The picker saves the roles' own names.
 - **The editor's live preview** (`PreviewController.Draft`) builds an item from the posted editor and checks the
   permission without the item; it is reached only from an editor the user could already open.
+
+## Configuration
+
+The search page's limit is read from the tenant's configuration (`appsettings.json`, in the `OrchardCore` section of
+the host or the tenant), described in the module's `ConfigurationSchema.json`:
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "ContentAccessControl": {
+        "Search": {
+          "MaxScannedHits": 3000
+        }
+      }
+    }
+  }
+}
+```
+
+`MaxScannedHits` is the most hits one search request reads, from the first hit of the page asked for, to fill a page
+whose hits the searcher may not view. A higher limit fills more pages behind long runs of restricted hits; each read
+is one search and one query of the role index.
 
 ## Queries and their own paging
 

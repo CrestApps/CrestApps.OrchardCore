@@ -145,10 +145,12 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Search
     /// </para>
     /// <para>
     /// When the window holds hits the searcher may not view, the hits right after it are read until the window is full
-    /// again or the index has no more, however long the run of restricted hits: each read is twice as long as the one
-    /// before (up to <see cref="MaxBatchSize"/>), so a long run takes few reads. A page with a restricted hit is then
-    /// still full and still offers the next page, so no public hit becomes unreachable. The page boundaries stay where
-    /// the search page puts them, so the hits that refilled a page show again at the top of the next one.
+    /// again, the index has no more, or the request has read <see cref="ContentAccessSearchOptions.MaxScannedHits"/>
+    /// hits from the page's first one: each read is twice as long as the one before (up to <see cref="MaxBatchSize"/>),
+    /// so a long run takes few reads. A page with a restricted hit is then still full and still offers the next page,
+    /// so no public hit becomes unreachable. The page boundaries stay where the search page puts them, so the hits that
+    /// refilled a page show again at the top of the next one. A page cut by the limit shows the hits found so far; the
+    /// search page offers a next page only after a full one, so the searcher refines the terms to see past it.
     /// </para>
     /// <para>
     /// Each read is first checked against <c>ContentAccessRoleIndex</c> in one query, without loading any item; only
@@ -169,6 +171,7 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Search
         private readonly IAuthorizationService _authorizationService;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly IContentAccessQueryFilter _filter;
+        private readonly int _maxScannedHits;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="RestrictedContentSearchService"/> class.
@@ -178,13 +181,15 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Search
         /// <param name="authorizationService">The authorization service.</param>
         /// <param name="httpContextAccessor">The HTTP context accessor, for the searcher.</param>
         /// <param name="filter">The content access filter, which checks hits against the role index.</param>
-        internal RestrictedContentSearchService(ISearchService inner, IContentManager contentManager, IAuthorizationService authorizationService, IHttpContextAccessor httpContextAccessor, IContentAccessQueryFilter filter)
+        /// <param name="maxScannedHits">The most hits one request reads from the page's first one.</param>
+        internal RestrictedContentSearchService(ISearchService inner, IContentManager contentManager, IAuthorizationService authorizationService, IHttpContextAccessor httpContextAccessor, IContentAccessQueryFilter filter, int maxScannedHits = ContentAccessSearchOptions.DefaultMaxScannedHits)
         {
             _inner = inner;
             _contentManager = contentManager;
             _authorizationService = authorizationService;
             _httpContextAccessor = httpContextAccessor;
             _filter = filter;
+            _maxScannedHits = maxScannedHits > 0 ? maxScannedHits : ContentAccessSearchOptions.DefaultMaxScannedHits;
         }
 
         /// <inheritdoc/>
@@ -230,13 +235,16 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Search
                 removed += dropped;
                 next += batch.Count;
 
-                // Full again, or fewer hits than were asked for: the index has no more.
-                if (allowed.Count >= window || batch.Count < batchSize)
+                // Full again, or fewer hits than were asked for: the index has no more. Past the most hits one request
+                // reads, the page shows what was found.
+                var left = _maxScannedHits - (next - start);
+
+                if (allowed.Count >= window || batch.Count < batchSize || left <= 0)
                 {
                     break;
                 }
 
-                batchSize = Math.Min(batchSize * 2, Math.Max(window, MaxBatchSize));
+                batchSize = Math.Min(Math.Min(batchSize * 2, Math.Max(window, MaxBatchSize)), left);
                 batch = (await _inner.SearchAsync(index, term, next, next + batchSize))?.ContentItemIds?.Take(batchSize).ToList() ?? [];
             }
 
