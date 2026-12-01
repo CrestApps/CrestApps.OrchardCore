@@ -150,18 +150,7 @@ public sealed class UcpRequestFilter : IEndpointFilter
             PlatformProfile = platformProfile,
             ProfileUrl = profileUrl,
             CompletionLimitedByRoute = AgentCompletionLimit.IsLimitedByRoute(httpContext),
-            Context = new AgentCheckoutContext
-            {
-                PlatformId = signedIn.ItemId,
-                Protocol = AgenticCommerceConstants.Protocols.Ucp,
-                ProtocolVersion = negotiation.Version,
-                TestMode = signedIn.TestMode,
-                AllowedPaymentHandlers = signedIn.AllowedPaymentHandlers ?? [],
-                UserId = linkedUserId is not null && scopes.Contains(UcpIdentityScopes.CheckoutManage) ? linkedUserId : null,
-                ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
-                OwnsUnitOfWork = true,
-                PlatformProfile = platformProfile,
-            },
+            Context = CreateContext(httpContext, signedIn, negotiation.Version, linkedUserId is not null && scopes.Contains(UcpIdentityScopes.CheckoutManage) ? linkedUserId : null, platformProfile),
         };
 
         // A checkout made while AP2 is agreed keeps needing a mandate, whatever later requests negotiate.
@@ -177,6 +166,22 @@ public sealed class UcpRequestFilter : IEndpointFilter
 
         return await next(context);
     }
+
+    // Who the request acts as, for the checkout service. A protocol request does nothing but its call, so it owns its unit
+    // of work.
+    private static AgentCheckoutContext CreateContext(HttpContext httpContext, AgentPlatform platform, string version, string userId, JsonObject platformProfile)
+        => new()
+        {
+            PlatformId = platform.ItemId,
+            Protocol = AgenticCommerceConstants.Protocols.Ucp,
+            ProtocolVersion = version,
+            TestMode = platform.TestMode,
+            AllowedPaymentHandlers = platform.AllowedPaymentHandlers ?? [],
+            UserId = userId,
+            ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
+            OwnsUnitOfWork = true,
+            PlatformProfile = platformProfile,
+        };
 
     // Reads the profile and the version a UCP-Agent header names, or returns why the header can't be used.
     private static (string Code, string Message)? ReadAgentHeader(string agentHeader, out string profileUrl, out string requestedVersion)

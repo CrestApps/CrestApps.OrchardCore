@@ -161,7 +161,9 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
     /// <summary>
     /// The store assistant's tool starts a checkout in the middle of a chat turn, whose documents were loaded before and
     /// are saved after. Committing the request's unit of work in between detached them, so their save no longer updated
-    /// them. A checkout for a caller that doesn't own its unit of work joins it instead.
+    /// them. A checkout for a caller that doesn't own its unit of work joins it instead, all the way through: its items
+    /// are priced, its order is made (holding stock) and its store checkout is started, and none of it is committed under
+    /// the caller.
     /// </summary>
     [Fact]
     public async Task ACheckoutStartedByTheStoreAssistant_LeavesTheChatsUnitOfWorkUncommitted()
@@ -177,7 +179,7 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
         {
             var platforms = new AgentPlatformStore(session);
             var loaded = await platforms.FindByIdAsync("loaded-1", TestContext.Current.CancellationToken);
-            var services = CreateServices(new AgentCheckoutStore(session), session, new LocalLock(NullLogger<LocalLock>.Instance), Mock.Of<IAgentItemResolver>());
+            var services = CreateServices(new AgentCheckoutStore(session), session, new LocalLock(NullLogger<LocalLock>.Instance), SellsMugs(), StartsStoreCheckouts);
 
             // Act: the tool's call, then the chat turn saves what it loaded.
             var result = await services.GetRequiredService<AgentCheckoutService>().CreateAsync(
@@ -190,6 +192,7 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
             await session.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             Assert.True(result.Succeeded, result.Error);
+            Assert.Equal(("order-1", "store-checkout-1"), (result.Checkout.OrderId, result.Checkout.CheckoutSessionId));
         }
 
         // Assert: one copy of the document, with the change, and the checkout saved with it.
@@ -198,6 +201,37 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
 
         Assert.Equal("After", Assert.Single(copies).Name);
         Assert.Equal(1, await new AgentCheckoutStore(reader).CountOpenAsync(AgentCommerceToolBase.AssistantPlatformId, TestContext.Current.CancellationToken));
+    }
+
+    private static IAgentItemResolver SellsMugs()
+    {
+        var items = new Mock<IAgentItemResolver>();
+        items.Setup(resolver => resolver.ResolveAsync("mug", It.IsAny<CancellationToken>())).ReturnsAsync(new AgentItem("mug", "mug-item", null));
+
+        return items.Object;
+    }
+
+    // Prices the agent's items, makes their order and starts its store checkout, as the store's own services do.
+    private static void StartsStoreCheckouts(IServiceCollection services)
+    {
+        var carts = new Mock<global::CrestApps.OrchardCore.Carts.Core.Services.ICartService>();
+        carts.Setup(service => service.PriceAsync(It.IsAny<global::CrestApps.OrchardCore.Carts.Core.Models.Cart>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((global::CrestApps.OrchardCore.Carts.Core.Models.Cart cart, CancellationToken _) => new global::CrestApps.OrchardCore.Carts.Core.Models.CartPricing
+            {
+                Cart = cart,
+                Currency = "USD",
+                Lines = [.. cart.Lines.Select(line => new global::CrestApps.OrchardCore.Carts.Core.Models.CartLinePricing { Line = line, Title = "Mug", UnitPrice = 10m, LineTotal = 10m * line.Quantity, MaxQuantity = 5 })],
+            });
+
+        var orders = new Mock<global::CrestApps.OrchardCore.Orders.Core.Services.IOrderService>();
+        orders.Setup(service => service.CreateFromCartAsync(It.IsAny<global::CrestApps.OrchardCore.Carts.Core.Models.CartPricing>(), It.IsAny<Action<global::CrestApps.OrchardCore.Orders.Core.Models.Order>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new global::CrestApps.OrchardCore.Orders.Core.Services.OrderCreationResult(new global::CrestApps.OrchardCore.Orders.Core.Models.Order { ItemId = "order-1" }, []));
+
+        var engine = new Mock<global::CrestApps.OrchardCore.Checkout.Services.ICheckoutEngine>();
+        engine.Setup(service => service.StartAsync(It.IsAny<global::CrestApps.OrchardCore.Checkout.Services.StartCheckoutRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new global::CrestApps.OrchardCore.Checkout.CheckoutSession { SessionId = "store-checkout-1", Status = global::CrestApps.OrchardCore.Checkout.CheckoutSessionStatus.Pending, Currency = "USD" });
+
+        services.AddSingleton(carts.Object).AddSingleton(orders.Object).AddSingleton(engine.Object);
     }
 
     private static IDistributedLock NeverLocks()
@@ -209,7 +243,7 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
         return locks.Object;
     }
 
-    private static ServiceProvider CreateServices(IAgentCheckoutStore store, ISession session, IDistributedLock locks, IAgentItemResolver items)
+    private static ServiceProvider CreateServices(IAgentCheckoutStore store, ISession session, IDistributedLock locks, IAgentItemResolver items, Action<IServiceCollection> configure = null)
     {
         var site = new SiteSettings();
         var siteService = new Mock<ISiteService>();
@@ -229,7 +263,10 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
             .AddSingleton(Mock.Of<IAgentCheckoutService>())
             .AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
+            .AddSingleton<AgentCheckoutSteps>()
             .AddSingleton<AgentCheckoutService>();
+
+        configure?.Invoke(services);
 
         // Every other dependency of the agent checkout is a loose mock: nothing in these calls needs it to answer.
         foreach (var parameter in typeof(AgentCheckoutService).GetConstructors()[0].GetParameters())
