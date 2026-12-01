@@ -50,13 +50,21 @@ internal sealed class ContentAccessControlMigrations : DataMigration
         });
     }
 
-    private static async Task IndexRestrictedItemsAsync(ShellScope scope)
+    private static Task IndexRestrictedItemsAsync(ShellScope scope)
+        => IndexItemsAsync(scope.ServiceProvider);
+
+    /// <summary>
+    /// Indexes again the roles of the published items of the given content types, or of every restricted type, a batch
+    /// at a time: a type whose restriction was turned on gets its rows, one whose restriction was turned off loses them.
+    /// </summary>
+    /// <param name="services">The services of a shell scope.</param>
+    /// <param name="contentTypes">The content types, or <see langword="null"/> for every restricted type.</param>
+    /// <returns>A task that completes when the items are indexed.</returns>
+    internal static async Task IndexItemsAsync(IServiceProvider services, IReadOnlyCollection<string> contentTypes = null)
     {
-        var services = scope.ServiceProvider;
-        var definitions = services.GetRequiredService<IContentDefinitionManager>();
         var store = services.GetRequiredService<IStore>();
         var logger = services.GetRequiredService<ILogger<ContentAccessControlMigrations>>();
-        var types = (await definitions.ListTypeDefinitionsAsync())
+        var types = contentTypes?.ToArray() ?? (await services.GetRequiredService<IContentDefinitionManager>().ListTypeDefinitionsAsync())
             .Where(ContentAccessRestriction.IsRestricted)
             .Select(type => type.Name)
             .ToArray();

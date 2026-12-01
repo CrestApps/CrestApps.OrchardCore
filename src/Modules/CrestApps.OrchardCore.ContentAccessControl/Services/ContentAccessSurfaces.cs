@@ -144,25 +144,31 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Search
     /// returns more, so what comes back is cut to the window that was asked for.
     /// </para>
     /// <para>
-    /// When the window holds restricted hits, the hits right after it are read, a window at a time and at most
-    /// <see cref="MaxRounds"/> reads in all, until the window is full again or the index has no more. A page with a
-    /// restricted hit is then still full and still offers the next page, so no public hit becomes unreachable. The page
-    /// boundaries stay where the search page puts them, so the hits that refilled a page show again at the top of the
-    /// next one. A search loads and authorizes at most <see cref="MaxRounds"/> windows of items, whichever page is asked
-    /// for. The total count is lowered by the hits taken out of what was read.
+    /// When the window holds hits the searcher may not view, the hits right after it are read until the window is full
+    /// again or the index has no more, however long the run of restricted hits: each read is twice as long as the one
+    /// before (up to <see cref="MaxBatchSize"/>), so a long run takes few reads. A page with a restricted hit is then
+    /// still full and still offers the next page, so no public hit becomes unreachable. The page boundaries stay where
+    /// the search page puts them, so the hits that refilled a page show again at the top of the next one.
+    /// </para>
+    /// <para>
+    /// Each read is first checked against <c>ContentAccessRoleIndex</c> in one query, without loading any item; only
+    /// the hits that pass are loaded and authorized, and no more of them than the page still needs. So a search loads
+    /// about a page of items, whatever page is asked for and however many restricted hits come first. The total count
+    /// is lowered by the hits taken out of what was read.
     /// </para>
     /// </remarks>
     public sealed class RestrictedContentSearchService : ISearchService
     {
         /// <summary>
-        /// The most reads one search makes to fill a page.
+        /// The most hits one read of the index asks for, once the reads have grown.
         /// </summary>
-        public const int MaxRounds = 5;
+        public const int MaxBatchSize = 500;
 
         private readonly ISearchService _inner;
         private readonly IContentManager _contentManager;
         private readonly IAuthorizationService _authorizationService;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IContentAccessQueryFilter _filter;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="RestrictedContentSearchService"/> class.
@@ -171,12 +177,14 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Search
         /// <param name="contentManager">The content manager.</param>
         /// <param name="authorizationService">The authorization service.</param>
         /// <param name="httpContextAccessor">The HTTP context accessor, for the searcher.</param>
-        public RestrictedContentSearchService(ISearchService inner, IContentManager contentManager, IAuthorizationService authorizationService, IHttpContextAccessor httpContextAccessor)
+        /// <param name="filter">The content access filter, which checks hits against the role index.</param>
+        internal RestrictedContentSearchService(ISearchService inner, IContentManager contentManager, IAuthorizationService authorizationService, IHttpContextAccessor httpContextAccessor, IContentAccessQueryFilter filter)
         {
             _inner = inner;
             _contentManager = contentManager;
             _authorizationService = authorizationService;
             _httpContextAccessor = httpContextAccessor;
+            _filter = filter;
         }
 
         /// <inheritdoc/>
@@ -198,53 +206,87 @@ namespace CrestApps.OrchardCore.ContentAccessControl.Search
             var window = size - start;
 
             // Not a window the search page asks for: what came back is only filtered.
-            var read = window > 0 ? result.ContentItemIds.Take(window).ToList() : [.. result.ContentItemIds];
-            var allowed = await AllowedAsync(read, result.Latest, user);
-            var removed = read.Count - allowed.Count;
-            var next = start + read.Count;
-            var more = window > 0 && read.Count == window;
-
-            for (var round = 1; round < MaxRounds && more && allowed.Count < window; round++)
+            if (window <= 0)
             {
-                var batch = (await _inner.SearchAsync(index, term, next, next + window))?.ContentItemIds?.Take(window).ToList() ?? [];
-                var kept = await AllowedAsync(batch, result.Latest, user);
+                var (all, droppedFromAll) = await AllowedAsync([.. result.ContentItemIds], result.Latest, user, int.MaxValue);
 
-                removed += batch.Count - kept.Count;
+                result.TotalCount = Math.Max(0, result.TotalCount - droppedFromAll);
+                result.ContentItemIds = all;
+
+                return result;
+            }
+
+            var allowed = new List<string>(window);
+            var removed = 0;
+            var batch = result.ContentItemIds.Take(window).ToList();
+            var batchSize = window;
+            var next = start;
+
+            while (true)
+            {
+                var (kept, dropped) = await AllowedAsync(batch, result.Latest, user, window - allowed.Count);
+
                 allowed.AddRange(kept);
+                removed += dropped;
                 next += batch.Count;
 
-                // Fewer hits than a window: the index has no more.
-                more = batch.Count == window;
+                // Full again, or fewer hits than were asked for: the index has no more.
+                if (allowed.Count >= window || batch.Count < batchSize)
+                {
+                    break;
+                }
+
+                batchSize = Math.Min(batchSize * 2, Math.Max(window, MaxBatchSize));
+                batch = (await _inner.SearchAsync(index, term, next, next + batchSize))?.ContentItemIds?.Take(batchSize).ToList() ?? [];
             }
 
             result.TotalCount = Math.Max(0, result.TotalCount - removed);
-            result.ContentItemIds = window > 0 ? [.. allowed.Take(window)] : allowed;
+            result.ContentItemIds = allowed;
 
             return result;
         }
 
-        private async Task<List<string>> AllowedAsync(List<string> ids, bool latest, System.Security.Claims.ClaimsPrincipal user)
+        // The hits the searcher may view, in rank order and at most `needed` of them, and how many were taken out. The
+        // role index drops what it can without loading anything; the rest are loaded and authorized, no more at a time
+        // than the page still needs.
+        private async Task<(List<string> Kept, int Dropped)> AllowedAsync(List<string> ids, bool latest, System.Security.Claims.ClaimsPrincipal user, int needed)
         {
+            var kept = new List<string>();
+
             if (ids.Count == 0)
             {
-                return [];
+                return (kept, 0);
             }
 
-            var items = (await _contentManager.GetAsync(ids, latest ? VersionOptions.Latest : VersionOptions.Published))
-                .Where(item => item is not null)
-                .ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
-            var allowed = new List<string>(ids.Count);
+            var hidden = await _filter.GetHiddenAsync(ids, user);
+            var candidates = ids.Where(id => !hidden.Contains(id)).ToList();
+            var dropped = ids.Count - candidates.Count;
+            var offset = 0;
 
-            foreach (var id in ids)
+            while (kept.Count < needed && offset < candidates.Count)
             {
-                // An id with no item is left to the search page, which shows nothing for it.
-                if (!items.TryGetValue(id, out var item) || await _authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, item))
+                var chunk = candidates.Skip(offset).Take(Math.Min(needed - kept.Count, MaxBatchSize)).ToList();
+                var items = (await _contentManager.GetAsync(chunk, latest ? VersionOptions.Latest : VersionOptions.Published))
+                    .Where(item => item is not null)
+                    .ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
+
+                foreach (var id in chunk)
                 {
-                    allowed.Add(id);
+                    // An id with no item is left to the search page, which shows nothing for it.
+                    if (!items.TryGetValue(id, out var item) || await _authorizationService.AuthorizeAsync(user, CommonPermissions.ViewContent, item))
+                    {
+                        kept.Add(id);
+                    }
+                    else
+                    {
+                        dropped++;
+                    }
                 }
+
+                offset += chunk.Count;
             }
 
-            return allowed;
+            return (kept, dropped);
         }
     }
 }

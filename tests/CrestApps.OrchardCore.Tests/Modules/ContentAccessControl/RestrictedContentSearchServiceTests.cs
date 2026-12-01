@@ -111,7 +111,7 @@ public sealed class RestrictedContentSearchServiceTests
     }
 
     [Fact]
-    public async Task ADeepPage_LoadsAndAuthorizesABoundedNumberOfItems()
+    public async Task ADeepPage_LoadsAndAuthorizesAboutAPageOfItems()
     {
         // Arrange: ?after=5000 came from the query string of an anonymous visitor.
         var hits = Hits(10_000, restricted: [.. Enumerable.Range(5_000, 40)]);
@@ -120,9 +120,43 @@ public sealed class RestrictedContentSearchServiceTests
         // Act
         var (shown, _) = await site.SearchPageAsync(pageSize: 10, after: "5000");
 
-        // Assert
+        // Assert: the role index takes the restricted hits out without loading them.
+        Assert.Equal(10, shown.Length);
         Assert.All(shown, id => Assert.False(id.StartsWith('r')));
-        Assert.InRange(site.LoadedItems, 1, RestrictedContentSearchService.MaxRounds * 11);
+        Assert.InRange(site.LoadedItems, 1, 11);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALongRunOfRestrictedHits_StillFillsThePage_AndOffersTheNextOne(bool rolesIndexed)
+    {
+        // Arrange: far more restricted hits come first than five windows of a page hold.
+        var hits = Hits(400, restricted: [.. Enumerable.Range(0, 300)]);
+        var site = new SearchSite(hits, Provider.Lucene, rolesIndexed);
+
+        // Act
+        var (shown, after) = await site.SearchPageAsync(pageSize: 10, after: null);
+
+        // Assert
+        Assert.Equal(hits[300..310], shown);
+        Assert.NotNull(after);
+    }
+
+    [Fact]
+    public async Task AnIndexOfOnlyRestrictedHits_ShowsNothing_AndReadsToItsEnd()
+    {
+        // Arrange
+        var hits = Hits(1_000, restricted: [.. Enumerable.Range(0, 1_000)]);
+        var site = new SearchSite(hits, Provider.Elasticsearch);
+
+        // Act
+        var (shown, after) = await site.SearchPageAsync(pageSize: 10, after: null);
+
+        // Assert
+        Assert.Empty(shown);
+        Assert.Null(after);
+        Assert.Equal(0, site.LoadedItems);
     }
 
     private static string[] Hits(int count, int[] restricted = null)
@@ -138,7 +172,7 @@ public sealed class RestrictedContentSearchServiceTests
     {
         private readonly RestrictedContentSearchService _search;
 
-        public SearchSite(string[] hits, Provider provider)
+        public SearchSite(string[] hits, Provider provider, bool rolesIndexed = true)
         {
             var inner = new Mock<ISearchService>();
             inner.Setup(service => service.SearchAsync(It.IsAny<IndexProfile>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<int>()))
@@ -161,7 +195,10 @@ public sealed class RestrictedContentSearchServiceTests
                     return items;
                 });
 
-            _search = new RestrictedContentSearchService(inner.Object, contents.Object, ContentAccessSurfacesTests.Authorization(), ContentAccessSurfacesTests.Accessor(_anonymous));
+            // The role index knows the restricted hits, or knows nothing yet and leaves them to the handler.
+            var filter = new HiddenHitsFilter(id => rolesIndexed && id.StartsWith('r'));
+
+            _search = new RestrictedContentSearchService(inner.Object, contents.Object, ContentAccessSurfacesTests.Authorization(), ContentAccessSurfacesTests.Accessor(_anonymous), filter);
         }
 
         public int LoadedItems { get; private set; }
