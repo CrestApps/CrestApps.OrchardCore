@@ -4,12 +4,14 @@ using CrestApps.Core.AI;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.Core.Services;
 using CrestApps.OrchardCore.AI.Chat.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -170,7 +172,7 @@ public sealed class AIChatAGUITests
 
         using var provider = services.BuildServiceProvider();
 
-        return new AIChatUIConfiguration(provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(), new HttpContextAccessor(), Mock.Of<IAntiforgery>(), new PassThroughLocalizer<AIChatUIConfiguration>());
+        return new AIChatUIConfiguration(provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(), new HttpContextAccessor(), Mock.Of<IAntiforgery>(), new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance), new PassThroughLocalizer<AIChatUIConfiguration>());
     }
 
     private sealed class TestTool : AIFunction

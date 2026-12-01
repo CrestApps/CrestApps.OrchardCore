@@ -92,6 +92,14 @@ public sealed class Startup : StartupBase
             .AddTransient<IConfigureOptions<AIVisitorIdentityOptions>, AIVisitorIdentityOptionsConfiguration>();
         services.AddSiteSettingsPermission(AIConstants.AISettingsGroupId, AIPermissions.ManageAIProfiles);
 
+        // The chat page, the admin widget and the chat widget send the image policy when a site turns it on.
+        services.Configure<ChatImageContentSecurityPolicyShapeOptions>(options =>
+        {
+            options.ShapeTypes.Add("AIChatSessionChat");
+            options.ShapeTypes.Add("AIChatAdminWidget");
+            options.ContentTypes.Add("AIChat");
+        });
+
         services.AddKeyedScoped<IChatNotificationTransport, AIChatNotificationTransport>(ChatContextType.AIChatSession);
         services.ConfigureCrestAppsChatHubOptions<AIChatHub>();
 

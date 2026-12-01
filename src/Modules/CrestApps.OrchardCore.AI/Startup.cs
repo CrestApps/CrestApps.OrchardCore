@@ -69,6 +69,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -101,10 +102,12 @@ public sealed class Startup : StartupBase
         services.AddScoped<IAIEndpointPolicy, AIEndpointPolicy>();
 
         // Pages that render chat can limit where images and media may load from (opt in), so model output can't send data
-        // out in an image or audio URL. The tenant's media CDN is allowed without being listed.
+        // out in an image or audio URL. The tenant's media CDN is allowed without being listed. The header is sent when a
+        // shape that renders chat is displayed, a cached one included; each chat module names its shapes.
         services.Configure<ChatImageContentSecurityPolicyOptions>(_shellConfiguration.GetSection(ChatImageContentSecurityPolicyOptions.SectionName));
         services.Configure<ChatImageContentSecurityPolicyOptions>(options => options.MediaCdnBaseUrl ??= _shellConfiguration["OrchardCore_Media:CdnBaseUrl"]);
         services.AddSingleton<ChatImageContentSecurityPolicy>();
+        services.AddScoped<IShapeDisplayEvents, ChatImageContentSecurityPolicyShapeEvents>();
 
         // Data migrations that skip records show the people who manage AI profiles a warning on admin pages until it is dismissed.
         services.AddMigrationSkipLog();
