@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.AI.Chat.Interactions.Models;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Services;
 using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.Core.ModelBinding;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +39,9 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddInvariantNumberInputs();
+
+        // The interaction's chat sends the image policy when a site turns it on.
+        services.Configure<ChatImageContentSecurityPolicyShapeOptions>(options => options.ShapeTypes.Add("ChatInteractionChat"));
 
         // Register framework-level chat interaction handlers.
         services

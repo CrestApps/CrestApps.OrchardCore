@@ -19,10 +19,6 @@
 @inject IAIDeploymentCapabilityService CapabilityService
 @inject CrestApps.OrchardCore.AI.Core.Services.ChatImageContentSecurityPolicy ChatImageContentSecurityPolicy
 @{
-    // Model output is rendered as Markdown here; images may load only from the site and the configured sources.
-    ChatImageContentSecurityPolicy.Apply(Context);
-}
-@{
     var baseId = Html.IdForModel();
     var chatAppHtmlId = $"{baseId}_ChatApp";
     var buttonHtmlId = $"{baseId}_SendButton";
@@ -190,6 +186,8 @@
         messages = prompts,
         assistantLabel = assistantDisplay.GetAssistantLabel(T["Assistant"].Value),
         assistantAvatarUrl = assistantDisplay.AvatarUrl,
+        // The hosts, besides the site, whose images an answer may show (the configured image sources and the media CDN).
+        allowedImageHosts = ChatImageContentSecurityPolicy.AllowedImageHosts,
         untitledText = T["Untitled"].Value,
         clearHistoryTitle = T["Clear History"].Value,
         clearHistoryMessage = T["Are you sure you want to clear the chat history? This action cannot be undone. Your documents, parameters, and tools will be preserved."].Value,

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
@@ -13,13 +14,15 @@ namespace CrestApps.OrchardCore.AI.Chat.Services;
 /// approval buttons, the tool states, the page context labels, and a friendly name for every tool, so the tool cards
 /// show "Delete Content Item" rather than <c>deleteContent</c>. A chat that uploads or removes session documents also gets
 /// the request's antiforgery token, which the package's document endpoints require, except in a frame on another site,
-/// where it offers no session documents.
+/// where it offers no session documents. It also names the hosts, besides the site, whose images an answer may show:
+/// the image sources and the media CDN of <see cref="ChatImageContentSecurityPolicyOptions"/>.
 /// </summary>
 public sealed class AIChatUIConfiguration
 {
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAntiforgery _antiforgery;
+    private readonly ChatImageContentSecurityPolicy _imagePolicy;
 
     internal readonly IStringLocalizer S;
 
@@ -29,16 +32,19 @@ public sealed class AIChatUIConfiguration
     /// <param name="toolDefinitions">The registered AI tools.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
     /// <param name="antiforgery">The antiforgery service.</param>
+    /// <param name="imagePolicy">The image policy, which names the hosts whose images an answer may show.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIChatUIConfiguration(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
         IHttpContextAccessor httpContextAccessor,
         IAntiforgery antiforgery,
+        ChatImageContentSecurityPolicy imagePolicy,
         IStringLocalizer<AIChatUIConfiguration> stringLocalizer)
     {
         _toolDefinitions = toolDefinitions.Value;
         _httpContextAccessor = httpContextAccessor;
         _antiforgery = antiforgery;
+        _imagePolicy = imagePolicy;
         S = stringLocalizer;
     }
 
@@ -52,6 +58,7 @@ public sealed class AIChatUIConfiguration
         var config = ToJsonObject(chatConfig);
 
         AddTexts(config);
+        AddAllowedImageHosts(config);
         AddAntiforgeryToken(config);
 
         return config.ToJsonString(JOptions.CamelCase);
@@ -70,6 +77,7 @@ public sealed class AIChatUIConfiguration
         if (config["chatConfig"] is JsonObject chatConfig)
         {
             AddTexts(chatConfig);
+            AddAllowedImageHosts(chatConfig);
             AddAntiforgeryToken(chatConfig);
         }
 
@@ -101,6 +109,23 @@ public sealed class AIChatUIConfiguration
         {
             chatConfig["aguiToolLabels"] = GetToolLabels();
         }
+    }
+
+    /// <summary>
+    /// Names the hosts, besides the site, whose images an answer may show. The chat scripts show any other image as a
+    /// link, so an image the model writes can't carry the conversation to another server; the site lists the hosts it
+    /// trusts, such as a map tile server, under <c>CrestApps_AI:Chat:ContentSecurityPolicy:ImageSources</c>, and its media
+    /// CDN, where generated images are kept, is added for it.
+    /// </summary>
+    /// <param name="chatConfig">The chat configuration.</param>
+    private void AddAllowedImageHosts(JsonObject chatConfig)
+    {
+        if (chatConfig["allowedImageHosts"] is not null || _imagePolicy is null || _imagePolicy.AllowedImageHosts.Count == 0)
+        {
+            return;
+        }
+
+        chatConfig["allowedImageHosts"] = new JsonArray(_imagePolicy.AllowedImageHosts.Select(host => (JsonNode)host).ToArray());
     }
 
     /// <summary>

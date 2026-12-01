@@ -4,12 +4,14 @@ using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.Core.Filters;
 using CrestApps.OrchardCore.AI.Chat.Services;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI.Chat;
@@ -203,6 +205,7 @@ public sealed class AIChatSessionDocumentAntiforgeryTests
             services.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
             new HttpContextAccessor { HttpContext = page },
             services.GetRequiredService<IAntiforgery>(),
+            new ChatImageContentSecurityPolicy(Options.Create(new ChatImageContentSecurityPolicyOptions()), NullLogger<ChatImageContentSecurityPolicy>.Instance),
             new PassThroughLocalizer());
 
     private static ClaimsPrincipal SignedInUser()
