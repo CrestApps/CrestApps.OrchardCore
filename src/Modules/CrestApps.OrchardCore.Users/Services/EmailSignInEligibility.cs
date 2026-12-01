@@ -59,6 +59,14 @@ public sealed class EmailSignInEligibility
             !await IsInExcludedRoleAsync(user) &&
             !await HoldsASecurityCriticalRoleAsync(user);
 
+    /// <summary>
+    /// Whether <paramref name="user"/> holds a role a mailbox alone never signs in to: one kept to password sign-in
+    /// (<see cref="EmailSignInOptions.ExcludedRoles"/>, Administrator by default) or one that leads to the whole site.
+    /// </summary>
+    /// <param name="user">The account.</param>
+    public async Task<bool> HoldsARoleKeptFromCodeSignInAsync(IUser user)
+        => user is not null && (await IsInExcludedRoleAsync(user) || await HoldsASecurityCriticalRoleAsync(user));
+
     // A role that manages users, roles or role assignments, reaches the admin panel, or holds any other permission that
     // leads to the whole site (IRoleGrantPolicy.IsSecurityCriticalAsync): its holder never signs in with a mailbox alone.
     private async Task<bool> HoldsASecurityCriticalRoleAsync(IUser user)

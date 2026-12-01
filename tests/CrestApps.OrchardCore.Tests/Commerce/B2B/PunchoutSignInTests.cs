@@ -201,11 +201,17 @@ public sealed class PunchoutSignInTests
     /// Round 3: the punchout cookie was honored for whoever was signed in, so a browser that signed out of the punchout
     /// and in as somebody else could still send that person's cart to the procurement system.
     /// </summary>
+    /// <remarks>
+    /// Review 4: the session's punchout claim was never read, so the cookie also worked once the buyer signed in on their
+    /// own; it is the punchout only in the session the punchout began, for the same account.
+    /// </remarks>
     [Theory]
-    [InlineData("buyer-1", true)]
-    [InlineData("someone-else", false)]
-    [InlineData(null, false)]
-    public void GetCurrent_IsThePunchout_OnlyForTheBuyerItSignedIn(string signedInUserId, bool expected)
+    [InlineData("buyer-1", "account", true)]
+    [InlineData("buyer-1", null, false)]
+    [InlineData("buyer-1", "other-account", false)]
+    [InlineData("someone-else", "account", false)]
+    [InlineData(null, null, false)]
+    public void GetCurrent_IsThePunchout_OnlyForTheBuyerItSignedIn(string signedInUserId, string punchoutClaim, bool expected)
     {
         // Arrange
         var protection = new EphemeralDataProtectionProvider();
@@ -215,7 +221,14 @@ public sealed class PunchoutSignInTests
 
         if (signedInUserId is not null)
         {
-            httpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, signedInUserId)], "Identity.Application"));
+            var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, signedInUserId)], "Identity.Application");
+
+            if (punchoutClaim is not null)
+            {
+                identity.AddClaim(new Claim(PunchoutService.ClaimType, punchoutClaim == "account" ? _account.AccountId : punchoutClaim));
+            }
+
+            httpContext.User = new ClaimsPrincipal(identity);
         }
 
         var punchout = new PunchoutService(protection, new HttpContextAccessor { HttpContext = httpContext });

@@ -103,6 +103,39 @@ public sealed class EmbeddedCheckoutService
     }
 
     /// <summary>
+    /// Whether a hand-off opened with <c>ec_version</c> will be shown embedded (<see cref="StartAsync"/> prepares the page
+    /// rather than returning <see langword="null"/>), without writing anything: the checkout is a UCP one, the version is
+    /// the checkout's, and the platform lists the origins that may frame it.
+    /// </summary>
+    /// <param name="httpContext">The HTTP context.</param>
+    /// <param name="checkout">The agent checkout.</param>
+    public async Task<bool> CanEmbedAsync(HttpContext httpContext, AgentCheckout checkout)
+    {
+        ArgumentNullException.ThrowIfNull(httpContext);
+        ArgumentNullException.ThrowIfNull(checkout);
+
+        return await GetFramingAsync(httpContext, checkout) is not null;
+    }
+
+    // The platform and the origins that may frame the checkout, or null when it can't be embedded.
+    private async Task<(AgentPlatform Platform, IReadOnlyList<string> Origins)?> GetFramingAsync(HttpContext httpContext, AgentCheckout checkout)
+    {
+        var version = httpContext.Request.Query[UcpConstants.Embedded.VersionParameter].ToString();
+
+        if (!string.Equals(checkout.Protocol, AgenticCommerceConstants.Protocols.Ucp, StringComparison.Ordinal) ||
+            !UcpConstants.Versions.Contains(version, StringComparer.Ordinal) ||
+            !string.Equals(version, checkout.ProtocolVersion, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var platform = await _platforms.FindByIdAsync(checkout.PlatformId, httpContext.RequestAborted);
+        var origins = await _policy.GetFramingOriginsAsync(platform);
+
+        return origins.Count == 0 ? null : (platform, origins);
+    }
+
+    /// <summary>
     /// Prepares the embedded checkout page for a hand-off opened with <c>ec_version</c>, or returns
     /// <see langword="null"/> when the checkout can't be embedded and the buyer gets the ordinary hand-off: embedded
     /// checkout is off, the checkout isn't a UCP one, the version isn't the checkout's, or the platform lists no
@@ -121,20 +154,12 @@ public sealed class EmbeddedCheckoutService
         var query = httpContext.Request.Query;
         var version = query[UcpConstants.Embedded.VersionParameter].ToString();
 
-        if (!string.Equals(checkout.Protocol, AgenticCommerceConstants.Protocols.Ucp, StringComparison.Ordinal) ||
-            !UcpConstants.Versions.Contains(version, StringComparer.Ordinal) ||
-            !string.Equals(version, checkout.ProtocolVersion, StringComparison.Ordinal))
+        if (await GetFramingAsync(httpContext, checkout) is not { } framing)
         {
             return null;
         }
 
-        var platform = await _platforms.FindByIdAsync(checkout.PlatformId, httpContext.RequestAborted);
-        var origins = await _policy.GetFramingOriginsAsync(platform);
-
-        if (origins.Count == 0)
-        {
-            return null;
-        }
+        var (platform, origins) = framing;
 
         var context = new EmbeddedCheckoutContext
         {

@@ -1,4 +1,5 @@
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -36,7 +37,7 @@ public abstract class WorkforceAIToolBase : AIFunction
 
         var user = arguments.Services?.GetService<IUserAccessor>()?.User ?? arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        if (user?.Identity?.IsAuthenticated != true)
+        if (!ToolCallerIdentity.IsSignedIn(user))
         {
             return "Workforce tools can only be used by a signed-in person.";
         }

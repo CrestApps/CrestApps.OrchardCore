@@ -564,9 +564,10 @@ public sealed class PhoneCallSupervisionServiceTests
         var ended = await fixture.Service.EndCallAsync(aiKey, "sup-user", Fixture.Principal, cancellationToken);
 
         // Assert
+        // Review 4: the key names the activity, which the provider doesn't know; the customer leg is what is hung up.
         Assert.True(listened.Succeeded, listened.Reason);
         Assert.True(ended.Succeeded, ended.Reason);
-        fixture.Telephony.Verify(value => value.HangupAsync(It.IsAny<CallReference>(), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.Is<CallReference>(call => call.CallId == "customer-leg"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

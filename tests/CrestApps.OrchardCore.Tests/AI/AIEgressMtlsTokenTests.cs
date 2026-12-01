@@ -111,6 +111,61 @@ public sealed class AIEgressMtlsTokenTests
         Assert.Equal(2, server.Requests.Length);
     }
 
+    [Fact]
+    public async Task AClientSecretToken_IsCachedForItsSecret_NotForAnotherConnectionNamingTheSameClient()
+    {
+        // Arrange
+        // Review 4, Medium 1: the package caches the client-secret grant under the endpoint, client and scopes only, so
+        // a connection naming the same client with any secret got another connection's token from the shared cache.
+        using var server = new TokenServer();
+        using var services = CreateServices(allowPrivateNetwork: true);
+        var endpoint = $"http://127.0.0.1:{server.Port}/token";
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using (var scope = services.CreateScope())
+        {
+            var tokens = scope.ServiceProvider.GetRequiredService<IOAuth2TokenService>();
+            await tokens.AcquireTokenAsync(endpoint, "client", "right-secret", "read", cancellationToken);
+            await tokens.AcquireTokenAsync(endpoint, "client", "right-secret", "read", cancellationToken);
+        }
+
+        using (var scope = services.CreateScope())
+        {
+            var tokens = scope.ServiceProvider.GetRequiredService<IOAuth2TokenService>();
+            await tokens.AcquireTokenAsync(endpoint, "client", "wrong-secret", "read", cancellationToken);
+        }
+
+        // Assert
+        // The same secret is answered from the cache; another secret asks the endpoint, which checks it.
+        Assert.Equal(2, server.Requests.Length);
+        Assert.Contains("client_secret=wrong-secret", server.Requests[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APrivateKeyJwtToken_IsCachedForItsKey_NotForAnotherConnectionNamingTheSameClient()
+    {
+        // Arrange
+        using var server = new TokenServer();
+        using var services = CreateServices(allowPrivateNetwork: true);
+        var endpoint = $"http://127.0.0.1:{server.Port}/token";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var key = RSA.Create(2048);
+        using var otherKey = RSA.Create(2048);
+
+        // Act
+        using (var scope = services.CreateScope())
+        {
+            var tokens = scope.ServiceProvider.GetRequiredService<IOAuth2TokenService>();
+            await tokens.AcquireTokenWithPrivateKeyJwtAsync(endpoint, "client", key.ExportPkcs8PrivateKeyPem(), scopes: "read", cancellationToken: cancellationToken);
+            await tokens.AcquireTokenWithPrivateKeyJwtAsync(endpoint, "client", key.ExportPkcs8PrivateKeyPem(), scopes: "read", cancellationToken: cancellationToken);
+            await tokens.AcquireTokenWithPrivateKeyJwtAsync(endpoint, "client", otherKey.ExportPkcs8PrivateKeyPem(), scopes: "read", cancellationToken: cancellationToken);
+        }
+
+        // Assert
+        Assert.Equal(2, server.Requests.Length);
+    }
+
     // The package registers its token service with TryAdd; the AI features then add their guards.
     private static ServiceProvider CreateServices(bool allowPrivateNetwork)
     {

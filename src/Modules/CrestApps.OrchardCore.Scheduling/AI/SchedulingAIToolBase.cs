@@ -1,4 +1,5 @@
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -55,7 +56,7 @@ public abstract class SchedulingAIToolBase : AIFunction
     {
         var user = services.GetService<IUserAccessor>()?.User ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        return user?.Identity?.IsAuthenticated == true && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, SchedulingPermissions.ManageAppointments);
+        return ToolCallerIdentity.IsSignedIn(user) && await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, SchedulingPermissions.ManageAppointments);
     }
 
     /// <summary>

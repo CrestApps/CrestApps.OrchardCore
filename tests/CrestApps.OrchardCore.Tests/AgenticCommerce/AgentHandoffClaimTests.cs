@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Services;
+using CrestApps.OrchardCore.AgenticCommerce.Ucp;
 using CrestApps.OrchardCore.Core.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -89,6 +90,38 @@ public sealed class AgentHandoffClaimTests
     }
 
     /// <summary>
+    /// Review 4: a GET carrying ec_version, with embedded checkout on, still gave the checkout away when it couldn't be
+    /// embedded and fell back to the ordinary hand-off. That GET shows the page whose Continue button gives it.
+    /// </summary>
+    [Fact]
+    public async Task Continue_OpenedByAGetWithEcVersion_ThatCantBeEmbedded_DoesNotGiveTheCheckout()
+    {
+        // Arrange: not a UCP checkout, so it can't be embedded.
+        var checkout = new AgentCheckout { ItemId = "agent-checkout-1", CheckoutSessionId = "session-1" };
+        var session = new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending, OwnerId = AgentPrincipal.OwnerPrefix + "platform-1" };
+
+        var checkouts = new Mock<IAgentCheckoutStore>();
+        checkouts.Setup(store => store.FindByIdAsync(checkout.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(checkout);
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(session);
+        sessions.Setup(store => store.GetAsync("session-1", It.IsAny<CheckoutSessionStatus>(), It.IsAny<CancellationToken>())).ReturnsAsync(session);
+
+        var token = new SignedTokenService(_protection, _clock).Protect(AgenticCommerceStorage.HandoffTokenPurpose, checkout.ItemId, TimeSpan.FromDays(2));
+        var controller = CreateController(checkouts.Object, sessions.Object, withEmbeddedCheckout: true);
+        controller.HttpContext.Request.QueryString = new QueryString("?ec_version=2026-01-11");
+
+        // Act
+        var result = await controller.Continue(token);
+
+        // Assert
+        Assert.Equal("Claim", Assert.IsType<ViewResult>(result).ViewName);
+        Assert.True(string.IsNullOrEmpty(session.GuestTokenHash));
+        Assert.Equal(AgentPrincipal.OwnerPrefix + "platform-1", session.OwnerId);
+        sessions.Verify(store => store.SaveAsync(It.IsAny<CheckoutSession>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    /// <summary>
     /// SEC-C17j (follow-up): the buyer paid in the browser that claimed the checkout, then opens the link again on their
     /// phone. That browser doesn't own the checkout, so its confirmation would answer 404. It gets a page that says the
     /// order was placed and how to see it, with none of the order's details.
@@ -159,9 +192,17 @@ public sealed class AgentHandoffClaimTests
         return (checkouts.Object, sessions.Object, token);
     }
 
-    private AgentHandoffController CreateController(IAgentCheckoutStore checkouts, ICheckoutSessionStore sessions)
+    private AgentHandoffController CreateController(IAgentCheckoutStore checkouts, ICheckoutSessionStore sessions, bool withEmbeddedCheckout = false)
     {
-        var httpContext = new DefaultHttpContext { RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(new Microsoft.Extensions.DependencyInjection.ServiceCollection()) };
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+
+        if (withEmbeddedCheckout)
+        {
+            // Only CanEmbedAsync runs, and it refuses a checkout that isn't a UCP one before it reads anything.
+            Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, new EmbeddedCheckoutService(null, null, null, null, null, null, null, null, null, null, null, _clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<EmbeddedCheckoutService>.Instance));
+        }
+
+        var httpContext = new DefaultHttpContext { RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services) };
         var accessor = new HttpContextAccessor { HttpContext = httpContext };
         var controller = new AgentHandoffController(
             new AgentSiteUrls(accessor, Mock.Of<ISiteService>(), new SignedTokenService(_protection, _clock)),

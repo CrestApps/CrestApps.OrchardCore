@@ -573,7 +573,15 @@ public sealed partial class ContactCenterPhoneCallSupervisionService : IContactC
 
         // A call a supervisor took over is no longer the agent's: its other party is the one left to hang up.
         var takenOver = engagements.FirstOrDefault(engagement => engagement.TookOver);
-        var legId = takenOver?.OtherPartyLegId ?? callId;
+
+        // An AI call's key names the Contact Center activity, which is no call the provider knows: the call to hang up is
+        // the customer leg the listen was pointed at (review 4).
+        var aiCall = string.Equals(monitoredUserId, AICallUserMarker, StringComparison.Ordinal)
+            ? engagements.FirstOrDefault(engagement =>
+                string.Equals(engagement.MonitoredUserId, AICallUserMarker, StringComparison.Ordinal) &&
+                !string.IsNullOrEmpty(engagement.ProviderCallId))
+            : null;
+        var legId = takenOver?.OtherPartyLegId ?? aiCall?.ProviderCallId ?? callId;
 
         TelephonyResult hangup;
 

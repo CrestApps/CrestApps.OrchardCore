@@ -64,6 +64,9 @@ public sealed class EmailOwnershipStartup : StartupBase
         services.AddScoped<ILoginFormEvent, EmailOwnershipLoginFormEvent>();
         services.AddScoped<IUserClaimsProvider, EmailOwnershipClaimsProvider>();
 
+        // A password reset from a link e-mailed to the address proves it, ending the hold on held credentials.
+        services.AddScoped<IPasswordRecoveryFormEvents, EmailOwnershipPasswordResetEvents>();
+
         // An external sign-in whose provider asserted the account's own address as verified proves it, when nothing else
         // signs in to the account, so a code never takes a genuine passwordless account back.
         services.AddScoped<IExternalLoginEventHandler, EmailOwnershipExternalLoginHandler>();
