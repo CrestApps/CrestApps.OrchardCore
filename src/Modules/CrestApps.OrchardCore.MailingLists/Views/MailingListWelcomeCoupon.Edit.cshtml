@@ -33,18 +33,18 @@
         <span class="hint">@T["The codes work like this coupon. A coupon that only accepts generated codes is recommended, so its own code can't be shared."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Prefix">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Prefix">
     <label asp-for="Prefix" class="ocat-label">@T["Code prefix"]</label>
-    <div class="ocat-end">
-        <input asp-for="Prefix" class="form-control" maxlength="12" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="Prefix" class="form-control" maxlength="12" />
         <span asp-validation-for="Prefix" class="text-danger"></span>
         <span class="hint">@T["Each code starts with it, such as WELCOME-."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="ValidForDays">
+<div class="ocat-limited-wrapper" asp-validation-class-for="ValidForDays">
     <label asp-for="ValidForDays" class="ocat-label">@T["Valid for (days)"]</label>
-    <div class="ocat-end">
-        <input asp-for="ValidForDays" type="number" min="1" class="form-control" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="ValidForDays" type="number" min="1" class="form-control" />
         <span asp-validation-for="ValidForDays" class="text-danger"></span>
         <span class="hint">@T["How long a code works after it is issued. Leave it empty to follow the coupon's end; a code never works past it."]</span>
     </div>

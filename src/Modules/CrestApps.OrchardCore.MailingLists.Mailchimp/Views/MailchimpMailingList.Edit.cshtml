@@ -49,10 +49,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="CouponMergeTag">
+<div class="ocat-limited-wrapper" asp-validation-class-for="CouponMergeTag">
     <label asp-for="CouponMergeTag" class="ocat-label">@T["Coupon merge tag"]</label>
-    <div class="ocat-end">
-        <input asp-for="CouponMergeTag" class="form-control" maxlength="10" autocomplete="off" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="CouponMergeTag" class="form-control" maxlength="10" autocomplete="off" />
         <span asp-validation-for="CouponMergeTag" class="text-danger"></span>
         <span class="hint">
             @if (Model.CouponDeliveredByProvider)
