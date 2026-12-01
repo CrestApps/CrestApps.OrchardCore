@@ -58,9 +58,17 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
     /// held (<see cref="UserCredentialsProof.AreUnprovedCredentialsHeld"/>): the owner of the address signed in with a code
     /// and hasn't confirmed the address yet, so those credentials may be whoever registered with it. A sign-in with an
     /// e-mailed code goes ahead; confirming the address, with the password typed on that page if it is the owner's, ends
-    /// the hold. The hold refuses only while a code can sign in to the account: once it can't (the code sign-in pages are
-    /// off with local login, or the account turned on two-factor sign-in or holds a role kept to password sign-in), the
-    /// account signs in with its credentials again rather than not at all.
+    /// the hold, and so does resetting the password from a link e-mailed to the address
+    /// (<see cref="EmailOwnershipPasswordResetEvents"/>). The same gate stops an external login and a passkey, which Orchard
+    /// Core sends through it too.
+    /// <para>
+    /// When a code can't sign in to the account, the hold still refuses if the reason is one that makes the held
+    /// credentials more dangerous, not less: the account gained a role a mailbox never signs in to (an admin-panel role, or
+    /// one kept to password sign-in), or the site turned local sign-in off, which leaves a linked external login as the
+    /// only way in. The user is sent to reset the password from the mailbox, which ends the hold, or to an administrator
+    /// (review 4, Medium 4). Otherwise (the account turned on two-factor sign-in, which only the code session could do
+    /// while the hold was on) it signs in with its credentials rather than not at all.
+    /// </para>
     /// </summary>
     /// <param name="user">The user signing in.</param>
     public override async Task<IActionResult> ValidatingLoginAsync(IUser user)
@@ -72,17 +80,27 @@ public sealed class EmailOwnershipLoginFormEvent : LoginFormEventBase
             return null;
         }
 
-        // Sent to sign in with a code only when a code can sign in to it, or the hold would lock the account out for good.
-        if (!await EmailSignInAvailability.IsAvailableAsync(_siteService) || !await _eligibility.AllowsAsync(account))
-        {
-            _logger.LogWarning("An account whose credentials are held until its email address is confirmed was not sent to sign in with a code, because a code can't sign in to it.");
+        var codeSignInAvailable = await EmailSignInAvailability.IsAvailableAsync(_siteService);
 
-            return null;
+        if (codeSignInAvailable && await _eligibility.AllowsAsync(account))
+        {
+            await _notifier.WarningAsync(H["This account's password and other sign-ins are paused until its owner confirms the email address. Sign in with a code e-mailed to the account, then confirm it's you; type the password there to keep it."]);
+
+            return new RedirectToRouteResult("EmailSignIn", null);
         }
 
-        await _notifier.WarningAsync(H["This account's password and other sign-ins are paused until its owner confirms the email address. Sign in with a code e-mailed to the account, then confirm it's you; type the password there to keep it."]);
+        if (!codeSignInAvailable || await _eligibility.HoldsARoleKeptFromCodeSignInAsync(account))
+        {
+            _logger.LogWarning("A sign-in to an account whose credentials are held until its email address is confirmed was refused, because a code can't sign in to it and the account holds a protected role or local sign-in is off.");
 
-        return new RedirectToRouteResult("EmailSignIn", null);
+            await _notifier.ErrorAsync(H["This account's password and other sign-ins are paused until its owner confirms the email address. Reset the password with the link e-mailed to the account, or ask an administrator."]);
+
+            return new RedirectToRouteResult("Login", null);
+        }
+
+        _logger.LogWarning("An account whose credentials are held until its email address is confirmed was not sent to sign in with a code, because a code can't sign in to it.");
+
+        return null;
     }
 
     /// <summary>

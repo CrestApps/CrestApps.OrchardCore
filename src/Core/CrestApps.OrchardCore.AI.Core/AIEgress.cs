@@ -101,13 +101,13 @@ public static class AIEgress
         // The package registers its token service with TryAdd, so this wins whichever registers first (review 11, C13).
         services.RemoveAll<IOAuth2TokenService>();
         services.AddScoped<IOAuth2TokenService, EgressGuardedOAuth2TokenService>();
-        services.TryAddScoped<DefaultOAuth2TokenService>();
 
         // The package's token service takes the mTLS handler factory since CrestApps.Core 2.0.0-preview.397. The mTLS
         // grant never reaches it (EgressGuardedOAuth2TokenService sends that grant itself, with a cache key bound to the
-        // certificate), but the inner service must still resolve when the guards are added without the package's own
-        // registration.
+        // certificate), but EgressGuardedOAuth2TokenService builds the package's service for the other two grants, so the
+        // factory must still resolve when the guards are added without the package's own registration.
         services.TryAddSingleton<IOAuth2MtlsHandlerFactory, DefaultOAuth2MtlsHandlerFactory>();
+        services.TryAddSingleton(TimeProvider.System);
 
         foreach (var name in GuardedClientNames)
         {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -19,13 +20,23 @@ namespace CrestApps.OrchardCore.AI.Core.Services;
 /// <see cref="DefaultOAuth2TokenService"/>, whose named client <see cref="AIEgress.AddAIEgressGuards"/> guards. The
 /// package sends the mTLS grant through a bare handler of its own, which reaches any address and follows redirects, so
 /// that grant is sent here instead, through the egress guard with the client certificate (review 11, C13).
+/// <para>
+/// The package caches every token under the endpoint, the client and the scopes only, with no credential, and the memory
+/// cache is shared by every tenant. A connection that named the same endpoint, client and scopes with any secret or key
+/// would get another connection's token and send it to its own server. So the package's service is given a view of the
+/// cache whose every key carries a hash of the secret or the key, and only a request with the same credential reads the
+/// token it cached (review 4, Medium 1).
+/// </para>
 /// </summary>
 internal sealed class EgressGuardedOAuth2TokenService : IOAuth2TokenService
 {
     // The package's own expiry rules.
     private const int ExpirationBufferSeconds = 60;
 
-    private readonly DefaultOAuth2TokenService _inner;
+    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly IOAuth2MtlsHandlerFactory _mtlsHandlerFactory;
+    private readonly TimeProvider _timeProvider;
+    private readonly ILogger<DefaultOAuth2TokenService> _innerLogger;
     private readonly IMemoryCache _cache;
     private readonly ILogger _logger;
     private readonly bool _isDevelopment;
@@ -33,14 +44,20 @@ internal sealed class EgressGuardedOAuth2TokenService : IOAuth2TokenService
     private readonly IShellConfiguration _shellConfiguration;
 
     public EgressGuardedOAuth2TokenService(
-        DefaultOAuth2TokenService inner,
+        IHttpClientFactory httpClientFactory,
+        IOAuth2MtlsHandlerFactory mtlsHandlerFactory,
+        TimeProvider timeProvider,
         IMemoryCache cache,
         IOptions<AIEgressOptions> options,
         ILogger<EgressGuardedOAuth2TokenService> logger,
+        ILogger<DefaultOAuth2TokenService> innerLogger,
         IHostEnvironment hostEnvironment = null,
         IShellConfiguration shellConfiguration = null)
     {
-        _inner = inner;
+        _httpClientFactory = httpClientFactory;
+        _mtlsHandlerFactory = mtlsHandlerFactory;
+        _timeProvider = timeProvider;
+        _innerLogger = innerLogger;
         _cache = cache;
         _logger = logger;
         _isDevelopment = hostEnvironment?.IsDevelopment() == true;
@@ -49,10 +66,20 @@ internal sealed class EgressGuardedOAuth2TokenService : IOAuth2TokenService
     }
 
     public Task<string> AcquireTokenAsync(string tokenEndpoint, string clientId, string clientSecret, string scopes = null, CancellationToken cancellationToken = default)
-        => _inner.AcquireTokenAsync(tokenEndpoint, clientId, clientSecret, scopes, cancellationToken);
+    {
+        ArgumentException.ThrowIfNullOrEmpty(clientSecret);
+
+        return CreateInner(GetCredentialHash(clientSecret, null))
+            .AcquireTokenAsync(tokenEndpoint, clientId, clientSecret, scopes, cancellationToken);
+    }
 
     public Task<string> AcquireTokenWithPrivateKeyJwtAsync(string tokenEndpoint, string clientId, string privateKeyPem, string keyId = null, string scopes = null, CancellationToken cancellationToken = default)
-        => _inner.AcquireTokenWithPrivateKeyJwtAsync(tokenEndpoint, clientId, privateKeyPem, keyId, scopes, cancellationToken);
+    {
+        ArgumentException.ThrowIfNullOrEmpty(privateKeyPem);
+
+        return CreateInner(GetCredentialHash(privateKeyPem, keyId))
+            .AcquireTokenWithPrivateKeyJwtAsync(tokenEndpoint, clientId, privateKeyPem, keyId, scopes, cancellationToken);
+    }
 
     public async Task<string> AcquireTokenWithMtlsAsync(string tokenEndpoint, string clientId, byte[] clientCertificateBytes, string certificatePassword = null, string scopes = null, CancellationToken cancellationToken = default)
     {
@@ -137,6 +164,62 @@ internal sealed class EgressGuardedOAuth2TokenService : IOAuth2TokenService
         hash.AppendData(Encoding.UTF8.GetBytes(certificatePassword ?? string.Empty));
 
         return $"oauth2_mtls_{tokenEndpoint}_{clientId}_{scopes}_{Convert.ToHexString(hash.GetHashAndReset())}";
+    }
+
+    /// <summary>
+    /// A hash of a client secret or a private key (and its key id), which every cache key of the package's service carries.
+    /// </summary>
+    /// <param name="credential">The secret or the private key.</param>
+    /// <param name="keyId">The key id, if any.</param>
+    /// <returns>The hash, in hexadecimal.</returns>
+    internal static string GetCredentialHash(string credential, string keyId)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(Encoding.UTF8.GetBytes(credential ?? string.Empty));
+        hash.AppendData([0]);
+        hash.AppendData(Encoding.UTF8.GetBytes(keyId ?? string.Empty));
+
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    // The package's service, sending through its guarded named client, with a view of the cache bound to the credential.
+    private DefaultOAuth2TokenService CreateInner(string credentialHash)
+        => new(_httpClientFactory, _mtlsHandlerFactory, new CredentialScopedMemoryCache(_cache, credentialHash), _timeProvider, _innerLogger);
+
+    /// <summary>
+    /// A view of the shared memory cache that appends a credential's hash to every key, so the package's service, whose
+    /// keys carry no credential, reads and writes only the entries of the credential it was given.
+    /// </summary>
+    internal sealed class CredentialScopedMemoryCache : IMemoryCache
+    {
+        private readonly IMemoryCache _inner;
+        private readonly string _suffix;
+
+        public CredentialScopedMemoryCache(IMemoryCache inner, string credentialHash)
+        {
+            ArgumentNullException.ThrowIfNull(inner);
+            ArgumentException.ThrowIfNullOrEmpty(credentialHash);
+
+            _inner = inner;
+            _suffix = "_cred_" + credentialHash;
+        }
+
+        public ICacheEntry CreateEntry(object key)
+            => _inner.CreateEntry(Scope(key));
+
+        public void Remove(object key)
+            => _inner.Remove(Scope(key));
+
+        public bool TryGetValue(object key, out object value)
+            => _inner.TryGetValue(Scope(key), out value);
+
+        // A view never disposes the cache it reads.
+        public void Dispose()
+        {
+        }
+
+        private string Scope(object key)
+            => Convert.ToString(key, CultureInfo.InvariantCulture) + _suffix;
     }
 
     private sealed class TokenResponse

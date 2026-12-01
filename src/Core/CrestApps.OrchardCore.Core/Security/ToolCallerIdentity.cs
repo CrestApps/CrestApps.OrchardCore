@@ -1,0 +1,59 @@
+using System.Security.Claims;
+using CrestApps.Core.Security;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CrestApps.OrchardCore.Core.Security;
+
+/// <summary>
+/// Who is driving an AI tool call, for every building block's tools. The AI building blocks sign some callers in with a
+/// key that stands for no one in particular (a browser key, the A2A host's key); such a caller is authenticated, but
+/// holds no user's rights, and Orchard Core would otherwise give it those of the Authenticated role, so every tool would
+/// treat all of them as one shared signed-in user. Tools ask here rather than test <c>Identity.IsAuthenticated</c>.
+/// </summary>
+public static class ToolCallerIdentity
+{
+    /// <summary>
+    /// The claim on a caller signed in with a key that stands for no one in particular.
+    /// </summary>
+    public const string AnonymousKeyClaimType = "crestapps_anonymous_key";
+
+    /// <summary>
+    /// Gets the person driving the tool call. The chat hubs publish the connection's caller through the user accessor,
+    /// where HttpContext may be missing; otherwise it is the request's user.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <returns>The caller, or <see langword="null"/> when there is none.</returns>
+    public static ClaimsPrincipal GetCaller(IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        return services.GetService<IUserAccessor>()?.User ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+    }
+
+    /// <summary>
+    /// Whether the caller is signed in as someone: authenticated, and not with a key that stands for no one in particular.
+    /// </summary>
+    /// <param name="user">The caller.</param>
+    /// <returns><see langword="true"/> when the caller is a signed-in user or a key with roles of its own.</returns>
+    public static bool IsSignedIn(ClaimsPrincipal user)
+        => user?.Identity?.IsAuthenticated == true &&
+            !user.HasClaim(claim => claim.Type == AnonymousKeyClaimType);
+
+    /// <summary>
+    /// The caller of the tool call when they are signed in as someone (<see cref="IsSignedIn"/>); otherwise
+    /// <see langword="null"/>.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    public static ClaimsPrincipal GetSignedInCaller(IServiceProvider services)
+        => GetCaller(services) is { } user && IsSignedIn(user) ? user : null;
+
+    /// <summary>
+    /// The principal whose rights the tool call has: the caller when they are signed in as someone, otherwise an anonymous
+    /// visitor, so a tool open to visitors (a permission the Anonymous role holds) still answers a caller signed in with a
+    /// key that stands for no one, but with a visitor's rights, never the Authenticated role's.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    public static ClaimsPrincipal GetRightsHolder(IServiceProvider services)
+        => GetSignedInCaller(services) ?? new ClaimsPrincipal(new ClaimsIdentity());
+}

@@ -261,13 +261,11 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
 
     /// <summary>
     /// Round 3: the hold refused every password sign-in until the owner confirmed with a code, even once a code could no
-    /// longer sign in to the account (it turned on two-factor sign-in, gained a role kept to password sign-in, or the site
-    /// turned local sign-in off), so the account was locked out for good. It refuses only while a code can sign in now.
+    /// longer sign in to the account because it turned on two-factor sign-in (which only the code session could do while
+    /// the hold was on), so the account was locked out for good. That account signs in with its credentials.
     /// </summary>
-    [Theory]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task AHeldAccount_ThatACodeCanNoLongerSignIn_SignsInWithItsCredentials(bool twoFactor, bool localLoginOff)
+    [Fact]
+    public async Task AHeldAccount_ThatTurnedOnTwoFactorSignIn_SignsInWithItsCredentials()
     {
         // Arrange: the owner signed in with a code, so the unproved password is held.
         await CreateUserAsync();
@@ -275,19 +273,80 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
 
         var account = await FindAsync();
         Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(account));
-        account.TwoFactorEnabled = twoFactor;
+        account.TwoFactorEnabled = true;
 
         // Act
-        var result = await ValidateLoginAsync(account, new DefaultHttpContext(), localLoginOff);
+        var result = await ValidateLoginAsync(account, new DefaultHttpContext());
 
         // Assert
         Assert.Null(result);
     }
 
-    private Task<IActionResult> ValidateLoginAsync(User account, HttpContext httpContext, bool localLoginOff = false)
-        => _harness.InRequestAsync(services => CreateOwnershipLoginEvent(services, httpContext, localLoginOff).ValidatingLoginAsync(account));
+    /// <summary>
+    /// Review 4, Medium 4: round 3 lifted the hold whenever a code could no longer sign in to the account. Whoever
+    /// registered with the owner's address then signed in with their password once an administrator gave the account an
+    /// admin-panel role, and with their linked external login once the site turned local sign-in off. Those still refuse,
+    /// sending the user to reset the password from the mailbox.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task AHeldAccount_ThatGainedAProtectedRoleOrLostLocalSignIn_IsStillRefused(bool protectedRole, bool localLoginOff)
+    {
+        // Arrange: the owner signed in with a code, so the unproved password and login are held.
+        await CreateUserAsync();
+        await PostCodeAsync(await RequestCodeAsync());
 
-    private static EmailOwnershipLoginFormEvent CreateOwnershipLoginEvent(IServiceProvider services, HttpContext httpContext, bool localLoginOff)
+        var account = await FindAsync();
+        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(account));
+
+        if (protectedRole)
+        {
+            account.RoleNames.Add("Editors");
+        }
+
+        var roleGrantPolicy = new Mock<IRoleGrantPolicy>();
+        roleGrantPolicy.Setup(policy => policy.IsSecurityCriticalAsync("Editors", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        // Act
+        var result = await ValidateLoginAsync(account, new DefaultHttpContext(), localLoginOff, roleGrantPolicy.Object);
+
+        // Assert
+        var redirect = Assert.IsType<RedirectToRouteResult>(result);
+        Assert.Equal("Login", redirect.RouteName);
+    }
+
+    [Fact]
+    public async Task APasswordResetFromTheMailbox_EndsTheHold_AndRemovesTheUnprovedLogin()
+    {
+        // Arrange: the owner signed in with a code, so the unproved password and GitHub login are held.
+        await CreateUserAsync();
+        await PostCodeAsync(await RequestCodeAsync());
+        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(await FindAsync()));
+
+        // Act: Orchard Core reset the password from the link it e-mailed to the address, then raised PasswordResetAsync.
+        await _harness.InRequestAsync(async services =>
+        {
+            var account = (User)await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync("user-1");
+            var events = new EmailOwnershipPasswordResetEvents(_harness.CreateProof(services), new HttpContextAccessor(), NullLogger<EmailOwnershipPasswordResetEvents>.Instance);
+            await events.PasswordResetAsync(new PasswordRecoveryContext(account));
+
+            return true;
+        });
+
+        // Assert: the address is proved, the hold is over, the password stays and the login nobody proved is gone.
+        var reset = await FindAsync();
+        Assert.False(UserCredentialsProof.AreUnprovedCredentialsHeld(reset));
+        Assert.True(UserEmailOwnership.IsVerified(reset.Properties, reset.Email));
+        Assert.True(await CheckPasswordAsync(reset));
+        Assert.Empty(reset.LoginInfos);
+        Assert.Null(await ValidateLoginAsync(reset, new DefaultHttpContext()));
+    }
+
+    private Task<IActionResult> ValidateLoginAsync(User account, HttpContext httpContext, bool localLoginOff = false, IRoleGrantPolicy roleGrantPolicy = null)
+        => _harness.InRequestAsync(services => CreateOwnershipLoginEvent(services, httpContext, localLoginOff, roleGrantPolicy).ValidatingLoginAsync(account));
+
+    private static EmailOwnershipLoginFormEvent CreateOwnershipLoginEvent(IServiceProvider services, HttpContext httpContext, bool localLoginOff, IRoleGrantPolicy roleGrantPolicy = null)
     {
         var site = new SiteSettings { SiteName = "Test site" };
         site.Put(new LoginSettings { DisableLocalLogin = localLoginOff });
@@ -296,7 +355,7 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
 
         return new(
             Mock.Of<IEmailOwnershipConfirmationPage>(),
-            new EmailSignInEligibility(services.GetRequiredService<UserManager<IUser>>(), EmailSignInHarness.SystemRoles(), Options.Create(new EmailSignInOptions())),
+            new EmailSignInEligibility(services.GetRequiredService<UserManager<IUser>>(), EmailSignInHarness.SystemRoles(), Options.Create(new EmailSignInOptions()), roleGrantPolicy),
             siteService.Object,
             Mock.Of<INotifier>(),
             new HttpContextAccessor { HttpContext = httpContext },

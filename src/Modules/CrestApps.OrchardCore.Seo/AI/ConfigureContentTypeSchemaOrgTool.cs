@@ -1,10 +1,9 @@
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Text.Json;
 using CrestApps.OrchardCore.Seo.Drivers;
 using CrestApps.OrchardCore.Seo.Models;
 using CrestApps.OrchardCore.Seo.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Localization;
@@ -98,7 +97,8 @@ public sealed class ConfigureContentTypeSchemaOrgTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = arguments.Services.GetService<IUserAccessor>()?.User ?? arguments.Services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
+        // A caller signed in with a key that stands for no one (a browser key, the A2A host's key) has a visitor's rights.
+        var user = ToolCallerIdentity.GetRightsHolder(arguments.Services);
 
         if (user is null || !await arguments.Services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(user, EditContentTypes))
         {

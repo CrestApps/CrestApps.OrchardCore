@@ -316,13 +316,15 @@ public sealed class BookingPagesController : Controller
     private async Task<bool> SendConfirmationAsync(IEmailService emailService, AppointmentType type, Appointment appointment)
     {
         var lifetime = TimeSpan.FromMinutes(Math.Max(1, type.HoldMinutes));
-        // From the site's base URL, not the request's Host header, which whoever posts the booking chooses.
-        var link = await _siteUrls.GetUrlAsync("SchedulingConfirmBooking", new { id = appointment.ItemId, token = _tokens.Protect(ConfirmationPurpose, appointment.ItemId, lifetime) });
+        // From the site's base URL only, never the request's Host header, which whoever posts the booking chooses: without
+        // a base URL nothing is sent and the time is released (review 4).
+        var link = await _siteUrls.GetSiteUrlAsync("SchedulingConfirmBooking", new { id = appointment.ItemId, token = _tokens.Protect(ConfirmationPurpose, appointment.ItemId, lifetime) });
 
         if (string.IsNullOrEmpty(link))
         {
             return false;
         }
+
         var name = WebUtility.HtmlEncode(type.Name);
 
         var sent = await emailService.SendAsync(new MailMessage

@@ -58,7 +58,7 @@ public static class AIApiKeys
     /// The claim on a caller signed in with a key that stands for no one in particular, such as a browser key or the A2A
     /// host's key. AI tools treat such a caller as not signed in (<see cref="AIToolCallerAuthorization.IsSignedIn"/>).
     /// </summary>
-    public const string AnonymousKeyClaimType = "crestapps_anonymous_key";
+    public const string AnonymousKeyClaimType = ToolCallerIdentity.AnonymousKeyClaimType;
 
     private const string ScopePrefix = "ai.";
 

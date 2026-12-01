@@ -1,9 +1,7 @@
 using System.Security.Claims;
-using CrestApps.Core.Security;
-using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OrchardCore.Security.Permissions;
@@ -63,11 +61,7 @@ public static class AIToolCallerAuthorization
     /// <param name="services">The services of the tool invocation.</param>
     /// <returns>The caller, or <see langword="null"/> when there is none.</returns>
     public static ClaimsPrincipal GetCaller(IServiceProvider services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        return services.GetService<IUserAccessor>()?.User ?? services.GetService<IHttpContextAccessor>()?.HttpContext?.User;
-    }
+        => ToolCallerIdentity.GetCaller(services);
 
     /// <summary>
     /// Whether the caller is signed in as someone. A caller signed in with a key that stands for no one in particular
@@ -77,8 +71,7 @@ public static class AIToolCallerAuthorization
     /// <param name="user">The caller.</param>
     /// <returns><see langword="true"/> when the caller is a signed-in user or a key with roles of its own.</returns>
     public static bool IsSignedIn(ClaimsPrincipal user)
-        => user?.Identity?.IsAuthenticated == true &&
-            !user.HasClaim(claim => claim.Type == AIApiKeys.AnonymousKeyClaimType);
+        => ToolCallerIdentity.IsSignedIn(user);
 
     /// <summary>
     /// Whether the caller may use a tool: they hold the permission registered for it

@@ -103,6 +103,33 @@ public sealed class SchedulingBookingPageTests
         Assert.DoesNotContain("attacker.example", sent.HtmlBody, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Review 4: with no base URL set, the link generator fell back to the request's Host header, so the e-mail could
+    /// still link to whatever host the booking was posted to. Without a base URL nothing is sent and the time is released.
+    /// </summary>
+    [Fact]
+    public async Task WithoutABaseUrl_NoConfirmationLinkIsBuiltFromTheRequestsHost()
+    {
+        // Arrange
+        var email = new Mock<IEmailService>();
+
+        email.Setup(service => service.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Result.Success());
+
+        await using var harness = await CreateAsync(services => services.AddSingleton(email.Object));
+        var type = await AddSelfServiceTypeAsync(harness);
+        var slot = (await FindAsync(harness, type, Day, Day.AddDays(1)))[0];
+
+        // Act: the request was posted to attacker.example, and the site has no base URL.
+        var result = await harness.RunAsync(services => Page(services, new Mock<IAttemptLimiter>(), allowed: true, siteUrls: SiteUrls(baseUrl: null)).BookPost(type.Slug, Booking(slot.StartUtc)));
+        var slots = await FindAsync(harness, type, Day, Day.AddDays(1));
+
+        // Assert
+        Assert.NotEqual("CheckEmail", Assert.IsType<ViewResult>(result).ViewName);
+        email.Verify(service => service.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        Assert.Contains(slots, candidate => candidate.StartUtc == slot.StartUtc);
+    }
+
     private static async Task<AppointmentType> AddSelfServiceTypeAsync(CalendarTestHarness harness)
     {
         var resource = await AddResourceAsync(harness, "Dr. Page");
@@ -123,7 +150,7 @@ public sealed class SchedulingBookingPageTests
             CustomerEmail = "john@contoso.com",
         };
 
-    private static BookingPagesController Page(IServiceProvider services, Mock<IAttemptLimiter> limiter, bool allowed, string requestLink = "https://shop.example/book/confirm")
+    private static BookingPagesController Page(IServiceProvider services, Mock<IAttemptLimiter> limiter, bool allowed, string requestLink = "https://shop.example/book/confirm", SiteUrlGenerator siteUrls = null)
     {
         limiter.Setup(value => value.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AttemptLimitResult(allowed, allowed ? 1 : 0, TimeSpan.Zero));
@@ -133,7 +160,7 @@ public sealed class SchedulingBookingPageTests
             ActivatorUtilities.CreateInstance<SchedulingPageService>(services),
             limiter.Object,
             new SignedTokenService(new EphemeralDataProtectionProvider(), services.GetRequiredService<IClock>()),
-            SiteUrls());
+            siteUrls ?? SiteUrls());
         var url = new Mock<IUrlHelper>();
 
         url.Setup(value => value.RouteUrl(It.IsAny<UrlRouteContext>())).Returns(requestLink);
@@ -146,16 +173,22 @@ public sealed class SchedulingBookingPageTests
         return controller;
     }
 
-    // The site's base URL is https://shop.example.
-    private static SiteUrlGenerator SiteUrls()
+    // The site's base URL is https://shop.example, unless another is given; the request was posted to attacker.example.
+    private static SiteUrlGenerator SiteUrls(string baseUrl = "https://shop.example")
     {
         var siteService = new Mock<ISiteService>();
-        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(new SiteSettings { BaseUrl = "https://shop.example" });
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(new SiteSettings { BaseUrl = baseUrl });
 
         var links = new Mock<LinkGenerator>();
         links.Setup(generator => generator.GetPathByAddress(It.IsAny<RouteValuesAddress>(), It.IsAny<RouteValueDictionary>(), It.IsAny<PathString>(), It.IsAny<FragmentString>(), It.IsAny<LinkOptions>()))
             .Returns("/book/confirm");
+        links.Setup(generator => generator.GetUriByAddress(It.IsAny<HttpContext>(), It.IsAny<RouteValuesAddress>(), It.IsAny<RouteValueDictionary>(), It.IsAny<RouteValueDictionary>(), It.IsAny<string>(), It.IsAny<HostString?>(), It.IsAny<PathString?>(), It.IsAny<FragmentString>(), It.IsAny<LinkOptions>()))
+            .Returns("https://attacker.example/book/confirm");
 
-        return new SiteUrlGenerator(siteService.Object, new HttpContextAccessor(), links.Object);
+        var request = new DefaultHttpContext();
+        request.Request.Scheme = "https";
+        request.Request.Host = new HostString("attacker.example");
+
+        return new SiteUrlGenerator(siteService.Object, new HttpContextAccessor { HttpContext = request }, links.Object);
     }
 }

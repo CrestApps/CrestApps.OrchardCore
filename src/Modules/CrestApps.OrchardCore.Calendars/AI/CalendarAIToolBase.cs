@@ -1,4 +1,5 @@
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
@@ -31,7 +32,7 @@ public abstract class CalendarAIToolBase : AIFunction
 
         var user = arguments.Services?.GetService<IUserAccessor>()?.User ?? arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        if (user?.Identity?.IsAuthenticated != true)
+        if (!ToolCallerIdentity.IsSignedIn(user))
         {
             return "The calendar can only be used by a signed-in person.";
         }

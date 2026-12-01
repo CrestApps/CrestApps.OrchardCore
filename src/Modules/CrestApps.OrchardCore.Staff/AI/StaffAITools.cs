@@ -1,4 +1,5 @@
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Staff.Core.Services;
 using System.Security.Claims;
 using System.Text.Json;
@@ -35,7 +36,7 @@ public abstract class StaffAIToolBase : AIFunction
 
         var user = arguments.Services?.GetService<IUserAccessor>()?.User ?? arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        if (user?.Identity?.IsAuthenticated != true)
+        if (!ToolCallerIdentity.IsSignedIn(user))
         {
             return "Staff tools can only be used by a signed-in person.";
         }

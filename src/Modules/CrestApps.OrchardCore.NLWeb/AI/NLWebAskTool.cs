@@ -1,11 +1,10 @@
-using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.NLWeb.Models;
 using CrestApps.OrchardCore.NLWeb.Protocol;
 using CrestApps.OrchardCore.NLWeb.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -100,7 +99,8 @@ public sealed class NLWebAskTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var user = arguments.Services.GetService<IUserAccessor>()?.User ?? arguments.Services.GetRequiredService<IHttpContextAccessor>().HttpContext?.User;
+        // A caller signed in with a key that stands for no one (a browser key, the A2A host's key) has a visitor's rights.
+        var user = ToolCallerIdentity.GetRightsHolder(arguments.Services);
         var authorizationService = arguments.Services.GetRequiredService<IAuthorizationService>();
         var builder = new NLWebResponseBuilder();
 

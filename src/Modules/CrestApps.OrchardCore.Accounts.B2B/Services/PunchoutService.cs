@@ -89,9 +89,10 @@ public sealed class PunchoutService
     }
 
     /// <summary>
-    /// Returns this browser's punchout, or <see langword="null"/>: only while the browser is signed in as the buyer the
-    /// punchout signed in, so a cookie left behind after signing out, or after signing in as somebody else, sends no cart
-    /// to the procurement system.
+    /// Returns this browser's punchout, or <see langword="null"/>: only in the session the punchout signed in, as the buyer
+    /// it signed in, carrying its <see cref="ClaimType"/> for the same account. A cookie left behind after signing out,
+    /// after signing in as somebody else, or after the buyer signed in on their own (with a password, a code or a passkey)
+    /// sends no cart to the procurement system (review 4).
     /// </summary>
     public PunchoutSession GetCurrent()
     {
@@ -107,7 +108,9 @@ public sealed class PunchoutService
         try
         {
             return JsonSerializer.Deserialize<PunchoutSession>(_protector.Unprotect(cookie)) is { } session &&
-                string.Equals(session.UserId, userId, StringComparison.Ordinal)
+                string.Equals(session.UserId, userId, StringComparison.Ordinal) &&
+                !string.IsNullOrEmpty(session.AccountId) &&
+                httpContext.User.HasClaim(ClaimType, session.AccountId)
                     ? session
                     : null;
         }

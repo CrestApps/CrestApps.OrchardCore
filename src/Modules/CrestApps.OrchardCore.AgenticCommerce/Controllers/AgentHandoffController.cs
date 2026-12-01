@@ -99,8 +99,10 @@ public sealed class AgentHandoffController : Controller
             session.OwnerId?.StartsWith(AgentPrincipal.OwnerPrefix, StringComparison.Ordinal) == true;
 
         // Given only by the buyer's own post, so a link preview that fetches the link first doesn't take the checkout. A
-        // platform embedding the checkout opens it in its own frame, where the signed link authorizes it, as before.
-        if (claimable && !claim && embedded is null)
+        // platform embedding the checkout opens it in its own frame, where the signed link authorizes it, as before; but a
+        // GET with ec_version whose checkout can't be embedded falls back to the ordinary hand-off, and so to the post
+        // (review 4).
+        if (claimable && !claim && (embedded is null || !await embedded.CanEmbedAsync(HttpContext, checkout)))
         {
             return View("Claim");
         }
