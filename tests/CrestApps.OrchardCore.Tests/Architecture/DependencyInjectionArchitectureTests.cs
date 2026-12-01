@@ -53,6 +53,10 @@ public sealed class DependencyInjectionArchitectureTests
     /// </summary>
     private static readonly DependencyInjectionException[] _serviceProviderExceptions =
     [
+        // Existing debt from main's #1389 (Report Builder), baselined when PR #1319 merged main; remove as it is paid down.
+        new DependencyInjectionException(
+            "ReportExecutionContextFactory",
+            "It reads the site's default culture only when the Localization feature registers ILocalizationService; a null-object default is the fix."),
         new DependencyInjectionException(
             "ContactCenterScopeExecutor",
             "Its whole purpose is to open a tenant scope and run work in it, so the container is the thing it operates on."),

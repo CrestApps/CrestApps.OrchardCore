@@ -106,8 +106,10 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.PointOfSale/Services/PosSaleService.cs: StartAsync"] = 180,
         ["src/Modules/CrestApps.OrchardCore.Products/Feeds/ProductFeedBuilder.cs: BuildAsync"] = 192,
         ["src/Modules/CrestApps.OrchardCore.Products/Services/ProductListingService.cs: BuildAsync"] = 169,
-        ["src/Modules/CrestApps.OrchardCore.Reports/Designer/Services/ReportDesignRunner.cs: RunCoreAsync"] = 178,
-        ["src/Modules/CrestApps.OrchardCore.Reports/Designer/ViewModels/ReportDesignerTexts.cs: Build"] = 433,
+        // Existing debt from main's #1389 (Report Builder run on request, sorting, filters), baselined when PR #1319 merged main;
+        // remove as it is paid down.
+        ["src/Modules/CrestApps.OrchardCore.Reports/Designer/Services/ReportDesignRunner.cs: RunCoreAsync"] = 211,
+        ["src/Modules/CrestApps.OrchardCore.Reports/Designer/ViewModels/ReportDesignerTexts.cs: Build"] = 499,
         ["src/Modules/CrestApps.OrchardCore.Staff/Recipes/StaffRecipeStep.cs: HandleAsync"] = 179, // raised for main's #1332 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Stripe/Endpoints/CreateWebhookEndpoint.cs: DispatchCoreAsync"] = 365,
         ["src/Modules/CrestApps.OrchardCore.Telephony/Hubs/TelephonyHub.CallQuality.cs: ReportCallQuality"] = 156,
