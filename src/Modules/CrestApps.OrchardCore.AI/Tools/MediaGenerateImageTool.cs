@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Globalization;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using CrestApps.Core;
@@ -10,9 +11,13 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Tools;
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.Throttling;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using OrchardCore.Media;
 using OrchardCore.Modules;
 
@@ -21,7 +26,8 @@ namespace CrestApps.OrchardCore.AI.Tools;
 #pragma warning disable MEAI001 // Image generation in Microsoft.Extensions.AI is experimental.
 
 /// <summary>
-/// Replaces CrestApps.Core's <see cref="GenerateImageTool"/> (<c>generate_image</c>) on a site with Orchard Core Media: it
+/// Replaces CrestApps.Core's <see cref="GenerateImageTool"/> (<c>generate_image</c>) when the host's operator keeps
+/// generated images in media (<see cref="GeneratedImageMediaOptions.StoreInMedia"/>) on a site with Orchard Core Media: it
 /// asks the image model for the image's bytes and keeps them in the tenant's media, under
 /// <see cref="MediaFolder"/>, so the answer shows an image from the site itself (or its media CDN) rather than from the
 /// provider. The chat shows images only from the site and the hosts it lists, and the site's image policy allows only
@@ -95,6 +101,15 @@ public sealed class MediaGenerateImageTool : AIFunction
             return "Image generation is not available. The AIToolExecutionContext is missing from the invocation context.";
         }
 
+        var options = arguments.Services.GetService<IOptions<GeneratedImageMediaOptions>>()?.Value ?? new GeneratedImageMediaOptions();
+
+        // Every image is stored, so each caller may generate only so many; a refused call costs no model call.
+        if (arguments.Services.GetService<IAttemptLimiter>() is { } attemptLimiter &&
+            !(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, GetCallerKey(arguments.Services), cancellationToken)).Allowed)
+        {
+            return "The image generation limit has been reached. Try again later.";
+        }
+
         try
         {
             var deployment = await arguments.Services.GetRequiredService<IAIDeploymentManager>()
@@ -128,7 +143,7 @@ public sealed class MediaGenerateImageTool : AIFunction
 
             foreach (var content in contents)
             {
-                var url = await GetImageUrlAsync(content, mediaFileStore, timeProvider, logger);
+                var url = await GetImageUrlAsync(content, options, mediaFileStore, timeProvider, logger);
 
                 if (!string.IsNullOrWhiteSpace(url))
                 {
@@ -152,13 +167,35 @@ public sealed class MediaGenerateImageTool : AIFunction
         }
     }
 
-    private static async Task<string> GetImageUrlAsync(AIContent content, IMediaFileStore mediaFileStore, TimeProvider timeProvider, ILogger logger)
+    // A signed-in user is counted by the user, anyone else by the network the request came from, and work with no request
+    // (a workflow or a background run) shares one count.
+    private static string GetCallerKey(IServiceProvider services)
+    {
+        if (services.GetService<IHttpContextAccessor>()?.HttpContext is not { } httpContext)
+        {
+            return "background";
+        }
+
+        return httpContext.User?.Identity?.IsAuthenticated == true &&
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) is { Length: > 0 } userId
+                ? "user:" + userId
+                : "network:" + ClientNetworkKey.NetworkOnly(httpContext);
+    }
+
+    private static async Task<string> GetImageUrlAsync(AIContent content, GeneratedImageMediaOptions options, IMediaFileStore mediaFileStore, TimeProvider timeProvider, ILogger logger)
     {
         if (content is DataContent data && !data.Data.IsEmpty)
         {
             if (data.MediaType is null || !_extensions.TryGetValue(data.MediaType, out var extension))
             {
                 logger.LogWarning("A generated image of type '{MediaType}' was not kept: only PNG, JPEG, WebP and GIF images are.", data.MediaType);
+
+                return null;
+            }
+
+            if (options.MaxImageBytes > 0 && data.Data.Length > options.MaxImageBytes)
+            {
+                logger.LogWarning("A generated image of {Length} bytes was not kept: the limit is {MaxImageBytes} bytes.", data.Data.Length, options.MaxImageBytes);
 
                 return null;
             }

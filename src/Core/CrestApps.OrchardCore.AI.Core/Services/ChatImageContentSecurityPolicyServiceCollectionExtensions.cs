@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Implementation;
-using OrchardCore.Environment.Shell.Configuration;
 
 namespace CrestApps.OrchardCore.AI.Core.Services;
 
@@ -11,19 +10,21 @@ namespace CrestApps.OrchardCore.AI.Core.Services;
 public static class ChatImageContentSecurityPolicyServiceCollectionExtensions
 {
     /// <summary>
-    /// Binds <see cref="ChatImageContentSecurityPolicyOptions"/> to <c>CrestApps_AI:Chat:ContentSecurityPolicy</c>, allows
-    /// the tenant's media CDN (<c>OrchardCore_Media:CdnBaseUrl</c>) without it being listed, and sends the header from
+    /// Binds <see cref="ChatImageContentSecurityPolicyOptions"/> to its section (<c>CrestApps_AI:Chat:ContentSecurityPolicy</c>,
+    /// read by the module that calls this, so its configuration schema describes it), allows the tenant's media CDN without
+    /// it being listed, and sends the header from
     /// <see cref="ChatImageContentSecurityPolicyShapeEvents"/> when a shape that renders chat is displayed. Each chat module
     /// names its shapes in <see cref="ChatImageContentSecurityPolicyShapeOptions"/>.
     /// </summary>
     /// <param name="services">The services.</param>
-    /// <param name="shellConfiguration">The tenant's configuration, which the host's operator controls.</param>
-    public static IServiceCollection AddChatImageContentSecurityPolicy(this IServiceCollection services, IShellConfiguration shellConfiguration)
+    /// <param name="section">The <c>CrestApps_AI:Chat:ContentSecurityPolicy</c> section of the tenant's configuration.</param>
+    /// <param name="mediaCdnBaseUrl">The tenant's media CDN (<c>OrchardCore_Media:CdnBaseUrl</c>), if any.</param>
+    public static IServiceCollection AddChatImageContentSecurityPolicy(this IServiceCollection services, IConfiguration section, string mediaCdnBaseUrl)
     {
-        ArgumentNullException.ThrowIfNull(shellConfiguration);
+        ArgumentNullException.ThrowIfNull(section);
 
-        services.Configure<ChatImageContentSecurityPolicyOptions>(shellConfiguration.GetSection(ChatImageContentSecurityPolicyOptions.SectionName));
-        services.Configure<ChatImageContentSecurityPolicyOptions>(options => options.MediaCdnBaseUrl ??= shellConfiguration["OrchardCore_Media:CdnBaseUrl"]);
+        services.Configure<ChatImageContentSecurityPolicyOptions>(section);
+        services.Configure<ChatImageContentSecurityPolicyOptions>(options => options.MediaCdnBaseUrl ??= mediaCdnBaseUrl);
         services.AddSingleton<ChatImageContentSecurityPolicy>();
         services.AddScoped<IShapeDisplayEvents, ChatImageContentSecurityPolicyShapeEvents>();
 

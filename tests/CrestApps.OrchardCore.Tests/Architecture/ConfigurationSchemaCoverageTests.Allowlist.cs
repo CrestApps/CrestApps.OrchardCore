@@ -25,8 +25,6 @@ public sealed partial class ConfigurationSchemaCoverageTests
         ["CrestApps.OrchardCore.AI.WebMcp: CrestApps:AI:WebMcp"] = 1,
         ["CrestApps.OrchardCore.AI.WebMcp: CrestApps:AI:WebMcp:Chat"] = 1,
         ["CrestApps.OrchardCore.AI: CrestApps:AI:Egress"] = 1,
-        ["CrestApps.OrchardCore.AI: CrestApps_AI:Chat:ContentSecurityPolicy"] = 1,
-        ["CrestApps.OrchardCore.AI: CrestApps_Throttling:AttemptPolicies"] = 1,
         ["CrestApps.OrchardCore.Asterisk: CrestApps:Asterisk:Coordination"] = 1,
         ["CrestApps.OrchardCore.Asterisk: CrestApps:Asterisk:Default"] = 1,
         ["CrestApps.OrchardCore.ContactCenter: CrestApps:ContactCenter:Availability"] = 1,

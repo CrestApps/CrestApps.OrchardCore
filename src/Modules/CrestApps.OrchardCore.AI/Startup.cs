@@ -102,7 +102,7 @@ public sealed class Startup : StartupBase
 
         // Pages that render chat can limit where images and media may load from (opt in), so model output can't send data
         // out in an image or audio URL; the header is sent when a chat shape is displayed, a cached one included.
-        services.AddChatImageContentSecurityPolicy(_shellConfiguration);
+        services.AddChatImageContentSecurityPolicy(_shellConfiguration.GetSection(ChatImageContentSecurityPolicyOptions.SectionName), _shellConfiguration["OrchardCore_Media:CdnBaseUrl"]);
 
         // Data migrations that skip records show the people who manage AI profiles a warning on admin pages until it is dismissed.
         services.AddMigrationSkipLog();
