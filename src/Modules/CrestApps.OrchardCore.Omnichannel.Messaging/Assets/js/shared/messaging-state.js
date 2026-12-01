@@ -281,3 +281,45 @@ export function createRecentNotifications(windowMs, now) {
 export function notificationKey(kind, notification) {
     return String(kind) + ':' + ((notification && notification.conversationId) || '');
 }
+
+// Whether the page is on its way to another page. Something else on the page (the contact center bar opening a call's
+// record, a menu link) can send the browser elsewhere while the agent is still typing. The old page stays on screen
+// and keeps taking keys until the next one arrives, so an Enter pressed in that time posted the half-written reply
+// and, being the later navigation, cancelled the page that was opening. The composer sends nothing while this says the
+// page is leaving. The browser gives no sign when the agent chooses to stay on the page, so the guard lifts by itself
+// after `windowMs`.
+//   arm()       - the page started to leave (beforeunload).
+//   reset()     - the page is back in use (restored from the back-forward cache).
+//   isLeaving() - true from arm() until reset() or until windowMs has passed.
+export function createLeaveGuard(windowMs, now) {
+    var clock = now || function () { return Date.now(); };
+    var armedAt = null;
+
+    return {
+        arm: function () {
+            armedAt = clock();
+        },
+        reset: function () {
+            armedAt = null;
+        },
+        isLeaving: function () {
+            if (armedAt === null) {
+                return false;
+            }
+
+            if (clock() - armedAt >= windowMs) {
+                armedAt = null;
+
+                return false;
+            }
+
+            return true;
+        },
+    };
+}
+
+// Where the browser tab keeps an unsent reply to one conversation. The key names the conversation, so a draft only
+// ever comes back into the composer of the conversation it was written for, never into another customer's.
+export function composerDraftKey(conversationId) {
+    return conversationId ? 'crestapps-messaging-draft:' + conversationId : null;
+}
