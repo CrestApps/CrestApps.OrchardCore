@@ -37,7 +37,8 @@ internal sealed class SurveysRecipeStepSchema : IRecipeStep
                 nameof(Survey.ModifiedUtc),
                 nameof(Survey.OwnerId),
                 nameof(Survey.Author),
-                nameof(Survey.Draft))
+                nameof(Survey.Draft),
+                nameof(Survey.DeletingUtc))
             .Properties(
                 ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("A 26-character unique id; omit it to make one. Never a readable name.")),
                 ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The unique technical name: lowercase letters, digits and dashes. A survey on the site with the same name is updated.")),

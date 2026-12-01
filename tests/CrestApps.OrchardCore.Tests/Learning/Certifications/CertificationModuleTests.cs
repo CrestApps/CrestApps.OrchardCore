@@ -93,6 +93,42 @@ public sealed class CertificationModuleTests
         Assert.Single(path.InitialRequirements);
     }
 
+    [Theory]
+    [InlineData("\"Any\"", "\"FixedDate\"")]
+    [InlineData("1", "2")]
+    public async Task RecipeStep_ReadsTheJoinAndReferenceDateByNameOrNumber(string join, string referenceDate)
+    {
+        // Arrange
+        await using var h = await CertificationHarness.CreateAsync(configure: services => services.AddScoped<LearningCertificationPathsRecipeStep>());
+        await h.AddPathAsync();
+
+        var step = JsonNode.Parse($$"""
+            {
+              "name": "{{CertificationsConstants.RecipeStepName}}",
+              "Paths": [
+                {
+                  "certificationName": "Workplace Safety",
+                  "join": {{join}},
+                  "referenceDate": {{referenceDate}},
+                  "initialRequirements": [ { "kind": "{{CertificationsConstants.RequirementKinds.CourseCompleted}}", "targetId": "safety" } ]
+                }
+              ]
+            }
+            """).AsObject();
+
+        // Act
+        var errors = await ImportAsync(h, step);
+        var paths = await h.RunAsync(services => services.GetRequiredService<ICertificationPathService>().ListAsync());
+
+        // Assert
+        Assert.Empty(errors);
+
+        var path = Assert.Single(paths);
+
+        Assert.Equal(RequirementJoin.Any, path.Join);
+        Assert.Equal(CertificationReferenceDate.FixedDate, path.ReferenceDate);
+    }
+
     [Fact]
     public async Task PersonalData_ExportsTheProgressWithItsCycles_AndAnonymizingDeletesIt()
     {
