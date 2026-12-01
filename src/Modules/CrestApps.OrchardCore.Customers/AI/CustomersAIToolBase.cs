@@ -19,6 +19,7 @@ using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using YesSql;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Customers.AI;
 
@@ -174,7 +175,7 @@ internal abstract class CustomersAIToolBase : AIFunction
         {
             await services.GetRequiredService<ICustomerStore>().UpdateAsync(customer, cancellationToken);
 
-            if (services.GetService<global::YesSql.ISession>() is { } session)
+            if (services.GetService<ISession>() is { } session)
             {
                 await session.SaveChangesAsync(cancellationToken);
             }
@@ -234,6 +235,13 @@ internal abstract class CustomersAIToolBase : AIFunction
 
         var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{Name}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
 
+        // The tool calls of one chat message share the session. Write what earlier calls saved first, so a failed change
+        // below undoes only itself.
+        if (services.GetService<ISession>() is { } session)
+        {
+            await session.SaveChangesAsync(cancellationToken);
+        }
+
         var outcome = await IdempotentOperation.RunAsync(cache, locks, scope, key, fingerprint, _keyLifetime, async token =>
         {
             try
@@ -243,14 +251,14 @@ internal abstract class CustomersAIToolBase : AIFunction
             catch (ConcurrencyException)
             {
                 // Nothing was saved, so the key may be used again.
-                await CancelSessionAsync(services);
+                await ResetSessionAsync(services);
 
                 return new IdempotentOperationAnswer("Nothing was changed: the balance changed at the same moment, such as at a checkout. Read the customer again with getCustomer and retry in your next message.", Keep: false);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 // Whether the balance was saved is unknown, so the key stays used.
-                await CancelSessionAsync(services);
+                await ResetSessionAsync(services);
 
                 return new IdempotentOperationAnswer("Changing the balance stopped with an error, and whether it changed is unknown. Do not retry with this or another key; read the customer with getCustomer.", Keep: true);
             }
@@ -435,11 +443,13 @@ internal abstract class CustomersAIToolBase : AIFunction
         where TEnum : struct, Enum
         => Enum.TryParse(ReadString(arguments, name), ignoreCase: true, out value) && allowed.Contains(value);
 
-    private static async Task CancelSessionAsync(IServiceProvider services)
+    // Undoes only the failed change: what earlier calls saved is already written, and the session stays usable for the
+    // calls after this one.
+    private static async Task ResetSessionAsync(IServiceProvider services)
     {
-        if (services.GetService<global::YesSql.ISession>() is { } session)
+        if (services.GetService<ISession>() is { } session)
         {
-            await session.CancelAsync();
+            await session.ResetAsync();
         }
     }
 

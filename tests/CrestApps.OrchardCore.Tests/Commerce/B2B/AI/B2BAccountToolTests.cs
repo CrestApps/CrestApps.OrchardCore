@@ -24,7 +24,7 @@ using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using OrchardCore.Users;
-using YesSqlSession = YesSql.ISession;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Commerce.B2B.AI;
 
@@ -41,7 +41,7 @@ public sealed class B2BAccountToolTests
 
     private readonly List<string> _actions = [];
     private readonly ContentValidateResult _validation = new();
-    private readonly Mock<YesSqlSession> _session = new();
+    private readonly Mock<ISession> _session = new();
     private readonly List<PriceList> _priceLists =
     [
         new PriceList
@@ -249,7 +249,7 @@ public sealed class B2BAccountToolTests
     }
 
     [Fact]
-    public async Task AChange_ThatIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    public async Task AChange_ThatIsNotValid_UndoesOnlyItsChange_AfterWritingEarlierWork()
     {
         // Arrange
         _validation.Fail(new System.ComponentModel.DataAnnotations.ValidationResult("The account needs a name."));
@@ -260,7 +260,9 @@ public sealed class B2BAccountToolTests
         // Assert
         Assert.Equal("Nothing was saved: the account is not valid. The account needs a name.", result);
         Assert.Equal(new[] { "update", "validate" }, _actions);
-        _session.Verify(session => session.CancelAsync(), Times.Once);
+        _session.Verify(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _session.Verify(session => session.ResetAsync(), Times.Once);
+        _session.Verify(session => session.CancelAsync(), Times.Never);
     }
 
     [Fact]

@@ -12,7 +12,7 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
-using YesSqlSession = YesSql.ISession;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContentAccessControl.AI;
 
@@ -25,7 +25,7 @@ public sealed class ContentAccessAIToolTests
 {
     private readonly List<string> _actions = [];
     private readonly ContentValidateResult _validation = new();
-    private readonly Mock<YesSqlSession> _session = new();
+    private readonly Mock<ISession> _session = new();
     private ContentItem _published;
     private ContentItem _latest;
     private ContentItem _draft;
@@ -196,7 +196,7 @@ public sealed class ContentAccessAIToolTests
     }
 
     [Fact]
-    public async Task SetContentItemAccessRoles_WhenTheItemIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    public async Task SetContentItemAccessRoles_WhenTheItemIsNotValid_UndoesOnlyItsChange_AfterWritingEarlierWork()
     {
         // Arrange
         UsePublished([]);
@@ -208,7 +208,9 @@ public sealed class ContentAccessAIToolTests
         // Assert
         Assert.Equal("Nothing was saved: the content item is not valid. The title is required.", result);
         Assert.Equal(new[] { "update", "validate" }, _actions);
-        _session.Verify(session => session.CancelAsync(), Times.Once);
+        _session.Verify(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _session.Verify(session => session.ResetAsync(), Times.Once);
+        _session.Verify(session => session.CancelAsync(), Times.Never);
     }
 
     [Theory]

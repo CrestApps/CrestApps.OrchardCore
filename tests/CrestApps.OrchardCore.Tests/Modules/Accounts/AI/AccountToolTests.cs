@@ -451,7 +451,7 @@ public sealed class AccountToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AChange_ThatIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    public async Task AChange_ThatIsNotValid_UndoesOnlyItsChange_AfterWritingEarlierWork()
     {
         // Arrange
         _session = new Mock<ISession>();
@@ -463,7 +463,33 @@ public sealed class AccountToolTests : IAsyncLifetime
         // Assert
         Assert.Equal("Nothing was saved: the account is not valid. The account needs a name.", result);
         Assert.Equal(new[] { "update", "validate" }, _actions);
-        _session.Verify(session => session.CancelAsync(), Times.Once);
+        _session.Verify(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _session.Verify(session => session.ResetAsync(), Times.Once);
+        _session.Verify(session => session.CancelAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task AChange_ThatIsNotValid_KeepsWhatEarlierToolCallsOfTheMessageSaved()
+    {
+        // Arrange: the tool calls of one chat message share one session, and an earlier call saved a record in it.
+        _validation.Fail(new System.ComponentModel.DataAnnotations.ValidationResult("The account needs a name."));
+
+        using var services = Build();
+        var session = services.GetRequiredService<ISession>();
+
+        await session.SaveAsync(new EarlierRecord { Name = "saved by an earlier call" }, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act: the refused change, then the commit at the end of the message.
+        var result = await InvokeAsync(SetAccountTeamTool.TheName, services, new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" });
+
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        await using var reader = _store.CreateSession();
+        var saved = await reader.Query<EarlierRecord>().ListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("Nothing was saved: the account is not valid. The account needs a name.", result);
+        Assert.Equal("saved by an earlier call", Assert.Single(saved).Name);
     }
 
     [Fact]
@@ -619,6 +645,13 @@ public sealed class AccountToolTests : IAsyncLifetime
         };
 
         return AgentToolTestContext.InvokeAsync(tool, services, arguments);
+    }
+
+    private sealed class EarlierRecord
+    {
+        public long Id { get; set; }
+
+        public string Name { get; set; }
     }
 
     private sealed class TestUser : IUser

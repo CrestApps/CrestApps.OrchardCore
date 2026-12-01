@@ -292,7 +292,7 @@ public sealed class ProductToolTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task UpdateProductPricing_WhenTheProductIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    public async Task UpdateProductPricing_WhenTheProductIsNotValid_UndoesOnlyItsChange_AfterWritingEarlierWork()
     {
         // Arrange
         _session = new Mock<ISession>();
@@ -304,7 +304,9 @@ public sealed class ProductToolTests : IAsyncLifetime
         // Assert
         Assert.Equal("Nothing was saved: the product is not valid. The title is required.", result);
         Assert.Equal(["validate"], _actions);
-        _session.Verify(session => session.CancelAsync(), Times.Once);
+        _session.Verify(session => session.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _session.Verify(session => session.ResetAsync(), Times.Once);
+        _session.Verify(session => session.CancelAsync(), Times.Never);
     }
 
     [Fact]

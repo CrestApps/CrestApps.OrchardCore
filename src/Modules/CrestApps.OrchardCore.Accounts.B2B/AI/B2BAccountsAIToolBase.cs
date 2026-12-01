@@ -17,7 +17,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
-using YesSqlSession = YesSql.ISession;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.AI;
 
@@ -160,7 +160,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// for as a draft, is saved in a draft; a pending draft is never published, because that would publish someone's
     /// unrelated edits. A published account whose type is not versionable has one version and keeps no draft, so a
     /// change asked for as a draft is refused: saving it would take the account offline. A change that is not valid
-    /// cancels the session, so nothing of it is saved.
+    /// is undone, so nothing of it is saved; what earlier tool calls of the chat message saved is kept.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="caller">The caller.</param>
@@ -208,6 +208,15 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
                 : "Nothing was changed: publishing the change needs the permission to publish this account. Pass saveAsDraft: true to save it in a draft that a publisher can publish.");
         }
 
+        // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
+        // refused below undoes only itself.
+        var session = services.GetService<ISession>();
+
+        if (session is not null)
+        {
+            await session.SaveChangesAsync();
+        }
+
         var item = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
 
         alter(item);
@@ -218,11 +227,14 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
 
         if (!validation.Succeeded)
         {
-            // The change is already in the session, which the chat commits when the call ends: cancel it.
-            if (services.GetService<YesSqlSession>() is { } session)
+            // Undo only this change: what earlier calls saved is already written, and the session stays usable for the
+            // calls after this one. The content manager still caches the changed version, so forget it as well.
+            if (session is not null)
             {
-                await session.CancelAsync();
+                await session.ResetAsync();
             }
+
+            services.GetService<IContentManagerSession>()?.Clear();
 
             return (null, false, $"Nothing was saved: the account is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}");
         }

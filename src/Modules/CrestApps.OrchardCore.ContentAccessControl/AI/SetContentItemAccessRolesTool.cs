@@ -9,7 +9,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
-using YesSqlSession = YesSql.ISession;
+using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.AI;
 
@@ -169,6 +169,15 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
                 : "Nothing was changed: publishing the new roles needs the permission to publish this item. Pass saveAsDraft: true to save them in a draft that a publisher can publish.";
         }
 
+        // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
+        // refused below undoes only itself.
+        var session = services.GetService<ISession>();
+
+        if (session is not null)
+        {
+            await session.SaveChangesAsync(cancellationToken);
+        }
+
         var item = await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
 
         if (partDefinition.IsNamedPart())
@@ -186,11 +195,14 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
 
         if (!validation.Succeeded)
         {
-            // The change is already in the session, which the chat commits when the call ends: cancel it.
-            if (services.GetService<YesSqlSession>() is { } session)
+            // Undo only this change: what earlier calls saved is already written, and the session stays usable for the
+            // calls after this one. The content manager still caches the changed version, so forget it as well.
+            if (session is not null)
             {
-                await session.CancelAsync();
+                await session.ResetAsync();
             }
+
+            services.GetService<IContentManagerSession>()?.Clear();
 
             return $"Nothing was saved: the content item is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}";
         }
