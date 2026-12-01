@@ -135,12 +135,13 @@ public sealed class OrderOperationsTests
         await Task.WhenAny(started.Task, first);
         Assert.True(started.Task.IsCompleted, "The first refund didn't reach the store credit.");
 
-        var secondTask = operations.RefundAsync(order, 200m, "Damaged", restock: false, "admin", asStoreCredit: true, TestContext.Current.CancellationToken);
+        // The first still holds the order's refund lock, so the second is answered at once without waiting for it. The
+        // bound only turns a refund that waits for the lock into a failure instead of a hung test.
+        var second = await operations
+            .RefundAsync(order, 200m, "Damaged", restock: false, "admin", asStoreCredit: true, TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
 
-        await Task.WhenAny(secondTask, Task.Delay(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
         finish.SetResult();
-
-        var second = await secondTask;
 
         await first;
 
@@ -234,9 +235,10 @@ public sealed class OrderOperationsTests
             services.GetService<ICheckoutEngine>() ?? Mock.Of<ICheckoutEngine>(),
             services.GetService<ICheckoutTenderLedger>() ?? NoTenders(),
             services.GetService<ICheckoutRefundService>() ?? Mock.Of<ICheckoutRefundService>(),
-            services.GetService<IPaymentAttemptStore>() ?? Mock.Of<IPaymentAttemptStore>(),
-            services.GetService<IPaymentRefundStore>() ?? Mock.Of<IPaymentRefundStore>(),
-            services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>(),
+            new OrderPayments(
+                services.GetService<IPaymentAttemptStore>() ?? Mock.Of<IPaymentAttemptStore>(),
+                services.GetService<IPaymentRefundStore>() ?? Mock.Of<IPaymentRefundStore>(),
+                services.GetService<ICheckoutPaymentProviderResolver>() ?? Mock.Of<ICheckoutPaymentProviderResolver>()),
             _locks,
             Clock(),
             services,

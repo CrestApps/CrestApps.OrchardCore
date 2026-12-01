@@ -93,8 +93,6 @@ public sealed partial class TestConventionTests
         ["tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/SecurityFlowTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.TenantHierarchy.IntegrationTests/TenantHierarchyTestHost.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Abstractions/BackgroundWorkPacerTests.cs"] = 5,
-        ["tests/CrestApps.OrchardCore.Tests/Carts/OrderOperationsTests.cs"] = 1,
-        ["tests/CrestApps.OrchardCore.Tests/Customers/EmailSignInCodesTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Dispatch/DispatchKit.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Modules/AI/Api/CustomLlmChatClientTests.cs"] = 1,
         ["tests/CrestApps.OrchardCore.Tests/Modules/ContactCenter/ContactCenterShutdownDrainTests.cs"] = 1,
