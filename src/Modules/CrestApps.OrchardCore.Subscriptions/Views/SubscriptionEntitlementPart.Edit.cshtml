@@ -1,8 +1,12 @@
 @using CrestApps.OrchardCore.Subscriptions.ViewModels
 @model SubscriptionEntitlementPartViewModel
 
-<div class="ocat-wrapper">
-    <span class="ocat-label">@T["Member access"]</span>
+@{
+    var memberAccessLabelId = Html.IdFor(m => m.Roles) + "_Label";
+}
+
+<div class="ocat-wrapper" role="group" aria-labelledby="@memberAccessLabelId">
+    <span id="@memberAccessLabelId" class="ocat-label">@T["Member access"]</span>
     <div class="ocat-end">
         @if (Model.Roles.Count == 0)
         {

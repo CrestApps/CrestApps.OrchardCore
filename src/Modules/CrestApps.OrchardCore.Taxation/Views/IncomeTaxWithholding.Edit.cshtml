@@ -8,9 +8,9 @@
 {
     var id = IdFor("Tables", table.Key);
     var selected = Model.Tables.GetValueOrDefault(table.Key);
-    <div class="ocat-limited-wrapper">
+    <div class="ocat-wrapper">
         <label for="@id" class="ocat-label @(table.Required ? "ocat-label-required" : null)">@table.Label</label>
-        <div class="ocat-limited">
+        <div class="ocat-end">
             <select id="@id" name="@(Html.NameFor(m => m.Tables))[@table.Key]" class="form-select">
                 <option value="">@T["None"]</option>
                 @foreach (var option in Model.AvailableTables)

@@ -10,9 +10,9 @@
 }
 @for (var i = 0; i < Model.Reasons.Count; i++)
 {
-    <div class="ocat-limited-wrapper">
+    <div class="ocat-wrapper">
         <label for="reason-@i" class="ocat-label">@Model.Reasons[i].Label</label>
-        <div class="ocat-limited">
+        <div class="ocat-end">
             <input type="hidden" asp-for="Reasons[i].Key" />
             <select id="reason-@i" asp-for="Reasons[i].StageId" class="form-select">
                 <option value="">@T["As its state"]</option>

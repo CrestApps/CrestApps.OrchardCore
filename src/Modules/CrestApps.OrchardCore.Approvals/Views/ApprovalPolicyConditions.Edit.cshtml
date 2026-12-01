@@ -25,9 +25,9 @@
 }
 @if (Model.ShowsScope)
 {
-    <div class="ocat-limited-wrapper">
+    <div class="ocat-wrapper">
         <label asp-for="AccessScope" class="ocat-label">@T["Scope"]</label>
-        <div class="ocat-limited">
+        <div class="ocat-end">
             @if (Model.ScopeOptions.Count > 0)
             {
                 <select asp-for="AccessScope" asp-items="Model.ScopeOptions" class="form-select">

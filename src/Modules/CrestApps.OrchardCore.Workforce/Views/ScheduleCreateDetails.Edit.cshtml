@@ -1,8 +1,8 @@
 @model ScheduleCreateViewModel
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="TeamId" class="ocat-label ocat-label-required">@T["Team"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select">
             <option value="">@T["Choose a team"]</option>
         </select>

@@ -20,9 +20,9 @@
         <span class="hint">@T["A check or a deposit is made from the employer's funding account when the pay statement is processed, and stopped if the statement is voided before it goes out."]</span>
     </div>
 </div>
-<div class="ocat-limited-wrapper" asp-validation-class-for="PayeeBankAccountId">
+<div class="ocat-wrapper" asp-validation-class-for="PayeeBankAccountId">
     <label asp-for="PayeeBankAccountId" class="ocat-label">@T["Payee's bank account"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="PayeeBankAccountId" asp-items="Model.BankAccounts" class="form-select">
             <option value="">@T["None"]</option>
         </select>

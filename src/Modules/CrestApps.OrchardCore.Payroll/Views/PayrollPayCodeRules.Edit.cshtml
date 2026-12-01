@@ -31,9 +31,9 @@
 </div>
 @if (Model.FormBoxOptions.Count > 0)
 {
-    <div class="ocat-limited-wrapper">
+    <div class="ocat-wrapper">
         <label asp-for="FormBoxes" class="ocat-label">@T["Tax form fields"]</label>
-        <div class="ocat-limited">
+        <div class="ocat-end">
             <select asp-for="FormBoxes" asp-items="Model.FormBoxOptions" class="form-select" multiple size="5"></select>
             <span class="hint">@T["The fields (boxes and lines) of the tax forms the amounts are reported in, such as W-2 box 12D."]</span>
         </div>

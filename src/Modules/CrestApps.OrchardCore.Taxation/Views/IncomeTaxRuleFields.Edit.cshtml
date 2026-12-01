@@ -101,9 +101,9 @@
         <span class="hint">@T["The tax category whose income is taxed (such as pensionable or insurable earnings); each pay code says whether it counts for it."]</span>
     </div>
 </div>
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="IncomeKinds" class="ocat-label">@T["Kinds of income"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="IncomeKinds" asp-items="Model.AvailableIncomeKinds" class="form-select" multiple></select>
         <span class="hint">@T["None chosen means employment income (contractor payments for backup withholding)."]</span>
     </div>

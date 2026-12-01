@@ -1,8 +1,8 @@
 @model PayProfileViewModel
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="DepartmentTeamId" class="ocat-label">@T["Department"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="DepartmentTeamId" asp-items="Model.Teams" class="form-select">
             <option value="">@T["None"]</option>
         </select>

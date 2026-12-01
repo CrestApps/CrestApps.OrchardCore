@@ -1,8 +1,8 @@
 @model DraftShiftEditViewModel
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="WorkerId" class="ocat-label">@T["Worker"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="WorkerId" asp-items="Model.WorkerOptions" class="form-select">
             <option value="">@T["Nobody yet (open shift)"]</option>
         </select>

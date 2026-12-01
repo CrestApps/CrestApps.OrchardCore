@@ -35,9 +35,9 @@ else if (!Model.IsNew)
     </div>
 }
 
-<div class="ocat-limited-wrapper" asp-validation-class-for="StaffMemberId">
+<div class="ocat-wrapper" asp-validation-class-for="StaffMemberId">
     <label asp-for="StaffMemberId" class="ocat-label ocat-label-required">@T["Staff member"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         @if (Model.StaffMembers.Count > 0)
         {
             <select asp-for="StaffMemberId" asp-items="Model.StaffMembers" class="form-select">
@@ -52,9 +52,9 @@ else if (!Model.IsNew)
         <span asp-validation-for="StaffMemberId" class="text-danger"></span>
     </div>
 </div>
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="PayScheduleId" class="ocat-label">@T["Pay schedule"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="PayScheduleId" asp-items="Model.Schedules" class="form-select">
             <option value="">@T["Choose…"]</option>
         </select>
@@ -109,9 +109,9 @@ else if (!Model.IsNew)
         <span class="hint">@T["Printed on statements and forms, when it differs from the staff member's name."]</span>
     </div>
 </div>
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="WorkSiteTeamId" class="ocat-label">@T["Work site"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="WorkSiteTeamId" asp-items="Model.Teams" class="form-select">
             <option value="">@T["None"]</option>
         </select>

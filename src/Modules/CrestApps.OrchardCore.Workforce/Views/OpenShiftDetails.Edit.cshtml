@@ -1,6 +1,6 @@
 @model OpenShiftEditViewModel
 
-<div class="ocat-limited-wrapper"><label asp-for="TeamId" class="ocat-label ocat-label-required">@T["Team"]</label><div class="ocat-limited"><select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select"><option value="">@T["Choose a team"]</option></select></div></div>
+<div class="ocat-wrapper"><label asp-for="TeamId" class="ocat-label ocat-label-required">@T["Team"]</label><div class="ocat-end"><select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select"><option value="">@T["Choose a team"]</option></select></div></div>
 <div class="ocat-limited-wrapper"><label asp-for="Date" class="ocat-label ocat-label-required">@T["Day"]</label><div class="ocat-limited"><input asp-for="Date" type="date" class="form-control" /></div></div>
 <div class="ocat-wrapper">
     <label asp-for="TemplateId" class="ocat-label">@T["Template"]</label>

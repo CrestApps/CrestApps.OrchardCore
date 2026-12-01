@@ -1,8 +1,8 @@
 @model EmployerFundingViewModel
 
-<div class="ocat-limited-wrapper" asp-validation-class-for="FundingBankAccountId">
+<div class="ocat-wrapper" asp-validation-class-for="FundingBankAccountId">
     <label asp-for="FundingBankAccountId" class="ocat-label">@T["Pay from"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="FundingBankAccountId" asp-items="Model.Accounts" class="form-select">
             <option value="">@T["Not chosen yet"]</option>
         </select>

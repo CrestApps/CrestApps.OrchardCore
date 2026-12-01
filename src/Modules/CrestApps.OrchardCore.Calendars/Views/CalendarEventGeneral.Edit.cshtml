@@ -19,9 +19,9 @@
     </div>
 </div>
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="CategoryId" class="ocat-label">@T["Category"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="CategoryId" asp-items="Model.CategoryOptions" class="form-select">
             <option value="">@T["None"]</option>
         </select>

@@ -3,8 +3,8 @@
     var preview = Model.Preview;
 }
 
-<div class="ocat-limited-wrapper"><label asp-for="WorkerId" class="ocat-label ocat-label-required">@T["Worker"]</label><div class="ocat-limited"><select asp-for="WorkerId" asp-items="Model.WorkerOptions" class="form-select"><option value="">@T["Choose a worker"]</option></select><span class="hint">@T["The workers of the teams you manage."]</span></div></div>
-<div class="ocat-limited-wrapper"><label asp-for="TypeId" class="ocat-label ocat-label-required">@T["Type"]</label><div class="ocat-limited"><select asp-for="TypeId" asp-items="Model.TypeOptions" class="form-select"><option value="">@T["Choose a type"]</option></select></div></div>
+<div class="ocat-wrapper"><label asp-for="WorkerId" class="ocat-label ocat-label-required">@T["Worker"]</label><div class="ocat-end"><select asp-for="WorkerId" asp-items="Model.WorkerOptions" class="form-select"><option value="">@T["Choose a worker"]</option></select><span class="hint">@T["The workers of the teams you manage."]</span></div></div>
+<div class="ocat-wrapper"><label asp-for="TypeId" class="ocat-label ocat-label-required">@T["Type"]</label><div class="ocat-end"><select asp-for="TypeId" asp-items="Model.TypeOptions" class="form-select"><option value="">@T["Choose a type"]</option></select></div></div>
 <div class="ocat-wrapper">
     <label asp-for="StartDate" class="ocat-label ocat-label-required">@T["Days"]</label>
     <div class="ocat-end">

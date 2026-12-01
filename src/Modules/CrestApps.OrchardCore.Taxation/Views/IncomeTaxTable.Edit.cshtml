@@ -7,9 +7,9 @@
         <span asp-validation-for="Method" class="text-danger"></span>
     </div>
 </div>
-<div class="ocat-limited-wrapper" asp-validation-class-for="TaxTableId">
+<div class="ocat-wrapper" asp-validation-class-for="TaxTableId">
     <label asp-for="TaxTableId" class="ocat-label ocat-label-required">@T["Tax table"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="TaxTableId" asp-items="Model.Tables" class="form-select">
             <option value="">@T["None"]</option>
         </select>

@@ -49,9 +49,9 @@ else
         <input asp-for="Agency" class="form-control" maxlength="255" />
     </div>
 </div>
-<div class="ocat-limited-wrapper" asp-validation-class-for="PayCodeId">
+<div class="ocat-wrapper" asp-validation-class-for="PayCodeId">
     <label asp-for="PayCodeId" class="ocat-label ocat-label-required">@T["Pay code"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="PayCodeId" asp-items="Model.PayCodes" class="form-select">
             <option value="">@T["Choose…"]</option>
         </select>
