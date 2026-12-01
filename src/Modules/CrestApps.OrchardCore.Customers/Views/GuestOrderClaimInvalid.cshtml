@@ -1,0 +1,7 @@
+@* A guest-order claim link that doesn't work for the signed-in user as they are now. *@
+
+<p class="text-muted">@T["This link has expired, was used already, or is for another account or email address. Sign in to the account the link was sent for, or ask for a new link from your orders."]</p>
+@if (Url.RouteUrl("AccountOrders") is { } ordersUrl)
+{
+    <a class="btn btn-primary" href="@ordersUrl">@T["Back to Orders"]</a>
+}
