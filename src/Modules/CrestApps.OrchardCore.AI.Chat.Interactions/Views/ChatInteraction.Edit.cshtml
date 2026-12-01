@@ -51,15 +51,6 @@
     .ai-chat-panel {
         border-radius: var(--ta-radius, var(--bs-border-radius));
     }
-    /* Default for smaller screens - use auto height for scrollable layout */
-    .chat-interaction-container {
-        min-height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px);
-        height: auto;
-    }
-    /* Leave room for the breadcrumb trail above the title when it is shown. */
-    :is(.ta-content, .ta-content-column):has(> .oc-breadcrumb) .chat-interaction-container {
-        min-height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
-    }
     .chat-parameters-panel {
         width: 100%;
         max-width: 100%;
@@ -86,14 +77,27 @@
         display: none !important;
     }
 
-    /* Larger screens - fixed height layout */
+    /* Larger screens: the chat fills the rest of the screen below the title and the breadcrumb, whichever of them
+       are shown, so the page itself never scrolls. Smaller screens stack the settings above the chat and scroll. */
     @@media (min-width: 992px) {
-        .chat-interaction-container {
-            height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px);
-            min-height: 100%;
+        .ta-content {
+            display: flex !important;
+            flex-direction: column;
+            height: 100% !important;
+            padding-bottom: 0 !important;
         }
-        :is(.ta-content, .ta-content-column):has(> .oc-breadcrumb) .chat-interaction-container {
-            height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
+        /* TheAdmin wraps the page in a centered column; it grows to fill the content area. */
+        .ta-content > .ta-content-column {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 0;
+        }
+        .chat-interaction-container {
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-bottom: 1rem;
         }
         .chat-parameters-panel {
             max-width: 22rem;
