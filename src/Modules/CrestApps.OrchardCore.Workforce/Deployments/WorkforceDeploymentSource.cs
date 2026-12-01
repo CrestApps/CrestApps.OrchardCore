@@ -70,7 +70,7 @@ internal sealed class WorkforceDeploymentSource : DeploymentSourceBase<Workforce
 
                 foreach (var worker in page)
                 {
-                    var item = Serialize(worker, "dateOfBirth", "primaryTeamId", "managerWorkerId");
+                    var item = Serialize(worker, "dateOfBirth", "primaryTeamId");
 
                     if (item["teamMemberships"] is JsonArray memberships)
                     {

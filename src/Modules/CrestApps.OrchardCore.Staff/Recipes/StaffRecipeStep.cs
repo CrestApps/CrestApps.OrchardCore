@@ -109,6 +109,9 @@ internal sealed class StaffRecipeStep : NamedRecipeStepHandler
             staff.HireDate = values.HireDate ?? staff.HireDate;
             staff.SeniorityDate = values.SeniorityDate ?? staff.SeniorityDate;
             staff.TerminationDate = values.TerminationDate ?? staff.TerminationDate;
+
+            // The date of birth is exported only when the plan includes sensitive data, so a recipe without it keeps the stored one.
+            staff.DateOfBirth = values.DateOfBirth ?? staff.DateOfBirth;
             staff.TimeZoneId = values.TimeZoneId ?? staff.TimeZoneId;
             staff.WorkLocation = values.WorkLocation ?? staff.WorkLocation;
             staff.HomeBase = values.HomeBase ?? staff.HomeBase;
@@ -305,16 +308,25 @@ internal sealed class StaffRecipeStepSchema : IRecipeStep
                 ("employeeNumber", Text("The employee (badge) number; unique.")),
                 ("externalId", Text("The id in an HR or payroll system.")),
                 ("jobTitle", Text("The job title.")),
-                ("employmentType", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("FullTime", "PartTime", "Seasonal", "Temporary", "Contractor", "Subcontractor")),
-                ("status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "OnLeave", "Suspended", "Terminated")),
+                ("employmentType", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("FullTime", "PartTime", "Seasonal", "Temporary", "Contractor", "Subcontractor").Description("The kind of employment; omit it to keep the stored one (FullTime for a new person).")),
+                ("status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "OnLeave", "Suspended", "Terminated").Description("The employment status; omit it to keep the stored one (Active for a new person).")),
                 ("hireDate", Text("The hire date, yyyy-MM-dd.")),
                 ("seniorityDate", Text("The seniority date, yyyy-MM-dd.")),
                 ("terminationDate", Text("The last working day, yyyy-MM-dd.")),
+                ("dateOfBirth", Text("The date of birth, yyyy-MM-dd. Sensitive: the Staff deployment step exports it only when it includes sensitive data, and a recipe without it keeps the stored one.")),
                 ("managerId", Text("The id of the staff member they report to.")),
                 ("managerEmployeeNumber", Text("The employee number of the staff member they report to.")),
                 ("timeZoneId", Text("The IANA time zone.")),
                 ("workLocation", Text("The place they work at.")),
-                ("contractedHoursPerWeek", new JsonSchemaBuilder().Type(SchemaValueType.Number)),
+                ("homeBase", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object | SchemaValueType.Null)
+                    .Properties(
+                        ("address", Text("The address as one line.")),
+                        ("latitude", new JsonSchemaBuilder().Type(SchemaValueType.Number | SchemaValueType.Null).Description("The latitude, in degrees.")),
+                        ("longitude", new JsonSchemaBuilder().Type(SchemaValueType.Number | SchemaValueType.Null).Description("The longitude, in degrees.")))
+                    .AdditionalProperties(true)
+                    .Description("Where they start their day, such as for field work.")),
+                ("contractedHoursPerWeek", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The hours a week of their contract.")),
                 ("capabilities", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("Capability keys, such as Technician or one added under Staff > Capabilities.")),
                 ("pay", Pay()),
                 ("teams", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder()
@@ -322,10 +334,11 @@ internal sealed class StaffRecipeStepSchema : IRecipeStep
                     .Properties(
                         ("teamName", Text("The team name.")),
                         ("teamId", Text("The team id.")),
-                        ("role", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Member", "Lead", "Scheduler", "Manager")),
-                        ("effectiveFrom", Text("yyyy-MM-dd")),
-                        ("effectiveTo", Text("yyyy-MM-dd")))
-                    .AdditionalProperties(true))))
+                        ("role", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Member", "Lead", "Scheduler", "Manager").Description("Their role in the team. Defaults to Member.")),
+                        ("effectiveFrom", Text("The first day of the membership, yyyy-MM-dd; omit it for always.")),
+                        ("effectiveTo", Text("The last day of the membership, yyyy-MM-dd; omit it for open-ended.")))
+                    .AdditionalProperties(true))
+                    .Description("The teams they belong to, read while the Teams module is on; when given, it replaces the stored memberships and the first one becomes the main team.")))
             .AdditionalProperties(true);
     }
 }
