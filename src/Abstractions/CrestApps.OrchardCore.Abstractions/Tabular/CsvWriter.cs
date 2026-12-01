@@ -60,10 +60,20 @@ public static class CsvWriter
     /// <param name="builder">The CSV being built.</param>
     /// <param name="values">The cells of the record.</param>
     public static void AppendRow(StringBuilder builder, params IEnumerable<string> values)
+        => AppendRow(builder, guardFormula: true, values);
+
+    /// <summary>
+    /// Appends one record, ended by <see cref="RecordSeparator"/>.
+    /// </summary>
+    /// <param name="builder">The CSV being built.</param>
+    /// <param name="guardFormula">Whether a value that a spreadsheet would run as a formula gets a leading apostrophe.
+    /// Pass <see langword="false"/> only for a file that a machine, not a spreadsheet, reads, such as a product feed.</param>
+    /// <param name="values">The cells of the record.</param>
+    public static void AppendRow(StringBuilder builder, bool guardFormula, params IEnumerable<string> values)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.AppendJoin(',', (values ?? []).Select(Escape)).Append(RecordSeparator);
+        builder.AppendJoin(',', (values ?? []).Select(value => Escape(value, guardFormula))).Append(RecordSeparator);
     }
 
     /// <summary>
@@ -72,6 +82,16 @@ public static class CsvWriter
     /// <param name="writer">The writer of the file.</param>
     /// <param name="values">The cells of the record.</param>
     public static void WriteRow(TextWriter writer, params IEnumerable<string> values)
+        => WriteRow(writer, guardFormula: true, values);
+
+    /// <summary>
+    /// Writes one record, ended by <see cref="RecordSeparator"/>.
+    /// </summary>
+    /// <param name="writer">The writer of the file.</param>
+    /// <param name="guardFormula">Whether a value that a spreadsheet would run as a formula gets a leading apostrophe.
+    /// Pass <see langword="false"/> only for a file that a machine, not a spreadsheet, reads, such as a product feed.</param>
+    /// <param name="values">The cells of the record.</param>
+    public static void WriteRow(TextWriter writer, bool guardFormula, params IEnumerable<string> values)
     {
         ArgumentNullException.ThrowIfNull(writer);
 
@@ -85,7 +105,7 @@ public static class CsvWriter
             }
 
             first = false;
-            writer.Write(Escape(value));
+            writer.Write(Escape(value, guardFormula));
         }
 
         writer.Write(RecordSeparator);

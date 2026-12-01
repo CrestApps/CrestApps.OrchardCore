@@ -241,13 +241,12 @@ public static class OpenAIProductFeedWriter
 
         if (OpenAIProductFeedFormats.IsCsv(format))
         {
-            writer.Write(string.Join(',', Columns));
-            writer.Write(CsvWriter.RecordSeparator);
+            // A feed is read by a machine, not a spreadsheet, so its values carry no formula guard.
+            CsvWriter.WriteRow(writer, guardFormula: false, Columns);
 
             foreach (var record in records)
             {
-                writer.Write(string.Join(',', ToCsvCells(record).Select(cell => CsvWriter.Escape(cell, guardFormula: false))));
-                writer.Write(CsvWriter.RecordSeparator);
+                CsvWriter.WriteRow(writer, guardFormula: false, ToCsvCells(record));
             }
 
             return;
