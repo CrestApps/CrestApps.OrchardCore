@@ -1,5 +1,9 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
@@ -11,16 +15,22 @@ namespace CrestApps.OrchardCore.ContentTransfer.Drivers;
 public sealed class ImportContentDisplayDriver : DisplayDriver<ImportContent>
 {
     private readonly IReadOnlyList<IContentTransferFileFormatProvider> _formatProviders;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
 
     public ImportContentDisplayDriver(
         IEnumerable<IContentTransferFileFormatProvider> formatProviders,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<ImportContentDisplayDriver> stringLocalizer)
     {
         _formatProviders = formatProviders
             .OrderBy(provider => provider.FileExtension, StringComparer.OrdinalIgnoreCase)
             .ToList();
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
 
@@ -77,9 +87,28 @@ public sealed class ImportContentDisplayDriver : DisplayDriver<ImportContent>
             {
                 options.PublishImportedContent = viewModel.PublishImportedContent;
             });
+
+            // "Publish imported content" comes from the form, so it is accepted only from someone who may publish the
+            // type; the background import checks each row again as it saves it (review 4).
+            if (viewModel.PublishImportedContent && model.IsContentType && !await MayPublishAsync(model.ContentTypeName))
+            {
+                context.Updater.ModelState.AddModelError(
+                    Prefix,
+                    nameof(viewModel.PublishImportedContent),
+                    S["You may not publish this content type. Clear \"Publish imported content\" to import the items as drafts."]);
+            }
         }
 
         return await EditAsync(model, context);
+    }
+
+    private Task<bool> MayPublishAsync(string contentType)
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+
+        return user is null
+            ? Task.FromResult(false)
+            : ImportItemAuthorization.MayPublishTypeAsync(_authorizationService, user, contentType, user.FindFirstValue(ClaimTypes.NameIdentifier));
     }
 
     // A format may import some content types only, such as a package of questions.

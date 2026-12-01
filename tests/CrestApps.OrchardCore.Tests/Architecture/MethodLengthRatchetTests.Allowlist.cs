@@ -80,8 +80,8 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Startup.cs: ConfigureServices"] = 257,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/VoiceStartup.cs: ConfigureServices"] = 172,
         ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ExportFilesBackgroundTask.cs: ExportEntryAsync"] = 295, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs: ProcessEntryAsync"] = 239, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
-        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs: ProcessFileInBatchesAsync"] = 277, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs: ProcessEntryAsync"] = 233, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs: ProcessFileInBatchesAsync"] = 260, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Controllers/AdminController.cs: DownloadExport"] = 310,
         ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/DefaultLocalDncListManager.cs: DeleteAsync"] = 159,
         ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/DefaultLocalDncListManager.cs: ProcessImportCoreAsync"] = 192,

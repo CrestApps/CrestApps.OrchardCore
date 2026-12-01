@@ -32,6 +32,10 @@ public sealed partial class ImportFilesBackgroundTask
     /// Whether the uploader may change an existing item, when the import checks each item; every item of the row's
     /// type may be changed when it is not given.
     /// </param>
+    /// <param name="mayPublishAsync">
+    /// Whether the uploader may publish an item the row saves, when the import publishes; every item may be published
+    /// when it is not given.
+    /// </param>
     internal static async Task ImportExistingRowsAsync(
         ContentTransferEntry entry,
         DataTable dataTable,
@@ -44,7 +48,8 @@ public sealed partial class ImportFilesBackgroundTask
         IStringLocalizer localizer,
         ImportRunTelemetry runTelemetry,
         Func<int, DataRow, Task<ContentTypeDefinition>> rowDefinitionAsync = null,
-        Func<ContentItem, Task<bool>> mayChangeAsync = null)
+        Func<ContentItem, Task<bool>> mayChangeAsync = null,
+        Func<ContentItem, Task<bool>> mayPublishAsync = null)
     {
         if (existingRows.Count == 0)
         {
@@ -150,7 +155,8 @@ public sealed partial class ImportFilesBackgroundTask
                     localizer,
                     runTelemetry,
                     isNew,
-                    versionToSaveAsync);
+                    versionToSaveAsync,
+                    mayPublishAsync);
             }
             finally
             {

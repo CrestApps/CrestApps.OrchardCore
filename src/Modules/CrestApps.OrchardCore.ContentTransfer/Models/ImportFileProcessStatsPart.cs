@@ -70,4 +70,10 @@ public sealed class ImportFileProcessStatsPart : ContentPart
     /// resuming on its own until it reaches the limit, then it is marked as failed.
     /// </summary>
     public int FailedRunAttempts { get; set; }
+
+    /// <summary>
+    /// The rows after <see cref="CurrentRow"/> whose save failed once they had begun to change their item, with the
+    /// error. Their batch was rolled back, and each is skipped and recorded with its error when the batch runs again.
+    /// </summary>
+    public Dictionary<int, string> FailedWriteRows { get; set; }
 }

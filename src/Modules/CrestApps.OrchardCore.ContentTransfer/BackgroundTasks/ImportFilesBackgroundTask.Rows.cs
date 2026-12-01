@@ -18,6 +18,14 @@ public sealed partial class ImportFilesBackgroundTask
     /// Given the mapped item once it passed, returns the version to save: the draft of a published item the row was
     /// mapped onto a copy of. Asked for only after the row passed, so a row that fails leaves the item as it was.
     /// </param>
+    /// <param name="mayPublishAsync">
+    /// Whether the uploader may publish the item, asked when the import publishes; a row the uploader may not publish
+    /// is refused before anything is saved. Every item may be published when it is not given.
+    /// </param>
+    /// <exception cref="ImportRowWriteException">
+    /// Saving the row failed after it began to change the item. What the row saved can't be taken back on its own, so
+    /// the batch is rolled back and the row is skipped with its error when the batch runs again (review 4).
+    /// </exception>
     internal static async Task ProcessRowAsync(
         ContentTransferEntry entry,
         ContentItem contentItem,
@@ -31,8 +39,11 @@ public sealed partial class ImportFilesBackgroundTask
         IStringLocalizer localizer,
         ImportRunTelemetry runTelemetry,
         bool isNew,
-        Func<ContentItem, Task<ContentItem>> versionToSaveAsync = null)
+        Func<ContentItem, Task<ContentItem>> versionToSaveAsync = null,
+        Func<ContentItem, Task<bool>> mayPublishAsync = null)
     {
+        var writing = false;
+
         try
         {
             var importOptions = entry.GetOrCreate<ImportContentOptionsPart>();
@@ -68,6 +79,19 @@ public sealed partial class ImportFilesBackgroundTask
 
             ApplyOwnership(mapContext.ContentItem, entry, isNew);
 
+            if (importOptions.PublishImportedContent &&
+                mayPublishAsync is not null &&
+                !await mayPublishAsync(mapContext.ContentItem))
+            {
+                AddRowError(progressPart, rowIndex, localizer["You may not publish this {0}.", contentTypeDefinition.DisplayName ?? contentTypeDefinition.Name], localizer["Could not be imported"]);
+                runTelemetry.AddError(ContentTransferDiagnostics.ReasonValidation);
+
+                return;
+            }
+
+            // From here on the row changes the item, so a failure can't just be recorded as a row error.
+            writing = true;
+
             // The row was mapped onto a copy of a published item: only now that it passed is the item given its draft.
             if (versionToSaveAsync is not null)
             {
@@ -101,6 +125,18 @@ public sealed partial class ImportFilesBackgroundTask
             runTelemetry.AddRow(ContentTransferDiagnostics.ResultImported);
 
             RemoveRowError(progressPart, rowIndex);
+        }
+        catch (Exception ex) when (writing)
+        {
+            // The draft asked for, or the unpublish of a type that isn't versionable, is already in the session and would
+            // be committed with the batch while the error file said the row was not imported. A timeout or a stop is
+            // left to the run's own handling, which rolls the batch back and runs it again.
+            if (ex is OperationCanceledException || IsTransient(ex))
+            {
+                throw;
+            }
+
+            throw new ImportRowWriteException(rowIndex, ex);
         }
         catch (Exception ex)
         {

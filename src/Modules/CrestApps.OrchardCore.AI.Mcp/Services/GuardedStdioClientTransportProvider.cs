@@ -39,6 +39,11 @@ internal sealed class GuardedStdioClientTransportProvider : IMcpClientTransportP
     // different program, so it must be allowed as it is.
     private static readonly string[] _executableExtensions = [".com", ".exe", ".bat", ".cmd"];
 
+    // What cmd.exe appends to a bare name when PATHEXT is not set: Windows' own default list. The shadow check uses it
+    // together with the host's and the connection's PATHEXT, as cmd.exe tries every listed extension in the working
+    // directory (review 4: a .js or .vbs file started before the program on PATH).
+    private const string DefaultPathExtensions = ".com;.exe;.bat;.cmd;.vbs;.vbe;.js;.jse;.wsf;.wsh;.msc;.cpl";
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GuardedStdioClientTransportProvider"/> class.
     /// </summary>
@@ -89,7 +94,7 @@ internal sealed class GuardedStdioClientTransportProvider : IMcpClientTransportP
         // name would start a file of that name the connection's working directory holds (review 3).
         if (_options.AllowedCommands.Length > 0 &&
             OperatingSystem.IsWindows() &&
-            FindShadowingFile(metadata?.Command, metadata?.WorkingDirectory ?? Environment.CurrentDirectory) is not null)
+            FindShadowingFile(metadata?.Command, metadata?.WorkingDirectory ?? Environment.CurrentDirectory, GetPathExtensions(metadata?.EnvironmentVariables)) is not null)
         {
             _logger.LogWarning("The local MCP connection '{ConnectionId}' was not started: its working directory holds a file its command would start.", connection.ItemId);
 
@@ -146,7 +151,11 @@ internal sealed class GuardedStdioClientTransportProvider : IMcpClientTransportP
     /// </summary>
     /// <param name="command">The command to start.</param>
     /// <param name="workingDirectory">The directory the command starts in.</param>
-    internal static string FindShadowingFile(string command, string workingDirectory)
+    /// <param name="pathExtensions">
+    /// The extensions <c>cmd.exe</c> may append to the name, such as <c>.exe</c> or <c>.js</c>. When
+    /// <see langword="null"/>, Windows' default list and the host's <c>PATHEXT</c> are used.
+    /// </param>
+    internal static string FindShadowingFile(string command, string workingDirectory, IEnumerable<string> pathExtensions = null)
     {
         var trimmed = command?.Trim();
 
@@ -155,13 +164,30 @@ internal sealed class GuardedStdioClientTransportProvider : IMcpClientTransportP
             return null;
         }
 
-        IEnumerable<string> candidates = _executableExtensions.Contains(Path.GetExtension(trimmed), StringComparer.OrdinalIgnoreCase)
-            ? [trimmed]
-            : [trimmed, .. _executableExtensions.Select(extension => trimmed + extension)];
+        // The name as it is and with each extension appended: a file of any of these names refuses the start.
+        IEnumerable<string> candidates = [trimmed, .. (pathExtensions ?? GetPathExtensions(null)).Select(extension => trimmed + extension)];
 
         return candidates
             .Select(candidate => Path.Combine(workingDirectory, candidate))
             .FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>
+    /// Returns every extension <c>cmd.exe</c> may append to a bare command name: Windows' default list, the host's
+    /// <c>PATHEXT</c> and the <c>PATHEXT</c> the connection sets (when the host lets it), each starting with a dot.
+    /// </summary>
+    /// <param name="variables">The connection's environment variables.</param>
+    internal static string[] GetPathExtensions(IReadOnlyDictionary<string, string> variables)
+    {
+        var connectionValue = variables?
+            .FirstOrDefault(pair => string.Equals(pair.Key?.Trim(), "PATHEXT", StringComparison.OrdinalIgnoreCase))
+            .Value;
+
+        return $"{DefaultPathExtensions};{Environment.GetEnvironmentVariable("PATHEXT")};{connectionValue}"
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(extension => extension.StartsWith('.') ? extension : "." + extension)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     // A separator or a drive (C:npx) makes a command a path, which runs that file rather than one found on PATH.

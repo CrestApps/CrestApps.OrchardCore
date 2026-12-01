@@ -94,20 +94,48 @@ public sealed class DefaultMcpFileProviderResolver : IMcpFileProviderResolver
         }
 
         public IFileInfo GetFileInfo(string subpath)
-            => HasDotSegment(subpath) ? new NotFoundFileInfo(subpath ?? string.Empty) : _inner.GetFileInfo(subpath);
+            => IsHidden(subpath) ? new NotFoundFileInfo(subpath ?? string.Empty) : _inner.GetFileInfo(subpath);
 
         public IDirectoryContents GetDirectoryContents(string subpath)
-            => HasDotSegment(subpath) ? NotFoundDirectoryContents.Singleton : _inner.GetDirectoryContents(subpath);
+            => IsHidden(subpath) ? NotFoundDirectoryContents.Singleton : _inner.GetDirectoryContents(subpath);
 
         public IChangeToken Watch(string filter)
             => NullChangeToken.Singleton;
 
-        // A "." or ".." segment is left to the tenant folder's rule; any other segment that starts with a dot is hidden.
-        // Each segment is read without its surrounding spaces, as the tenant folder trims the path and Windows drops a
-        // segment's trailing spaces, so " .env" (a URI's "%20.env") is the hidden ".env" too (review 3).
-        private static bool HasDotSegment(string subpath)
+        private static bool IsHidden(string subpath)
             => !string.IsNullOrEmpty(subpath) &&
                 subpath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Any(segment => segment.Length > 1 && segment[0] == '.' && segment != "..");
+                    .Any(IsHiddenSegment);
+    }
+
+    /// <summary>
+    /// Whether a path segment is refused. A "." or ".." segment is left to the tenant folder's rule; any other segment
+    /// that starts with a dot is hidden. The segment is read without its surrounding spaces, as the tenant folder trims
+    /// the path and Windows drops a segment's trailing spaces, so " .env" (a URI's "%20.env") is the hidden ".env" too
+    /// (review 3). A segment with <c>~</c> followed by a digit is refused too: on a volume with 8.3 names,
+    /// <c>ENV~1</c> can be the short name of <c>.env</c> (review 4).
+    /// </summary>
+    /// <param name="segment">One trimmed segment of the requested path.</param>
+    internal static bool IsHiddenSegment(string segment)
+    {
+        if (string.IsNullOrEmpty(segment))
+        {
+            return false;
+        }
+
+        if (segment.Length > 1 && segment[0] == '.' && segment != "..")
+        {
+            return true;
+        }
+
+        for (var i = 0; i < segment.Length - 1; i++)
+        {
+            if (segment[i] == '~' && char.IsAsciiDigit(segment[i + 1]))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
