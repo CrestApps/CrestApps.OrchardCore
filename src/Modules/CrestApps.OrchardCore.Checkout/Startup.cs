@@ -231,19 +231,6 @@ public sealed class CouponDeploymentStartup : StartupBase
         => services.AddDeployment<CouponsDeploymentSource, CouponsDeploymentStep, CouponsDeploymentStepDisplayDriver>();
 }
 
-/// <summary>
-/// Exports the payment protection settings with a deployment; Orchard Core's Settings recipe step imports them.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
-public sealed class PaymentProtectionDeploymentStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.AddSiteSettingsPropertyDeploymentStep<PaymentProtectionSettings, PaymentProtectionDeploymentStartup>(
-            S => S["Payment protection settings"],
-            S => S["What the store does when card payments are declined across the store."]);
-}
-
 [Feature(CheckoutConstants.Features.Api)]
 public sealed class ApiStartup : StartupBase
 {
@@ -251,32 +238,5 @@ public sealed class ApiStartup : StartupBase
     {
         routes.MapCheckoutApi();
         routes.MapCouponAdminApi();
-    }
-}
-
-/// <summary>
-/// Payment Rate Limits: Checkout's built-in group limits for Orchard Core's Rate Limits, and one JSON 429 body with a
-/// Retry-After header for the routes they cover. They show read-only under Tools &gt; Rate Limits.
-/// </summary>
-[Feature(CheckoutConstants.Features.RateLimits)]
-public sealed class PaymentRateLimitsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.Configure<RateLimitsOptions>(options => options
-            .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Payment, 30, TimeSpan.FromMinutes(5), networkOnly: true)
-            .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.PaymentStatus, 60, TimeSpan.FromMinutes(1))
-            .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Start, 30, TimeSpan.FromMinutes(10), networkOnly: true)
-            .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Checkout, 120, TimeSpan.FromMinutes(1))
-            .AddClientGroupRateLimit(CheckoutConstants.RateLimitGroups.Code, 20, TimeSpan.FromMinutes(5))
-            .AddJsonRejectionHandler(
-                CheckoutConstants.RouteNames.BeginPayment,
-                CheckoutConstants.RouteNames.PaymentStatus,
-                "BeginCheckoutPayment",
-                "CompleteCheckout",
-                "ApplyCheckoutCode",
-                "ApplyCheckoutGiftCard",
-                "StartCheckout"));
     }
 }

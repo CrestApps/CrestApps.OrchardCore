@@ -17,14 +17,6 @@ public class MembershipPartViewModel
     public bool CanChangeRoles { get; set; }
 }
 
-public class MembershipSettingsViewModel
-{
-    public string[] GrantableRoles { get; set; } = [];
-
-    [BindNever]
-    public IReadOnlyList<string> AvailableRoles { get; set; } = [];
-}
-
 public class MembershipsIndexViewModel
 {
     public string Search { get; set; }

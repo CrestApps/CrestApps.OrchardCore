@@ -187,21 +187,6 @@ public sealed class ChatSessionDocumentsStartup : StartupBase
 }
 
 /// <summary>
-/// Holds each visitor to a number of chat session document requests when Orchard Core's Rate Limits feature is enabled.
-/// </summary>
-[Feature(AIConstants.Feature.ChatSessionDocuments)]
-[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
-public sealed class ChatSessionDocumentsRateLimitsStartup : StartupBase
-{
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.Configure<RateLimitsOptions>(options => options
-            .AddClientGroupRateLimit(ChatSessionDocumentUploadOptions.RateLimitGroup, 30, TimeSpan.FromMinutes(10))
-            .AddJsonRejectionHandler(AIConstants.RouteNames.ChatSessionUploadDocument, AIConstants.RouteNames.ChatSessionRemoveDocument));
-    }
-}
-
-/// <summary>
 /// Registers the document knowledgebase display driver for the AI Completion using Direct Config
 /// workflow activity so uploaded documents contribute retrieval context during completion.
 /// </summary>

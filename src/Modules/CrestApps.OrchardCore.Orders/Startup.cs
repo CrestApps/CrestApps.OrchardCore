@@ -87,7 +87,6 @@ public sealed class Startup : StartupBase
         // An order opened from its pay link on two devices is paid by one checkout only.
         services.AddScoped<ICheckoutPaymentGate, OrderPaymentGate>();
 
-
         // Wrong gift card codes, order lookups and accounts made from an order are limited per network (and per e-mail).
 
         services
@@ -99,7 +98,6 @@ public sealed class Startup : StartupBase
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderLookupEmail, 5, TimeSpan.FromHours(1))
 
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderCreateAccount, 5, TimeSpan.FromHours(1));
-
 
         // An order paid later delivers what it held back once its transaction is paid.
 
@@ -350,16 +348,4 @@ public sealed class ReturnsProductFeedsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
         => services.AddScoped<IProductFeedItemContributor, ReturnsProductFeedContributor>();
-}
-
-/// <summary>
-/// The built-in limit of the order lookup, listed read-only under Tools &gt; Rate Limits.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
-public sealed class RateLimitsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.Configure<RateLimitsOptions>(options => options
-            .AddClientGroupRateLimit(OrderConstants.FindRateLimitGroup, 10, TimeSpan.FromMinutes(10), networkOnly: true));
 }

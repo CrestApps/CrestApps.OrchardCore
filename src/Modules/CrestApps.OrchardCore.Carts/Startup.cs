@@ -67,15 +67,3 @@ public sealed class ApiStartup : StartupBase
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
         => routes.MapCartApi();
 }
-
-/// <summary>
-/// The built-in limit of the cart routes, listed read-only under Tools &gt; Rate Limits.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
-public sealed class RateLimitsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.Configure<RateLimitsOptions>(options => options
-            .AddClientGroupRateLimit(CartConstants.RateLimitGroup, 120, TimeSpan.FromMinutes(1)));
-}

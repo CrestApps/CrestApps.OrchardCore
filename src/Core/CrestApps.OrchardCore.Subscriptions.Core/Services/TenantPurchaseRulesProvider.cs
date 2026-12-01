@@ -12,56 +12,6 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
 
 /// <summary>
-/// Builds the rules a tenant purchase is held to from the operator's onboarding settings.
-/// </summary>
-public interface ITenantPurchaseRulesProvider
-{
-    /// <summary>
-    /// Gets the rules for a purchase of a plan.
-    /// </summary>
-    /// <param name="planRecipeName">The recipe the plan names.</param>
-    /// <returns>The rules.</returns>
-    Task<TenantPurchaseRules> GetRulesAsync(string planRecipeName);
-
-    /// <summary>
-    /// Returns the recipe the plan named when it was bought, read from the checkout's new-site step, which the server
-    /// wrote from the plan; <see langword="null"/> when the checkout or its step can't be found.
-    /// </summary>
-    /// <param name="checkoutSessionId">The checkout the site was bought with.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    Task<string> GetPlanRecipeNameAsync(string checkoutSessionId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Returns the feature profile the plan named when it was bought, read from the checkout's new-site step as
-    /// <see cref="GetPlanRecipeNameAsync"/> reads the recipe; <see langword="null"/> when the checkout or its step can't be
-    /// found.
-    /// </summary>
-    /// <param name="checkoutSessionId">The checkout the site was bought with.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    Task<string> GetPlanFeatureProfileAsync(string checkoutSessionId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Returns every reason the purchase is refused: <see cref="TenantPurchaseValidator.Validate"/>, and a prefix whose
-    /// URLs this store already serves itself (the first segment of one of its routes or of one of its pages' paths, a
-    /// module's or theme's id, or a top-level entry of the web root). The sites the request's buyer already owns don't
-    /// hold the names around their hosts against them. A new purchase is also refused the name, prefix and hosts of a
-    /// site bought earlier that is not built yet, a site waiting for its payment included.
-    /// </summary>
-    /// <param name="request">The normalized request.</param>
-    /// <param name="rules">The rules.</param>
-    /// <param name="tenants">The settings of every tenant on the host.</param>
-    /// <param name="ignoreTenant">A tenant to leave out of the uniqueness checks: the one being set up. When set, the check
-    /// is the one made before a bought site is set up, and the sites not built yet hold nothing against it.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    Task<IReadOnlyList<TenantPurchaseError>> ValidateAsync(
-        TenantPurchaseRequest request,
-        TenantPurchaseRules rules,
-        IEnumerable<ShellSettings> tenants,
-        string ignoreTenant = null,
-        CancellationToken cancellationToken = default);
-}
-
-/// <summary>
 /// Builds the rules from <see cref="SubscriptionOnboardingSettings"/>, adding what is always reserved: the admin
 /// prefix, the default tenant's host names, the site's base URL host, and the host the request arrived on (the
 /// operator's own address); and the feature profiles that exist.
@@ -212,7 +162,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     }
 
     /// <inheritdoc/>
-    public async Task<TenantPurchaseRules> GetRulesAsync(string planRecipeName)
+    public async Task<TenantPurchaseRules> GetRulesAsync(string planRecipeName, CancellationToken cancellationToken = default)
     {
         var site = await _siteService.GetSiteSettingsAsync();
         var onboarding = site.GetOrCreate<SubscriptionOnboardingSettings>();
@@ -240,7 +190,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
 
         var rules = onboarding.ToRules(planRecipeName, _adminOptions.AdminUrlPrefix, hosts);
 
-        rules.KnownFeatureProfiles = await _featureProfiles.GetProfileIdsAsync();
+        rules.KnownFeatureProfiles = await _featureProfiles.GetProfileIdsAsync(cancellationToken);
         rules.DerivesTablePrefix = DerivesTablePrefix(onboarding);
 
         return rules;
