@@ -11,21 +11,17 @@ public sealed partial class ExceptionHandlingRatchetTests
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/HealthChecks/ContactCenterNodeServingHealthCheck.cs"] = 1,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/AnswerProviderCommandTypeExecutor.cs"] = 1,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/DialerPacingScheduler.cs"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Core/FileStorage/TenantFolder.cs"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Geo.Core/GeoShape.cs"] = 1,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/RealtimeVoiceConversationRunner.Handover.cs"] = 1,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/RealtimeVoiceConversationRunner.Recovery.cs"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxContactCenterVoiceMediaSession.cs"] = 4,
+        ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxContactCenterVoiceMediaSession.cs"] = 3,
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxRecordingIngestJobStore.cs"] = 1,
         ["src/Core/CrestApps.OrchardCore.YesSql.Core/WorkQueues/YesSqlLeasedWorkQueue.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.AI/Migrations/AIChatSessionPromptDataMigrations.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.AI/Migrations/AIChatSessionV1PromptDataMigrations.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.AI/Providers/CustomLlm/CustomLlmChatClient.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskPjsipCredentialIssuer.cs"] = 6,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/HealthChecks/ContactCenterBackplaneHealthCheck.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.ContentFields/Drivers/PhoneFieldSettingsDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.EventGrid/Endpoints/AzureEventGridEndpoint.cs"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Pdf.Core/PdfFontResolver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Telephony/Services/DefaultTelephonyInteractionStore.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Wizard/Services/WizardResumeCookieManager.cs"] = 1,
         ["src/Startup/CrestApps.OrchardCore.Samples.A2AClient/Pages/Agents.cshtml.cs"] = 1,
@@ -33,6 +29,26 @@ public sealed partial class ExceptionHandlingRatchetTests
         ["src/Startup/CrestApps.OrchardCore.Samples.McpClient/Pages/ResourceTemplates.cshtml.cs"] = 1,
         ["src/Startup/CrestApps.OrchardCore.Samples.McpClient/Pages/Resources.cshtml.cs"] = 1,
         ["src/Startup/CrestApps.OrchardCore.Samples.McpClient/Pages/Tools.cshtml.cs"] = 1,
+
+        // Found when a bare "return null;", "return false;" or "return;" stopped counting as handling (round 5 of PR
+        // #1319). Each was reviewed: the ones that hid a failure now log it or catch only what they expect; these stay,
+        // because the constant they return is the answer the caller is written for.
+        //  - PdfFontFace: PdfPig throws any type for a font it can't read; the font is skipped and another, or
+        //    Helvetica, writes the document.
+        ["src/Core/CrestApps.OrchardCore.Pdf.Core/PdfFontFace.cs"] = 3,
+        //  - SurveyFormulaService.GetReferences: a formula that does not compile reads nothing; Validate reports why.
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Formulas/SurveyFormulaService.cs"] = 1,
+        //  - The Telnyx clients' body readers: an error body that can't be read only loses the detail of a failure the
+        //    caller already reports.
+        ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxApiClient.Transport.cs"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxProvisioningApiService.cs"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxTelephonyCredentialIssuer.cs"] = 1,
+        ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxVoiceMediaProvisioner.cs"] = 1,
+        //  - TelnyxWebhookSignatureValidator: a key or signature that can't be read is an invalid signature, so the
+        //    webhook is refused (it fails closed).
+        ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxWebhookSignatureValidator.cs"] = 1,
+        //  - RealtimeVoiceOffer: a voice list the provider can't give is no reason to refuse saving the profile.
+        ["src/Modules/CrestApps.OrchardCore.AI.Chat/Services/RealtimeVoiceOffer.cs"] = 1,
     };
 
     /// <summary>
