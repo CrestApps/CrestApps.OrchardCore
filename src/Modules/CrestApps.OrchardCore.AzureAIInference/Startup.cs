@@ -35,6 +35,10 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient<IAIProviderConnectionHandler, AzureAIInferenceConnectionHandler>());
+
+        // The provider sends its requests through a named HttpClient, as CrestApps.Core's AddCoreAIAzureAIInference()
+        // registers it.
+        services.AddCoreAIProviderHttpClient(AzureAIInferenceConstants.HttpClientName);
         services
             .AddScoped<IAIClientProvider, AzureAIInferenceClientProvider>()
             .AddCoreAICompletionClient<ProviderAICompletionClient<AzureAIInferenceClientMarker>>(AzureAIInferenceConstants.ClientName, o =>

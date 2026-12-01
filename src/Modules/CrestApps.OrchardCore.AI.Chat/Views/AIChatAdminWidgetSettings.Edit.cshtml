@@ -10,10 +10,20 @@
             <option value="">@T["No profile (disabled)"]</option>
         </select>
         <span asp-validation-for="ProfileId" class="text-danger"></span>
-        <span class="hint">@T["Select the chat profile the floating admin widget should use. Leave this empty to disable the widget completely."]</span>
+        <span class="hint">@T["Select the chat profile the admin widget should use. Leave this empty to disable the widget completely."]</span>
     </div>
 </div>
 
+<div class="ocat-wrapper" data-ai-chat-widget-options="true">
+    <label asp-for="DisplayMode" class="ocat-label">@T["Display style"]</label>
+    <div class="ocat-end">
+        <select asp-for="DisplayMode" class="form-select">
+            <option value="@nameof(AIChatAdminWidgetDisplayMode.Floating)">@T["Floating window"]</option>
+            <option value="@nameof(AIChatAdminWidgetDisplayMode.Offcanvas)">@T["Side panel (offcanvas)"]</option>
+        </select>
+        <span class="hint">@T["A floating window sits above the page next to its button and can be moved and resized. A side panel docks to the edge of the screen at full height, which leaves more room for the conversation, and can be widened from its inner edge."]</span>
+    </div>
+</div>
 <div class="ocat-wrapper" data-ai-chat-widget-options="true">
     <label asp-for="MaxSessions" class="ocat-label">@T["Max history sessions"]</label>
     <div class="ocat-end">
