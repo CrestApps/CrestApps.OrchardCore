@@ -37,11 +37,31 @@ namespace CrestApps.OrchardCore.Checkout
         public const string GuestTokenProtectorPurpose = "CrestApps.OrchardCore.Checkout.GuestOwnership.v1";
         public const int MaxGeneratedCodes = 5000;
         public const string PaymentStepKey = "Payment";
+        public const string SessionLockPrefix = "CHECKOUT_SESSION_";
         public const string SettingsGroupId = "checkout";
+        public static class AttemptPolicies
+        {
+            public const string CheckoutStartNetwork = "checkout-start-network";
+            public const string CouponCode = "coupon-code";
+            public const string CouponCodeAgentPlatform = "coupon-code-agent-platform";
+            public const string PaymentBeginCheckout = "payment-begin-checkout";
+            public const string PaymentBeginNetwork = "payment-begin-network";
+            public const string PaymentBeginSite = "payment-begin-site";
+            public const string PaymentDeclineAgentPlatform = "payment-decline-agent-platform";
+            public const string PaymentDeclineAttempt = "payment-decline-attempt";
+            public const string PaymentDeclineCustomer = "payment-decline-customer";
+            public const string PaymentDeclineEvent = "payment-decline-event";
+            public const string PaymentDeclineNetwork = "payment-decline-network";
+            public const string PaymentDeclineSite = "payment-decline-site";
+            public const string PaymentDeclineStore = "payment-decline-store";
+            public const string PaymentStatus = "payment-status";
+            public const string PaymentStatusNetwork = "payment-status-network";
+        }
         public static class Features
         {
             public const string Api = "CrestApps.OrchardCore.Checkout.Api";
             public const string Area = "CrestApps.OrchardCore.Checkout";
+            public const string RateLimits = "CrestApps.OrchardCore.Checkout.RateLimits";
             public const string TestProvider = "CrestApps.OrchardCore.Checkout.TestProvider";
         }
         public static class FormActions
@@ -56,12 +76,16 @@ namespace CrestApps.OrchardCore.Checkout
         public static class RateLimitGroups
         {
             public const string Checkout = "checkout";
+            public const string Code = "checkout-code";
             public const string Payment = "checkout-payment";
+            public const string PaymentStatus = "checkout-payment-status";
+            public const string Start = "checkout-start";
         }
         public static class RouteNames
         {
             public const string BeginPayment = "CheckoutBeginPayment";
             public const string Confirmation = "CheckoutConfirmation";
+            public const string DiscountLink = "CheckoutDiscountLink";
             public const string PaymentStatus = "CheckoutPaymentStatus";
             public const string Step = "CheckoutStep";
         }
@@ -418,6 +442,11 @@ namespace CrestApps.OrchardCore.Checkout.Json
 }
 namespace CrestApps.OrchardCore.Checkout.Models
 {
+    public sealed class CheckoutClientInfo
+    {
+        public CheckoutClientInfo() { }
+        public string NetworkKey { get; set; }
+    }
     public sealed class CheckoutContactDetails
     {
         public CheckoutContactDetails() { }
@@ -469,6 +498,14 @@ namespace CrestApps.OrchardCore.Checkout.Models
     {
         Steps = 0,
         OnePage = 1,
+    }
+    public sealed class CheckoutPaymentHold
+    {
+        public static readonly System.TimeSpan BeginWindow;
+        public static readonly System.TimeSpan PendingHoldLimit;
+        public CheckoutPaymentHold() { }
+        public System.DateTime HeldUtc { get; set; }
+        public string SessionId { get; set; }
     }
     public sealed class CheckoutPickupOption
     {
@@ -668,6 +705,12 @@ namespace CrestApps.OrchardCore.Checkout.Models
         public string SourceSessionId { get; set; }
         public System.DateTime UpdatedUtc { get; set; }
     }
+    public enum DeclineSpikeAction
+    {
+        Notify = 0,
+        RequireSignIn = 1,
+        PauseGuestCards = 2,
+    }
     public enum DiscountClass
     {
         Product = 0,
@@ -711,6 +754,11 @@ namespace CrestApps.OrchardCore.Checkout.Models
         FirstCycle = 1,
         Shipping = 2,
     }
+    public sealed class PaymentProtectionSettings
+    {
+        public PaymentProtectionSettings() { }
+        public CrestApps.OrchardCore.Checkout.Models.DeclineSpikeAction OnDeclineSpike { get; set; }
+    }
     public sealed class TenderLine
     {
         public TenderLine() { }
@@ -737,6 +785,8 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         public BeginPaymentOptions() { }
         public string CancelUrl { get; set; }
+        public string ClientNetworkKey { get; set; }
+        public string IdempotencyKey { get; set; }
         public System.Collections.Generic.IReadOnlyDictionary<string, string> ProviderData { get; set; }
         public string ProviderKey { get; set; }
         public string ReturnUrl { get; set; }
@@ -760,6 +810,8 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         public CancelPaymentContext() { }
         public CrestApps.OrchardCore.Transactions.Models.PaymentAttempt Attempt { get; set; }
+        public bool NeverRefund { get; set; }
+        public bool OnlyIfUnpaid { get; set; }
         public string Reason { get; set; }
         public CrestApps.OrchardCore.Checkout.CheckoutSession Session { get; set; }
     }
@@ -841,6 +893,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public string ErrorMessage { get; }
         public CrestApps.OrchardCore.Checkout.CheckoutFlow Flow { get; }
         public bool InvoiceChanged { get; set; }
+        public bool IsOffSession { get; init; }
         public bool IsRefused { get; }
         public string ProviderKey { get; }
         public void Refuse(string message) { }
@@ -850,6 +903,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public const string DelegatedCredential = "delegatedCredential";
         public const string DelegatedCredentialType = "delegatedCredentialType";
         public const string OffSession = "offSession";
+        public const string ProviderCustomerReference = "customerId";
         public const string SavePaymentMethod = "savePaymentMethod";
         public const string SavedCustomerReference = "savedCustomerReference";
         public const string SavedPaymentMethodReference = "savedPaymentMethodReference";
@@ -864,10 +918,19 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public static bool IsServerOnly(string key) { }
         public static bool IsSet(System.Collections.Generic.IReadOnlyDictionary<string, string> providerData, string key) { }
     }
+    public static class CheckoutPaymentDeferral
+    {
+        public static bool IsDeferred(CrestApps.OrchardCore.Checkout.ICheckoutFlowSession session, CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver providerResolver) { }
+    }
     public static class CheckoutPaymentProviderExtensions
     {
         public static CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProvider FindByKey(this System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProvider> providers, string providerKey) { }
         public static string GetPaymentMethodName(this System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProvider> providers, string providerKey) { }
+    }
+    public enum CheckoutPaymentReleaseResult
+    {
+        Released = 0,
+        PaymentInProgress = 1,
     }
     public sealed class CheckoutReconciliationResult
     {
@@ -965,6 +1028,11 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         System.Threading.Tasks.Task BeginningAsync(CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentBeginningContext context, System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface ICheckoutPaymentHoldService
+    {
+        System.Threading.Tasks.Task<bool> IsHeldByAnotherAsync(CrestApps.OrchardCore.Checkout.Models.CheckoutPaymentHold hold, string sessionId, System.Func<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt, bool> isApplied = null, System.Threading.CancellationToken cancellationToken = default);
+        CrestApps.OrchardCore.Checkout.Models.CheckoutPaymentHold Take(CrestApps.OrchardCore.Checkout.Models.CheckoutPaymentHold current, string sessionId);
+    }
     public interface ICheckoutPaymentProvider
     {
         CrestApps.OrchardCore.Checkout.Services.PaymentProviderCapabilities Capabilities { get; }
@@ -996,6 +1064,10 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentRefundProvider GetProvider(string key);
         System.Collections.Generic.IReadOnlyCollection<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentRefundProvider> GetProviders();
+    }
+    public interface ICheckoutPaymentReleaseService
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult> ReleaseAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ICheckoutReconciliationService
     {
@@ -1090,6 +1162,8 @@ namespace CrestApps.OrchardCore.Checkout.Services
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.Models.Coupon>> ListAutomaticAsync(System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Checkout.Models.CouponCode>> ListGeneratedCodesAsync(string couponId, System.Threading.CancellationToken cancellationToken = default);
     }
+    [System.Obsolete("Use CrestApps.OrchardCore.Throttling.IAttemptLimiter with a registered attempt po" +
+        "licy. This contract is removed in the next release.")]
     public interface IPaymentAttemptLimiter
     {
         System.Threading.Tasks.Task<bool> AcquireAsync(string scope, string discriminator);
@@ -1170,6 +1244,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public bool AcceptsExternalAuthentication { get; set; }
         public bool CollectsTaxDynamically { get; set; }
         public bool DefersPayment { get; set; }
+        public bool IsCardNotPresent { get; set; }
         public bool SupportsCombinedOneTimeAndRecurring { get; set; }
         public bool SupportsEmbeddedElements { get; set; }
         public bool SupportsHostedCheckout { get; set; }
@@ -1178,6 +1253,8 @@ namespace CrestApps.OrchardCore.Checkout.Services
         public bool SupportsRefunds { get; set; }
         public bool SupportsSavedPaymentMethods { get; set; }
     }
+    [System.Obsolete("Configure attempt policies by name under CrestApps_Throttling:AttemptPolicies. Th" +
+        "is type is removed in the next release.")]
     public sealed class PaymentRateLimitOptions
     {
         public PaymentRateLimitOptions() { }

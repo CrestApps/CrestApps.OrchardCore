@@ -68,6 +68,14 @@ namespace CrestApps.OrchardCore.Payments
         public string Reason { get; set; }
         public string TransactionId { get; set; }
     }
+    public static class PaymentConstants
+    {
+        public static class RateLimitGroups
+        {
+            public const string Webhook = "payment-webhook";
+            public const int WebhookRequestsPerMinute = 600;
+        }
+    }
     public sealed class PaymentDisputeCreatedContext : CrestApps.OrchardCore.Payments.PaymentEventContextBase
     {
         public PaymentDisputeCreatedContext() { }
@@ -107,6 +115,7 @@ namespace CrestApps.OrchardCore.Payments
     {
         protected PaymentEventContextBase() { }
         public System.Collections.Generic.Dictionary<string, object> Data { get; }
+        public string EventId { get; set; }
         public string GatewayId { get; set; }
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }
     }

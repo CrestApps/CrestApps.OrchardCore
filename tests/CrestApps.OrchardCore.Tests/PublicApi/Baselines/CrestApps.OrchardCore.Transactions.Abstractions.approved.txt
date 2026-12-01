@@ -60,6 +60,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }
         public long Id { get; set; }
         public string IdempotencyKey { get; set; }
+        public bool IsOffSession { get; set; }
         public bool IsSuperseded { get; set; }
         public string ObligationId { get; set; }
         public string ProviderKey { get; set; }
@@ -105,9 +106,14 @@ namespace CrestApps.OrchardCore.Transactions.Models
     {
         public const string AutoChargeFailed = "AutoChargeFailed";
         public const string CreditNotReconciled = "CreditNotReconciled";
+        public const string DeclineSpike = "DeclineSpike";
         public const string DiscountRedemptionFailed = "DiscountRedemptionFailed";
         public const string GatewaySubscriptionChangeFailed = "GatewaySubscriptionChangeFailed";
+        public const string PaymentNotApplied = "PaymentNotApplied";
+        public const string PaymentNotConfirmed = "PaymentNotConfirmed";
+        public const string PaymentShortOfInvoice = "PaymentShortOfInvoice";
         public const string RefundFailed = "RefundFailed";
+        public const string SuspectedCardTesting = "SuspectedCardTesting";
     }
     public enum PaymentIssueStatus
     {
@@ -470,6 +476,10 @@ namespace CrestApps.OrchardCore.Transactions.Services
         System.Threading.Tasks.Task<bool> SendReminderAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<bool> SendUpcomingReminderAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface ITransactionRenewalFilter
+    {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Transactions.Services.TransactionRenewalDecision> DecideAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface ITransactionSettlementService
     {
         System.Threading.Tasks.Task<bool> ApplyAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Transactions.Models.PaymentAttempt> attempts, string settlementReference, System.Threading.CancellationToken cancellationToken = default);
@@ -611,6 +621,7 @@ namespace CrestApps.OrchardCore.Transactions.Services
     public sealed class TransactionQuery
     {
         public TransactionQuery() { }
+        public string CheckoutSessionId { get; set; }
         public bool OutstandingOnly { get; set; }
         public string OwnerId { get; set; }
         public CrestApps.OrchardCore.Customers.Models.CustomerOwnerKind? OwnerKind { get; set; }
@@ -620,6 +631,12 @@ namespace CrestApps.OrchardCore.Transactions.Services
         public string Search { get; set; }
         public string Source { get; set; }
         public CrestApps.OrchardCore.Transactions.Models.TransactionStatus? Status { get; set; }
+    }
+    public enum TransactionRenewalDecision
+    {
+        Renew = 0,
+        Hold = 1,
+        Stop = 2,
     }
     public sealed class TransactionStatementRequest
     {
