@@ -37,13 +37,12 @@
               "properties": {
                 "ContentSecurityPolicy": {
                   "type": "object",
-                  "description": "The Content Security Policy that pages rendering AI chat send for images and media.",
                   "additionalProperties": false,
                   "properties": {
                     "Enabled": {
                       "type": "boolean",
                       "default": false,
-                      "description": "Whether pages that render chat send the policy. It covers the whole page, so it also blocks images the site doesn't list."
+                      "description": "Whether a page that renders AI chat sends a Content-Security-Policy limiting img-src and media-src to the site, data:, blob:, the media CDN and ImageSources. It covers the whole page, so it also blocks map tiles and external avatars from hosts that are not listed."
                     },
                     "ImageSources": {
                       "type": "array",
@@ -51,13 +50,35 @@
                         "type": "string"
                       },
                       "default": [],
-                      "description": "The image and media sources allowed besides the site itself, data: and blob:, such as https://tile.openstreetmap.org."
+                      "description": "Image and media sources allowed besides the site, such as https://tile.openstreetmap.org. Their hosts are also the ones whose images the chat shows in an answer, whether or not the policy is sent."
                     },
                     "MediaCdnBaseUrl": {
                       "type": "string",
-                      "description": "The tenant's media CDN address, whose origin is allowed without being listed in ImageSources."
+                      "description": "The media CDN to allow. Defaults to OrchardCore_Media:CdnBaseUrl."
                     }
                   }
+                }
+              }
+            },
+            "GeneratedImages": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "StoreInMedia": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether the generate_image tool keeps generated images in the tenant's media (ai-generated-images/{year}/{month}/) so the answer shows them from the site. Needs Orchard Core Media. Media files are public to anyone with the address, so this publishes the images of every conversation until they expire. Off: the answer carries the provider's address. A change takes effect when the tenant restarts."
+                },
+                "MaxImageBytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 10485760,
+                  "description": "The largest image, in bytes, that is kept. A larger one is not kept. 0 for no limit."
+                },
+                "RetentionDays": {
+                  "type": "integer",
+                  "default": 30,
+                  "description": "How many days a kept image stays in media before the daily sweep deletes it. 0 or less keeps them."
                 }
               }
             }
@@ -68,27 +89,27 @@
           "properties": {
             "AttemptPolicies": {
               "type": "object",
-              "description": "Overrides of the attempt limits (wrong codes, declined cards, order lookups) by policy name, applied after the code registers each policy, so an operator can change one without a deployment.",
+              "description": "Overrides of attempt policies by name. This module registers ai-api-completions (the model calls an API key or a signed-in API caller may make on the completion routes) and, while generated images are kept in media, ai-generated-images (the images a signed-in user, or an anonymous visitor's network, may generate: 20 an hour by default). Only the values given change.",
               "additionalProperties": {
                 "type": "object",
-                "description": "One attempt policy, by the name it is registered under.",
                 "additionalProperties": false,
                 "properties": {
                   "PermitLimit": {
                     "type": "integer",
-                    "description": "How many attempts or failures a key may have in a window. Zero or less turns the policy off."
+                    "minimum": 0,
+                    "description": "How many attempts a key may have in a window. 0 turns the policy off."
                   },
                   "Window": {
                     "type": "string",
-                    "description": "The window the limit applies to, as a time span such as 00:10:00. A window of zero or less keeps the policy's own."
+                    "description": "The window, as a time span such as 01:00:00."
                   },
                   "BlockDuration": {
                     "type": "string",
-                    "description": "How long a key that reached the limit stays blocked, as a time span such as 00:15:00. Zero refuses until the window ends."
+                    "description": "How long a key that reached the limit with failures stays blocked, as a time span such as 00:30:00. Empty or 00:00:00 for none."
                   },
                   "ResetOnSuccess": {
                     "type": "boolean",
-                    "description": "Whether a success clears the counter."
+                    "description": "Whether a success clears the key's counter."
                   }
                 }
               }

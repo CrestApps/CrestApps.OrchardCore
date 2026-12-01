@@ -13,6 +13,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
+using CrestApps.OrchardCore.Throttling;
+using Microsoft.Extensions.Configuration;
+using OrchardCore.BackgroundTasks;
+using OrchardCore.Environment.Shell.Configuration;
+using OrchardCore.FileStorage;
 using OrchardCore.Media;
 
 namespace CrestApps.OrchardCore.Tests.Modules.AI;
@@ -22,25 +27,80 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI;
 /// <summary>
 /// SEC-A16: CrestApps.Core's <c>generate_image</c> tool writes the provider's image address into the answer, which the
 /// chat (it shows images only from the site and the hosts it lists) and the site's image policy refuse, and an image
-/// returned as data went back to the model as text. With Orchard Core Media on, the tool keeps the image in the tenant's
-/// media and the answer shows it from there.
+/// returned as data went back to the model as text. When the host turns it on (media files are public), the tool keeps
+/// the image in the tenant's media, within a size limit and a per-caller cap, and a daily sweep deletes old images.
 /// </summary>
 public sealed class MediaGenerateImageToolTests
 {
     private static readonly byte[] _png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     [Fact]
-    public void MediaStartup_ReplacesThePackageToolUnderTheSameName()
+    public void MediaStartup_ByDefault_KeepsThePackageTool_AndStoresNothing()
     {
-        var services = new ServiceCollection().AddOptions();
-        services.AddCoreAITool<GenerateImageTool>(GenerateImageTool.TheName);
+        using var provider = ConfigureMediaStartup(new Dictionary<string, string>());
 
-        new GeneratedImagesMediaStartup().ConfigureServices(services);
+        Assert.IsType<GenerateImageTool>(provider.GetRequiredKeyedService<AITool>(GenerateImageTool.TheName));
+        Assert.Equal(typeof(GenerateImageTool), provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[GenerateImageTool.TheName].ToolType);
+        Assert.DoesNotContain(provider.GetServices<IBackgroundTask>(), task => task is GeneratedImageRetentionBackgroundTask);
+    }
 
-        using var provider = services.BuildServiceProvider();
+    [Fact]
+    public void MediaStartup_WhenTheHostTurnsItOn_ReplacesThePackageTool_AndSweepsOldImages()
+    {
+        using var provider = ConfigureMediaStartup(new Dictionary<string, string>
+        {
+            ["CrestApps_AI:GeneratedImages:StoreInMedia"] = "true",
+            ["CrestApps_AI:GeneratedImages:RetentionDays"] = "7",
+        });
 
         Assert.IsType<MediaGenerateImageTool>(provider.GetRequiredKeyedService<AITool>(GenerateImageTool.TheName));
         Assert.Equal(typeof(MediaGenerateImageTool), provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[GenerateImageTool.TheName].ToolType);
+        Assert.Contains(provider.GetServices<IBackgroundTask>(), task => task is GeneratedImageRetentionBackgroundTask);
+        Assert.Equal(7, provider.GetRequiredService<IOptions<GeneratedImageMediaOptions>>().Value.RetentionDays);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheCallerReachedTheLimit_GeneratesAndStoresNothing()
+    {
+        var generator = new FakeImageGenerator(new DataContent(_png, "image/png"));
+        var limiter = new Mock<IAttemptLimiter>();
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(5)));
+
+        var result = await InvokeAsync(generator, new Mock<IMediaFileStore>(MockBehavior.Strict).Object, limiter: limiter.Object);
+
+        Assert.Contains("limit", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(generator.Options);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_DoesNotKeepAnImageOverTheSizeLimit()
+    {
+        var generator = new FakeImageGenerator(new DataContent(new byte[64], "image/png"));
+
+        var result = await InvokeAsync(generator, new Mock<IMediaFileStore>(MockBehavior.Strict).Object, new GeneratedImageMediaOptions { StoreInMedia = true, MaxImageBytes = 32 });
+
+        Assert.Equal("No images were generated.", result);
+    }
+
+    [Fact]
+    public async Task RetentionSweep_DeletesOnlyTheImagesOlderThanTheCutoff()
+    {
+        var now = new DateTime(2026, 12, 1, 3, 40, 0, DateTimeKind.Utc);
+        var store = new Mock<IMediaFileStore>();
+        store.Setup(s => s.GetDirectoryInfoAsync(MediaGenerateImageTool.MediaFolder)).ReturnsAsync(Entry(MediaGenerateImageTool.MediaFolder, now, isDirectory: true));
+        store.Setup(s => s.GetDirectoryContentAsync(MediaGenerateImageTool.MediaFolder, true)).Returns(Entries(
+            Entry("ai-generated-images/2026/10", now.AddDays(-40), isDirectory: true),
+            Entry("ai-generated-images/2026/10/old.png", now.AddDays(-40)),
+            Entry("ai-generated-images/2026/11/recent.png", now.AddDays(-2))));
+        store.Setup(s => s.TryDeleteFileAsync(It.IsAny<string>())).ReturnsAsync(true);
+
+        var deleted = await GeneratedImageRetentionBackgroundTask.DeleteExpiredAsync(store.Object, now.AddDays(-30), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, deleted);
+        store.Verify(s => s.TryDeleteFileAsync("ai-generated-images/2026/10/old.png"), Times.Once);
+        store.Verify(s => s.TryDeleteFileAsync(It.IsAny<string>()), Times.Once);
     }
 
     [Fact]
@@ -96,7 +156,41 @@ public sealed class MediaGenerateImageToolTests
         Assert.Equal("No images were generated.", result);
     }
 
-    private static async Task<string> InvokeAsync(IImageGenerator generator, IMediaFileStore mediaFileStore)
+    private static ServiceProvider ConfigureMediaStartup(Dictionary<string, string> settings)
+    {
+        var services = new ServiceCollection().AddOptions();
+        services.AddCoreAITool<GenerateImageTool>(GenerateImageTool.TheName);
+
+        var configuration = new ShellConfiguration(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+        var startup = ActivatorUtilities.CreateInstance<GeneratedImagesMediaStartup>(
+            new ServiceCollection().AddSingleton<IShellConfiguration>(configuration).BuildServiceProvider());
+
+        startup.ConfigureServices(services);
+
+        return services.BuildServiceProvider();
+    }
+
+    private static IFileStoreEntry Entry(string path, DateTime lastModifiedUtc, bool isDirectory = false)
+    {
+        var entry = new Mock<IFileStoreEntry>();
+        entry.SetupGet(e => e.Path).Returns(path);
+        entry.SetupGet(e => e.LastModifiedUtc).Returns(lastModifiedUtc);
+        entry.SetupGet(e => e.IsDirectory).Returns(isDirectory);
+
+        return entry.Object;
+    }
+
+#pragma warning disable CS1998 // An async iterator without awaits returns the entries as given.
+    private static async IAsyncEnumerable<IFileStoreEntry> Entries(params IFileStoreEntry[] entries)
+    {
+        foreach (var entry in entries)
+        {
+            yield return entry;
+        }
+    }
+#pragma warning restore CS1998
+
+    private static async Task<string> InvokeAsync(IImageGenerator generator, IMediaFileStore mediaFileStore, GeneratedImageMediaOptions options = null, IAttemptLimiter limiter = null)
     {
         var deployment = new AIDeployment { Name = "image-model", ClientName = "OpenAI" };
         var deploymentManager = new Mock<IAIDeploymentManager>();
@@ -115,7 +209,14 @@ public sealed class MediaGenerateImageToolTests
             .AddSingleton(mediaFileStore)
             .AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance)
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
-            .BuildServiceProvider();
+            .AddSingleton(Options.Create(options ?? new GeneratedImageMediaOptions { StoreInMedia = true }));
+
+        if (limiter is not null)
+        {
+            services.AddSingleton(limiter);
+        }
+
+        await using var provider = services.BuildServiceProvider();
 
         using var scope = AIInvocationScope.Begin(new AIInvocationContext
         {
@@ -123,7 +224,7 @@ public sealed class MediaGenerateImageToolTests
         });
 
         var result = await new MediaGenerateImageTool().InvokeAsync(
-            new AIFunctionArguments(new Dictionary<string, object> { ["prompt"] = "A lighthouse at dusk" }) { Services = services });
+            new AIFunctionArguments(new Dictionary<string, object> { ["prompt"] = "A lighthouse at dusk" }) { Services = provider });
 
         return Assert.IsType<string>(result);
     }
