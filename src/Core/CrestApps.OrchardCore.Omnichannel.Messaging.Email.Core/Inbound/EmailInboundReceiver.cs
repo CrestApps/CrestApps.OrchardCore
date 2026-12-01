@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Models;
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;

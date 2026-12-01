@@ -14,6 +14,15 @@
     </div>
 </div>
 
+<div class="ocat-wrapper" asp-validation-class-for="SenderAddress">
+    <label asp-for="SenderAddress" class="ocat-label ocat-label-required">@T["Send from"]</label>
+    <div class="ocat-end">
+        <select asp-for="SenderAddress" asp-items="Model.SenderAddresses" class="form-select"><option value="">@T["Choose an e-mail address"]</option></select>
+        <span asp-validation-for="SenderAddress" class="text-danger"></span>
+        <span class="hint">@T["One of the business's e-mail addresses. Its sending limits, warm-up and suppression list apply, and its mail server sends the campaign."]</span>
+    </div>
+</div>
+
 @if (offersMailingLists)
 {
     <div class="ocat-wrapper" asp-validation-class-for="AudienceKind">

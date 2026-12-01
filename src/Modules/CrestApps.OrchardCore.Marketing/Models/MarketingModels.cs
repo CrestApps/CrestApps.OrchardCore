@@ -122,6 +122,12 @@ public sealed class Campaign : CatalogItem
     /// </summary>
     public string MailingListId { get; set; }
 
+    /// <summary>
+    /// Gets or sets the business's e-mail address the campaign is sent from: one of the e-mail addresses of the Email
+    /// Messaging Channel, whose sending limits, warm-up and suppression list apply to it.
+    /// </summary>
+    public string SenderAddress { get; set; }
+
     public string Subject { get; set; }
 
     /// <summary>
@@ -146,6 +152,13 @@ public sealed class Campaign : CatalogItem
     public string Cursor { get; set; }
 
     public int Sent { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many of the e-mails counted in <see cref="Sent"/> the sending address held back (its limits, a
+    /// mail server that was briefly unreachable) for the messaging outbox to send later. What the outbox did with them is
+    /// kept with the outbox; <c>CampaignProgressReader</c> reads both, so a held e-mail shows as waiting.
+    /// </summary>
+    public int Queued { get; set; }
 
     /// <summary>
     /// Gets or sets the recipients it didn't go to: no email, or they don't accept marketing.

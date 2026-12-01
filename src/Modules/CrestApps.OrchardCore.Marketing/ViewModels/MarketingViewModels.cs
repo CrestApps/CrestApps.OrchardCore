@@ -89,6 +89,11 @@ public class CampaignEditViewModel
     /// </summary>
     public string MailingListId { get; set; }
 
+    /// <summary>
+    /// Gets or sets the business's e-mail address the campaign is sent from.
+    /// </summary>
+    public string SenderAddress { get; set; }
+
     public string Subject { get; set; }
 
     public string Body { get; set; }
@@ -113,6 +118,12 @@ public class CampaignEditViewModel
     public IList<SelectListItem> MailingLists { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the business's e-mail addresses the campaign can be sent from.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> SenderAddresses { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether a campaign can go to a mailing list: the Mailing Lists feature is on.
     /// </summary>
     [BindNever]
@@ -125,6 +136,9 @@ public class CampaignEditViewModel
     public bool SendsToMailingList
         => CampaignAudienceKinds.IsMailingList(AudienceKind);
 
+    /// <summary>
+    /// Gets or sets whether the business has an e-mail address a campaign can be sent from.
+    /// </summary>
     [BindNever]
     public bool CanEmail { get; set; }
 

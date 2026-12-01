@@ -12,7 +12,9 @@ using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Outreach;
 using CrestApps.OrchardCore.Marketing.Recipes;
 using CrestApps.OrchardCore.Marketing.Services;
-using CrestApps.OrchardCore.Outreach;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Outreach.Core.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.MailingLists;
@@ -22,8 +24,6 @@ using Fluid.Values;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
-using OrchardCore.Email;
-using OrchardCore.Infrastructure;
 using OrchardCore.Liquid;
 using OrchardCore.Settings;
 
@@ -48,6 +48,7 @@ public sealed class MarketingMailingListCampaignTests
             Name = "November news",
             AudienceKind = CampaignAudienceKinds.MailingList,
             MailingListId = ListId,
+            SenderAddress = MarketingMessagingDoubles.SenderAddress,
             Subject = "News",
             Body = "<p>News</p>",
             Cursor = "7",
@@ -62,7 +63,11 @@ public sealed class MarketingMailingListCampaignTests
         Assert.Equal(ListId, MailingListAudienceSource.ListIdOf(run));
         Assert.Equal(MarketingOutreachConstants.CampaignOwnerType, run.OwnerType);
         Assert.Equal("news", run.OwnerId);
-        Assert.Equal(OutreachConstants.EmailSender, run.Sender);
+
+        // Sent as a messaging broadcast is: through the Email Messaging Channel, from the campaign's address.
+        Assert.Equal(MessagingOutreachConstants.Sender, run.Sender);
+        Assert.Equal(OmnichannelConstants.Channels.Email, run.Channel);
+        Assert.Equal(MarketingMessagingDoubles.SenderAddress, run.SenderAddress);
         Assert.Equal(ConsentChannels.Email, run.ConsentChannel);
         Assert.Null(run.ConsentContactKind);
         Assert.Equal(ConsentPurposes.Marketing, run.ConsentPurpose);
@@ -108,7 +113,7 @@ public sealed class MarketingMailingListCampaignTests
         await members.CreateAsync(Member("m4", "list-other", "kim@example.com", null, MailingListMemberStatus.Subscribed), TestContext.Current.CancellationToken);
 
         var customers = new Mock<ICustomerStore>();
-        var sent = new List<MailMessage>();
+        var sent = new List<MessagingDirectSendRequest>();
         await using var harness = await CreateHarnessAsync(campaign, members, customers, sent);
 
         // Act
@@ -132,7 +137,11 @@ public sealed class MarketingMailingListCampaignTests
         Assert.Null(run.ConsentContactKind);
 
         var message = Assert.Single(sent);
-        Assert.Equal("Ada@Example.com", message.To);
+        Assert.Equal("Ada@Example.com", message.ContactAddress);
+
+        // The one-click headers point at the e-mail's own link, which unsubscribes the list, not at the address's link.
+        Assert.StartsWith("https://store.example.com/email-preferences?token=", message.UnsubscribeUrl);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode(message.UnsubscribeUrl), message.HtmlBody);
         Assert.Equal((1, CampaignStatus.Sent), (campaign.Sent, campaign.Status));
 
         // A member of a list is not a customer: the customer store is never asked.
@@ -174,7 +183,7 @@ public sealed class MarketingMailingListCampaignTests
                     ? ConsentStatus.OptedOutBy("MarketingUnsubscribe")
                     : ConsentStatus.NotOptedOut);
 
-        var sent = new List<MailMessage>();
+        var sent = new List<MessagingDirectSendRequest>();
         await using var harness = await CreateHarnessAsync(campaign, members, new Mock<ICustomerStore>(), sent, consent.Object);
 
         // Act
@@ -249,18 +258,10 @@ public sealed class MarketingMailingListCampaignTests
             Status = status,
         };
 
-    private static Task<OutreachTestHarness> CreateHarnessAsync(Campaign campaign, InMemoryMailingListMemberStore members, Mock<ICustomerStore> customers, List<MailMessage> sent, IConsentService consent = null)
+    private static Task<OutreachTestHarness> CreateHarnessAsync(Campaign campaign, InMemoryMailingListMemberStore members, Mock<ICustomerStore> customers, List<MessagingDirectSendRequest> sent, IConsentService consent = null)
     {
         var campaigns = new Mock<ICampaignStore>();
         campaigns.Setup(store => store.FindByIdAsync(campaign.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(campaign);
-
-        var email = new Mock<IEmailService>();
-        email.Setup(value => value.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Callback<MailMessage, string, CancellationToken>((message, _, _) => sent.Add(message))
-            .ReturnsAsync(Result.Success());
-
-        var providers = new Mock<IEmailProviderResolver>();
-        providers.Setup(value => value.GetAsync(It.IsAny<string>())).ReturnsAsync(Mock.Of<IEmailProvider>());
 
         // The Liquid passes the template through, so the test reads what the campaign adds to it.
         var liquid = new Mock<ILiquidTemplateManager>();
@@ -279,8 +280,6 @@ public sealed class MarketingMailingListCampaignTests
             services.AddSingleton(Mock.Of<ISegmentStore>());
             services.AddSingleton(Mock.Of<ICustomerPurchasesStore>());
             services.AddSingleton(customers.Object);
-            services.AddSingleton(email.Object);
-            services.AddSingleton(providers.Object);
             services.AddSingleton(liquid.Object);
             services.AddSingleton(siteService.Object);
             services.AddSingleton(SignedLinkDoubles.Tokens());
@@ -288,7 +287,7 @@ public sealed class MarketingMailingListCampaignTests
             services.AddScoped<IUnsubscribeLinks, UnsubscribeLinks>();
             services.AddSingleton<IStringLocalizer<CampaignService>>(new PassThroughStringLocalizer<CampaignService>());
             services.AddScoped<CampaignService>();
-            services.AddOutreachChannelSender<EmailOutreachChannelSender>();
+            MarketingMessagingDoubles.AddMessagingSender(services, sent);
             services.AddOutreachAudienceSource<MailingListAudienceSource>();
             services.AddOutreachTemplateRenderer<MarketingCampaignTemplateRenderer>();
             services.AddOutreachRunObserver<MarketingCampaignRunObserver>();

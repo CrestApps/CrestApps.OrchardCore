@@ -127,11 +127,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels
         public string Body { get; set; }
         public string ContactAddress { get; set; }
         public string ConversationId { get; set; }
+        public string HtmlBody { get; set; }
         public System.Collections.Generic.IList<string> MediaUrls { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.MessagingOutboundPurpose Purpose { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage ReplyTo { get; set; }
         public string ServiceAddress { get; set; }
         public string Subject { get; set; }
+        public string UnsubscribeUrl { get; set; }
     }
     public enum MessagingOutboundPurpose
     {
@@ -292,7 +294,6 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public static int GetFailedCount(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
         public static int GetQueuedCount(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
         public static int GetSentCount(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
-        public static void RecordQueued(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcast broadcast) { }
         public static void RecordQueuedOutcome(this CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcomes outcomes, string broadcastId, int sent, int failed) { }
     }
     public sealed class MessagingBroadcastLink
@@ -310,6 +311,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
     {
         public MessagingBroadcastQueueOutcomes() { }
         public System.Collections.Generic.Dictionary<string, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome> Broadcasts { get; set; }
+    }
+    public readonly struct MessagingBulkSendProgress : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBulkSendProgress>
+    {
+        public MessagingBulkSendProgress(int Sent, int Queued, int Failed) { }
+        public int Failed { get; init; }
+        public int Queued { get; init; }
+        public int Sent { get; init; }
+        public static CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBulkSendProgress From(int accepted, int held, int failed, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models.MessagingBroadcastQueueOutcome outcome) { }
     }
     public sealed class MessagingConversation : CrestApps.Core.Models.CatalogItem, CrestApps.Core.IModifiedUtcAwareModel
     {
@@ -529,10 +538,12 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public static readonly System.Collections.Immutable.ImmutableArray<int> RetryDelayMinutes;
         public OutboundDeliveryState() { }
         public int Attempts { get; set; }
+        public string HtmlBody { get; set; }
         public bool IsHeld { get; set; }
         public string LastError { get; set; }
         public System.DateTime? NextAttemptUtc { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.MessagingOutboundPurpose Purpose { get; set; }
+        public string UnsubscribeUrl { get; set; }
         public static int MaxAttempts { get; }
         public static bool CanRetry(int attempts) { }
         public static bool CanRetry(int attempts, string errorCode) { }
@@ -561,7 +572,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach
     }
     public sealed class MessagingOutreachChannelSender : CrestApps.OrchardCore.Outreach.IOutreachChannelSender
     {
-        public MessagingOutreachChannelSender(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationService conversationService, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastStore broadcastStore) { }
+        public MessagingOutreachChannelSender(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingConversationService conversationService, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver) { }
         public string Name { get; }
         public bool ObservesQuietHours(CrestApps.OrchardCore.Outreach.Models.OutreachRun run) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Outreach.Models.OutreachSendResult> SendAsync(CrestApps.OrchardCore.Outreach.Models.OutreachRun run, CrestApps.OrchardCore.Outreach.Models.OutreachRecipient recipient, CrestApps.OrchardCore.Outreach.Models.OutreachContent content, System.Threading.CancellationToken cancellationToken = default) { }
@@ -829,9 +840,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
         public string BroadcastId { get; set; }
         public string Channel { get; set; }
         public string ContactAddress { get; set; }
+        public string HtmlBody { get; set; }
         public CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.MessagingOutboundPurpose Purpose { get; set; }
         public string ServiceAddress { get; set; }
         public string Subject { get; set; }
+        public string UnsubscribeUrl { get; set; }
     }
     public sealed class MessagingFavoritesService : CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingFavoritesService
     {

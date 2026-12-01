@@ -1,6 +1,7 @@
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 
-namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email;
+namespace CrestApps.OrchardCore.Tests.Core.Emails;
 
 public sealed class EmailHtmlToTextTests
 {

@@ -44,6 +44,7 @@ The feature also registers reusable scripts that other modules can require by na
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `file-drop` | – | The file picker of the `FileDropInput` shape, described below (script and `file-drop` style). |
+| `email-html-editor` | – | The editor and live preview of the `EmailHtmlEditor` shape, described below (script and `email-html-editor` style). It sets up Orchard Core's `monaco` editor itself. |
 | `fullcalendar` | – | [FullCalendar](https://fullcalendar.io/) 7 global build (`FullCalendar.Calendar`), with the day grid, time grid, list, multi-month and interaction plugins. |
 | `fullcalendar-locales` | `fullcalendar` | Every FullCalendar translation; pass the page culture as the calendar's `locale`. |
 | `fullcalendar-theme` | `fullcalendar` | The FullCalendar classic theme. FullCalendar 7 draws nothing without a theme; pair it with the `fullcalendar-theme` and `fullcalendar-palette` styles. |
@@ -141,3 +142,27 @@ The `FileDropInput` shape renders a file picker that takes files dropped on it o
 | `Text`, `Hint`, `CssClass`, `Disabled` | The zone's text, a hint under it, extra classes, and a disabled picker. |
 
 The script raises a `filedrop:change` event on the input, with the chosen files in `detail.files`, each time they change; `CrestAppsFileDrop.initializeAll(root)` enhances pickers added to the page later.
+
+## E-mail HTML editor
+
+The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a newsletter, and shows a live preview of the e-mail. The body is in Orchard Core's Monaco editor, in its Liquid language, which completes HTML and, while the Liquid feature is on, Liquid filters and tags. The preview is the e-mail as the owning module renders it, in a frame with an empty `sandbox`, so nothing in the e-mail runs script or reaches the admin page. A toolbar switches between **Code**, **Side by Side** (the default on a wide screen) and **Preview**, and between **Desktop** and **Mobile** widths. The body posts with the form from a plain textarea under its name, which is all that shows without script; Monaco is read-only inside a disabled fieldset.
+
+```cshtml
+@await DisplayAsync(await New.EmailHtmlEditor(
+    InputName: Html.NameFor(m => m.Body).ToString(),
+    InputId: Html.IdFor(m => m.Body).ToString(),
+    Value: Model.Body,
+    PreviewUrl: Url.Action("Preview", "CampaignsAdmin", new { area = "CrestApps.OrchardCore.Marketing" }),
+    PostFields: "Subject AudienceKind"))
+```
+
+| Property | Description |
+| --- | --- |
+| `InputName` | The name the body posts under. Required. |
+| `InputId` | The textarea's id, for a `<label for>`. Defaults to the name with dots replaced by underscores. |
+| `Value` | The body. |
+| `PreviewUrl` | The owning module's preview endpoint. Without it, only the code editor shows. |
+| `PostFields` | The names of other fields of the form to post with the body, separated by spaces, such as the subject. A change to one refreshes the preview. |
+| `Rows`, `Disabled` | The textarea's rows (14 by default) and a disabled textarea. |
+
+Only the owning module knows its e-mail's Liquid values, so it renders the preview. The script posts the body as `body`, the fields named in `PostFields` and the form's antiforgery token to `PreviewUrl`, 400 ms after the last change, and shows the answer to the latest change only. The endpoint answers JSON `{ "subject": "…", "html": "…" }`, or a `400` with `{ "errors": ["…"] }`, which shows above the preview. Render it the way the e-mails are rendered, for a made-up recipient rather than a real one, and check the caller's permission: see `CampaignsAdminController.Preview` in [Marketing](marketing.md#editing-and-previewing-the-e-mail).

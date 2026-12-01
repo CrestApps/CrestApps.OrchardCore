@@ -38,6 +38,12 @@ public sealed class EmailPreferencesViewModel
     public bool CanUnsubscribeScope { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether stopping the link's scope also stops all marketing e-mail, so the page
+    /// doesn't offer "stop all marketing e-mail" beside it.
+    /// </summary>
+    public bool ScopeStopsAllMarketing { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the person just stopped the link's scope.
     /// </summary>
     public bool Unsubscribed { get; set; }

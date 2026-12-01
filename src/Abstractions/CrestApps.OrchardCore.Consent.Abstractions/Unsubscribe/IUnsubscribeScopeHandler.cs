@@ -12,6 +12,13 @@ public interface IUnsubscribeScopeHandler
     string Kind { get; }
 
     /// <summary>
+    /// Gets a value indicating whether stopping this scope also stops all marketing e-mail to the address, as a scope
+    /// that stops every e-mail does. The preferences page then doesn't offer "stop all marketing e-mail" beside it.
+    /// </summary>
+    bool StopsAllMarketing
+        => false;
+
+    /// <summary>
     /// Returns the name the preferences page shows for the scope, such as the mailing list's name.
     /// </summary>
     /// <param name="scope">The scope of the link.</param>

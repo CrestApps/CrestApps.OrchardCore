@@ -39,6 +39,17 @@ public sealed class OutboundDeliveryState
     public MessagingOutboundPurpose Purpose { get; set; }
 
     /// <summary>
+    /// Gets or sets the ready-made HTML body the message was sent with, when it had one, so a retry sends the same HTML
+    /// rather than one built from the message's text.
+    /// </summary>
+    public string HtmlBody { get; set; }
+
+    /// <summary>
+    /// Gets or sets the unsubscribe link the message carried itself, when it carried its own, so a retry keeps it.
+    /// </summary>
+    public string UnsubscribeUrl { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the next attempt waits for the channel's turn (the address's sending
     /// limits or a pause) rather than for a retry after a failure. Only a held message is brought forward when the
     /// address's limits change.

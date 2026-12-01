@@ -41,6 +41,7 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<MarketingPersonalDataContributor>();
         services.AddSignedLinks();
         services.AddScoped<CampaignService>();
+        services.AddScoped<CampaignProgressReader>();
         services.AddConsent();
 
         // No mailing lists unless the Mailing Lists feature is on; MailingListsStartup replaces this default then.

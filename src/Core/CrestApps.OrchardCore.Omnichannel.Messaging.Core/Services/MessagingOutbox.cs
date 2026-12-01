@@ -175,6 +175,8 @@ public sealed class MessagingOutbox : IMessagingOutbox
                         Purpose = state.Purpose,
                         Subject = message.GetSubject(),
                         Body = message.Content,
+                        HtmlBody = state.HtmlBody,
+                        UnsubscribeUrl = state.UnsubscribeUrl,
                         MediaUrls = mediaUrls,
                         Attachments = message.GetAttachments().ToList(),
                     },

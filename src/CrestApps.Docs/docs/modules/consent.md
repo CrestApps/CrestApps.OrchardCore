@@ -30,7 +30,7 @@ What recipients see on the page is described in the User Manual: [E-mail Prefere
 | --- | --- | --- |
 | E-mail Preferences (dependency only) | `CrestApps.OrchardCore.Consent` | Nothing |
 
-The feature can't be turned on by itself: Mailing Lists and Marketing depend on it and turn it on. It registers the consent service, the address opt-outs and their consent source, the unsubscribe links, the page and the personal data contributor. With Orchard Core Recipes and Deployment on, it adds the `ConsentAddressOptOuts` step.
+The feature can't be turned on by itself: Mailing Lists, Marketing and the Email Messaging Channel depend on it and turn it on. It registers the consent service, the address opt-outs and their consent source, the unsubscribe links, the page and the personal data contributor. With Orchard Core Recipes and Deployment on, it adds the `ConsentAddressOptOuts` step.
 
 ## Purposes
 
@@ -79,8 +79,8 @@ A module adds a kind with an `IUnsubscribeScopeHandler` (see [Extension points](
 
 | Request | What it does |
 | --- | --- |
-| `GET email-preferences?token=` | Shows the page. It changes nothing, so a mail scanner that follows the link unsubscribes nobody. A scope link shows **Unsubscribe** (the scope) and **Stop All Marketing E-mail**; an all-marketing link shows one **Unsubscribe** button. A link that is not valid says so. |
-| `POST email-preferences/update?token=` | The page's buttons, with the form's antiforgery token. `stopAll=false` stops the scope; `stopAll=true` also stops all marketing. After a scope is stopped, the page offers **Stop All Marketing E-mail** too. |
+| `GET email-preferences?token=` | Shows the page. It changes nothing, so a mail scanner that follows the link unsubscribes nobody. A scope link shows **Unsubscribe** (the scope) and **Stop All Marketing E-mail**; an all-marketing link shows one **Unsubscribe** button, and so does a link whose scope stops every e-mail (`IUnsubscribeScopeHandler.StopsAllMarketing`). A link that is not valid says so. |
+| `POST email-preferences/update?token=` | The page's buttons, with the form's antiforgery token. `stopAll=false` stops the scope; `stopAll=true` also stops all marketing. After a scope is stopped, the page offers **Stop All Marketing E-mail** too, unless the scope stopped all marketing itself. |
 | `POST email-preferences?token=` | The RFC 8058 one-click unsubscribe. A mail app posts the form value `List-Unsubscribe=One-Click` without an antiforgery token; the link's scope is stopped (all marketing for an all-marketing link or an unknown kind). It answers 200, or 400 for a missing form value or a token that is not valid. |
 
 "Stop all marketing e-mail" records `ConsentChange { OptedOut = true, Purpose = Marketing, Source = "unsubscribe-link" }` for the address on the `Email` channel. Every source hears it: the address opt-outs keep it, Customers turns **Accepts marketing** off on every customer that holds the address, and Mailing Lists unsubscribes the address from every list. A CRM contact's **Do not email** is not set, so the person's own conversations and order notices still come.
@@ -92,6 +92,8 @@ The page accepts the one-click `POST`, but the site's own e-mails carry the unsu
 The page is the `EmailPreferences/Index` view of the module, so a theme can override it.
 
 ## Marketing campaigns
+
+The [Email Messaging Channel](../omnichannel/email.md) links its broadcasts and outreach email to the page with its own `AllEmail` scope (`EmailUnsubscribeScopeHandler`, `StopsAllMarketing`), which opts the address out of every e-mail and marks the contacts holding it **Do not email**; the channel has no unsubscribe page or token of its own.
 
 Marketing campaigns link to the page with the `AllMarketing` scope. The links campaigns carried before (`marketing/unsubscribe?token=`) keep working until they expire, and now record their opt-out with the `Marketing` purpose. See [Marketing: unsubscribing](marketing.md#unsubscribing).
 
@@ -129,7 +131,7 @@ The deployment step **Address opt-outs** (category Communication) exports every 
 | Contract | Register with | What it is for |
 | --- | --- | --- |
 | `IConsentSource` | `services.AddConsentSource<T>()` (`Consent.Core`) | A place consent is kept. Answer only the channels, record kinds and purposes you keep; follow the [purpose rules](#purposes). |
-| `IUnsubscribeScopeHandler` | `services.AddUnsubscribeScope<T>()` (`Consent.Abstractions`) | One scope kind on the page: `Kind`, `GetTitleAsync(scope)` (the name the page shows, or `null` when it no longer exists) and `UnsubscribeAsync(ticket)`, which must be safe to call twice. |
+| `IUnsubscribeScopeHandler` | `services.AddUnsubscribeScope<T>()` (`Consent.Abstractions`) | One scope kind on the page: `Kind`, `GetTitleAsync(scope)` (the name the page shows, or `null` when it no longer exists) and `UnsubscribeAsync(ticket)`, which must be safe to call twice. `StopsAllMarketing` is `false` unless you say otherwise; a scope that stops every e-mail returns `true`, and the page then doesn't offer **Stop All Marketing E-mail** beside it. |
 | `IUnsubscribeLinks` | `services.AddUnsubscribeLinks()` (registered by the feature) | Creates and reads the links. Depend on the E-mail Preferences feature (`ConsentConstants.Features.Consent`) to have it. |
 | `ConsentQuery.Purpose`, `ConsentChange.Purpose` | | Name why you contact the person. Ask with `ConsentPurposes.Marketing` before a marketing send, so an address's "stop all marketing" is honored. |
 

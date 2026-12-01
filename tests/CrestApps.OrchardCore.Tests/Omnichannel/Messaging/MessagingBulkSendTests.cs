@@ -87,6 +87,44 @@ public sealed class MessagingBulkSendTests
     }
 
     [Fact]
+    public async Task SendDirectAsync_ANewsletterToAContactWhoseConversationIsOnAnotherAddress_LeavesFromTheChosenAddress_WithItsHtmlKept()
+    {
+        // Arrange
+        var existing = new MessagingConversation
+        {
+            ItemId = "conv-1",
+            Channel = "Letters",
+            ServiceAddress = "help@contoso.com",
+            ContactAddress = "ann@example.com",
+            Status = ConversationStatus.Open,
+        };
+
+        var channel = new RecordingChannel();
+        var harness = new Harness(channel, existing);
+        var request = Request(MessagingOutboundPurpose.Broadcast);
+        request.ServiceAddress = "news@contoso.com";
+        request.HtmlBody = "<p>Hello</p>";
+        request.UnsubscribeUrl = "https://contoso.com/email-preferences?token=t1";
+
+        // Act
+        var result = await harness.Service.SendDirectAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.Succeeded);
+
+        // Bulk mail is no answer in the thread: it leaves from the address the sender chose, not the conversation's.
+        var sent = Assert.Single(channel.Sent);
+        Assert.Equal(("news@contoso.com", "<p>Hello</p>", "https://contoso.com/email-preferences?token=t1"), (sent.ServiceAddress, sent.HtmlBody, sent.UnsubscribeUrl));
+
+        // The message keeps the text for the workspace, and the HTML and link for a retry.
+        var message = Assert.Single(harness.Saved);
+        Assert.Equal(("news@contoso.com", "Hello"), (message.ServiceAddress, message.Content));
+        Assert.True(message.TryGet<OutboundDeliveryState>(out var state));
+        Assert.Equal(("<p>Hello</p>", "https://contoso.com/email-preferences?token=t1"), (state.HtmlBody, state.UnsubscribeUrl));
+        Assert.Equal("help@contoso.com", existing.ServiceAddress);
+    }
+
+    [Fact]
     public async Task SendDirectAsync_ABroadcastMessageTheChannelHoldsBack_IsKeptQueued_WithItsBroadcast_WithoutAConversation()
     {
         // Arrange

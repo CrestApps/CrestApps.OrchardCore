@@ -12,7 +12,7 @@ Every mailing list e-mail and every Marketing campaign e-mail ends with an unsub
 | --- | --- |
 | **Page** | The unsubscribe link at the end of a mailing list or campaign e-mail |
 | **Permission** | None: the link itself lets the person in, without an account |
-| **Feature** | E-mail Preferences (turned on by Mailing Lists and Marketing) |
+| **Feature** | E-mail Preferences (turned on by Mailing Lists, Marketing and the Email Messaging Channel) |
 
 <AskYourAdmin />
 
@@ -25,6 +25,7 @@ Opening the page changes nothing. The person must click a button, so an e-mail s
 | A mailing list e-mail | *Unsubscribe from Weekly news?* | **Unsubscribe** leaves that list. **Stop All Marketing E-mail** leaves every list and stops all your marketing. |
 | A Marketing campaign e-mail | *Unsubscribe from all marketing e-mail?* | **Unsubscribe** stops all your marketing. |
 | A list that was deleted since | *Unsubscribe from our marketing e-mail?* | **Stop All Marketing E-mail**. |
+| A messaging broadcast, or an e-mail your automation sent first | *Unsubscribe from our e-mail?* | **Unsubscribe** stops all your e-mail to the address, and ticks **Do not email** on every contact that holds it. |
 
 After leaving one list, the page offers **Stop All Marketing E-mail** too.
 
@@ -42,7 +43,7 @@ A person who stopped all marketing can still join a list again later, with the [
 
 ## One-click unsubscribe in mail apps
 
-The page also accepts the one-click unsubscribe that mail apps such as Gmail send. The e-mails your site sends itself can't ask mail apps to show their own unsubscribe button, so people use the link at the end of the e-mail. Campaigns sent by an outside service such as Mailchimp carry that service's own unsubscribe link, and the service tells your site when someone uses it.
+The page also accepts the one-click unsubscribe that mail apps such as Gmail send. Campaigns and broadcasts sent from an e-mail address that uses its own SMTP server ask the mail app to show its unsubscribe button, and that button does what the link does. Other e-mails your site sends can't ask for the button, so people use the link at the end of the e-mail. Campaigns sent by an outside service such as Mailchimp carry that service's own unsubscribe link, and the service tells your site when someone uses it.
 
 ## When the link doesn't work
 

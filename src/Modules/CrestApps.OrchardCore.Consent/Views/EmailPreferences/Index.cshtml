@@ -25,11 +25,15 @@
     {
         <h1 class="h4">@T["You're unsubscribed"]</h1>
         <p>@T["{0} won't get {1} any more.", Model.Email, Model.ScopeTitle]</p>
-        <form asp-route="@EmailPreferencesController.UpdateRouteName" asp-route-token="@Model.Token" method="post" class="no-multisubmit">
-            <input type="hidden" name="stopAll" value="true" />
-            <p>@T["Stop all our marketing e-mail too?"]</p>
-            <button type="submit" class="btn btn-outline-secondary">@T["Stop All Marketing E-mail"]</button>
-        </form>
+        @* A scope that stops every e-mail has stopped marketing with it, so there is nothing more to offer. *@
+        @if (!Model.ScopeStopsAllMarketing)
+        {
+            <form asp-route="@EmailPreferencesController.UpdateRouteName" asp-route-token="@Model.Token" method="post" class="no-multisubmit">
+                <input type="hidden" name="stopAll" value="true" />
+                <p>@T["Stop all our marketing e-mail too?"]</p>
+                <button type="submit" class="btn btn-outline-secondary">@T["Stop All Marketing E-mail"]</button>
+            </form>
+        }
     }
     else if (Model.IsAllMarketing)
     {
@@ -42,7 +46,12 @@
     }
     else
     {
-        if (Model.CanUnsubscribeScope)
+        if (Model.CanUnsubscribeScope && Model.ScopeStopsAllMarketing)
+        {
+            <h1 class="h4">@T["Unsubscribe from {0}?", Model.ScopeTitle]</h1>
+            <p>@T["{0} will stop getting {1}.", Model.Email, Model.ScopeTitle]</p>
+        }
+        else if (Model.CanUnsubscribeScope)
         {
             <h1 class="h4">@T["Unsubscribe from {0}?", Model.ScopeTitle]</h1>
             <p>@T["{0} will stop getting {1}. You can also stop all our marketing e-mail.", Model.Email, Model.ScopeTitle]</p>
@@ -58,7 +67,10 @@
             {
                 <button type="submit" name="stopAll" value="false" class="btn btn-primary">@T["Unsubscribe"]</button>
             }
-            <button type="submit" name="stopAll" value="true" class="btn @(Model.CanUnsubscribeScope ? "btn-outline-secondary" : "btn-primary")">@T["Stop All Marketing E-mail"]</button>
+            @if (!Model.CanUnsubscribeScope || !Model.ScopeStopsAllMarketing)
+            {
+                <button type="submit" name="stopAll" value="true" class="btn @(Model.CanUnsubscribeScope ? "btn-outline-secondary" : "btn-primary")">@T["Stop All Marketing E-mail"]</button>
+            }
         </form>
     }
 </div>

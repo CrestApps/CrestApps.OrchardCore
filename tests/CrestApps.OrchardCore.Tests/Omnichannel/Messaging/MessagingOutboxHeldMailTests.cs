@@ -124,6 +124,34 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DispatchDueAsync_AHeldNewsletter_GoesOutWithItsHtmlAndItsOwnUnsubscribeLink()
+    {
+        // Arrange: a campaign's e-mail held at the address's limit, kept with its text, its HTML and its link.
+        var newsletter = Queued("news", MessagingOutboundPurpose.Broadcast, _now.AddMinutes(-10), nextAttemptUtc: _now.AddMinutes(-1));
+        var state = newsletter.GetOrCreate<OutboundDeliveryState>();
+        state.HtmlBody = "<p>News for <b>you</b></p>";
+        state.UnsubscribeUrl = "https://contoso.com/email-preferences?token=t1";
+        newsletter.Put(state);
+
+        await SaveAsync(newsletter);
+
+        MessagingOutboundMessage dispatched = null;
+        _channel
+            .Setup(channel => channel.SendAsync(It.IsAny<MessagingOutboundMessage>(), It.IsAny<CancellationToken>()))
+            .Callback<MessagingOutboundMessage, CancellationToken>((message, _) => dispatched = message)
+            .ReturnsAsync(MessageDispatchResult.Success("provider-1"));
+
+        // Act
+        var accepted = await DispatchAsync();
+
+        // Assert
+        Assert.Equal(1, accepted);
+        Assert.NotNull(dispatched);
+        Assert.Equal(("<p>News for <b>you</b></p>", "https://contoso.com/email-preferences?token=t1"), (dispatched.HtmlBody, dispatched.UnsubscribeUrl));
+        Assert.Equal(newsletter.Content, dispatched.Body);
+    }
+
+    [Fact]
     public async Task BringForwardAsync_MakesOnlyThatEndpointsHeldMailDueNow()
     {
         // Arrange: three emails held under a low limit, and one on another address.

@@ -1,5 +1,10 @@
 @model CampaignEditViewModel
 
+@{
+    // The test address stays hidden until asked for, and shows again when the page comes back with one.
+    var showTest = !string.IsNullOrWhiteSpace(Model.TestEmail) || !ViewContext.ViewData.ModelState.IsValid;
+}
+
 <div class="ocat-wrapper">
     <label asp-for="ScheduledLocal" class="ocat-label">@T["Send at"]</label>
     <div class="ocat-end">
@@ -9,12 +14,22 @@
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="TestEmail" class="ocat-label">@T["Send a test to"]</label>
-    <div class="ocat-end">
-        <div class="input-group">
-            <input asp-for="TestEmail" type="email" class="form-control" autocomplete="off" />
-            <button type="submit" name="submit" value="test" class="btn btn-outline-secondary">@T["Send Test"]</button>
+    <div class="ocat-end-offset">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#CampaignTestEmail" aria-expanded="@(showTest ? "true" : "false")" aria-controls="CampaignTestEmail">
+            <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> @T["Send a Test"]
+        </button>
+    </div>
+</div>
+
+<div id="CampaignTestEmail" class="collapse@(showTest ? " show" : string.Empty)">
+    <div class="ocat-wrapper">
+        <label asp-for="TestEmail" class="ocat-label">@T["Send a test to"]</label>
+        <div class="ocat-end">
+            <div class="input-group">
+                <input asp-for="TestEmail" type="email" class="form-control" autocomplete="off" />
+                <button type="submit" name="submit" value="test" class="btn btn-outline-secondary">@T["Send Test"]</button>
+            </div>
+            <span class="hint">@T["As the segment's first customer would get it, or, for a mailing list, as a member with this address would."]</span>
         </div>
-        <span class="hint">@T["As the segment's first customer would get it, or, for a mailing list, as a member with this address would."]</span>
     </div>
 </div>

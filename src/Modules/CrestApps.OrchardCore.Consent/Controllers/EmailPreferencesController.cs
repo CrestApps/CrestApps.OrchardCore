@@ -198,6 +198,7 @@ public sealed class EmailPreferencesController : Controller
 
         model.ScopeTitle = await handler.GetTitleAsync(ticket.Scope, HttpContext.RequestAborted);
         model.CanUnsubscribeScope = !string.IsNullOrEmpty(model.ScopeTitle);
+        model.ScopeStopsAllMarketing = handler.StopsAllMarketing;
 
         return model;
     }

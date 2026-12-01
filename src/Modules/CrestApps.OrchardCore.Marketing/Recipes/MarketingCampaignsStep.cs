@@ -75,6 +75,7 @@ internal sealed class MarketingCampaignsStep : CatalogStoreRecipeStep<Campaign>
     protected override void Preparing(Campaign entry, JsonObject token)
     {
         entry.Name = entry.Name?.Trim();
+        entry.SenderAddress = string.IsNullOrWhiteSpace(entry.SenderAddress) ? null : entry.SenderAddress.Trim();
         entry.Subject = entry.Subject?.Trim();
 
         // A campaign that names no audience, as before mailing lists, goes to its segment.
@@ -138,6 +139,7 @@ internal sealed class MarketingCampaignsStep : CatalogStoreRecipeStep<Campaign>
         campaign.CompletedUtc = null;
         campaign.Cursor = null;
         campaign.Sent = 0;
+        campaign.Queued = 0;
         campaign.Skipped = 0;
         campaign.Failed = 0;
 

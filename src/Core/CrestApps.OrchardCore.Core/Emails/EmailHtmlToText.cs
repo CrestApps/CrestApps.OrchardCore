@@ -2,23 +2,24 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
+namespace CrestApps.OrchardCore.Core.Emails;
 
 /// <summary>
-/// Turns an HTML email body into readable plain text for an email that came without a text part: block elements become
-/// line breaks, quoted history is marked as quoted, links keep their address, and everything else is dropped. The
-/// thread only ever shows plain text, so nothing the sender wrote is rendered as markup.
+/// The one way an HTML e-mail body becomes readable plain text: the text of an e-mail that came without a text part,
+/// the text part of an HTML e-mail that is sent, and the text a conversation shows of it. Block elements become line
+/// breaks, quoted history is marked as quoted, links keep their address, and everything else is dropped (the head,
+/// scripts and styles with their content), so nothing the sender wrote is rendered as markup.
 /// </summary>
 public static partial class EmailHtmlToText
 {
     /// <summary>
-    /// The most HTML converted, in characters. The text shown is cut to <see cref="EmailChannelConstants.MaxBodyLength"/>
-    /// anyway, so the rest of a larger body would only cost time.
+    /// The most HTML converted, in characters. A caller that shows the text cuts it far shorter anyway, so the rest of
+    /// a larger body would only cost time.
     /// </summary>
     internal const int MaxHtmlLength = 1_000_000;
 
     // The longest one pattern may take over the body. Markup built to make a pattern backtrack (thousands of unclosed
-    // tags) could otherwise keep the receiver busy for hours.
+    // tags) could otherwise keep the caller busy for hours.
     private const int MatchTimeoutMilliseconds = 1_000;
 
     // The elements that start a new line when the markup is only stripped.

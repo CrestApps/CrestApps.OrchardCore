@@ -10,7 +10,7 @@ The site's one e-mail preferences page and its signed unsubscribe links. Every m
 
 ## Dependencies
 
-None. Mailing Lists and Marketing depend on it and turn it on. Orchard Core Recipes and Deployment, when on, add the recipe and deployment step.
+None. Mailing Lists, Marketing and the Email Messaging Channel depend on it and turn it on. Orchard Core Recipes and Deployment, when on, add the recipe and deployment step.
 
 ## Installation
 
@@ -39,7 +39,7 @@ var status = await consentService.GetAsync(new ConsentQuery
 });
 ```
 
-Add a scope of your own (one per kind of thing a person can leave) with an `IUnsubscribeScopeHandler` and `services.AddUnsubscribeScope<T>()`.
+Add a scope of your own (one per kind of thing a person can leave) with an `IUnsubscribeScopeHandler` and `services.AddUnsubscribeScope<T>()`. A scope that stops every e-mail, as the Email Messaging Channel's does, returns `true` from `StopsAllMarketing`, so the page doesn't offer **Stop All Marketing E-mail** beside it.
 
 ## Contracts
 

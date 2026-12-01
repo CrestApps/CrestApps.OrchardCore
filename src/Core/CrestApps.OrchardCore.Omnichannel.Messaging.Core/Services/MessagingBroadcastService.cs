@@ -99,6 +99,7 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
             ActorId = broadcast.OwnerAgentId,
             Template = new OutreachTemplate { Subject = broadcast.Subject, Body = broadcast.Body },
             Sent = broadcast.SentCount,
+            Queued = broadcast.QueuedCount,
             Failed = broadcast.FailedCount,
             Skipped = broadcast.SkippedCount,
         }, cancellationToken);

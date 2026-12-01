@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Services;
@@ -81,11 +82,15 @@ public sealed class MarketingCampaignTemplateRenderer : IOutreachTemplateRendere
             (subject, html) = await _campaignService.RenderAsync(campaign, customer, purchases, unsubscribeUrl);
         }
 
+        // The e-mail goes out as written, with its text for the text part and the workspace, and its own unsubscribe link,
+        // which the one-click unsubscribe headers point at too.
         return new OutreachContent
         {
             Subject = subject,
             Body = html,
             IsHtml = true,
+            TextBody = EmailHtmlToText.Convert(html),
+            UnsubscribeUrl = unsubscribeUrl,
         };
     }
 }

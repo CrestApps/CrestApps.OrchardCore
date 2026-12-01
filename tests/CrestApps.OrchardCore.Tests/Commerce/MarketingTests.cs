@@ -8,9 +8,14 @@ using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Outreach;
 using CrestApps.OrchardCore.Marketing.Services;
+using CrestApps.OrchardCore.Marketing.ViewModels;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Messaging;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
-using CrestApps.OrchardCore.Outreach.Core;
 using CrestApps.OrchardCore.Outreach.Core.Services;
 using CrestApps.OrchardCore.Outreach.Models;
 using CrestApps.OrchardCore.Products.Core.Services;
@@ -22,8 +27,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
-using OrchardCore.Email;
-using OrchardCore.Infrastructure;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -74,8 +77,8 @@ public sealed class MarketingTests
     {
         // Arrange
         var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules { LastOrderAtLeastDaysAgo = 90 } };
-        var campaign = new Campaign { ItemId = "winback", Name = "Win back", SegmentId = "lapsed", Subject = "We miss you", Body = "<p>Come back</p>", Status = CampaignStatus.Sending };
-        var sent = new List<MailMessage>();
+        var campaign = new Campaign { ItemId = "winback", Name = "Win back", SegmentId = "lapsed", SenderAddress = MarketingMessagingDoubles.SenderAddress, Subject = "We miss you", Body = "<p>Come back</p>", Status = CampaignStatus.Sending };
+        var sent = new List<MessagingDirectSendRequest>();
         await using var harness = await CreateCampaignHarnessAsync(campaign, segment, sent);
 
         // Act
@@ -86,10 +89,15 @@ public sealed class MarketingTests
         Assert.True(started);
         Assert.False(string.IsNullOrEmpty(campaign.OutreachRunId));
 
+        // Sent as a broadcast on the Email Messaging Channel, from the campaign's address, with the HTML as written, its
+        // text for the workspace, and its own unsubscribe link for the one-click headers.
         var message = Assert.Single(sent);
-        Assert.Equal("sam@example.com", message.To);
+        Assert.Equal("sam@example.com", message.ContactAddress);
+        Assert.Equal((OmnichannelConstants.Channels.Email, MarketingMessagingDoubles.SenderAddress, MessagingOutboundPurpose.Broadcast), (message.Channel, message.ServiceAddress, message.Purpose));
         Assert.Contains("https://store.example.com/email-preferences?token=", message.HtmlBody);
-        Assert.Equal("Come back", message.TextBody.Split('\n')[0]);
+        Assert.StartsWith("https://store.example.com/email-preferences?token=", message.UnsubscribeUrl);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode(message.UnsubscribeUrl), message.HtmlBody);
+        Assert.Equal("Come back", message.Body.Split('\n')[0]);
         Assert.Equal((1, 2, 0, CampaignStatus.Sent), (campaign.Sent, campaign.Skipped, campaign.Failed, campaign.Status));
         Assert.NotNull(campaign.CompletedUtc);
 
@@ -112,7 +120,7 @@ public sealed class MarketingTests
         // Arrange
         var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules() };
         var campaign = new Campaign { ItemId = "winback", SegmentId = "lapsed", Subject = "Hi", Body = "<p>Hi</p>", Status = CampaignStatus.Sending };
-        var sent = new List<MailMessage>();
+        var sent = new List<MessagingDirectSendRequest>();
         var consent = new Mock<IConsentService>();
         consent
             .Setup(service => service.GetAsync(It.IsAny<ConsentQuery>(), It.IsAny<CancellationToken>()))
@@ -137,7 +145,7 @@ public sealed class MarketingTests
         // Arrange
         var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules() };
         var campaign = new Campaign { ItemId = "winback", SegmentId = "lapsed", Subject = "Hi", Body = "<p>Hi</p>", Status = CampaignStatus.Sending, Cursor = "2", Sent = 5, Skipped = 1 };
-        var sent = new List<MailMessage>();
+        var sent = new List<MessagingDirectSendRequest>();
         await using var harness = await CreateCampaignHarnessAsync(campaign, segment, sent, cursor: "2");
 
         // Act
@@ -166,12 +174,59 @@ public sealed class MarketingTests
     }
 
     [Fact]
+    public async Task AnEmailTheAddressHoldsBack_IsWaiting_NotSent_UntilTheOutboxSendsIt()
+    {
+        // Arrange
+        var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules { LastOrderAtLeastDaysAgo = 90 } };
+        var campaign = new Campaign { ItemId = "winback", Name = "Win back", SegmentId = "lapsed", SenderAddress = MarketingMessagingDoubles.SenderAddress, Subject = "We miss you", Body = "<p>Come back</p>", Status = CampaignStatus.Sending };
+        var sent = new List<MessagingDirectSendRequest>();
+        await using var harness = await CreateCampaignHarnessAsync(campaign, segment, sent, hold: "sam@example.com");
+
+        // Act
+        await StartSendingAsync(harness, campaign);
+        await harness.ProcessDueAsync();
+
+        // Assert: the run accepted the e-mail, which waits in the messaging outbox, counted under the campaign's run.
+        Assert.Equal((1, 1, 0, CampaignStatus.Sent), (campaign.Sent, campaign.Queued, campaign.Failed, campaign.Status));
+        Assert.Equal(campaign.OutreachRunId, Assert.Single(sent).BroadcastId);
+
+        var outcomes = new MessagingBroadcastQueueOutcomes();
+        var waiting = CampaignProgress.From(campaign, outcomes.Find(campaign.OutreachRunId));
+
+        Assert.Equal((0, 1, 0), (waiting.Sent, waiting.Queued, waiting.Failed));
+        Assert.Equal(CampaignStatus.Sending, new CampaignSummaryViewModel { Campaign = campaign, Progress = waiting }.DisplayStatus);
+
+        // Act: the outbox sends the held e-mail.
+        outcomes.RecordQueuedOutcome(campaign.OutreachRunId, sent: 1, failed: 0);
+        var done = CampaignProgress.From(campaign, outcomes.Find(campaign.OutreachRunId));
+
+        // Assert
+        Assert.Equal((1, 0, 0), (done.Sent, done.Queued, done.Failed));
+        Assert.Equal(CampaignStatus.Sent, new CampaignSummaryViewModel { Campaign = campaign, Progress = done }.DisplayStatus);
+    }
+
+    [Fact]
+    public void AHeldEmailTheOutboxGivesUpOn_IsFailed_NotSent()
+    {
+        // Arrange: three e-mails were accepted, two of them held back, and one failed at once.
+        var campaign = new Campaign { ItemId = "c", OutreachRunId = "run-1", Status = CampaignStatus.Sent, Sent = 3, Queued = 2, Skipped = 4, Failed = 1 };
+        var outcomes = new MessagingBroadcastQueueOutcomes();
+
+        // Act: the outbox sent one of the held e-mails and gave up on the other.
+        outcomes.RecordQueuedOutcome("run-1", sent: 1, failed: 1);
+        var progress = CampaignProgress.From(campaign, outcomes.Find("run-1"));
+
+        // Assert
+        Assert.Equal(new CampaignProgress(Sent: 2, Queued: 0, Skipped: 4, Failed: 2), progress);
+    }
+
+    [Fact]
     public async Task ACanceledCampaign_StopsItsRun()
     {
         // Arrange
         var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules() };
         var campaign = new Campaign { ItemId = "winback", SegmentId = "lapsed", Subject = "Hi", Body = "<p>Hi</p>", Status = CampaignStatus.Sending };
-        var sent = new List<MailMessage>();
+        var sent = new List<MessagingDirectSendRequest>();
         await using var harness = await CreateCampaignHarnessAsync(campaign, segment, sent);
         await StartSendingAsync(harness, campaign);
 
@@ -191,20 +246,29 @@ public sealed class MarketingTests
     }
 
     [Fact]
-    public async Task CanSend_IsFalse_UntilTheSitesEmailIsSetUp()
+    public async Task CanSend_IsFalse_UntilTheBusinessHasAnEmailAddress()
     {
         // Arrange
-        await using var harness = await CreateCampaignHarnessAsync(new Campaign { ItemId = "c" }, new Segment(), [], emailProvider: false);
+        await using var without = await CreateCampaignHarnessAsync(new Campaign { ItemId = "c" }, new Segment(), [], emailProvider: false);
+        await using var with = await CreateCampaignHarnessAsync(new Campaign { ItemId = "c" }, new Segment(), []);
 
         // Act
-        var canSend = await harness.Services.GetRequiredService<CampaignService>().CanSendAsync();
+        var cannotSend = await without.Services.GetRequiredService<CampaignService>().CanSendAsync();
+        var canSend = await with.Services.GetRequiredService<CampaignService>().CanSendAsync();
+        var senders = await with.Services.GetRequiredService<CampaignService>().ListSenderAddressesAsync();
 
         // Assert
-        Assert.False(canSend);
+        Assert.False(cannotSend);
+        Assert.True(canSend);
+
+        // Only the addresses used for e-mail are offered; the phone number is not.
+        Assert.Equal([MarketingMessagingDoubles.SenderAddress], senders.Select(sender => sender.Value));
+        Assert.NotNull(await with.Services.GetRequiredService<CampaignService>().FindSenderAddressAsync(" NEWS@store.example.com "));
+        Assert.Null(await with.Services.GetRequiredService<CampaignService>().FindSenderAddressAsync("+15550100"));
     }
 
     [Fact]
-    public void Marketing_RequiresTheEmailFeature_AndTheEmailServiceIsNotOptional()
+    public void Marketing_SendsThroughTheEmailMessagingChannel_AndItsServicesAreNotOptional()
     {
         // Arrange
         var feature = typeof(CampaignService).Assembly.GetCustomAttributes(typeof(global::OrchardCore.Modules.Manifest.FeatureAttribute), false)
@@ -215,14 +279,97 @@ public sealed class MarketingTests
         var optional = typeof(CampaignService).GetConstructors().Single().GetParameters().Where(parameter => parameter.IsOptional).Select(parameter => parameter.Name);
 
         // Assert
-        Assert.Contains(OrchardCoreFeatureIds.Email, feature.Dependencies);
+        Assert.Contains(MessagingConstants.Feature.Email, feature.Dependencies);
+        Assert.Contains(OrchardCoreFeatureIds.Liquid, feature.Dependencies);
         Assert.Contains(CrestApps.OrchardCore.Outreach.OutreachConstants.Feature, feature.Dependencies);
         Assert.Empty(optional);
     }
 
     [Fact]
-    public void ACampaignsText_IsItsHtmlWithoutTags()
-        => Assert.Equal("Hi Sam,\nCome back & save", OutreachText.FromHtml("<p>Hi Sam,</p><p>Come <b>back</b> &amp; save</p>"));
+    public async Task ThePreview_RendersAMadeUpRecipient_WithTheUnsubscribeLinkAdded()
+    {
+        // Arrange
+        await using var harness = await CreateCampaignHarnessAsync(new Campaign { ItemId = "c" }, new Segment(), []);
+        var service = harness.Services.GetRequiredService<CampaignService>();
+
+        // Act
+        var (subject, html) = await service.RenderPreviewAsync(new Campaign { Subject = " Hello ", Body = "<p>Hi</p>" });
+
+        // Assert
+        Assert.Equal("Hello", subject);
+        Assert.StartsWith("<p>Hi</p>", html);
+        Assert.Contains("href=\"#unsubscribe\"", html);
+    }
+
+    [Fact]
+    public async Task ThePreview_AsSomeoneWhoGaveNoName_HasNoNameToGreet_AndKeepsTheSampleOrders()
+    {
+        // Arrange: the Liquid keeps the values it was given.
+        var values = new Dictionary<string, FluidValue>();
+        var liquid = new Mock<ILiquidTemplateManager>();
+        liquid.Setup(value => value.RenderStringAsync(It.IsAny<string>(), It.IsAny<TextEncoder>(), It.IsAny<object>(), It.IsAny<IEnumerable<KeyValuePair<string, FluidValue>>>()))
+            .Returns<string, TextEncoder, object, IEnumerable<KeyValuePair<string, FluidValue>>>((template, _, _, properties) =>
+            {
+                foreach (var (key, value) in properties)
+                {
+                    values[key] = value;
+                }
+
+                return Task.FromResult(template);
+            });
+
+        await using var harness = await CreateCampaignHarnessAsync(new Campaign { ItemId = "c" }, new Segment(), [], liquid: liquid.Object);
+        var service = harness.Services.GetRequiredService<CampaignService>();
+
+        // Act
+        await service.RenderPreviewAsync(new Campaign { Subject = "Hi", Body = "<p>Hi</p>" }, withoutName: true);
+
+        // Assert
+        var customer = Assert.IsType<CampaignCustomer>(values["Customer"].ToObjectValue(new Fluid.TemplateContext()));
+        var recipient = Assert.IsType<CampaignRecipient>(values["Recipient"].ToObjectValue(new Fluid.TemplateContext()));
+
+        Assert.Equal((string.Empty, string.Empty, string.Empty), (customer.FirstName, customer.Name, recipient.Name));
+        Assert.Equal((3, CampaignService.SampleEmail), (customer.OrderCount, recipient.Email));
+    }
+
+    [Fact]
+    public async Task ThePreview_OfANewCampaignWithNoSubjectOrBodyYet_IsEmpty_NotAnError()
+    {
+        // Arrange: Orchard Core's Liquid renders an empty template as null.
+        var liquid = new Mock<ILiquidTemplateManager>();
+        liquid.Setup(value => value.RenderStringAsync(It.IsAny<string>(), It.IsAny<TextEncoder>(), It.IsAny<object>(), It.IsAny<IEnumerable<KeyValuePair<string, FluidValue>>>()))
+            .Returns<string, TextEncoder, object, IEnumerable<KeyValuePair<string, FluidValue>>>((template, _, _, _) => Task.FromResult(string.IsNullOrWhiteSpace(template) ? null : template));
+
+        await using var harness = await CreateCampaignHarnessAsync(new Campaign { ItemId = "c" }, new Segment(), [], liquid: liquid.Object);
+
+        // Act
+        var (subject, html) = await harness.Services.GetRequiredService<CampaignService>().RenderPreviewAsync(new Campaign());
+
+        // Assert
+        Assert.Equal(string.Empty, subject);
+        Assert.Contains("href=\"#unsubscribe\"", html);
+    }
+
+    [Fact]
+    public async Task ACampaignsText_IsItsHtmlWithoutWhatAMailClientHides_WithWhereItsLinksGo()
+    {
+        // Arrange
+        var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules { LastOrderAtLeastDaysAgo = 90 } };
+        var campaign = new Campaign { ItemId = "sale", Name = "Sale", SegmentId = "lapsed", SenderAddress = MarketingMessagingDoubles.SenderAddress, Subject = "Sale", Body = "<style>p{color:red}</style><p>Hi Sam,</p><p><a href=\"https://store.example.com/sale\">Shop the sale</a></p>", Status = CampaignStatus.Sending };
+        var sent = new List<MessagingDirectSendRequest>();
+        await using var harness = await CreateCampaignHarnessAsync(campaign, segment, sent);
+
+        // Act
+        await StartSendingAsync(harness, campaign);
+        await harness.ProcessDueAsync();
+
+        // Assert: the workspace shows the words and where each link goes, never the e-mail's CSS.
+        var text = Assert.Single(sent).Body;
+
+        Assert.StartsWith("Hi Sam,", text);
+        Assert.Contains("Shop the sale (https://store.example.com/sale)", text);
+        Assert.DoesNotContain("color:red", text);
+    }
 
     private static async Task<bool> StartSendingAsync(OutreachTestHarness harness, Campaign campaign)
     {
@@ -234,7 +381,7 @@ public sealed class MarketingTests
         return started;
     }
 
-    private static Task<OutreachTestHarness> CreateCampaignHarnessAsync(Campaign campaign, Segment segment, List<MailMessage> sent, string cursor = null, bool emailSucceeds = true, bool emailProvider = true, IConsentService consent = null)
+    private static Task<OutreachTestHarness> CreateCampaignHarnessAsync(Campaign campaign, Segment segment, List<MessagingDirectSendRequest> sent, string cursor = null, bool emailSucceeds = true, bool emailProvider = true, IConsentService consent = null, ILiquidTemplateManager liquid = null, string hold = null)
     {
         var campaigns = new Mock<ICampaignStore>();
         campaigns.Setup(store => store.FindByIdAsync(campaign.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(campaign);
@@ -251,18 +398,14 @@ public sealed class MarketingTests
         customers.Setup(store => store.FindByIdAsync("no", It.IsAny<CancellationToken>())).ReturnsAsync(new Customer { ItemId = "no", Email = "kim@example.com", AcceptsMarketing = false });
         customers.Setup(store => store.FindByIdAsync("gone", It.IsAny<CancellationToken>())).ReturnsAsync(new Customer { ItemId = "gone", Email = "lee@example.com", AcceptsMarketing = true, Status = CustomerStatus.Anonymized });
 
-        var email = new Mock<IEmailService>();
-        email.Setup(value => value.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
-            .Callback<MailMessage, string, CancellationToken>((message, _, _) => sent.Add(message))
-            .ReturnsAsync(emailSucceeds ? Result.Success() : Result.Failed());
-
-        var providers = new Mock<IEmailProviderResolver>();
-        providers.Setup(value => value.GetAsync(It.IsAny<string>())).ReturnsAsync(emailProvider ? Mock.Of<IEmailProvider>() : null);
-
         // The Liquid passes the template through, so the test reads what the campaign adds to it.
-        var liquid = new Mock<ILiquidTemplateManager>();
-        liquid.Setup(value => value.RenderStringAsync(It.IsAny<string>(), It.IsAny<TextEncoder>(), It.IsAny<object>(), It.IsAny<IEnumerable<KeyValuePair<string, FluidValue>>>()))
-            .Returns<string, TextEncoder, object, IEnumerable<KeyValuePair<string, FluidValue>>>((template, _, _, _) => Task.FromResult(template));
+        if (liquid is null)
+        {
+            var passThrough = new Mock<ILiquidTemplateManager>();
+            passThrough.Setup(value => value.RenderStringAsync(It.IsAny<string>(), It.IsAny<TextEncoder>(), It.IsAny<object>(), It.IsAny<IEnumerable<KeyValuePair<string, FluidValue>>>()))
+                .Returns<string, TextEncoder, object, IEnumerable<KeyValuePair<string, FluidValue>>>((template, _, _, _) => Task.FromResult(template));
+            liquid = passThrough.Object;
+        }
 
         return OutreachTestHarness.CreateAsync(services =>
         {
@@ -270,15 +413,13 @@ public sealed class MarketingTests
             services.AddSingleton(segments.Object);
             services.AddSingleton(purchases.Object);
             services.AddSingleton(customers.Object);
-            services.AddSingleton(email.Object);
-            services.AddSingleton(providers.Object);
-            services.AddSingleton(liquid.Object);
+            services.AddSingleton(liquid);
             services.AddSingleton(SiteService());
             services.AddSingleton(SignedLinkDoubles.Tokens());
             services.AddScoped<IUnsubscribeLinks, UnsubscribeLinks>();
             services.AddSingleton<IStringLocalizer<CampaignService>>(new PassThroughStringLocalizer<CampaignService>());
             services.AddScoped<CampaignService>();
-            services.AddOutreachChannelSender<EmailOutreachChannelSender>();
+            MarketingMessagingDoubles.AddMessagingSender(services, sent, emailSucceeds, emailProvider, hold);
             services.AddOutreachAudienceSource<MarketingSegmentAudienceSource>();
             services.AddOutreachTemplateRenderer<MarketingCampaignTemplateRenderer>();
             services.AddOutreachRunObserver<MarketingCampaignRunObserver>();

@@ -116,6 +116,13 @@ public sealed class OutreachRun : CatalogItem, IModifiedUtcAwareModel
     public int Sent { get; set; }
 
     /// <summary>
+    /// Gets or sets how many of the sent messages the channel held back to send later itself (see
+    /// <see cref="OutreachSendResult.IsQueued"/>). They are counted in <see cref="Sent"/> too; what became of them is
+    /// the channel's to say.
+    /// </summary>
+    public int Queued { get; set; }
+
+    /// <summary>
     /// Gets or sets how many recipients were skipped: no address, opted out, no consent.
     /// </summary>
     public int Skipped { get; set; }

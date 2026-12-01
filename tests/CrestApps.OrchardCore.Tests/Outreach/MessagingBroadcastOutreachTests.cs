@@ -288,6 +288,32 @@ public sealed class MessagingBroadcastOutreachTests
     }
 
     [Fact]
+    public async Task TheMessagingSender_CountsAnotherRunsHeldMessageUnderTheRun_AndSaysItIsQueued()
+    {
+        // Arrange: a run that is not a broadcast's (a marketing campaign's), whose message the channel holds back.
+        MessagingDirectSendRequest request = null;
+        var conversations = new Mock<IMessagingConversationService>();
+        conversations
+            .Setup(service => service.SendDirectAsync(It.IsAny<MessagingDirectSendRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<MessagingDirectSendRequest, CancellationToken>((value, _) => request = value)
+            .ReturnsAsync(new MessagingSendResult
+            {
+                Succeeded = false,
+                Message = new OmnichannelMessage { DeliveryStatus = MessageDeliveryStatus.Queued.ToString() },
+            });
+
+        var sender = new MessagingOutreachChannelSender(conversations.Object, Mock.Of<IMessagingChannelResolver>());
+        var run = new OutreachRun { ItemId = "run-1", OwnerType = "MarketingCampaign", OwnerId = "campaign-1", Channel = "Email", SenderAddress = "news@contoso.com" };
+
+        // Act
+        var result = await sender.SendAsync(run, new OutreachRecipient { Address = "ann@example.com" }, new OutreachContent { Subject = "News", Body = "Hello" }, TestContext.Current.CancellationToken);
+
+        // Assert: accepted and queued, and the outbox counts what becomes of it under the run.
+        Assert.Equal((true, true), (result.Succeeded, result.IsQueued));
+        Assert.Equal("run-1", request.BroadcastId);
+    }
+
+    [Fact]
     public void TheMessagingSender_ObservesQuietHoursOnlyWhereTheChannelDoes()
     {
         // Arrange
@@ -296,7 +322,7 @@ public sealed class MessagingBroadcastOutreachTests
         var resolver = new Mock<IMessagingChannelResolver>();
         resolver.Setup(value => value.Get("SMS")).Returns(sms);
         resolver.Setup(value => value.Get("Chat")).Returns(chat);
-        var sender = new MessagingOutreachChannelSender(Mock.Of<IMessagingConversationService>(), resolver.Object, Mock.Of<IMessagingBroadcastStore>());
+        var sender = new MessagingOutreachChannelSender(Mock.Of<IMessagingConversationService>(), resolver.Object);
 
         // Act / Assert
         Assert.True(sender.ObservesQuietHours(new OutreachRun { Channel = "SMS" }));

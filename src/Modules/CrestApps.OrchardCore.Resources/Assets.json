@@ -50,6 +50,18 @@
   },
   {
     "action": "vite",
+    "name": "email-html-editor.js",
+    "source": "Assets/js/email-html-editor.js",
+    "dest": "wwwroot/scripts/email-html-editor.js"
+  },
+  {
+    "action": "vite",
+    "name": "email-html-editor.css",
+    "source": "Assets/css/email-html-editor.css",
+    "dest": "wwwroot/styles/email-html-editor.css"
+  },
+  {
+    "action": "vite",
     "name": "item-selector.css",
     "source": "Assets/css/item-selector.css",
     "dest": "wwwroot/styles/item-selector.css"

@@ -266,7 +266,8 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
             return MessagingSendResult.Failed($"The contact has opted out of {messagingChannel.DisplayName.Value}.");
         }
 
-        var message = CreateOutboundMessage(conversation, subject, body, actingAgentId);
+        // Bulk mail is no answer in the thread: it leaves from the chosen address, also when the conversation is on another.
+        var message = CreateOutboundMessage(conversation, subject, body, actingAgentId, isBulk ? serviceAddress : null);
 
         if (isNew && isBulk)
         {
@@ -281,14 +282,22 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
             });
         }
 
+        // Kept on the message, so the outbox sends a held or retried message the same way.
+        if (!string.IsNullOrWhiteSpace(request.HtmlBody) || !string.IsNullOrWhiteSpace(request.UnsubscribeUrl))
+        {
+            message.Put(new OutboundDeliveryState { HtmlBody = request.HtmlBody, UnsubscribeUrl = request.UnsubscribeUrl });
+        }
+
         var dispatch = await messagingChannel.SendAsync(new MessagingOutboundMessage
         {
-            ServiceAddress = conversation.ServiceAddress,
+            ServiceAddress = message.ServiceAddress,
             ContactAddress = conversation.ContactAddress,
             ConversationId = isNew ? null : conversation.ItemId,
             Purpose = request.Purpose,
             Subject = subject,
             Body = body,
+            HtmlBody = request.HtmlBody,
+            UnsubscribeUrl = request.UnsubscribeUrl,
         }, cancellationToken);
 
         ApplyDispatchOutcome(message, dispatch, message.ConversationId, request.Purpose);
@@ -614,14 +623,14 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
         return urls;
     }
 
-    private OmnichannelMessage CreateOutboundMessage(MessagingConversation conversation, string subject, string body, string actingAgentId)
+    private OmnichannelMessage CreateOutboundMessage(MessagingConversation conversation, string subject, string body, string actingAgentId, string serviceAddress = null)
     {
         var message = new OmnichannelMessage
         {
             Id = UniqueId.GenerateId(),
             Channel = conversation.Channel,
             CustomerAddress = conversation.ContactAddress,
-            ServiceAddress = conversation.ServiceAddress,
+            ServiceAddress = serviceAddress ?? conversation.ServiceAddress,
             Content = body,
             CreatedUtc = _clock.UtcNow,
             IsInbound = false,

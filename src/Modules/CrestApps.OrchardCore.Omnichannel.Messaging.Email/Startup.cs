@@ -67,9 +67,8 @@ public sealed class Startup : StartupBase
         services.AddScoped(sp => new Lazy<IEmailDispatcher>(sp.GetRequiredService<IEmailDispatcher>));
         services.AddScoped<IEmailSecretProtector, EmailSecretProtector>();
 
-        // The unsubscribe links are signed, expiring tokens from the shared signed-link service.
-        services.AddSignedLinks();
-        services.AddScoped<IEmailUnsubscribeLinks, EmailUnsubscribeLinks>();
+        // Bulk mail's unsubscribe link opens the site's e-mail preferences page, where this scope stops all email.
+        services.AddUnsubscribeScope<EmailUnsubscribeScopeHandler>();
         services.AddScoped<IEmailOptOutService, EmailOptOutService>();
         services.AddScoped<IEmailWebhookUrls, EmailWebhookUrls>();
         services.AddScoped<EmailConnectionFailures>();
@@ -181,7 +180,6 @@ public sealed class Startup : StartupBase
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
     {
         routes.AddEmailInboundWebhookEndpoint();
-        routes.AddEmailUnsubscribeEndpoint();
         routes.AddEmailDeliveryEventsWebhookEndpoint();
     }
 }

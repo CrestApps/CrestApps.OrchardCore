@@ -21,7 +21,7 @@ public static class MessagingBroadcastExtensions
     {
         ArgumentNullException.ThrowIfNull(broadcast);
 
-        return Math.Max(0, broadcast.QueuedCount - (outcome?.Sent ?? 0) - (outcome?.Failed ?? 0));
+        return GetProgress(broadcast, outcome).Queued;
     }
 
     /// <summary>
@@ -34,7 +34,7 @@ public static class MessagingBroadcastExtensions
     {
         ArgumentNullException.ThrowIfNull(broadcast);
 
-        return Math.Max(0, broadcast.SentCount - broadcast.GetQueuedCount(outcome) - (outcome?.Failed ?? 0));
+        return GetProgress(broadcast, outcome).Sent;
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public static class MessagingBroadcastExtensions
     {
         ArgumentNullException.ThrowIfNull(broadcast);
 
-        return broadcast.FailedCount + (outcome?.Failed ?? 0);
+        return GetProgress(broadcast, outcome).Failed;
     }
 
     /// <summary>
@@ -66,17 +66,9 @@ public static class MessagingBroadcastExtensions
             : broadcast.Status;
     }
 
-    /// <summary>
-    /// Records a message the channel held back for one recipient: it is queued, not sent. Only the broadcast's run calls
-    /// it.
-    /// </summary>
-    /// <param name="broadcast">The broadcast.</param>
-    public static void RecordQueued(this MessagingBroadcast broadcast)
-    {
-        ArgumentNullException.ThrowIfNull(broadcast);
-
-        broadcast.QueuedCount++;
-    }
+    // The one sum a bulk send's progress is read with, which a marketing campaign uses too.
+    private static MessagingBulkSendProgress GetProgress(MessagingBroadcast broadcast, MessagingBroadcastQueueOutcome outcome)
+        => MessagingBulkSendProgress.From(broadcast.SentCount, broadcast.QueuedCount, broadcast.FailedCount, outcome);
 
     /// <summary>
     /// Records what became of a broadcast's queued messages: how many the outbox sent and how many it gave up on. Only
@@ -106,10 +98,11 @@ public static class MessagingBroadcastExtensions
     }
 
     /// <summary>
-    /// Gets what the outbox did with one broadcast's held messages.
+    /// Gets what the outbox did with the held messages of one broadcast, or of another bulk send counted under its
+    /// outreach run (a marketing campaign).
     /// </summary>
     /// <param name="outcomes">The outcomes of every broadcast, or <see langword="null"/>.</param>
-    /// <param name="broadcastId">The broadcast.</param>
+    /// <param name="broadcastId">The broadcast, or the outreach run.</param>
     /// <returns>The outcome, or <see langword="null"/> when the outbox has settled none of its messages.</returns>
     public static MessagingBroadcastQueueOutcome Find(this MessagingBroadcastQueueOutcomes outcomes, string broadcastId)
         => outcomes?.Broadcasts is { } broadcasts && !string.IsNullOrEmpty(broadcastId) && broadcasts.TryGetValue(broadcastId, out var outcome)

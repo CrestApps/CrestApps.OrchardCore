@@ -27,6 +27,7 @@ public sealed class EmailPreferencesControllerTests
     private readonly UnsubscribeLinks _links;
     private readonly Mock<IConsentService> _consent = new();
     private readonly Mock<IUnsubscribeScopeHandler> _listHandler = new();
+    private readonly Mock<IUnsubscribeScopeHandler> _everyEmailHandler = new();
 
     public EmailPreferencesControllerTests()
     {
@@ -39,6 +40,11 @@ public sealed class EmailPreferencesControllerTests
 
         _listHandler.SetupGet(handler => handler.Kind).Returns("MailingList");
         _listHandler.Setup(handler => handler.GetTitleAsync(It.IsAny<UnsubscribeScope>(), It.IsAny<CancellationToken>())).ReturnsAsync("Weekly news");
+
+        // A scope that stops every e-mail, as the email channel's own unsubscribe link has.
+        _everyEmailHandler.SetupGet(handler => handler.Kind).Returns("AllEmail");
+        _everyEmailHandler.SetupGet(handler => handler.StopsAllMarketing).Returns(true);
+        _everyEmailHandler.Setup(handler => handler.GetTitleAsync(It.IsAny<UnsubscribeScope>(), It.IsAny<CancellationToken>())).ReturnsAsync("our e-mail");
     }
 
     [Fact]
@@ -183,6 +189,71 @@ public sealed class EmailPreferencesControllerTests
         _consent.Verify(consent => consent.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()), Times.Never());
     }
 
+    [Fact]
+    public async Task Index_ALinkWhoseScopeStopsEveryEmail_DoesNotOfferStopAllMarketingBesideIt()
+    {
+        // Arrange
+        var controller = Controller();
+
+        // Act
+        var result = await controller.Index(await TokenAsync(new UnsubscribeScope { Kind = "AllEmail" }));
+
+        // Assert
+        var model = Assert.IsType<EmailPreferencesViewModel>(Assert.IsType<ViewResult>(result).Model);
+
+        Assert.Equal((true, true, "our e-mail"), (model.CanUnsubscribeScope, model.ScopeStopsAllMarketing, model.ScopeTitle));
+        Assert.False(model.IsAllMarketing);
+        _everyEmailHandler.Verify(handler => handler.UnsubscribeAsync(It.IsAny<UnsubscribeTicket>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task Index_AMailingListLink_StillOffersStopAllMarketingBesideIt()
+    {
+        // Arrange
+        var controller = Controller();
+
+        // Act
+        var result = await controller.Index(await TokenAsync(new UnsubscribeScope { Kind = "MailingList", Id = "list-1" }));
+
+        // Assert
+        var model = Assert.IsType<EmailPreferencesViewModel>(Assert.IsType<ViewResult>(result).Model);
+
+        Assert.Equal((true, false), (model.CanUnsubscribeScope, model.ScopeStopsAllMarketing));
+    }
+
+    [Fact]
+    public async Task Update_ALinkWhoseScopeStopsEveryEmail_StopsItThroughItsHandler_WithNoSeparateMarketingOptOut()
+    {
+        // Arrange
+        var controller = Controller();
+
+        // Act
+        var result = await controller.Update(await TokenAsync(new UnsubscribeScope { Kind = "AllEmail" }), stopAll: false);
+
+        // Assert
+        var model = Assert.IsType<EmailPreferencesViewModel>(Assert.IsType<ViewResult>(result).Model);
+
+        Assert.Equal((true, true, false), (model.Unsubscribed, model.ScopeStopsAllMarketing, model.StoppedAllMarketing));
+        _everyEmailHandler.Verify(handler => handler.UnsubscribeAsync(It.Is<UnsubscribeTicket>(ticket => ticket.Address == Address), It.IsAny<CancellationToken>()), Times.Once());
+        _listHandler.Verify(handler => handler.UnsubscribeAsync(It.IsAny<UnsubscribeTicket>(), It.IsAny<CancellationToken>()), Times.Never());
+        _consent.Verify(consent => consent.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task OneClick_ALinkWhoseScopeStopsEveryEmail_StopsItThroughItsHandler()
+    {
+        // Arrange
+        var controller = Controller(OneClickBody());
+
+        // Act
+        var result = await controller.OneClick(await TokenAsync(new UnsubscribeScope { Kind = "AllEmail" }));
+
+        // Assert
+        Assert.IsType<OkResult>(result);
+        _everyEmailHandler.Verify(handler => handler.UnsubscribeAsync(It.Is<UnsubscribeTicket>(ticket => ticket.Address == Address), It.IsAny<CancellationToken>()), Times.Once());
+        _consent.Verify(consent => consent.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
     private EmailPreferencesController Controller(string formBody = null)
     {
         var httpContext = new DefaultHttpContext();
@@ -196,7 +267,7 @@ public sealed class EmailPreferencesControllerTests
 
         return new EmailPreferencesController(
             _links,
-            [_listHandler.Object],
+            [_listHandler.Object, _everyEmailHandler.Object],
             _consent.Object,
             NullLogger<EmailPreferencesController>.Instance,
             new PassThroughStringLocalizer<EmailPreferencesController>())

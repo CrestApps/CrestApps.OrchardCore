@@ -17,8 +17,10 @@ Enabling a feature of this module enables the features it depends on:
 - [`CrestApps.OrchardCore.Commerce`](../CrestApps.OrchardCore.Commerce/README.md)
 - [`CrestApps.OrchardCore.Customers`](../CrestApps.OrchardCore.Customers/README.md)
 - [`CrestApps.OrchardCore.Orders`](../CrestApps.OrchardCore.Orders/README.md)
-- `OrchardCore.Email`, which sends the campaigns
+- `CrestApps.OrchardCore.Omnichannel.Messaging.Email`, the Email Messaging Channel campaigns are sent through, from one of the business's e-mail addresses
+- `OrchardCore.Liquid`, for the e-mail editor's Liquid completion
 - [`CrestApps.OrchardCore.Outreach`](../CrestApps.OrchardCore.Outreach/README.md), the engine campaigns are sent through
+- [`CrestApps.OrchardCore.Resources`](../CrestApps.OrchardCore.Resources/README.md), for the e-mail editor and its preview
 
 ## Documentation
 

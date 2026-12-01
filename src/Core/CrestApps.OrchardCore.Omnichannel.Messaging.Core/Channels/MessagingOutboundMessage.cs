@@ -44,9 +44,24 @@ public sealed class MessagingOutboundMessage
     public string Subject { get; set; }
 
     /// <summary>
-    /// Gets or sets the message body.
+    /// Gets or sets the message body. When <see cref="HtmlBody"/> is set, it is the plain-text version of it that the
+    /// conversation shows; an email channel makes its text part from the HTML itself.
     /// </summary>
     public string Body { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ready-made HTML body, on a channel that sends HTML (an email), such as a marketing campaign's
+    /// newsletter. The channel sends it as written, with no signature added: it carries its own unsubscribe link. When it
+    /// is not set, the channel builds the HTML from <see cref="Body"/>.
+    /// </summary>
+    public string HtmlBody { get; set; }
+
+    /// <summary>
+    /// Gets or sets the unsubscribe link the message carries itself, such as a link to the site's e-mail preferences page
+    /// that stops one mailing list. A channel that sends one-click unsubscribe headers points them at it, rather than at
+    /// its own link that stops all of the address's mail.
+    /// </summary>
+    public string UnsubscribeUrl { get; set; }
 
     /// <summary>
     /// Gets or sets the public links to the media to attach, on a channel whose provider downloads the files itself
