@@ -2133,7 +2133,7 @@
   // package.json
   var package_default = {
     name: "@geoman-io/leaflet-geoman-free",
-    version: "2.20.6",
+    version: "2.20.8",
     description: "A Leaflet Plugin For Editing Geometry Layers in Leaflet 1.0",
     keywords: [
       "leaflet",
@@ -2180,21 +2180,21 @@
     devDependencies: {
       "@types/geojson": "^7946.0.16",
       "@types/leaflet": "^1.9.22",
-      "@types/lodash": "^4.17.26",
+      "@types/lodash": "^4.17.27",
       "@types/node": "^20.19.43",
-      "@vitest/coverage-v8": "^5.0.4",
+      "@vitest/coverage-v8": "^5.1.0",
       "cross-env": "^10.1.0",
-      cypress: "^16.1.1",
+      cypress: "^16.3.0",
       esbuild: "^0.28.2",
       husky: "^9.1.7",
       leaflet: "1.9.4",
       "lint-staged": "^17.6.0",
-      oxfmt: "^0.73.0",
-      oxlint: "^1.88.0",
+      oxfmt: "^0.78.0",
+      oxlint: "^1.93.0",
       "prosthetic-hand": "2.2.2",
       tsx: "^4.23.15",
       typescript: "^6.0.3",
-      vitest: "^5.0.4"
+      vitest: "^5.1.0"
     },
     peerDependencies: {
       leaflet: "^1.2.0"
@@ -4439,6 +4439,32 @@
     }
     return true;
   }
+  function isDegenerateLatLngRing(latlngs) {
+    if (latlngs.some(
+      (latlng) => !Number.isFinite(latlng.lat) || !Number.isFinite(latlng.lng)
+    )) {
+      return true;
+    }
+    let origin = null;
+    let other = null;
+    for (const latlng of latlngs) {
+      if (!origin) {
+        origin = latlng;
+        continue;
+      }
+      if (latlng.lat !== origin.lat || latlng.lng !== origin.lng) {
+        other = latlng;
+        break;
+      }
+    }
+    if (!origin || !other) {
+      return true;
+    }
+    return latlngs.every((latlng) => {
+      const cross2 = (other.lng - origin.lng) * (latlng.lat - origin.lat) - (other.lat - origin.lat) * (latlng.lng - origin.lng);
+      return cross2 === 0;
+    });
+  }
   function hasValues(list) {
     for (let i = 0; i < list.length; i += 1) {
       const item = list[i];
@@ -4541,6 +4567,9 @@
     return points;
   }
   function destination(latlng, heading, distance2) {
+    if (!latlng || !Number.isFinite(latlng.lat) || !Number.isFinite(latlng.lng) || !Number.isFinite(heading) || !Number.isFinite(distance2)) {
+      return latlng;
+    }
     heading = (heading + 360) % 360;
     const rad = Math.PI / 180;
     const radInv = 180 / Math.PI;
@@ -4563,11 +4592,15 @@
     const optA = lon2 - 360;
     const optB = lon2 < -180 ? lon2 + 360 : lon2;
     lon2 = lon2 > 180 ? optA : optB;
-    return L.latLng([lat2 * radInv, lon2]);
+    const resultLat = lat2 * radInv;
+    if (!Number.isFinite(resultLat) || !Number.isFinite(lon2)) {
+      return latlng;
+    }
+    return L.latLng([resultLat, lon2]);
   }
   function calcAngle(map, latlngA, latlngB) {
-    const pointA = map.latLngToContainerPoint(latlngA);
-    const pointB = map.latLngToContainerPoint(latlngB);
+    const pointA = map.project(latlngA);
+    const pointB = map.project(latlngB);
     let angleDeg = Math.atan2(pointB.y - pointA.y, pointB.x - pointA.x) * 180 / Math.PI + 90;
     angleDeg += angleDeg < 0 ? 360 : 0;
     return angleDeg;
@@ -5773,6 +5806,9 @@
       return buttonsInBlock;
     },
     changeControlOrder(order = []) {
+      if (!Array.isArray(order)) {
+        order = [];
+      }
       const shapeMapping = this._shapeMapping();
       const _order = [];
       order.forEach((shape) => {
@@ -7184,7 +7220,7 @@
         return;
       }
       const coords = this._layer.getLatLngs();
-      if (coords.length <= 2) {
+      if (coords.length <= 2 || isDegenerateLatLngRing(coords)) {
         return;
       }
       const polygonLayer = L.polygon(coords, this.options.pathOptions);
@@ -13141,7 +13177,8 @@
   function turfMultiPolygon(coords) {
     return feature2({ type: "MultiPolygon", coordinates: coords });
   }
-  var ringIsUsable = (ring) => Array.isArray(ring) && ring.length >= 4;
+  var positionIsFinite = (position) => Array.isArray(position) && position.length >= 2 && Number.isFinite(position[0]) && Number.isFinite(position[1]);
+  var ringIsUsable = (ring) => Array.isArray(ring) && ring.length >= 4 && ring.every(positionIsFinite);
   function withoutDegenerateRings(input) {
     const geometry = getGeometry(input);
     let next = geometry;
@@ -13246,7 +13283,7 @@
         return;
       }
       const coords = this._layer.getLatLngs();
-      if (coords.length <= 2) {
+      if (coords.length <= 2 || isDegenerateLatLngRing(coords)) {
         return;
       }
       const polygonLayer = L.polygon(coords, this.options.pathOptions);
@@ -13600,6 +13637,7 @@
       if (this._originalMapDragState && this._dragging) {
         this._map.dragging.enable();
       }
+      this._unbindOutsidePointerRelease();
       this._safeToCacheDragState = false;
       if (this._layer.dragging) {
         this._layer.dragging.disable();
@@ -13659,15 +13697,45 @@
       this._dragMixinOnMouseMove(evt);
       return false;
     },
+    _bindOutsidePointerRelease() {
+      if (this._outsidePointerRelease || typeof document === "undefined") {
+        return;
+      }
+      const listener = (event) => {
+        this._simulateMouseUpEvent(event);
+      };
+      this._outsidePointerRelease = listener;
+      document.addEventListener("mouseup", listener, true);
+      document.addEventListener("touchend", listener, true);
+      document.addEventListener("touchcancel", listener, true);
+      window.addEventListener("blur", listener);
+    },
+    _unbindOutsidePointerRelease() {
+      const listener = this._outsidePointerRelease;
+      this._outsidePointerRelease = void 0;
+      if (!listener || typeof document === "undefined") {
+        return;
+      }
+      document.removeEventListener("mouseup", listener, true);
+      document.removeEventListener("touchend", listener, true);
+      document.removeEventListener("touchcancel", listener, true);
+      window.removeEventListener("blur", listener);
+    },
     _simulateMouseUpEvent(e) {
+      this._unbindOutsidePointerRelease();
+      if (!this._map || !this._map._mapPane) {
+        return false;
+      }
       const first = e.touches ? e.touches[0] : e;
       const evt = {
         originalEvent: first,
         target: this._layer
       };
-      if (e.type.indexOf("touch") === -1) {
+      if (e.type.indexOf("touch") === -1 && e.type !== "blur") {
         evt.containerPoint = this._map.mouseEventToContainerPoint(e);
         evt.latlng = this._map.containerPointToLatLng(evt.containerPoint);
+      } else if (this._tempDragCoord) {
+        evt.latlng = this._tempDragCoord;
       }
       this._dragMixinOnMouseUp(evt);
       return false;
@@ -13676,6 +13744,7 @@
       if (e.originalEvent.button > 0) {
         return;
       }
+      this._bindOutsidePointerRelease();
       this._overwriteEventIfItComesFromMarker(e);
       const fromLayerSync = e._fromLayerSync;
       const layersToSyncFound = this._syncLayers("_dragMixinOnMouseDown", e);
@@ -13755,6 +13824,7 @@
         this._simulateMouseMoveEvent,
         this
       );
+      this._unbindOutsidePointerRelease();
       L.DomEvent.off(
         this._map.getContainer(),
         "touchend mouseup",
@@ -13880,13 +13950,13 @@
             for (const key in this._parentLayerGroup) {
               const lg = this._parentLayerGroup[key];
               if (lg.pm) {
-                layersToSync = lg.pm.getLayers(true);
+                layersToSync = layersToSync.concat(lg.pm.getLayers(true));
               }
             }
           }
         }
         if (L.Util.isArray(layersToSync) && layersToSync.length > 0) {
-          layersToSync = layersToSync.filter((layer) => !!layer.pm).filter((layer) => !!layer.pm.options.draggable);
+          layersToSync = Array.from(new Set(layersToSync)).filter((layer) => !!layer.pm).filter((layer) => !!layer.pm.options.draggable);
           layersToSync.forEach((layer) => {
             if (layer !== this._layer && layer.pm[fnc]) {
               layer._snapped = false;
@@ -14368,12 +14438,12 @@
       this._layerGroup.on(
         "layerremove",
         (e) => {
-          this._removeLayerFromGroup(e.target);
+          this._removeLayerFromGroup(e.layer);
         },
         this
       );
       const removeThrottle = (e) => {
-        if (e.target._pmTempLayer) {
+        if (e.layer._pmTempLayer) {
           return;
         }
         this._layers = this.getLayers();
@@ -14455,9 +14525,9 @@
       layer.pm._parentLayerGroup[id] = this._layerGroup;
     },
     _removeLayerFromGroup(layer) {
-      if (layer.pm && layer.pm._layerGroup) {
+      if (layer.pm && layer.pm._parentLayerGroup) {
         const id = L.Util.stamp(this._layerGroup);
-        delete layer.pm._layerGroup[id];
+        delete layer.pm._parentLayerGroup[id];
       }
     },
     dragging() {
@@ -16456,8 +16526,9 @@
     circleToPolygon(circle, sides = 60, withBearing = true) {
       const origin = circle.getLatLng();
       const radius = circle.getRadius();
-      if (!Number.isFinite(radius) || !Number.isFinite(sides) || sides <= 0) {
-        return L.polygon([origin, origin, origin], circle.options);
+      if (!Number.isFinite(origin?.lat) || !Number.isFinite(origin?.lng) || !Number.isFinite(radius) || !Number.isFinite(sides) || sides <= 0) {
+        const fallback = Number.isFinite(origin?.lat) && Number.isFinite(origin?.lng) ? origin : L.latLng(0, 0);
+        return L.polygon([fallback, fallback, fallback], circle.options);
       }
       const polys = createGeodesicPolygon(origin, radius, sides, 0, withBearing);
       const polygon = [];

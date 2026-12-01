@@ -79,6 +79,59 @@
     margin: 0 0.5rem 0.375rem;
 }
 
+.ai-chat-agui-tool-agent {
+    margin-inline-start: 0.25rem;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+/* The card's field table sits inside a chat message, so these rules are scoped under the card: the chat's
+   own rules for markdown tables (a block table at its content's width, cells on one line) must not reach it,
+   or a long value runs off the card on a single line. */
+.ai-chat-agui-tool .ai-chat-agui-tool-fields {
+    display: table;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    table-layout: fixed;
+    margin: 0;
+    overflow: visible;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+    background: var(--bs-body-bg, #fff);
+    border-radius: 0.25rem;
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields th,
+.ai-chat-agui-tool .ai-chat-agui-tool-fields td {
+    padding: 0.375rem 0.5rem;
+    vertical-align: top;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields tr:first-child th,
+.ai-chat-agui-tool .ai-chat-agui-tool-fields tr:first-child td {
+    border-top: 0;
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields th {
+    width: 8rem;
+    font-weight: 400;
+    color: var(--bs-secondary-color, #6c757d);
+    white-space: nowrap;
+}
+
+.ai-chat-agui-tool .ai-chat-agui-tool-fields td {
+    color: var(--bs-body-color, #212529);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* A long value, such as the whole body of an email waiting for approval, scrolls inside the card. */
+.ai-chat-agui-tool-value {
+    max-height: 12rem;
+    overflow: auto;
+}
+
 .ai-chat-agui-approval {
     display: flex;
     flex-wrap: wrap;
@@ -93,12 +146,21 @@
     margin-inline-end: auto;
 }
 
+/* While a call waits for an answer, the message's buttons (copy, read aloud) stay hidden: they sit at the
+   bottom right of the message, on top of Deny, and would take the click meant for it. */
+.ai-chat-messages .ai-chat-message-item:has(.ai-chat-agui-approval) .message-buttons-container,
+.ai-chat-messages .ai-chat-message-item:has(.ai-chat-agui-approval):hover .message-buttons-container,
+.ai-chat-messages .ai-chat-message-item:has(.ai-chat-agui-approval):focus-within .message-buttons-container {
+    opacity: 0;
+    pointer-events: none;
+}
 /* CrestApps AI Chat Widget */
 :root {
     --ai-widget-primary: var(--bs-secondary, #6c757d);
     --ai-widget-primary-rgb: var(--bs-secondary-rgb, 108, 117, 125);
     --ai-widget-width: 380px;
     --ai-widget-height: 520px;
+    --ai-widget-offcanvas-width: 420px;
 }
 
 .ai-chat-widget-toggle {
@@ -153,6 +215,98 @@
 
 .ai-chat-widget-container.open {
     display: flex;
+}
+
+/* ── Offcanvas display mode ──
+   The panel docks to one edge of the viewport at full height instead of floating next to its toggle. "end" is the
+   right edge in a left-to-right page and the left edge in a right-to-left one; logical properties do the flip. */
+.ai-chat-widget-container.ai-chat-widget-offcanvas {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    right: auto;
+    inset-inline-end: 0;
+    width: var(--ai-widget-offcanvas-width);
+    max-width: 100vw;
+    height: auto;
+    border-width: 0;
+    border-inline-start-width: 1px;
+    border-radius: 0;
+    box-shadow: -8px 0 32px rgba(var(--bs-body-color-rgb, 33, 37, 41), 0.18);
+}
+
+.ai-chat-widget-container.ai-chat-widget-offcanvas.ai-chat-widget-offcanvas-start {
+    inset-inline-end: auto;
+    inset-inline-start: 0;
+    border-inline-start-width: 0;
+    border-inline-end-width: 1px;
+    box-shadow: 8px 0 32px rgba(var(--bs-body-color-rgb, 33, 37, 41), 0.18);
+}
+
+.ai-chat-widget-container.ai-chat-widget-offcanvas-end.open {
+    animation: ai-chat-widget-offcanvas-in-end 0.2s ease-out;
+}
+
+.ai-chat-widget-container.ai-chat-widget-offcanvas-start.open {
+    animation: ai-chat-widget-offcanvas-in-start 0.2s ease-out;
+}
+
+[dir="rtl"] .ai-chat-widget-container.ai-chat-widget-offcanvas-end.open {
+    animation-name: ai-chat-widget-offcanvas-in-start;
+}
+
+[dir="rtl"] .ai-chat-widget-container.ai-chat-widget-offcanvas-start.open {
+    animation-name: ai-chat-widget-offcanvas-in-end;
+}
+
+@keyframes ai-chat-widget-offcanvas-in-end {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+@keyframes ai-chat-widget-offcanvas-in-start {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(0); }
+}
+
+/* Only the width of a docked panel can change, from the edge that faces the page. */
+.ai-chat-widget-offcanvas-resizer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: 0;
+    width: 6px;
+    z-index: 11;
+    cursor: ew-resize;
+    touch-action: none;
+    background: transparent;
+    transition: background-color 0.15s;
+}
+
+.ai-chat-widget-offcanvas-start .ai-chat-widget-offcanvas-resizer {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
+.ai-chat-widget-offcanvas-resizer:hover,
+.ai-chat-widget-offcanvas-resizer:focus-visible,
+.ai-chat-widget-resizing .ai-chat-widget-offcanvas-resizer {
+    background: rgba(var(--ai-widget-primary-rgb, 108, 117, 125), 0.45);
+    outline: none;
+}
+
+.ai-chat-widget-container.ai-chat-widget-resizing {
+    user-select: none;
+}
+
+.ai-chat-widget-toggle.ai-chat-widget-toggle-hidden {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-chat-widget-container.ai-chat-widget-offcanvas.open {
+        animation: none;
+    }
 }
 
 .ai-chat-widget-header {
@@ -730,6 +884,18 @@ img.medium-zoom-image--opened {
         height: calc(100vh - 6rem);
         right: 0.5rem;
         bottom: 4.5rem;
+    }
+
+    /* On a phone a docked panel takes the whole screen; a width dragged out on a larger screen does not apply. */
+    .ai-chat-widget-container.ai-chat-widget-offcanvas {
+        width: 100vw !important;
+        height: auto;
+        bottom: 0;
+        border-width: 0;
+    }
+
+    .ai-chat-widget-offcanvas-resizer {
+        display: none;
     }
 }
 
