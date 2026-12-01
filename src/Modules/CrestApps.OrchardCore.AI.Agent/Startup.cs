@@ -413,10 +413,13 @@ public sealed class ContentDefinitionRecipesToolsStartup : StartupBase
             .AsDestructive()
             .Selectable();
 
+        // Recipe import gate (review of PR 1334, H1): the recipe can hold any step, so it asks for approval as
+        // importOrchardCoreRecipe does.
         services.AddCoreAITool<CreateOrUpdateContentTypeDefinitionsTool>(CreateOrUpdateContentTypeDefinitionsTool.TheName)
             .WithTitle(S["Create or Update Content Type Definition"])
             .WithDescription(S["Creates a new content type definition or updates an existing one."])
             .WithCategory(S["Content Definitions"])
+            .AsSecurity()
             .Selectable();
     }
 }

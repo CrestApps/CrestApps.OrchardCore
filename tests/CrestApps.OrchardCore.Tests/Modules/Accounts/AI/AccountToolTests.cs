@@ -34,7 +34,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.Accounts.AI;
 /// <summary>
 /// The account tools run the rules the account editor's parts run (members, locations, team), which saving an account
 /// through the content tools skips; they check the editor's permissions with the account as the resource and save the
-/// change the way the editor's buttons do, never publishing someone's pending draft.
+/// change the way the editor's buttons do, never publishing someone's pending draft, never taking a published account
+/// offline to make a draft its type does not keep, and saving nothing of a change that is not valid.
 /// </summary>
 public sealed class AccountToolTests : IAsyncLifetime
 {
@@ -42,10 +43,17 @@ public sealed class AccountToolTests : IAsyncLifetime
 
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"account-tools-{Guid.NewGuid():N}.db");
     private readonly List<string> _actions = [];
+    private readonly ContentValidateResult _validation = new();
     private IStore _store;
     private ContentItem _published;
     private ContentItem _latest;
     private ContentItem _draft;
+
+    // The Account type is created without Versionable, so it keeps one version and no drafts.
+    private bool _versionable;
+
+    // Set by a test that checks what the tool does to the session; the other tests use the database's own.
+    private Mock<ISession> _session;
 
     public static TheoryData<string> ToolNames => new()
     {
@@ -412,6 +420,53 @@ public sealed class AccountToolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task AChange_RefusesADraftOfAPublishedAccount_WhenItsTypeKeepsNoDrafts()
+    {
+        // Act
+        var draft = await InvokeAsync(SetAccountTeamTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann", ["saveAsDraft"] = true });
+        var noPublish = await InvokeAsync(SetAccountTeamTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" });
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: the account type 'Account' keeps no drafts", draft, StringComparison.Ordinal);
+        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
+        Assert.DoesNotContain("saveAsDraft", noPublish, StringComparison.Ordinal);
+        Assert.Empty(_actions);
+        Assert.Null(_draft);
+    }
+
+    [Fact]
+    public async Task AChange_SavesADraftOfAPublishedAccount_WhenItsTypeIsVersionable()
+    {
+        // Arrange
+        _versionable = true;
+
+        // Act
+        var noPublish = await InvokeAsync(SetAccountTeamTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" });
+        var draft = AgentToolTestContext.ReadJson(await InvokeAsync(SetAccountTeamTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann", ["saveAsDraft"] = true }));
+
+        // Assert
+        Assert.Contains("Pass saveAsDraft: true", noPublish, StringComparison.Ordinal);
+        Assert.True(draft.GetProperty("savedAsDraft").GetBoolean());
+        Assert.Equal(new[] { "update", "validate", "saveDraft" }, _actions);
+    }
+
+    [Fact]
+    public async Task AChange_ThatIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    {
+        // Arrange
+        _session = new Mock<ISession>();
+        _validation.Fail(new System.ComponentModel.DataAnnotations.ValidationResult("The account needs a name."));
+
+        // Act
+        var result = await InvokeAsync(SetAccountTeamTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["ownerStaffId"] = "s-ann" });
+
+        // Assert
+        Assert.Equal("Nothing was saved: the account is not valid. The account needs a name.", result);
+        Assert.Equal(new[] { "update", "validate" }, _actions);
+        _session.Verify(session => session.CancelAsync(), Times.Once);
+    }
+
+    [Fact]
     public async Task ATool_RefusesAnItemThatIsNotAnAccount()
     {
         // Act
@@ -467,6 +522,12 @@ public sealed class AccountToolTests : IAsyncLifetime
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
         services.AddScoped(_ => _store.CreateSession());
+
+        if (_session is not null)
+        {
+            services.AddSingleton(_session.Object);
+        }
+
         services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
         services.AddAddressesCore();
 
@@ -493,7 +554,7 @@ public sealed class AccountToolTests : IAsyncLifetime
         contentManager.Setup(manager => manager.GetAsync("lead-1", It.IsAny<VersionOptions>()))
             .ReturnsAsync(new ContentItem { ContentItemId = "lead-1", ContentType = "Lead", DisplayText = "Northwind lead", Latest = true, Published = true });
         contentManager.Setup(manager => manager.UpdateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("update")).Returns(Task.CompletedTask);
-        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(new ContentValidateResult());
+        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(() => _validation);
         contentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("publish")).ReturnsAsync(true);
         contentManager.Setup(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("saveDraft")).Returns(Task.CompletedTask);
         services.AddSingleton(contentManager.Object);
@@ -503,7 +564,7 @@ public sealed class AccountToolTests : IAsyncLifetime
             "Account",
             new[] { "AccountPart", "AccountMembersPart", "AccountLocationsPart", "AccountTeamPart", "AccountEmailDomainsPart" }
                 .Select(name => new ContentTypePartDefinition(name, new ContentPartDefinition(name, [], new JsonObject()), new JsonObject())),
-            new JsonObject());
+            new JsonObject { ["ContentTypeSettings"] = new JsonObject { ["Versionable"] = _versionable } });
 
         var definitionManager = new Mock<IContentDefinitionManager>();
         definitionManager.Setup(manager => manager.GetTypeDefinitionAsync("Account")).ReturnsAsync(definition);

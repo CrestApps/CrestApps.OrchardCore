@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
 /// <summary>
 /// Changes the owner of a content item. The admin sets the owner in the owner editor of the content item; this tool sets
-/// the same value for a caller who holds the same permission.
+/// the same value for a caller who holds the same permissions: to edit the item, to set its owner and, when the
+/// published version changes, to publish it.
 /// </summary>
 public sealed class ChangeContentItemOwnerTool : AIFunction
 {
@@ -91,7 +92,23 @@ public sealed class ChangeContentItemOwnerTool : AIFunction
             return $"No content item with the ID '{contentItemId}' was found.";
         }
 
-        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContentOwner, contentItem))
+        // The owner editor is on the edit page, which checks EditContent on the item before any editor runs. Without
+        // that check a caller who holds EditContentOwner and the "own content" permissions could take someone else's
+        // item (review of pull request 1334, M7).
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem)
+            || !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContentOwner, contentItem))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        // The published version gets the same owner: it is the latest version, or a separate one when the latest is a
+        // draft. Changing it changes the live item, which needs PublishContent as publishing an edit does. It is checked
+        // here, before any write, so a refusal changes nothing.
+        var published = contentItem.Published
+            ? contentItem
+            : await contentManager.GetAsync(contentItemId, VersionOptions.Published);
+
+        if (published is not null && !await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, published))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
@@ -141,17 +158,12 @@ public sealed class ChangeContentItemOwnerTool : AIFunction
         await contentManager.UpdateAsync(contentItem);
         versionIds.Add(contentItem.ContentItemVersionId);
 
-        if (!contentItem.Published)
+        if (published is not null && published.ContentItemVersionId != contentItem.ContentItemVersionId)
         {
-            // The latest version is a draft. The published version, when there is one, gets the same owner.
-            var published = await contentManager.GetAsync(contentItemId, VersionOptions.Published);
-
-            if (published is not null && published.ContentItemVersionId != contentItem.ContentItemVersionId)
-            {
-                published.Owner = newOwner;
-                await contentManager.UpdateAsync(published);
-                versionIds.Add(published.ContentItemVersionId);
-            }
+            // The latest version is a draft. The published version gets the same owner.
+            published.Owner = newOwner;
+            await contentManager.UpdateAsync(published);
+            versionIds.Add(published.ContentItemVersionId);
         }
 
         return AgentToolResults.Json(new

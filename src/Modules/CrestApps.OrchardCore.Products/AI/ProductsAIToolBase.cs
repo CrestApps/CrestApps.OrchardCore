@@ -16,6 +16,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Products.AI;
 
@@ -46,7 +47,7 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <summary>
     /// The description of the <c>publish</c> argument of the tools that change a product.
     /// </summary>
-    protected const string PublishDescription = "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes. false or left out to save it in a draft, which the shop shows only once it is published.";
+    protected const string PublishDescription = "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once.";
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -154,8 +155,11 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <summary>
     /// Saves a change to a product as the content editor's buttons do. The change is saved in a draft unless publishing
     /// is asked for; publishing needs <c>PublishContent</c> on the product and is refused while the product has a pending
-    /// draft, because that would publish someone's unrelated edits. The change is checked by the content handlers before
-    /// anything is saved.
+    /// draft, because that would publish someone's unrelated edits. A product never published has only its draft, so a
+    /// change asked to be published stays in that draft. A published product whose type is not versionable has one
+    /// version and keeps no draft, so a change that is not asked to be published is refused: saving it would take the
+    /// product out of the shop. The change is checked by the content handlers, and one that is not valid cancels the
+    /// session, so nothing of it is saved.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="caller">The caller.</param>
@@ -177,6 +181,23 @@ internal abstract class ProductsAIToolBase : AIFunction
         var published = latest.Published ? latest : await contentManager.GetAsync(latest.ContentItemId, VersionOptions.Published);
         var hasPendingDraft = published is not null && published.ContentItemVersionId != latest.ContentItemVersionId;
 
+        // A type that is not versionable keeps one version: asking for a draft of its published product unpublishes
+        // that version (GetAsync with DraftRequired), which takes the product out of the shop. Its change can only be
+        // published.
+        var definition = latest.Published
+            ? await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(latest.ContentType)
+            : null;
+        var keepsNoDrafts = definition is not null && !definition.IsVersionable();
+
+        if (keepsNoDrafts && !publish)
+        {
+            return (null, false, $"Nothing was changed: the product type '{latest.ContentType}' keeps no drafts, so a change to a published product is published at once. Pass publish: true to make the change, which needs the permission to publish this product.");
+        }
+
+        // A product never published has only its draft: publishing the change would make the whole unfinished draft
+        // live, so the change stays in the draft.
+        publish = publish && published is not null;
+
         if (publish && hasPendingDraft)
         {
             return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or leave publish out to save the change in the draft.");
@@ -184,7 +205,9 @@ internal abstract class ProductsAIToolBase : AIFunction
 
         if (publish && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
         {
-            return (null, false, "Nothing was changed: publishing the change needs the permission to publish this product. Leave publish out to save it in a draft that a publisher can publish.");
+            return (null, false, keepsNoDrafts
+                ? $"Nothing was changed: publishing the change needs the permission to publish this product, and the product type '{latest.ContentType}' keeps no drafts to save it in."
+                : "Nothing was changed: publishing the change needs the permission to publish this product. Leave publish out to save it in a draft that a publisher can publish.");
         }
 
         var item = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
@@ -197,6 +220,12 @@ internal abstract class ProductsAIToolBase : AIFunction
 
         if (!validation.Succeeded)
         {
+            // The change is already in the session, which the chat commits when the call ends: cancel it.
+            if (services.GetService<YesSqlSession>() is { } session)
+            {
+                await session.CancelAsync();
+            }
+
             return (null, false, $"Nothing was saved: the product is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}");
         }
 

@@ -42,11 +42,11 @@ public sealed class OrchardSiteAdministrationToolRegistrationTests
         { UpdateSiteSettingsTool.TheName, true },
         { FindAdminPageTool.TheName, false },
         { ListAdminMenusTool.TheName, false },
-        { SaveAdminMenuTool.TheName, false },
+        { SaveAdminMenuTool.TheName, true },
         { ListTenantFeatureProfilesTool.TheName, false },
-        { SaveTenantFeatureProfileTool.TheName, false },
+        { SaveTenantFeatureProfileTool.TheName, true },
         { ListDeploymentPlansTool.TheName, false },
-        { SaveDeploymentPlanTool.TheName, false },
+        { SaveDeploymentPlanTool.TheName, true },
         { DeleteDeploymentPlanTool.TheName, true },
     };
 

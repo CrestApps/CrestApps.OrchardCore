@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.ContentTransfer.AI;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.Services;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.DataConnectors;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,6 +18,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Entities;
+using OrchardCore.Localization;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
@@ -35,6 +38,8 @@ namespace CrestApps.OrchardCore.Tests.Modules.ContentTransfer.AI;
 public sealed class ContentTransferAIToolTests : IAsyncLifetime
 {
     private const string OtherUserId = "user-2";
+
+    private static readonly Permission _manageRecords = new("ManageTestRecords", LocalizationSource.Create("Manage test records"));
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-transfer-{Guid.NewGuid():N}.db");
     private readonly Mock<IContentDefinitionManager> _definitions = new();
@@ -304,6 +309,40 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SetContentImportState_AsksTheRecordImporter_ForAnImportOfItsRecords()
+    {
+        // Arrange
+        await SaveAsync(new ContentTransferEntry
+        {
+            EntryId = "records1",
+            ContentType = "Tests.Record",
+            Direction = ContentTransferDirection.Import,
+            Status = ContentTransferEntryStatus.Processing,
+            Owner = AgentToolTestContext.UserId,
+            UploadedFileName = "records1.csv",
+            CreatedUtc = DateTime.UtcNow,
+        });
+        var importer = new RecordImporter("Tests.Record", _manageRecords);
+
+        // The first caller may import content from files but not manage the records; the second only manages them.
+        var withoutTheImportersPermission = Build(authorize: (permission, _) => permission.Name != _manageRecords.Name, importer: importer);
+        var withOnlyTheImportersPermission = Build(authorize: (permission, _) => permission.Name == _manageRecords.Name, importer: importer);
+
+        // Act
+        var refused = await AgentToolTestContext.InvokeAsync(new SetContentImportStateTool(), withoutTheImportersPermission, new() { ["entryId"] = "records1", ["state"] = "Paused" });
+        var statusAfterTheRefusal = (await FindAsync("records1")).Status;
+        var paused = await AgentToolTestContext.InvokeAsync(new SetContentImportStateTool(), withOnlyTheImportersPermission, new() { ["entryId"] = "records1", ["state"] = "Paused" });
+
+        // Assert
+        Assert.Equal(ContentTransferAIToolBase.NotAllowedMessage, refused);
+        Assert.Equal(ContentTransferEntryStatus.Processing, statusAfterTheRefusal);
+        Assert.Equal([_manageRecords.Name], withoutTheImportersPermission.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission));
+        Assert.Equal("Paused", AgentToolTestContext.ReadJson(paused).GetProperty("status").GetString());
+        Assert.Equal([_manageRecords.Name], withOnlyTheImportersPermission.GetRequiredService<FakeAuthorizationService>().Checks.Select(check => check.Permission));
+        Assert.Equal(ContentTransferEntryStatus.Paused, (await FindAsync("records1")).Status);
+    }
+
+    [Fact]
     public async Task DeleteContentTransferEntry_RefusesAnotherUsersExport()
     {
         // Arrange
@@ -334,7 +373,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == ContentTransferPermissions.DeleteContentTransferEntries.Name);
     }
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, IContentTransferRecordImporter importer = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
         var contentManager = new Mock<IContentManager>();
@@ -354,6 +393,12 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         services.AddSingleton(new Mock<IContentTransferFileStore>().Object);
         services.AddSingleton<IClock>(new FixedClock());
         services.AddSingleton<IContentTransferEntryManager, ContentTransferEntryManager>();
+        services.AddSingleton<IContentTransferImportTargetResolver, DefaultContentTransferImportTargetResolver>();
+
+        if (importer is not null)
+        {
+            services.AddSingleton(importer);
+        }
 
         return services.BuildServiceProvider();
     }
@@ -393,4 +438,23 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
             DeleteContentTransferEntryTool.TheName => new DeleteContentTransferEntryTool(),
             _ => throw new ArgumentOutOfRangeException(nameof(toolName)),
         };
+
+    // A target that is not a content type and keeps its own permission, as the Skills importer does.
+    private sealed class RecordImporter(string name, Permission permission) : IContentTransferRecordImporter
+    {
+        public string Name => name;
+
+        public string DisplayName => name;
+
+        public bool IsContentType => false;
+
+        public Task<bool> AuthorizeAsync(ClaimsPrincipal user, IAuthorizationService authorizationService)
+            => authorizationService.AuthorizeAsync(user, permission);
+
+        public Task<IReadOnlyCollection<ImportColumn>> GetColumnsAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyCollection<ImportColumn>>([]);
+
+        public Task ImportAsync(ContentTransferImportBatch batch, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
 }

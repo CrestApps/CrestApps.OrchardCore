@@ -33,7 +33,7 @@ public sealed class OrchardSiteOperationsToolRegistrationTests
         { ListBackgroundTasksTool.TheName, false },
         { RunBackgroundTaskTool.TheName, true },
         { ListUrlRewriteRulesTool.TheName, false },
-        { SaveUrlRewriteRuleTool.TheName, false },
+        { SaveUrlRewriteRuleTool.TheName, true },
         { DeleteUrlRewriteRuleTool.TheName, true },
         { ListDynamicTranslationsTool.TheName, false },
         { SaveDynamicTranslationsTool.TheName, false },

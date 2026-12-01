@@ -13,8 +13,11 @@ using CrestApps.OrchardCore.Tests.Agent.AIModels;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.DisplayManagement;
 using OrchardCore.Locking;
@@ -27,13 +30,15 @@ namespace CrestApps.OrchardCore.Tests.Customers.AI;
 
 /// <summary>
 /// The customer tools check the Customers pages' permissions first, apply the customer form's, the address book's and the
-/// balance cards' rules, record who changed store credit and points, never put a customer's exported data in the
-/// conversation, and erase through the privacy service.
+/// balance cards' rules, record who changed store credit and points, change a balance once per idempotency key, never
+/// put a customer's exported data in the conversation, and erase through the privacy service.
 /// </summary>
 public sealed class CustomerToolTests
 {
     private static readonly DateTime _now = new(2026, 11, 18, 12, 0, 0, DateTimeKind.Utc);
 
+    // Kept for the whole test, as the site keeps idempotency keys from one tool call to the next.
+    private readonly MemoryDistributedCache _cache = new(Options.Create(new MemoryDistributedCacheOptions()));
     private readonly InMemoryCustomerStore _customers = new();
     private readonly List<StoreCreditAccount> _credit = [];
     private readonly List<LoyaltyAccount> _points = [];
@@ -298,8 +303,8 @@ public sealed class CustomerToolTests
     public async Task AdjustCustomerStoreCredit_RecordsTheReasonAndTheCaller_AndStopsAtZero()
     {
         // Act
-        var given = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = 25, ["reason"] = "Late delivery" }));
-        var taken = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = -50, ["currency"] = "usd", ["reason"] = "Correction" }));
+        var given = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = 25, ["currency"] = "USD", ["reason"] = "Late delivery", ["idempotencyKey"] = "credit-1" }));
+        var taken = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = -50, ["currency"] = "usd", ["reason"] = "Correction", ["idempotencyKey"] = "credit-2" }));
 
         // Assert
         var activity = _credit[0].Activity;
@@ -312,26 +317,49 @@ public sealed class CustomerToolTests
     }
 
     [Fact]
-    public async Task AdjustCustomerStoreCredit_RefusesAGuest_ABadCurrency_OrNoCreditToTakeAway()
+    public async Task AdjustCustomerStoreCredit_RefusesAGuest_ABadOrMissingCurrency_OrNoCreditToTakeAway()
     {
         // Act
-        var guest = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-guest", ["amount"] = 5, ["reason"] = "Thanks" });
-        var currency = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = 5, ["currency"] = "DOLLARS", ["reason"] = "Thanks" });
-        var none = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = -5, ["currency"] = "EUR", ["reason"] = "Correction" });
+        var guest = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-guest", ["amount"] = 5, ["currency"] = "USD", ["reason"] = "Thanks", ["idempotencyKey"] = "credit-1" });
+        var currency = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = 5, ["currency"] = "DOLLARS", ["reason"] = "Thanks", ["idempotencyKey"] = "credit-2" });
+        var noCurrency = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = 5, ["reason"] = "Thanks", ["idempotencyKey"] = "credit-3" });
+        var none = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = -5, ["currency"] = "EUR", ["reason"] = "Correction", ["idempotencyKey"] = "credit-4" });
 
         // Assert
         Assert.Equal("Nothing was changed: only customers with an account can be given store credit.", guest);
         Assert.Equal("Nothing was changed: give the three-letter currency code, such as USD.", currency);
+        Assert.Equal("Nothing was changed: give the three-letter currency code, such as USD.", noCurrency);
         Assert.Equal("Nothing was changed: the customer has no store credit in EUR to take away.", none);
         Assert.Equal(10m, _credit[0].Balance);
+    }
+
+    [Fact]
+    public async Task AdjustCustomerStoreCredit_ChangesTheBalanceOnce_ForARepeatedIdempotencyKey()
+    {
+        // Arrange
+        var arguments = new Dictionary<string, object> { ["customerId"] = "c-dana", ["amount"] = 25, ["currency"] = "USD", ["reason"] = "Late delivery", ["idempotencyKey"] = "credit-1" };
+
+        // Act
+        var first = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new Dictionary<string, object>(arguments)));
+        var again = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new Dictionary<string, object>(arguments));
+        var other = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new Dictionary<string, object>(arguments) { ["amount"] = 40 });
+        var noKey = await InvokeAsync(AdjustCustomerStoreCreditTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["amount"] = 25, ["currency"] = "USD", ["reason"] = "Late delivery" });
+
+        // Assert
+        Assert.Equal(35m, first.GetProperty("balance").GetDecimal());
+        Assert.StartsWith("Nothing was changed again: the idempotency key 'credit-1' was already used for this change.", again, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was changed: the idempotency key 'credit-1' was already used for a different change.", other, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was changed: give a new idempotencyKey", noKey, StringComparison.Ordinal);
+        Assert.Equal(35m, _credit[0].Balance);
+        Assert.Single(_credit[0].Activity);
     }
 
     [Fact]
     public async Task AdjustCustomerLoyaltyPoints_GivesPoints_AsAnAdjustment_AndNeedsAReason()
     {
         // Act
-        var json = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["points"] = 500, ["reason"] = "Survey" }));
-        var noReason = await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["points"] = 100, ["reason"] = " " });
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["points"] = 500, ["reason"] = "Survey", ["idempotencyKey"] = "points-1" }));
+        var noReason = await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["points"] = 100, ["reason"] = " ", ["idempotencyKey"] = "points-2" });
 
         // Assert
         var activity = Assert.Single(Assert.Single(_points).Activity);
@@ -342,6 +370,29 @@ public sealed class CustomerToolTests
         Assert.Equal("Nothing was changed: say why the points change. It's kept with their activity.", noReason);
     }
 
+    [Fact]
+    public async Task AdjustCustomerLoyaltyPoints_ChangesThePointsOnce_ForARepeatedIdempotencyKey()
+    {
+        // Arrange
+        var arguments = new Dictionary<string, object> { ["customerId"] = "c-dana", ["points"] = 500, ["reason"] = "Survey", ["idempotencyKey"] = "points-1" };
+
+        // Act
+        var first = AgentToolTestContext.ReadJson(await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new Dictionary<string, object>(arguments)));
+        var again = await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new Dictionary<string, object>(arguments));
+        var other = await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new Dictionary<string, object>(arguments) { ["points"] = 900 });
+        var noKey = await InvokeAsync(AdjustCustomerLoyaltyPointsTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["points"] = 500, ["reason"] = "Survey" });
+
+        // Assert
+        var account = Assert.Single(_points);
+
+        Assert.Equal(500, first.GetProperty("points").GetInt32());
+        Assert.StartsWith("Nothing was changed again: the idempotency key 'points-1' was already used for this change.", again, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was changed: the idempotency key 'points-1' was already used for a different change.", other, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was changed: give a new idempotencyKey", noKey, StringComparison.Ordinal);
+        Assert.Equal(500, account.Points);
+        Assert.Single(account.Activity);
+    }
+
     private static Dictionary<string, object> Arguments(string toolName)
         => toolName switch
         {
@@ -349,8 +400,8 @@ public sealed class CustomerToolTests
             SaveCustomerTool.TheName => new() { ["firstName"] = "Ana" },
             SaveCustomerAddressTool.TheName => new() { ["customerId"] = "c-dana", ["addressId"] = "home", ["label"] = "Home" },
             DeleteCustomerAddressTool.TheName => new() { ["customerId"] = "c-dana", ["addressId"] = "home" },
-            AdjustCustomerStoreCreditTool.TheName => new() { ["customerId"] = "c-dana", ["amount"] = 5, ["reason"] = "Thanks" },
-            AdjustCustomerLoyaltyPointsTool.TheName => new() { ["customerId"] = "c-dana", ["points"] = 5, ["reason"] = "Thanks" },
+            AdjustCustomerStoreCreditTool.TheName => new() { ["customerId"] = "c-dana", ["amount"] = 5, ["currency"] = "USD", ["reason"] = "Thanks", ["idempotencyKey"] = "key-1" },
+            AdjustCustomerLoyaltyPointsTool.TheName => new() { ["customerId"] = "c-dana", ["points"] = 5, ["reason"] = "Thanks", ["idempotencyKey"] = "key-1" },
             _ => new() { ["customerId"] = "c-dana" },
         };
 
@@ -381,6 +432,7 @@ public sealed class CustomerToolTests
         distributedLock.Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
             .ReturnsAsync((locker.Object, true));
         services.AddSingleton(distributedLock.Object);
+        services.AddSingleton<IDistributedCache>(_cache);
         services.AddSingleton(Mock.Of<global::YesSql.ISession>());
 
         var credit = new Mock<IStoreCreditStore>();

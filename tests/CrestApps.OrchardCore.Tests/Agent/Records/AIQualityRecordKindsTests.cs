@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.Tests.Agent.Records;
 /// <summary>
 /// The AI alert rules, QA cohorts and test cases are record kinds of the generic record tools, with the AI quality
 /// permission, written through their admin editors' own drivers and stored in their stores, with the profile and email
-/// checks the editors leave to their option lists.
+/// checks the editors leave to their option lists. An alert rule gets no new notified address from the chat.
 /// </summary>
 public sealed class AIQualityRecordKindsTests
 {
@@ -76,8 +76,7 @@ public sealed class AIQualityRecordKindsTests
                   "Threshold": 20,
                   "WindowMinutes": 60,
                   "MinimumSampleSize": 10,
-                  "CheckEveryMinutes": 5,
-                  "NotifyEmails": "admin@example.com"
+                  "CheckEveryMinutes": 5
                 }
                 """),
         });
@@ -93,7 +92,101 @@ public sealed class AIQualityRecordKindsTests
         Assert.Equal(AIConversationMetric.QAFailureRate, rule.Metric);
         Assert.Equal(20, rule.Threshold);
         Assert.Equal(AIQualityToolHarness.Now, rule.CreatedUtc);
-        Assert.Equal("admin@example.com", Assert.Single(json.GetProperty("record").GetProperty("notifyEmails").EnumerateArray()).GetString());
+        Assert.Equal(0, json.GetProperty("record").GetProperty("notifyEmails").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task SaveRecord_RefusesANewAlertRuleWithANotifiedAddress()
+    {
+        // Arrange
+        var harness = CreateHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveRecordTool(RecordToolHarness.Kinds(services)), services, new()
+        {
+            ["kind"] = "aiAlertRule",
+            ["values"] = JsonNode.Parse("""
+                {
+                  "Name": "Support QA failures",
+                  "Enabled": true,
+                  "Metric": "QAFailureRate",
+                  "ProfileId": "support",
+                  "Condition": "Above",
+                  "Threshold": 20,
+                  "WindowMinutes": 60,
+                  "MinimumSampleSize": 10,
+                  "CheckEveryMinutes": 5,
+                  "NotifyEmails": "admin@example.com"
+                }
+                """),
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+        var errors = json.GetProperty("errors").EnumerateArray().Select(error => error.GetProperty("message").GetString()).ToList();
+
+        Assert.False(json.GetProperty("saved").GetBoolean());
+        Assert.Contains(errors, error => error.Contains("not added from the chat ('admin@example.com')", StringComparison.Ordinal));
+        Assert.Empty(harness.Rules);
+        Assert.Equal(0, harness.Writes);
+    }
+
+    [Fact]
+    public async Task SaveRecord_RefusesAnAddressTheAlertRuleDoesNotAlreadyHave()
+    {
+        // Arrange
+        var harness = CreateHarness();
+        harness.Rules.Add(new AIAlertRule { ItemId = "rule-1", Name = "Failures", Threshold = 20, NotifyEmails = "ops@example.com" });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveRecordTool(RecordToolHarness.Kinds(services)), services, new()
+        {
+            ["kind"] = "aiAlertRule",
+            ["id"] = "rule-1",
+            ["values"] = JsonNode.Parse("""{ "Threshold": 30, "NotifyEmails": "ops@example.com, someone@example.net" }"""),
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+        var errors = json.GetProperty("errors").EnumerateArray().Select(error => error.GetProperty("message").GetString()).ToList();
+
+        Assert.False(json.GetProperty("saved").GetBoolean());
+        Assert.Contains(errors, error => error.Contains("not added from the chat ('someone@example.net')", StringComparison.Ordinal));
+        Assert.Equal(0, harness.Writes);
+        Assert.Equal("ops@example.com", harness.Rules[0].NotifyEmails);
+        Assert.Equal(20, harness.Rules[0].Threshold);
+    }
+
+    // The addresses are compared without their case and the spaces around them.
+    [Theory]
+    [InlineData("QA@Example.com , ops@example.com", 2)]
+    [InlineData("OPS@EXAMPLE.COM", 1)]
+    public async Task SaveRecord_KeepsOrRemovesTheAddressesAnAlertRuleAlreadyHas(string notifyEmails, int expectedCount)
+    {
+        // Arrange
+        var harness = CreateHarness();
+        harness.Rules.Add(new AIAlertRule { ItemId = "rule-1", Name = "Failures", Threshold = 20, NotifyEmails = "ops@example.com; qa@example.com" });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveRecordTool(RecordToolHarness.Kinds(services)), services, new()
+        {
+            ["kind"] = "aiAlertRule",
+            ["id"] = "rule-1",
+            ["values"] = new JsonObject { ["NotifyEmails"] = notifyEmails },
+        });
+
+        // Assert
+        var json = AgentToolTestContext.ReadJson(result);
+
+        Assert.True(json.GetProperty("saved").GetBoolean());
+        Assert.Equal(expectedCount, json.GetProperty("record").GetProperty("notifyEmails").GetArrayLength());
+        Assert.Equal(notifyEmails, harness.Rules[0].NotifyEmails);
     }
 
     [Fact]

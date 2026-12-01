@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Assets.Models;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.WorkOrders.Integrations;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using CrestApps.OrchardCore.WorkOrders.ViewModels;
@@ -60,7 +61,8 @@ internal static class WorkOrderEditorRules
     /// <summary>
     /// Applies the editor's fields to a work order: a contact picked with no name typed gives its name, a work order
     /// with no account takes its contact's or customer's, lines that already used parts are kept, and with no address
-    /// typed the job is at the account's location.
+    /// typed the job is at the account's location. A time of the window left as the editor showed it keeps its stored
+    /// value, and an entered one never fails on a daylight-saving change.
     /// </summary>
     /// <param name="workOrder">The work order.</param>
     /// <param name="model">The fields.</param>
@@ -95,8 +97,8 @@ internal static class WorkOrderEditorRules
 
         workOrder.Contact = new WorkOrderContact { Name = Clean(model.ContactName), Phone = Clean(model.ContactPhone), Email = Clean(model.ContactEmail) };
         workOrder.AccessNotes = Clean(model.AccessNotes);
-        workOrder.EarliestUtc = model.Earliest is { } earliest ? await localClock.ConvertToUtcAsync(earliest) : null;
-        workOrder.LatestUtc = model.Latest is { } latest ? await localClock.ConvertToUtcAsync(latest) : null;
+        workOrder.EarliestUtc = await ToUtcAsync(model.Earliest, workOrder.EarliestUtc, localClock);
+        workOrder.LatestUtc = await ToUtcAsync(model.Latest, workOrder.LatestUtc, localClock);
         workOrder.AssetIds = [.. (model.AssetIds ?? []).Where(assetId => !string.IsNullOrEmpty(assetId)).Distinct(StringComparer.Ordinal)];
 
         var previous = workOrder.Lines.Where(line => !string.IsNullOrEmpty(line.Id)).ToDictionary(line => line.Id, StringComparer.Ordinal);
@@ -129,11 +131,15 @@ internal static class WorkOrderEditorRules
         var current = workOrder.ServiceAddress;
         var pinned = GeoPointOf(model.Latitude, model.Longitude);
 
+        // The stored point is rounded as the pin is before the two are compared. A geocoded point has more decimals
+        // than the pin keeps, so a pin nobody moved would otherwise look like one placed by hand.
+        var stored = GeoPointOf(current?.Latitude, current?.Longitude);
+
         if (address.AddressLine1 is null && address.City is null && address.PostalCode is null)
         {
             workOrder.ServiceAddress = null;
         }
-        else if (pinned is { } pin && (pin.Latitude != current?.Latitude || pin.Longitude != current?.Longitude))
+        else if (pinned is { } pin && pinned != stored)
         {
             // Placed by hand on the map: the pin is where the job is, whatever geocoding would say.
             workOrder.ServiceAddress = new Address
@@ -164,6 +170,24 @@ internal static class WorkOrderEditorRules
             // A new address has no point until it is geocoded.
             workOrder.ServiceAddress = address;
         }
+    }
+
+    // A time left as the editor showed it keeps its stored value: converting it again would move a time in the hour a
+    // daylight-saving change repeats to the earlier of the two. An entered time is converted leniently, so one a change
+    // skips or repeats is accepted, where ILocalClock.ConvertToUtcAsync throws.
+    private static async Task<DateTime?> ToUtcAsync(DateTime? entered, DateTime? storedUtc, ILocalClock localClock)
+    {
+        if (entered is not { } local)
+        {
+            return null;
+        }
+
+        if (storedUtc is { } stored && (await localClock.ConvertToLocalAsync(stored)).DateTime == local)
+        {
+            return stored;
+        }
+
+        return await localClock.ToUtcLenientAsync(local);
     }
 
     private static (double Latitude, double Longitude)? GeoPointOf(double? latitude, double? longitude)

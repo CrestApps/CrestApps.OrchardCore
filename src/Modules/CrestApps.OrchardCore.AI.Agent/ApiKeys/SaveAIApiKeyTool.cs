@@ -13,7 +13,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.ApiKeys;
 
 /// <summary>
-/// Enables or disables an existing API key, or changes when it expires, with the checks of its editor. It never makes
+/// Enables or disables an existing API key, or changes when it expires, with the checks of its editor; a call that
+/// only disables a key skips them, so a key the editor would not accept can still be turned off. It never makes
 /// a key (a new key's value is shown once, on the page that makes it, and must not pass through the assistant), and it
 /// never changes a key's name, scopes, roles, web sites or profiles: those widen what a key can do or reach, so a
 /// person changes them on the key's page. Enabling a browser key, which is public, again is refused while one of its
@@ -120,13 +121,15 @@ public sealed class SaveAIApiKeyTool : AIFunction
             expiresUtc = null;
         }
 
+        var enabled = arguments.GetFirstValueOrDefault("enabled", key.Enabled);
+
         // The editor's rules are applied to a copy with the key's own name, scopes, roles, web sites and profiles, so
         // nothing changes on the stored key unless all of them pass.
         var changed = new AIApiKey { Kind = key.Kind };
         var errors = AIApiKeyValidator.Apply(changed, new AIApiKeyValues
         {
             Name = key.Name,
-            Enabled = arguments.GetFirstValueOrDefault("enabled", key.Enabled),
+            Enabled = enabled,
             ExpiresUtc = expiresUtc,
             AllowedOrigins = key.AllowedOrigins,
             AllowedProfileIds = key.AllowedProfileIds,
@@ -134,7 +137,11 @@ public sealed class SaveAIApiKeyTool : AIFunction
             Roles = key.Roles,
         }, services.GetRequiredService<IStringLocalizer<SaveAIApiKeyTool>>());
 
-        if (errors.Count > 0)
+        // Turning a key off only takes access away, so a call that does nothing else is not held back by the editor's
+        // rules: a key made by a recipe with values the editor would not accept can still be disabled from a chat.
+        var onlyDisables = !enabled && !hasExpiresOn && !removeExpiry;
+
+        if (errors.Count > 0 && !onlyDisables)
         {
             return $"Nothing was saved: {string.Join(" ", errors.Select(error => error.ErrorMessage))} Change the key on its page: {AIApiKeyToolSupport.GetEditPath(services, key.ItemId)}";
         }

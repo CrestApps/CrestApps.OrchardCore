@@ -32,6 +32,12 @@ internal abstract class SkillsAIToolBase : AIFunction
     public const string NotAllowedMessage = "You are not allowed to use this function.";
 
     /// <summary>
+    /// The answer to a change or delete of a certificate the site issued: the certificate editor's message, and the tool
+    /// that withdraws it.
+    /// </summary>
+    protected const string IssuedCertificateMessage = "A certificate the site issued cannot be edited or deleted. Withdraw it instead. Use setCertificateStatus with the action revoke.";
+
+    /// <summary>
     /// The default number of entries a list returns.
     /// </summary>
     protected const int DefaultPageSize = 20;

@@ -105,7 +105,7 @@ internal sealed class SaveBusinessHoursCalendarTool : ContactCenterSetupToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates or updates a business-hours calendar, a Business Hours schedule: time zone, up to two opening windows per weekday, holiday dates, and special days with their own hours or closed, each with an optional name. Only the days and fields given change. Queues, entry points and automated sends that use it follow the change at once.";
+    public override string Description => "Creates or updates a business-hours calendar, a Business Hours schedule: time zone, up to two opening windows per weekday, holiday dates, and special days with their own hours or closed, each with an optional name. Only the days and fields given change. Queues, entry points and automated sends that use it follow the change at once, and a calendar may be a dialer profile's calling window, so wider hours or another time zone change when customers are called.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

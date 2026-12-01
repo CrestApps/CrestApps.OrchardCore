@@ -96,7 +96,8 @@ public sealed class CalendarManagementAIToolsStartup : StartupBase
             .WithTitle(S["Save calendar"])
             .WithDescription(S["Creates a calendar of a given type or updates one: name, description, color, time zone, visibility, enabled, owner (user or role), overlap limit and capacity, and room, equipment or office details. It does not change sharing, the feed or the subscription."])
             .WithCategory(S["Calendar"])
-            .Selectable();
+            .Selectable()
+            .AsSecurity();
 
         services.AddCoreAITool<ShareCalendarTool>(ShareCalendarTool.ToolName)
             .WithTitle(S["Share calendar"])

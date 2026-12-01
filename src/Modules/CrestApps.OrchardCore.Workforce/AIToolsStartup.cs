@@ -220,31 +220,39 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
             .WithTitle(S["Save timesheet punch"])
             .WithDescription(S["Adds a missing punch to a worker's timesheet or corrects the kind or time of one, with a reason that is kept. It changes the hours the worker is paid for."])
             .WithCategory(S["Workforce"])
-            .Selectable();
+            .Selectable()
+            .AsWrite()
+            .RequireApproval();
 
         services.AddCoreAITool<RemoveTimesheetPunchTool>(RemoveTimesheetPunchTool.ToolName)
             .WithTitle(S["Remove timesheet punch"])
             .WithDescription(S["Removes a punch from a worker's timesheet, with a reason that is kept."])
             .WithCategory(S["Workforce"])
-            .Selectable();
+            .Selectable()
+            .AsDestructive();
 
         services.AddCoreAITool<AddTimesheetLineTool>(AddTimesheetLineTool.ToolName)
             .WithTitle(S["Add timesheet line"])
             .WithDescription(S["Adds a manual line to a timesheet: a pay code (such as a bonus or an allowance), hours on a date and a note."])
             .WithCategory(S["Workforce"])
-            .Selectable();
+            .Selectable()
+            .AsWrite()
+            .RequireApproval();
 
         services.AddCoreAITool<RemoveTimesheetLineTool>(RemoveTimesheetLineTool.ToolName)
             .WithTitle(S["Remove timesheet line"])
             .WithDescription(S["Removes a manual line from a timesheet."])
             .WithCategory(S["Workforce"])
-            .Selectable();
+            .Selectable()
+            .AsDestructive();
 
         services.AddCoreAITool<DecidePunchCorrectionTool>(DecidePunchCorrectionTool.ToolName)
             .WithTitle(S["Decide punch correction"])
             .WithDescription(S["Approves or declines a worker's request to add or correct a punch. Approving applies it to the timesheet."])
             .WithCategory(S["Workforce"])
-            .Selectable();
+            .Selectable()
+            .AsWrite()
+            .RequireApproval();
 
         services.AddCoreAITool<ListAttendanceExceptionsTool>(ListAttendanceExceptionsTool.ToolName)
             .WithTitle(S["List attendance exceptions"])

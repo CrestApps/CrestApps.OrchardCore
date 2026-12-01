@@ -164,8 +164,9 @@ internal static class AIConfigurationGuard
     }
 
     /// <summary>
-    /// Checks the tools a change gives a profile: on a profile untrusted callers can reach only tools marked safe for
-    /// them may be added, and the caller must be allowed to use every tool and tool instance added (rules B and C).
+    /// Checks the tools a change gives a profile: on a profile untrusted callers can reach, directly or as an agent of
+    /// a profile they can reach, only tools marked safe for them may be added, and the caller must be allowed to use
+    /// every tool and tool instance added (rules B and C).
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="before">The profile before the change, or <see langword="null"/> for a new profile.</param>
@@ -179,22 +180,33 @@ internal static class AIConfigurationGuard
 
         var current = AIProfileCapabilities.Read(before);
         var next = AIProfileCapabilities.Read(after);
+        var gained = next.Except(current);
 
-        // Becoming an always-available agent opens the profile to every caller, and an always-available agent that
-        // starts running its tools runs them for every caller, so all of it is checked, not only what the change adds.
-        var opensUp = next.IsAlwaysAvailableAgent &&
-            (!current.IsAlwaysAvailableAgent || (next.AllowsToolInvocation && !current.AllowsToolInvocation));
-
-        var added = opensUp
-            ? next.Except(new AIProfileCapabilities())
-            : next.Except(current);
-
-        var denied = await GetToolsTheCallerMayNotUseAsync(services, next.Except(current), cancellationToken);
+        var denied = await GetToolsTheCallerMayNotUseAsync(services, gained, cancellationToken);
 
         if (denied.Count > 0)
         {
             return $"Nothing was changed: you are not allowed to use {Join(denied)}, so you cannot give it to a profile either. A person with that permission can add it on the profile's Capabilities tab.";
         }
+
+        var startsRunningTools = next.AllowsToolInvocation && !current.AllowsToolInvocation;
+
+        // An agent also works for the callers of every profile that names it as an agent. Those profiles are only
+        // looked up when the change could matter to their callers: the agent gains something, or starts running its
+        // tools.
+        var reachThroughProfiles = after.Type == AIProfileType.Agent && (startsRunningTools || gained.HasAnyTool || gained.AgentNames.Count > 0)
+            ? await GetReachThroughProfilesAsync(services, after, cancellationToken)
+            : [];
+
+        // Becoming an always-available agent opens the profile to every caller, and an agent that starts running its
+        // tools runs them for every caller who reaches it, as an always-available agent or through a profile that
+        // names it, so all of it is checked, not only what the change adds.
+        var opensUp = (next.IsAlwaysAvailableAgent && !current.IsAlwaysAvailableAgent) ||
+            (startsRunningTools && (next.IsAlwaysAvailableAgent || reachThroughProfiles.Count > 0));
+
+        var added = opensUp
+            ? next.Except(new AIProfileCapabilities())
+            : gained;
 
         if (!added.HasAnyTool && added.AgentNames.Count == 0)
         {
@@ -202,6 +214,7 @@ internal static class AIConfigurationGuard
         }
 
         var reach = await GetUntrustedReachAsync(services, after, cancellationToken);
+        reach.AddRange(reachThroughProfiles);
 
         if (reach.Count == 0)
         {
@@ -242,6 +255,36 @@ internal static class AIConfigurationGuard
     /// <returns>The title, or the technical name when it has none.</returns>
     public static string GetTitle(AIProfile profile)
         => string.IsNullOrWhiteSpace(profile?.DisplayText) ? profile?.Name : profile.DisplayText;
+
+    /// <summary>
+    /// Gets the ways callers who are not signed in reach an agent through the profiles that name it as an agent: such
+    /// a profile hands the agent what its own callers ask, so the agent works for them too.
+    /// </summary>
+    private static async Task<List<string>> GetReachThroughProfilesAsync(IServiceProvider services, AIProfile agent, CancellationToken cancellationToken)
+    {
+        var reasons = new List<string>();
+
+        if (string.IsNullOrEmpty(agent.Name))
+        {
+            return reasons;
+        }
+
+        var profileManager = services.GetRequiredService<IAIProfileManager>();
+        var profiles = (await profileManager.GetAllAsync(cancellationToken))
+            .Where(profile => !string.Equals(profile.ItemId, agent.ItemId, StringComparison.Ordinal))
+            .Where(profile => AIProfileCapabilities.Read(profile).AgentNames.Contains(agent.Name))
+            .OrderBy(GetTitle, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var profile in profiles)
+        {
+            if ((await GetUntrustedReachAsync(services, profile, cancellationToken)).Count > 0)
+            {
+                reasons.Add($"the profile '{GetTitle(profile)}', which such callers can reach, uses it as an agent");
+            }
+        }
+
+        return reasons;
+    }
 
     private static async Task<List<string>> GetToolsTheCallerMayNotUseAsync(IServiceProvider services, AIProfileCapabilities added, CancellationToken cancellationToken)
     {

@@ -336,6 +336,73 @@ public sealed class AIConfigurationGuardTests
     }
 
     [Fact]
+    public async Task SetAIProfileCapabilities_OnAnAgentAProfileVisitorsCanReachUses_RefusesAPowerfulTool()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        harness.AddProfile("worker", "worker", AIProfileType.Agent, profile => profile.Description = "Works");
+        harness.AddProfile("public-bot", "public-bot", configure: profile => profile.Put(new AgentInvocationMetadata { Names = ["worker"] }));
+        harness.PublishedWidgets["public-bot"] = 1;
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetAIProfileCapabilitiesTool(), services, new() { ["profileId"] = "worker", ["toolNames"] = new[] { AIConfigurationToolHarness.PowerfulToolName } });
+
+        // Assert
+        Assert.Contains("the profile 'public-bot', which such callers can reach, uses it as an agent", result);
+        Assert.Contains("the tool 'powerfulTool'", result);
+        Assert.Empty(harness.Profiles.Updated);
+    }
+
+    [Fact]
+    public async Task SetAIProfileCapabilities_LettingAnAgentAProfileVisitorsCanReachUsesRunItsTools_ChecksTheToolsItAlreadyHas()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        harness.AddProfile("worker", "worker", AIProfileType.Agent, profile =>
+        {
+            profile.Description = "Works";
+            profile.Put(new FunctionInvocationMetadata { Names = [AIConfigurationToolHarness.PowerfulToolName] });
+        });
+        harness.AddProfile("public-bot", "public-bot", configure: profile => profile.Put(new AgentInvocationMetadata { Names = ["worker"] }));
+        harness.ApiKeys.Add(new AIApiKey { Kind = AIApiKeyKind.Browser, Enabled = true, AllowedProfileIds = ["public-bot"] });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetAIProfileCapabilitiesTool(), services, new() { ["profileId"] = "worker", ["allowToolInvocation"] = true });
+
+        // Assert
+        Assert.Contains("the profile 'public-bot', which such callers can reach, uses it as an agent", result);
+        Assert.Contains("the tool 'powerfulTool'", result);
+        Assert.Empty(harness.Profiles.Updated);
+    }
+
+    [Fact]
+    public async Task SetAIProfileCapabilities_OnAnAgentOnlyProfilesVisitorsCannotReachUse_AddsAPowerfulToolAndLetsItRun()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        harness.AddProfile("worker", "worker", AIProfileType.Agent, profile => profile.Description = "Works");
+        harness.AddProfile("staff-bot", "staff-bot", configure: profile => profile.Put(new AgentInvocationMetadata { Names = ["worker"] }));
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SetAIProfileCapabilitiesTool(), services, new()
+        {
+            ["profileId"] = "worker",
+            ["toolNames"] = new[] { AIConfigurationToolHarness.PowerfulToolName },
+            ["allowToolInvocation"] = true,
+        });
+
+        // Assert
+        Assert.Contains("\"updated\":true", result);
+        Assert.Equal([AIConfigurationToolHarness.PowerfulToolName], harness.Profiles.Find("worker").GetOrCreate<FunctionInvocationMetadata>().Names);
+    }
+
+    [Fact]
     public async Task SetAIProfileCapabilities_RefusesAToolTheCallerMayNotUse()
     {
         // Arrange
@@ -394,6 +461,31 @@ public sealed class AIConfigurationGuardTests
         // Assert
         Assert.Contains("the tool 'powerfulTool'", result);
         Assert.Contains("the MCP connection 'mcp-1'", result);
+        Assert.Empty(harness.Profiles.Updated);
+    }
+
+    [Fact]
+    public async Task RestoreAIProfileVersion_OnAnAgentAProfileVisitorsCanReachUses_RefusesAVersionThatLetsItRunAPowerfulTool()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        harness.AddProfile("worker", "worker", AIProfileType.Agent, profile => profile.Description = "Works");
+        harness.AddProfile("public-bot", "public-bot", configure: profile => profile.Put(new AgentInvocationMetadata { Names = ["worker"] }));
+        harness.PublishedWidgets["public-bot"] = 1;
+
+        var snapshot = new AIProfile { ItemId = "worker", Name = "worker", DisplayText = "worker", Type = AIProfileType.Agent };
+        snapshot.Put(new AgentMetadata { AllowToolInvocation = true });
+        snapshot.Put(new FunctionInvocationMetadata { Names = [AIConfigurationToolHarness.PowerfulToolName] });
+        harness.Versions.Add(new AIProfileVersion { ItemId = "version-1", ProfileId = "worker", Version = 1, Snapshot = snapshot });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new RestoreAIProfileVersionTool(), services, new() { ["profileId"] = "worker", ["versionId"] = "version-1" });
+
+        // Assert
+        Assert.Contains("the profile 'public-bot', which such callers can reach, uses it as an agent", result);
+        Assert.Contains("the tool 'powerfulTool'", result);
         Assert.Empty(harness.Profiles.Updated);
     }
 

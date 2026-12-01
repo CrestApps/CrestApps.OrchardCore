@@ -32,11 +32,11 @@ public sealed class WorkforceTimeClockAdminAIToolTests
         (GetTimesheetTool.ToolName, false),
         (PrepareTimesheetsTool.ToolName, false),
         (DecideTimesheetTool.ToolName, true),
-        (SaveTimesheetPunchTool.ToolName, false),
-        (RemoveTimesheetPunchTool.ToolName, false),
-        (AddTimesheetLineTool.ToolName, false),
-        (RemoveTimesheetLineTool.ToolName, false),
-        (DecidePunchCorrectionTool.ToolName, false),
+        (SaveTimesheetPunchTool.ToolName, true),
+        (RemoveTimesheetPunchTool.ToolName, true),
+        (AddTimesheetLineTool.ToolName, true),
+        (RemoveTimesheetLineTool.ToolName, true),
+        (DecidePunchCorrectionTool.ToolName, true),
         (ListAttendanceExceptionsTool.ToolName, false),
         (DecideAttendanceExceptionTool.ToolName, false),
         (GetWorkerTimeClockTool.ToolName, false),
@@ -368,14 +368,18 @@ public sealed class WorkforceTimeClockAdminAIToolTests
     }
 
     [Fact]
-    public void NewStartup_RegistersTwelveToolsWithOneApproval_OnTheTimeClockFeature_AndNoDroppedTool()
+    public void NewStartup_RegistersTwelveToolsWithSixApprovals_OnTheTimeClockFeature_AndNoDroppedTool()
     {
         var tools = WorkforceTimeOffAdminAIToolTests.GetTools(typeof(TimeClockAdminAIToolsStartup));
         var required = typeof(TimeClockAdminAIToolsStartup).GetCustomAttributes(typeof(RequireFeaturesAttribute), inherit: false).Cast<RequireFeaturesAttribute>().Single();
         var feature = typeof(TimeClockAdminAIToolsStartup).GetCustomAttributes(typeof(FeatureAttribute), inherit: false).Cast<FeatureAttribute>().Single();
 
         Assert.Equal(12, tools.Count);
-        Assert.Equal([DecideTimesheetTool.ToolName], tools.Values.Where(tool => tool.RequiresApproval).Select(tool => tool.Name));
+
+        // The tools that change the hours a worker is paid for ask first, as deciding a timesheet does.
+        Assert.Equal(
+            [AddTimesheetLineTool.ToolName, DecidePunchCorrectionTool.ToolName, DecideTimesheetTool.ToolName, RemoveTimesheetLineTool.ToolName, RemoveTimesheetPunchTool.ToolName, SaveTimesheetPunchTool.ToolName],
+            tools.Values.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
         Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
         Assert.Equal(WorkforceConstants.Features.TimeClock, feature.FeatureName);
         Assert.Empty(tools.Keys.Intersect(["lockPayPeriod", "runPayrollExport", "listPayrollExports", "setWorkerTimeClockPin", "renewTimeClockKioskAddress", "saveWorkerPayRate", "removeWorkerPayRate"]));

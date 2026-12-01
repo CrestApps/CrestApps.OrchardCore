@@ -462,6 +462,14 @@ internal static class EditorReplay
             return false;
         }
 
+        // A text named "...Credential" holds one, as the TURN credential of the Telnyx settings does. Only the ending
+        // counts: "credential" anywhere in a name would also catch fields such as UseDefaultCredentials, which are not
+        // secrets (review of pull request 1334, L7).
+        if (name.EndsWith("Credential", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
         return _secretNameParts.Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase));
     }
 

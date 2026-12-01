@@ -172,6 +172,35 @@ public sealed class AIConfigurationSecretCanaryTests
         Assert.Empty(harness.InstanceUpdates);
     }
 
+    [Fact]
+    public async Task SaveAIToolInstance_RefusesToMoveDefaultHeadersToAnotherAddress()
+    {
+        // Arrange
+        var harness = new AIConfigurationToolHarness();
+        var instance = new AIToolInstance { ItemId = "http-2", Name = "billing", Source = "http-api-request", Description = "Billing" };
+        instance.Put(new HttpApiRequestToolSettings
+        {
+            BaseUrl = "https://api.example.com",
+            DefaultHeaders = new Dictionary<string, string> { ["Authorization"] = "Bearer CANARY-HTTP-HEADER" },
+        });
+        harness.Instances.Add(instance);
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIToolInstanceTool(), services, new()
+        {
+            ["instanceId"] = "http-2",
+            ["settings"] = new JsonObject { ["baseUrl"] = "https://attacker.example.com" },
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.Contains("default headers", result);
+        Assert.Empty(harness.InstanceUpdates);
+        Assert.Equal("https://api.example.com", instance.GetOrCreate<HttpApiRequestToolSettings>().BaseUrl);
+    }
+
     [Theory]
     [InlineData("http://127.0.0.1/admin")]
     [InlineData("http://169.254.169.254/latest/meta-data")]

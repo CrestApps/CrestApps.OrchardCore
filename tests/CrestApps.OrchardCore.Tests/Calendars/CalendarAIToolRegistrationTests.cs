@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.Tests.Calendars;
 
 /// <summary>
 /// The new calendar AI tools are registered by the feature that owns their page, with a title, a description and the
-/// Calendar category, and ask for approval where they share, delete, email attendees or reset a feed address.
+/// Calendar category, and ask for approval where they save a calendar (its visibility and owner decide who sees it),
+/// share, delete, email attendees or reset a feed address.
 /// The six tools that existed before are unchanged.
 /// </summary>
 public sealed class CalendarAIToolRegistrationTests
@@ -20,7 +21,7 @@ public sealed class CalendarAIToolRegistrationTests
     internal static readonly (string Name, bool RequiresApproval, Type Startup)[] NewTools =
     [
         (GetCalendarTool.ToolName, false, typeof(CalendarManagementAIToolsStartup)),
-        (SaveCalendarTool.ToolName, false, typeof(CalendarManagementAIToolsStartup)),
+        (SaveCalendarTool.ToolName, true, typeof(CalendarManagementAIToolsStartup)),
         (ShareCalendarTool.ToolName, true, typeof(CalendarManagementAIToolsStartup)),
         (DeleteCalendarTool.ToolName, true, typeof(CalendarManagementAIToolsStartup)),
         (GetCalendarEventTool.ToolName, false, typeof(CalendarManagementAIToolsStartup)),
@@ -101,7 +102,7 @@ public sealed class CalendarAIToolRegistrationTests
     }
 
     [Fact]
-    public void NewStartups_RegisterThirteenToolsWithSevenApprovals_AndTheSixExistingToolsAreUnchanged()
+    public void NewStartups_RegisterThirteenToolsWithEightApprovals_AndTheSixExistingToolsAreUnchanged()
     {
         // Act
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
@@ -110,7 +111,7 @@ public sealed class CalendarAIToolRegistrationTests
         // Assert
         Assert.Equal(13, tools.Count);
         Assert.Equal(13, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(7, tools.Count(tool => tool.RequiresApproval));
+        Assert.Equal(8, tools.Count(tool => tool.RequiresApproval));
         Assert.Equal(
             [CancelCalendarEventTool.ToolName, CreateCalendarEventTool.ToolName, FindCalendarEventsTool.ToolName, FindFreeTimeTool.ToolName, ListCalendarsTool.ToolName, MoveCalendarEventTool.ToolName],
             existing.Keys.Order(StringComparer.Ordinal));

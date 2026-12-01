@@ -366,6 +366,42 @@ public sealed class SkillToolTests
         Assert.Equal(0, list.GetProperty("total").GetInt32());
     }
 
+    [Fact]
+    public async Task SaveAndDeleteCertificate_RefuseACertificateTheSiteIssued_AndRevokeWithdrawsIt()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var cpr = await harness.AddCertificationAsync("CPR");
+        var issued = await harness.RunAsync(services => services.GetRequiredService<ICertificateIssuer>().IssueAsync(new CertificateIssueRequest
+        {
+            CertificationId = cpr.ItemId,
+            Subject = SkillSubject.User(LuisId),
+            SubjectName = "Luis Ortega",
+            Source = "Learning.CertificationPath",
+            SourceId = "path-1:luis:1",
+            IssuedOn = SkillsTestHarness.Today.AddDays(-1),
+            Actor = "Learning",
+        }));
+
+        Assert.True(issued.Succeeded, string.Join(" ", issued.Errors));
+
+        var id = issued.Record.ItemId;
+
+        // Act
+        var changed = await InvokeAsync(harness, new SaveCertificateTool(), new() { ["certificateId"] = id, ["expiresOn"] = "2099-12-31" });
+        var deleted = await InvokeAsync(harness, new DeleteCertificateTool(), new() { ["certificateId"] = id });
+        var stored = await harness.RunAsync(services => services.GetRequiredService<ICertificationRecordService>().FindByIdAsync(id), commit: false);
+        var revoked = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new SetCertificateStatusTool(), new() { ["certificateId"] = id, ["action"] = "revoke", ["reason"] = "Issued by mistake." }));
+
+        // Assert
+        Assert.False(string.IsNullOrEmpty(issued.Record.VerificationCode));
+        Assert.Equal("Nothing was saved: A certificate the site issued cannot be edited or deleted. Withdraw it instead. Use setCertificateStatus with the action revoke.", changed);
+        Assert.Equal("Nothing was deleted: A certificate the site issued cannot be edited or deleted. Withdraw it instead. Use setCertificateStatus with the action revoke.", deleted);
+        Assert.NotNull(stored);
+        Assert.Null(stored.ExpiresOn);
+        Assert.Equal("Revoked", revoked.GetProperty("certificate").GetProperty("status").GetString());
+    }
+
     private static async Task<string> RecordAsync(SkillsTestHarness harness, string certificationId, string number, DateOnly? expiresOn)
     {
         var arguments = new Dictionary<string, object>

@@ -85,7 +85,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveCertificateTool>(SaveCertificateTool.TheName)
             .WithTitle(S["Save Certificate"])
-            .WithDescription(S["Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path and notes."])
+            .WithDescription(S["Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path and notes. A certificate the site issued can't be changed; withdraw it with setCertificateStatus instead."])
             .WithCategory(S["Skills"])
             .Selectable();
 
@@ -97,7 +97,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<DeleteCertificateTool>(DeleteCertificateTool.TheName)
             .WithTitle(S["Delete Certificate"])
-            .WithDescription(S["Deletes a certificate record. Use revoke instead to keep the history."])
+            .WithDescription(S["Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with setCertificateStatus instead."])
             .WithCategory(S["Skills"])
             .AsDestructive()
             .Selectable();

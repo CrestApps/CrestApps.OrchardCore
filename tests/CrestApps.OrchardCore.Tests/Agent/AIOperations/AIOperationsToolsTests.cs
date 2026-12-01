@@ -78,6 +78,49 @@ public sealed class AIOperationsToolsTests
     }
 
     [Fact]
+    public async Task SaveAIApiKey_DisablesAKeyTheEditorWouldNotAccept()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var key = harness.AddApiKey("browser-1", AIApiKeyKind.Browser, k =>
+        {
+            k.AllowedOrigins = [];
+            k.AllowedProfileIds = [];
+        });
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "browser-1", ["enabled"] = false });
+
+        // Assert
+        Assert.False(key.Enabled);
+        Assert.Same(key, Assert.Single(harness.UpdatedApiKeys));
+        Assert.Contains("disabled", result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveAIApiKey_AppliesTheEditorsChecks_WhenACallDoesMoreThanDisableTheKey()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var key = harness.AddApiKey("browser-1", AIApiKeyKind.Browser, k =>
+        {
+            k.AllowedOrigins = [];
+            k.AllowedProfileIds = [];
+        });
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIApiKeyTool(), services, new() { ["apiKeyId"] = "browser-1", ["enabled"] = false, ["removeExpiry"] = true });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: ", result, StringComparison.Ordinal);
+        Assert.Contains("Choose the profiles the key may chat with.", result, StringComparison.Ordinal);
+        Assert.True(key.Enabled);
+        Assert.Empty(harness.UpdatedApiKeys);
+    }
+
+    [Fact]
     public async Task SaveAIApiKey_WithoutAnId_LinksToTheCreatePageAndMakesNoKey()
     {
         // Arrange
@@ -302,6 +345,49 @@ public sealed class AIOperationsToolsTests
         // Assert
         Assert.StartsWith(expected, result, StringComparison.Ordinal);
         Assert.Empty(harness.McpConnections);
+    }
+
+    [Theory]
+    [InlineData("http://localhost:3001/sse")]
+    [InlineData("http://127.0.0.1/sse")]
+    [InlineData("https://10.0.0.5/sse")]
+    [InlineData("http://169.254.169.254/latest/meta-data")]
+    [InlineData("http://[::1]/sse")]
+    public async Task SaveMcpConnection_RefusesAnAddressOnTheServerOrAnInternalNetwork(string endpoint)
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["title"] = "Time", ["endpoint"] = endpoint });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: an address on the server itself or on an internal network is not accepted.", result, StringComparison.Ordinal);
+        Assert.Contains("A person can set an internal address on the admin page", result, StringComparison.Ordinal);
+        Assert.Empty(harness.McpConnections);
+    }
+
+    [Fact]
+    public async Task SaveMcpConnection_KeepsAnInternalAddressAPersonSetAndRefusesToMoveAConnectionToOne()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var local = harness.AddSseConnection("local-1", "Local", endpoint: "http://localhost:3001/sse");
+        var remote = harness.AddSseConnection("remote-1", "Remote");
+        using var services = harness.Build();
+
+        // Act
+        var kept = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "local-1", ["title"] = "Renamed", ["endpoint"] = "http://localhost:3001/sse" });
+        var moved = await AgentToolTestContext.InvokeAsync(new SaveMcpConnectionTool(), services, new() { ["connectionId"] = "remote-1", ["endpoint"] = "http://localhost:3001/sse" });
+
+        // Assert
+        Assert.DoesNotContain("Nothing was saved", kept, StringComparison.Ordinal);
+        Assert.Equal("Renamed", local.DisplayText);
+        Assert.StartsWith("Nothing was saved: an address on the server itself or on an internal network is not accepted.", moved, StringComparison.Ordinal);
+        Assert.True(remote.TryGet<SseMcpConnectionMetadata>(out var metadata));
+        Assert.Equal(new Uri("https://mcp.example.com/sse"), metadata.Endpoint);
+        Assert.Same(local, Assert.Single(harness.Saved));
     }
 
     [Fact]
@@ -629,6 +715,47 @@ public sealed class AIOperationsToolsTests
         var connection = Assert.Single(harness.A2AConnections);
         Assert.Equal("https://agents.partner.com", connection.Endpoint);
         Assert.True(AgentToolTestContext.ReadJson(created).GetProperty("created").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("http://localhost:5001")]
+    [InlineData("https://192.168.1.20/agents")]
+    [InlineData("http://169.254.169.254/latest/meta-data")]
+    public async Task SaveA2AConnection_RefusesAnAddressOnTheServerOrAnInternalNetwork(string endpoint)
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var partner = harness.AddA2AConnection("a2a-1", "Partner");
+        using var services = harness.Build();
+
+        // Act
+        var created = await AgentToolTestContext.InvokeAsync(new SaveA2AConnectionTool(), services, new() { ["title"] = "Local", ["endpoint"] = endpoint });
+        var moved = await AgentToolTestContext.InvokeAsync(new SaveA2AConnectionTool(), services, new() { ["connectionId"] = "a2a-1", ["endpoint"] = endpoint });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: an address on the server itself or on an internal network is not accepted.", created, StringComparison.Ordinal);
+        Assert.Contains("A person can set an internal address on the admin page", created, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: an address on the server itself or on an internal network is not accepted.", moved, StringComparison.Ordinal);
+        Assert.Equal("https://agents.partner.com", partner.Endpoint);
+        Assert.Same(partner, Assert.Single(harness.A2AConnections));
+        Assert.Empty(harness.Saved);
+    }
+
+    [Fact]
+    public async Task SaveA2AConnection_KeepsAnInternalAddressAPersonSet()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        var local = harness.AddA2AConnection("a2a-1", "Local", endpoint: "http://localhost:5001");
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveA2AConnectionTool(), services, new() { ["connectionId"] = "a2a-1", ["title"] = "Renamed", ["endpoint"] = "http://localhost:5001" });
+
+        // Assert
+        Assert.DoesNotContain("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Equal("Renamed", local.DisplayText);
+        Assert.Equal("http://localhost:5001", local.Endpoint);
     }
 
     [Fact]

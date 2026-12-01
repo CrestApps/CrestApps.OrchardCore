@@ -137,6 +137,103 @@ public sealed class AIModelToolsTests
     }
 
     [Fact]
+    public async Task SaveAIDeployment_RefusesAnEndpointThatIsNotHttps()
+    {
+        // Arrange
+        var harness = new AIModelToolHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIDeploymentTool(), services, new()
+        {
+            ["provider"] = AIModelToolHarness.ElevenLabs,
+            ["name"] = "voices",
+            ["model"] = "eleven_multilingual_v2",
+            ["capabilities"] = new[] { "textToSpeech" },
+            ["endpoint"] = "http://api.elevenlabs.io/",
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
+        Assert.Contains("is not an absolute https address", result, StringComparison.Ordinal);
+        Assert.Empty(harness.Deployments);
+    }
+
+    [Theory]
+    [InlineData("https://attacker.example.com/")]
+    [InlineData("https://api.elevenlabs.io:8443/")]
+    [InlineData("")]
+    public async Task SaveAIDeployment_RefusesToMoveTheEndpointOfASpeechDeploymentThatStoresAKey(string endpoint)
+    {
+        // Arrange
+        var harness = new AIModelToolHarness();
+        var deployment = harness.AddDeployment("deployment-1", AIModelToolHarness.ElevenLabs, "voices", configure: speech =>
+        {
+            speech.Properties["Endpoint"] = "https://api.elevenlabs.io/";
+            speech.Properties["ApiKey"] = "CipherText";
+        });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIDeploymentTool(), services, new() { ["deploymentId"] = "deployment-1", ["endpoint"] = endpoint });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the deployment stores a key", result, StringComparison.Ordinal);
+        Assert.DoesNotContain("CipherText", result, StringComparison.Ordinal);
+        Assert.Equal("https://api.elevenlabs.io/", deployment.Properties["Endpoint"]);
+        Assert.Empty(harness.UpdatedDeployments);
+    }
+
+    [Theory]
+    [InlineData("ManagedIdentity")]
+    [InlineData("Default")]
+    public async Task SaveAIDeployment_RefusesToMoveTheEndpointOfASpeechDeploymentThatSignsInAsTheSite(string authenticationType)
+    {
+        // Arrange
+        var harness = new AIModelToolHarness();
+        var deployment = harness.AddDeployment("deployment-1", AIModelToolHarness.ElevenLabs, "voices", configure: speech =>
+        {
+            speech.Properties["Endpoint"] = "https://speech.example.com/";
+            speech.Properties["AuthenticationType"] = authenticationType;
+        });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIDeploymentTool(), services, new() { ["deploymentId"] = "deployment-1", ["endpoint"] = "https://attacker.example.com/" });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the deployment signs in with the site's own Azure identity", result, StringComparison.Ordinal);
+        Assert.Equal("https://speech.example.com/", deployment.Properties["Endpoint"]);
+        Assert.Empty(harness.UpdatedDeployments);
+    }
+
+    [Fact]
+    public async Task SaveAIDeployment_ChangesThePathOfAnEndpointOnTheSameHostAndKeepsTheStoredKey()
+    {
+        // Arrange
+        var harness = new AIModelToolHarness();
+        var deployment = harness.AddDeployment("deployment-1", AIModelToolHarness.ElevenLabs, "voices", configure: speech =>
+        {
+            speech.Properties["Endpoint"] = "https://api.elevenlabs.io/";
+            speech.Properties["ApiKey"] = "CipherText";
+        });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIDeploymentTool(), services, new() { ["deploymentId"] = "deployment-1", ["endpoint"] = "https://api.elevenlabs.io/v2/" });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("updated").GetBoolean());
+        Assert.Equal("https://api.elevenlabs.io/v2/", deployment.Properties["Endpoint"]);
+        Assert.Equal("CipherText", deployment.Properties["ApiKey"]);
+        Assert.Single(harness.UpdatedDeployments);
+    }
+
+    [Fact]
     public async Task SaveAIDeployment_InsideATurn_RefusesTheRunningAssistantsDeployment()
     {
         // Arrange

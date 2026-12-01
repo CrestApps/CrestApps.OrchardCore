@@ -6,6 +6,7 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Mcp.Core;
+using CrestApps.OrchardCore.Core.Http;
 using Microsoft.AspNetCore.Routing;
 
 namespace CrestApps.OrchardCore.AI.Agent.Connections;
@@ -85,6 +86,24 @@ internal static class ConnectionToolSupport
     /// <returns><see langword="true"/> for an absolute http or https address.</returns>
     public static bool IsWebAddress(string value)
         => Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+
+    /// <summary>
+    /// Whether an address names a host on the server itself or on an internal network, by its address or as localhost.
+    /// The site calls a connection's address itself, so a chat cannot point one at the site's own network. The host
+    /// name is not resolved here.
+    /// </summary>
+    /// <param name="value">The absolute address.</param>
+    /// <returns><see langword="true"/> for an address on the server itself or on an internal network.</returns>
+    public static bool IsInternalAddress(string value)
+        => Uri.TryCreate(value, UriKind.Absolute, out var uri) && EgressNetwork.IsInternalHost(uri);
+
+    /// <summary>
+    /// The refusal for an address on the server itself or on an internal network.
+    /// </summary>
+    /// <param name="path">The admin page where a person can set such an address, or <see langword="null"/>.</param>
+    /// <returns>The refusal.</returns>
+    public static string InternalAddressRefusal(string path)
+        => $"Nothing was saved: an address on the server itself or on an internal network is not accepted. A person can set an internal address on the admin page{(string.IsNullOrEmpty(path) ? "." : $": {path}")}";
 
     /// <summary>
     /// Gets the profiles that use each MCP connection.

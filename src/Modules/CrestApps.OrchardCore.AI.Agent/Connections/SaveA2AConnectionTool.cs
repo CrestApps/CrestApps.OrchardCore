@@ -41,7 +41,7 @@ public sealed class SaveA2AConnectionTool : AIFunction
         },
         "endpoint": {
           "type": "string",
-          "description": "The absolute http or https address of the remote A2A host. Required to create a connection. Profiles that use it send conversation content to that host, so confirm it with the user."
+          "description": "The absolute http or https address of the remote A2A host. Required to create a connection. An address on the server itself or on an internal network is not accepted. Profiles that use it send conversation content to that host, so confirm it with the user."
         },
     {{RemoteConnectionAuth.SchemaProperties}}
       },
@@ -143,6 +143,13 @@ public sealed class SaveA2AConnectionTool : AIFunction
             if (!ConnectionToolSupport.IsWebAddress(endpoint))
             {
                 return "Nothing was saved: The Endpoint must be a valid HTTP or HTTPS URL.";
+            }
+
+            // An address the connection already has was set on the admin page, where a person may choose an internal
+            // one, so only a new address is checked.
+            if ((isNew || !string.Equals(connection.Endpoint, endpoint, StringComparison.Ordinal)) && ConnectionToolSupport.IsInternalAddress(endpoint))
+            {
+                return ConnectionToolSupport.InternalAddressRefusal(adminPath);
             }
 
             if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, connection.Endpoint, endpoint))

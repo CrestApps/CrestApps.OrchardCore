@@ -157,12 +157,16 @@ internal static class ToolInstanceSettings
     }
 
     /// <summary>
-    /// Whether a stored credential would be sent to an address the instance's settings name.
+    /// Whether a stored credential would be sent to an address the instance's settings name. Default headers count as
+    /// one: a header such as Authorization carries a token.
     /// </summary>
     /// <param name="instance">The tool instance as stored.</param>
-    /// <returns><see langword="true"/> when a credential is stored.</returns>
+    /// <returns><see langword="true"/> when a credential or a default header is stored.</returns>
     public static bool HasStoredCredential(AIToolInstance instance)
-        => Read(instance).Credentials.Values.Any(stored => stored);
+        => Read(instance).Credentials.Values.Any(stored => stored) ||
+            (string.Equals(instance.Source, HttpApiRequestToolConstants.SourceName, StringComparison.OrdinalIgnoreCase) &&
+            instance.TryGet<HttpApiRequestToolSettings>(out var http) &&
+            http.DefaultHeaders is { Count: > 0 });
 
     /// <summary>
     /// Turns the settings a tool was given into the instance's properties, refusing any setting the source does not

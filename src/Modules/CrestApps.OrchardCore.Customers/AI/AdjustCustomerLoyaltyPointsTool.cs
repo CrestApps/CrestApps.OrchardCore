@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Customers.Services;
 using Microsoft.Extensions.AI;
@@ -13,7 +15,8 @@ namespace CrestApps.OrchardCore.Customers.AI;
 /// (<see cref="CustomerBalanceRules.CheckPoints"/>: only a customer with an account, points that are not zero and a
 /// reason), the same change under the checkout's lock (<see cref="LoyaltyService.ChangeAsync"/>, as an adjustment), and
 /// the same record: the reason and the caller's user name are kept with the points' activity. Points never go below
-/// zero, so the change made can be smaller than the one asked for; the result says what changed. It needs
+/// zero, so the change made can be smaller than the one asked for; the result says what changed. Every call carries an
+/// idempotency key (<see cref="IdempotentOperation"/>) so a retry never changes the points twice. It needs
 /// <see cref="CustomerPermissions.ManageCustomers"/> and asks for approval.
 /// </summary>
 internal sealed class AdjustCustomerLoyaltyPointsTool : CustomersAIToolBase
@@ -39,9 +42,13 @@ internal sealed class AdjustCustomerLoyaltyPointsTool : CustomersAIToolBase
         "reason": {
           "type": "string",
           "description": "Why the points change, such as 'Survey reward'. It is kept with the points' activity."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "A new unique key for this change, up to 128 characters. A second call with the same key is refused, so a retry never changes the points twice."
         }
       },
-      "required": ["customerId", "points", "reason"],
+      "required": ["customerId", "points", "reason", "idempotencyKey"],
       "additionalProperties": false
     }
     """);
@@ -50,7 +57,7 @@ internal sealed class AdjustCustomerLoyaltyPointsTool : CustomersAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Adds or removes loyalty points for a customer, with a reason shown in the points history. Points never go below zero.";
+    public override string Description => "Adds or removes loyalty points for a customer, with a reason shown in the points history. Points never go below zero. Every call needs a new idempotency key.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -61,6 +68,13 @@ internal sealed class AdjustCustomerLoyaltyPointsTool : CustomersAIToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
+        var key = ReadKey(arguments);
+
+        if (key is null)
+        {
+            return $"Nothing was changed: give a new idempotencyKey of up to {MaxKeyLength} characters for this change.";
+        }
+
         var (customer, error) = await FindCustomerAsync(services, arguments, cancellationToken);
 
         if (customer is null)
@@ -81,31 +95,41 @@ internal sealed class AdjustCustomerLoyaltyPointsTool : CustomersAIToolBase
                 return "Nothing was changed: say why the points change. It's kept with their activity.";
         }
 
-        var account = await services.GetRequiredService<LoyaltyService>().ChangeAsync(customer.ItemId, points.Value, LoyaltyActivityKind.Adjusted, reason, GetActor(caller), cancellationToken: cancellationToken);
+        var fingerprint = string.Join('|', customer.ItemId, points.Value.ToString(CultureInfo.InvariantCulture), reason);
 
-        if (account is null)
+        return await RunOnceAsync(services, caller, key, fingerprint, async token =>
         {
-            return points < 0 && await services.GetRequiredService<ILoyaltyStore>().FindByCustomerAsync(customer.ItemId, cancellationToken) is null
-                ? "Nothing was changed: the customer has no points to take away."
-                : "Nothing was changed: the customer's points are being used at a checkout right now. Try again in a moment.";
-        }
+            var account = await services.GetRequiredService<LoyaltyService>().ChangeAsync(customer.ItemId, points.Value, LoyaltyActivityKind.Adjusted, reason, GetActor(caller), cancellationToken: token);
 
-        var change = account.Activity?.LastOrDefault();
-        var changed = change?.Points ?? 0;
+            if (account is null)
+            {
+                // Nothing changed, so the key may be used again.
+                return new IdempotentOperationAnswer(
+                    points < 0 && await services.GetRequiredService<ILoyaltyStore>().FindByCustomerAsync(customer.ItemId, token) is null
+                        ? "Nothing was changed: the customer has no points to take away."
+                        : "Nothing was changed: the customer's points are being used at a checkout right now. Try again in a moment.",
+                    Keep: false);
+            }
 
-        return Json(new
-        {
-            customerId = customer.ItemId,
-            customer = customer.GetName(),
-            asked = points.Value,
-            changed,
-            points = account.Points,
-            reason,
-            recordedBy = change?.Actor,
-            when = await LocalTimeAsync(services, change?.CreatedUtc),
-            message = changed == points.Value
-                ? $"The customer now has {account.Points} points."
-                : $"Points never go below zero, so {Math.Abs(changed)} points were taken away instead of {Math.Abs(points.Value)}. The customer now has {account.Points} points.",
-        });
+            var change = account.Activity?.LastOrDefault();
+            var changed = change?.Points ?? 0;
+
+            return new IdempotentOperationAnswer(
+                Json(new
+                {
+                    customerId = customer.ItemId,
+                    customer = customer.GetName(),
+                    asked = points.Value,
+                    changed,
+                    points = account.Points,
+                    reason,
+                    recordedBy = change?.Actor,
+                    when = await LocalTimeAsync(services, change?.CreatedUtc),
+                    message = changed == points.Value
+                        ? $"The customer now has {account.Points} points."
+                        : $"Points never go below zero, so {Math.Abs(changed)} points were taken away instead of {Math.Abs(points.Value)}. The customer now has {account.Points} points.",
+                }),
+                Keep: true);
+        }, cancellationToken);
     }
 }

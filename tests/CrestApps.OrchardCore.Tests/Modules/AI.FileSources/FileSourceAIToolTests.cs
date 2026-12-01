@@ -311,7 +311,7 @@ public sealed class FileSourceAIToolTests
     {
         // Arrange
         var services = BuildServices();
-        var source = AddFtpSource("ftp-1", password: Canary);
+        var source = AddFtpSource("ftp-1", password: null);
 
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
@@ -323,6 +323,75 @@ public sealed class FileSourceAIToolTests
         // Assert
         Assert.Equal("updated", AgentToolTestContext.ReadJson(result).GetProperty("saved").GetString());
         Assert.True(FileSourceToolSupport.GetMember(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "ValidateAnyCertificate").GetValue<bool>());
+    }
+
+    [Fact]
+    public async Task Save_DoesNotAcceptAnyCertificateWhileAnFtpPasswordIsStored()
+    {
+        // Arrange
+        var services = BuildServices();
+        var source = AddFtpSource("ftp-1", password: Canary);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
+        {
+            ["id"] = source.ItemId,
+            ["ftp"] = JsonSerializer.SerializeToElement(new { validateAnyCertificate = true }),
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.Contains("whose certificate is no longer checked", result);
+        Assert.Empty(_fileSources.Updated);
+        Assert.Null(FileSourceToolSupport.GetMember(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "ValidateAnyCertificate"));
+    }
+
+    [Theory]
+    [InlineData("None")]
+    [InlineData("")]
+    public async Task Save_DoesNotTurnOffFtpEncryptionWhileAPasswordIsStored(string encryptionMode)
+    {
+        // Arrange
+        var services = BuildServices();
+        var source = AddFtpSource("ftp-1", password: Canary);
+        SetFtpMember(source, "EncryptionMode", "Explicit");
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
+        {
+            ["id"] = source.ItemId,
+            ["ftp"] = JsonSerializer.SerializeToElement(new { encryptionMode }),
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.Contains("would be sent without encryption", result);
+        Assert.Empty(_fileSources.Updated);
+        Assert.Equal("Explicit", FileSourceToolSupport.GetText(FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey), "EncryptionMode"));
+    }
+
+    [Fact]
+    public async Task Save_TurnsFtpEncryptionAndTheCertificateCheckOn_WhenAPasswordIsStored()
+    {
+        // Arrange
+        var services = BuildServices();
+        var source = AddFtpSource("ftp-1", password: Canary);
+        SetFtpMember(source, "ValidateAnyCertificate", true);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIFileSourceTool(), services, new()
+        {
+            ["id"] = source.ItemId,
+            ["ftp"] = JsonSerializer.SerializeToElement(new { encryptionMode = "Explicit", validateAnyCertificate = false }),
+        });
+
+        // Assert
+        Assert.Equal("updated", AgentToolTestContext.ReadJson(result).GetProperty("saved").GetString());
+
+        var connection = FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey);
+        Assert.Equal("Explicit", FileSourceToolSupport.GetText(connection, "EncryptionMode"));
+        Assert.False(FileSourceToolSupport.GetMember(connection, "ValidateAnyCertificate").GetValue<bool>());
+        Assert.Equal(Canary, FileSourceToolSupport.GetText(connection, "Password"));
     }
 
     [Fact]
@@ -461,6 +530,13 @@ public sealed class FileSourceAIToolTests
         });
 
         return _fileSources.Add(source);
+    }
+
+    private static void SetFtpMember(FileSource source, string member, JsonNode value)
+    {
+        var connection = FileSourceToolSupport.ReadConnection(source, FileSourceToolSupport.FtpConnectionKey);
+        connection[member] = value;
+        source.Put(FileSourceToolSupport.FtpConnectionKey, connection);
     }
 
     private ServiceProvider BuildServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)

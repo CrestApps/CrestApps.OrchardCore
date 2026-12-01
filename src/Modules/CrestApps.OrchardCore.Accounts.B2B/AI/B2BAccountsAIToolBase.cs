@@ -13,9 +13,11 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Accounts.B2B.AI;
 
@@ -47,7 +49,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// <summary>
     /// The description of the <c>saveAsDraft</c> argument of the tools that change an account.
     /// </summary>
-    protected const string SaveAsDraftDescription = "true to save the change in a draft without publishing it. Required when the account has unpublished changes; the published account keeps its current values until the draft is published.";
+    protected const string SaveAsDraftDescription = "true to save the change in a draft without publishing it. Required when the account has unpublished changes; the published account keeps its current values until the draft is published. Refused for a published account whose type keeps no drafts (it is not versionable): there a change is published at once.";
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -156,7 +158,9 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
     /// Saves a change to an account as the account editor's buttons do. A published account with no pending draft is
     /// published again with the change, which needs <c>PublishContent</c>; an account never published, or a change asked
     /// for as a draft, is saved in a draft; a pending draft is never published, because that would publish someone's
-    /// unrelated edits.
+    /// unrelated edits. A published account whose type is not versionable has one version and keeps no draft, so a
+    /// change asked for as a draft is refused: saving it would take the account offline. A change that is not valid
+    /// cancels the session, so nothing of it is saved.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="caller">The caller.</param>
@@ -178,6 +182,18 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
         var published = latest.Published ? latest : await contentManager.GetAsync(latest.ContentItemId, VersionOptions.Published);
         var hasPendingDraft = published is not null && published.ContentItemVersionId != latest.ContentItemVersionId;
 
+        // A type that is not versionable keeps one version: asking for a draft of its published account unpublishes
+        // that version (GetAsync with DraftRequired), which takes the account offline. Its change can only be published.
+        var definition = latest.Published
+            ? await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(latest.ContentType)
+            : null;
+        var keepsNoDrafts = definition is not null && !definition.IsVersionable();
+
+        if (keepsNoDrafts && saveAsDraft)
+        {
+            return (null, false, $"Nothing was changed: the account type '{latest.ContentType}' keeps no drafts, so a change to a published account is published at once. Leave saveAsDraft out to publish the change, which needs the permission to publish this account.");
+        }
+
         saveAsDraft = saveAsDraft || published is null;
 
         if (hasPendingDraft && !saveAsDraft)
@@ -187,7 +203,9 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
 
         if (!saveAsDraft && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
         {
-            return (null, false, "Nothing was changed: publishing the change needs the permission to publish this account. Pass saveAsDraft: true to save it in a draft that a publisher can publish.");
+            return (null, false, keepsNoDrafts
+                ? $"Nothing was changed: publishing the change needs the permission to publish this account, and the account type '{latest.ContentType}' keeps no drafts to save it in."
+                : "Nothing was changed: publishing the change needs the permission to publish this account. Pass saveAsDraft: true to save it in a draft that a publisher can publish.");
         }
 
         var item = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
@@ -200,6 +218,12 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
 
         if (!validation.Succeeded)
         {
+            // The change is already in the session, which the chat commits when the call ends: cancel it.
+            if (services.GetService<YesSqlSession>() is { } session)
+            {
+                await session.CancelAsync();
+            }
+
             return (null, false, $"Nothing was saved: the account is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}");
         }
 

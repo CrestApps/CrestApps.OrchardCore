@@ -194,12 +194,13 @@ internal static class AIModelToolSupport
     }
 
     /// <summary>
-    /// Whether a text is an absolute web address.
+    /// Whether a text is an absolute https address. Plain http is not accepted: a key sent to the address would cross
+    /// the network readable.
     /// </summary>
     /// <param name="value">The text.</param>
-    /// <returns><see langword="true"/> for an absolute http or https address.</returns>
-    public static bool IsWebAddress(string value)
-        => Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp);
+    /// <returns><see langword="true"/> for an absolute https address.</returns>
+    public static bool IsHttpsAddress(string value)
+        => Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 
     private static ConnectionFields Read(List<JsonObject> sources)
     {

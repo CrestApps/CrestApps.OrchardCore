@@ -198,10 +198,10 @@ public sealed class SaveAIToolInstanceTool : AIFunction
         }
 
         // A stored credential goes to the address the instance names; changing the address from a chat could send it
-        // elsewhere.
+        // elsewhere. Default headers count as a credential, because a header can carry a token.
         if (addressFields.Count > 0 && ToolInstanceSettings.HasStoredCredential(instance))
         {
-            return $"Nothing was saved: the tool instance '{instance.Name}' has a stored credential, which is sent to the address you want to change. A person must change the address on its admin page, where the credential can be entered again: {editPath}";
+            return $"Nothing was saved: the tool instance '{instance.Name}' has a stored credential or default headers, which are sent to the address you want to change. A person must change the address on its admin page, where the credential can be entered again: {editPath}";
         }
 
         var data = new JsonObject();

@@ -8,6 +8,7 @@ using CrestApps.Core.AI.WebCrawlers;
 using CrestApps.Core.AI.WebCrawlers.Strategies.Sitemap;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Core.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -80,7 +81,7 @@ public sealed class SaveAIWebCrawlerTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates a web crawler for a website, or updates one by id: name, Web AI data source, enabled state, schedule and sitemap settings. Saving queues a full synchronization of the data source, which crawls the site and spends embedding tokens in the background. Each given address must be absolute and the base or the sitemap URL must use http or https, as the crawler editor and the sitemap strategy check; the server fetches whatever address is given, so confirm it with the user. A crawler that feeds the data source of the running assistant cannot be changed.";
+    public override string Description => "Creates a web crawler for a website, or updates one by id: name, Web AI data source, enabled state, schedule and sitemap settings. Saving queues a full synchronization of the data source, which crawls the site and spends embedding tokens in the background. Each given address must be an absolute http or https address that is not on the server itself or on an internal network; the server fetches whatever address is given, so confirm it with the user. A crawler that feeds the data source of the running assistant cannot be changed.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -290,23 +291,48 @@ public sealed class SaveAIWebCrawlerTool : AIFunction
             ReadPatterns(sitemap, "excludeUrlPatterns", value => metadata.ExcludeUrlPatterns = value, errors);
         }
 
-        // The sitemap editor's checks. The crawl strategy also asks for http or https when the crawler is validated.
+        // The sitemap editor's checks. The crawl strategy also asks for http or https when the crawler is validated,
+        // but only of one of the two addresses.
         if (string.IsNullOrWhiteSpace(metadata.BaseUrl) && string.IsNullOrWhiteSpace(metadata.SitemapUrl))
         {
             errors.Add("Provide a base URL or an explicit sitemap URL.");
         }
 
-        if (!string.IsNullOrWhiteSpace(metadata.BaseUrl) && !Uri.TryCreate(metadata.BaseUrl, UriKind.Absolute, out _))
-        {
-            errors.Add("The base URL must be an absolute URL, for example https://example.com.");
-        }
-
-        if (!string.IsNullOrWhiteSpace(metadata.SitemapUrl) && !Uri.TryCreate(metadata.SitemapUrl, UriKind.Absolute, out _))
-        {
-            errors.Add("The sitemap URL must be an absolute URL, for example https://example.com/sitemap.xml.");
-        }
+        CheckAddress(metadata.BaseUrl, stored?.BaseUrl, "base URL", "https://example.com", errors);
+        CheckAddress(metadata.SitemapUrl, stored?.SitemapUrl, "sitemap URL", "https://example.com/sitemap.xml", errors);
 
         return metadata;
+    }
+
+    private static void CheckAddress(string address, string storedAddress, string name, string example, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(address))
+        {
+            return;
+        }
+
+        if (!Uri.TryCreate(address, UriKind.Absolute, out var uri))
+        {
+            errors.Add($"The {name} must be an absolute URL, for example {example}.");
+
+            return;
+        }
+
+        // The server fetches whatever the address names. An address the crawler already has was set on its page, where
+        // a person may choose an internal one, so only a new address is checked. The host name is not resolved here.
+        if (string.Equals(address, storedAddress, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+        {
+            errors.Add($"The {name} must be an http or https address.");
+        }
+        else if (EgressNetwork.IsInternalHost(uri))
+        {
+            errors.Add($"The {name} is an address on the server itself or on an internal network, which is not accepted. A person can set an internal address on the crawler's page.");
+        }
     }
 
     private static void ReadNumber(JsonObject json, string name, Action<int?> apply, List<string> errors)

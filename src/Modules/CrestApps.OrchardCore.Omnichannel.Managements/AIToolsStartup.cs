@@ -181,7 +181,7 @@ public sealed class ManagementAIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveSubjectActionTool>(SaveSubjectActionTool.TheName)
             .WithTitle(S["Save Subject Action"])
-            .WithDescription(S["Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings."])
+            .WithDescription(S["Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings. An action can set a contact's do-not-contact flags; making an action clear one is refused."])
             .WithCategory(S["Omnichannel"])
             .Selectable();
 
@@ -252,6 +252,8 @@ public sealed class ChannelEndpointsAIToolsStartup : StartupBase
             .WithTitle(S["Save Omnichannel Address"])
             .WithDescription(S["Creates or updates an omnichannel address: display name, address type, value, capabilities (phone, SMS, ...) and provider. Feature-specific settings are set on the address's admin page. An agent can hold only one number per channel; validation refuses a conflict. Read an address first with getRecord (kind omnichannelAddress), which returns these field names."])
             .WithCategory(S["Omnichannel"])
+            .AsWrite()
+            .RequireApproval()
             .Selectable();
 
         services.AddAIRecordKind<OmnichannelChannelEndpoint>(OmnichannelRecordKinds.AddressKind, kind => kind

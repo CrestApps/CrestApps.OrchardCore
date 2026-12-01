@@ -15,7 +15,9 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// dates, works out the expiry from the type's validity, and refuses a valid certificate without the copy its type
 /// requires. A new certificate is pending until it is verified with setCertificateStatus. The copy of the certificate is
 /// a path in the media library, never the file itself, and must exist there. The holder of a certificate never changes,
-/// and a staff member must be among the people the caller manages. It needs <see cref="SkillsPermissions.AssignSkills"/>.
+/// and a staff member must be among the people the caller manages. A certificate the site issued (one with a
+/// verification code) is refused, as the certificate editor refuses it: it is withdrawn with setCertificateStatus. It
+/// needs <see cref="SkillsPermissions.AssignSkills"/>.
 /// </summary>
 internal sealed class SaveCertificateTool : SkillsAIToolBase
 {
@@ -70,7 +72,7 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path (a file already in the media library) and notes. A new certificate is pending until verified with setCertificateStatus.";
+    public override string Description => "Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path (a file already in the media library) and notes. A new certificate is pending until verified with setCertificateStatus. A certificate the site issued can't be changed; withdraw it with setCertificateStatus instead.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -136,6 +138,13 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
             if (!await CanChangeAsync(services, caller, record, cancellationToken))
             {
                 return $"Nothing was saved: you are not allowed to change the certificates of {record.SubjectName ?? record.SubjectId}.";
+            }
+
+            // The public verification page vouches for a certificate the site issued, so it is withdrawn and never
+            // changed. The certificate editor refuses it the same way.
+            if (!string.IsNullOrEmpty(record.VerificationCode))
+            {
+                return $"Nothing was saved: {IssuedCertificateMessage}";
             }
 
             subjectName = record.SubjectName;

@@ -16,7 +16,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
 /// Creates or updates one action of a subject flow with the fields the action editors set, and saves it through the
-/// subject action manager, whose handler validates it as it validates the editors' posts.
+/// subject action manager, whose handler validates it as it validates the editors' posts. It refuses to make an action
+/// clear a contact's do-not-call, do-not-text or do-not-email flag, which the editors do not offer either: that would
+/// opt contacts back in with nobody asked to confirm it.
 /// </summary>
 internal sealed class SaveSubjectActionTool : AIFunction
 {
@@ -54,17 +56,17 @@ internal sealed class SaveSubjectActionTool : AIFunction
         "doNotCall": {
           "type": "string",
           "enum": ["set", "clear", "leave"],
-          "description": "Whether the action marks the contact as do not call (set), removes that mark (clear) or leaves it as it is."
+          "description": "Whether the action marks the contact as do not call (set) or leaves that mark as it is (leave). clear, which removes the mark so a contact who opted out can be called again, is refused here unless the action already clears it."
         },
         "doNotSms": {
           "type": "string",
           "enum": ["set", "clear", "leave"],
-          "description": "Whether the action marks the contact as do not text (set), removes that mark (clear) or leaves it as it is."
+          "description": "Whether the action marks the contact as do not text (set) or leaves that mark as it is (leave). clear, which removes the mark so a contact who opted out can be texted again, is refused here unless the action already clears it."
         },
         "doNotEmail": {
           "type": "string",
           "enum": ["set", "clear", "leave"],
-          "description": "Whether the action marks the contact as do not email (set), removes that mark (clear) or leaves it as it is."
+          "description": "Whether the action marks the contact as do not email (set) or leaves that mark as it is (leave). clear, which removes the mark so a contact who opted out can be emailed again, is refused here unless the action already clears it."
         },
         "urgencyLevel": {
           "type": "string",
@@ -126,7 +128,7 @@ internal sealed class SaveSubjectActionTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings. The action type cannot be changed after creation.";
+    public override string Description => "Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings. The action type cannot be changed after creation. An action can mark the contact as do not call, text or email (set) or leave those marks alone; making an action clear one is refused here, because it would let contacts who opted out be contacted again.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -270,16 +272,24 @@ internal sealed class SaveSubjectActionTool : AIFunction
             action.DispositionGuidance = string.IsNullOrWhiteSpace(guidance) ? null : guidance.Trim();
         }
 
-        foreach (var (key, apply) in new (string, Action<bool?>)[]
+        foreach (var (key, stored, apply) in new (string, bool?, Action<bool?>)[]
         {
-            ("doNotCall", value => action.SetDoNotCall = value),
-            ("doNotSms", value => action.SetDoNotSms = value),
-            ("doNotEmail", value => action.SetDoNotEmail = value),
+            ("doNotCall", action.SetDoNotCall, value => action.SetDoNotCall = value),
+            ("doNotSms", action.SetDoNotSms, value => action.SetDoNotSms = value),
+            ("doNotEmail", action.SetDoNotEmail, value => action.SetDoNotEmail = value),
         })
         {
             if (!SubjectFlowToolSupport.TryReadFlag(AIModuleTools.ReadString(arguments, key), out var flag, out var given))
             {
                 return $"{key} must be set, clear or leave.";
+            }
+
+            // An action that clears a flag opts back in every contact whose activity is completed with its disposition,
+            // and this tool cannot ask anyone to confirm that. A flag the stored action already clears is kept, so the
+            // action's other fields can still be saved.
+            if (flag is false && stored is not false)
+            {
+                return $"a subject action that clears a contact's do-not-contact flag is not saved from the chat ({key}): every activity completed with its disposition would let a contact who opted out be contacted again, and this save cannot ask anyone to confirm it. The subject action's admin page offers only setting a flag, and a person removes a flag on the contact's own page; set and leave are allowed here.";
             }
 
             if (given)

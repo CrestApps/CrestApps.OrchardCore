@@ -24,13 +24,15 @@ using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 using OrchardCore.Users;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Commerce.B2B.AI;
 
 /// <summary>
 /// The business buying tools check <c>ManageB2BAccounts</c> first and the account editor's content permissions on the
-/// account; they apply the Business buying card's rules, save the account the way the editor does, never issue, return
-/// or accept a punchout key, and keep price lists as the Price lists pages do.
+/// account; they apply the Business buying card's rules, save the account the way the editor does (never taking a
+/// published account offline to make a draft its type does not keep, and saving nothing of a change that is not valid),
+/// never issue, return or accept a punchout key, and keep price lists as the Price lists pages do.
 /// </summary>
 public sealed class B2BAccountToolTests
 {
@@ -38,6 +40,8 @@ public sealed class B2BAccountToolTests
     private const string KeyHash = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
 
     private readonly List<string> _actions = [];
+    private readonly ContentValidateResult _validation = new();
+    private readonly Mock<YesSqlSession> _session = new();
     private readonly List<PriceList> _priceLists =
     [
         new PriceList
@@ -55,6 +59,9 @@ public sealed class B2BAccountToolTests
     private ContentItem _published;
     private ContentItem _latest;
     private ContentItem _draft;
+
+    // The Account type is created without Versionable, so it keeps one version and no drafts.
+    private bool _versionable;
 
     public B2BAccountToolTests()
     {
@@ -208,6 +215,52 @@ public sealed class B2BAccountToolTests
         Assert.Contains("Net days must be from 0 to 365", result, StringComparison.Ordinal);
         Assert.Contains("no price list with the id 'gone'", result, StringComparison.Ordinal);
         Assert.Empty(_actions);
+    }
+
+    [Fact]
+    public async Task AChange_RefusesADraftOfAPublishedAccount_WhenItsTypeKeepsNoDrafts()
+    {
+        // Act
+        var draft = await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["netDays"] = 30, ["saveAsDraft"] = true });
+        var noPublish = await InvokeAsync(ConfigureB2BPunchoutTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["buyer"] = "tom" });
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: the account type 'Account' keeps no drafts", draft, StringComparison.Ordinal);
+        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
+        Assert.DoesNotContain("saveAsDraft", noPublish, StringComparison.Ordinal);
+        Assert.Empty(_actions);
+        Assert.Null(_draft);
+    }
+
+    [Fact]
+    public async Task AChange_SavesADraftOfAPublishedAccount_WhenItsTypeIsVersionable()
+    {
+        // Arrange
+        _versionable = true;
+
+        // Act
+        var noPublish = await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(authorize: (asked, _) => asked.Name != "PublishContent"), new() { ["contentItemId"] = AccountId, ["netDays"] = 30 });
+        var draft = AgentToolTestContext.ReadJson(await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["netDays"] = 30, ["saveAsDraft"] = true }));
+
+        // Assert
+        Assert.Contains("Pass saveAsDraft: true", noPublish, StringComparison.Ordinal);
+        Assert.True(draft.GetProperty("savedAsDraft").GetBoolean());
+        Assert.Equal(new[] { "update", "validate", "saveDraft" }, _actions);
+    }
+
+    [Fact]
+    public async Task AChange_ThatIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    {
+        // Arrange
+        _validation.Fail(new System.ComponentModel.DataAnnotations.ValidationResult("The account needs a name."));
+
+        // Act
+        var result = await InvokeAsync(SaveB2BAccountSettingsTool.TheName, Build(), new() { ["contentItemId"] = AccountId, ["netDays"] = 30 });
+
+        // Assert
+        Assert.Equal("Nothing was saved: the account is not valid. The account needs a name.", result);
+        Assert.Equal(new[] { "update", "validate" }, _actions);
+        _session.Verify(session => session.CancelAsync(), Times.Once);
     }
 
     [Fact]
@@ -418,13 +471,14 @@ public sealed class B2BAccountToolTests
         contentManager.Setup(manager => manager.GetAsync("household", It.IsAny<VersionOptions>()))
             .ReturnsAsync(new ContentItem { ContentItemId = "household", ContentItemVersionId = "household-v1", ContentType = "Household", DisplayText = "The Lees", Latest = true, Published = true });
         contentManager.Setup(manager => manager.UpdateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("update")).Returns(Task.CompletedTask);
-        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(new ContentValidateResult());
+        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(() => _validation);
         contentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("publish")).ReturnsAsync(true);
         contentManager.Setup(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("saveDraft")).Returns(Task.CompletedTask);
         services.AddSingleton(contentManager.Object);
+        services.AddSingleton(_session.Object);
 
-        var account = Type("Account", "AccountPart", "AccountMembersPart", "B2BAccountPart");
-        var household = Type("Household", "AccountPart");
+        var account = Type("Account", _versionable, "AccountPart", "AccountMembersPart", "B2BAccountPart");
+        var household = Type("Household", false, "AccountPart");
         var definitionManager = new Mock<IContentDefinitionManager>();
         definitionManager.Setup(manager => manager.GetTypeDefinitionAsync("Account")).ReturnsAsync(account);
         definitionManager.Setup(manager => manager.GetTypeDefinitionAsync("Household")).ReturnsAsync(household);
@@ -505,12 +559,12 @@ public sealed class B2BAccountToolTests
         return services.BuildServiceProvider();
     }
 
-    private static ContentTypeDefinition Type(string name, params string[] parts)
+    private static ContentTypeDefinition Type(string name, bool versionable, params string[] parts)
         => new(
             name,
             name,
             parts.Select(part => new ContentTypePartDefinition(part, new ContentPartDefinition(part, [], new JsonObject()), new JsonObject())),
-            new JsonObject());
+            new JsonObject { ["ContentTypeSettings"] = new JsonObject { ["Versionable"] = versionable } });
 
     private static Task<string> InvokeAsync(string toolName, IServiceProvider services, Dictionary<string, object> arguments)
     {

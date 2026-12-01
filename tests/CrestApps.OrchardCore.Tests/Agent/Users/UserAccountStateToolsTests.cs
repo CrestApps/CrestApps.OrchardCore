@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Users;
@@ -431,6 +432,56 @@ public sealed class UserAccountStateToolsTests
         Assert.DoesNotContain(UserRoleToolHarness.Canary, key.Value, StringComparison.Ordinal);
         Assert.DoesNotContain(key.Value, result, StringComparison.Ordinal);
         Assert.DoesNotContain(UserRoleToolHarness.Canary, result, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ResetUserSignInFactors_AuthenticatorAppWithoutThePermissionToEditTheUser_RefusesAndChangesNothing()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness
+        {
+            Authorize = (permission, _) => permission.Name != "EditUsers",
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor, ResetUserSignInFactorsTool.AuthenticatorAppFactor },
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: you are not allowed to reset the authenticator app of this user", result, StringComparison.Ordinal);
+        Assert.True(harness.Jane.TwoFactorEnabled);
+        Assert.Contains(harness.Jane.UserTokens, token => token.Name == FakeUserStore.AuthenticatorKeyName && token.Value == $"{UserRoleToolHarness.Canary}-AUTHENTICATOR-KEY");
+        Assert.Contains(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditUsers" && ReferenceEquals(check.Resource, harness.Jane));
+        harness.VerifyNothingChanged();
+    }
+
+    [Fact]
+    public async Task ResetUserSignInFactors_TwoFactorAlone_DoesNotNeedThePermissionToEditTheUser()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness
+        {
+            Authorize = (permission, _) => permission.Name != "EditUsers",
+        };
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["factors"] = new[] { ResetUserSignInFactorsTool.TwoFactorFactor },
+        });
+
+        // Assert
+        Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("twoFactorDisabled").GetBoolean());
+        Assert.False(harness.Jane.TwoFactorEnabled);
+        Assert.DoesNotContain(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == "EditUsers");
     }
 
     [Fact]

@@ -131,7 +131,7 @@ When `createOrUpdateContentItem` is available alongside recipe-backed content sc
 
 `compareContentItemVersions` serializes both versions the way the audit trail's diff does and lists every value that was added, removed or changed, by its path (`TitlePart.Title`, `BagPart.ContentItems[0].HtmlBodyPart.Html`), at most 100 changes and 500 characters a value, with `truncated` when there are more. The version ID, flags and dates are reported once per version instead of as changes. Both versions must belong to the item. The values are the item's own text, returned as data.
 
-These tools, and the content type, localization, nested item and scheduling tools below, act for the signed-in person in the chat. Each one checks the Orchard Core permission the matching admin action checks, on the same content item where the admin checks one: `ListContent` and `ViewContent` to list and read, `EditContent` on the latest version to compare versions (drafts and earlier versions are what the item's editor sees), `PublishContent` to restore a version or schedule, `DeleteContent` to discard a draft, `EditContentOwner` to change the owner, `EditContent` to change nested items, `LocalizeContent` to translate, and `EditContentTypes` to change content definitions. A caller who is not signed in, or who does not hold the permission, gets a refusal and nothing is changed. Dates are returned in the user's or the site's time zone, with the zone named.
+These tools, and the content type, localization, nested item and scheduling tools below, act for the signed-in person in the chat. Each one checks the Orchard Core permission the matching admin action checks, on the same content item where the admin checks one: `ListContent` and `ViewContent` to list and read, `EditContent` on the latest version to compare versions (drafts and earlier versions are what the item's editor sees), `PublishContent` to restore a version or schedule, `DeleteContent` to discard a draft, `EditContent` and `EditContentOwner` to change the owner (and `PublishContent` when the published version changes), `EditContent` to change nested items, `LocalizeContent` to translate, and `EditContentTypes` to change content definitions. A caller who is not signed in, or who does not hold the permission, gets a refusal and nothing is changed. Dates are returned in the user's or the site's time zone, with the zone named.
 
 ### Content definition tools
 
@@ -163,7 +163,7 @@ It needs **View content types**. The part and field names come from Orchard Core
 | --- | --- |
 | `removeContentTypeDefinition` | Removes the content type definition. |
 | `removeContentPartDefinition` | Removes the content part definition. |
-| `applyContentTypeDefinitionFromRecipe` | Creates a new content type definition or updates an existing one. It needs **Edit content types** and **Import data**, the permission of the JSON import page, because the recipe can hold any step. |
+| `applyContentTypeDefinitionFromRecipe` | Creates a new content type definition or updates an existing one. It needs **Edit content types** and **Import data**, the permission of the JSON import page, because the recipe can hold any step. Asks for approval. |
 
 ### Content type part and field tools
 
@@ -456,7 +456,7 @@ It builds the user's own principal with the claims principal factory, as sign-in
 | --- | --- |
 | `resetUserSignInFactors` | Resets the second sign-in factors of a user who lost them: `twoFactor` switches off two-factor authentication, and `authenticatorApp` also forgets their authenticator app key so the codes of a lost device stop working. Asks for approval. |
 
-It needs **Disable two-factor authentication for any user**, the permission of the **Disable two-factor authentication** action of the Users page, and refuses the caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); it is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. Passkeys cannot be removed: the Orchard Core version this site runs has no passkeys.
+It needs **Disable two-factor authentication for any user**, the permission of the **Disable two-factor authentication** action of the Users page, and refuses the caller's own account. `twoFactor` does what that action does. `authenticatorApp` does what the user's own **Reset authenticator app** page does (a new key, so the user scans a new code when they set the app up again); no admin page does that for another user, so it also needs **Edit users** on that user, and it is refused while two-factor authentication stays on, so it is given together with `twoFactor` unless two-factor authentication is already off. Both change the user's security stamp, which signs the user out of their other sessions. The result says whether the site, or a rule for the roles of the user, makes the user set two-factor authentication up again at the next sign-in. No key and no recovery code is read, returned or accepted. Passkeys cannot be removed: the Orchard Core version this site runs has no passkeys.
 
 ### Role and permission tools
 
@@ -569,7 +569,7 @@ The tools replay the settings page instead of writing the stored settings. `list
 
 `updateSiteSettings` merges the changed fields over the values the editor was built with and posts the whole page back through the drivers, with the same model binding and validation as the page. The drivers then protect credentials, run their side effects and ask for the tenant reload as on a save from the page. When a driver reports an error, nothing is saved, the tenant is not reloaded, and the errors are returned as the driver wrote them. A page that has an editor the tool cannot read (a list of objects, an editor without a view model) is not changed, and the result says why.
 
-Secrets are never shown or accepted: a text field whose name holds a password, secret, token, API key, connection string or private key is returned only as whether it is set, and a credential edited with the secret input returns its source and secret name; a call can point it at a secret of the Secrets module by name but cannot set a value. The tools never change the super user, the site salt or the home route. Custom settings content types are not read or changed by these tools; a person edits them on their settings page. The **OpenID Client** settings are a site settings group and can be read and changed with these tools; the OpenID server and validation settings and the CORS settings have their own pages and documents and have no tool yet. `updateSiteSettings` refuses the **User registration**, **User login**, **HTTPS** and **Reverse proxy** settings pages, and the sections of the admin chat widget, the MCP server, WebMCP and the Service Desk's AI profile (`TicketAISettings`) on any page: one wrong value there locks people out or lets the assistant rewire itself. A person changes them on the settings page.
+Secrets are never shown or accepted: a text field whose name holds a password, secret, token, API key, connection string or private key, or ends with `Credential`, is returned only as whether it is set, and a credential edited with the secret input returns its source and secret name; a call can point it at a secret of the Secrets module by name but cannot set a value. The tools never change the super user, the site salt or the home route. Custom settings content types are not read or changed by these tools; a person edits them on their settings page. The **OpenID Client** settings are a site settings group and can be read and changed with these tools; the OpenID server and validation settings and the CORS settings have their own pages and documents and have no tool yet. `updateSiteSettings` refuses the **User registration**, **User login**, **HTTPS** and **Reverse proxy** settings pages, and the sections of the admin chat widget, the MCP server, WebMCP and the Service Desk's AI profile (`TicketAISettings`) on any page: one wrong value there locks people out or lets the assistant rewire itself. A person changes them on the settings page.
 
 ### Generic record tools
 
@@ -638,7 +638,7 @@ Kinds registered in this repository:
 | `telephonyExtension` | Telephony extensions: number (unique), the user they ring (`UserId` takes the user's ID) and display name. | **Manage telephony extensions** | `CrestApps.OrchardCore.Telephony` |
 | `team` | Teams of the hierarchy (Organization, Region, Site, Department, Team or Crew), with their postal address, listed in tree order. They are written through the team editor (its Address card, and the Workforce card when Workforce is on) and the team manager's rules. A team that still has sub-teams, or that another module depends on, is not deleted. | **Manage teams** | `CrestApps.OrchardCore.Teams` |
 | `schedulingResource` | Scheduling resources (staff, rooms, equipment) with their calendar, time zone, working hours and date overrides in the editor's text form. A save gives a resource without a calendar its Appointments calendar; a delete keeps the calendar and appointments. | **Manage scheduling** | `CrestApps.OrchardCore.Scheduling` |
-| `aiAlertRule` | AI alert rules: the metric, profile, condition, threshold, window, sample size, check interval and notified addresses, whether the rule is on and whether it is open now. The profile must exist and the addresses must be email addresses. `listAIAlerts` lists the open rules and their incidents. | **Manage AI tests, QA cohorts and alert rules** | `CrestApps.OrchardCore.AI.Quality` |
+| `aiAlertRule` | AI alert rules: the metric, profile, condition, threshold, window, sample size, check interval and notified addresses, whether the rule is on and whether it is open now. The profile must exist and the addresses must be email addresses. A save can keep or remove the notified addresses a rule has but adds none, because the rule emails them and `saveRecord` does not ask for approval; a person adds an address on the **Alert rules** page. `listAIAlerts` lists the open rules and their incidents. | **Manage AI tests, QA cohorts and alert rules** | `CrestApps.OrchardCore.AI.Quality` |
 | `aiQACohort` | AI QA cohorts: the profiles sampled, the sample percent, the criteria, the passing score, the knowledge check and the judge deployment. Every profile must exist. A new cohort scores the conversations that close from then on; an enabled cohort makes a paid judge model call for every sampled conversation, which the kind's description says, and saving it does not ask for approval (it can be turned off at once). | **Manage AI tests, QA cohorts and alert rules** | `CrestApps.OrchardCore.AI.Quality` |
 | `aiTestCase` | AI simulation test cases: the profile and version under test, scenario, criteria, variables and mocked tool results (as `name: value` lines), turn limit, passing score and deployments. The profile must exist. `createAITestCaseFromConversation` starts one from a real conversation. | **Manage AI tests, QA cohorts and alert rules** | `CrestApps.OrchardCore.AI.Quality` |
 | `approvalPolicy` | Approval policies: the approval type they serve (or, for a general policy, the types it lists), whether they are enabled, their order, the amount range, currency and scope that choose them, their stages with who may approve each (the approver rule's kind, such as `Permission`, `Role`, `Users`, `Manager` or `Staff`, and its value) and how many must, the built-in rules (whether the requester or the person a request is about may decide, and whether one person may decide several stages) and the hours until a request is due. A policy saved before stages is shown as its one stage. Read-only: its editor posts stages with lists of approver rules, and a new policy takes its type from the page's address, neither of which the editor replay can post. Who may approve is changed on **Approvals › Policies**. | **Manage approval policies** | `CrestApps.OrchardCore.Approvals` |
@@ -725,7 +725,7 @@ The tool needs **Access admin panel**. It walks the admin menu the same way the 
 | Function | Description |
 | --- | --- |
 | `listAdminMenus` | Lists the custom admin menus, optionally with the full node tree of each and the node types the site offers. |
-| `saveAdminMenu` | Creates a custom admin menu or replaces one, with its name, enabled state and whole node tree. |
+| `saveAdminMenu` | Creates a custom admin menu or replaces one, with its name, enabled state and whole node tree. Asks for approval. |
 
 Both tools need **Manage the admin menu**. `listAdminMenus` reads the menus through the admin menu deployment step, which is why the Deployment feature must be on too, and returns the nodes in the shape of the `AdminMenu` recipe step, which `saveAdminMenu` runs. A node must have the `$type` of a node type of the site and the fields that type requires. Nodes that are not sent are removed.
 
@@ -736,7 +736,7 @@ Both tools need **Manage the admin menu**. `listAdminMenus` reads the menus thro
 | Function | Description |
 | --- | --- |
 | `listTenantFeatureProfiles` | Lists the feature profiles with their include and exclude rules and the tenants that use each one. |
-| `saveTenantFeatureProfile` | Creates or replaces a feature profile: a name and an ordered list of `Include` or `Exclude` rules with an expression. |
+| `saveTenantFeatureProfile` | Creates or replaces a feature profile: a name and an ordered list of `Include` or `Exclude` rules with an expression. Asks for approval. |
 
 Both tools need **Manage tenant feature profiles** and work from the Default tenant only. `saveTenantFeatureProfile` runs the `FeatureProfiles` recipe step and, as the **Feature Profiles** page does, refuses a name another profile has.
 
@@ -747,7 +747,7 @@ Both tools need **Manage tenant feature profiles** and work from the Default ten
 | Function | Description |
 | --- | --- |
 | `listDeploymentPlans` | Lists the plans, optionally with the fields of their ordered steps and the step types the site offers. Search text and paging. |
-| `saveDeploymentPlan` | Creates a plan or replaces the steps of the plan with the same name. |
+| `saveDeploymentPlan` | Creates a plan or replaces the steps of the plan with the same name. Asks for approval. |
 | `deleteDeploymentPlan` | Deletes a plan. Asks for approval. |
 
 `listDeploymentPlans` needs **Manage deployment plans** and **Export Data**, as the **Deployment Plans** page does; `saveDeploymentPlan` and `deleteDeploymentPlan` need **Manage deployment plans**. `saveDeploymentPlan` runs the `deployment` recipe step and refuses a step type that no enabled feature provides. No tool runs a plan: an export can hold any data of the site, secrets included, so it is downloaded with **File Download** on the plan page.
@@ -770,7 +770,7 @@ Both tools need **Manage background tasks**. Times are in the user's or the site
 | Function | Description |
 | --- | --- |
 | `listUrlRewriteRules` | Lists the redirect and rewrite rules in the order they are applied, with their pattern, substitution and options. Search text, a type filter and paging. |
-| `saveUrlRewriteRule` | Creates a `Redirect` or `Rewrite` rule, or changes one by ID; fields that are not sent keep their value. A new rule is applied after the existing ones. |
+| `saveUrlRewriteRule` | Creates a `Redirect` or `Rewrite` rule, or changes one by ID; fields that are not sent keep their value. A new rule is applied after the existing ones. Asks for approval. |
 | `deleteUrlRewriteRule` | Deletes one or more rules by ID. Asks for approval. |
 
 All three tools need **Manage URLs rewriting rules**. `saveUrlRewriteRule` validates the rule as the **URL Rewriting** page does and saves nothing when a pattern is not a valid regular expression. After a save or a delete the tenant reloads its rules at the end of the request. Pages under the admin prefix are never rewritten. Rules are reordered by dragging them on the **URL Rewriting** page.
@@ -889,7 +889,7 @@ The tools need **Manage AI profiles**; `testAIProfile` needs **Query any AI prof
 Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply three rules themselves:
 
 - **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. This is a refusal, not an approval, because an approval can be clicked through and is not asked inside an agent.
-- **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, or it is an always-available agent. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an always-available agent run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
+- **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
 - **Only tools the user may use.** Every tool and tool instance a change adds needs the user's own **Access AI tool** permission for it, as the profile editor asks.
 
 ### AI profile template tools
@@ -926,7 +926,7 @@ The tools need **Manage AI personas**.
 | `saveAIToolInstance` | Creates a tool instance from a source or changes one by ID. Asks for approval. |
 | `deleteAIToolInstance` | Deletes tool instances by ID. Asks for approval. |
 
-The tools need **Manage AI tool instances**, and **Manage AI tool instances created by others** for an instance someone else owns, as the admin page does. Credentials (API keys, bearer tokens, passwords, client secrets and OAuth tokens) and default headers are never returned, only whether each is stored, and never accepted: `saveAIToolInstance` saves the rest and returns the admin page where a person enters them. Stored credentials stay when other settings change, and the address an instance with a stored credential calls cannot be changed from a chat. Addresses must be absolute `http` or `https` addresses outside the server and its internal networks; the host name is not resolved, so the request itself must still be guarded. The settings of the Workflow source are set on its admin page.
+The tools need **Manage AI tool instances**, and **Manage AI tool instances created by others** for an instance someone else owns, as the admin page does. Credentials (API keys, bearer tokens, passwords, client secrets and OAuth tokens) and default headers are never returned, only whether each is stored, and never accepted: `saveAIToolInstance` saves the rest and returns the admin page where a person enters them. Stored credentials stay when other settings change, and the address an instance with a stored credential or default headers calls cannot be changed from a chat. Addresses must be absolute `http` or `https` addresses outside the server and its internal networks; the host name is not resolved, so the request itself must still be guarded. The settings of the Workflow source are set on its admin page.
 
 ### AI provider connection tools
 
@@ -951,7 +951,7 @@ The tools need **Manage AI provider connections**. Keys are never returned, only
 | `listAIVoices` | Searches the voices of a text-to-speech deployment by text, language and gender, one page at a time with the provider's cursor. |
 | `deleteAIVoice` | Deletes a voice at the provider. It cannot be undone. Asks for approval. |
 
-The tools need **Manage AI deployments**. A key a speech deployment holds is never returned, only whether one is stored, and never accepted: the result links to the deployment's admin page, where a person enters it. Deployments defined in configuration cannot be changed or deleted. From inside a chat, the deployments the running assistant uses (its profiles' chat and utility deployments, the site defaults they fall back to, and its persona's voice deployment) cannot be changed or deleted; their prices can.
+The tools need **Manage AI deployments**. A key a speech deployment holds is never returned, only whether one is stored, and never accepted: the result links to the deployment's admin page, where a person enters it. A speech deployment's endpoint must be an `https` address, and it cannot be moved to another host from a chat while the deployment stores a key or signs in with a managed identity or Azure's default credentials. Deployments defined in configuration cannot be changed or deleted. From inside a chat, the deployments the running assistant uses (its profiles' chat and utility deployments, the site defaults they fall back to, and its persona's voice deployment) cannot be changed or deleted; their prices can.
 
 ### AI quality management tools
 
@@ -974,7 +974,7 @@ Both tools need **Manage AI tests, QA cohorts and alert rules**. Test cases, ale
 | `saveAIApiKey` | Enables or disables an existing key, or sets or removes its expiry. It never makes a key and never changes a key's name, scopes, roles, web sites or allowed profiles: those widen what a key can do or reach, so a person changes them on the key's page, which the tool links to. Asks for approval. |
 | `deleteAIApiKey` | Deletes (revokes) keys by ID. Clients using them stop working at once. Asks for approval. |
 
-The tools need **Manage AI API keys** and apply the checks of the key editor. A key's value never passes through the assistant, a browser key's value included. Enabling a browser key again, or extending an expired one, is refused while one of its profiles can run tools not marked safe for visitors, because a browser key is public.
+The tools need **Manage AI API keys** and apply the checks of the key editor, except that a call that only disables a key skips them, so a key the editor would not accept can still be turned off. A key's value never passes through the assistant, a browser key's value included. Enabling a browser key again, or extending an expired one, is refused while one of its profiles can run tools not marked safe for visitors, because a browser key is public.
 
 ### AI conversation tools
 
@@ -996,7 +996,7 @@ Like a profile's chat **History** page, the tool deletes the user's own conversa
 | `saveMcpConnection` | Creates or changes a remote (SSE) MCP connection: title, endpoint and authentication. Asks for approval. |
 | `deleteMcpConnection` | Deletes MCP connections by ID, local ones included, and names the profiles that lose their tools. Asks for approval. |
 
-The tools need **Manage MCP connections**. No credential is returned or accepted: keys, passwords, client secrets, private keys and certificates show only whether one is stored, custom headers and a local server's environment variables show their names only, and a local server's arguments their count only. A new connection is anonymous; `saveMcpConnection` can switch a connection to anonymous access, which removes its credentials, and change the fields of its authentication that are not secret, but a person enters any credential on the admin page the result links to. A connection that stores a credential cannot be moved to another host from a chat, since the credential would be sent there. The endpoint must be an absolute `http` or `https` address. A local (stdio) connection runs a program on the web server, so it is never created or changed by the tool. From inside a chat, the connections the running assistant uses cannot be changed or deleted.
+The tools need **Manage MCP connections**. No credential is returned or accepted: keys, passwords, client secrets, private keys and certificates show only whether one is stored, custom headers and a local server's environment variables show their names only, and a local server's arguments their count only. A new connection is anonymous; `saveMcpConnection` can switch a connection to anonymous access, which removes its credentials, and change the fields of its authentication that are not secret, but a person enters any credential on the admin page the result links to. A connection that stores a credential cannot be moved to another host from a chat, since the credential would be sent there. The endpoint must be an absolute `http` or `https` address that is not on the server itself or on an internal network; a person sets such an address on the admin page. A local (stdio) connection runs a program on the web server, so it is never created or changed by the tool. From inside a chat, the connections the running assistant uses cannot be changed or deleted.
 
 ### MCP server prompt and resource tools
 
@@ -1023,7 +1023,7 @@ The prompt tools need **Manage MCP prompts** and the resource tools **Manage MCP
 | `saveA2AConnection` | Creates or changes a connection to a remote A2A host: title, `http` or `https` endpoint and authentication. Profiles that use it send conversation content to that host. Asks for approval. |
 | `deleteA2AConnection` | Deletes A2A connections by ID and names the profiles that lose those remote agents. Asks for approval. |
 
-The tools need **Manage Agent-to-Agent connections** and handle credentials as the MCP connection tools do. From inside a chat, the connections the running assistant uses cannot be changed or deleted.
+The tools need **Manage Agent-to-Agent connections** and handle credentials and check the endpoint as the MCP connection tools do. From inside a chat, the connections the running assistant uses cannot be changed or deleted.
 
 ### AI memory tool
 
@@ -1070,7 +1070,7 @@ The tool needs **Manage AI profiles**. Documents are added and removed on the pr
 | `deleteAIFileSource` | Deletes a file source and queues the removal of what it ingested. Asks for approval. |
 | `runAIFileSource` | Queues a run that reads the folder or server and ingests new and changed files after the reply; `listAIFileSources` shows its result once it has run. Asks for approval. |
 
-The tools need **Manage file sources**. No FTP or SFTP password, private key, passphrase or proxy password is returned or taken: the list reports whether one is stored, and the save result links to the page where a person enters it. A folder can only be inside the tenant's own `file-sources` folder. Hosts and ports are checked as the editors check them (a host, and a port from 1 to 65535), and a host or port cannot change while a credential is stored for it. An SFTP file source needs a password or a private key, so it is created on its page. Saving or deleting a file source queues a full synchronization of its data source. From inside a chat, a file source that feeds a data source the running assistant answers from cannot be saved or deleted.
+The tools need **Manage file sources**. No FTP or SFTP password, private key, passphrase or proxy password is returned or taken: the list reports whether one is stored, and the save result links to the page where a person enters it. A folder can only be inside the tenant's own `file-sources` folder. Hosts and ports are checked as the editors check them (a host, and a port from 1 to 65535), and a host or port cannot change while a credential is stored for it. While an FTP password is stored, encryption cannot be turned off and accepting any certificate cannot be turned on. An SFTP file source needs a password or a private key, so it is created on its page. Saving or deleting a file source queues a full synchronization of its data source. From inside a chat, a file source that feeds a data source the running assistant answers from cannot be saved or deleted.
 
 ### AI web crawler tools
 
@@ -1083,7 +1083,7 @@ The tools need **Manage file sources**. No FTP or SFTP password, private key, pa
 | `deleteAIWebCrawler` | Deletes a web crawler; its pages stop being refreshed. Asks for approval. |
 | `runAIWebCrawler` | Re-crawls one website now and queues its new, changed and removed pages for indexing, returning the counts. Asks for approval. |
 
-The tools need **Manage web crawlers**. Addresses are checked as the crawler editor and the sitemap strategy check them: each given base or sitemap URL must be absolute, at least one of them must use `http` or `https`, and the URL patterns must be valid regular expressions. Nothing stops a crawler from reaching an address on the server's own network, so confirm the address before approving. From inside a chat, a crawler that feeds a data source the running assistant answers from cannot be saved or deleted.
+The tools need **Manage web crawlers**. Each given base or sitemap URL must be an absolute `http` or `https` address that is not on the server itself or on an internal network, and the URL patterns must be valid regular expressions. A person can set an internal address on the crawler's page. A host name is not resolved when it is saved, so confirm the address before approving. From inside a chat, a crawler that feeds a data source the running assistant answers from cannot be saved or deleted.
 
 ### Data connector tools
 
@@ -1606,9 +1606,9 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 | `saveSkillAssignment` | Gives a user or staff member a skill, changes its proficiency (1 to 5) and effective dates, or with `remove` takes the skill away (a skill held through a linked user or staff record is removed there). A skill that requires a certification does not count until the person holds a valid certificate of it; the result says whether it counts today. |
 | `findSkillHolders` | Finds the people who hold a skill at or above a proficiency on a date. |
 | `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. |
-| `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path and notes. A new certificate is pending. |
+| `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path and notes. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
 | `setCertificateStatus` | Verifies a pending certificate or revokes one with a reason. |
-| `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. Asks for approval. |
+| `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with `setCertificateStatus`. Asks for approval. |
 
 Reading needs **View skills and certifications**, the catalog changes need **Manage skills and certifications**, and changing what a person holds needs **Assign skills and record certifications**, as on the Skills pages and the Skills cards of the user and staff editors. A person is named by `subjectKind` (`User` or `Staff`) and `subjectId`: a user id, user name or email, or a staff member id from `getStaffMember`. Changing a staff member's skills or certificates also needs the person to be among the people the caller manages, as on the staff editor.
 
@@ -2199,7 +2199,7 @@ Campaigns, campaign groups and dispositions are the `omnichannelCampaign`, `omni
 | Function | Description |
 | --- | --- |
 | `listSubjectFlows` | Lists the subject content types with their flow settings, or one subject's actions per disposition: the action type, what it schedules and the do-not-call, do-not-text and do-not-email flags it sets (**Manage subject flows**). The AI prompts of a flow are reported as flags only. |
-| `saveSubjectAction` | Creates or updates one action of a subject flow: the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, and ConvertLead with the CRM) and its settings (**Manage subject flows**). The type and subject cannot change after creation; the flow settings themselves are content type settings. |
+| `saveSubjectAction` | Creates or updates one action of a subject flow: the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, and ConvertLead with the CRM) and its settings (**Manage subject flows**). The type and subject cannot change after creation; the flow settings themselves are content type settings. An action can set a contact's do-not-call, do-not-text or do-not-email flag or leave it alone; making an action clear one is refused, because it would let contacts who opted out be contacted again, unless the saved action already clears it. |
 | `listNotInServiceNumbers` | Lists or searches the numbers marked as not in service, with the source, reason, who marked them, and when they were first and last detected (**Manage activities**). |
 | `setNumberNotInService` | Marks up to 50 numbers as not in service by hand, as the caller, or allows dialing them again (**Manage activities**). Numbers need their country code. |
 | `startAIActivity` | Queues an automated AI call or text to one E.164 number with an AI profile, optionally from an address, for a contact, campaign and subject, now or at a time in the user's time zone (**Edit activity**). Before queuing it asks the consent service (the contact's flags, the opt-outs recorded against the number and the site's do-not-call lists) and refuses an opted-out number, and refuses a number marked not in service. The result says `queued: true`, never "started": the tool does not place the call or send the text, and the automated activities processor screens the activity again when it is placed (opt-out, do-not-call registries and calling window, numbers not in service). The activity's source is `AIAssistant`. Asks for approval. |
@@ -2215,7 +2215,7 @@ Addresses are read as the `omnichannelAddress` record kind with the [generic rec
 
 | Function | Description |
 | --- | --- |
-| `saveOmnichannelAddress` | Creates or updates an address's name, type, value, capabilities, provider and description (**Manage channel endpoints**). The settings other features add to the address editor are set on the admin page, and no credential is accepted. Changing an address re-routes its inbound traffic at once. |
+| `saveOmnichannelAddress` | Creates or updates an address's name, type, value, capabilities, provider and description (**Manage channel endpoints**). The settings other features add to the address editor are set on the admin page, and no credential is accepted. Changing an address re-routes its inbound traffic at once. Asks for approval. |
 
 ### Omnichannel CRM tools
 
@@ -2275,7 +2275,7 @@ Calendars are read as the `businessHoursCalendar` record kind with the [generic 
 
 | Function | Description |
 | --- | --- |
-| `saveBusinessHoursCalendar` | Creates or updates a calendar, a Business Hours schedule, as its editor does (**Manage business hours schedules**). It changes the time zone; the opening hours of the days given (the entries for a day replace that day's hours, and a day given twice has two windows, two at most, as the weekly hours card offers); holidays (dates closed all day) to set, add or remove; and special days to set, add or remove: a date open only for its own hours (`open` and `close`) or closed all day (`closed`), each with an optional `name`, as the **Holidays and special days** card takes them. Queues, entry points and dialer profiles follow the change at once. |
+| `saveBusinessHoursCalendar` | Creates or updates a calendar, a Business Hours schedule, as its editor does (**Manage business hours schedules**). It changes the time zone; the opening hours of the days given (the entries for a day replace that day's hours, and a day given twice has two windows, two at most, as the weekly hours card offers); holidays (dates closed all day) to set, add or remove; and special days to set, add or remove: a date open only for its own hours (`open` and `close`) or closed all day (`closed`), each with an optional `name`, as the **Holidays and special days** card takes them. Queues, entry points and dialer profiles follow the change at once; a dialer profile may use the calendar as its calling window. Asks for approval. |
 | `checkBusinessHours` | Tells whether a calendar is open now or at a time given in the user's time zone, through the business hours service routing uses, and when it next opens or closes (**Manage business hours schedules**). |
 
 `specialDays` replaces every holiday and special day, as the editor's text box does. `addSpecialDays` and `removeSpecialDays` change single dates. The holiday arguments still change only the closed dates: a holiday that stays keeps its name. Special hours on a date stay unless that date is made a holiday.
@@ -2433,7 +2433,7 @@ Like the calendar tools above, these act for the signed-in person with **Use cal
 | Function | Description |
 | --- | --- |
 | `getCalendar` | Gets a calendar the user can read: type, owner, time zone, visibility, overlap limit, room or office details and event types. Its sharing, whether it has a feed address and its subscription state and last error only for someone who manages it; the feed address and the subscription address are never returned. |
-| `saveCalendar` | Creates a calendar of a type or changes one the user manages: name, description, color, time zone, visibility, enabled, owner (a role for a Team calendar; a Personal calendar's user only for a calendar administrator), overlap limit, and room, equipment or office details. |
+| `saveCalendar` | Creates a calendar of a type or changes one the user manages: name, description, color, time zone, visibility, enabled, owner (a role for a Team calendar; a Personal calendar's user only for a calendar administrator), overlap limit, and room, equipment or office details. Asks for approval. |
 | `shareCalendar` | Replaces who a calendar is shared with (existing users and roles, Anonymous excluded) at free/busy, read, write or manage level. Asks for approval. |
 | `deleteCalendar` | Deletes a calendar the user manages and all its events; refused for a calendar a module manages. Asks for approval. |
 | `getCalendarEvent` | Gets an event in full, with each attendee's answer, when the user may see its details. |
@@ -2603,11 +2603,11 @@ These are for managers: each works only for a signed-in person with the permissi
 | `getTimesheet` | Gets one timesheet, by ID or by a worker and a day in the period: each day's punches, lines and exceptions, the totals by pay code, the pending punch corrections and the pay codes a line can use. Needs **Approve timesheets**. |
 | `prepareTimesheets` | Creates the timesheets of the pay period a day falls in for the workers of the teams the user manages (or one team and its sub-teams) who have none yet, up to 500, as the page's Prepare button does. Needs **Approve timesheets**. |
 | `decideTimesheet` | Approves up to 20 timesheets, sends them back to the worker with a reason, or reopens approved ones (a locked timesheet can't be reopened). The worker is notified, so it asks for approval. Needs **Approve timesheets**. |
-| `saveTimesheetPunch` | Adds a missing punch to a worker's timesheet or corrects one, with a reason that is kept. Needs **Approve timesheets** and **Edit punches**. |
-| `removeTimesheetPunch` | Removes a punch, with a reason that is kept; the original stays in the punch history. Needs **Approve timesheets** and **Edit punches**. |
-| `addTimesheetLine` | Adds a manual line (pay code, hours on a day, note) to an open, sent back or reopened timesheet. Needs **Approve timesheets**. |
-| `removeTimesheetLine` | Removes a manual line from an open, sent back or reopened timesheet. Needs **Approve timesheets**. |
-| `decidePunchCorrection` | Approves or declines a worker's waiting request to add or correct a punch; approving adds the punch. Needs **Approve timesheets**. |
+| `saveTimesheetPunch` | Adds a missing punch to a worker's timesheet or corrects one, with a reason that is kept. It changes the hours the worker is paid for, so it asks for approval. Needs **Approve timesheets** and **Edit punches**. |
+| `removeTimesheetPunch` | Removes a punch, with a reason that is kept; the original stays in the punch history. Asks for approval. Needs **Approve timesheets** and **Edit punches**. |
+| `addTimesheetLine` | Adds a manual line (pay code, hours on a day, note) to an open, sent back or reopened timesheet. Asks for approval. Needs **Approve timesheets**. |
+| `removeTimesheetLine` | Removes a manual line from an open, sent back or reopened timesheet. Asks for approval. Needs **Approve timesheets**. |
+| `decidePunchCorrection` | Approves or declines a worker's waiting request to add or correct a punch; approving adds the punch. Asks for approval. Needs **Approve timesheets**. |
 | `listAttendanceExceptions` | Lists attendance exceptions filtered by team, worker, kind, status (open by default) and dates, with each worker's current attendance points. Needs **Approve timesheets**. |
 | `decideAttendanceException` | Confirms up to 20 exceptions, which adds their points, or excuses them with a note. Needs **Approve timesheets**. |
 | `getWorkerTimeClock` | Gets a worker's time clock policy, whether they have a kiosk PIN and whether it is locked after wrong tries (never the PIN), whether they are clocked in, and their attendance points. Needs **Manage workers**. |

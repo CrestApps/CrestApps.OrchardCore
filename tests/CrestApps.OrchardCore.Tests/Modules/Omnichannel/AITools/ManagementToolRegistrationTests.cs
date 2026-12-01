@@ -32,7 +32,7 @@ public sealed class ManagementToolRegistrationTests
         (RecordContactOptOutTool.TheName, false, typeof(ManagementAIToolsStartup)),
         (CheckContactConsentTool.TheName, false, typeof(ManagementAIToolsStartup)),
         (CancelAIActivityTool.TheName, false, typeof(ManagementAIToolsStartup)),
-        (SaveOmnichannelAddressTool.TheName, false, typeof(ChannelEndpointsAIToolsStartup)),
+        (SaveOmnichannelAddressTool.TheName, true, typeof(ChannelEndpointsAIToolsStartup)),
         (ConvertLeadTool.TheName, false, typeof(CrmAIToolsStartup)),
     ];
 

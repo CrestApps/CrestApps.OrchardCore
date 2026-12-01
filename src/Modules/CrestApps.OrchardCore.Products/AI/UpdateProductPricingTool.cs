@@ -60,7 +60,7 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
         },
         "publish": {
           "type": "boolean",
-          "description": "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes. false or left out to save it in a draft, which the shop shows only once it is published."
+          "description": "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once."
         }
       },
       "required": ["contentItemId"],

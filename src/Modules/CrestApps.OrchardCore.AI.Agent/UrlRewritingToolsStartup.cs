@@ -34,10 +34,12 @@ public sealed class UrlRewritingToolsStartup : StartupBase
             .WithCategory(S["URL Rewriting"])
             .Selectable();
 
+        // One rule can redirect the whole public site, so the save asks first (review of pull request 1334, M6).
         services.AddCoreAITool<SaveUrlRewriteRuleTool>(SaveUrlRewriteRuleTool.TheName)
             .WithTitle(S["Save URL Rewrite Rule"])
             .WithDescription(S["Creates or updates one redirect or rewrite rule (pattern, substitution and options); a new rule is applied after the existing ones. Rules apply to live requests at once; a wrong pattern can make site pages unreachable."])
             .WithCategory(S["URL Rewriting"])
+            .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<DeleteUrlRewriteRuleTool>(DeleteUrlRewriteRuleTool.TheName)

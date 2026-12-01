@@ -76,9 +76,9 @@ public sealed class SaveAIFileSourceTool : AIFunction
             "host": { "type": "string", "description": "The FTP server's host name. Required." },
             "port": { "type": "integer", "minimum": 1, "maximum": 65535, "description": "The port." },
             "username": { "type": "string", "description": "The user name. The password is entered on the file source's page." },
-            "encryptionMode": { "type": "string", "enum": ["", "None", "Explicit", "Implicit"], "description": "The encryption: empty for automatic, None for plain FTP, Explicit or Implicit FTPS." },
+            "encryptionMode": { "type": "string", "enum": ["", "None", "Explicit", "Implicit"], "description": "The encryption: empty for automatic, None for plain FTP, Explicit or Implicit FTPS. While a password is stored, Explicit or Implicit cannot be changed to None or empty." },
             "dataConnectionType": { "type": "string", "enum": ["", "AutoPassive", "AutoActive"], "description": "The data connection: empty for automatic, AutoPassive or AutoActive." },
-            "validateAnyCertificate": { "type": "boolean", "description": "Whether any server certificate is accepted. Leave it false unless the user asks." },
+            "validateAnyCertificate": { "type": "boolean", "description": "Whether any server certificate is accepted. Leave it false unless the user asks. It cannot be turned on while a password is stored." },
             "connectTimeout": { "type": "integer", "description": "The connect timeout, in milliseconds." },
             "readTimeout": { "type": "integer", "description": "The read timeout, in milliseconds." },
             "retryAttempts": { "type": "integer", "description": "How many times a failed operation is tried again." }
@@ -517,11 +517,25 @@ public sealed class SaveAIFileSourceTool : AIFunction
         // The FTP editor's checks: a host, and a port between 1 and 65535.
         CheckHostAndPort(connection, "Host", "Port", "ftp", errors, hostRequired: true);
 
-        // A stored password goes wherever the host points, so the host cannot move while one is stored.
-        if (FileSourceToolSupport.FtpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(stored, member)) &&
-            Moved(stored, connection, "Host", "Port"))
+        // A stored password goes wherever the host points, so the host cannot move while one is stored. It is also
+        // only as safe as the connection it travels on, so the encryption and the certificate check cannot be turned
+        // off while one is stored.
+        if (FileSourceToolSupport.FtpSecretMembers.Any(member => FileSourceToolSupport.HasSecret(stored, member)))
         {
-            errors.Add("The file source stores an FTP password, which would be sent to the new server. Change the host or the port on the file source's page, where the password is entered again.");
+            if (Moved(stored, connection, "Host", "Port"))
+            {
+                errors.Add("The file source stores an FTP password, which would be sent to the new server. Change the host or the port on the file source's page, where the password is entered again.");
+            }
+
+            if (IsEncrypted(stored) && !IsEncrypted(connection))
+            {
+                errors.Add("The file source stores an FTP password, which would be sent without encryption. Change the encryption mode on the file source's page, where the password is entered again.");
+            }
+
+            if (!AcceptsAnyCertificate(stored) && AcceptsAnyCertificate(connection))
+            {
+                errors.Add("The file source stores an FTP password, which would be sent to a server whose certificate is no longer checked. Change that setting on the file source's page, where the password is entered again.");
+            }
         }
 
         return fileSource => fileSource.Put(FileSourceToolSupport.FtpConnectionKey, connection.DeepClone());
@@ -641,6 +655,20 @@ public sealed class SaveAIFileSourceTool : AIFunction
     private static bool Moved(JsonObject stored, JsonObject next, string hostMember, string portMember)
         => !string.Equals(FileSourceToolSupport.GetText(stored, hostMember), FileSourceToolSupport.GetText(next, hostMember), StringComparison.OrdinalIgnoreCase) ||
             FileSourceToolSupport.GetMember(stored, portMember)?.ToJsonString() != FileSourceToolSupport.GetMember(next, portMember)?.ToJsonString();
+
+    /// <summary>
+    /// Whether an FTP connection always encrypts: its mode is Explicit or Implicit. With any other mode, None and the
+    /// automatic one included, the connection can run in plain text.
+    /// </summary>
+    private static bool IsEncrypted(JsonObject connection)
+        => FileSourceToolSupport.GetText(connection, "EncryptionMode") is { } mode &&
+            (string.Equals(mode, "Explicit", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "Implicit", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Whether an FTP connection accepts any server certificate.
+    /// </summary>
+    private static bool AcceptsAnyCertificate(JsonObject connection)
+        => FileSourceToolSupport.GetMember(connection, "ValidateAnyCertificate") is JsonValue value && value.GetValueKind() == JsonValueKind.True;
 
     private static void Reject(Dictionary<string, JsonObject> objects, List<string> errors, params string[] names)
     {

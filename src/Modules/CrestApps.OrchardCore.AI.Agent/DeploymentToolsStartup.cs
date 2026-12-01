@@ -32,10 +32,14 @@ public sealed class DeploymentToolsStartup : StartupBase
             .WithCategory(S["Deployment"])
             .Selectable();
 
+        // The save replaces the whole step list, and an empty list wipes an existing plan, so it asks first (review of
+        // pull request 1334, L8).
         services.AddCoreAITool<SaveDeploymentPlanTool>(SaveDeploymentPlanTool.TheName)
             .WithTitle(S["Save Deployment Plan"])
             .WithDescription(S["Creates a deployment plan or replaces an existing one: its name and the ordered list of steps. Send every step to keep; step types and their fields come from listDeploymentPlans."])
             .WithCategory(S["Deployment"])
+            .AsWrite()
+            .RequireApproval()
             .Selectable();
 
         services.AddCoreAITool<DeleteDeploymentPlanTool>(DeleteDeploymentPlanTool.TheName)

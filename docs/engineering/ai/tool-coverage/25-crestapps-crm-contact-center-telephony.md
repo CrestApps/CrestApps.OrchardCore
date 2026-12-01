@@ -164,7 +164,7 @@ Conventions used in every section below:
 | Tool | Kind | Approval | Permission | Description | Agent |
 | --- | --- | --- | --- | --- | --- |
 | `listOmnichannelAddresses` | Read | no | `ManageChannelEndpoints` | Lists the business's own numbers and addresses with channel, capabilities, provider and value; pass an id for the full record including outbound-line agents and messaging settings. Use it to find the address id that entry points, loads and messages send from. | OmnichannelSetupAgent |
-| `saveOmnichannelAddress` | Write | no | `ManageChannelEndpoints` | Creates or updates an omnichannel address: display name, address type, value, capabilities (phone, SMS, …), provider and the feature-specific settings. An agent can hold only one number per channel; validation refuses a conflict. | OmnichannelSetupAgent |
+| `saveOmnichannelAddress` | Write | yes | `ManageChannelEndpoints` | Creates or updates an omnichannel address: display name, address type, value, capabilities (phone, SMS, …), provider and the feature-specific settings. An agent can hold only one number per channel; validation refuses a conflict. | OmnichannelSetupAgent |
 
 **Implementation notes:** `ICatalogManager<OmnichannelChannelEndpoint>` / `IOmnichannelChannelEndpointManager`; copy the create/update code of `ChannelEndpointsApiEndpoints`. Rules: `IChannelEndpointRule`, `IChannelEndpointAddressPolicy`. Changing an address re-routes live inbound calls and messages for that number at once.
 
@@ -291,7 +291,7 @@ Conventions used in every section below:
 | Tool | Kind | Approval | Permission | Description | Agent |
 | --- | --- | --- | --- | --- | --- |
 | `listBusinessHoursCalendars` | Read | no | `ManageContactCenterBusinessHours` | Lists business-hours calendars with time zone, weekly schedule and holidays. | ContactCenterSetupAgent |
-| `saveBusinessHoursCalendar` | Write | no | `ManageContactCenterBusinessHours` | Creates or updates a business-hours calendar (time zone, opening hours per weekday, holiday dates). Queues, entry points and automated sends that use it follow the change at once. | ContactCenterSetupAgent |
+| `saveBusinessHoursCalendar` | Write | yes | `ManageContactCenterBusinessHours` | Creates or updates a business-hours calendar (time zone, opening hours per weekday, holiday dates). Queues, entry points and automated sends that use it follow the change at once. | ContactCenterSetupAgent |
 | `checkBusinessHours` | Read | no | `ManageContactCenterBusinessHours` | Tells whether a calendar is open now or at a given date and time. Use it to explain why calls are treated as after hours. | ContactCenterSetupAgent |
 
 **Implementation notes:** `IBusinessHoursCalendarManager`, `IBusinessHoursService.IsOpenAsync(calendarId[, utcInstant])`. Convert the instant from the user's local time with `ILocalClock` (repository rule: never show or accept UTC). Use `listTimeZones` for the time zone id.

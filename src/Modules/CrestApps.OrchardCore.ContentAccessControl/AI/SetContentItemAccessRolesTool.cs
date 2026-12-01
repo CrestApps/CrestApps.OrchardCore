@@ -9,6 +9,7 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.AI;
 
@@ -17,7 +18,8 @@ namespace CrestApps.OrchardCore.ContentAccessControl.AI;
 /// part's editor (Required, Allow select multiple, Excluded roles). It needs <c>EditContent</c> on the item, and
 /// <c>PublishContent</c> to publish the change, as the content editor's buttons do. A published item with no pending
 /// draft is published again with the new roles; a pending draft is never published by this tool, because it would ship
-/// someone's unrelated edits.
+/// someone's unrelated edits. A published item whose type is not versionable has one version and keeps no draft, so
+/// roles asked for as a draft are refused: saving them would take the item offline.
 /// </summary>
 internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAIToolBase
 {
@@ -46,7 +48,7 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
         },
         "saveAsDraft": {
           "type": "boolean",
-          "description": "true to save the roles in a draft without publishing them. Required when the item has unpublished changes; the published item keeps its roles until the draft is published."
+          "description": "true to save the roles in a draft without publishing them. Required when the item has unpublished changes; the published item keeps its roles until the draft is published. Refused for a published item whose type keeps no drafts (it is not versionable): there the roles are published at once."
         }
       },
       "required": ["contentItemId", "roles"],
@@ -143,6 +145,16 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
 
         var published = latest.Published ? latest : await contentManager.GetAsync(contentItemId, VersionOptions.Published);
         var hasPendingDraft = published is not null && published.ContentItemVersionId != latest.ContentItemVersionId;
+
+        // A type that is not versionable keeps one version: asking for a draft of its published item unpublishes that
+        // version (GetAsync with DraftRequired), which takes the item offline. Its change can only be published.
+        var keepsNoDrafts = latest.Published && definition is not null && !definition.IsVersionable();
+
+        if (keepsNoDrafts && ReadBool(arguments, "saveAsDraft") == true)
+        {
+            return $"Nothing was changed: the content type '{latest.ContentType}' keeps no drafts, so new roles for a published item are published at once. Leave saveAsDraft out to publish them, which needs the permission to publish this item.";
+        }
+
         var saveAsDraft = ReadBool(arguments, "saveAsDraft") == true || published is null;
 
         if (hasPendingDraft && !saveAsDraft)
@@ -152,7 +164,9 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
 
         if (!saveAsDraft && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
         {
-            return "Nothing was changed: publishing the new roles needs the permission to publish this item. Pass saveAsDraft: true to save them in a draft that a publisher can publish.";
+            return keepsNoDrafts
+                ? $"Nothing was changed: publishing the new roles needs the permission to publish this item, and the content type '{latest.ContentType}' keeps no drafts to save them in."
+                : "Nothing was changed: publishing the new roles needs the permission to publish this item. Pass saveAsDraft: true to save them in a draft that a publisher can publish.";
         }
 
         var item = await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
@@ -172,6 +186,12 @@ internal sealed class SetContentItemAccessRolesTool : ContentAccessControlAITool
 
         if (!validation.Succeeded)
         {
+            // The change is already in the session, which the chat commits when the call ends: cancel it.
+            if (services.GetService<YesSqlSession>() is { } session)
+            {
+                await session.CancelAsync();
+            }
+
             return $"Nothing was saved: the content item is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}";
         }
 

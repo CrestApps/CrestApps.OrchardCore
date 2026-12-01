@@ -133,8 +133,10 @@ public sealed class BusinessHoursAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SaveBusinessHoursCalendarTool>(SaveBusinessHoursCalendarTool.TheName)
             .WithTitle(S["Save Business Hours Calendar"])
-            .WithDescription(S["Creates or updates a business-hours calendar (time zone, up to two opening windows per weekday, holidays, and special days with their own hours, each with an optional name). Queues, entry points and automated sends that use it follow the change at once."])
+            .WithDescription(S["Creates or updates a business-hours calendar (time zone, up to two opening windows per weekday, holidays, and special days with their own hours, each with an optional name). Queues, entry points and automated sends that use it follow the change at once, and a calendar may be a dialer profile's calling window, so wider hours or another time zone change when customers are called."])
             .WithCategory(S["Contact Center"])
+            .AsWrite()
+            .RequireApproval()
             .Selectable();
 
         services.AddCoreAITool<CheckBusinessHoursTool>(CheckBusinessHoursTool.TheName)

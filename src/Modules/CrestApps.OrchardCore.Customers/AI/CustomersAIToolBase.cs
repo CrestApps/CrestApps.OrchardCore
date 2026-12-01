@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
@@ -11,7 +12,10 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 using YesSql;
@@ -40,6 +44,13 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// The most entries a list returns.
     /// </summary>
     protected const int MaxPageSize = 50;
+
+    /// <summary>
+    /// The longest idempotency key a balance tool takes.
+    /// </summary>
+    protected const int MaxKeyLength = 128;
+
+    private static readonly TimeSpan _keyLifetime = TimeSpan.FromHours(24);
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -183,6 +194,76 @@ internal abstract class CustomersAIToolBase : AIFunction
     /// <returns>The caller's user name.</returns>
     protected static string GetActor(ClaimsPrincipal caller)
         => caller?.Identity?.Name;
+
+    /// <summary>
+    /// Reads the idempotency key argument.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <returns>The key, or <see langword="null"/> when it is missing or longer than <see cref="MaxKeyLength"/>.</returns>
+    protected static string ReadKey(AIFunctionArguments arguments)
+        => ReadString(arguments, "idempotencyKey") is { Length: <= MaxKeyLength } key ? key : null;
+
+    /// <summary>
+    /// Runs a balance change once per idempotency key, kept a day per site, tool and caller through
+    /// <see cref="IdempotentOperation"/>, as <c>adjustGiftCardBalance</c> does: a repeated key returns the first answer
+    /// without changing the balance again, the same key with other arguments is refused, and a key in use by a call still
+    /// running is reported.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="caller">The caller.</param>
+    /// <param name="key">The idempotency key, already checked.</param>
+    /// <param name="fingerprint">What the call asks for, which a retry with the same key must match.</param>
+    /// <param name="operation">The change; its answer says whether it is final and kept.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The answer.</returns>
+    protected async Task<string> RunOnceAsync(
+        IServiceProvider services,
+        ClaimsPrincipal caller,
+        string key,
+        string fingerprint,
+        Func<CancellationToken, Task<IdempotentOperationAnswer>> operation,
+        CancellationToken cancellationToken)
+    {
+        var cache = services.GetService<IDistributedCache>();
+        var locks = services.GetService<IDistributedLock>();
+
+        if (cache is null || locks is null)
+        {
+            return "Nothing was changed: the site can't keep idempotency keys right now, so a balance change from a chat can't be guarded against running twice. Change it on the customer's page.";
+        }
+
+        var scope = $"{services.GetService<ShellSettings>()?.Name}|ai-tool:{Name}|{caller.FindFirstValue(ClaimTypes.NameIdentifier) ?? caller.Identity?.Name}";
+
+        var outcome = await IdempotentOperation.RunAsync(cache, locks, scope, key, fingerprint, _keyLifetime, async token =>
+        {
+            try
+            {
+                return await operation(token);
+            }
+            catch (ConcurrencyException)
+            {
+                // Nothing was saved, so the key may be used again.
+                await CancelSessionAsync(services);
+
+                return new IdempotentOperationAnswer("Nothing was changed: the balance changed at the same moment, such as at a checkout. Read the customer again with getCustomer and retry in your next message.", Keep: false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // Whether the balance was saved is unknown, so the key stays used.
+                await CancelSessionAsync(services);
+
+                return new IdempotentOperationAnswer("Changing the balance stopped with an error, and whether it changed is unknown. Do not retry with this or another key; read the customer with getCustomer.", Keep: true);
+            }
+        }, cancellationToken);
+
+        return outcome.Outcome switch
+        {
+            IdempotentOperationOutcome.Ran => outcome.Value,
+            IdempotentOperationOutcome.Replayed => $"Nothing was changed again: the idempotency key '{key}' was already used for this change. The first call answered: {outcome.Value}",
+            IdempotentOperationOutcome.Conflict => $"Nothing was changed: the idempotency key '{key}' was already used for a different change. Use a new key for a new change.",
+            _ => $"Nothing was changed: a change with the idempotency key '{key}' is still running. Read the customer again with getCustomer in your next message.",
+        };
+    }
 
     /// <summary>
     /// Gets the path of a Customers admin page.
@@ -353,6 +434,14 @@ internal abstract class CustomersAIToolBase : AIFunction
     protected static bool TryReadEnum<TEnum>(AIFunctionArguments arguments, string name, IEnumerable<TEnum> allowed, out TEnum value)
         where TEnum : struct, Enum
         => Enum.TryParse(ReadString(arguments, name), ignoreCase: true, out value) && allowed.Contains(value);
+
+    private static async Task CancelSessionAsync(IServiceProvider services)
+    {
+        if (services.GetService<global::YesSql.ISession>() is { } session)
+        {
+            await session.CancelAsync();
+        }
+    }
 
     private static HashSet<string> GetArgumentNames(JsonElement schema)
     {

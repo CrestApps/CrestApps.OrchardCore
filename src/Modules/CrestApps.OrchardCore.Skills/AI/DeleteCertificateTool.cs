@@ -9,8 +9,9 @@ namespace CrestApps.OrchardCore.Skills.AI;
 
 /// <summary>
 /// Deletes a certificate through <see cref="ICertificationRecordService.DeleteAsync"/>, as the Certificates page's Delete
-/// does. The copy in the media library is not deleted. A staff member must be among the people the caller manages. It
-/// needs <see cref="SkillsPermissions.AssignSkills"/> and asks for approval.
+/// does. The copy in the media library is not deleted. A staff member must be among the people the caller manages. A
+/// certificate the site issued (one with a verification code) is refused, as the Certificates page refuses it: it is
+/// withdrawn with setCertificateStatus. It needs <see cref="SkillsPermissions.AssignSkills"/> and asks for approval.
 /// </summary>
 internal sealed class DeleteCertificateTool : SkillsAIToolBase
 {
@@ -38,7 +39,7 @@ internal sealed class DeleteCertificateTool : SkillsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Deletes a certificate record. Use revoke instead to keep the history.";
+    public override string Description => "Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with setCertificateStatus instead.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -67,6 +68,13 @@ internal sealed class DeleteCertificateTool : SkillsAIToolBase
         if (!await CanChangeAsync(services, caller, record, cancellationToken))
         {
             return $"Nothing was deleted: you are not allowed to change the certificates of {record.SubjectName ?? record.SubjectId}.";
+        }
+
+        // The public verification page vouches for a certificate the site issued, so it is withdrawn and never deleted.
+        // The Certificates page refuses it the same way.
+        if (!string.IsNullOrEmpty(record.VerificationCode))
+        {
+            return $"Nothing was deleted: {IssuedCertificateMessage}";
         }
 
         var deleted = await recordService.DeleteAsync(certificateId, cancellationToken);

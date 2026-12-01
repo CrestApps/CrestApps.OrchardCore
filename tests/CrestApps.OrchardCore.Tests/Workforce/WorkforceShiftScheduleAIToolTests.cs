@@ -185,6 +185,52 @@ public sealed class WorkforceShiftScheduleAIToolTests
     }
 
     [Fact]
+    public async Task SaveDraftShift_KeepsTheSourceOfASegmentAnotherModulePlaced_AndDropsTheSegmentWhenTheShiftGoesToAnotherWorker()
+    {
+        await using var harness = await CreateAsync();
+        var setup = await SetUpAsync(harness);
+        var manager = await AddManagerAsync(harness, setup.East);
+        var cara = await PlanningKit.AddMemberAsync(harness, "Cara", setup.East);
+        var day = PlanningKit.Monday;
+
+        // A class another module placed on Ana's shift, as a segment that names its source.
+        var draft = await harness.RunAsync(async services =>
+        {
+            var training = new ActivityCode { Name = "Training", Kind = ActivityKind.Work };
+
+            await services.GetRequiredService<IActivityCodeManager>().CreateAsync(training);
+
+            var saved = await services.GetRequiredService<ISchedulePlanningService>().SaveDraftShiftAsync(new DraftShift
+            {
+                ScenarioId = setup.Period.PrimaryScenarioId,
+                WorkerId = setup.Ana.ItemId,
+                Date = day,
+                Start = day.ToDateTime(new TimeOnly(9, 0)),
+                End = day.ToDateTime(new TimeOnly(17, 0)),
+                Segments = [new DraftShiftSegment { ActivityCodeId = training.ItemId, Start = day.ToDateTime(new TimeOnly(10, 0)), End = day.ToDateTime(new TimeOnly(11, 0)), Source = "Tests.Class", SourceId = "class-1" }],
+            }, "tester");
+
+            Assert.True(saved.Succeeded, string.Join(" ", saved.Errors));
+
+            return saved.Value;
+        });
+
+        var noted = await InvokeAsync(harness, SaveDraftShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = draft.ItemId, ["notes"] = "Front desk" });
+        var kept = Assert.Single(Assert.Single(await PlanningKit.ListDraftsAsync(harness, setup.Period)).Segments);
+        var moved = await InvokeAsync(harness, SaveDraftShiftTool.ToolName, manager, new() { ["scheduleId"] = setup.Period.ItemId, ["shiftId"] = draft.ItemId, ["workerId"] = cara.ItemId });
+        var stored = Assert.Single(await PlanningKit.ListDraftsAsync(harness, setup.Period));
+
+        Assert.True(JsonElement.Parse(noted).GetProperty("saved").GetBoolean());
+        Assert.Equal(("Tests.Class", "class-1"), (kept.Source, kept.SourceId));
+        Assert.True(JsonElement.Parse(moved).GetProperty("saved").GetBoolean());
+        Assert.Equal(cara.ItemId, stored.WorkerId);
+        Assert.Equal("Front desk", stored.Notes);
+
+        // The class was Ana's: its source could never take it back from Cara, so it does not go with the shift.
+        Assert.Empty(stored.Segments);
+    }
+
+    [Fact]
     public async Task DeleteDraftShift_RemovesTheShift_AndReportsAnUnknownOne()
     {
         await using var harness = await CreateAsync();

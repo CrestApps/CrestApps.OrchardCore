@@ -186,6 +186,63 @@ public sealed class WebCrawlerAIToolTests
         Assert.Empty(_crawlers.Created);
     }
 
+    [Theory]
+    [InlineData("baseUrl", "http://169.254.169.254/latest/meta-data", "internal network")]
+    [InlineData("baseUrl", "http://localhost:8080", "internal network")]
+    [InlineData("sitemapUrl", "https://10.1.2.3/sitemap.xml", "internal network")]
+    [InlineData("sitemapUrl", "file:///etc/passwd", "must be an http or https address")]
+    [InlineData("baseUrl", "ftp://docs.example.com", "must be an http or https address")]
+    public async Task Save_RefusesAnInternalOrNonWebAddress(string member, string address, string expected)
+    {
+        // Arrange
+        var services = BuildServices();
+        var sitemap = new Dictionary<string, string> { ["baseUrl"] = "https://docs.example.com" };
+        sitemap[member] = address;
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveAIWebCrawlerTool(), services, new()
+        {
+            ["displayText"] = "Docs site",
+            ["aiDataSourceId"] = "web-ds",
+            ["sitemap"] = JsonSerializer.SerializeToElement(sitemap),
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", result);
+        Assert.Contains(expected, result);
+        Assert.Empty(_crawlers.Created);
+    }
+
+    [Fact]
+    public async Task Save_KeepsAnInternalAddressAPersonSetAndRefusesANewOne()
+    {
+        // Arrange
+        var services = BuildServices();
+        var crawler = AddCrawler();
+        crawler.Put(new SitemapWebCrawlerMetadata { BaseUrl = "http://10.0.0.8", MaxPages = 200 });
+
+        // Act
+        var kept = await AgentToolTestContext.InvokeAsync(new SaveAIWebCrawlerTool(), services, new()
+        {
+            ["id"] = crawler.ItemId,
+            ["sitemap"] = JsonSerializer.SerializeToElement(new { baseUrl = "http://10.0.0.8", maxPages = 50 }),
+        });
+        var moved = await AgentToolTestContext.InvokeAsync(new SaveAIWebCrawlerTool(), services, new()
+        {
+            ["id"] = crawler.ItemId,
+            ["sitemap"] = JsonSerializer.SerializeToElement(new { baseUrl = "http://10.0.0.9" }),
+        });
+
+        // Assert
+        Assert.Equal("updated", AgentToolTestContext.ReadJson(kept).GetProperty("saved").GetString());
+        Assert.StartsWith("Nothing was saved", moved);
+        Assert.Contains("A person can set an internal address on the crawler's page", moved);
+        Assert.Same(crawler, Assert.Single(_crawlers.Updated));
+        Assert.True(crawler.TryGet<SitemapWebCrawlerMetadata>(out var metadata));
+        Assert.Equal("http://10.0.0.8", metadata.BaseUrl);
+        Assert.Equal(50, metadata.MaxPages);
+    }
+
     [Fact]
     public async Task Save_RefusesAnInvalidUrlPattern()
     {

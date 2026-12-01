@@ -170,12 +170,16 @@ internal sealed class SaveDraftShiftTool : WorkforceAdminToolBase
 
         var (from, to) = PlanningInput.OnDay(date.Value, start, end);
 
+        // As the shift editor does: a segment another module placed, such as a class, keeps its source so that module can
+        // still take it back, and is dropped when the shift goes to another worker.
+        var workerChanged = !string.Equals(shift.WorkerId, workerId, StringComparison.Ordinal);
+
         shift.WorkerId = workerId;
         shift.Date = date.Value;
         shift.Start = from;
         shift.End = to;
         shift.TemplateId = template?.ItemId;
-        shift.Segments = SegmentFormat.ToDraft(segments, from);
+        shift.Segments = SegmentFormat.KeepSources(SegmentFormat.ToDraft(segments, from), shift.Segments, workerChanged);
 
         if (WorkforceAdminTools.Has(arguments, "notes"))
         {

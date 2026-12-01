@@ -12,16 +12,20 @@ using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Security;
 using OrchardCore.Security.Permissions;
+using YesSqlSession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContentAccessControl.AI;
 
 /// <summary>
 /// The content access tools need <c>EditContent</c> on the item, read the restricting Role Picker parts as the access
-/// handler does, apply the part editor's rules, and never publish someone's pending draft.
+/// handler does, apply the part editor's rules, never publish someone's pending draft, never take a published item
+/// offline to make a draft its type does not keep, and save nothing of a change that is not valid.
 /// </summary>
 public sealed class ContentAccessAIToolTests
 {
     private readonly List<string> _actions = [];
+    private readonly ContentValidateResult _validation = new();
+    private readonly Mock<YesSqlSession> _session = new();
     private ContentItem _published;
     private ContentItem _latest;
     private ContentItem _draft;
@@ -156,6 +160,57 @@ public sealed class ContentAccessAIToolTests
         Assert.Empty(_actions);
     }
 
+    [Fact]
+    public async Task SetContentItemAccessRoles_RefusesADraftOfAPublishedItem_WhenItsTypeKeepsNoDrafts()
+    {
+        // Arrange
+        UsePublished(["Editor"]);
+
+        // Act
+        var draft = await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" }, ["saveAsDraft"] = true });
+        var noPublish = await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(authorize: (permission, _) => permission.Name != "PublishContent"), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" } });
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: the content type 'Minutes' keeps no drafts", draft, StringComparison.Ordinal);
+        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
+        Assert.DoesNotContain("saveAsDraft", noPublish, StringComparison.Ordinal);
+        Assert.Empty(_actions);
+        Assert.Null(_draft);
+    }
+
+    [Fact]
+    public async Task SetContentItemAccessRoles_SavesADraftOfAPublishedItem_WhenItsTypeIsVersionable()
+    {
+        // Arrange
+        _definition = CreateDefinition(versionable: true, [Part("RolePickerPart", restricted: true, allowMultiple: true)]);
+        UsePublished(["Editor"]);
+
+        // Act
+        var noPublish = await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(authorize: (permission, _) => permission.Name != "PublishContent"), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" } });
+        var draft = AgentToolTestContext.ReadJson(await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" }, ["saveAsDraft"] = true }));
+
+        // Assert
+        Assert.Contains("Pass saveAsDraft: true", noPublish, StringComparison.Ordinal);
+        Assert.True(draft.GetProperty("savedAsDraft").GetBoolean());
+        Assert.Equal(new[] { "update", "validate", "saveDraft" }, _actions);
+    }
+
+    [Fact]
+    public async Task SetContentItemAccessRoles_WhenTheItemIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    {
+        // Arrange
+        UsePublished([]);
+        _validation.Fail(new System.ComponentModel.DataAnnotations.ValidationResult("The title is required."));
+
+        // Act
+        var result = await InvokeAsync(SetContentItemAccessRolesTool.TheName, Build(), new() { ["contentItemId"] = "minutes", ["roles"] = new[] { "Board" } });
+
+        // Assert
+        Assert.Equal("Nothing was saved: the content item is not valid. The title is required.", result);
+        Assert.Equal(new[] { "update", "validate" }, _actions);
+        _session.Verify(session => session.CancelAsync(), Times.Once);
+    }
+
     [Theory]
     [InlineData(new[] { "Nobody" }, "no role named 'Nobody'")]
     [InlineData(new[] { "Anonymous" }, "is excluded")]
@@ -261,7 +316,10 @@ public sealed class ContentAccessAIToolTests
         });
 
     private static ContentTypeDefinition CreateDefinition(params ContentTypePartDefinition[] parts)
-        => new("Minutes", "Minutes", parts, new JsonObject());
+        => CreateDefinition(versionable: false, parts);
+
+    private static ContentTypeDefinition CreateDefinition(bool versionable, ContentTypePartDefinition[] parts)
+        => new("Minutes", "Minutes", parts, new JsonObject { ["ContentTypeSettings"] = new JsonObject { ["Versionable"] = versionable } });
 
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
@@ -286,10 +344,11 @@ public sealed class ContentAccessAIToolTests
                 return _latest;
             });
         contentManager.Setup(manager => manager.UpdateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("update")).Returns(Task.CompletedTask);
-        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(new ContentValidateResult());
+        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(() => _validation);
         contentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("publish")).ReturnsAsync(true);
         contentManager.Setup(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("saveDraft")).Returns(Task.CompletedTask);
         services.AddSingleton(contentManager.Object);
+        services.AddSingleton(_session.Object);
 
         var definitionManager = new Mock<IContentDefinitionManager>();
         definitionManager.Setup(manager => manager.GetTypeDefinitionAsync("Minutes")).ReturnsAsync(() => _definition);

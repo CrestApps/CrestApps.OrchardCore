@@ -45,7 +45,7 @@ public sealed class SaveMcpConnectionTool : AIFunction
         },
         "endpoint": {
           "type": "string",
-          "description": "The absolute http or https address of the remote MCP server. Required to create a connection. Confirm it with the user: the tools of the server run with whatever that server allows."
+          "description": "The absolute http or https address of the remote MCP server. Required to create a connection. An address on the server itself or on an internal network is not accepted. Confirm it with the user: the tools of the server run with whatever that server allows."
         },
     {{RemoteConnectionAuth.SchemaProperties}}
       },
@@ -159,6 +159,15 @@ public sealed class SaveMcpConnectionTool : AIFunction
             if (!Uri.TryCreate(endpointText.Trim(), UriKind.Absolute, out endpoint) || !ConnectionToolSupport.IsWebAddress(endpointText.Trim()))
             {
                 return "Nothing was saved: Invalid Endpoint value. Give the absolute http or https address of the MCP server.";
+            }
+
+            // An address the connection already has was set on the admin page, where a person may choose an internal
+            // one, so only a new address is checked.
+            if ((isNew || !Equals(stored.Endpoint, endpoint)) && ConnectionToolSupport.IsInternalAddress(endpointText.Trim()))
+            {
+                return ConnectionToolSupport.InternalAddressRefusal(isNew
+                    ? ConnectionToolSupport.GetMcpConnectionCreatePath(services, McpConstants.TransportTypes.Sse)
+                    : ConnectionToolSupport.GetMcpConnectionEditPath(services, connection.ItemId));
             }
 
             if (!isNew && RemoteConnectionAuth.MovesCredentials(stored, stored.Endpoint?.ToString(), endpoint.ToString()))

@@ -18,8 +18,9 @@ namespace CrestApps.OrchardCore.AI.Agent.AIModels;
 /// Creates an AI deployment or updates one, through the deployment manager the Deployments page uses and with the
 /// checks of its editor: a unique technical name that never changes, a model name, a connection of the deployment's
 /// provider, and capabilities the site knows. A key is never taken: a deployment that holds its own connection gets
-/// its key from a person on the admin page. Deployments from configuration and the deployments the running assistant
-/// uses cannot be changed.
+/// its key from a person on the admin page, and its endpoint cannot be moved to another host while it stores a key or
+/// signs in to Azure as the site itself. Deployments from configuration and the deployments the running assistant uses
+/// cannot be changed.
 /// </summary>
 public sealed class SaveAIDeploymentTool : AIFunction
 {
@@ -60,7 +61,7 @@ public sealed class SaveAIDeploymentTool : AIFunction
         },
         "endpoint": {
           "type": "string",
-          "description": "For providers whose deployments hold their own connection (speech providers): the address of the provider's API, an absolute https address."
+          "description": "For providers whose deployments hold their own connection (speech providers): the address of the provider's API, an absolute https address. It cannot be moved to another host while the deployment stores a key or signs in as the site itself (authenticationType ManagedIdentity or Default)."
         },
         "authenticationType": {
           "type": "string",
@@ -195,7 +196,7 @@ public sealed class SaveAIDeploymentTool : AIFunction
         var contained = aiOptions.Deployments.TryGetValue(deployment.ClientName ?? string.Empty, out var providerEntry) && providerEntry.UseContainedConnection;
 
         var refusal = contained
-            ? ApplyContainedConnection(arguments, deployment)
+            ? ApplyContainedConnection(arguments, services, deployment, isNew)
             : await ApplyConnectionAsync(arguments, services, deployment, isNew, cancellationToken);
 
         refusal ??= ApplyCapabilities(arguments, services, deployment, isNew);
@@ -294,7 +295,7 @@ public sealed class SaveAIDeploymentTool : AIFunction
         return null;
     }
 
-    private static string ApplyContainedConnection(AIFunctionArguments arguments, AIDeployment deployment)
+    private static string ApplyContainedConnection(AIFunctionArguments arguments, IServiceProvider services, AIDeployment deployment, bool isNew)
     {
         if (arguments.TryGetFirstString("connection", out var connection) && !string.IsNullOrWhiteSpace(connection))
         {
@@ -309,13 +310,36 @@ public sealed class SaveAIDeploymentTool : AIFunction
         {
             endpoint = Normalize(endpoint);
 
+            var stored = AIModelToolSupport.ReadContainedConnectionFields(deployment);
+            var unchanged = string.Equals(endpoint, stored.Endpoint, StringComparison.OrdinalIgnoreCase);
+
+            if (endpoint is not null && !unchanged && !AIModelToolSupport.IsHttpsAddress(endpoint))
+            {
+                return $"'{endpoint}' is not an absolute https address.";
+            }
+
+            // The stored key, or the token of the identity the deployment signs in with, is sent to the host the
+            // endpoint names, so that host cannot change from a chat. Without an endpoint the provider's own host is
+            // used, so setting the first endpoint or removing the only one moves it too.
+            if (!isNew && !unchanged && !IsSameHost(stored.Endpoint, endpoint))
+            {
+                var path = AIModelToolSupport.GetDeploymentEditPath(services, deployment.ItemId);
+                var page = string.IsNullOrEmpty(path) ? "." : $": {path}";
+
+                if (stored.HasApiKey)
+                {
+                    return $"the deployment stores a key, and moving its endpoint to another host would send the key there. A person changes the endpoint on the deployment's admin page, where the key is entered again{page}";
+                }
+
+                if (SignsInWithAzureIdentity(stored))
+                {
+                    return $"the deployment signs in with the site's own Azure identity, and moving its endpoint to another host would send that identity's token there. A person changes the endpoint on the deployment's admin page{page}";
+                }
+            }
+
             if (endpoint is null)
             {
                 deployment.Properties.Remove("Endpoint");
-            }
-            else if (!AIModelToolSupport.IsWebAddress(endpoint))
-            {
-                return $"'{endpoint}' is not an absolute web address.";
             }
             else
             {
@@ -342,6 +366,25 @@ public sealed class SaveAIDeploymentTool : AIFunction
 
         return null;
     }
+
+    /// <summary>
+    /// Whether two endpoints name the same host: the same scheme, host name and port, as the MCP and A2A connection
+    /// tools compare addresses.
+    /// </summary>
+    private static bool IsSameHost(string currentEndpoint, string newEndpoint)
+        => Uri.TryCreate(currentEndpoint, UriKind.Absolute, out var current) &&
+            Uri.TryCreate(newEndpoint, UriKind.Absolute, out var next) &&
+            string.Equals(current.Scheme, next.Scheme, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(current.IdnHost, next.IdnHost, StringComparison.OrdinalIgnoreCase) &&
+            current.Port == next.Port;
+
+    /// <summary>
+    /// Whether a deployment signs in to Azure as the site itself, with a managed identity or the default credentials,
+    /// whose token goes to the endpoint as a key does.
+    /// </summary>
+    private static bool SignsInWithAzureIdentity(ConnectionFields fields)
+        => string.Equals(fields.AuthenticationType, "ManagedIdentity", StringComparison.Ordinal) ||
+            string.Equals(fields.AuthenticationType, "Default", StringComparison.Ordinal);
 
     private static string ApplyCapabilities(AIFunctionArguments arguments, IServiceProvider services, AIDeployment deployment, bool isNew)
     {

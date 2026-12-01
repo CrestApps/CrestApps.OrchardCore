@@ -206,7 +206,7 @@ No dedicated tool. The generic trio must support these groups.
 | Tool | Kind | Approval | Permission | Description | Agent |
 | --- | --- | --- | --- | --- | --- |
 | `listAdminMenus` | Read | no | `ManageAdminMenu` | Lists the custom admin menus, optionally with their full node tree and the node types available on this site. Call it before changing a menu so existing nodes are kept. | SiteConfigurationAgent |
-| `saveAdminMenu` | Write | no | `ManageAdminMenu` | Creates a custom admin menu or replaces an existing one, including its name, enabled state and whole node tree. Send the complete tree: nodes left out are removed. | SiteConfigurationAgent |
+| `saveAdminMenu` | Write | yes | `ManageAdminMenu` | Creates a custom admin menu or replaces an existing one, including its name, enabled state and whole node tree. Send the complete tree: nodes left out are removed. | SiteConfigurationAgent |
 | `deleteAdminMenu` | Destructive | yes | `ManageAdminMenu` | Permanently deletes a custom admin menu and all its nodes. | SiteConfigurationAgent |
 
 **Implementation notes:** `IAdminMenuService` and `AdminMenuList` are in the module assembly (`AdminMenu`, `AdminNode` models are in `OrchardCore.AdminMenu.Abstractions`). Without a module reference, save can go through the `AdminMenu` recipe step and read through the `AdminMenuDeploymentStep`, but delete needs `IAdminMenuService.DeleteAsync`. Node JSON is polymorphic (`DocumentJsonSerializerOptions`); reuse `IAdminMenuSchemaService` for the schema and validate `[Required]` fields. Toggle and move are just fields of the tree, so they need no tool of their own.
@@ -267,7 +267,7 @@ No new tools.
 | `updateTenant` | Write | no | `ManageTenants` | Changes an existing tenant's description, category, URL prefix, host names and feature profiles; database settings and setup recipe can only be changed while the tenant is not set up. Only works from the Default tenant. | TenantAgent |
 | `getTenantSetupLink` | Security | yes | `ManageTenants` | Returns the setup page link of a tenant that is not set up yet, with a token valid for 24 hours. Use it when the user wants to complete the setup themselves instead of giving a password in chat; anyone with the link can set up the tenant. | TenantAgent |
 | `listTenantFeatureProfiles` | Read | no | `ManageTenantFeatureProfiles` | Lists the tenant feature profiles with their include and exclude rules and the tenants that use each one. | TenantAgent |
-| `saveTenantFeatureProfile` | Write | no | `ManageTenantFeatureProfiles` | Creates or updates a tenant feature profile: a name and an ordered list of rules, each with a rule name (Include or Exclude) and an expression. It limits which features the tenants using the profile can enable. | TenantAgent |
+| `saveTenantFeatureProfile` | Security | yes | `ManageTenantFeatureProfiles` | Creates or updates a tenant feature profile: a name and an ordered list of rules, each with a rule name (Include or Exclude) and an expression. It limits which features the tenants using the profile can enable. | TenantAgent |
 | `deleteTenantFeatureProfile` | Destructive | yes | `ManageTenantFeatureProfiles` | Deletes a tenant feature profile. Check with `listTenantFeatureProfiles` which tenants still use it first. | TenantAgent |
 
 **Implementation notes:**
@@ -335,7 +335,7 @@ No new tools.
 | Tool | Kind | Approval | Permission | Description | Agent |
 | --- | --- | --- | --- | --- | --- |
 | `listDeploymentPlans` | Read | no | `ManageDeploymentPlan` | Lists deployment plans, optionally filtered by name and with their ordered steps, plus the step types available on this site. Use it to find a plan before exporting or changing it. | DeploymentAgent |
-| `saveDeploymentPlan` | Write | no | `ManageDeploymentPlan` | Creates a deployment plan or replaces an existing one: its name and the ordered list of steps. Send every step to keep; step types and their fields come from `listDeploymentPlans`. | DeploymentAgent |
+| `saveDeploymentPlan` | Write | yes | `ManageDeploymentPlan` | Creates a deployment plan or replaces an existing one: its name and the ordered list of steps. Send every step to keep; step types and their fields come from `listDeploymentPlans`. | DeploymentAgent |
 | `deleteDeploymentPlan` | Destructive | yes | `ManageDeploymentPlan` | Permanently deletes a deployment plan. It does not touch data already exported. | DeploymentAgent |
 | `exportDeploymentPlan` | Security | yes | `Export` | Runs a deployment plan and returns the generated recipe JSON, the same content as the File Download target. The output can contain any site data the plan selects, so use it only when the user asks for an export. | DeploymentAgent |
 
@@ -439,7 +439,7 @@ No new tools.
 | Tool | Kind | Approval | Permission | Description | Agent |
 | --- | --- | --- | --- | --- | --- |
 | `listUrlRewriteRules` | Read | no | `ManageUrlRewritingRules` | Lists the URL redirect and rewrite rules in the order they are applied, with their patterns and options. Call it before adding a rule so it does not conflict with an existing one. | SeoAgent |
-| `saveUrlRewriteRule` | Write | no | `ManageUrlRewritingRules` | Creates or updates one redirect or rewrite rule (pattern, substitution and options) and can set its position in the order. Rules apply to live requests at once; a wrong pattern can make pages, including the admin, unreachable. | SeoAgent |
+| `saveUrlRewriteRule` | Security | yes | `ManageUrlRewritingRules` | Creates or updates one redirect or rewrite rule (pattern, substitution and options) and can set its position in the order. Rules apply to live requests at once; a wrong pattern can make pages, including the admin, unreachable. | SeoAgent |
 | `deleteUrlRewriteRule` | Destructive | yes | `ManageUrlRewritingRules` | Deletes one or more URL rewriting rules by id. | SeoAgent |
 
 **Implementation notes:** `IRewriteRulesManager` (`NewAsync(source, data)`, `UpdateAsync`, `ValidateAsync`, `SaveAsync`, `DeleteAsync`, `ResortOrderAsync`, `GetAllAsync`) is in `OrchardCore.UrlRewriting.Abstractions`; permission in `OrchardCore.UrlRewriting.Core`. This is the cleanest area in the group: no controller-only logic, and the rule sources are `Redirect` (`UrlRedirectRuleSource.SourceName`) and `Rewrite` (`UrlRewriteRuleSource.SourceName`). Return `ValidateAsync` errors verbatim. Consider refusing a rule that would capture the admin prefix; how patterns are matched was not read (unverified), so take the pattern syntax for the tool description from the module docs.

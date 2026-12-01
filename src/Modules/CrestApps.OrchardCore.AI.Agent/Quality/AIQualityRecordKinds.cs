@@ -154,7 +154,9 @@ internal static class AIQualityRecordKinds
     /// <summary>
     /// Checks that the profile a rule watches exists and that the notified addresses are email addresses. The editor
     /// offers the profiles in a list and its email box is checked by the browser, so a form post cannot send either, but
-    /// a chat can; the driver checks every other rule of the editor.
+    /// a chat can; the driver checks every other rule of the editor. A save that adds a notified address is refused:
+    /// the generic record tools cannot ask for approval, and a rule emails its addresses when it fires, so a new address
+    /// stays on the admin page. Keeping or removing the addresses a rule already has is allowed.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="rule">The rule, after its editor bound the values.</param>
@@ -179,6 +181,23 @@ internal static class AIQualityRecordKinds
         {
             result.Fail(new ValidationResult(
                 $"{string.Join(", ", invalid.Select(email => $"'{email}'"))} {(invalid.Count == 1 ? "is not an email address" : "are not email addresses")}. Separate the addresses with commas.",
+                [nameof(AIAlertRule.NotifyEmails)]));
+        }
+
+        // A new rule is not in the store yet, so it has no address to keep (review of pull request 1334, L8).
+        var stored = string.IsNullOrEmpty(rule.ItemId)
+            ? null
+            : await FindAsync<IAIAlertRuleStore, AIAlertRule>(services, rule.ItemId, cancellationToken);
+        var known = SplitEmails(stored?.NotifyEmails).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var added = SplitEmails(rule.NotifyEmails)
+            .Where(email => !known.Contains(email))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (added.Count > 0)
+        {
+            result.Fail(new ValidationResult(
+                $"A notified address is not added from the chat ({string.Join(", ", added.Select(email => $"'{email}'"))}): the rule emails it when it fires, and this save cannot ask anyone to confirm it. A person adds it on the Alert Rules admin page; keeping or removing the addresses the rule already has is allowed here.",
                 [nameof(AIAlertRule.NotifyEmails)]));
         }
 

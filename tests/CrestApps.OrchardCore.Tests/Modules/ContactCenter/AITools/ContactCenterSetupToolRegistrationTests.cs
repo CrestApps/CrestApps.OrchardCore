@@ -25,7 +25,7 @@ public sealed class ContactCenterSetupToolRegistrationTests
         (SaveContactCenterQueueTool.TheName, false, typeof(QueuesAIToolsStartup)),
         (DeleteContactCenterRecordTool.TheName, true, typeof(QueuesAIToolsStartup)),
         (SaveContactCenterEntryPointTool.TheName, false, typeof(EntryPointsAIToolsStartup)),
-        (SaveBusinessHoursCalendarTool.TheName, false, typeof(BusinessHoursAIToolsStartup)),
+        (SaveBusinessHoursCalendarTool.TheName, true, typeof(BusinessHoursAIToolsStartup)),
         (CheckBusinessHoursTool.TheName, false, typeof(BusinessHoursAIToolsStartup)),
         (ListContactCenterAgentsTool.TheName, false, typeof(AgentsAIToolsStartup)),
         (SaveContactCenterAgentTool.TheName, true, typeof(AgentEntitlementsAIToolsStartup)),
@@ -116,7 +116,7 @@ public sealed class ContactCenterSetupToolRegistrationTests
     }
 
     [Fact]
-    public void Startups_RegisterEightToolsWithTwoApprovals()
+    public void Startups_RegisterEightToolsWithThreeApprovals()
     {
         // Act
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
@@ -125,8 +125,19 @@ public sealed class ContactCenterSetupToolRegistrationTests
         Assert.Equal(8, tools.Count);
         Assert.Equal(8, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(
-            new[] { DeleteContactCenterRecordTool.TheName, SaveContactCenterAgentTool.TheName },
+            new[] { DeleteContactCenterRecordTool.TheName, SaveBusinessHoursCalendarTool.TheName, SaveContactCenterAgentTool.TheName },
             tools.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void SaveBusinessHoursCalendar_SaysACalendarMayBeADialersCallingWindow()
+    {
+        // Act
+        var registered = GetTools(typeof(BusinessHoursAIToolsStartup))[SaveBusinessHoursCalendarTool.TheName];
+
+        // Assert
+        Assert.Contains("a dialer profile's calling window", registered.Description);
+        Assert.Contains("a dialer profile's calling window", new SaveBusinessHoursCalendarTool().Description);
     }
 
     [Theory]

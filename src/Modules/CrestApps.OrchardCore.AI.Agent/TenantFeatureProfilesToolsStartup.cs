@@ -33,10 +33,13 @@ public sealed class TenantFeatureProfilesToolsStartup : StartupBase
             .WithCategory(S["Tenants Management"])
             .Selectable();
 
+        // Emptying a profile's rules lifts the host's limits on the tenants that use it, so the save asks first
+        // (review of pull request 1334, M6).
         services.AddCoreAITool<SaveTenantFeatureProfileTool>(SaveTenantFeatureProfileTool.TheName)
             .WithTitle(S["Save Tenant Feature Profile"])
             .WithDescription(S["Creates or updates a tenant feature profile: a name and an ordered list of rules, each with a rule name (Include or Exclude) and an expression. It limits which features the tenants using the profile can enable."])
             .WithCategory(S["Tenants Management"])
+            .AsSecurity()
             .Selectable();
     }
 }

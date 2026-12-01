@@ -25,6 +25,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules;
+using Address = CrestApps.OrchardCore.Addresses.Models.Address;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Tests.WorkOrders;
@@ -211,6 +212,79 @@ public sealed class WorkOrderAIToolTests
 
         Assert.Contains(notes, note => note.Body == "Customer called back." && note.AuthorName == "dispatcher");
         Assert.Contains(notes, note => note.Body == "Gate code is 1234.");
+    }
+
+    [Fact]
+    public async Task UpdateWorkOrder_KeepsAWindowInTheHourADaylightSavingChangeRepeats_AndTakesATimeAChangeSkips()
+    {
+        // Arrange
+        await using var setup = await SetupAsync(WorkOrderEditorDriverTests.NewYorkClock());
+        var workOrder = await CreateWorkOrderAsync(setup);
+        var dispatcher = CalendarTestHarness.User("dispatcher", _manage);
+
+        // 1:30 AM happens twice in New York on November 1, 2026, and the window starts at the second one.
+        await setup.Harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<WorkOrderStore>();
+            var saved = await store.FindByIdAsync(workOrder.ItemId, TestContext.Current.CancellationToken);
+
+            saved.EarliestUtc = new DateTime(2026, 11, 1, 6, 30, 0, DateTimeKind.Utc);
+            await store.UpdateAsync(saved, TestContext.Current.CancellationToken);
+        });
+
+        // Act
+        var updated = Parse(await InvokeAsync(setup, dispatcher, UpdateWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["summary"] = "No heat upstairs" }));
+
+        // 2:30 AM does not exist there on March 14, 2027: it moves forward by the gap, to 3:30 AM daylight time.
+        var skipped = Parse(await InvokeAsync(setup, dispatcher, UpdateWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["latest"] = "2027-03-14T02:30" }));
+        var stored = await FindAsync(setup, workOrder.ItemId);
+
+        // Assert
+        Assert.True(updated.GetProperty("updated").GetBoolean());
+        Assert.True(skipped.GetProperty("updated").GetBoolean());
+        Assert.Equal("No heat upstairs", stored.Summary);
+        Assert.Equal(new DateTime(2026, 11, 1, 6, 30, 0, DateTimeKind.Utc), stored.EarliestUtc);
+        Assert.Equal(new DateTime(2027, 3, 14, 7, 30, 0, DateTimeKind.Utc), stored.LatestUtc);
+    }
+
+    [Fact]
+    public async Task UpdateWorkOrder_LeavesAGeocodedAddressAndItsTerritory_WhenTheAddressIsNotChanged()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var workOrder = await CreateWorkOrderAsync(setup);
+        var dispatcher = CalendarTestHarness.User("dispatcher", _manage);
+
+        // A geocoded point has more decimals than a pin placed on the map keeps.
+        await setup.Harness.RunAsync(async services =>
+        {
+            var store = services.GetRequiredService<WorkOrderStore>();
+            var saved = await store.FindByIdAsync(workOrder.ItemId, TestContext.Current.CancellationToken);
+
+            saved.TerritoryId = "territory-1";
+            saved.ServiceAddress = new Address
+            {
+                AddressLine1 = "1 Main St",
+                City = "Springfield",
+                County = "Clark",
+                Latitude = 40.12345678,
+                Longitude = -75.98765432,
+                GeocodeSource = "Geocoder",
+            };
+            await store.UpdateAsync(saved, TestContext.Current.CancellationToken);
+        });
+
+        // Act
+        var updated = Parse(await InvokeAsync(setup, dispatcher, UpdateWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["summary"] = "No heat upstairs" }));
+        var stored = await FindAsync(setup, workOrder.ItemId);
+
+        // Assert
+        Assert.True(updated.GetProperty("updated").GetBoolean());
+        Assert.Equal("No heat upstairs", stored.Summary);
+        Assert.Equal("Geocoder", stored.ServiceAddress.GeocodeSource);
+        Assert.Equal("Clark", stored.ServiceAddress.County);
+        Assert.Equal(40.12345678, stored.ServiceAddress.Latitude);
+        Assert.Equal("territory-1", stored.TerritoryId);
     }
 
     [Fact]
@@ -402,7 +476,7 @@ public sealed class WorkOrderAIToolTests
         Assert.Equal(WorkOrderToolSupport.AgreementNotFound, missing);
     }
 
-    private static async Task<Setup> SetupAsync()
+    private static async Task<Setup> SetupAsync(ILocalClock clock = null)
     {
         var setup = new Setup();
         var timeZone = new Mock<ITimeZone>();
@@ -417,7 +491,7 @@ public sealed class WorkOrderAIToolTests
         setup.Harness = await CalendarTestHarness.CreateAsync(
             services =>
             {
-                services.AddSingleton(localClock.Object);
+                services.AddSingleton(clock ?? localClock.Object);
                 services.AddWorkOrdersWithServiceLevels();
                 services.AddServiceAgreementsCore();
                 services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();

@@ -122,6 +122,99 @@ public sealed class ManagementToolTests
         Assert.StartsWith("Nothing was saved: 'ConvertLead' is not an action type here", result);
     }
 
+    [Theory]
+    [InlineData("doNotCall")]
+    [InlineData("doNotSms")]
+    [InlineData("doNotEmail")]
+    public async Task SaveSubjectAction_RefusesANewActionThatClearsADoNotContactFlag(string flag)
+    {
+        // Arrange
+        _harness.AddSubjectType();
+        _harness.Dispositions.Add(new OmnichannelDisposition { ItemId = "call-back", Name = "Call back" });
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveSubjectActionTool(), _harness.Build(), new()
+        {
+            ["subjectContentType"] = "SalesCall",
+            ["actionType"] = "Finish",
+            ["dispositionId"] = "call-back",
+            [flag] = "clear",
+        });
+
+        // Assert
+        Assert.StartsWith($"Nothing was saved: a subject action that clears a contact's do-not-contact flag is not saved from the chat ({flag})", result);
+        Assert.Contains("opted out", result);
+        Assert.Empty(_harness.CreatedActions);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]
+    public async Task SaveSubjectAction_RefusesMakingAStoredActionClearADoNotContactFlag(bool? stored)
+    {
+        // Arrange
+        _harness.AddSubjectType();
+        _harness.Dispositions.Add(new OmnichannelDisposition { ItemId = "not-interested", Name = "Not interested" });
+        var action = new SubjectAction
+        {
+            ItemId = "action-1",
+            Source = OmnichannelConstants.ActionTypes.Finish,
+            SubjectContentType = "SalesCall",
+            DispositionId = "not-interested",
+            SetDoNotCall = stored,
+        };
+        _harness.SubjectActions.Add(action);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveSubjectActionTool(), _harness.Build(), new()
+        {
+            ["id"] = "action-1",
+            ["dispositionGuidance"] = "Ask when to call back.",
+            ["doNotCall"] = "clear",
+        });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: a subject action that clears a contact's do-not-contact flag is not saved from the chat (doNotCall)", result);
+        Assert.Equal(stored, action.SetDoNotCall);
+        Assert.Null(action.DispositionGuidance);
+    }
+
+    [Fact]
+    public async Task SaveSubjectAction_KeepsAFlagTheStoredActionAlreadyClearsAndSavesTheRest()
+    {
+        // Arrange
+        _harness.AddSubjectType();
+        _harness.Dispositions.Add(new OmnichannelDisposition { ItemId = "not-interested", Name = "Not interested" });
+        var action = new SubjectAction
+        {
+            ItemId = "action-1",
+            Source = OmnichannelConstants.ActionTypes.Finish,
+            SubjectContentType = "SalesCall",
+            DispositionId = "not-interested",
+            SetDoNotCall = true,
+            SetDoNotSms = false,
+        };
+        _harness.SubjectActions.Add(action);
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveSubjectActionTool(), _harness.Build(), new()
+        {
+            ["id"] = "action-1",
+            ["dispositionGuidance"] = "Ask when to call back.",
+            ["doNotCall"] = "leave",
+            ["doNotSms"] = "clear",
+        });
+
+        // Assert
+        var saved = AgentToolTestContext.ReadJson(result);
+        Assert.Equal("updated", saved.GetProperty("saved").GetString());
+        Assert.Equal("clear", saved.GetProperty("action").GetProperty("doNotSms").GetString());
+        Assert.Equal("Ask when to call back.", action.DispositionGuidance);
+        Assert.Null(action.SetDoNotCall);
+        Assert.False(action.SetDoNotSms);
+        Assert.Null(action.SetDoNotEmail);
+    }
+
     [Fact]
     public async Task ListNotInServiceNumbers_ReturnsWhoMarkedEachNumberAndWhen()
     {

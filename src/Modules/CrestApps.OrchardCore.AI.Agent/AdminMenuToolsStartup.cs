@@ -33,10 +33,14 @@ public sealed class AdminMenuToolsStartup : StartupBase
             .WithCategory(S["Admin"])
             .Selectable();
 
+        // The save replaces the whole node tree, and an empty tree wipes an existing menu, so it asks first (review of
+        // pull request 1334, L8).
         services.AddCoreAITool<SaveAdminMenuTool>(SaveAdminMenuTool.TheName)
             .WithTitle(S["Save Admin Menu"])
             .WithDescription(S["Creates a custom admin menu or replaces an existing one, including its name, enabled state and whole node tree. Send the complete tree: nodes left out are removed."])
             .WithCategory(S["Admin"])
+            .AsWrite()
+            .RequireApproval()
             .Selectable();
     }
 }

@@ -33,7 +33,9 @@ namespace CrestApps.OrchardCore.Tests.Products.AI;
 /// <summary>
 /// The product and feed tools check the permissions of the pages they stand for, list products as the Products list
 /// does, change prices and variants with the product editor's rules and every amount at its currency's scale, and never
-/// show the feed's access key. Currencies are a record kind of the generic record tools (see CurrencyRecordKindTests).
+/// show the feed's access key. A change never makes a product that was never published live, never takes a published
+/// product out of the shop to make a draft its type does not keep, and saves nothing when it is not valid. Currencies
+/// are a record kind of the generic record tools (see CurrencyRecordKindTests).
 /// </summary>
 public sealed class ProductToolTests : IAsyncLifetime
 {
@@ -45,7 +47,14 @@ public sealed class ProductToolTests : IAsyncLifetime
     private readonly Dictionary<string, ContentItem> _items = new(StringComparer.Ordinal);
     private readonly List<string> _actions = [];
     private readonly ProductFeedSettings _feedSettings = new() { Key = FeedKey };
+    private readonly ContentValidateResult _validation = new();
     private IStore _store;
+
+    // Product types are versionable, as the Products setup creates them; a test turns it off for a type that keeps no drafts.
+    private bool _versionable = true;
+
+    // Set by a test that checks what the tool does to the session; the other tests use the database's own.
+    private Mock<ISession> _session;
 
     public static TheoryData<string, string> ToolsAndPermissions => new()
     {
@@ -245,6 +254,60 @@ public sealed class ProductToolTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task UpdateProductPricing_KeepsTheChangeInTheDraft_WhenAProductNeverPublishedIsAskedToBePublished()
+    {
+        // Arrange
+        var services = Build();
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(UpdateProductPricingTool.TheName, services, new() { ["contentItemId"] = "cap", ["price"] = 9m, ["publish"] = true }));
+
+        // Assert
+        Assert.False(json.GetProperty("published").GetBoolean());
+        Assert.Contains("saved in a draft", json.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Equal(["validate", "saveDraft"], _actions);
+        Assert.Equal(9m, Part<ProductPart>(_items["cap"]).Price);
+        Assert.DoesNotContain(services.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == CommonPermissions.PublishContent.Name);
+    }
+
+    [Fact]
+    public async Task UpdateProductPricing_RefusesADraftOfAPublishedProduct_WhenItsTypeKeepsNoDrafts()
+    {
+        // Arrange
+        _versionable = false;
+
+        // Act
+        var draft = await InvokeAsync(UpdateProductPricingTool.TheName, Build(), new() { ["contentItemId"] = "mug", ["price"] = 11m });
+        var noPublish = await InvokeAsync(UpdateProductPricingTool.TheName, Build(authorize: (permission, _) => permission.Name != CommonPermissions.PublishContent.Name), new() { ["contentItemId"] = "mug", ["price"] = 11m, ["publish"] = true });
+        var unchanged = Part<ProductPart>(_items["mug"]).Price;
+        var published = AgentToolTestContext.ReadJson(await InvokeAsync(UpdateProductPricingTool.TheName, Build(), new() { ["contentItemId"] = "mug", ["price"] = 11m, ["publish"] = true }));
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: the product type 'Product' keeps no drafts", draft, StringComparison.Ordinal);
+        Assert.Contains("permission to publish", noPublish, StringComparison.Ordinal);
+        Assert.DoesNotContain("Leave publish out", noPublish, StringComparison.Ordinal);
+        Assert.Equal(10m, unchanged);
+        Assert.True(published.GetProperty("published").GetBoolean());
+        Assert.Equal(["validate", "publish"], _actions);
+    }
+
+    [Fact]
+    public async Task UpdateProductPricing_WhenTheProductIsNotValid_CancelsTheSession_SoNothingIsSaved()
+    {
+        // Arrange
+        _session = new Mock<ISession>();
+        _validation.Fail(new System.ComponentModel.DataAnnotations.ValidationResult("The title is required."));
+
+        // Act
+        var result = await InvokeAsync(UpdateProductPricingTool.TheName, Build(), new() { ["contentItemId"] = "mug", ["price"] = 11m });
+
+        // Assert
+        Assert.Equal("Nothing was saved: the product is not valid. The title is required.", result);
+        Assert.Equal(["validate"], _actions);
+        _session.Verify(session => session.CancelAsync(), Times.Once);
+    }
+
+    [Fact]
     public async Task UpdateProductPricing_ChangesOneVariant_AndRefusesSaleDatesOnAVariant()
     {
         // Act
@@ -384,7 +447,7 @@ public sealed class ProductToolTests : IAsyncLifetime
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
-        var types = new[] { TypeDefinition("Product", "USD", variants: false), TypeDefinition("Shirt", "EUR", variants: true) };
+        var types = new[] { TypeDefinition("Product", "USD", variants: false, _versionable), TypeDefinition("Shirt", "EUR", variants: true, _versionable) };
 
         var definitions = new Mock<IContentDefinitionManager>();
         definitions.Setup(manager => manager.ListTypeDefinitionsAsync()).ReturnsAsync(types);
@@ -396,7 +459,7 @@ public sealed class ProductToolTests : IAsyncLifetime
         contentManager.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync((string id, VersionOptions options) => _items.TryGetValue(id, out var item) && (item.Published || !options.IsPublished) ? item : null);
         contentManager.Setup(manager => manager.UpdateAsync(It.IsAny<ContentItem>())).Returns(Task.CompletedTask);
-        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(new ContentValidateResult());
+        contentManager.Setup(manager => manager.ValidateAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("validate")).ReturnsAsync(() => _validation);
         contentManager.Setup(manager => manager.SaveDraftAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("saveDraft")).Returns(Task.CompletedTask);
         contentManager.Setup(manager => manager.PublishAsync(It.IsAny<ContentItem>())).Callback(() => _actions.Add("publish")).ReturnsAsync(true);
         services.AddSingleton(contentManager.Object);
@@ -406,6 +469,11 @@ public sealed class ProductToolTests : IAsyncLifetime
         services.AddSingleton(clock.Object);
         services.AddSingleton<IProductAvailabilityProvider>(new MugStock());
         services.AddSingleton<ISession>(_ => _store.CreateSession());
+
+        if (_session is not null)
+        {
+            services.AddSingleton(_session.Object);
+        }
 
         var site = new Mock<ISite>();
         site.Setup(value => value.BaseUrl).Returns("https://shop.example");
@@ -427,7 +495,7 @@ public sealed class ProductToolTests : IAsyncLifetime
         return services.BuildServiceProvider();
     }
 
-    private static ContentTypeDefinition TypeDefinition(string name, string currency, bool variants)
+    private static ContentTypeDefinition TypeDefinition(string name, string currency, bool variants, bool versionable)
     {
         var parts = new List<ContentTypePartDefinition>
         {
@@ -448,7 +516,7 @@ public sealed class ProductToolTests : IAsyncLifetime
             }));
         }
 
-        var type = new ContentTypeDefinition(name, name, parts, []);
+        var type = new ContentTypeDefinition(name, name, parts, new JsonObject { ["ContentTypeSettings"] = new JsonObject { ["Versionable"] = versionable } });
 
         foreach (var part in type.Parts)
         {
