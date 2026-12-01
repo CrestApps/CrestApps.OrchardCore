@@ -83,7 +83,9 @@ public sealed class OutreachEngine : IOutreachEngine
     {
         var run = await FindRunAsync(runId, cancellationToken);
 
-        if (run is null || run.IsFinished)
+        // A run that went through its whole audience may still have messages its channel holds back for later (an
+        // e-mail address at its sending limit); canceling it then stops those, since the channel asks before sending one.
+        if (run is null || (run.IsFinished && !(run.Status == OutreachRunStatus.Completed && run.Queued > 0)))
         {
             return false;
         }

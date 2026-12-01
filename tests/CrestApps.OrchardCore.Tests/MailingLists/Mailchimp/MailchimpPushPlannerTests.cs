@@ -81,16 +81,35 @@ public sealed class MailchimpPushPlannerTests
     }
 
     [Theory]
-    [InlineData(MailingListPushKind.Unsubscribe, MailchimpPushAction.Unsubscribe)]
-    [InlineData(MailingListPushKind.Erase, MailchimpPushAction.Erase)]
-    public void Plan_UnsubscribeAndErase_AreSentWhateverTheMemberState(MailingListPushKind kind, MailchimpPushAction expected)
+    [InlineData(MailingListMemberStatus.Cleaned)]
+    [InlineData(MailingListMemberStatus.Subscribed)]
+    [InlineData(MailingListMemberStatus.Unsubscribed)]
+    public void Plan_Erase_IsSentWhateverTheMemberState(MailingListMemberStatus status)
     {
         // Arrange
         var list = MailchimpTestContext.List();
-        var member = MailchimpTestContext.Member("a@example.com", MailingListMemberStatus.Cleaned);
+        var member = MailchimpTestContext.Member("a@example.com", status);
 
         // Act
-        var plan = MailchimpPushPlanner.Plan(list, member, kind);
+        var plan = MailchimpPushPlanner.Plan(list, member, MailingListPushKind.Erase);
+
+        // Assert
+        Assert.Equal(MailchimpPushAction.Erase, plan.Action);
+    }
+
+    [Theory]
+    [InlineData(MailingListMemberStatus.Unsubscribed, MailchimpPushAction.Unsubscribe)]
+    [InlineData(MailingListMemberStatus.Subscribed, MailchimpPushAction.Skip)]
+    [InlineData(MailingListMemberStatus.Pending, MailchimpPushAction.Skip)]
+    [InlineData(MailingListMemberStatus.Cleaned, MailchimpPushAction.Skip)]
+    public void Plan_AQueuedUnsubscribe_GoesOutOnlyWhileTheMemberIsStillUnsubscribed(MailingListMemberStatus status, MailchimpPushAction expected)
+    {
+        // Arrange: an unsubscribe retried after the person signed up again finds them subscribed or pending.
+        var list = MailchimpTestContext.List();
+        var member = MailchimpTestContext.Member("a@example.com", status);
+
+        // Act
+        var plan = MailchimpPushPlanner.Plan(list, member, MailingListPushKind.Unsubscribe);
 
         // Assert
         Assert.Equal(expected, plan.Action);

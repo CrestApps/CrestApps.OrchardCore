@@ -19,7 +19,7 @@ Mailing lists people sign up to, with or without commerce: double opt-in by e-ma
 
 ## Installation
 
-Reference the `CrestApps.OrchardCore.MailingLists` package (or `CrestApps.OrchardCore.Cms.Core.Targets`), then turn on **Mailing Lists** under **Tools** → **Features**, and the sign-up widget and welcome coupon features when you need them. Set up the site's e-mail and its base URL (**Settings** → **General**): unsubscribe links are built on it.
+Reference the `CrestApps.OrchardCore.MailingLists` package (or `CrestApps.OrchardCore.Cms.Core.Targets`), then turn on **Mailing Lists** under **Tools** → **Features**, and the sign-up widget and welcome coupon features when you need them. Set up the site's e-mail and its base URL (**Settings** → **General**): every mailing list e-mail's links are built on it, and none is sent without it.
 
 ## Configuration
 

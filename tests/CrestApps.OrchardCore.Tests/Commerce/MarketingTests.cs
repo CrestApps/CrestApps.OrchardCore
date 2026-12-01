@@ -27,6 +27,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Documents;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -205,6 +206,43 @@ public sealed class MarketingTests
         Assert.Equal(CampaignStatus.Sent, new CampaignSummaryViewModel { Campaign = campaign, Progress = done }.DisplayStatus);
     }
 
+    [Theory]
+    [InlineData("sam@example.com", false, true)]
+    [InlineData("sam@example.com", true, false)]
+    [InlineData(null, false, false)]
+    public async Task ASentCampaign_CancelsOnlyWhileE_mailsStillWait_AndItsRunStops(string hold, bool heldOneWentOut, bool cancels)
+    {
+        // Arrange: every recipient was processed, so the run completed; with an e-mail held back it still waits, until
+        // the outbox sends it (the campaign's Queued count stays, the outbox's outcome tells it went).
+        var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules { LastOrderAtLeastDaysAgo = 90 } };
+        var campaign = new Campaign { ItemId = "winback", Name = "Win back", SegmentId = "lapsed", SenderAddress = MarketingMessagingDoubles.SenderAddress, Subject = "We miss you", Body = "<p>Come back</p>", Status = CampaignStatus.Sending };
+        var outcomes = new MessagingBroadcastQueueOutcomes();
+        await using var harness = await CreateCampaignHarnessAsync(campaign, segment, [], hold: hold, outcomes: outcomes);
+
+        await StartSendingAsync(harness, campaign);
+        await harness.ProcessDueAsync();
+        Assert.Equal(CampaignStatus.Sent, campaign.Status);
+
+        if (heldOneWentOut)
+        {
+            outcomes.RecordQueuedOutcome(campaign.OutreachRunId, sent: 1, failed: 0);
+        }
+
+        // Act
+        bool canceled;
+
+        await using (var scope = harness.Services.CreateAsyncScope())
+        {
+            canceled = await scope.ServiceProvider.GetRequiredService<CampaignService>().CancelAsync(campaign, TestContext.Current.CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<global::YesSql.ISession>().SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        // Assert: the run is canceled, so the messaging outbox drops the e-mail still waiting.
+        Assert.Equal(cancels, canceled);
+        Assert.Equal(cancels ? CampaignStatus.Canceled : CampaignStatus.Sent, campaign.Status);
+        Assert.Equal(cancels ? OutreachRunStatus.Canceled : OutreachRunStatus.Completed, (await harness.GetRunAsync(campaign.OutreachRunId)).Status);
+    }
+
     [Fact]
     public void AHeldEmailTheOutboxGivesUpOn_IsFailed_NotSent()
     {
@@ -381,7 +419,7 @@ public sealed class MarketingTests
         return started;
     }
 
-    private static Task<OutreachTestHarness> CreateCampaignHarnessAsync(Campaign campaign, Segment segment, List<MessagingDirectSendRequest> sent, string cursor = null, bool emailSucceeds = true, bool emailProvider = true, IConsentService consent = null, ILiquidTemplateManager liquid = null, string hold = null)
+    private static Task<OutreachTestHarness> CreateCampaignHarnessAsync(Campaign campaign, Segment segment, List<MessagingDirectSendRequest> sent, string cursor = null, bool emailSucceeds = true, bool emailProvider = true, IConsentService consent = null, ILiquidTemplateManager liquid = null, string hold = null, MessagingBroadcastQueueOutcomes outcomes = null)
     {
         var campaigns = new Mock<ICampaignStore>();
         campaigns.Setup(store => store.FindByIdAsync(campaign.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(campaign);
@@ -419,6 +457,8 @@ public sealed class MarketingTests
             services.AddScoped<IUnsubscribeLinks, UnsubscribeLinks>();
             services.AddSingleton<IStringLocalizer<CampaignService>>(new PassThroughStringLocalizer<CampaignService>());
             services.AddScoped<CampaignService>();
+            services.AddScoped<CampaignProgressReader>();
+            services.AddSingleton(QueueOutcomes(outcomes ?? new MessagingBroadcastQueueOutcomes()));
             MarketingMessagingDoubles.AddMessagingSender(services, sent, emailSucceeds, emailProvider, hold);
             services.AddOutreachAudienceSource<MarketingSegmentAudienceSource>();
             services.AddOutreachTemplateRenderer<MarketingCampaignTemplateRenderer>();
@@ -429,6 +469,14 @@ public sealed class MarketingTests
                 services.AddSingleton(consent);
             }
         });
+    }
+
+    private static IDocumentManager<MessagingBroadcastQueueOutcomes> QueueOutcomes(MessagingBroadcastQueueOutcomes outcomes)
+    {
+        var manager = new Mock<IDocumentManager<MessagingBroadcastQueueOutcomes>>();
+        manager.Setup(value => value.GetOrCreateImmutableAsync(It.IsAny<Func<Task<MessagingBroadcastQueueOutcomes>>>())).ReturnsAsync(outcomes);
+
+        return manager.Object;
     }
 
     private static IClock Clock()

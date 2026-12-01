@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.MailingLists;
+using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using Moq;
@@ -370,6 +371,53 @@ public sealed class DefaultMailingListMemberServiceTests
         Assert.True(applied);
         var verified = Assert.Single(observer.Contexts, context => context.Event == nameof(IMailingListMemberObserver.VerifiedAsync));
         Assert.False(verified.Silent);
+    }
+
+    [Fact]
+    public async Task ApplyProviderChangeAsync_AnAddressChange_LocksTheNewAddressToo()
+    {
+        // Arrange: a member whose address the provider reports changed.
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.None);
+
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list, "old@example.com"), TestContext.Current.CancellationToken);
+        harness.Clock.Advance(TimeSpan.FromMinutes(5));
+        harness.Locks.Taken.Clear();
+
+        var change = new MailingListProviderChange
+        {
+            ListId = list.ItemId,
+            Email = "old@example.com",
+            NewEmail = "New@Example.com",
+            OccurredUtc = harness.Clock.UtcNow,
+        };
+
+        // Act
+        var applied = await harness.Service.ApplyProviderChangeAsync(change, TestContext.Current.CancellationToken);
+
+        // Assert: a sign-up of the new address holds that address's lock, so the change waits for it rather than both
+        // writing the address.
+        Assert.True(applied);
+        Assert.Equal("new@example.com", Assert.Single(harness.Members.All).NormalizedEmail);
+        Assert.Contains(MailingListMemberChanges.LockKey(list.ItemId, "old@example.com"), harness.Locks.Taken.Keys);
+        Assert.Contains(MailingListMemberChanges.LockKey(list.ItemId, "new@example.com"), harness.Locks.Taken.Keys);
+    }
+
+    [Fact]
+    public async Task ApplyProviderChangeAsync_AProviderSubscribe_NeverRecordsAMarketingOptIn()
+    {
+        // Arrange: the person stopped all marketing; then the provider reports them subscribed and confirmed, as an
+        // admin's add or an import there does.
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Provider);
+
+        // Act
+        var applied = await harness.Service.ApplyProviderChangeAsync(ProviderConfirmation(list, harness), TestContext.Current.CancellationToken);
+
+        // Assert: the member follows the provider, but the person's own opt-out is left as it is.
+        Assert.True(applied);
+        Assert.Equal(MailingListMemberStatus.Subscribed, Assert.Single(harness.Members.All).Status);
+        Assert.DoesNotContain(harness.Recorded, change => !change.OptedOut);
     }
 
     [Fact]

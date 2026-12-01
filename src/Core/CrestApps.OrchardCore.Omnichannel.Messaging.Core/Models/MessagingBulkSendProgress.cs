@@ -8,7 +8,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 /// <param name="Sent">How many recipients the message was actually sent to.</param>
 /// <param name="Queued">How many held-back messages still wait in the outbox.</param>
 /// <param name="Failed">How many recipients the message could not be sent to, at once or after being queued.</param>
-public readonly record struct MessagingBulkSendProgress(int Sent, int Queued, int Failed)
+/// <param name="SkippedLater">How many held-back messages the outbox dropped without sending: the send was canceled,
+/// or the person opted out or left the list while they waited.</param>
+public readonly record struct MessagingBulkSendProgress(int Sent, int Queued, int Failed, int SkippedLater)
 {
     /// <summary>
     /// Puts a run's counts together with what the outbox did with the messages the channel held back.
@@ -22,8 +24,9 @@ public readonly record struct MessagingBulkSendProgress(int Sent, int Queued, in
     {
         var sentLater = outcome?.Sent ?? 0;
         var failedLater = outcome?.Failed ?? 0;
-        var queued = Math.Max(0, held - sentLater - failedLater);
+        var skippedLater = outcome?.Skipped ?? 0;
+        var queued = Math.Max(0, held - sentLater - failedLater - skippedLater);
 
-        return new(Math.Max(0, accepted - queued - failedLater), queued, failed + failedLater);
+        return new(Math.Max(0, accepted - queued - failedLater - skippedLater), queued, failed + failedLater, skippedLater);
     }
 }

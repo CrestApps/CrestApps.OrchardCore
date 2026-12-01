@@ -58,7 +58,7 @@ internal sealed class MailingListServiceHarness
             throttle,
             new MailingListMemberObserverRunner(observers, NullLogger<MailingListMemberObserverRunner>.Instance),
             Consent.Object,
-            new KeyedDistributedLock(),
+            Locks,
             Tokens,
             Clock,
             NullLogger<DefaultMailingListMemberService>.Instance);
@@ -69,6 +69,8 @@ internal sealed class MailingListServiceHarness
     public SignedTokenService Tokens { get; }
 
     public InMemoryMailingListMemberStore Members { get; } = new();
+
+    public KeyedDistributedLock Locks { get; } = new();
 
     public RecordingMailingListEmails Emails { get; } = new();
 

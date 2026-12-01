@@ -57,6 +57,8 @@ public readonly record struct CampaignProgress(int Sent, int Queued, int Skipped
 
         var progress = MessagingBulkSendProgress.From(campaign.Sent, campaign.Queued, campaign.Failed, outcome);
 
-        return new(progress.Sent, progress.Queued, campaign.Skipped, progress.Failed);
+        // A held e-mail the outbox dropped (the campaign was canceled, or the person opted out or left the list while it
+        // waited) is skipped, as the run skips such a recipient.
+        return new(progress.Sent, progress.Queued, campaign.Skipped + progress.SkippedLater, progress.Failed);
     }
 }

@@ -150,7 +150,11 @@ public sealed class MailingListSignupController : Controller
                     Name = part.AskForName ? trimmedName : null,
                     Source = MailingListMemberSources.Widget,
                     SourceId = widgetId,
-                    UserId = userId,
+
+                    // The member belongs to the account only when the account proves the address: a signed-in visitor
+                    // who signs up someone else's address must not take that person's membership into their own
+                    // personal-data export or erasure.
+                    UserId = verifiedByAccount ? userId : null,
                     EmailVerifiedByAccount = verifiedByAccount,
                     ClientAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
                     ConsentForm = Url.Content(back),

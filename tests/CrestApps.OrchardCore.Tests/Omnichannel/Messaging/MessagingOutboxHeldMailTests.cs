@@ -5,11 +5,14 @@ using CrestApps.OrchardCore.Omnichannel.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Notifications;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.Outreach;
+using CrestApps.OrchardCore.Outreach.Models;
 using CrestApps.OrchardCore.Tests.Utilities;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -37,6 +40,9 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
 
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"outbox-held-{Guid.NewGuid():N}.db");
     private readonly Mock<IMessagingChannel> _channel = new();
+    private readonly Mock<IOutreachEngine> _engine = new();
+    private readonly List<IOutreachRecipientPolicy> _policies = [];
+    private readonly MessagingBroadcastQueueOutcomes _outcomes = new();
     private IStore _store;
 
     public async ValueTask InitializeAsync()
@@ -149,6 +155,110 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
         Assert.NotNull(dispatched);
         Assert.Equal(("<p>News for <b>you</b></p>", "https://contoso.com/email-preferences?token=t1"), (dispatched.HtmlBody, dispatched.UnsubscribeUrl));
         Assert.Equal(newsletter.Content, dispatched.Body);
+
+        // Once sent, the message forgets the HTML and the link: only a retry needed them, and the conversation keeps
+        // the text.
+        var stored = (await LoadAsync("news")).GetOrCreate<OutboundDeliveryState>();
+
+        Assert.Equal(((string)null, (string)null), (stored.HtmlBody, stored.UnsubscribeUrl));
+        Assert.Equal(newsletter.Content, (await LoadAsync("news")).Content);
+    }
+
+    [Fact]
+    public async Task DispatchDueAsync_AHeldCampaignE_mailWhoseCampaignWasCanceled_IsDropped_AsSkipped()
+    {
+        // Arrange: the e-mail is counted under its campaign's outreach run, which was canceled while it waited.
+        await SaveAsync(CampaignE_mail("news"));
+        _engine.Setup(engine => engine.FindRunAsync("run-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OutreachRun { ItemId = "run-1", Status = OutreachRunStatus.Canceled });
+
+        // Act
+        var accepted = await DispatchAsync();
+
+        // Assert
+        Assert.Equal(0, accepted);
+        _channel.Verify(channel => channel.SendAsync(It.IsAny<MessagingOutboundMessage>(), It.IsAny<CancellationToken>()), Times.Never());
+
+        var stored = await LoadAsync("news");
+        var state = stored.GetOrCreate<OutboundDeliveryState>();
+
+        Assert.Equal(MessageDeliveryStatus.Failed.ToString(), stored.DeliveryStatus);
+        Assert.Contains("canceled", state.LastError, StringComparison.Ordinal);
+        Assert.Equal(((string)null, (DateTime?)null), (state.HtmlBody, state.NextAttemptUtc));
+        Assert.Equal((0, 0, 1), (_outcomes.Find("run-1").Sent, _outcomes.Find("run-1").Failed, _outcomes.Find("run-1").Skipped));
+    }
+
+    [Fact]
+    public async Task DispatchDueAsync_AHeldCampaignE_mailToSomeoneWhoOptedOutMeanwhile_IsDropped()
+    {
+        // Arrange: the run is still sending, but its recipient policies now skip the address.
+        await SaveAsync(CampaignE_mail("news"));
+        _engine.Setup(engine => engine.FindRunAsync("run-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OutreachRun { ItemId = "run-1", Status = OutreachRunStatus.Running });
+
+        var policy = new Mock<IOutreachRecipientPolicy>();
+        policy.Setup(value => value.GetSkipReasonAsync(It.IsAny<OutreachRun>(), It.Is<OutreachRecipient>(recipient => recipient.Address == "lena@example.com"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(OutreachConstants.SkipReasons.OptedOut);
+        _policies.Add(policy.Object);
+
+        // Act
+        await DispatchAsync();
+
+        // Assert
+        _channel.Verify(channel => channel.SendAsync(It.IsAny<MessagingOutboundMessage>(), It.IsAny<CancellationToken>()), Times.Never());
+        Assert.Equal(MessageDeliveryStatus.Failed.ToString(), (await LoadAsync("news")).DeliveryStatus);
+        Assert.Equal(1, _outcomes.Find("run-1").Skipped);
+    }
+
+    [Fact]
+    public async Task DispatchDueAsync_AHeldCampaignE_mailThatMayStillGo_IsSent()
+    {
+        // Arrange
+        await SaveAsync(CampaignE_mail("news"));
+        _engine.Setup(engine => engine.FindRunAsync("run-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OutreachRun { ItemId = "run-1", Status = OutreachRunStatus.Completed });
+
+        var policy = new Mock<IOutreachRecipientPolicy>();
+        policy.Setup(value => value.GetSkipReasonAsync(It.IsAny<OutreachRun>(), It.IsAny<OutreachRecipient>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string)null);
+        _policies.Add(policy.Object);
+
+        _channel
+            .Setup(channel => channel.SendAsync(It.IsAny<MessagingOutboundMessage>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MessageDispatchResult.Success("provider-1"));
+
+        // Act
+        var accepted = await DispatchAsync();
+
+        // Assert
+        Assert.Equal(1, accepted);
+        Assert.Equal((1, 0), (_outcomes.Find("run-1").Sent, _outcomes.Find("run-1").Skipped));
+    }
+
+    [Fact]
+    public async Task DispatchDueAsync_ANewsletterStillHeld_KeepsItsHtmlAndLinkForItsTurn()
+    {
+        // Arrange
+        var newsletter = Queued("news", MessagingOutboundPurpose.Broadcast, _now.AddMinutes(-10), nextAttemptUtc: _now.AddMinutes(-1));
+        var state = newsletter.GetOrCreate<OutboundDeliveryState>();
+        state.HtmlBody = "<p>News</p>";
+        state.UnsubscribeUrl = "https://contoso.com/email-preferences?token=t1";
+        newsletter.Put(state);
+
+        await SaveAsync(newsletter);
+
+        _channel
+            .Setup(channel => channel.SendAsync(It.IsAny<MessagingOutboundMessage>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(MessageDispatchResult.Deferred(_now.AddHours(1), new Microsoft.Extensions.Localization.LocalizedString("held", "The address is at its hourly limit.")));
+
+        // Act
+        await DispatchAsync();
+
+        // Assert
+        var stored = (await LoadAsync("news")).GetOrCreate<OutboundDeliveryState>();
+
+        Assert.Equal(("<p>News</p>", "https://contoso.com/email-preferences?token=t1"), (stored.HtmlBody, stored.UnsubscribeUrl));
+        Assert.True(stored.IsHeld);
     }
 
     [Fact]
@@ -205,6 +315,19 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
         Assert.Equal(_now.AddMinutes(30), (await LoadAsync("retry")).GetOrCreate<OutboundDeliveryState>().NextAttemptUtc);
     }
 
+    // A campaign's e-mail held at the address's limit, counted under its outreach run.
+    private static OmnichannelMessage CampaignE_mail(string id)
+    {
+        var message = Queued(id, MessagingOutboundPurpose.Broadcast, _now.AddMinutes(-10), nextAttemptUtc: _now.AddMinutes(-1));
+        var state = message.GetOrCreate<OutboundDeliveryState>();
+        state.HtmlBody = "<p>News</p>";
+        state.UnsubscribeUrl = "https://contoso.com/email-preferences?token=t1";
+        message.Put(state);
+        message.Put(new MessagingBroadcastLink { BroadcastId = "run-1" });
+
+        return message;
+    }
+
     private async Task<int> DispatchAsync()
     {
         await using var session = _store.CreateSession();
@@ -225,12 +348,16 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
         var clock = new Mock<IClock>();
         clock.SetupGet(value => value.UtcNow).Returns(_now);
 
+        var outcomes = new Mock<IDocumentManager<MessagingBroadcastQueueOutcomes>>();
+        outcomes.Setup(value => value.GetOrCreateMutableAsync(It.IsAny<Func<Task<MessagingBroadcastQueueOutcomes>>>())).ReturnsAsync(_outcomes);
+
         return new MessagingOutbox(
             resolver.Object,
             Mock.Of<IMessagingRealTimeNotifier>(),
             Mock.Of<IMessagingConversationStore>(),
             new FakeAttachmentUrlProvider(),
-            Mock.Of<IDocumentManager<MessagingBroadcastQueueOutcomes>>(),
+            outcomes.Object,
+            new MessagingHeldBulkMailCheck(_engine.Object, _policies),
             new OptionsWrapper<MessagingWorkspaceOptions>(new MessagingWorkspaceOptions()),
             session,
             clock.Object,

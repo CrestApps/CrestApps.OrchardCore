@@ -40,12 +40,14 @@ public sealed class OutboundDeliveryState
 
     /// <summary>
     /// Gets or sets the ready-made HTML body the message was sent with, when it had one, so a retry sends the same HTML
-    /// rather than one built from the message's text.
+    /// rather than one built from the message's text. It is kept only until the message is sent or fails for good (see
+    /// <see cref="Settle"/>).
     /// </summary>
     public string HtmlBody { get; set; }
 
     /// <summary>
-    /// Gets or sets the unsubscribe link the message carried itself, when it carried its own, so a retry keeps it.
+    /// Gets or sets the unsubscribe link the message carried itself, when it carried its own, so a retry keeps it. It is
+    /// kept only until the message is sent or fails for good (see <see cref="Settle"/>).
     /// </summary>
     public string UnsubscribeUrl { get; set; }
 
@@ -90,5 +92,17 @@ public sealed class OutboundDeliveryState
         var index = Math.Clamp(attempts - 1, 0, RetryDelayMinutes.Length - 1);
 
         return TimeSpan.FromMinutes(RetryDelayMinutes[index]);
+    }
+
+    /// <summary>
+    /// Settles the message once it is sent or has failed for good: no attempt is due any more, and what only a retry
+    /// needs is forgotten. A newsletter's HTML, kept on every recipient's message, would otherwise stay in the database,
+    /// with each person's working unsubscribe link. The conversation keeps the message's text.
+    /// </summary>
+    public void Settle()
+    {
+        NextAttemptUtc = null;
+        HtmlBody = null;
+        UnsubscribeUrl = null;
     }
 }

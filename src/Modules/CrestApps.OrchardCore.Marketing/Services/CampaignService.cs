@@ -61,6 +61,7 @@ public sealed class CampaignService
     private readonly IOmnichannelChannelEndpointManager _endpointManager;
     private readonly IMessagingConversationService _conversationService;
     private readonly IOutreachEngine _outreachEngine;
+    private readonly CampaignProgressReader _progressReader;
     private readonly SignedTokenService _signedTokenService;
     private readonly IUnsubscribeLinks _unsubscribeLinks;
     private readonly IClock _clock;
@@ -78,7 +79,8 @@ public sealed class CampaignService
         IStringLocalizer<CampaignService> stringLocalizer,
         IOmnichannelChannelEndpointManager endpointManager,
         IMessagingConversationService conversationService,
-        IOutreachEngine outreachEngine)
+        IOutreachEngine outreachEngine,
+        CampaignProgressReader progressReader)
     {
         _campaigns = campaigns;
         _segments = segments;
@@ -89,6 +91,7 @@ public sealed class CampaignService
         _endpointManager = endpointManager;
         _conversationService = conversationService;
         _outreachEngine = outreachEngine;
+        _progressReader = progressReader;
         _signedTokenService = signedTokenService;
         _unsubscribeLinks = unsubscribeLinks;
         _clock = clock;
@@ -330,13 +333,16 @@ public sealed class CampaignService
     }
 
     /// <summary>
-    /// Cancels a scheduled or sending campaign, and stops its outreach run so nothing more goes out.
+    /// Cancels a scheduled or sending campaign, and stops its outreach run so nothing more goes out. A sent campaign whose
+    /// sending address held some of its e-mails back can be canceled too: the e-mails still waiting are then not sent.
     /// </summary>
     public async Task<bool> CancelAsync(Campaign campaign, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(campaign);
 
-        if (campaign.Status is not (CampaignStatus.Scheduled or CampaignStatus.Sending))
+        // The campaign's Queued count keeps every e-mail ever held back; the outbox's outcomes tell which still wait.
+        if (campaign.Status is not (CampaignStatus.Scheduled or CampaignStatus.Sending)
+            && !(campaign.Status == CampaignStatus.Sent && (await _progressReader.GetAsync(campaign)).Queued > 0))
         {
             return false;
         }

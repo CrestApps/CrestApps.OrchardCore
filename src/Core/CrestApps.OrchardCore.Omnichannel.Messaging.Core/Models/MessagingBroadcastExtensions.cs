@@ -78,12 +78,14 @@ public static class MessagingBroadcastExtensions
     /// <param name="broadcastId">The broadcast.</param>
     /// <param name="sent">The number of queued messages that were sent.</param>
     /// <param name="failed">The number of queued messages that failed for good.</param>
-    public static void RecordQueuedOutcome(this MessagingBroadcastQueueOutcomes outcomes, string broadcastId, int sent, int failed)
+    /// <param name="skipped">The number of queued messages dropped without sending.</param>
+    public static void RecordQueuedOutcome(this MessagingBroadcastQueueOutcomes outcomes, string broadcastId, int sent, int failed, int skipped = 0)
     {
         ArgumentNullException.ThrowIfNull(outcomes);
         ArgumentException.ThrowIfNullOrEmpty(broadcastId);
         ArgumentOutOfRangeException.ThrowIfNegative(sent);
         ArgumentOutOfRangeException.ThrowIfNegative(failed);
+        ArgumentOutOfRangeException.ThrowIfNegative(skipped);
 
         outcomes.Broadcasts ??= new(StringComparer.Ordinal);
 
@@ -95,6 +97,7 @@ public static class MessagingBroadcastExtensions
 
         outcome.Sent += sent;
         outcome.Failed += failed;
+        outcome.Skipped += skipped;
     }
 
     /// <summary>

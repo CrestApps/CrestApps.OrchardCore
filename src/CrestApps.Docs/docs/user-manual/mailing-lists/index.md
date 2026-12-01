@@ -147,7 +147,7 @@ On **Mailing Lists** → **Lists**, click **Delete** in the list's actions, then
 | Problem | What to do |
 | --- | --- |
 | Nobody gets the e-mails | Your site's e-mail must be set up. Ask your administrator. |
-| The e-mails have no unsubscribe link | Your site needs its base URL (**Settings** → **General**). |
+| No confirmation or welcome e-mail goes out | Your site needs its base URL (**Settings** → **General**). The Mailing Lists pages show a warning until it is set. |
 | The list shows **Provider not available** | The outside service's feature is off. Sign-ups still work, and the changes wait on your site until the feature is on again; then they go to the service. Ask your administrator to turn the feature on under **Tools** → **Features**. |
 | The list shows **not synced** | Some changes didn't reach the outside service. See [Members](members.md#people-marked-not-synced). |
 | The list isn't on the sign-up form | Check that **Offer the list to people** is on, and that the form offers the list. |

@@ -1,10 +1,17 @@
 @model EditCatalogEntryViewModel
+@inject OrchardCore.Settings.ISiteService SiteService
 
 <zone Name="Title">
     <breadcrumb name="MailingListsEdit" title="@T["Edit '{0}'", Model.DisplayName]">
         <breadcrumb-item id="MailingListsIndex" action="Index" controller="MailingLists" area="CrestApps.OrchardCore.MailingLists" permission="@MailingListsPermissions.ViewMailingListMembers.Name">@T["Mailing Lists"]</breadcrumb-item>
     </breadcrumb>
 </zone>
+
+@* Mailing list e-mails are built on the site's base URL only; without one none is sent. *@
+@if (string.IsNullOrWhiteSpace((await SiteService.GetSiteSettingsAsync()).BaseUrl))
+{
+    <div class="alert alert-warning">@T["Mailing list e-mails go out once the site has a base URL (Settings → General): their confirmation and unsubscribe links are built on it."]</div>
+}
 
 <form method="post" asp-route-id="@ViewContext.HttpContext.Request.RouteValues["id"]" class="no-multisubmit">
     @Html.ValidationSummary()

@@ -87,7 +87,7 @@ public sealed class MessagingBulkSendTests
     }
 
     [Fact]
-    public async Task SendDirectAsync_ANewsletterToAContactWhoseConversationIsOnAnotherAddress_LeavesFromTheChosenAddress_WithItsHtmlKept()
+    public async Task SendDirectAsync_ANewsletterToAContactWhoseConversationIsOnAnotherAddress_LeavesFromTheChosenAddress_WithItsHtml()
     {
         // Arrange
         var existing = new MessagingConversation
@@ -116,11 +116,12 @@ public sealed class MessagingBulkSendTests
         var sent = Assert.Single(channel.Sent);
         Assert.Equal(("news@contoso.com", "<p>Hello</p>", "https://contoso.com/email-preferences?token=t1"), (sent.ServiceAddress, sent.HtmlBody, sent.UnsubscribeUrl));
 
-        // The message keeps the text for the workspace, and the HTML and link for a retry.
+        // The message keeps the text for the workspace. Sent, it no longer needs the HTML and link a retry would: they
+        // are not kept on every recipient's message.
         var message = Assert.Single(harness.Saved);
         Assert.Equal(("news@contoso.com", "Hello"), (message.ServiceAddress, message.Content));
         Assert.True(message.TryGet<OutboundDeliveryState>(out var state));
-        Assert.Equal(("<p>Hello</p>", "https://contoso.com/email-preferences?token=t1"), (state.HtmlBody, state.UnsubscribeUrl));
+        Assert.Equal(((string)null, (string)null), (state.HtmlBody, state.UnsubscribeUrl));
         Assert.Equal("help@contoso.com", existing.ServiceAddress);
     }
 

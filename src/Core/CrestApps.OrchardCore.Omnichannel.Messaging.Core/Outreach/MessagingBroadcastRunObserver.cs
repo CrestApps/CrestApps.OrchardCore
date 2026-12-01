@@ -45,8 +45,9 @@ public sealed class MessagingBroadcastRunObserver : IOutreachRunObserver
         broadcast.SentCount = run.Sent;
 
         // The messages the channel held back, which the run counted as sent; what the outbox later did with them is kept
-        // apart (MessagingBroadcastQueueOutcomes), and the progress is read from both.
-        broadcast.QueuedCount = run.Queued;
+        // apart (MessagingBroadcastQueueOutcomes), and the progress is read from both. A broadcast that was sending when
+        // the run started counting them keeps what it had counted itself.
+        broadcast.QueuedCount = Math.Max(broadcast.QueuedCount, run.Queued);
         broadcast.FailedCount = run.Failed;
         broadcast.SkippedCount = run.Skipped;
         broadcast.Status = run.Status switch

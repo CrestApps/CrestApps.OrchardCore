@@ -27,10 +27,14 @@ public interface IOutreachEngine
     Task<OutreachRun> FindRunAsync(string runId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Stops a run: no further batch is sent.
+    /// Stops a run: no further batch is sent. A completed run whose channel accepted messages to send later
+    /// (<see cref="OutreachRun.Queued"/>) can be canceled too, so the channel drops those it has not sent yet.
+    /// <see cref="OutreachRun.Queued"/> counts every message ever held, not those still waiting: only the channel knows
+    /// that, so the caller checks it before canceling a completed run.
     /// </summary>
     /// <param name="runId">The run identifier.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
-    /// <returns><see langword="true"/> when the run was stopped; <see langword="false"/> when it had already ended or does not exist.</returns>
+    /// <returns><see langword="true"/> when the run was stopped; <see langword="false"/> when it had already ended (with
+    /// nothing held) or does not exist.</returns>
     Task<bool> CancelAsync(string runId, CancellationToken cancellationToken = default);
 }

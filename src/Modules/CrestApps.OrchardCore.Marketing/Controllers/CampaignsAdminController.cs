@@ -176,7 +176,7 @@ public sealed class CampaignsAdminController : Controller
 
     [HttpPost]
     [ActionName(nameof(Edit))]
-    public async Task<IActionResult> EditPost(string itemId, CampaignEditViewModel model, string submit)
+    public async Task<IActionResult> EditPost(string itemId, CampaignEditViewModel model, string submit, [FromServices] CampaignProgressReader progressReader)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MarketingPermissions.ManageMarketing))
         {
@@ -191,9 +191,13 @@ public sealed class CampaignsAdminController : Controller
         // A campaign that's sending or sent only cancels.
         if (submit == "cancel")
         {
+            // Read before canceling: the e-mails still waiting are then not sent, so they aren't counted as gone out. A sent
+            // campaign cancels only while some still wait.
+            var progress = await progressReader.GetAsync(campaign);
+
             if (await _campaignService.CancelAsync(campaign, HttpContext.RequestAborted))
             {
-                await _notifier.InformationAsync(H["The campaign was canceled. {0} emails had gone out.", campaign.Sent]);
+                await _notifier.InformationAsync(H["The campaign was canceled. {0} emails had gone out.", progress.Sent]);
             }
 
             return RedirectToAction(nameof(Edit), new { itemId });

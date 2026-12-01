@@ -1,5 +1,6 @@
 @model ListCatalogEntryViewModel
 @inject IAuthorizationService AuthorizationService
+@inject OrchardCore.Settings.ISiteService SiteService
 
 @{
     var canManage = await AuthorizationService.AuthorizeAsync(User, MailingListsPermissions.ManageMailingLists);
@@ -8,6 +9,12 @@
 <zone Name="Title">
     <breadcrumb name="MailingListsIndex" title="@T["Mailing Lists"]" />
 </zone>
+
+@* Mailing list e-mails are built on the site's base URL only; without one none is sent. *@
+@if (string.IsNullOrWhiteSpace((await SiteService.GetSiteSettingsAsync()).BaseUrl))
+{
+    <div class="alert alert-warning">@T["Mailing list e-mails go out once the site has a base URL (Settings → General): their confirmation and unsubscribe links are built on it."]</div>
+}
 
 <form asp-action="Index" method="post" class="no-multisubmit" data-list-management data-client-side-search="false">
     <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />

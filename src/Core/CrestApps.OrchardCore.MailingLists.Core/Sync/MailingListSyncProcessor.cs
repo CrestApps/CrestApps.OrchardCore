@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using OrchardCore.Locking.Distributed;
 
 namespace CrestApps.OrchardCore.MailingLists.Core.Sync;
 
@@ -153,12 +154,12 @@ public sealed class MailingListSyncProcessor
             // using up an attempt, an erasure included, and goes out once the provider is back.
             if (provider is null)
             {
-                return await WaitAsync(item, members, member, MailingListSyncWaits.ProviderMissing(providerName), cancellationToken);
+                return await WaitAsync(item, MailingListSyncWaits.ProviderMissing(providerName), cancellationToken);
             }
 
             if (!await provider.IsConfiguredAsync(cancellationToken))
             {
-                return await WaitAsync(item, members, member, MailingListSyncWaits.ProviderNotConfigured(providerName), cancellationToken);
+                return await WaitAsync(item, MailingListSyncWaits.ProviderNotConfigured(providerName), cancellationToken);
             }
 
             result = await provider.PushAsync(list, member, item.Kind, cancellationToken) ?? MailingListPushResult.Failure("The provider gave no answer.", canRetry: true);
@@ -169,7 +170,7 @@ public sealed class MailingListSyncProcessor
 
                 if (item.Kind != MailingListPushKind.Erase)
                 {
-                    await MarkAsync(members, member, MailingListSyncState.Synced, error: null, result.ProviderMemberId, cancellationToken);
+                    await MarkAsync(item.MemberId, MailingListSyncState.Synced, error: null, result.ProviderMemberId, cancellationToken);
                 }
 
                 return SyncOutcome.Sent;
@@ -185,14 +186,14 @@ public sealed class MailingListSyncProcessor
         }
     }
 
-    private async Task<SyncOutcome> WaitAsync(MailingListSyncItem item, IMailingListMemberStore members, MailingListMember member, string reason, CancellationToken cancellationToken)
+    private async Task<SyncOutcome> WaitAsync(MailingListSyncItem item, string reason, CancellationToken cancellationToken)
     {
         var status = await _queue.RetryAsync(item, reason, _ => MailingListSyncWaits.Delay, countAttempt: false, cancellationToken: cancellationToken);
 
         // A lost claim (the lease ran out and another worker took the change) is settled by that worker.
         if (status is not null && item.Kind != MailingListPushKind.Erase)
         {
-            await MarkAsync(members, member, MailingListSyncState.Pending, reason, providerMemberId: null, cancellationToken);
+            await MarkAsync(item.MemberId, MailingListSyncState.Pending, reason, providerMemberId: null, cancellationToken);
         }
 
         return SyncOutcome.Waiting;
@@ -226,14 +227,7 @@ public sealed class MailingListSyncProcessor
 
         if (item.Kind != MailingListPushKind.Erase)
         {
-            await using var scope = _scopeFactory.CreateAsyncScope();
-
-            var store = scope.ServiceProvider.GetRequiredService<IMailingListMemberStore>();
-
-            if (await store.FindByIdAsync(item.MemberId, cancellationToken) is { } fresh)
-            {
-                await MarkAsync(store, fresh, MailingListSyncState.Failed, error, providerMemberId: null, cancellationToken);
-            }
+            await MarkAsync(item.MemberId, MailingListSyncState.Failed, error, providerMemberId: null, cancellationToken);
         }
 
         _logger.LogWarning("The mailing list change {ItemId} was given up after {Attempts} attempts: {Error}", item.ItemId.SanitizeLogValue(), item.AttemptCount + 1, error.SanitizeLogValue());
@@ -241,26 +235,49 @@ public sealed class MailingListSyncProcessor
         return SyncOutcome.Abandoned;
     }
 
-    private static async Task MarkAsync(IMailingListMemberStore members, MailingListMember member, MailingListSyncState state, string error, string providerMemberId, CancellationToken cancellationToken)
+    // Records how the change went on the member. The member is read in a scope of its own, under the member's lock, and
+    // only the sync fields change: the copy read before the push is from then, and a change committed while the
+    // provider answered (an unsubscribe, a confirmation) would otherwise be saved over.
+    private async Task MarkAsync(string memberId, MailingListSyncState state, string error, string providerMemberId, CancellationToken cancellationToken)
     {
-        // A change that waits again for the same reason leaves the member as it is.
-        if (member.SyncState == state
-            && string.Equals(member.SyncError, error, StringComparison.Ordinal)
-            && (string.IsNullOrEmpty(providerMemberId) || string.Equals(member.ProviderMemberId, providerMemberId, StringComparison.Ordinal)))
+        await using var scope = _scopeFactory.CreateAsyncScope();
+
+        var members = scope.ServiceProvider.GetRequiredService<IMailingListMemberStore>();
+
+        if (await members.FindByIdAsync(memberId, cancellationToken) is not { } found)
         {
             return;
         }
 
-        member.SyncState = state;
-        member.SyncError = error;
-
-        if (!string.IsNullOrEmpty(providerMemberId))
+        try
         {
-            member.ProviderMemberId = providerMemberId;
-        }
+            await using var locker = await MailingListMemberLocks.AcquireAsync(scope.ServiceProvider.GetRequiredService<IDistributedLock>(), found.ListId, found.NormalizedEmail);
 
-        await members.UpdateAsync(member, cancellationToken);
-        await members.SaveChangesAsync(cancellationToken);
+            if (await members.FindCommittedAsync(found, cancellationToken) is not { } member
+                || (member.SyncState == state
+                    && string.Equals(member.SyncError, error, StringComparison.Ordinal)
+                    && (string.IsNullOrEmpty(providerMemberId) || string.Equals(member.ProviderMemberId, providerMemberId, StringComparison.Ordinal))))
+            {
+                // Deleted meanwhile, or a change that waits again for the same reason: the member stays as it is.
+                return;
+            }
+
+            member.SyncState = state;
+            member.SyncError = error;
+
+            if (!string.IsNullOrEmpty(providerMemberId))
+            {
+                member.ProviderMemberId = providerMemberId;
+            }
+
+            await members.UpdateAsync(member, cancellationToken);
+            await members.SaveChangesAsync(cancellationToken);
+        }
+        catch (TimeoutException)
+        {
+            // Another change of the member is running; it queues its own push, which records the state again.
+            _logger.LogWarning("The sync state of mailing list member {MemberId} was not recorded: another change of the member is running.", memberId.SanitizeLogValue());
+        }
     }
 
     private static MailingListMember Erased(MailingListSyncItem item)

@@ -203,6 +203,15 @@ public sealed class MailingListEmails : IMailingListEmails
             Unsubscribe = await _unsubscribeLinks.CreateUrlAsync(to, new UnsubscribeScope { Kind = MailingListsConstants.UnsubscribeScopeKind, Id = list.ItemId }, cancellationToken),
         };
 
+        // Every mailing list e-mail carries its unsubscribe link, which is built on the site's base URL only. Without
+        // one, no e-mail goes out, as campaigns don't.
+        if (string.IsNullOrEmpty(links.Unsubscribe))
+        {
+            _logger.LogWarning("The {Kind} e-mail of mailing list member {MemberId} was not sent: the site has no base URL for its unsubscribe link.", kind, member.ItemId.SanitizeLogValue());
+
+            return false;
+        }
+
         var couponModel = await CouponAsync(coupon);
         var models = new Dictionary<string, object>(StringComparer.Ordinal)
         {
@@ -249,11 +258,14 @@ public sealed class MailingListEmails : IMailingListEmails
         }
 
         var token = MailingListVerificationTokens.Create(_tokens, member.ItemId, member.VerificationNonce, _clock.UtcNow, list.ConfirmationLinkLifetime);
-        var url = await _urls.GetUrlAsync(MailingListsConstants.RouteNames.Verify, new { token });
+
+        // Built on the site's base URL only, never on the request: the request's host is whatever the client sent, and
+        // a sign-up is anonymous, so a forged host would send a genuine e-mail linking to another site.
+        var url = await _urls.GetSiteUrlAsync(MailingListsConstants.RouteNames.Verify, new { token });
 
         if (url is null)
         {
-            _logger.LogWarning("The verification link of mailing list member {MemberId} could not be built: the site has no base URL and no request.", member.ItemId.SanitizeLogValue());
+            _logger.LogWarning("The verification link of mailing list member {MemberId} could not be built: the site has no base URL.", member.ItemId.SanitizeLogValue());
         }
 
         return url;

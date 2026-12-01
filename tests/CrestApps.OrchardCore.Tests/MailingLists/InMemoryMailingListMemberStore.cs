@@ -18,6 +18,9 @@ internal sealed class InMemoryMailingListMemberStore : IMailingListMemberStore
     public Task<MailingListMember> FindByIdAsync(string memberId, CancellationToken cancellationToken = default)
         => Task.FromResult(memberId is not null && _members.TryGetValue(memberId, out var member) ? member : null);
 
+    public Task<MailingListMember> FindCommittedAsync(MailingListMember loaded, CancellationToken cancellationToken = default)
+        => FindByIdAsync(loaded?.ItemId, cancellationToken);
+
     public Task<MailingListMember> FindAsync(string listId, string normalizedEmail, CancellationToken cancellationToken = default)
         => Task.FromResult(_members.Values.FirstOrDefault(member => member.ListId == listId && member.NormalizedEmail == normalizedEmail));
 

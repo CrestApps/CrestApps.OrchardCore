@@ -74,8 +74,10 @@ public sealed class Startup : StartupBase
         services.AddRecordSource<MailingListMemberRecordSource>();
         services.AddPersonalDataContributor<MailingListPersonalDataContributor>();
 
-        // Outreach reads the subscribed members of a list when a campaign sends to it.
+        // Outreach reads the subscribed members of a list when a campaign sends to it, and skips a member who left the list
+        // after the page was read or while their e-mail waited for the sending address to have room.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachAudienceSource, MailingListAudienceSource>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachRecipientPolicy, MailingListMembershipRecipientPolicy>());
 
         services.AddSingleton<IBackgroundTask, MailingListSyncBackgroundTask>();
         services.AddSingleton<IBackgroundTask, MailingListReconciliationBackgroundTask>();

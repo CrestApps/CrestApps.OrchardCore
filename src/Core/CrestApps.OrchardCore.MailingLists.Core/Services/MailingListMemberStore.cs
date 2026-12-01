@@ -28,6 +28,16 @@ public sealed class MailingListMemberStore : DocumentCatalog<MailingListMember, 
         => string.IsNullOrEmpty(memberId) ? null : await FindByIdAsync(memberId, cancellationToken);
 
     /// <inheritdoc/>
+    public async Task<MailingListMember> FindCommittedAsync(MailingListMember loaded, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(loaded);
+
+        Session.Detach(loaded, CollectionName);
+
+        return await FindByIdAsync(loaded.ItemId, cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public async Task<MailingListMember> FindAsync(string listId, string normalizedEmail, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrEmpty(listId) || string.IsNullOrEmpty(normalizedEmail))

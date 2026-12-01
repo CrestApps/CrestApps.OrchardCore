@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Marketing.Outreach;
 using CrestApps.OrchardCore.Marketing.Recipes;
 using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Outreach.Core.Services;
@@ -24,6 +25,7 @@ using Fluid.Values;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
+using OrchardCore.Documents;
 using OrchardCore.Liquid;
 using OrchardCore.Settings;
 
@@ -287,6 +289,8 @@ public sealed class MarketingMailingListCampaignTests
             services.AddScoped<IUnsubscribeLinks, UnsubscribeLinks>();
             services.AddSingleton<IStringLocalizer<CampaignService>>(new PassThroughStringLocalizer<CampaignService>());
             services.AddScoped<CampaignService>();
+            services.AddScoped<CampaignProgressReader>();
+            services.AddSingleton(Mock.Of<IDocumentManager<MessagingBroadcastQueueOutcomes>>());
             MarketingMessagingDoubles.AddMessagingSender(services, sent);
             services.AddOutreachAudienceSource<MailingListAudienceSource>();
             services.AddOutreachTemplateRenderer<MarketingCampaignTemplateRenderer>();

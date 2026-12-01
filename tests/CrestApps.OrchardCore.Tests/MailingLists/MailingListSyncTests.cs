@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Core.Sync;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
+using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -228,6 +229,7 @@ public sealed class MailingListSyncTests
                 .AddSingleton(lists.Object)
                 .AddSingleton<IMailingListProviderResolver>(new DefaultMailingListProviderResolver(providers))
                 .AddSingleton<IMailingListMemberStore>(Members)
+                .AddSingleton<global::OrchardCore.Locking.Distributed.IDistributedLock>(new KeyedDistributedLock())
                 .BuildServiceProvider();
 
             Processor = new MailingListSyncProcessor(

@@ -19,6 +19,16 @@ public interface IMailingListMemberStore
     Task<MailingListMember> FindByIdAsync(string memberId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the member as it is committed now, read again from the database. A member this unit of work read before
+    /// it took the member's lock is a copy from then: reading it again by id would return that same copy, so a change
+    /// another request committed in between would be saved over.
+    /// </summary>
+    /// <param name="loaded">The member read earlier in this unit of work.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>The member as committed, or <see langword="null"/> when it was deleted.</returns>
+    Task<MailingListMember> FindCommittedAsync(MailingListMember loaded, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns the member of a list with the given address.
     /// </summary>
     /// <param name="listId">The list's id.</param>

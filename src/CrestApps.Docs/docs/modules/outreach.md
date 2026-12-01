@@ -77,7 +77,8 @@ services
   recipient a stable `Key` within the run.
 - A **channel sender** returns `OutreachSendResult.Success()`, `Queued()` (the channel accepted the message and sends
   it later itself, as an e-mail address at its sending limit does: the run counts it in `Sent` and in `Queued`, and the
-  channel says what became of it) or `Failure(error)`, and throws when the failure is
+  channel says what became of it; the Messaging channel asks the run's recipient policies again before it sends such a
+  message, and drops it when the run was canceled) or `Failure(error)`, and throws when the failure is
   transient. The e-mail sender (`EmailOutreachChannelSender`, name `Email`) adds a plain-text part to HTML messages.
   Bulk e-mail goes through the `Messaging` sender on the Email Messaging Channel instead, so the sending address's
   limits, warm-up, suppression list and one-click unsubscribe apply.

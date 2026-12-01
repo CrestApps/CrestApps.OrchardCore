@@ -22,9 +22,6 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 /// </summary>
 public sealed class DefaultMailingListMemberService : IMailingListMemberService
 {
-    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(1);
-
     private readonly IMailingListManager _lists;
     private readonly IMailingListMemberStore _members;
     private readonly IMailingListProviderResolver _providers;
@@ -123,7 +120,15 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         await using var locker = await LockAsync(list.ItemId, found.NormalizedEmail);
 
-        var member = await _members.FindByIdAsync(found.ItemId, cancellationToken) ?? found;
+        // Read again under the lock: the copy read before it may be stale, and a second click on Confirm must see what
+        // the first one committed, or it would verify, and send the welcome e-mail, a second time.
+        var member = await _members.FindCommittedAsync(found, cancellationToken);
+
+        if (member is null)
+        {
+            return new MailingListVerifyResult { Outcome = MailingListVerifyOutcome.Invalid };
+        }
+
         var now = _clock.UtcNow;
         var outcome = MailingListVerification.Evaluate(member, ticket, now);
 
@@ -189,7 +194,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         await using var locker = await LockAsync(list.ItemId, found.NormalizedEmail);
 
-        var member = await _members.FindByIdAsync(memberId, cancellationToken);
+        var member = await _members.FindCommittedAsync(found, cancellationToken);
 
         if (!MailingListVerification.CanResend(member) || !await _throttle.CanSendAsync(list.ItemId, member.NormalizedEmail, cancellationToken))
         {
@@ -248,7 +253,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
             await using var locker = await LockAsync(list.ItemId, normalized);
 
-            var member = await _members.FindByIdAsync(membership.ItemId, cancellationToken);
+            var member = await _members.FindCommittedAsync(membership, cancellationToken);
 
             if (!MailingListMemberChanges.IsActive(member))
             {
@@ -288,7 +293,13 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             return false;
         }
 
-        await using var locker = await LockAsync(list.ItemId, normalized);
+        // An address change takes the new address's lock too: a sign-up of the new address holds that one, and both
+        // could otherwise see the address free and write it, leaving two members with one address on the list.
+        var changedTo = !string.IsNullOrEmpty(change.NewEmail) && EmailAddresses.IsValid(change.NewEmail)
+            ? EmailAddresses.Normalize(change.NewEmail)
+            : null;
+
+        await using var locker = await LockAsync(list.ItemId, normalized, changedTo);
 
         var member = await _members.FindAsync(list.ItemId, normalized, cancellationToken);
 
@@ -319,15 +330,13 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         var profileChanged = MailingListMemberChanges.ApplyProfile(member, change);
 
-        if (!string.IsNullOrEmpty(change.NewEmail) && EmailAddresses.IsValid(change.NewEmail) && !isNew)
+        if (changedTo is not null && !isNew)
         {
-            var newNormalized = EmailAddresses.Normalize(change.NewEmail);
-
-            if (!string.Equals(newNormalized, member.NormalizedEmail, StringComparison.Ordinal)
-                && await _members.FindAsync(list.ItemId, newNormalized, cancellationToken) is null)
+            if (!string.Equals(changedTo, member.NormalizedEmail, StringComparison.Ordinal)
+                && await _members.FindAsync(list.ItemId, changedTo, cancellationToken) is null)
             {
                 member.Contact = member.Contact with { Email = change.NewEmail.Trim() };
-                member.NormalizedEmail = newNormalized;
+                member.NormalizedEmail = changedTo;
                 profileChanged = true;
             }
         }
@@ -382,10 +391,11 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             await _observers.SubscribedAsync(context);
         }
 
+        // No marketing opt-in is recorded for a provider's change: a subscribe the provider reports may be an admin's add
+        // or an import there, not the person, and only the person can undo their own "stop all marketing".
         if (verifiedNow)
         {
             await _observers.VerifiedAsync(context);
-            await RecordOptInAsync(member, cancellationToken);
             MailingListsTelemetry.Verifications.Add(1);
         }
 
@@ -427,7 +437,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         await using var locker = await LockAsync(list.ItemId, found.NormalizedEmail);
 
-        var member = await _members.FindByIdAsync(memberId, cancellationToken);
+        var member = await _members.FindCommittedAsync(found, cancellationToken);
 
         if (member?.SyncState != MailingListSyncState.Failed)
         {
@@ -462,7 +472,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
             await using var locker = await LockAsync(membership.ListId, normalized);
 
-            var member = await _members.FindByIdAsync(membership.ItemId, cancellationToken);
+            var member = await _members.FindCommittedAsync(membership, cancellationToken);
 
             if (member is null)
             {
@@ -759,17 +769,8 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
     private async Task<MailingList> FindListAsync(string listId, CancellationToken cancellationToken)
         => string.IsNullOrEmpty(listId) ? null : await _lists.FindByIdAsync(listId, cancellationToken);
 
-    private async Task<IAsyncDisposable> LockAsync(string listId, string normalizedEmail)
-    {
-        var (locker, locked) = await _locks.TryAcquireLockAsync(MailingListMemberChanges.LockKey(listId, normalizedEmail), _lockTimeout, _lockExpiration);
-
-        if (!locked)
-        {
-            throw new TimeoutException("Another change of the same mailing list member is running; try again.");
-        }
-
-        return locker;
-    }
+    private Task<IAsyncDisposable> LockAsync(string listId, params string[] normalizedEmails)
+        => MailingListMemberLocks.AcquireAsync(_locks, listId, normalizedEmails);
 
     private static MailingListSubscribeResult Refused(string error)
         => new() { Outcome = MailingListSubscribeOutcome.Refused, Error = error };

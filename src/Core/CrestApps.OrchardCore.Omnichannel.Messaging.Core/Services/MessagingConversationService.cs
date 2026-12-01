@@ -761,7 +761,7 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
 
         if (dispatch.Succeeded)
         {
-            state.NextAttemptUtc = null;
+            state.Settle();
             state.LastError = null;
 
             message.DeliveryStatus = MessageDeliveryStatus.Sent.ToString();
@@ -782,7 +782,7 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
         }
         else
         {
-            state.NextAttemptUtc = null;
+            state.Settle();
 
             message.DeliveryStatus = MessageDeliveryStatus.Failed.ToString();
         }

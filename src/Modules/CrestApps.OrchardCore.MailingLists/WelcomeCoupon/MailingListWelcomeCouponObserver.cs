@@ -7,7 +7,6 @@ using CrestApps.OrchardCore.MailingLists.Core.Coupons;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.Records;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
@@ -28,7 +27,6 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
     private readonly MailingListCouponKeyStore _keys;
     private readonly IMailingListProviderResolver _providers;
     private readonly ISiteService _siteService;
-    private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -38,7 +36,6 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
         MailingListCouponKeyStore keys,
         IMailingListProviderResolver providers,
         ISiteService siteService,
-        IHttpContextAccessor httpContextAccessor,
         ILogger<MailingListWelcomeCouponObserver> logger,
         IStringLocalizer<MailingListWelcomeCouponObserver> stringLocalizer)
     {
@@ -46,7 +43,6 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
         _keys = keys;
         _providers = providers;
         _siteService = siteService;
-        _httpContextAccessor = httpContextAccessor;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -183,20 +179,15 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
         };
     }
 
-    // The discount link (discount/{code}) keeps the code for the buyer's next checkout. It is built on the site's base
-    // URL, or on the current request when the site has none, because the link is sent by e-mail.
+    // The discount link (discount/{code}) keeps the code for the buyer's next checkout. It is sent by e-mail, so it is
+    // built on the site's base URL only, never on the request's host, which is whatever the client sent. Without a base
+    // URL the code is given without a link.
     private async Task<string> DiscountUrlAsync(string code)
     {
         var site = await _siteService.GetSiteSettingsAsync();
-        var path = "/discount/" + Uri.EscapeDataString(code);
 
-        if (!string.IsNullOrWhiteSpace(site.BaseUrl))
-        {
-            return site.BaseUrl.TrimEnd('/') + path;
-        }
-
-        var request = _httpContextAccessor.HttpContext?.Request;
-
-        return request is null ? null : $"{request.Scheme}://{request.Host}{request.PathBase}{path}";
+        return string.IsNullOrWhiteSpace(site.BaseUrl)
+            ? null
+            : site.BaseUrl.TrimEnd('/') + "/discount/" + Uri.EscapeDataString(code);
     }
 }
