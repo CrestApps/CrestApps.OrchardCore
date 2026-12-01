@@ -28,6 +28,34 @@ public sealed class InstallmentDownPaymentNetworkKeyTests
     [InlineData("staff-1")]
     public async Task BeginningADownPayment_PassesTheRequestsClient_ToTheCheckout(string staffUserId)
     {
+        var begun = await BeginAsync(staffUserId, "203.0.113.7", forwardedHeader: false);
+
+        // Assert: BeginAsync checks the key. Round 2 (Mild): a card typed in by staff counts for that staff member, so
+        // colleagues in one office don't share one network's declines.
+        Assert.NotNull(begun);
+        Assert.False(begun.ClientNetworkIsProxy);
+    }
+
+    /// <summary>
+    /// RL-2 owner decision (b), round 5: the down-payment begin kept no proxy flag, so behind a private proxy that no one
+    /// applied, its declines still blocked the proxy's network for every buyer. It is set as on the other begins; a staff
+    /// member's own key is never a shared proxy.
+    /// </summary>
+    [Theory]
+    [InlineData(null, "10.0.0.2", true, true)]
+    [InlineData(null, "203.0.113.7", true, false)]
+    [InlineData(null, "10.0.0.2", false, false)]
+    [InlineData("staff-1", "10.0.0.2", true, false)]
+    public async Task BeginningADownPayment_ThroughAPrivateProxyNoOneApplied_SaysTheNetworkIsAProxy(string staffUserId, string remoteAddress, bool forwardedHeader, bool expected)
+    {
+        var begun = await BeginAsync(staffUserId, remoteAddress, forwardedHeader);
+
+        Assert.NotNull(begun);
+        Assert.Equal(expected, begun.ClientNetworkIsProxy);
+    }
+
+    private static async Task<BeginPaymentOptions> BeginAsync(string staffUserId, string remoteAddress, bool forwardedHeader)
+    {
         // Arrange
         var plan = new InstallmentPlan
         {
@@ -60,7 +88,12 @@ public sealed class InstallmentDownPaymentNetworkKeyTests
             .ReturnsAsync(AuthorizationResult.Success());
 
         var httpContext = new DefaultHttpContext { RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider() };
-        httpContext.Connection.RemoteIpAddress = IPAddress.Parse("203.0.113.7");
+        httpContext.Connection.RemoteIpAddress = IPAddress.Parse(remoteAddress);
+
+        if (forwardedHeader)
+        {
+            httpContext.Request.Headers["X-Forwarded-For"] = "198.51.100.23";
+        }
 
         if (staffUserId is not null)
         {
@@ -80,11 +113,9 @@ public sealed class InstallmentDownPaymentNetworkKeyTests
             [saved.Object],
             new PassThroughStringLocalizer<InstallmentPlansController>());
 
-        // Assert
-        // Round 2 (Mild): a card typed in by staff counts for that staff member, so colleagues in one office don't share
-        // one network's declines.
-        Assert.NotNull(begun);
-        Assert.Equal(ClientNetworkKey.From(httpContext), begun.ClientNetworkKey);
-        Assert.Equal(staffUserId is null, string.Equals(ClientNetworkKey.FromAddress("203.0.113.7"), begun.ClientNetworkKey, StringComparison.Ordinal));
+        Assert.Equal(ClientNetworkKey.From(httpContext), begun?.ClientNetworkKey);
+        Assert.Equal(staffUserId is null, string.Equals(ClientNetworkKey.FromAddress(remoteAddress), begun?.ClientNetworkKey, StringComparison.Ordinal));
+
+        return begun;
     }
 }
