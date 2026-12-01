@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
@@ -39,7 +40,11 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
     /// <inheritdoc/>
     public override async Task StatusChangedAsync(Transaction transaction, TransactionStatus previous, TransactionStatus current, CancellationToken cancellationToken = default)
     {
-        if (current != TransactionStatus.Paid ||
+        // A balance paid may release the order, and so may the end of the last balance still owed beside one already paid:
+        // a plan canceled, or its first debt failed, never gets paid, so waiting for it would hold the purchase for good.
+        var paid = current == TransactionStatus.Paid;
+
+        if (!(paid || IsClosedUnpaid(current)) ||
             !string.Equals(transaction?.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) ||
             string.IsNullOrEmpty(transaction.ReferenceId))
         {
@@ -48,7 +53,14 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
 
         var order = await _orderStore.FindByIdAsync(transaction.ReferenceId, cancellationToken);
 
-        if (order is null || order.IsPaymentCollected || await HasOtherUnsettledAsync(transaction, cancellationToken))
+        if (order is null || order.IsPaymentCollected || order.Status == OrderStatus.Canceled)
+        {
+            return;
+        }
+
+        var others = await GetOtherBalancesAsync(transaction, cancellationToken);
+
+        if (others.Any(IsOwedNow) || (!paid && !others.Any(other => other.Status == TransactionStatus.Paid)))
         {
             return;
         }
@@ -64,20 +76,29 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
     // An order paid later can owe more than one balance, for example a one-time purchase and the first period of a plan
     // bought with it. What the order held back is delivered only once none of them is still owed, so paying the plan's
     // small balance doesn't release the large purchase. Later cycles of a plan bill new periods and don't hold the order.
-    private async Task<bool> HasOtherUnsettledAsync(Transaction paid, CancellationToken cancellationToken)
+    private async Task<Transaction[]> GetOtherBalancesAsync(Transaction changed, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrEmpty(paid.CheckoutSessionId))
+        if (string.IsNullOrEmpty(changed.CheckoutSessionId))
         {
-            return false;
+            return [];
         }
 
-        var transactions = await _transactionStore.GetByCheckoutSessionAsync(paid.CheckoutSessionId, cancellationToken) ?? [];
+        var transactions = await _transactionStore.GetByCheckoutSessionAsync(changed.CheckoutSessionId, cancellationToken) ?? [];
 
-        return transactions.Any(candidate =>
-            !string.Equals(candidate.ItemId, paid.ItemId, StringComparison.Ordinal) &&
-            string.Equals(candidate.ReferenceType, paid.ReferenceType, StringComparison.Ordinal) &&
-            string.Equals(candidate.ReferenceId, paid.ReferenceId, StringComparison.Ordinal) &&
-            (candidate.Recurrence?.CycleNumber ?? 1) <= 1 &&
-            candidate.Status is not (TransactionStatus.Paid or TransactionStatus.Refunded or TransactionStatus.Canceled));
+        return [.. transactions.Where(candidate =>
+            !string.Equals(candidate.ItemId, changed.ItemId, StringComparison.Ordinal) &&
+            string.Equals(candidate.ReferenceType, changed.ReferenceType, StringComparison.Ordinal) &&
+            string.Equals(candidate.ReferenceId, changed.ReferenceId, StringComparison.Ordinal) &&
+            (candidate.Recurrence?.CycleNumber ?? 1) <= 1)];
     }
+
+    // A balance still owed now. A trial's or a delayed start's first debt covers a period that hasn't begun, so it is owed
+    // only once that period starts, and a balance that failed, was abandoned, canceled or refunded will never be paid.
+    private bool IsOwedNow(Transaction candidate)
+        => candidate.Status is not (TransactionStatus.Paid or TransactionStatus.Refunded) &&
+            !IsClosedUnpaid(candidate.Status) &&
+            (candidate.Recurrence is null || candidate.Recurrence.PeriodStartUtc <= _clock.UtcNow);
+
+    private static bool IsClosedUnpaid(TransactionStatus status)
+        => status is TransactionStatus.Canceled or TransactionStatus.Failed or TransactionStatus.Abandoned;
 }

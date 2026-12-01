@@ -53,14 +53,20 @@ public sealed class CheckoutPaymentHoldService : ICheckoutPaymentHoldService
             return false;
         }
 
+        // A begin still talking to the provider holds its checkout's lock, and the attempt it makes is committed only once
+        // the provider answers. A retry after a decline has only failed attempts on record until then, so the lock is what
+        // says a payment may be under way, however many attempts the holder has.
+        if (await _distributedLock.IsLockAcquiredAsync(CheckoutConstants.SessionLockPrefix + hold.SessionId))
+        {
+            return true;
+        }
+
         var attempts = (await _attempts.GetBySessionAsync(hold.SessionId, cancellationToken)).ToList();
 
-        // Let through the gate, its payment hasn't reached the provider yet, or didn't and never will. A begin still
-        // talking to the provider holds its checkout's lock, so one slower than the window still holds the record.
+        // Let through the gate, its payment hasn't reached the provider yet, or didn't and never will.
         if (attempts.Count == 0)
         {
-            return _clock.UtcNow - hold.HeldUtc < CheckoutPaymentHold.BeginWindow ||
-                await _distributedLock.IsLockAcquiredAsync(CheckoutConstants.SessionLockPrefix + hold.SessionId);
+            return _clock.UtcNow - hold.HeldUtc < CheckoutPaymentHold.BeginWindow;
         }
 
         if (attempts.Any(attempt => attempt.State == PaymentAttemptState.Succeeded && isApplied?.Invoke(attempt) != true))

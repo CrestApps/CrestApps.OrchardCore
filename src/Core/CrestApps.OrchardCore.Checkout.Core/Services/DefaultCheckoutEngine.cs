@@ -735,7 +735,9 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
                 return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
             }
 
-            await CancelAttemptsAsync(session, "The checkout expired before it was completed.", cancellationToken);
+            // A payment the buyer finished since the last check is never refunded to expire its checkout: the refusal keeps
+            // the checkout open, and the sweep completes it.
+            await CancelAttemptsAsync(session, "The checkout expired before it was completed.", cancellationToken, neverRefund: true);
 
             if (await KeepWhileStillPayingAsync(session, cancellationToken))
             {
@@ -878,7 +880,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
         if (attempt is null)
         {
-            attempt = CreateAttempt(session, invoice, provider.Key, obligationId);
+            attempt = CreateAttempt(session, invoice, provider.Key, obligationId, CheckoutPaymentDataKeys.IsSet(options?.ProviderData, CheckoutPaymentDataKeys.OffSession));
             attempt.CreatedUtc = _clock.UtcNow;
 
             // A caller that charges the same thing from more than one checkout gives its own key, so the provider sees
@@ -958,7 +960,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
 
-                if (_declineRecorder is not null && PaymentDeclineRecorder.IsNewDecline(previousState, attempt.State) && !CheckoutPaymentDataKeys.IsSet(options.ProviderData, CheckoutPaymentDataKeys.OffSession))
+                if (_declineRecorder is not null && PaymentDeclineRecorder.IsNewDecline(previousState, attempt.State) && !attempt.IsOffSession && !CheckoutPaymentDataKeys.IsSet(options.ProviderData, CheckoutPaymentDataKeys.OffSession))
                 {
                     await _declineRecorder.RecordAsync(session, attempt, cancellationToken);
                 }
@@ -1066,7 +1068,8 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
             if (Money.ToMinorUnits(paid, invoice.Currency) < Money.ToMinorUnits(due, invoice.Currency))
             {
-                var last = group.Last();
+                // The store gives attempts back in no set order, so the latest payment is found by when it was made.
+                var last = group.MaxBy(attempt => (attempt.CreatedUtc, attempt.UpdatedUtc));
 
                 return (group.Key, paid, due, last.ProviderKey, last.TransactionId);
             }
@@ -1075,7 +1078,9 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
         return null;
     }
 
-    private static PaymentAttempt CreateAttempt(CheckoutSession session, CheckoutInvoice invoice, string providerKey, string obligationId)
+    // An off-session payment is marked on its attempt, so a decline reported later by a webhook or the sweep is not counted
+    // against the payer.
+    private static PaymentAttempt CreateAttempt(CheckoutSession session, CheckoutInvoice invoice, string providerKey, string obligationId, bool offSession)
     {
         var (amount, taxAmount) = GetObligationAmounts(invoice, obligationId);
 
@@ -1092,6 +1097,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             Currency = invoice.Currency,
             State = PaymentAttemptState.Created,
             TaxSnapshot = invoice.TaxSnapshot,
+            IsOffSession = offSession,
         };
 
         // The key is derived from everything that defines the charge, so retrying the same charge collapses at
@@ -1399,55 +1405,6 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
                     Amount = attempt.ConfirmedAmount > 0m ? attempt.ConfirmedAmount : attempt.ExpectedAmount,
                     Currency = attempt.Currency,
                 }, cancellationToken);
-            }
-        }
-    }
-
-    // Releases remote resources for a checkout the customer abandoned. A provider that reports the
-    // cancellation as unconfirmed leaves the attempt pending for the reconciliation sweep rather than being
-    // recorded as canceled on our word alone.
-    private async Task CancelAttemptsAsync(CheckoutSession session, string reason, CancellationToken cancellationToken)
-    {
-        var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
-
-        foreach (var attempt in attempts)
-        {
-            if (attempt.State is not (PaymentAttemptState.Created or PaymentAttemptState.Pending))
-            {
-                continue;
-            }
-
-            var provider = _providerResolver.GetProvider(attempt.ProviderKey);
-
-            if (provider is null)
-            {
-                continue;
-            }
-
-            try
-            {
-                var result = await provider.CancelAsync(
-                    new CancelPaymentContext
-                    {
-                        Session = session,
-                        Attempt = attempt,
-                        Reason = reason,
-                    },
-                    cancellationToken);
-
-                if (!result.Succeeded)
-                {
-                    continue;
-                }
-
-                attempt.State = PaymentAttemptState.Canceled;
-                attempt.FailureReason = reason;
-
-                await _attemptStore.UpdateAsync(attempt, cancellationToken);
-            }
-            catch (Exception exception)
-            {
-                _logger.LogError(exception, "Failed to cancel attempt '{AttemptId}' of checkout '{SessionId}'.", attempt.ItemId, session.SessionId);
             }
         }
     }

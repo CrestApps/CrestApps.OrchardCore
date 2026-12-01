@@ -83,10 +83,16 @@ public static class ClientNetworkKey
     /// </summary>
     /// <param name="httpContext">The request.</param>
     public static string Site(HttpContext httpContext)
-    {
-        var network = NetworkOnly(httpContext);
+        => SiteOf(NetworkOnly(httpContext));
 
-        if (!network.EndsWith("/64", StringComparison.Ordinal) || !IPAddress.TryParse(network[..^3], out var ip))
+    /// <summary>
+    /// The site of a network key (<see cref="FromAddress(string)"/>): an IPv6 /64 widened to its /48. Any other key, such
+    /// as an IPv4 address or an agent buyer's key, is given back unchanged.
+    /// </summary>
+    /// <param name="network">A network key.</param>
+    public static string SiteOf(string network)
+    {
+        if (string.IsNullOrEmpty(network) || !network.EndsWith("/64", StringComparison.Ordinal) || !IPAddress.TryParse(network[..^3], out var ip))
         {
             return network;
         }

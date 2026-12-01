@@ -97,7 +97,7 @@ public sealed class DistributedAttemptLimiter : IAttemptLimiter
             // caller may try again as soon as the lock could be free, not after the policy's window, which can be a day.
             Refused(policy);
 
-            return new AttemptLimitResult(false, 0, _lockTimeout);
+            return new AttemptLimitResult(false, 0, _lockTimeout) { Unavailable = true };
         }
 
         await using (locker)
@@ -124,11 +124,15 @@ public sealed class DistributedAttemptLimiter : IAttemptLimiter
                 return new AttemptLimitResult(false, 0, state.WindowEndsUtc - now);
             }
 
+            var wasAllowed = state.Count < policy.PermitLimit;
+            var blocked = false;
+
             state.Count++;
 
             if (isFailure && state.Count >= policy.PermitLimit && policy.BlockDuration > TimeSpan.Zero)
             {
                 state.BlockedUntilUtc = now + policy.BlockDuration;
+                blocked = true;
             }
 
             var expires = state.BlockedUntilUtc is { } blockedUntil && blockedUntil > state.WindowEndsUtc ? blockedUntil : state.WindowEndsUtc;
@@ -142,8 +146,10 @@ public sealed class DistributedAttemptLimiter : IAttemptLimiter
                 return new AttemptLimitResult(true, Math.Max(0, policy.PermitLimit - state.Count), TimeSpan.Zero);
             }
 
-            // Only the failure that used up the window says so, whatever happens in parallel: it is counted under the lock.
-            var result = Evaluate(policy, state, now) with { ReachedLimit = state.Count == policy.PermitLimit };
+            // Only the failure that moved the key into a block says so, whatever happens in parallel: it is counted under the
+            // lock. That is the one that set the block, even when the limit was lowered below a window's count, or, for a
+            // policy that blocks only until its window ends, the one that used up the window.
+            var result = Evaluate(policy, state, now) with { ReachedLimit = policy.BlockDuration > TimeSpan.Zero ? blocked : wasAllowed && state.Count >= policy.PermitLimit };
 
             if (!result.Allowed)
             {

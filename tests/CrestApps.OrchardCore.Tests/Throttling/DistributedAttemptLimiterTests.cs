@@ -288,6 +288,56 @@ public sealed class DistributedAttemptLimiterTests
 
         Assert.Equal(2, options.Policies["booking-network"].PermitLimit);
     }
+    /// <summary>
+    /// Round 4: a refusal because the counter's lock couldn't be taken says nothing of a block, so it says so, and the
+    /// decline recorder still counts that decline for the store.
+    /// </summary>
+    [Fact]
+    public async Task RecordFailureAsync_WhenTheLockCantBeTaken_SaysTheCounterWasUnavailable()
+    {
+        var distributedLock = new Mock<IDistributedLock>();
+        distributedLock
+            .Setup(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()))
+            .ReturnsAsync((Mock.Of<ILocker>(), false));
+
+        var limiter = Create(options => options.AddPolicy("p", permitLimit: 3, window: TimeSpan.FromMinutes(5), blockDuration: TimeSpan.FromMinutes(5)), distributedLock.Object);
+
+        var result = await limiter.RecordFailureAsync("p", "key", TestContext.Current.CancellationToken);
+
+        Assert.False(result.Allowed);
+        Assert.False(result.ReachedLimit);
+        Assert.True(result.Unavailable);
+    }
+
+    /// <summary>
+    /// Round 4: an operator lowers the limit while a window is open with a higher count. The next failure blocks the key,
+    /// and it is the one that says it reached the limit, so staff hear of the block.
+    /// </summary>
+    [Fact]
+    public async Task RecordFailureAsync_AfterTheLimitWasLoweredBelowTheCount_ReachesTheLimitOnTheFailureThatBlocks()
+    {
+        AttemptLimitOptions registered = null;
+        var limiter = Create(options =>
+        {
+            options.AddPolicy("p", permitLimit: 5, window: TimeSpan.FromMinutes(30), blockDuration: TimeSpan.FromMinutes(30));
+            registered = options;
+        });
+
+        for (var i = 0; i < 4; i++)
+        {
+            Assert.False((await limiter.RecordFailureAsync("p", "key", TestContext.Current.CancellationToken)).ReachedLimit);
+        }
+
+        registered.Policies["p"].PermitLimit = 3;
+
+        var blocking = await limiter.RecordFailureAsync("p", "key", TestContext.Current.CancellationToken);
+        var after = await limiter.RecordFailureAsync("p", "key", TestContext.Current.CancellationToken);
+
+        Assert.False(blocking.Allowed);
+        Assert.True(blocking.ReachedLimit);
+        Assert.False(after.ReachedLimit);
+    }
+
     private DistributedAttemptLimiter Create(Action<AttemptLimitOptions> configure, IDistributedLock distributedLock = null, string tenant = "Default")
     {
         var options = new AttemptLimitOptions();

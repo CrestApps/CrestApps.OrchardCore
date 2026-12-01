@@ -531,4 +531,128 @@ public sealed class DeferredPaymentReleaseTests
         Assert.True(order.IsPaymentCollected);
         Assert.Equal(["order-1"], settled);
     }
+
+    /// <summary>
+    /// Round 4: a trial plan's first debt is cycle 1 and outstanding until the trial ends, so a 500.00 download paid in
+    /// full was held back until then. Only balances owed now hold the order; a period that hasn't begun is not owed yet.
+    /// </summary>
+    [Fact]
+    public async Task AnOrderPaidLater_DeliversThePurchase_WhenTheOnlyOtherBalanceIsATrialsFutureFirstDebt()
+    {
+        // Arrange
+        var (order, settled, handler, purchase, plan) = CreateOrderWithPlan();
+        plan.Recurrence.PeriodStartUtc = _now.AddDays(14);
+        plan.DueUtc = _now.AddDays(14);
+
+        // Act
+        purchase.Status = TransactionStatus.Paid;
+        await handler.StatusChangedAsync(purchase, TransactionStatus.Outstanding, TransactionStatus.Paid, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(order.IsPaymentCollected);
+        Assert.Equal(["order-1"], settled);
+    }
+
+    /// <summary>
+    /// Round 4: a balance that failed or was abandoned will never be paid, so it no longer holds back what was paid for.
+    /// </summary>
+    [Theory]
+    [InlineData(TransactionStatus.Failed)]
+    [InlineData(TransactionStatus.Abandoned)]
+    public async Task AnOrderPaidLater_DeliversThePurchase_WhenTheOtherBalanceWillNeverBePaid(TransactionStatus planStatus)
+    {
+        // Arrange
+        var (order, settled, handler, purchase, plan) = CreateOrderWithPlan();
+        plan.Status = planStatus;
+
+        // Act
+        purchase.Status = TransactionStatus.Paid;
+        await handler.StatusChangedAsync(purchase, TransactionStatus.Outstanding, TransactionStatus.Paid, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(order.IsPaymentCollected);
+        Assert.Equal(["order-1"], settled);
+    }
+
+    /// <summary>
+    /// Round 4: the handler reacted only to a payment. A purchase paid while the plan's first debt was owed waited for that
+    /// debt, and when the plan was then canceled (or the debt failed) nothing released the purchase. The end of the last
+    /// balance still owed now releases it, once something was paid.
+    /// </summary>
+    [Theory]
+    [InlineData(TransactionStatus.Canceled)]
+    [InlineData(TransactionStatus.Failed)]
+    public async Task AnOrderPaidLater_DeliversThePurchase_WhenTheBalanceItWaitedOnEndsUnpaid(TransactionStatus planEnd)
+    {
+        // Arrange
+        var (order, settled, handler, purchase, plan) = CreateOrderWithPlan();
+
+        purchase.Status = TransactionStatus.Paid;
+        await handler.StatusChangedAsync(purchase, TransactionStatus.Outstanding, TransactionStatus.Paid, TestContext.Current.CancellationToken);
+
+        var collectedWhilePlanOwed = order.IsPaymentCollected;
+
+        // Act
+        plan.Status = planEnd;
+        await handler.StatusChangedAsync(plan, TransactionStatus.Outstanding, planEnd, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(collectedWhilePlanOwed);
+        Assert.True(order.IsPaymentCollected);
+        Assert.Equal(["order-1"], settled);
+    }
+
+    [Fact]
+    public async Task AnOrderPaidLater_IsNotDelivered_WhenEveryBalanceEndsUnpaid()
+    {
+        // Arrange
+        var (order, settled, handler, purchase, plan) = CreateOrderWithPlan();
+        purchase.Status = TransactionStatus.Canceled;
+
+        // Act
+        plan.Status = TransactionStatus.Canceled;
+        await handler.StatusChangedAsync(plan, TransactionStatus.Outstanding, TransactionStatus.Canceled, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(order.IsPaymentCollected);
+        Assert.Empty(settled);
+    }
+
+    private static (Order Order, List<string> Settled, OrderPaymentSettledTransactionHandler Handler, Transaction Purchase, Transaction Plan) CreateOrderWithPlan()
+    {
+        var order = new Order { ItemId = "order-1", Status = OrderStatus.Paid, PaymentDeferred = true };
+        var orders = new Mock<IOrderStore>();
+        orders.Setup(store => store.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(order);
+
+        var settled = new List<string>();
+        var orderHandler = new Mock<IOrderEventHandler>();
+        orderHandler.Setup(value => value.PaymentSettledAsync(It.IsAny<OrderPaidContext>(), It.IsAny<CancellationToken>()))
+            .Callback((OrderPaidContext context, CancellationToken _) => settled.Add(context.Order.ItemId))
+            .Returns(Task.CompletedTask);
+
+        var purchase = new Transaction
+        {
+            ItemId = "purchase",
+            ReferenceType = CheckoutReferenceTypes.Order,
+            ReferenceId = "order-1",
+            CheckoutSessionId = "session-1",
+            TotalAmount = 500m,
+            Status = TransactionStatus.Outstanding,
+        };
+
+        var plan = new Transaction
+        {
+            ItemId = "plan",
+            ReferenceType = CheckoutReferenceTypes.Order,
+            ReferenceId = "order-1",
+            CheckoutSessionId = "session-1",
+            TotalAmount = 5m,
+            Status = TransactionStatus.Outstanding,
+            Recurrence = new TransactionRecurrence { CycleNumber = 1, PeriodStartUtc = _now },
+        };
+
+        var handler = new OrderPaymentSettledTransactionHandler(orders.Object, new FakeTransactionStore(purchase, plan), [orderHandler.Object], new TestClock(_now), NullLogger<OrderPaymentSettledTransactionHandler>.Instance);
+
+        return (order, settled, handler, purchase, plan);
+    }
 }

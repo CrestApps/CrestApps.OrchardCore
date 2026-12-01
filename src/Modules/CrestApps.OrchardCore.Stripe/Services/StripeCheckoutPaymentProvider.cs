@@ -424,16 +424,16 @@ public sealed partial class StripeCheckoutPaymentProvider : ICheckoutPaymentProv
             return PaymentCancelResult.Success();
         }
 
-        if (IsSubscriptionReference(attempt.ProviderReference) && !context.OnlyIfUnpaid)
+        if (IsSubscriptionReference(attempt.ProviderReference) && !context.OnlyIfUnpaid && !context.NeverRefund)
         {
             return await CancelSubscriptionAsync(attempt, voidOpenInvoice: attempt.State != PaymentAttemptState.Succeeded, context.Reason);
         }
 
         try
         {
-            if (context.OnlyIfUnpaid)
+            if (context.OnlyIfUnpaid || context.NeverRefund)
             {
-                return await CancelUnpaidAsync(attempt);
+                return await CancelUnpaidAsync(attempt, awaitingBuyer: !context.OnlyIfUnpaid, context.Reason);
             }
 
             var intent = await _paymentIntentService.RetrieveAsync(new RetrievePaymentIntentRequest

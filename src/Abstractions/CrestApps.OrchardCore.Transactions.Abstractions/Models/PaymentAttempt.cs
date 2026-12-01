@@ -123,6 +123,13 @@ public sealed class PaymentAttempt : CatalogItem, ITimestampedModel
     public bool IsSuperseded { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the payment was begun by the server without the payer present, such as a staff charge or an
+    /// installment autopay on a saved card. Its declines are never counted by the card-testing protection, whichever path
+    /// reports them.
+    /// </summary>
+    public bool IsOffSession { get; set; }
+
+    /// <summary>
     /// Gets or sets how risky the gateway's fraud checks rated the payment: <c>normal</c>, <c>elevated</c> or
     /// <c>highest</c>, or <see langword="null"/> when it doesn't rate payments.
     /// </summary>

@@ -117,7 +117,9 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
                 }
             }
 
-            var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = Reason }, cancellationToken);
+            // Never refunds: a payment the buyer finished between the check above and this cancel, or one still Created
+            // whose answer never arrived, stands, and the provider's refusal leaves the edit refused.
+            var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = Reason, NeverRefund = true }, cancellationToken);
 
             if (!canceled.Succeeded)
             {

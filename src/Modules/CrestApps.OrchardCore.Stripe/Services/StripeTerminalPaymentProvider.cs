@@ -177,6 +177,13 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
         catch (StripeException exception)
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be canceled.", context.Attempt.ProviderReference);
+
+            // Stripe refuses to cancel a reader payment that succeeded or is processing. A caller that must never lose a
+            // payment the buyer made learns that it stands.
+            if (context.NeverRefund || context.OnlyIfUnpaid)
+            {
+                return PaymentCancelResult.Failure("The Stripe reader payment could not be canceled; it may have been taken.");
+            }
         }
 
         return PaymentCancelResult.Success();

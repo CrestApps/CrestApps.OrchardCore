@@ -78,6 +78,16 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
             return;
         }
 
+        // An IPv6 caller rotating /64 networks inside one /48 is stopped by the declines of the whole site.
+        if (ClientNetworkKey.SiteOf(networkKey) is { } site &&
+            !string.Equals(site, networkKey, StringComparison.Ordinal) &&
+            !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineSite, site, cancellationToken)).Allowed)
+        {
+            context.Refuse(S["We can't take another payment attempt right now. Please try again later or use another way to pay."]);
+
+            return;
+        }
+
         // A buyer an agent platform brings counts on its own, and the platform as a whole against a much higher limit.
         if (ClientNetworkKey.GetAgentPlatform(networkKey) is { } platform &&
             !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, platform, cancellationToken)).Allowed)

@@ -374,6 +374,32 @@ public sealed class CheckoutReconciliationServiceTests
         Assert.Contains("obligation-1", result.OutstandingObligationIds);
     }
 
+    /// <summary>
+    /// Round 4: an off-session charge on a saved card (a staff charge, an installment autopay) that came back processing
+    /// and failed later is found by the sweep. It has no card tester behind it, so it is never counted as a decline.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task ReconcileAsync_WhenAPendingPaymentFails_CountsTheDeclineOnlyForAPayerPresent(bool offSession, int expectedDeclines)
+    {
+        // Arrange
+        var attempt = NewAttempt("obligation-1", PaymentAttemptState.Pending);
+        attempt.IsOffSession = offSession;
+
+        var store = new InMemoryPaymentAttemptStore(attempt);
+        var provider = new FakeCheckoutPaymentProvider(ProviderKey, _ => new PaymentVerificationResult { Status = PaymentStatus.Failed });
+        var declines = new Moq.Mock<IPaymentDeclineRecorder>();
+        var service = new CheckoutReconciliationService(store, new CheckoutPaymentProviderResolver([provider]), NullLogger<CheckoutReconciliationService>.Instance, declines.Object);
+
+        // Act
+        await service.ReconcileAsync(NewSession(), ["obligation-1"], TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(PaymentAttemptState.Failed, attempt.State);
+        declines.Verify(recorder => recorder.RecordAsync(Moq.It.IsAny<CheckoutSession>(), attempt, Moq.It.IsAny<CancellationToken>()), Moq.Times.Exactly(expectedDeclines));
+    }
+
     private static CheckoutReconciliationService CreateService(
         IPaymentAttemptStore store,
         params ICheckoutPaymentProvider[] providers)

@@ -197,8 +197,9 @@ public sealed class CheckoutReconciliationService : ICheckoutReconciliationServi
                 attempt.State = PaymentAttemptState.Failed;
                 await _attemptStore.UpdateAsync(attempt, cancellationToken);
 
-                // Only non-terminal attempts are verified, so this is the attempt's one transition to failed.
-                if (_declineRecorder is not null && PaymentDeclineRecorder.IsNewDecline(previousState, attempt.State))
+                // Only non-terminal attempts are verified, so this is the attempt's one transition to failed. A charge the
+                // server made without the payer present has no card tester behind it, so it counts nothing.
+                if (_declineRecorder is not null && !attempt.IsOffSession && PaymentDeclineRecorder.IsNewDecline(previousState, attempt.State))
                 {
                     await _declineRecorder.RecordAsync(session, attempt, cancellationToken);
                 }

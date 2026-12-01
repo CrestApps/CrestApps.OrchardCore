@@ -104,6 +104,133 @@ public sealed class DefaultCheckoutEngineSupersedeTests
         Assert.False(attempt.IsSuperseded);
     }
 
+    /// <summary>
+    /// Round 4: the buyer's payment for the old total succeeds between the verify and the cancel. Stripe's plain cancel
+    /// refunds a succeeded PaymentIntent, so the payment the buyer just made was refunded and set aside. The cancel now never
+    /// refunds: the payment stands, and no second payment is begun.
+    /// </summary>
+    [Fact]
+    public async Task WhenTheOldPaymentSucceedsDuringItsCancel_ItStands_AndIsNeverRefunded()
+    {
+        var attempts = new InMemoryPaymentAttemptStore();
+        var provider = new StripeLikeProvider();
+        var (engine, sessions, _) = Create(attempts, provider);
+        var session = CreateSession(25m);
+        sessions.Seed(session);
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        SetTotal(session, 30m);
+        provider.PaidDuringCancel = true;
+
+        var outcome = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        Assert.False(outcome.Succeeded);
+        Assert.Empty(provider.RefundedAttemptIds);
+        Assert.Equal(1, provider.BeginCalls);
+        Assert.False(Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).IsSuperseded);
+    }
+
+    /// <summary>
+    /// Round 4: expiring a checkout cancels its open payments. One the buyer paid since the last check is never refunded to
+    /// expire the checkout: the refusal keeps the checkout open, for the sweep to complete.
+    /// </summary>
+    [Fact]
+    public async Task ExpiringACheckout_WhosePaymentSucceedsDuringItsCancel_NeverRefundsIt_AndKeepsItOpen()
+    {
+        var attempts = new InMemoryPaymentAttemptStore();
+        var provider = new StripeLikeProvider();
+        var (engine, sessions, _) = Create(attempts, provider);
+        var session = CreateSession(25m);
+        sessions.Seed(session);
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        session.Status = CheckoutSessionStatus.PaymentPending;
+        provider.PaidDuringCancel = true;
+
+        var result = await engine.ExpireAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutCompletionStatus.Pending, result.Status);
+        Assert.Empty(provider.RefundedAttemptIds);
+        Assert.Equal(CheckoutSessionStatus.PaymentPending, session.Status);
+    }
+
+    /// <summary>
+    /// Round 4: a checkout waiting on a payment whose provider was turned off can never get an answer or a cancel, so it was
+    /// kept open on every sweep, holding its stock, coupon and tender for good. It now expires, and the payment is put in
+    /// front of staff to check at the gateway.
+    /// </summary>
+    [Fact]
+    public async Task ExpiringACheckout_WhosePaymentsProviderIsGone_ExpiresIt_AndRecordsThePaymentForReview()
+    {
+        var attempts = new InMemoryPaymentAttemptStore();
+        var issues = new List<PaymentIssue>();
+        var (engine, sessions, _) = Create(attempts, new StripeLikeProvider(), issues);
+        var session = CreateSession(25m);
+        session.Status = CheckoutSessionStatus.PaymentPending;
+        sessions.Seed(session);
+
+        await attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-gone",
+            SessionId = "session-1",
+            ProviderKey = "turned-off",
+            ObligationId = CheckoutObligations.OneTime,
+            ProviderReference = "pi_gone",
+            ExpectedAmount = 25m,
+            Currency = "USD",
+            State = PaymentAttemptState.Pending,
+            CreatedUtc = DateTime.UtcNow,
+        }, TestContext.Current.CancellationToken);
+
+        var result = await engine.ExpireAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutCompletionStatus.Canceled, result.Status);
+        Assert.Equal(CheckoutSessionStatus.Expired, session.Status);
+
+        var issue = Assert.Single(issues);
+        Assert.Equal(PaymentIssueKinds.PaymentNotConfirmed, issue.Kind);
+        Assert.Equal("pi_gone", issue.ProviderReference);
+        Assert.Equal(25m, issue.Amount);
+    }
+
+    /// <summary>
+    /// Round 4: a payment whose cancel keeps failing kept its checkout open for good. A checkout waits on it for a bounded
+    /// time; within it the checkout stays open, and after it the checkout expires and the payment is recorded for review.
+    /// </summary>
+    [Theory]
+    [InlineData(29, false)]
+    [InlineData(31, true)]
+    public async Task ExpiringACheckout_WhosePaymentWontCancel_WaitsOnlySoLong(int daysWaited, bool expires)
+    {
+        var attempts = new InMemoryPaymentAttemptStore();
+        var issues = new List<PaymentIssue>();
+        var provider = new StripeLikeProvider { CancelSucceeds = false };
+        var (engine, sessions, _) = Create(attempts, provider, issues);
+        var session = CreateSession(25m);
+        session.Status = CheckoutSessionStatus.PaymentPending;
+        sessions.Seed(session);
+
+        await attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-stuck",
+            SessionId = "session-1",
+            ProviderKey = ProviderKey,
+            ObligationId = CheckoutObligations.OneTime,
+            ProviderReference = "pi_stuck",
+            ExpectedAmount = 25m,
+            Currency = "USD",
+            State = PaymentAttemptState.Pending,
+            CreatedUtc = DateTime.UtcNow.AddDays(-daysWaited),
+        }, TestContext.Current.CancellationToken);
+
+        var result = await engine.ExpireAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(expires ? CheckoutCompletionStatus.Canceled : CheckoutCompletionStatus.Pending, result.Status);
+        Assert.Equal(expires ? CheckoutSessionStatus.Expired : CheckoutSessionStatus.PaymentPending, session.Status);
+        Assert.Equal(expires ? 1 : 0, issues.Count(issue => issue.Kind == PaymentIssueKinds.PaymentNotConfirmed));
+    }
+
     private static void SetTotal(CheckoutSession session, decimal total)
     {
         var invoice = session.GetOrCreate<CheckoutInvoice>();
@@ -135,8 +262,14 @@ public sealed class DefaultCheckoutEngineSupersedeTests
         return session;
     }
 
-    private static (DefaultCheckoutEngine Engine, InMemoryCheckoutSessionStore Sessions, CheckoutPaymentReleaseService Release) Create(InMemoryPaymentAttemptStore attempts, StripeLikeProvider provider)
+    private static (DefaultCheckoutEngine Engine, InMemoryCheckoutSessionStore Sessions, CheckoutPaymentReleaseService Release) Create(InMemoryPaymentAttemptStore attempts, StripeLikeProvider provider, List<PaymentIssue> issues = null)
     {
+        var issueRecorder = new Mock<CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder>();
+        issueRecorder
+            .Setup(recorder => recorder.RecordAsync(It.IsAny<PaymentIssue>(), It.IsAny<CancellationToken>()))
+            .Callback<PaymentIssue, CancellationToken>((issue, _) => issues?.Add(issue))
+            .ReturnsAsync(true);
+
         var sessions = new InMemoryCheckoutSessionStore();
 
         var providerResolver = new Mock<ICheckoutPaymentProviderResolver>();
@@ -158,7 +291,8 @@ public sealed class DefaultCheckoutEngineSupersedeTests
             distributedLock.Object,
             new Mock<ISession>().Object,
             new TestClock(DateTime.UtcNow),
-            NullLogger<DefaultCheckoutEngine>.Instance);
+            NullLogger<DefaultCheckoutEngine>.Instance,
+            paymentIssues: issueRecorder.Object);
 
         var release = new CheckoutPaymentReleaseService(sessions, attempts, providerResolver.Object, distributedLock.Object, new Mock<ISession>().Object, NullLogger<CheckoutPaymentReleaseService>.Instance);
 
@@ -172,6 +306,12 @@ public sealed class DefaultCheckoutEngineSupersedeTests
         private readonly Dictionary<string, string> _attemptByKey = new(StringComparer.Ordinal);
 
         public bool CancelSucceeds { get; set; } = true;
+
+        // The buyer's confirm succeeds just before the cancel: a cancel that may refund refunds it, as Stripe's plain cancel
+        // does, and one that never refunds is refused.
+        public bool PaidDuringCancel { get; set; }
+
+        public List<string> RefundedAttemptIds { get; } = [];
 
         public int BeginCalls { get; private set; }
 
@@ -205,6 +345,16 @@ public sealed class DefaultCheckoutEngineSupersedeTests
             if (!CancelSucceeds)
             {
                 return Task.FromResult(PaymentCancelResult.Failure("The PaymentIntent is processing."));
+            }
+
+            if (PaidDuringCancel)
+            {
+                if (context.NeverRefund)
+                {
+                    return Task.FromResult(PaymentCancelResult.Failure("The PaymentIntent succeeded."));
+                }
+
+                RefundedAttemptIds.Add(context.Attempt.ItemId);
             }
 
             CanceledAttemptIds.Add(context.Attempt.ItemId);

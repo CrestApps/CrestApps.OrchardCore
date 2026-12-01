@@ -93,6 +93,12 @@ public readonly record struct AttemptLimitResult(bool Allowed, int Remaining, Ti
     /// reached never sets it.
     /// </summary>
     public bool ReachedLimit { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether the attempt was refused only because the counter couldn't be reached, such as its
+    /// lock being contended: nothing was counted, and the key is not known to be blocked.
+    /// </summary>
+    public bool Unavailable { get; init; }
 }
 
 /// <summary>
