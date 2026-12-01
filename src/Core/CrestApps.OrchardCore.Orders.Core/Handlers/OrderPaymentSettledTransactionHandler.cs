@@ -60,6 +60,14 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
 
         var others = await GetOtherBalancesAsync(transaction, cancellationToken);
 
+        // A one-time balance is what the order bought outright: it releases the order only once paid. One that failed, was
+        // abandoned or canceled leaves the purchase unpaid, so a plan's paid first period never delivers it.
+        if ((transaction.Recurrence is null && !paid) ||
+            others.Any(balance => balance.Recurrence is null && balance.Status != TransactionStatus.Paid))
+        {
+            return;
+        }
+
         if (others.Any(IsOwedNow) || (!paid && !others.Any(other => other.Status == TransactionStatus.Paid)))
         {
             return;

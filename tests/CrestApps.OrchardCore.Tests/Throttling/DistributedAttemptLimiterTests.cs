@@ -338,6 +338,36 @@ public sealed class DistributedAttemptLimiterTests
         Assert.False(after.ReachedLimit);
     }
 
+    /// <summary>
+    /// Review of round 4: under a policy whose block is shorter than its window, the count stayed at the limit once the
+    /// block ended, so every later failure blocked again and reported reaching the limit, raising a fresh notice each time.
+    /// A block that ended now starts the count again.
+    /// </summary>
+    [Fact]
+    public async Task RecordFailureAsync_AfterAShortBlockEnds_StartsCountingAgain()
+    {
+        var limiter = Create(options => options.AddPolicy("p", permitLimit: 3, window: TimeSpan.FromHours(1), blockDuration: TimeSpan.FromMinutes(10)));
+
+        AttemptLimitResult last = default;
+
+        for (var i = 0; i < 3; i++)
+        {
+            last = await limiter.RecordFailureAsync("p", "key", TestContext.Current.CancellationToken);
+        }
+
+        Assert.True(last.ReachedLimit);
+
+        _now = _now.AddMinutes(11);
+
+        var peek = await limiter.PeekAsync("p", "key", TestContext.Current.CancellationToken);
+        var next = await limiter.RecordFailureAsync("p", "key", TestContext.Current.CancellationToken);
+
+        Assert.True(peek.Allowed);
+        Assert.True(next.Allowed);
+        Assert.False(next.ReachedLimit);
+        Assert.Equal(2, next.Remaining);
+    }
+
     private DistributedAttemptLimiter Create(Action<AttemptLimitOptions> configure, IDistributedLock distributedLock = null, string tenant = "Default")
     {
         var options = new AttemptLimitOptions();

@@ -50,6 +50,48 @@ public sealed class TenantPurchaseValidatorTests
         Assert.Contains(errors, error => error.Field == nameof(TenantPurchaseRequest.TenantName) && error.Code == TenantPurchaseErrorCode.NameTaken);
     }
 
+    /// <summary>
+    /// Review of round 4: the prefix check refused names whose tables could never meet: a site with a prefix of its own
+    /// was compared by the prefix its name would derive to, and a SQLite site, which has a database of its own, too.
+    /// </summary>
+    [Theory]
+    [InlineData("Sqlite", null)]
+    [InlineData(null, "x1")]
+    public void Validate_ANameWhoseDerivedPrefixNoSiteActuallyUses_IsAccepted(string databaseProvider, string ownPrefix)
+    {
+        var other = new ShellSettings { Name = "acme_corp", RequestUrlPrefix = "acme-corp" };
+
+        if (databaseProvider is not null)
+        {
+            other["DatabaseProvider"] = databaseProvider;
+        }
+
+        if (ownPrefix is not null)
+        {
+            other["TablePrefix"] = ownPrefix;
+        }
+
+        var errors = TenantPurchaseValidator.Validate(Request(tenantName: "acmecorp", prefix: "acmecorp"), Rules(), [.. _tenants, other]);
+
+        Assert.DoesNotContain(errors, error => error.Field == nameof(TenantPurchaseRequest.TenantName) && error.Code == TenantPurchaseErrorCode.NameTaken);
+    }
+
+    /// <summary>
+    /// Second review of round 4: a site sold onto a database of its own gets no derived prefix, so its name was refused
+    /// for a prefix it would never use.
+    /// </summary>
+    [Fact]
+    public void Validate_WhenSoldSitesGetNoDerivedPrefix_DoesNotCompareDerivedPrefixes()
+    {
+        var other = new ShellSettings { Name = "acme_corp", RequestUrlPrefix = "acme-corp" };
+        var rules = Rules();
+        rules.DerivesTablePrefix = false;
+
+        var errors = TenantPurchaseValidator.Validate(Request(tenantName: "acmecorp", prefix: "acmecorp"), rules, [.. _tenants, other]);
+
+        Assert.DoesNotContain(errors, error => error.Field == nameof(TenantPurchaseRequest.TenantName) && error.Code == TenantPurchaseErrorCode.NameTaken);
+    }
+
     [Theory]
     [InlineData("admin")]
     [InlineData("Admin")]

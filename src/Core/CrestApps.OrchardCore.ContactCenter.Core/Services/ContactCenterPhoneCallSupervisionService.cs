@@ -576,12 +576,23 @@ public sealed partial class ContactCenterPhoneCallSupervisionService : IContactC
 
         // An AI call's key names the Contact Center activity, which is no call the provider knows: the call to hang up is
         // the customer leg the listen was pointed at (review 4).
-        var aiCall = string.Equals(monitoredUserId, AICallUserMarker, StringComparison.Ordinal)
+        var isAICall = string.Equals(monitoredUserId, AICallUserMarker, StringComparison.Ordinal);
+        var aiCall = isAICall
             ? engagements.FirstOrDefault(engagement =>
                 string.Equals(engagement.MonitoredUserId, AICallUserMarker, StringComparison.Ordinal) &&
                 !string.IsNullOrEmpty(engagement.ProviderCallId))
             : null;
+
         var legId = takenOver?.OtherPartyLegId ?? aiCall?.ProviderCallId ?? callId;
+
+        // Without a leg of its own there is nothing the provider knows to hang up: the activity id would end nothing, with
+        // or without a take-over.
+        if (isAICall && string.Equals(legId, callId, StringComparison.Ordinal))
+        {
+            _logger.LogWarning("A supervisor could not end the AI call '{CallId}': no customer leg was recorded for it.", callId.SanitizeLogValue());
+
+            return SupervisorEngagementResult.Failure("The call could not be ended.");
+        }
 
         TelephonyResult hangup;
 

@@ -570,6 +570,38 @@ public sealed class PhoneCallSupervisionServiceTests
         fixture.Telephony.Verify(value => value.HangupAsync(It.Is<CallReference>(call => call.CallId == "customer-leg"), It.IsAny<CancellationToken>()), Times.Once);
     }
 
+    /// <summary>
+    /// Review of round 4: with no customer leg recorded for an AI call, the hang-up fell back to the activity id, which the
+    /// provider doesn't know, so the call kept going. It now fails without sending that id.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EndCall_WithAnAICallsKey_WhoseCustomerLegIsUnknown_FailsWithoutHangingUpTheActivity(bool tookOver)
+    {
+        // Arrange
+        // A take-over that recorded no other party's leg falls back to the activity id too (second review of round 4).
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture(grantAllAICalls: true);
+        await fixture.Store.SaveAsync(new PhoneCallEngagement
+        {
+            CallId = "activity-2",
+            ProviderName = "Telnyx",
+            MonitoredUserId = ContactCenterPhoneCallSupervisionService.AICallUserMarker,
+            SupervisorUserId = "sup-user",
+            Mode = MonitorMode.Monitor,
+            TookOver = tookOver,
+        }, cancellationToken);
+        var aiKey = "phone:" + ContactCenterPhoneCallSupervisionService.AICallUserMarker + ":activity-2";
+
+        // Act
+        var ended = await fixture.Service.EndCallAsync(aiKey, "sup-user", Fixture.Principal, cancellationToken);
+
+        // Assert
+        Assert.False(ended.Succeeded);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.IsAny<CallReference>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public void TheModesOffered_AreTheProvidersOnACallItCanJoin()
     {
@@ -683,6 +715,8 @@ public sealed class PhoneCallSupervisionServiceTests
         private readonly IPhoneCallEngagementStore _store = new DistributedCachePhoneCallEngagementStore(
             new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
             new ShellSettings { Name = "Default" });
+
+        public IPhoneCallEngagementStore Store => _store;
 
         public ContactCenterPhoneCallSupervisionService Service
             => _service ??= new ContactCenterPhoneCallSupervisionService(

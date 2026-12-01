@@ -112,7 +112,9 @@ public sealed class DistributedAttemptLimiter : IAttemptLimiter
                 return new AttemptLimitResult(false, 0, state.BlockedUntilUtc.Value - now);
             }
 
-            if (state is null || now >= state.WindowEndsUtc)
+            // A block that ended starts the count again: left at the limit, every failure after a block shorter than its
+            // window would block again and report reaching the limit each time.
+            if (state is null || now >= state.WindowEndsUtc || state.BlockedUntilUtc is { } endedBlock && endedBlock <= now)
             {
                 state = new State { WindowEndsUtc = now + policy.Window };
             }
@@ -172,7 +174,8 @@ public sealed class DistributedAttemptLimiter : IAttemptLimiter
             return new AttemptLimitResult(false, 0, state.BlockedUntilUtc.Value - now);
         }
 
-        if (now >= state.WindowEndsUtc)
+        // A window that ended, or a block that ended (which starts the count again), leaves every permit.
+        if (now >= state.WindowEndsUtc || state.BlockedUntilUtc is { } endedBlock && endedBlock <= now)
         {
             return new AttemptLimitResult(true, policy.PermitLimit, TimeSpan.Zero);
         }

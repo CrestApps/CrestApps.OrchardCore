@@ -76,6 +76,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     private readonly ICheckoutSessionStore _sessionStore;
     private readonly StoreRouteSegments _storeRoutes;
     private readonly ITenantProvisioningJobStore _jobStore;
+    private readonly IShellSettingsManager _shellSettingsManager;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantPurchaseRulesProvider"/> class.
@@ -88,6 +89,8 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
     /// <param name="sessionStore">The checkouts, which record the plan's recipe.</param>
     /// <param name="storeRoutes">The URLs this store serves itself.</param>
     /// <param name="jobStore">The provisioning jobs, which tell which sites a buyer owns.</param>
+    /// <param name="shellSettingsManager">The host's default tenant settings, which tell whether a sold site shares a
+    /// database; without them a shared database is assumed.</param>
     public TenantPurchaseRulesProvider(
         ISiteService siteService,
         IShellHost shellHost,
@@ -96,7 +99,8 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
         ITenantFeatureProfileCatalog featureProfiles,
         ICheckoutSessionStore sessionStore,
         StoreRouteSegments storeRoutes,
-        ITenantProvisioningJobStore jobStore)
+        ITenantProvisioningJobStore jobStore,
+        IShellSettingsManager shellSettingsManager = null)
     {
         _siteService = siteService;
         _shellHost = shellHost;
@@ -106,6 +110,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
         _sessionStore = sessionStore;
         _storeRoutes = storeRoutes;
         _jobStore = jobStore;
+        _shellSettingsManager = shellSettingsManager;
     }
 
     /// <inheritdoc/>
@@ -236,6 +241,7 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
         var rules = onboarding.ToRules(planRecipeName, _adminOptions.AdminUrlPrefix, hosts);
 
         rules.KnownFeatureProfiles = await _featureProfiles.GetProfileIdsAsync();
+        rules.DerivesTablePrefix = DerivesTablePrefix(onboarding);
 
         return rules;
     }
@@ -267,5 +273,26 @@ public sealed class TenantPurchaseRulesProvider : ITenantPurchaseRulesProvider
                 _ => value?.ToString(),
             }
             : null;
+    }
+
+    // Whether a sold site gets a prefix derived from its name, decided as provisioning decides it: the host's default
+    // settings first, then the onboarding settings' provider. Unknown means yes, so a collision is never let through.
+    private bool DerivesTablePrefix(SubscriptionOnboardingSettings onboarding)
+    {
+        if (_shellSettingsManager is null)
+        {
+            return true;
+        }
+
+        var defaults = _shellSettingsManager.CreateDefaultSettings();
+
+        if (!string.IsNullOrEmpty(defaults["TablePrefix"]))
+        {
+            return false;
+        }
+
+        var provider = string.IsNullOrEmpty(defaults["DatabaseProvider"]) ? onboarding.GetDatabaseProviderOrDefault() : defaults["DatabaseProvider"];
+
+        return !string.Equals(provider, "Sqlite", StringComparison.OrdinalIgnoreCase);
     }
 }

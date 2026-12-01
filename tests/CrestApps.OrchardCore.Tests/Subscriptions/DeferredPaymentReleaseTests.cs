@@ -618,6 +618,47 @@ public sealed class DeferredPaymentReleaseTests
         Assert.Empty(settled);
     }
 
+    /// <summary>
+    /// Review of round 4: when the purchase's own balance ended unpaid, the plan's paid first period was taken as the
+    /// payment, and the purchase was delivered though nobody paid for it.
+    /// </summary>
+    [Theory]
+    [InlineData(TransactionStatus.Failed)]
+    [InlineData(TransactionStatus.Abandoned)]
+    [InlineData(TransactionStatus.Canceled)]
+    public async Task AnOrderPaidLater_IsNotDelivered_WhenThePurchaseEndsUnpaid_ThoughThePlanWasPaid(TransactionStatus purchaseEnd)
+    {
+        // Arrange
+        var (order, settled, handler, purchase, plan) = CreateOrderWithPlan();
+
+        plan.Status = TransactionStatus.Paid;
+        await handler.StatusChangedAsync(plan, TransactionStatus.Outstanding, TransactionStatus.Paid, TestContext.Current.CancellationToken);
+
+        // Act
+        purchase.Status = purchaseEnd;
+        await handler.StatusChangedAsync(purchase, TransactionStatus.Outstanding, purchaseEnd, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(order.IsPaymentCollected);
+        Assert.Empty(settled);
+    }
+
+    [Fact]
+    public async Task AnOrderPaidLater_IsNotDelivered_WhenThePlanIsPaidAfterThePurchaseFailed()
+    {
+        // Arrange
+        var (order, settled, handler, purchase, plan) = CreateOrderWithPlan();
+        purchase.Status = TransactionStatus.Failed;
+
+        // Act
+        plan.Status = TransactionStatus.Paid;
+        await handler.StatusChangedAsync(plan, TransactionStatus.Outstanding, TransactionStatus.Paid, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(order.IsPaymentCollected);
+        Assert.Empty(settled);
+    }
+
     private static (Order Order, List<string> Settled, OrderPaymentSettledTransactionHandler Handler, Transaction Purchase, Transaction Plan) CreateOrderWithPlan()
     {
         var order = new Order { ItemId = "order-1", Status = OrderStatus.Paid, PaymentDeferred = true };

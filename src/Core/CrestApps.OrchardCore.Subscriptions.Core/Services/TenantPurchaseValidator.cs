@@ -101,6 +101,13 @@ public sealed class TenantPurchaseRules
     /// Gets or sets the most host names one tenant may name.
     /// </summary>
     public int MaxDomains { get; set; } = TenantPurchaseValidator.DefaultMaxDomains;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a sold site gets the table prefix its name derives to, as it does on a shared
+    /// database. Only then can its tables meet another site's, so only then is a name whose prefix is in use refused. It
+    /// is <see langword="true"/> unless the host is known to give sold sites a database of their own (SQLite) or a prefix.
+    /// </summary>
+    public bool DerivesTablePrefix { get; set; } = true;
 }
 
 /// <summary>
@@ -247,7 +254,7 @@ public static partial class TenantPurchaseValidator
             .Where(tenant => ignoreTenant is null || !string.Equals(tenant.Name, ignoreTenant, StringComparison.OrdinalIgnoreCase))
             .ToList();
 
-        ValidateName(request.TenantName, others, errors);
+        ValidateName(request.TenantName, others, errors, rules.DerivesTablePrefix);
         ValidatePrefix(request, rules, others, errors);
         ValidateDomains(request, rules, others, ownedTenants ?? [], errors);
 
@@ -303,7 +310,7 @@ public static partial class TenantPurchaseValidator
         return matches.Length == 1 ? matches[0] : null;
     }
 
-    private static void ValidateName(string name, List<ShellSettings> tenants, List<TenantPurchaseError> errors)
+    private static void ValidateName(string name, List<ShellSettings> tenants, List<TenantPurchaseError> errors, bool derivesTablePrefix)
     {
         const string field = nameof(TenantPurchaseRequest.TenantName);
 
@@ -335,13 +342,31 @@ public static partial class TenantPurchaseValidator
         // A site on a shared database gets the table prefix its name derives to, which keeps only letters and digits, so
         // "acme_corp" and "acmecorp" would write to the same tables. A name whose prefix another site already uses, set on
         // it or derived from its name, is taken too.
+        if (!derivesTablePrefix)
+        {
+            return;
+        }
+
         var tablePrefix = BuildTablePrefix(name);
 
-        if (tenants.Any(tenant => string.Equals(BuildTablePrefix(tenant.Name), tablePrefix, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(tenant["TablePrefix"], tablePrefix, StringComparison.OrdinalIgnoreCase)))
+        if (tenants.Any(tenant => string.Equals(GetEffectiveTablePrefix(tenant), tablePrefix, StringComparison.OrdinalIgnoreCase)))
         {
             errors.Add(new TenantPurchaseError(field, TenantPurchaseErrorCode.NameTaken, name));
         }
+    }
+
+    // The prefix a site's tables actually carry: the one set on it, or, for a site provisioned on a shared database without
+    // one, the prefix its name derives to. A SQLite site has a database of its own, so its tables collide with nobody's.
+    private static string GetEffectiveTablePrefix(ShellSettings tenant)
+    {
+        if (!string.IsNullOrEmpty(tenant["TablePrefix"]))
+        {
+            return tenant["TablePrefix"];
+        }
+
+        return string.Equals(tenant["DatabaseProvider"], "Sqlite", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : BuildTablePrefix(tenant.Name);
     }
 
     /// <summary>

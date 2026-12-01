@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.ContentTransfer.BackgroundTasks;
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -14,6 +15,7 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using OrchardCore.Entities;
 using OrchardCore.Security;
+using OrchardCore.Users;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContentTransfer;
@@ -119,6 +121,40 @@ public sealed class ImportPublishAndRowWriteTests
         // Assert
         Assert.NotNull(mayPublishAsync);
         Assert.False(await mayPublishAsync(new ContentItem { ContentType = "Article" }));
+    }
+
+    /// <summary>
+    /// Review of round 4: with the per-item check turned off, the publish check asked about a new item of the uploader's
+    /// own, so an uploader who may publish only their own content published other people's items. Someone else's item is
+    /// now checked as it is.
+    /// </summary>
+    [Fact]
+    public async Task CreatePublishCheckAsync_WhenTheSiteOptsOut_StillChecksSomeoneElsesItemAsItIs()
+    {
+        // Arrange: the uploader may publish only their own content.
+        var user = Mock.Of<IUser>();
+        var users = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);
+        users.Setup(manager => manager.FindByIdAsync("uploader")).ReturnsAsync(user);
+        var principals = new Mock<IUserClaimsPrincipalFactory<IUser>>();
+        principals.Setup(factory => factory.CreateAsync(user)).ReturnsAsync(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, "uploader")], "test")));
+        var authorizationService = new Mock<IAuthorizationService>();
+        authorizationService
+            .Setup(service => service.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync((ClaimsPrincipal _, object resource, IEnumerable<IAuthorizationRequirement> _) =>
+                resource is ContentItem { Owner: "uploader" } ? AuthorizationResult.Success() : AuthorizationResult.Failed());
+
+        var services = new ServiceCollection()
+            .AddSingleton(users.Object)
+            .AddSingleton(principals.Object)
+            .AddSingleton(authorizationService.Object)
+            .BuildServiceProvider();
+
+        // Act
+        var mayPublishAsync = await ImportItemAuthorization.CreatePublishCheckAsync(services, CreateEntry(publishes: true), new ContentImportOptions { RequireEditPermissionPerItem = false });
+
+        // Assert
+        Assert.True(await mayPublishAsync(new ContentItem { ContentType = "Article", Owner = "uploader" }));
+        Assert.False(await mayPublishAsync(new ContentItem { ContentType = "Article", Owner = "someone-else" }));
     }
 
     [Fact]

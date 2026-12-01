@@ -170,23 +170,45 @@ public sealed class StripeTerminalPaymentProvider : ICheckoutPaymentProvider, IC
             return PaymentCancelResult.Success();
         }
 
+        var service = new PaymentIntentService(_stripeClient);
+
         try
         {
-            await new PaymentIntentService(_stripeClient).CancelAsync(context.Attempt.ProviderReference, cancellationToken: cancellationToken);
+            await service.CancelAsync(context.Attempt.ProviderReference, cancellationToken: cancellationToken);
         }
         catch (StripeException exception)
         {
             _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be canceled.", context.Attempt.ProviderReference);
 
-            // Stripe refuses to cancel a reader payment that succeeded or is processing. A caller that must never lose a
-            // payment the buyer made learns that it stands.
+            // Stripe refuses to cancel a reader payment that succeeded or is processing, and one canceled already. A caller
+            // that must never lose a payment the buyer made learns that it stands; one canceled already (on the reader,
+            // say) is simply canceled.
             if (context.NeverRefund || context.OnlyIfUnpaid)
             {
-                return PaymentCancelResult.Failure("The Stripe reader payment could not be canceled; it may have been taken.");
+                return await IsCanceledAsync(service, context.Attempt.ProviderReference, cancellationToken)
+                    ? PaymentCancelResult.Success()
+                    : PaymentCancelResult.Failure("The Stripe reader payment could not be canceled; it may have been taken.");
             }
         }
 
         return PaymentCancelResult.Success();
+    }
+
+    // Whether Stripe reports the reader payment as canceled. When it can't be read, it is not known to be canceled.
+    private async Task<bool> IsCanceledAsync(PaymentIntentService service, string paymentIntentId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var intent = await service.GetAsync(paymentIntentId, cancellationToken: cancellationToken);
+
+            return string.Equals(intent?.Status, "canceled", StringComparison.Ordinal);
+        }
+        catch (StripeException exception)
+        {
+            _logger.LogWarning(exception, "The Stripe reader payment '{PaymentIntentId}' couldn't be checked after its cancel failed.", paymentIntentId);
+
+            return false;
+        }
     }
 
     public async Task<PaymentRefundResult> RefundAsync(RefundPaymentContext context, CancellationToken cancellationToken = default)

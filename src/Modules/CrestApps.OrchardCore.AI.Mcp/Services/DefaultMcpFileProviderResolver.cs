@@ -1,4 +1,5 @@
 ﻿using CrestApps.Core.AI.Mcp;
+using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Core.FileStorage;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Primitives;
@@ -24,7 +25,7 @@ namespace CrestApps.OrchardCore.AI.Mcp.Services;
 /// tenant's database, settings and keys, and an MCP client chooses the file name it reads.
 /// </para>
 /// </remarks>
-public sealed class DefaultMcpFileProviderResolver : IMcpFileProviderResolver
+public sealed partial class DefaultMcpFileProviderResolver : IMcpFileProviderResolver
 {
     /// <summary>
     /// The name of the tenant folder that holds the files of <c>file</c> resources.
@@ -112,8 +113,8 @@ public sealed class DefaultMcpFileProviderResolver : IMcpFileProviderResolver
     /// Whether a path segment is refused. A "." or ".." segment is left to the tenant folder's rule; any other segment
     /// that starts with a dot is hidden. The segment is read without its surrounding spaces, as the tenant folder trims
     /// the path and Windows drops a segment's trailing spaces, so " .env" (a URI's "%20.env") is the hidden ".env" too
-    /// (review 3). A segment with <c>~</c> followed by a digit is refused too: on a volume with 8.3 names,
-    /// <c>ENV~1</c> can be the short name of <c>.env</c> (review 4).
+    /// (review 3). A segment shaped like an 8.3 short name is refused too: on a volume with 8.3 names, <c>ENV~1</c> can be
+    /// the short name of <c>.env</c> (review 4).
     /// </summary>
     /// <param name="segment">One trimmed segment of the requested path.</param>
     internal static bool IsHiddenSegment(string segment)
@@ -128,14 +129,11 @@ public sealed class DefaultMcpFileProviderResolver : IMcpFileProviderResolver
             return true;
         }
 
-        for (var i = 0; i < segment.Length - 1; i++)
-        {
-            if (segment[i] == '~' && char.IsAsciiDigit(segment[i + 1]))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        // Only the shape of a short name: at most eight characters before an extension of at most three, ending in "~"
+        // and digits. A long name that merely holds "~" and a digit, such as "notes~2024.md", is no short name.
+        return ShortNamePattern().IsMatch(segment);
     }
+
+    [GeneratedRegex(@"^(?=[^.]{1,8}(\.|$))[^~.]{1,6}~[0-9]{1,7}(\.[^.]{1,3})?$", RegexOptions.CultureInvariant)]
+    private static partial Regex ShortNamePattern();
 }

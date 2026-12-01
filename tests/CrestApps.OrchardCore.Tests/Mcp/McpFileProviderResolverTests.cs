@@ -72,7 +72,7 @@ public sealed class McpFileProviderResolverTests : IDisposable
     [Theory]
     [InlineData("ENV~1")]
     [InlineData("docs/ENV~1")]
-    [InlineData("GITCON~12")]
+    [InlineData("GITCO~12")]
     [InlineData("DOCS~1/handbook.md")]
     public void Resolve_WithoutProviderName_RefusesAShortNameSegment(string path)
     {
@@ -83,7 +83,7 @@ public sealed class McpFileProviderResolverTests : IDisposable
         Directory.CreateDirectory(Path.Combine(folder, "docs"));
         Directory.CreateDirectory(Path.Combine(folder, "DOCS~1"));
         File.WriteAllText(Path.Combine(folder, "ENV~1"), "KEY=value");
-        File.WriteAllText(Path.Combine(folder, "GITCON~12"), "KEY=value");
+        File.WriteAllText(Path.Combine(folder, "GITCO~12"), "KEY=value");
         File.WriteAllText(Path.Combine(folder, "docs", "ENV~1"), "KEY=value");
         File.WriteAllText(Path.Combine(folder, "DOCS~1", "handbook.md"), "# Handbook");
         var provider = CreateResolver().Resolve(string.Empty);
@@ -97,7 +97,11 @@ public sealed class McpFileProviderResolverTests : IDisposable
 
     [Theory]
     [InlineData("ENV~1", true)]
-    [InlineData("a~0b", true)]
+    [InlineData("GITIGN~1", true)]
+    [InlineData("ENV~12.TXT", true)]
+    [InlineData("a~0b", false)]
+    [InlineData("notes~2024.md", false)]
+    [InlineData("draft~1-final.docx", false)]
     [InlineData(".env", true)]
     [InlineData("..", false)]
     [InlineData("handbook~draft.md", false)]

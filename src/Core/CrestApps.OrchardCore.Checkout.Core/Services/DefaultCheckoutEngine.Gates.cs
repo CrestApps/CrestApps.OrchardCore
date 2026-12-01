@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Core.Models;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
@@ -16,6 +17,10 @@ public sealed partial class DefaultCheckoutEngine
     // The longest a checkout waits on a payment its provider hasn't settled, longer than any bank debit takes. After it, or
     // at once when the provider is gone, the payment is put in front of the store and the checkout expires.
     private static readonly TimeSpan _maxPaymentWait = TimeSpan.FromDays(30);
+
+    // How long a payment whose provider can't be resolved is still waited on: a provider turned off for a moment, to change
+    // its settings, comes back, and a buyer finishing 3-D Secure meanwhile must not find the checkout expired.
+    private static readonly TimeSpan _maxMissingProviderWait = TimeSpan.FromDays(1);
 
     // A checkout waiting on its provider keeps the time it started waiting. The sweep asks the provider again on every run,
     // and bumping the time each run would keep an abandoned 3-D Secure checkout fresh for good, so it would never expire and
@@ -81,14 +86,23 @@ public sealed partial class DefaultCheckoutEngine
             return false;
         }
 
-        if (open.Any(attempt => _providerResolver.GetProvider(attempt.ProviderKey) is not null && !HasWaitedTooLong(session, attempt)))
+        var now = _clock.UtcNow;
+        var missingSince = await TrackMissingProvidersAsync(session, open, now, cancellationToken);
+
+        // A payment whose provider is there is waited on for the longest time a payment takes; one whose provider went
+        // missing, for a day from when it was first found missing, as a provider turned off for a moment comes back. One
+        // that never reached its missing provider holds nothing at the gateway, so it is not waited on.
+        if (open.Any(attempt => missingSince.TryGetValue(attempt.ItemId, out var since)
+            ? ReachedProvider(attempt) && now - since < _maxMissingProviderWait
+            : !HasWaitedTooLong(session, attempt, _maxPaymentWait)))
         {
             await _session.SaveChangesAsync(cancellationToken);
 
             return true;
         }
 
-        foreach (var attempt in open)
+        // A payment that never reached its provider has nothing to check at the gateway.
+        foreach (var attempt in open.Where(ReachedProvider))
         {
             _logger.LogWarning("Attempt '{AttemptId}' of checkout '{SessionId}' never got a final answer from provider '{ProviderKey}'; the checkout expires and the payment is recorded for review.", attempt.ItemId, session.SessionId, attempt.ProviderKey);
 
@@ -108,10 +122,36 @@ public sealed partial class DefaultCheckoutEngine
         return false;
     }
 
-    private bool HasWaitedTooLong(CheckoutSession session, PaymentAttempt attempt)
+    // Keeps on the checkout when each open attempt first found its provider missing, and forgets an attempt whose provider is
+    // back or that is no longer open. The checkout is saved only when that changed, without touching when it was modified.
+    private async Task<IReadOnlyDictionary<string, DateTime>> TrackMissingProvidersAsync(CheckoutSession session, List<PaymentAttempt> open, DateTime now, CancellationToken cancellationToken)
+    {
+        var tracked = session.GetOrCreate<CheckoutMissingPaymentProviders>();
+        var current = new Dictionary<string, DateTime>(StringComparer.Ordinal);
+
+        foreach (var attempt in open.Where(attempt => _providerResolver.GetProvider(attempt.ProviderKey) is null))
+        {
+            current[attempt.ItemId] = tracked.SinceUtc.TryGetValue(attempt.ItemId, out var since) ? since : now;
+        }
+
+        if (current.Count != tracked.SinceUtc.Count || current.Any(pair => !tracked.SinceUtc.TryGetValue(pair.Key, out var since) || since != pair.Value))
+        {
+            tracked.SinceUtc = current;
+            session.Put(tracked);
+
+            await _sessionStore.SaveAsync(session, cancellationToken);
+        }
+
+        return current;
+    }
+
+    private static bool ReachedProvider(PaymentAttempt attempt)
+        => !string.IsNullOrEmpty(attempt.ProviderReference) || !string.IsNullOrEmpty(attempt.TransactionId);
+
+    private bool HasWaitedTooLong(CheckoutSession session, PaymentAttempt attempt, TimeSpan limit)
     {
         var since = attempt.CreatedUtc != default ? attempt.CreatedUtc : session.ModifiedUtc;
 
-        return _clock.UtcNow - since >= _maxPaymentWait;
+        return _clock.UtcNow - since >= limit;
     }
 }

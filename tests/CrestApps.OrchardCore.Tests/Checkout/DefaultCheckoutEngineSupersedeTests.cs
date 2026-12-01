@@ -158,14 +158,21 @@ public sealed class DefaultCheckoutEngineSupersedeTests
     /// <summary>
     /// Round 4: a checkout waiting on a payment whose provider was turned off can never get an answer or a cancel, so it was
     /// kept open on every sweep, holding its stock, coupon and tender for good. It now expires, and the payment is put in
-    /// front of staff to check at the gateway.
+    /// front of staff to check at the gateway. A provider turned off only for a moment comes back, so the payment is waited
+    /// on for a day first (review of round 4).
     /// </summary>
+    /// <remarks>
+    /// The day is counted from when the provider was first found missing, not from when the payment was begun, so an older
+    /// payment, such as a bank debit still processing, isn't expired by a sweep that runs while the provider is briefly off
+    /// (second review of round 4).
+    /// </remarks>
     [Fact]
     public async Task ExpiringACheckout_WhosePaymentsProviderIsGone_ExpiresIt_AndRecordsThePaymentForReview()
     {
         var attempts = new InMemoryPaymentAttemptStore();
         var issues = new List<PaymentIssue>();
-        var (engine, sessions, _) = Create(attempts, new StripeLikeProvider(), issues);
+        var clock = new TestClock(DateTime.UtcNow);
+        var (engine, sessions, _) = Create(attempts, new StripeLikeProvider(), issues, clock);
         var session = CreateSession(25m);
         session.Status = CheckoutSessionStatus.PaymentPending;
         sessions.Seed(session);
@@ -180,9 +187,19 @@ public sealed class DefaultCheckoutEngineSupersedeTests
             ExpectedAmount = 25m,
             Currency = "USD",
             State = PaymentAttemptState.Pending,
-            CreatedUtc = DateTime.UtcNow,
+            CreatedUtc = clock.UtcNow.AddDays(-3),
         }, TestContext.Current.CancellationToken);
 
+        var firstSweep = await engine.ExpireAsync("session-1", TestContext.Current.CancellationToken);
+
+        clock.UtcNow = clock.UtcNow.AddHours(23);
+        var withinTheDay = await engine.ExpireAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutCompletionStatus.Pending, firstSweep.Status);
+        Assert.Equal(CheckoutCompletionStatus.Pending, withinTheDay.Status);
+        Assert.Empty(issues);
+
+        clock.UtcNow = clock.UtcNow.AddHours(2);
         var result = await engine.ExpireAsync("session-1", TestContext.Current.CancellationToken);
 
         Assert.Equal(CheckoutCompletionStatus.Canceled, result.Status);
@@ -192,6 +209,38 @@ public sealed class DefaultCheckoutEngineSupersedeTests
         Assert.Equal(PaymentIssueKinds.PaymentNotConfirmed, issue.Kind);
         Assert.Equal("pi_gone", issue.ProviderReference);
         Assert.Equal(25m, issue.Amount);
+    }
+
+    /// <summary>
+    /// Review of round 4: a payment that never reached its provider has nothing to check at the gateway, so its expired
+    /// checkout records no payment issue.
+    /// </summary>
+    [Fact]
+    public async Task ExpiringACheckout_WhosePaymentNeverReachedItsGoneProvider_RecordsNoIssue()
+    {
+        var attempts = new InMemoryPaymentAttemptStore();
+        var issues = new List<PaymentIssue>();
+        var (engine, sessions, _) = Create(attempts, new StripeLikeProvider(), issues);
+        var session = CreateSession(25m);
+        session.Status = CheckoutSessionStatus.PaymentPending;
+        sessions.Seed(session);
+
+        await attempts.CreateAsync(new PaymentAttempt
+        {
+            ItemId = "attempt-unsent",
+            SessionId = "session-1",
+            ProviderKey = "turned-off",
+            ObligationId = CheckoutObligations.OneTime,
+            ExpectedAmount = 25m,
+            Currency = "USD",
+            State = PaymentAttemptState.Created,
+            CreatedUtc = DateTime.UtcNow.AddDays(-2),
+        }, TestContext.Current.CancellationToken);
+
+        var result = await engine.ExpireAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutCompletionStatus.Canceled, result.Status);
+        Assert.Empty(issues);
     }
 
     /// <summary>
@@ -262,7 +311,7 @@ public sealed class DefaultCheckoutEngineSupersedeTests
         return session;
     }
 
-    private static (DefaultCheckoutEngine Engine, InMemoryCheckoutSessionStore Sessions, CheckoutPaymentReleaseService Release) Create(InMemoryPaymentAttemptStore attempts, StripeLikeProvider provider, List<PaymentIssue> issues = null)
+    private static (DefaultCheckoutEngine Engine, InMemoryCheckoutSessionStore Sessions, CheckoutPaymentReleaseService Release) Create(InMemoryPaymentAttemptStore attempts, StripeLikeProvider provider, List<PaymentIssue> issues = null, TestClock clock = null)
     {
         var issueRecorder = new Mock<CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder>();
         issueRecorder
@@ -290,7 +339,7 @@ public sealed class DefaultCheckoutEngineSupersedeTests
             [],
             distributedLock.Object,
             new Mock<ISession>().Object,
-            new TestClock(DateTime.UtcNow),
+            clock ?? new TestClock(DateTime.UtcNow),
             NullLogger<DefaultCheckoutEngine>.Instance,
             paymentIssues: issueRecorder.Object);
 

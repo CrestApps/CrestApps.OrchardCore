@@ -66,6 +66,13 @@ internal static class ImportItemAuthorization
 
         return async contentItem =>
         {
+            // Someone else's item is checked as it is: asked as a new item of the uploader's own, publishing it would pass
+            // for an uploader who may publish only their own content.
+            if (!string.IsNullOrEmpty(contentItem.Owner) && !string.Equals(contentItem.Owner, entry.Owner, StringComparison.Ordinal))
+            {
+                return await authorizationService.AuthorizeAsync(principal, CommonPermissions.PublishContent, contentItem);
+            }
+
             if (!byType.TryGetValue(contentItem.ContentType, out var allowed))
             {
                 allowed = await MayPublishTypeAsync(authorizationService, principal, contentItem.ContentType, entry.Owner);

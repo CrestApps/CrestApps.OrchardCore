@@ -362,26 +362,30 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
                 _paymentProviderResolver.GetProvider(attempt.ProviderKey)?.Capabilities?.DefersPayment != true)
             .ToList();
 
-        var amount = collected.Sum(attempt => attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount);
-
-        if (amount <= 0m)
+        // One issue per payment, each with its own amount and reference, so staff refund each charge where it was taken.
+        foreach (var attempt in collected)
         {
-            return;
+            var amount = attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount;
+
+            if (amount <= 0m)
+            {
+                continue;
+            }
+
+            _logger.LogWarning("Checkout session '{SessionId}' collected {Amount} for order '{OrderId}', which checkout '{PayerSessionId}' had already paid; it was recorded for a refund.", session.SessionId, amount, order.ItemId, order.CheckoutSessionId);
+
+            await _paymentIssues.RecordAsync(new PaymentIssue
+            {
+                Kind = PaymentIssueKinds.PaymentNotApplied,
+                Message = $"Refund this payment, or apply it by hand: order {order.OrderNumber} had already been paid through another checkout, so this payment was not applied to it.",
+                ReferenceType = "CheckoutSession",
+                ReferenceId = session.SessionId,
+                ProviderKey = attempt.ProviderKey,
+                ProviderReference = attempt.TransactionId ?? attempt.ProviderReference,
+                Amount = amount,
+                Currency = attempt.Currency ?? session.Currency,
+            });
         }
-
-        _logger.LogWarning("Checkout session '{SessionId}' collected {Amount} for order '{OrderId}', which checkout '{PayerSessionId}' had already paid; it was recorded for a refund.", session.SessionId, amount, order.ItemId, order.CheckoutSessionId);
-
-        await _paymentIssues.RecordAsync(new PaymentIssue
-        {
-            Kind = PaymentIssueKinds.PaymentNotApplied,
-            Message = $"Refund this payment, or apply it by hand: order {order.OrderNumber} had already been paid through another checkout, so this payment was not applied to it.",
-            ReferenceType = "CheckoutSession",
-            ReferenceId = session.SessionId,
-            ProviderKey = collected[0].ProviderKey,
-            ProviderReference = collected[0].TransactionId ?? collected[0].ProviderReference,
-            Amount = amount,
-            Currency = collected[0].Currency ?? session.Currency,
-        });
     }
 
     private static string Prefer(string value, string fallback)
