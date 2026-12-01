@@ -28,6 +28,28 @@ public sealed class TenantPurchaseValidatorTests
         Assert.Empty(errors);
     }
 
+    /// <summary>
+    /// Round 4 (Low): a sold site's table prefix keeps only the letters and digits of its name, so "Ac_me" would share the
+    /// tables of "Acme" on a shared database. A name whose derived prefix another site uses is taken.
+    /// </summary>
+    [Theory]
+    [InlineData("Ac_me", null)]
+    [InlineData("ACME_", null)]
+    [InlineData("Shop_2", "Shop2")]
+    public void Validate_ANameWhoseTablePrefixIsInUse_IsRefused(string name, string usedPrefix)
+    {
+        var shop = new ShellSettings { Name = "Other", RequestUrlPrefix = "other" };
+
+        if (usedPrefix is not null)
+        {
+            shop["TablePrefix"] = usedPrefix;
+        }
+
+        var errors = TenantPurchaseValidator.Validate(Request(tenantName: name, prefix: name.ToLowerInvariant()), Rules(), [.. _tenants, shop]);
+
+        Assert.Contains(errors, error => error.Field == nameof(TenantPurchaseRequest.TenantName) && error.Code == TenantPurchaseErrorCode.NameTaken);
+    }
+
     [Theory]
     [InlineData("admin")]
     [InlineData("Admin")]

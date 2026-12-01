@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Customers.Models;
 using CrestApps.OrchardCore.Products.Core.Models;
 using OrchardCore.ContentManagement;
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.Extensions.Logging;
@@ -170,6 +171,7 @@ public sealed class SubscriptionActivationCheckoutHandler : CheckoutHandlerBase
         // The provider reference is the agreement at the gateway, which is what a later webhook names. The
         // transaction id is only the first payment, so it is not what a subscription is correlated by.
         subscription.ProviderSubscriptionId = attempt.ProviderReference;
+        subscription.BilledOffline = OfflineSubscriptionBilling.IsOffline(subscription, _paymentProviderResolver);
         subscription.GatewayMode = attempt.GatewayMode;
         subscription.Currency = attempt.Currency ?? session.Currency;
 

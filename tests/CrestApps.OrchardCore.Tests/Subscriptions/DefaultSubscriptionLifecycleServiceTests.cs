@@ -414,6 +414,78 @@ public sealed class DefaultSubscriptionLifecycleServiceTests
     }
 
     /// <summary>
+    /// Round 4 (High): the cancel capped a past-due agreement at its grace end, and the gateway's update webhook that
+    /// followed put back the full unpaid period, so the subscription stayed current for the whole cycle.
+    /// </summary>
+    [Fact]
+    public async Task SyncFromProviderAsync_AfterAPastDueCancel_KeepsTheGraceEnd()
+    {
+        // Arrange
+        var seed = CreateSubscription();
+        seed.Status = SubscriptionStatus.PastDue;
+        seed.PastDueSinceUtc = _now.AddDays(-2);
+        seed.GraceEndsUtc = _now.AddDays(5);
+        var (service, _) = CreateService(seed);
+
+        await service.CancelAsync("sub-1", atPeriodEnd: true, "Leaving.", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var subscription = await service.SyncFromProviderAsync("sub-1", new SubscriptionProviderSyncContext
+        {
+            CurrentPeriodEndUtc = _now.AddDays(20),
+            CancelAtPeriodEnd = true,
+            Source = "Stripe",
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(_now.AddDays(5), subscription.CurrentPeriodEndUtc);
+        Assert.False(subscription.IsCurrent(_now.AddDays(6)));
+    }
+
+    /// <summary>
+    /// The provider may still end a canceled subscription sooner than this site would.
+    /// </summary>
+    [Fact]
+    public async Task SyncFromProviderAsync_ACanceledSubscription_TakesAnEarlierEnd()
+    {
+        // Arrange
+        var (service, _) = CreateService(CreateSubscription());
+
+        await service.CancelAsync("sub-1", atPeriodEnd: true, "Leaving.", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var subscription = await service.SyncFromProviderAsync("sub-1", new SubscriptionProviderSyncContext
+        {
+            CurrentPeriodEndUtc = _now.AddDays(3),
+        }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(_now.AddDays(3), subscription.CurrentPeriodEndUtc);
+    }
+
+    /// <summary>
+    /// Round 4 (High): a provider sync can make an agreement past due before a failed payment is recorded here, so it has no
+    /// grace end, and canceling it at period end then skipped the cap and ran to the end of the unpaid period.
+    /// </summary>
+    [Fact]
+    public async Task CancelAsync_AtPeriodEnd_APastDueSubscriptionWithNoGraceEnd_EndsWithTheGraceWindow()
+    {
+        // Arrange
+        var seed = CreateSubscription();
+        seed.Status = SubscriptionStatus.PastDue;
+        seed.PastDueSinceUtc = null;
+        seed.GraceEndsUtc = null;
+        var (service, _) = CreateService(seed);
+
+        // Act
+        var subscription = await service.CancelAsync("sub-1", atPeriodEnd: true, "Leaving.", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(_now.AddDays(7), subscription.CurrentPeriodEndUtc);
+        Assert.False(subscription.IsCurrent(_now.AddDays(8)));
+    }
+
+    /// <summary>
     /// Round 3 (Low): an agreement waiting for its first payment could be paused, and Resume then started the paused one,
     /// granting what the plan grants without the payment.
     /// </summary>

@@ -483,24 +483,12 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         if (string.IsNullOrEmpty(settings["TablePrefix"]) &&
             !string.Equals(settings["DatabaseProvider"], "Sqlite", StringComparison.OrdinalIgnoreCase))
         {
-            settings["TablePrefix"] = BuildTablePrefix(job.TenantName);
+            // The purchase validator refuses a name whose derived prefix another site already uses, so the prefix is
+            // unique across the installation.
+            settings["TablePrefix"] = TenantPurchaseValidator.BuildTablePrefix(job.TenantName);
         }
 
         return settings;
-    }
-
-    // A prefix derived from the site's own name, reduced to what every supported database accepts as an
-    // identifier. The tenant name is already unique across the installation, so the prefix is too.
-    private static string BuildTablePrefix(string tenantName)
-    {
-        var prefix = new string([.. tenantName.Where(char.IsLetterOrDigit)]);
-
-        if (prefix.Length == 0 || !char.IsLetter(prefix[0]))
-        {
-            prefix = "t" + prefix;
-        }
-
-        return prefix.Length > 32 ? prefix[..32] : prefix;
     }
 
     // The password reaches the job data-protected. A failure to unprotect it (a rotated key ring, for

@@ -25,7 +25,9 @@ public static class OfflineSubscriptionBilling
     {
         ArgumentNullException.ThrowIfNull(subscription);
 
-        if (string.IsNullOrEmpty(subscription.ProviderSubscriptionId))
+        // Recorded when the agreement was made. Without it, an agreement whose provider's feature was later turned off could
+        // not be told from one a gateway bills, and a Pay Later agreement was treated as gateway-billed.
+        if (string.IsNullOrEmpty(subscription.ProviderSubscriptionId) || subscription.BilledOffline)
         {
             return true;
         }

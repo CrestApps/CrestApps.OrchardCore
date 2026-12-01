@@ -328,7 +328,38 @@ public static partial class TenantPurchaseValidator
         if (tenants.Any(tenant => string.Equals(tenant.Name, name, StringComparison.OrdinalIgnoreCase)))
         {
             errors.Add(new TenantPurchaseError(field, TenantPurchaseErrorCode.NameTaken, name));
+
+            return;
         }
+
+        // A site on a shared database gets the table prefix its name derives to, which keeps only letters and digits, so
+        // "acme_corp" and "acmecorp" would write to the same tables. A name whose prefix another site already uses, set on
+        // it or derived from its name, is taken too.
+        var tablePrefix = BuildTablePrefix(name);
+
+        if (tenants.Any(tenant => string.Equals(BuildTablePrefix(tenant.Name), tablePrefix, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(tenant["TablePrefix"], tablePrefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            errors.Add(new TenantPurchaseError(field, TenantPurchaseErrorCode.NameTaken, name));
+        }
+    }
+
+    /// <summary>
+    /// Returns the table prefix a sold site on a shared database gets: its name reduced to what every supported database
+    /// accepts as an identifier (letters and digits, starting with a letter, at most 32 characters).
+    /// </summary>
+    /// <param name="tenantName">The site's name.</param>
+    /// <returns>The table prefix.</returns>
+    public static string BuildTablePrefix(string tenantName)
+    {
+        var prefix = new string([.. (tenantName ?? string.Empty).Where(char.IsLetterOrDigit)]);
+
+        if (prefix.Length == 0 || !char.IsLetter(prefix[0]))
+        {
+            prefix = "t" + prefix;
+        }
+
+        return prefix.Length > 32 ? prefix[..32] : prefix;
     }
 
     private static void ValidatePrefix(TenantPurchaseRequest request, TenantPurchaseRules rules, List<ShellSettings> tenants, List<TenantPurchaseError> errors)

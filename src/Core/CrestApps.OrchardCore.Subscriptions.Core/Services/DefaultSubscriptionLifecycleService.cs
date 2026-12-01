@@ -128,11 +128,10 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             }
 
             var now = _clock.UtcNow;
-            var settings = await _siteService.GetSettingsAsync<SubscriptionSettings>();
 
             subscription.Status = SubscriptionStatus.PastDue;
             subscription.PastDueSinceUtc = now;
-            subscription.GraceEndsUtc = now.AddDays(Math.Max(0, settings.DunningGraceDays));
+            subscription.GraceEndsUtc = await GetGraceEndAsync(now);
 
             subscription.Events.Add(new SubscriptionEvent
             {
@@ -146,7 +145,7 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
     /// <inheritdoc/>
     public Task<Subscription> CancelAsync(string subscriptionId, bool atPeriodEnd, string reason, string source = null, CancellationToken cancellationToken = default)
-        => MutateAsync(SubscriptionsTelemetry.OperationCancel, subscriptionId, subscription =>
+        => MutateAsync(SubscriptionsTelemetry.OperationCancel, subscriptionId, async subscription =>
         {
             if (subscription.Status is SubscriptionStatus.Expired)
             {
@@ -170,13 +169,16 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
             }
 
             // A past-due agreement is current only through its grace window; the period it has not paid for is not its to
-            // run to.
-            if (atPeriodEnd &&
-                subscription.Status == SubscriptionStatus.PastDue &&
-                subscription.GraceEndsUtc is { } graceEnds &&
-                graceEnds < subscription.CurrentPeriodEndUtc)
+            // run to. One a provider sync made past due before any failed payment was recorded here has no grace end yet, so
+            // its grace window is counted from when it became past due, or from now.
+            if (atPeriodEnd && subscription.Status == SubscriptionStatus.PastDue)
             {
-                subscription.CurrentPeriodEndUtc = graceEnds < now ? now : graceEnds;
+                var graceEnds = subscription.GraceEndsUtc ?? await GetGraceEndAsync(subscription.PastDueSinceUtc ?? now);
+
+                if (graceEnds < subscription.CurrentPeriodEndUtc)
+                {
+                    subscription.CurrentPeriodEndUtc = graceEnds < now ? now : graceEnds;
+                }
             }
 
             subscription.Status = SubscriptionStatus.Canceled;
@@ -331,7 +333,14 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
         {
             var changed = false;
 
-            if (context.CurrentPeriodEndUtc.HasValue && context.CurrentPeriodEndUtc.Value != subscription.CurrentPeriodEndUtc)
+            // A subscription canceled here keeps the end its cancellation gave it. A past-due one canceled at period end runs
+            // only to its grace end, while the gateway, asked to cancel at its own period end, reports the whole unpaid cycle:
+            // taking that date made it current, sold site and roles included, for a cycle nobody paid for. The provider may
+            // still end it sooner.
+            var keepsLocalEnd = subscription.Status == SubscriptionStatus.Canceled &&
+                context.CurrentPeriodEndUtc > subscription.CurrentPeriodEndUtc;
+
+            if (context.CurrentPeriodEndUtc.HasValue && context.CurrentPeriodEndUtc.Value != subscription.CurrentPeriodEndUtc && !keepsLocalEnd)
             {
                 subscription.CurrentPeriodEndUtc = context.CurrentPeriodEndUtc.Value;
 
@@ -390,6 +399,13 @@ public sealed class DefaultSubscriptionLifecycleService : ISubscriptionLifecycle
 
             return SubscriptionTransition.Changed;
         }, cancellationToken, context.Source);
+    }
+
+    private async Task<DateTime> GetGraceEndAsync(DateTime pastDueSinceUtc)
+    {
+        var settings = await _siteService.GetSettingsAsync<SubscriptionSettings>();
+
+        return pastDueSinceUtc.AddDays(Math.Max(0, settings.DunningGraceDays));
     }
 
     private Task<Subscription> MutateAsync(string operation, string subscriptionId, Func<Subscription, SubscriptionTransition> mutate, CancellationToken cancellationToken, string source = null)

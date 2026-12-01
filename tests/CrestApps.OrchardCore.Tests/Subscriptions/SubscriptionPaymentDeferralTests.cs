@@ -158,6 +158,29 @@ public sealed class SubscriptionPaymentDeferralTests
 
         // Assert
         Assert.Equal(SubscriptionStatus.Active, Assert.Single(store.Subscriptions).Status);
+        Assert.False(Assert.Single(store.Subscriptions).BilledOffline);
+    }
+
+    /// <summary>
+    /// Round 4 (Low): whether this site bills an agreement was read from its provider's capability alone, so once the Pay
+    /// Later feature was off its agreements counted as gateway-billed. It is recorded when the agreement is made.
+    /// </summary>
+    [Fact]
+    public async Task ASubscriptionPaidLater_IsRecordedAsBilledOffline()
+    {
+        // Arrange
+        var store = new InMemorySubscriptionStore();
+        var manager = new SubscriptionManager(store, [], NullLogger<CatalogManager<Subscription>>.Instance);
+        var activation = CreateActivationHandler(manager, new RecordingLifecycleHandler(), defers: true);
+
+        // Act
+        await activation.CompletedAsync(CreateContext());
+
+        // Assert
+        var subscription = Assert.Single(store.Subscriptions);
+
+        Assert.True(subscription.BilledOffline);
+        Assert.True(OfflineSubscriptionBilling.IsOffline(subscription, Mock.Of<ICheckoutPaymentProviderResolver>()));
     }
 
     [Fact]
