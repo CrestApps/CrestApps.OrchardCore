@@ -16,7 +16,8 @@ public sealed class ListContentTransferEntryOptionsDisplayDriver : DisplayDriver
     {
         return CombineAsync(
             Initialize<ListContentTransferEntryOptions>("ListContentTransferEntriesAdminListBulkActions", m => BuildOptionsViewModel(m, model))
-                .Location("BulkActions", "Content:10"),
+                .Location("BulkActions", "Content:10")
+                .RenderWhen(() => Task.FromResult(HasBulkActions(model))),
             View("ListContentTransferEntriesAdminFilters_Thumbnail__Status", model)
                 .Location("Thumbnail", "Content:30"),
             View("ListContentTransferEntriesAdminFilters_Thumbnail__Sort", model)
@@ -46,8 +47,13 @@ public sealed class ListContentTransferEntryOptionsDisplayDriver : DisplayDriver
                 .Location("Actions:10.1"),
             Initialize<ListContentTransferEntryOptions>("ListContentTransferEntriesAdminList_Fields_BulkActions", m => BuildOptionsViewModel(m, model))
                 .Location("Actions:10.1")
+                .RenderWhen(() => Task.FromResult(HasBulkActions(model)))
         );
     }
+
+    // A user who may not remove any entry gets no Actions menu.
+    private static bool HasBulkActions(ListContentTransferEntryOptions model)
+        => model.BulkActions is { Count: > 0 };
 
     public override Task<IDisplayResult> UpdateAsync(ListContentTransferEntryOptions model, UpdateEditorContext context)
     {

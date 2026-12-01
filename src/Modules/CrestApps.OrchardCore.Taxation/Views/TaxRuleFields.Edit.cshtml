@@ -27,10 +27,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Priority" class="ocat-label">@T["Priority"]</label>
-    <div class="ocat-end ocat-limited-wrapper">
-        <input asp-for="Priority" type="number" class="form-control ocat-limited" />
+    <div class="ocat-limited">
+        <input asp-for="Priority" type="number" class="form-control" />
         <span class="hint">@T["Lower values are evaluated first."]</span>
         <span asp-validation-for="Priority" class="text-danger"></span>
     </div>

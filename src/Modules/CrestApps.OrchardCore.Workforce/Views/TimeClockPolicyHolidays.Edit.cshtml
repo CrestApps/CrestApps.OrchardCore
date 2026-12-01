@@ -1,9 +1,9 @@
 @model TimeClockPolicyEditViewModel
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Holidays" class="ocat-label">@T["Holidays"]</label>
-    <div class="ocat-end">
-        <textarea asp-for="Holidays" rows="4" class="form-control font-monospace" style="max-width: 16rem" placeholder="2026-12-25"></textarea>
+    <div class="ocat-limited">
+        <textarea asp-for="Holidays" rows="4" class="form-control font-monospace" placeholder="2026-12-25"></textarea>
         <span asp-validation-for="Holidays" class="text-danger"></span>
         <span class="hint">@T["One date a line, such as 2026-12-25. Regular hours worked on them are paid with the Holiday pay code; overtime stays overtime."]</span>
     </div>

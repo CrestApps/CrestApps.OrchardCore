@@ -6,35 +6,51 @@
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 @if (Model.HasMinutesBefore)
 {
-    <div class="mb-3">
-        <label asp-for="MinutesBefore" class="form-label">@T["Minutes before the start"]</label>
-        <input asp-for="MinutesBefore" type="number" min="0" class="form-control" style="max-width: 10rem" />
-        <span class="hint">@T["Needs the Calendar Reminders feature. Each occurrence starts the workflow once."]</span>
+    <div class="ocat-limited-wrapper">
+        <label asp-for="MinutesBefore" class="ocat-label">@T["Minutes before the start"]</label>
+        <div class="ocat-limited">
+            <input asp-for="MinutesBefore" type="number" min="0" class="form-control" />
+            <span class="hint">@T["Needs the Calendar Reminders feature. Each occurrence starts the workflow once."]</span>
+        </div>
     </div>
 }
 
-<div class="mb-3">
-    <label asp-for="CalendarIds" class="form-label">@T["Calendars"]</label>
-    <select asp-for="CalendarIds" asp-items="Model.CalendarOptions" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3"></select>
-    <span class="hint">@T["Leave empty for every calendar."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="CalendarIds" class="ocat-label">@T["Calendars"]</label>
+    <div class="ocat-end">
+        <select asp-for="CalendarIds" asp-items="Model.CalendarOptions" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3"></select>
+        <span class="hint">@T["Leave empty for every calendar."]</span>
+    </div>
 </div>
 
-<div class="mb-3">
-    <label asp-for="CalendarTypes" class="form-label">@T["Calendar types"]</label>
-    <select asp-for="CalendarTypes" asp-items="Model.TypeOptions" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3"></select>
-    <span class="hint">@T["Leave empty for every calendar type."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="CalendarTypes" class="ocat-label">@T["Calendar types"]</label>
+    <div class="ocat-end">
+        <select asp-for="CalendarTypes" asp-items="Model.TypeOptions" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3"></select>
+        <span class="hint">@T["Leave empty for every calendar type."]</span>
+    </div>
 </div>
 
-<div class="mb-3">
-    <label asp-for="EventTypes" class="form-label">@T["Kinds of events"]</label>
-    <input asp-for="EventTypes" class="form-control" placeholder="Meeting, Shift" />
-    <span class="hint">@T["The technical names of the kinds of events, separated by commas. Leave empty for every kind."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="EventTypes" class="ocat-label">@T["Kinds of events"]</label>
+    <div class="ocat-end">
+        <input asp-for="EventTypes" class="form-control" placeholder="Meeting, Shift" />
+        <span class="hint">@T["The technical names of the kinds of events, separated by commas. Leave empty for every kind."]</span>
+    </div>
 </div>
 
-<div class="mb-3 form-check">
-    <input asp-for="IgnoreWorkflowChanges" class="form-check-input" />
-    <label asp-for="IgnoreWorkflowChanges" class="form-check-label">@T["Ignore changes made by workflows"]</label>
-    <span class="hint dashed">@T["Keeps a workflow that changes events from starting itself again."]</span>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="IgnoreWorkflowChanges" class="form-check-input" />
+            <label asp-for="IgnoreWorkflowChanges" class="form-check-label">@T["Ignore changes made by workflows"]</label>
+            <span class="hint dashed">@T["Keeps a workflow that changes events from starting itself again."]</span>
+        </div>
+    </div>
 </div>
 
-<p class="text-muted small">@T["The workflow input holds CalendarEvent (the event's fields), EventId, CalendarId, CalendarName, CalendarType, EventType, Title, StartUtc, EndUtc, Source and SourceId, and for attendee events Attendee, AttendeeEmail and AttendeeResponse."]</p>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted small">@T["The workflow input holds CalendarEvent (the event's fields), EventId, CalendarId, CalendarName, CalendarType, EventType, Title, StartUtc, EndUtc, Source and SourceId, and for attendee events Attendee, AttendeeEmail and AttendeeResponse."]</p>
+    </div>
+</div>

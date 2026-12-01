@@ -16,7 +16,7 @@
         </div>
     </div>
 
-    <div id="omnichannel-last-activity-options" style="display: none;">
+    <div id="omnichannel-last-activity-options" class="d-none">
         <div class="ocat-wrapper" asp-validation-class-for="SubjectContentType">
             <label asp-for="SubjectContentType" class="ocat-label ocat-label-required">@T["Subject"]</label>
             <div class="ocat-end">
@@ -65,7 +65,7 @@
         }
 
         function toggleOptions() {
-            optionsPanel.style.display = includeCheck.checked ? '' : 'none';
+            optionsPanel.classList.toggle('d-none', !includeCheck.checked);
         }
 
         if (contentTypeMenu) {

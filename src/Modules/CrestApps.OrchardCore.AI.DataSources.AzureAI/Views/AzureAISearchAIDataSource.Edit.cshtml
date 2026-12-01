@@ -8,62 +8,74 @@
      data-ai-data-source-azure-ai-search-api-key-value="@AzureAISearchSourceMetadata.ApiKeyAuthenticationType"
      hidden>
     <div class="ocat-wrapper">
-        <div class="ocat-end-offset">
-            <div class="mb-3">
-                <label asp-for="IndexName" class="form-label ocat-label-required">@T["Index name"]</label>
-                <input asp-for="IndexName" class="form-control" />
-                <span asp-validation-for="IndexName" class="text-danger"></span>
-                <span class="hint">@T["The Azure AI Search index name on the remote service."]</span>
-            </div>
+        <label asp-for="IndexName" class="ocat-label ocat-label-required">@T["Index name"]</label>
+        <div class="ocat-end">
+            <input asp-for="IndexName" class="form-control" />
+            <span asp-validation-for="IndexName" class="text-danger"></span>
+            <span class="hint">@T["The Azure AI Search index name on the remote service."]</span>
+        </div>
+    </div>
 
-            @if (Model.CanPickDataConnection)
-            {
-                <div class="mb-3">
-                    <label asp-for="DataConnectionId" class="form-label">@T["Data connection"]</label>
-                    <select asp-for="DataConnectionId" asp-items="Model.DataConnections" class="form-select" data-ai-data-source-data-connection></select>
-                    <span asp-validation-for="DataConnectionId" class="text-danger"></span>
-                    <span class="hint">@T["Reach the index through an HTTP API connection of Data Connectors whose URL is the search service endpoint and whose API key is the service key, instead of storing them on this data source."]</span>
-                </div>
-            }
-            else if (!string.IsNullOrEmpty(Model.DataConnectionId))
-            {
-                <p class="text-body-secondary">@T["This data source reaches its index through a data connection. Only people who may manage data connections can change it."]</p>
-            }
-
-            <div data-ai-data-source-embedded-connection hidden="@(!string.IsNullOrEmpty(Model.DataConnectionId))">
-            <div class="mb-3">
-                <label asp-for="Endpoint" class="form-label ocat-label-required">@T["Azure AI Search endpoint"]</label>
-                <input asp-for="Endpoint" class="form-control" placeholder="https://" />
-                <span asp-validation-for="Endpoint" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="AuthenticationType" class="form-label">@T["Authentication type"]</label>
-                <select asp-for="AuthenticationType" class="form-select" data-ai-data-source-azure-ai-search-authentication-type>
-                    <option value="@AzureAISearchSourceMetadata.ApiKeyAuthenticationType">@T["API key"]</option>
-                    <option value="@AzureAISearchSourceMetadata.DefaultAuthenticationType">@T["Default credential"]</option>
-                    <option value="@AzureAISearchSourceMetadata.ManagedIdentityAuthenticationType">@T["Managed identity"]</option>
-                </select>
-                <span asp-validation-for="AuthenticationType" class="text-danger"></span>
-            </div>
-
-            <div data-ai-data-source-azure-ai-search-identity-settings hidden>
-                <div class="mb-3">
-                    <label asp-for="IdentityClientId" class="form-label">@T["Managed identity client ID"]</label>
-                    <input asp-for="IdentityClientId" class="form-control" />
-                    <span asp-validation-for="IdentityClientId" class="text-danger"></span>
-                    <span class="hint">@T["Optional for default credential and managed identity authentication."]</span>
-                </div>
-            </div>
-
-            <div data-ai-data-source-azure-ai-search-api-key-settings hidden>
-                <div class="mb-0">
-                    <label asp-for="ApiKey" class="form-label @(Model.HasApiKey ? "" : "ocat-label-required")">@T["API key"]</label>
-                    <input asp-for="ApiKey" class="form-control" type="password" placeholder="@(Model.HasApiKey ? T["Leave empty to keep the saved API key"].Value : string.Empty)" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
-                    <span asp-validation-for="ApiKey" class="text-danger"></span>
-                </div>
-            </div>
+    @if (Model.CanPickDataConnection)
+    {
+        <div class="ocat-wrapper">
+            <label asp-for="DataConnectionId" class="ocat-label">@T["Data connection"]</label>
+            <div class="ocat-end">
+                <select asp-for="DataConnectionId" asp-items="Model.DataConnections" class="form-select" data-ai-data-source-data-connection></select>
+                <span asp-validation-for="DataConnectionId" class="text-danger"></span>
+                <span class="hint">@T["Reach the index through an HTTP API connection of Data Connectors whose URL is the search service endpoint and whose API key is the service key, instead of storing them on this data source."]</span>
             </div>
         </div>
+    }
+    else if (!string.IsNullOrEmpty(Model.DataConnectionId))
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <p class="text-body-secondary">@T["This data source reaches its index through a data connection. Only people who may manage data connections can change it."]</p>
+            </div>
+        </div>
+    }
+
+    <div data-ai-data-source-embedded-connection hidden="@(!string.IsNullOrEmpty(Model.DataConnectionId))">
+    <div class="ocat-wrapper">
+        <label asp-for="Endpoint" class="ocat-label ocat-label-required">@T["Azure AI Search endpoint"]</label>
+        <div class="ocat-end">
+            <input asp-for="Endpoint" class="form-control" placeholder="https://" />
+            <span asp-validation-for="Endpoint" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div class="ocat-wrapper">
+        <label asp-for="AuthenticationType" class="ocat-label">@T["Authentication type"]</label>
+        <div class="ocat-end">
+            <select asp-for="AuthenticationType" class="form-select" data-ai-data-source-azure-ai-search-authentication-type>
+                <option value="@AzureAISearchSourceMetadata.ApiKeyAuthenticationType">@T["API key"]</option>
+                <option value="@AzureAISearchSourceMetadata.DefaultAuthenticationType">@T["Default credential"]</option>
+                <option value="@AzureAISearchSourceMetadata.ManagedIdentityAuthenticationType">@T["Managed identity"]</option>
+            </select>
+            <span asp-validation-for="AuthenticationType" class="text-danger"></span>
+        </div>
+    </div>
+
+    <div data-ai-data-source-azure-ai-search-identity-settings hidden>
+        <div class="ocat-wrapper">
+            <label asp-for="IdentityClientId" class="ocat-label">@T["Managed identity client ID"]</label>
+            <div class="ocat-end">
+                <input asp-for="IdentityClientId" class="form-control" />
+                <span asp-validation-for="IdentityClientId" class="text-danger"></span>
+                <span class="hint">@T["Optional for default credential and managed identity authentication."]</span>
+            </div>
+        </div>
+    </div>
+
+    <div data-ai-data-source-azure-ai-search-api-key-settings hidden>
+        <div class="ocat-wrapper">
+            <label asp-for="ApiKey" class="ocat-label @(Model.HasApiKey ? "" : "ocat-label-required")">@T["API key"]</label>
+            <div class="ocat-end">
+                <input asp-for="ApiKey" class="form-control" type="password" placeholder="@(Model.HasApiKey ? T["Leave empty to keep the saved API key"].Value : string.Empty)" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" />
+                <span asp-validation-for="ApiKey" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
     </div>
 </div>

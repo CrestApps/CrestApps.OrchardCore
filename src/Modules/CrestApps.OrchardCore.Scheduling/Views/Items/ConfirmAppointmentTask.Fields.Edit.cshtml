@@ -2,11 +2,15 @@
 
 @model AppointmentTaskViewModel
 
-<div class="mb-3">
-    <label asp-for="AppointmentId" class="form-label">@T["Appointment id"]</label>
-    <input asp-for="AppointmentId" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="AppointmentId" class="ocat-label">@T["Appointment id"]</label>
+    <div class="ocat-end">
+        <input asp-for="AppointmentId" class="form-control code" />
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="OutputName" class="form-label">@T["Output name"]</label>
-    <input asp-for="OutputName" class="form-control" />
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control" />
+    </div>
 </div>

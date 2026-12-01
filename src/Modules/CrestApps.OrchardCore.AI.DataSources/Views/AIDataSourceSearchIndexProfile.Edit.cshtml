@@ -16,23 +16,21 @@
      data-ai-data-source-default-suffix="@T["(Default)"]"
      hidden>
     <div class="ocat-wrapper">
-        <div class="ocat-end-offset">
-            <div class="mb-0">
-                <label asp-for="SourceIndexProfileName" class="form-label ocat-label-required">@T["Source index"]</label>
-                @if (Model.IsConfigurationLocked)
-                {
-                    <input type="text" class="form-control" value="@Model.SourceIndexProfileName" readonly />
-                    <input type="hidden" asp-for="SourceIndexProfileName" />
-                }
-                else
-                {
-                    <select asp-for="SourceIndexProfileName" asp-items="Model.SourceIndexProfileNames" class="form-select" data-ai-data-source-source-index>
-                        <option value="">@T["Select an index"]</option>
-                    </select>
-                }
-                <span asp-validation-for="SourceIndexProfileName" class="text-danger"></span>
-                <span class="hint">@T["The Orchard Core index profile to use as the source for querying."]</span>
-            </div>
+        <label asp-for="SourceIndexProfileName" class="ocat-label ocat-label-required">@T["Source index"]</label>
+        <div class="ocat-end">
+            @if (Model.IsConfigurationLocked)
+            {
+                <input type="text" class="form-control" value="@Model.SourceIndexProfileName" readonly />
+                <input type="hidden" asp-for="SourceIndexProfileName" />
+            }
+            else
+            {
+                <select asp-for="SourceIndexProfileName" asp-items="Model.SourceIndexProfileNames" class="form-select" data-ai-data-source-source-index>
+                    <option value="">@T["Select an index"]</option>
+                </select>
+            }
+            <span asp-validation-for="SourceIndexProfileName" class="text-danger"></span>
+            <span class="hint">@T["The Orchard Core index profile to use as the source for querying."]</span>
         </div>
     </div>
 </div>

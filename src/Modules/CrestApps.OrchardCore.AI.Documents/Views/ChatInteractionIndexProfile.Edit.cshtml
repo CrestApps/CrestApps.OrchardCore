@@ -1,8 +1,8 @@
 @model CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels.ChatInteractionIndexProfileViewModel
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="EmbeddingDeploymentName" class="ocat-label ocat-label-required">@T["Embedding deployment"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         @if (Model.EmbeddingDeployments.Count == 0)
         {
             <div class="alert alert-warning">

@@ -9,11 +9,11 @@
 @for (var i = 0; i < Model.Skills.Count; i++)
 {
     var row = Model.Skills[i];
-    <div class="row g-2 align-items-center mb-1">
+    <div class="ocat-limited-wrapper">
         <input type="hidden" name="@Html.NameFor(m => m.Skills[i].SkillId)" value="@row.SkillId" />
-        <label class="col-sm-4 col-form-label" for="@Html.IdFor(m => m.Skills[i].Proficiency)">@row.Name@(string.IsNullOrEmpty(row.Category) ? string.Empty : $" ({row.Category})")</label>
-        <div class="col-sm-4">
-            <select class="form-select form-select-sm" id="@Html.IdFor(m => m.Skills[i].Proficiency)" name="@Html.NameFor(m => m.Skills[i].Proficiency)">
+        <label class="ocat-label" for="@Html.IdFor(m => m.Skills[i].Proficiency)">@row.Name@(string.IsNullOrEmpty(row.Category) ? string.Empty : $" ({row.Category})")</label>
+        <div class="ocat-limited">
+            <select class="form-select" id="@Html.IdFor(m => m.Skills[i].Proficiency)" name="@Html.NameFor(m => m.Skills[i].Proficiency)">
                 <option value="0" selected="@(row.Proficiency == 0)">@T["Doesn't hold it"]</option>
                 <option value="1" selected="@(row.Proficiency == 1)">@T["1 - Trainee"]</option>
                 <option value="2" selected="@(row.Proficiency == 2)">@T["2 - Basic"]</option>

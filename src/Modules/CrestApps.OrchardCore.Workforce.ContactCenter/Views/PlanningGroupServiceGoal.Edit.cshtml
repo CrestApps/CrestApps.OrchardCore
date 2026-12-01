@@ -1,27 +1,27 @@
 @model PlanningGroupEditViewModel
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="ServiceLevelPercent" class="ocat-label">@T["Answer % "]</label>
-    <div class="ocat-end">
-        <input asp-for="ServiceLevelPercent" type="number" min="1" max="99" step="any" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="ServiceLevelPercent" type="number" min="1" max="99" step="any" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="ServiceLevelSeconds" class="ocat-label">@T["within (seconds)"]</label>
-    <div class="ocat-end">
-        <input asp-for="ServiceLevelSeconds" type="number" min="1" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="ServiceLevelSeconds" type="number" min="1" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="AverageSpeedOfAnswerSeconds" class="ocat-label">@T["Average answer (seconds)"]</label>
-    <div class="ocat-end">
-        <input asp-for="AverageSpeedOfAnswerSeconds" type="number" min="1" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="AverageSpeedOfAnswerSeconds" type="number" min="1" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="MaxOccupancyPercent" class="ocat-label">@T["Highest occupancy %"]</label>
-    <div class="ocat-end">
-        <input asp-for="MaxOccupancyPercent" type="number" min="1" max="100" step="any" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="MaxOccupancyPercent" type="number" min="1" max="100" step="any" class="form-control" />
     </div>
 </div>
 <div class="ocat-wrapper">

@@ -181,7 +181,7 @@
             </li>
         </ul>
 
-        <div class="messaging-thread-messages flex-grow-1 overflow-y-auto p-3" style="background: var(--bs-tertiary-bg);" data-thread>
+        <div class="messaging-thread-messages flex-grow-1 overflow-y-auto p-3 bg-body-tertiary" data-thread>
             @if (Model.HasEarlierMessages)
             {
                 <div class="text-center mb-3">
@@ -286,7 +286,7 @@
                                 }
                                 @if (Model.Templates.Count > 0)
                                 {
-                                    <select class="form-select form-select-sm" style="max-width: 16rem;" data-template-picker aria-label="@T["Insert a canned response"]">
+                                    <select class="form-select form-select-sm w-auto mw-100" data-template-picker aria-label="@T["Insert a canned response"]">
                                         <option value="">@T["Insert a canned response…"]</option>
                                         @foreach (var template in Model.Templates)
                                         {

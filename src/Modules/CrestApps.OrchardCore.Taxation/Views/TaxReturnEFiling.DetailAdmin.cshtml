@@ -70,25 +70,25 @@
                                 <tr>
                                     <td colspan="5">
                                         <form asp-action="RecordAnswer" asp-controller="EFiling" asp-route-id="@submission.ItemId" method="post" class="no-multisubmit">
-                                            <div class="ocat-wrapper">
+                                            <div class="ocat-limited-wrapper">
                                                 <label for="answer-@submission.ItemId" class="ocat-label">@T["The agency"]</label>
-                                                <div class="ocat-end">
-                                                    <select id="answer-@submission.ItemId" name="accepted" class="form-select" style="max-width: 20rem">
+                                                <div class="ocat-limited">
+                                                    <select id="answer-@submission.ItemId" name="accepted" class="form-select">
                                                         <option value="true">@T["Accepted the return"]</option>
                                                         <option value="false">@T["Rejected the return"]</option>
                                                     </select>
                                                 </div>
                                             </div>
-                                            <div class="ocat-wrapper">
+                                            <div class="ocat-limited-wrapper">
                                                 <label for="filedOn-@submission.ItemId" class="ocat-label">@T["Filed on"]</label>
-                                                <div class="ocat-end">
-                                                    <input id="filedOn-@submission.ItemId" name="filedOn" type="date" class="form-control" style="max-width: 12rem" value="@Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                                                <div class="ocat-limited">
+                                                    <input id="filedOn-@submission.ItemId" name="filedOn" type="date" class="form-control" value="@Model.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
                                                 </div>
                                             </div>
-                                            <div class="ocat-wrapper">
+                                            <div class="ocat-limited-wrapper">
                                                 <label for="confirmation-@submission.ItemId" class="ocat-label">@T["Confirmation number"]</label>
-                                                <div class="ocat-end">
-                                                    <input id="confirmation-@submission.ItemId" name="confirmationNumber" class="form-control" style="max-width: 20rem" />
+                                                <div class="ocat-limited">
+                                                    <input id="confirmation-@submission.ItemId" name="confirmationNumber" class="form-control" />
                                                 </div>
                                             </div>
                                             <div class="ocat-wrapper">

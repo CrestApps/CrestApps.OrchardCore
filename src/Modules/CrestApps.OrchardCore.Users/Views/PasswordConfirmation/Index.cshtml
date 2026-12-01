@@ -12,9 +12,9 @@
             @if (Model.HasPassword)
             {
                 <p class="hint">@T["This page shows private information, such as pay. Enter your password to see it. Your own pay asks every time you open it; other private pages won't ask again for {0} minutes in this browser.", Model.Minutes]</p>
-                <div class="ocat-wrapper" asp-validation-class-for="Password">
+                <div class="ocat-limited-wrapper" asp-validation-class-for="Password">
                     <label asp-for="Password" class="ocat-label ocat-label-required">@T["Your password"]</label>
-                    <div class="ocat-end ocat-limited-wrapper">
+                    <div class="ocat-limited">
                         <input asp-for="Password" type="password" class="form-control" autocomplete="current-password" data-account-password autofocus />
                         <span asp-validation-for="Password" class="text-danger"></span>
                     </div>

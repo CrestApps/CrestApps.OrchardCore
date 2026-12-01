@@ -26,7 +26,7 @@
         }
         @if (Model.Appointment.Status is AppointmentStatus.Held or AppointmentStatus.Requested or AppointmentStatus.Confirmed)
         {
-            <input type="text" name="reason" class="form-control" style="max-width: 18rem" placeholder="@T["Reason (optional)"]" />
+            <input type="text" name="reason" class="form-control w-auto" placeholder="@T["Reason (optional)"]" />
             <button type="submit" name="operation" value="Cancel" class="btn btn-danger">@T["Cancel Appointment"]</button>
         }
     </div>

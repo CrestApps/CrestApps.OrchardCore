@@ -2,13 +2,17 @@
 
 @model CalendarTaskViewModel
 
-<div class="mb-3">
-    <label asp-for="EventId" class="form-label">@T["Event id"]</label>
-    <input asp-for="EventId" class="form-control code" />
+<div class="ocat-wrapper">
+    <label asp-for="EventId" class="ocat-label">@T["Event id"]</label>
+    <div class="ocat-end">
+        <input asp-for="EventId" class="form-control code" />
+    </div>
 </div>
 
-<div class="mb-3">
-    <label asp-for="OutputName" class="form-label">@T["Output name"]</label>
-    <input asp-for="OutputName" class="form-control" />
-    <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for the default."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control" />
+        <span class="hint">@T["The name the result is saved under in the workflow output. Leave empty for the default."]</span>
+    </div>
 </div>

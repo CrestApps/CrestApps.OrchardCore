@@ -5,14 +5,14 @@
 <div class="card text-bg-theme mb-3">
     <div class="card-header">@T["Page"]</div>
     <div class="card-body">
-        <div class="ocat-wrapper"><label asp-for="PageSize" class="ocat-label">@T["Paper"]</label><div class="ocat-end">
-            <select asp-for="PageSize" class="form-select" style="max-width: 12rem">
+        <div class="ocat-limited-wrapper"><label asp-for="PageSize" class="ocat-label">@T["Paper"]</label><div class="ocat-limited">
+            <select asp-for="PageSize" class="form-select">
                 <option value="Letter">@T["US Letter"]</option>
                 <option value="A4">@T["A4"]</option>
             </select>
         </div></div>
         <div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="Landscape" class="form-check-input" /><label asp-for="Landscape" class="form-check-label">@T["Landscape"]</label><span class="hint dashed">@T["Positions are in points (72 to the inch) from the top left. US Letter on its side is 792 by 612 points, A4 is 842 by 595."]</span></div></div></div>
-        <div class="ocat-wrapper"><label asp-for="FontFamily" class="ocat-label">@T["Font"]</label><div class="ocat-end"><input asp-for="FontFamily" class="form-control" style="max-width: 18rem" placeholder="Arial" /><span class="hint">@T["A font family installed on the server, such as Noto Sans for letters beyond Latin. The font is embedded in each certificate."]</span></div></div>
+        <div class="ocat-limited-wrapper"><label asp-for="FontFamily" class="ocat-label">@T["Font"]</label><div class="ocat-limited"><input asp-for="FontFamily" class="form-control" placeholder="Arial" /><span class="hint">@T["A font family installed on the server, such as Noto Sans for letters beyond Latin. The font is embedded in each certificate."]</span></div></div>
         <div class="ocat-wrapper"><label asp-for="AccentColor" class="ocat-label">@T["Accent color"]</label><div class="ocat-end"><input asp-for="AccentColor" type="color" class="form-control form-control-color" /><span asp-validation-for="AccentColor"></span></div></div>
         <div class="ocat-wrapper"><label asp-for="TextColor" class="ocat-label">@T["Text color"]</label><div class="ocat-end"><input asp-for="TextColor" type="color" class="form-control form-control-color" /><span asp-validation-for="TextColor"></span></div></div>
         <div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="ShowBorder" class="form-check-input" /><label asp-for="ShowBorder" class="form-check-label">@T["Frame the page with a border"]</label></div></div></div>
@@ -24,9 +24,9 @@
     <div class="card-body">
         <div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="ShowQrCode" class="form-check-input" /><label asp-for="ShowQrCode" class="form-check-label">@T["Print the QR code of the verification page"]</label></div></div></div>
         <div class="ocat-wrapper"><label class="ocat-label">@T["Position and size"]</label><div class="ocat-end d-flex gap-2 flex-wrap">
-            <div class="input-group" style="max-width: 10rem"><span class="input-group-text">@T["Left"]</span><input asp-for="QrX" type="number" step="1" min="0" class="form-control" /></div>
-            <div class="input-group" style="max-width: 10rem"><span class="input-group-text">@T["Top"]</span><input asp-for="QrTop" type="number" step="1" min="0" class="form-control" /></div>
-            <div class="input-group" style="max-width: 10rem"><span class="input-group-text">@T["Size"]</span><input asp-for="QrSize" type="number" step="1" min="36" max="300" class="form-control" /></div>
+            <div class="input-group w-auto"><span class="input-group-text">@T["Left"]</span><input asp-for="QrX" type="number" step="1" min="0" class="form-control" /></div>
+            <div class="input-group w-auto"><span class="input-group-text">@T["Top"]</span><input asp-for="QrTop" type="number" step="1" min="0" class="form-control" /></div>
+            <div class="input-group w-auto"><span class="input-group-text">@T["Size"]</span><input asp-for="QrSize" type="number" step="1" min="36" max="300" class="form-control" /></div>
         </div></div>
     </div>
 </div>

@@ -18,7 +18,7 @@ else
         <div class="ocat-wrapper">
             <label asp-for="Frequency" class="ocat-label">@T["Repeats"]</label>
             <div class="ocat-end">
-                <div class="input-group" style="max-width: 28rem">
+                <div class="input-group">
                     <select asp-for="Frequency" class="form-select" data-recurrence-frequency>
                         <option value="">@T["Does not repeat"]</option>
                         <option value="DAILY">@T["Daily"]</option>
@@ -27,7 +27,7 @@ else
                         <option value="YEARLY">@T["Yearly"]</option>
                     </select>
                     <span class="input-group-text" data-recurrence-repeating>@T["every"]</span>
-                    <input asp-for="Interval" type="number" min="1" max="99" class="form-control" style="max-width: 6rem" data-recurrence-repeating />
+                    <input asp-for="Interval" type="number" min="1" max="99" class="form-control w-auto flex-grow-0" data-recurrence-repeating />
                 </div>
             </div>
         </div>
@@ -66,15 +66,15 @@ else
                     <input class="form-check-input" type="radio" asp-for="Ends" value="never" id="@(Html.IdFor(m => m.Ends))-never" />
                     <label class="form-check-label" for="@(Html.IdFor(m => m.Ends))-never">@T["Never"]</label>
                 </div>
-                <div class="form-check d-flex align-items-center gap-2">
+                <div class="form-check d-flex align-items-center gap-2 flex-wrap">
                     <input class="form-check-input" type="radio" asp-for="Ends" value="on" id="@(Html.IdFor(m => m.Ends))-on" />
                     <label class="form-check-label" for="@(Html.IdFor(m => m.Ends))-on">@T["On"]</label>
-                    <input asp-for="Until" type="date" class="form-control form-control-sm" style="max-width: 12rem" />
+                    <input asp-for="Until" type="date" class="form-control w-auto" />
                 </div>
-                <div class="form-check d-flex align-items-center gap-2">
+                <div class="form-check d-flex align-items-center gap-2 flex-wrap">
                     <input class="form-check-input" type="radio" asp-for="Ends" value="after" id="@(Html.IdFor(m => m.Ends))-after" />
                     <label class="form-check-label" for="@(Html.IdFor(m => m.Ends))-after">@T["After"]</label>
-                    <input asp-for="Count" type="number" min="1" max="1000" class="form-control form-control-sm" style="max-width: 7rem" />
+                    <input asp-for="Count" type="number" min="1" max="1000" class="form-control w-auto" />
                     <span>@T["occurrences"]</span>
                 </div>
             </div>

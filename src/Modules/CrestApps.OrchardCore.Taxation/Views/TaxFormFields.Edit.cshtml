@@ -8,10 +8,10 @@
         <span class="hint">@T["What people see, such as Form 941 (quarterly federal return)."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Name">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Name">
     <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
-    <div class="ocat-end">
-        <input asp-for="Name" class="form-control" maxlength="50" style="max-width: 16rem" readonly="@Model.IsUsed" />
+    <div class="ocat-limited">
+        <input asp-for="Name" class="form-control" maxlength="50" readonly="@Model.IsUsed" />
         <span asp-validation-for="Name" class="text-danger"></span>
         <span class="hint">
             @if (Model.IsUsed)
@@ -31,10 +31,10 @@
         <textarea asp-for="Description" class="form-control" rows="2"></textarea>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Jurisdiction">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Jurisdiction">
     <label asp-for="Jurisdiction" class="ocat-label @(Model.RequiresJurisdiction ? "ocat-label-required" : null)">@T["Jurisdiction"]</label>
-    <div class="ocat-end">
-        <input asp-for="Jurisdiction" class="form-control" maxlength="20" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="Jurisdiction" class="form-control" maxlength="20" />
         <span asp-validation-for="Jurisdiction" class="text-danger"></span>
         @if (Model.RequiresJurisdiction)
         {
@@ -46,10 +46,10 @@
         }
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Source">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Source">
     <label asp-for="Source" class="ocat-label ocat-label-required">@T["Prepared from"]</label>
-    <div class="ocat-end">
-        <select asp-for="Source" asp-items="Model.Sources" class="form-select" style="max-width: 18rem" data-reload-on-change="@(Model.IsNew ? Url.RouteUrl("TaxFormsCreate") : null)"></select>
+    <div class="ocat-limited">
+        <select asp-for="Source" asp-items="Model.Sources" class="form-select" data-reload-on-change="@(Model.IsNew ? Url.RouteUrl("TaxFormsCreate") : null)"></select>
         <span asp-validation-for="Source" class="text-danger"></span>
         <span class="hint">
             @if (Model.IsNew)
@@ -65,10 +65,10 @@
 </div>
 @if (Model.HasPeriod)
 {
-    <div class="ocat-wrapper">
+    <div class="ocat-limited-wrapper">
         <label asp-for="Period" class="ocat-label">@T["Filed for"]</label>
-        <div class="ocat-end">
-            <select asp-for="Period" class="form-select" style="max-width: 14rem">
+        <div class="ocat-limited">
+            <select asp-for="Period" class="form-select">
                 <option value="Year">@T["A year"]</option>
                 <option value="Quarter">@T["A quarter"]</option>
             </select>

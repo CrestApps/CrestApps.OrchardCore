@@ -4,7 +4,7 @@
 <div class="ocat-wrapper">
     <label asp-for="TeamId" class="ocat-label">@T["For"]</label>
     <div class="ocat-end">
-        <select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select" style="max-width: 22rem"><option value="">@T["Any worker"]</option></select>
+        <select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select"><option value="">@T["Any worker"]</option></select>
         <span class="hint">@T["Optional. Only workers of this team and its sub-teams can clock in on it."]</span>
     </div>
 </div>

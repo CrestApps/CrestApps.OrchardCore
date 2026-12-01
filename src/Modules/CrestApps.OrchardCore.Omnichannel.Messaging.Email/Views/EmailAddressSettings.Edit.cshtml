@@ -51,8 +51,8 @@
             <div class="ocat-end">
                 <div class="input-group">
                     <input asp-for="SmtpHost" class="form-control" placeholder="smtp.office365.com" data-email-smtp-host />
-                    <input asp-for="SmtpPort" type="number" min="0" max="65535" class="form-control" style="max-width: 7rem;" title="@T["Port; 0 for the default"]" data-email-smtp-port />
-                    <select asp-for="SmtpSecurity" class="form-select" style="max-width: 12rem;" data-email-smtp-security>
+                    <input asp-for="SmtpPort" type="number" min="0" max="65535" class="form-control w-auto flex-grow-0" title="@T["Port; 0 for the default"]" data-email-smtp-port />
+                    <select asp-for="SmtpSecurity" class="form-select w-auto mw-100 flex-grow-0" data-email-smtp-security>
                         <option value="@EmailConnectionSecurity.Auto">@T["Automatic"]</option>
                         <option value="@EmailConnectionSecurity.StartTls">@T["STARTTLS"]</option>
                         <option value="@EmailConnectionSecurity.SslOnConnect">@T["SSL/TLS"]</option>
@@ -302,8 +302,8 @@
             <div class="ocat-end">
                 <div class="input-group">
                     <input asp-for="ImapHost" class="form-control" placeholder="outlook.office365.com" data-email-imap-host />
-                    <input asp-for="ImapPort" type="number" min="0" max="65535" class="form-control" style="max-width: 7rem;" title="@T["Port; 0 for the default"]" data-email-imap-port />
-                    <select asp-for="ImapSecurity" class="form-select" style="max-width: 12rem;" data-email-imap-security>
+                    <input asp-for="ImapPort" type="number" min="0" max="65535" class="form-control w-auto flex-grow-0" title="@T["Port; 0 for the default"]" data-email-imap-port />
+                    <select asp-for="ImapSecurity" class="form-select w-auto mw-100 flex-grow-0" data-email-imap-security>
                         <option value="@EmailConnectionSecurity.Auto">@T["Automatic"]</option>
                         <option value="@EmailConnectionSecurity.SslOnConnect">@T["SSL/TLS"]</option>
                         <option value="@EmailConnectionSecurity.StartTls">@T["STARTTLS"]</option>
@@ -357,9 +357,9 @@
         <div class="ocat-wrapper">
             <label asp-for="InitialLookbackDays" class="ocat-label">@T["On first connect"]</label>
             <div class="ocat-end">
-                <div class="input-group" style="max-width: 22rem;">
+                <div class="input-group">
                     <span class="input-group-text">@T["Receive unread mail from the last"]</span>
-                    <input asp-for="InitialLookbackDays" type="number" min="0" max="30" class="form-control" />
+                    <input asp-for="InitialLookbackDays" type="number" min="0" max="30" class="form-control w-auto flex-grow-0" />
                     <span class="input-group-text">@T["days"]</span>
                 </div>
                 <span class="hint">@T["0 receives only mail that arrives after the mailbox is connected, so connecting a busy mailbox does not flood the workspace."]</span>

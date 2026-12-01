@@ -4,8 +4,10 @@
 
 <partial name="_SurveyEventActivityFields" model="Model" />
 
-<div class="mb-3">
-    <label asp-for="Names" class="form-label">@T["Quotas"]</label>
-    <input asp-for="Names" class="form-control" />
-    <span class="hint">@T["The names of the quotas that start the workflow, separated by commas. Leave it empty for every quota."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="Names" class="ocat-label">@T["Quotas"]</label>
+    <div class="ocat-end">
+        <input asp-for="Names" class="form-control" />
+        <span class="hint">@T["The names of the quotas that start the workflow, separated by commas. Leave it empty for every quota."]</span>
+    </div>
 </div>

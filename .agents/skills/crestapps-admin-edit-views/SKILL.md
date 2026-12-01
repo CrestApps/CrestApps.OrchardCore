@@ -61,6 +61,46 @@ in the `Content` zone without a card falls back into a card titled "Content", so
 - `tests/js/lint/admin-edit-views-place-cards.test.js` guards the rule: an admin edit view that writes its own card
   or fieldset markup fails.
 
+## Field rows and sizes
+
+The admin theme sizes every field from the `ocat-*` classes, and the admin scheme's **Horizontal form layout** puts
+each label beside its field through those classes alone. A field never sets its own width.
+
+```html
+<div class="ocat-wrapper">
+    <label asp-for="Name" class="ocat-label">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name"></span>
+        <span class="hint">@T["The name shown in lists."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Days" class="ocat-label">@T["Days"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Days" type="number" min="0" class="form-control" />
+        <span asp-validation-for="Days"></span>
+    </div>
+</div>
+```
+
+- Use the limited row for a short field: a number, date, time, amount or code, or a select of a few short fixed
+  choices. Its validation and hint go inside `ocat-limited`.
+- Every other field fills `ocat-end`, including every multi-select and every select of record names (teams, workers,
+  shifts, pay codes, bank accounts...): the data decides their length.
+- Pair the parts: `ocat-limited` only in an `ocat-limited-wrapper`; `ocat-end`, `ocat-end-offset` and `ocat-start`
+  only in an `ocat-wrapper`. Put one part on each element, never `ocat-end ocat-limited-wrapper` or
+  `form-control ocat-limited`.
+- A control inside a sentence or an input group takes Bootstrap's `w-auto`. Add `mw-100` on a select,
+  `flex-grow-0` in an input group, and `flex-wrap` on its `d-flex` row so it wraps at phone width.
+- A field in a table cell fills its cell; give its column header `text-nowrap` so the column keeps the header's width.
+  `w-auto` there gives a number or text box the browser's default width (about 170px) and widens the table.
+- Label a group of controls (checkboxes, one input per weekday) with `<span class="ocat-label" id="...">` and put
+  `role="group" aria-labelledby="..."` (`role="radiogroup"` for radio buttons) on its `ocat-wrapper`. The group's own inputs may share a line inside
+  `ocat-end`; separate fields never do.
+- `tests/js/lint/form-fields-take-their-width-from-the-theme.test.js` fails on an inline field width, a mixed or
+  mismatched row part. Check the form with the horizontal layout on and off, and at phone width.
+
 ## The markup
 
 The bar replaces the old `ocat-wrapper` / `ocat-end-offset` button row at the end of the form:

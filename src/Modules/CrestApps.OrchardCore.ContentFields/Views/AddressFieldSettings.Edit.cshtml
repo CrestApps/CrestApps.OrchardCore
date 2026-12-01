@@ -23,7 +23,7 @@
 <div class="ocat-wrapper" asp-validation-class-for="Countries">
     <label asp-for="Countries" class="ocat-label">@T["Countries offered"]</label>
     <div class="ocat-end">
-        <select asp-for="Countries" class="selectpicker show-tick" multiple style="max-width:30em;" data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3">
+        <select asp-for="Countries" class="selectpicker show-tick" multiple data-live-search="true" data-actions-box="true" data-width="100%" data-selected-text-format="count > 3">
             @foreach (var country in Model.CountryOptions)
             {
                 <option value="@country.Value" selected="@Model.Countries.Contains(country.Value, StringComparer.OrdinalIgnoreCase)">@country.Text</option>
@@ -36,7 +36,7 @@
 <div class="ocat-wrapper" asp-validation-class-for="DefaultCountry">
     <label asp-for="DefaultCountry" class="ocat-label">@T["Default country"]</label>
     <div class="ocat-end">
-        <select asp-for="DefaultCountry" class="form-select" style="max-width:30em;">
+        <select asp-for="DefaultCountry" class="form-select">
             <option value="">@T["None"]</option>
             @foreach (var country in Model.CountryOptions)
             {

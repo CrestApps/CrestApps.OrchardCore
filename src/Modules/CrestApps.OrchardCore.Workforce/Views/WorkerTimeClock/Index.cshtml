@@ -48,7 +48,7 @@
                 <div class="alert alert-warning small">@T["Too many wrong PINs: the kiosk refuses theirs until {0}. Setting a new PIN unlocks it.", (await LocalClock.ConvertToLocalAsync(Model.LockedUntilUtc.Value)).ToString("t")]</div>
             }
             <form asp-action="Pin" asp-route-workerId="@Model.Worker.ItemId" method="post" class="d-flex flex-wrap gap-2 align-items-center">
-                <input asp-for="Pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore class="form-control" style="max-width: 10rem" placeholder="@T["4 to 8 digits"]" aria-label="@T["New PIN"]" />
+                <input asp-for="Pin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" minlength="4" maxlength="8" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore class="form-control w-auto" placeholder="@T["4 to 8 digits"]" aria-label="@T["New PIN"]" />
                 <button type="submit" class="btn btn-secondary">@(Model.HasPin ? T["Change PIN"] : T["Set PIN"])</button>
                 @if (Model.HasPin)
                 {

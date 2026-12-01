@@ -27,7 +27,7 @@
                         <option value="@LearningPathSetJoin.Any" selected="@(Model.Set.Join == LearningPathSetJoin.Any)">@T["Any one course"]</option>
                         <option value="@LearningPathSetJoin.AtLeast" selected="@(Model.Set.Join == LearningPathSetJoin.AtLeast)">@T["At least"]</option>
                     </select>
-                    <input type="number" min="1" name="@(Model.Prefix)[@Model.Index].MinimumCount" value="@(Model.Set.MinimumCount > 0 ? Model.Set.MinimumCount : 1)" class="form-control" style="max-width: 5rem" data-path-minimum aria-label="@T["How many courses"]" />
+                    <input type="number" min="1" name="@(Model.Prefix)[@Model.Index].MinimumCount" value="@(Model.Set.MinimumCount > 0 ? Model.Set.MinimumCount : 1)" class="form-control" data-path-minimum aria-label="@T["How many courses"]" />
                 </div>
             </div>
             <div class="col">

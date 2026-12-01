@@ -8,16 +8,16 @@
         </select>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="FromDate" class="ocat-label">@T["First day"]</label>
-    <div class="ocat-end">
-        <input asp-for="FromDate" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="FromDate" type="date" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Weeks" class="ocat-label">@T["Weeks"]</label>
-    <div class="ocat-end">
-        <input asp-for="Weeks" type="number" min="1" max="13" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="Weeks" type="number" min="1" max="13" class="form-control" />
     </div>
 </div>
 <div class="ocat-wrapper">
