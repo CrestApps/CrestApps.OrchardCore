@@ -910,7 +910,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
                 return await BuildViewAsync(checkout, session: null, messages, fulfillment: null, pricing, cancellationToken);
             }
 
-            session = await StartAsync(checkout, session, pricing, messages, cancellationToken);
+            session = await StartAsync(checkout, session, pricing, context, messages, cancellationToken);
 
             if (session is null)
             {
@@ -1001,7 +1001,7 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
         return pricing;
     }
 
-    private async Task<CheckoutSession> StartAsync(AgentCheckout checkout, CheckoutSession previous, CartPricing pricing, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
+    private async Task<CheckoutSession> StartAsync(AgentCheckout checkout, CheckoutSession previous, CartPricing pricing, AgentCheckoutContext context, List<AgentCheckoutMessage> messages, CancellationToken cancellationToken)
     {
         // The store checkout of the old items is replaced: it releases what it held, and the new order cancels the old
         // one, as a buyer who changes their cart and checks out again does.
@@ -1023,17 +1023,8 @@ public sealed partial class AgentCheckoutService : IAgentCheckoutService
             return null;
         }
 
-        try
+        if (!await CommitStockHoldAsync(context, messages, cancellationToken))
         {
-            // Committed with the stock the order holds, so a buyer who just took the last units elsewhere makes this one
-            // fail cleanly instead of selling them twice.
-            await _session.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyException)
-        {
-            await _session.CancelAsync();
-            messages.Add(AgentCheckoutMessage.Error(AgentMessageCodes.OutOfStock, null, S["Someone else is buying the same items right now. Try again."]));
-
             return null;
         }
 
