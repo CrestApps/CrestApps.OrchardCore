@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Payments.Models;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Locking;
 using OrchardCore.Locking.Distributed;
 using ISession = YesSql.ISession;
 
@@ -53,39 +54,52 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
     {
         ArgumentException.ThrowIfNullOrEmpty(sessionId);
 
-        var live = (await _attemptStore.GetBySessionAsync(sessionId, cancellationToken))
-            .Where(IsLive)
-            .ToList();
-
-        if (live.Count == 0)
+        if (!(await _attemptStore.GetBySessionAsync(sessionId, cancellationToken)).Any(IsLive))
         {
             return CheckoutPaymentReleaseResult.Released;
         }
 
-        // The same lock the engine takes to begin or complete a payment, so a payment can't be begun or settled while it
-        // is being set aside.
-        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(CheckoutConstants.SessionLockPrefix + sessionId, _lockTimeout, _lockExpiration);
+        await using var edit = await BeginEditAsync(sessionId, cancellationToken);
 
-        if (!locked)
+        if (edit.Result == CheckoutPaymentReleaseResult.Released &&
+            await edit.ReleaseAsync(cancellationToken) == CheckoutPaymentReleaseResult.Released)
         {
-            return CheckoutPaymentReleaseResult.PaymentInProgress;
+            await edit.CommitAsync(cancellationToken);
         }
 
-        await using (locker)
+        return edit.Result;
+    }
+
+    /// <inheritdoc/>
+    public async Task<ICheckoutPaymentEdit> BeginEditAsync(string sessionId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sessionId);
+
+        // The same lock the engine takes to begin or complete a payment, so a payment can't be begun or settled while it
+        // is being set aside, nor begun for the old total before the edit is saved.
+        var (locker, locked) = await _distributedLock.TryAcquireLockAsync(CheckoutConstants.SessionLockPrefix + sessionId, _lockTimeout, _lockExpiration);
+
+        return locked
+            ? new Edit(this, sessionId, locker, CheckoutPaymentReleaseResult.Released)
+            : new Edit(this, sessionId, locker: null, CheckoutPaymentReleaseResult.PaymentInProgress);
+    }
+
+    // Sets aside the live payments while the caller holds the session's lock. What was set aside is committed with the
+    // edit; when a payment stands, the edit saves nothing, so what was canceled before it is committed now. Nothing is
+    // committed between the caller loading the checkout and saving it: YesSql forgets what it loaded when it commits, and
+    // saving the checkout loaded before would add a second copy of it.
+    private async Task<CheckoutPaymentReleaseResult> ReleaseLiveAsync(string sessionId, CancellationToken cancellationToken)
+    {
+        var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
+
+        foreach (var attempt in (await _attemptStore.GetBySessionAsync(sessionId, cancellationToken)).Where(IsLive))
         {
-            var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
-
-            foreach (var attempt in (await _attemptStore.GetBySessionAsync(sessionId, cancellationToken)).Where(IsLive))
+            if (!await TryReleaseAsync(session, attempt, cancellationToken))
             {
-                if (!await TryReleaseAsync(session, attempt, cancellationToken))
-                {
-                    await _session.SaveChangesAsync(cancellationToken);
+                await _session.SaveChangesAsync(cancellationToken);
 
-                    return CheckoutPaymentReleaseResult.PaymentInProgress;
-                }
+                return CheckoutPaymentReleaseResult.PaymentInProgress;
             }
-
-            await _session.SaveChangesAsync(cancellationToken);
         }
 
         return CheckoutPaymentReleaseResult.Released;
@@ -140,5 +154,59 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
         await _attemptStore.UpdateAsync(attempt, cancellationToken);
 
         return true;
+    }
+    private sealed class Edit : ICheckoutPaymentEdit
+    {
+        private readonly CheckoutPaymentReleaseService _service;
+        private readonly string _sessionId;
+        private ILocker _locker;
+
+        public Edit(CheckoutPaymentReleaseService service, string sessionId, ILocker locker, CheckoutPaymentReleaseResult result)
+        {
+            _service = service;
+            _sessionId = sessionId;
+            _locker = locker;
+            Result = result;
+        }
+
+        public CheckoutPaymentReleaseResult Result { get; private set; }
+
+        public async Task<CheckoutPaymentReleaseResult> ReleaseAsync(CancellationToken cancellationToken = default)
+        {
+            if (_locker is null)
+            {
+                return Result = CheckoutPaymentReleaseResult.PaymentInProgress;
+            }
+
+            Result = await _service.ReleaseLiveAsync(_sessionId, cancellationToken);
+
+            // A payment that stands ends the edit: nothing is changed, and the lock is let go at once.
+            if (Result == CheckoutPaymentReleaseResult.PaymentInProgress)
+            {
+                await DisposeAsync();
+            }
+
+            return Result;
+        }
+
+        public async Task CommitAsync(CancellationToken cancellationToken = default)
+        {
+            if (_locker is null)
+            {
+                throw new InvalidOperationException("The checkout's edit was refused or is over; it can't be committed.");
+            }
+
+            await _service._session.SaveChangesAsync(cancellationToken);
+            await DisposeAsync();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_locker is { } locker)
+            {
+                _locker = null;
+                await locker.DisposeAsync();
+            }
+        }
     }
 }

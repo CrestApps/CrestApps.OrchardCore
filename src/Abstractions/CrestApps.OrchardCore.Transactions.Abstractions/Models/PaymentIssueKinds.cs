@@ -65,4 +65,11 @@ public static class PaymentIssueKinds
     /// card needed its holder's approval), so the owner was asked to pay it themselves.
     /// </summary>
     public const string AutoChargeFailed = "AutoChargeFailed";
+
+    /// <summary>
+    /// An order was paid after its stock hold ran out, and the units it bought had been sold to someone else meanwhile.
+    /// The paid order was sold anyway (refusing it would mean a refund), so the stock count is below zero: get more units
+    /// in, or cancel and refund the order.
+    /// </summary>
+    public const string SoldWithoutStock = "SoldWithoutStock";
 }

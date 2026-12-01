@@ -78,7 +78,9 @@ public interface IInventoryService
 
     /// <summary>
     /// Sells what an order holds once it is paid. Lines with no hold left, because it expired or the order was
-    /// replaced, are sold anyway: the order is paid. Selling an order again changes nothing.
+    /// replaced, are sold anyway: the order is paid. Those of them whose units were not there any more are returned in
+    /// <see cref="StockReservationResult.Oversold"/>, so someone can get more in or refund the order. Selling an order
+    /// again changes nothing.
     /// </summary>
     Task<StockReservationResult> CommitAsync(string orderId, IEnumerable<StockRequest> lines, CancellationToken cancellationToken = default);
 
@@ -155,6 +157,12 @@ public sealed class StockReservationResult
     /// Gets the counted products that didn't have enough units, with how many were available.
     /// </summary>
     public IReadOnlyList<StockShortage> Shortages { get; init; } = [];
+
+    /// <summary>
+    /// Gets the counted products a paid order was sold without a hold and without the units to cover it (and that don't
+    /// take backorders), with how many were available. The sale stands; the stock count is below zero until more come in.
+    /// </summary>
+    public IReadOnlyList<StockShortage> Oversold { get; init; } = [];
 }
 
 public sealed record StockShortage(StockItem Item, int Requested, int Available);

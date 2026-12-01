@@ -1,6 +1,5 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Controllers;
-using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
@@ -16,7 +15,6 @@ using Moq;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Entities;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Checkout;
@@ -41,39 +39,17 @@ public sealed class OnePageCheckoutPaymentReleaseTests
         session.Steps.Add(new CheckoutFlowStep { Key = CheckoutConstants.PaymentStepKey, Order = int.MaxValue, CollectData = false });
         sessionStore.Seed(session);
 
-        var releaser = new Mock<ICheckoutPaymentReleaseService>();
-        releaser.Setup(service => service.ReleaseAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(CheckoutPaymentReleaseResult.PaymentInProgress);
-
+        var edit = new FakePaymentEdit(CheckoutPaymentReleaseResult.PaymentInProgress);
         var displayManager = new Mock<IDisplayManager<CheckoutFlow>>();
-        var updater = new Mock<IUpdateModel>();
-        updater.SetupGet(model => model.ModelState).Returns(new ModelStateDictionary());
-
-        var updateModelAccessor = new Mock<IUpdateModelAccessor>();
-        updateModelAccessor.SetupGet(accessor => accessor.ModelUpdater).Returns(updater.Object);
-
-        var controller = new CheckoutController(
-            sessionStore,
-            Mock.Of<ICheckoutEngine>(),
-            releaser.Object,
-            displayManager.Object,
-            updateModelAccessor.Object,
-            new ModelShapeFactory(),
-            Mock.Of<INotifier>(),
-            CheckoutSiteService(),
-            new TestClock(_now),
-            NullLogger<CheckoutController>.Instance,
-            Mock.Of<IHtmlLocalizer<CheckoutController>>());
-
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Form = new FormCollection([]);
-        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        var controller = CreateController(sessionStore, FakePaymentEdit.Releaser(edit), displayManager.Object, CheckoutLayout.OnePage);
 
         // Act
         var result = await controller.DisplayPost(new CheckoutViewModel { SessionId = "session-1", Step = CheckoutConstants.PaymentStepKey });
 
         // Assert
         Assert.IsType<RedirectToRouteResult>(result);
-        releaser.Verify(service => service.ReleaseAsync("session-1", It.IsAny<CancellationToken>()), Times.Once());
+        Assert.Equal(1, edit.ReleaseCalls);
+        Assert.Equal(0, edit.CommitCalls);
         displayManager.Verify(manager => manager.UpdateEditorAsync(It.IsAny<CheckoutFlow>(), It.IsAny<IUpdateModel>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
     }
 
@@ -93,22 +69,26 @@ public sealed class OnePageCheckoutPaymentReleaseTests
         session.Steps.Add(new CheckoutFlowStep { Key = CheckoutConstants.PaymentStepKey, Order = int.MaxValue, CollectData = false });
         sessionStore.Seed(session);
 
-        var releaser = new Mock<ICheckoutPaymentReleaseService>();
-        releaser.Setup(service => service.ReleaseAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(CheckoutPaymentReleaseResult.PaymentInProgress);
-
+        var edit = new FakePaymentEdit(CheckoutPaymentReleaseResult.PaymentInProgress);
         var displayManager = new Mock<IDisplayManager<CheckoutFlow>>();
-        var controller = CreateController(sessionStore, releaser.Object, displayManager.Object, CheckoutLayout.Steps);
+        var controller = CreateController(sessionStore, FakePaymentEdit.Releaser(edit), displayManager.Object, CheckoutLayout.Steps);
 
         // Act
         var result = await controller.DisplayPost(new CheckoutViewModel { SessionId = "session-1", Step = CheckoutConstants.PaymentStepKey });
 
         // Assert
         Assert.IsType<RedirectToRouteResult>(result);
-        releaser.Verify(service => service.ReleaseAsync("session-1", It.IsAny<CancellationToken>()), Times.Once());
+        Assert.Equal(1, edit.ReleaseCalls);
         displayManager.Verify(manager => manager.UpdateEditorAsync(It.IsAny<CheckoutFlow>(), It.IsAny<IUpdateModel>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()), Times.Never());
     }
 
-    private static CheckoutController CreateController(InMemoryCheckoutSessionStore sessionStore, ICheckoutPaymentReleaseService releaser, IDisplayManager<CheckoutFlow> displayManager, CheckoutLayout layout)
+    internal static CheckoutController CreateController(
+        InMemoryCheckoutSessionStore sessionStore,
+        ICheckoutPaymentReleaseService releaser,
+        IDisplayManager<CheckoutFlow> displayManager,
+        CheckoutLayout layout,
+        ICheckoutEngine engine = null,
+        IFormCollection form = null)
     {
         var updater = new Mock<IUpdateModel>();
         updater.SetupGet(model => model.ModelState).Returns(new ModelStateDictionary());
@@ -118,7 +98,7 @@ public sealed class OnePageCheckoutPaymentReleaseTests
 
         var controller = new CheckoutController(
             sessionStore,
-            Mock.Of<ICheckoutEngine>(),
+            engine ?? Mock.Of<ICheckoutEngine>(),
             releaser,
             displayManager,
             updateModelAccessor.Object,
@@ -130,13 +110,13 @@ public sealed class OnePageCheckoutPaymentReleaseTests
             Mock.Of<IHtmlLocalizer<CheckoutController>>());
 
         var httpContext = new DefaultHttpContext();
-        httpContext.Request.Form = new FormCollection([]);
+        httpContext.Request.Form = form ?? new FormCollection([]);
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
 
         return controller;
     }
 
-    private static ISiteService CheckoutSiteService(CheckoutLayout layout = CheckoutLayout.OnePage)
+    private static ISiteService CheckoutSiteService(CheckoutLayout layout)
     {
         var site = new Mock<ISite>();
         site.Setup(s => s.GetOrCreate<CheckoutSettings>()).Returns(new CheckoutSettings { Layout = layout });

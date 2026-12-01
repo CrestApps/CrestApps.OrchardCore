@@ -580,6 +580,7 @@ namespace CrestApps.OrchardCore.Inventory.Core.Services
     {
         public StockReservationResult() { }
         public CrestApps.OrchardCore.Inventory.Core.Services.StockChangeError Error { get; init; }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Inventory.Core.Services.StockShortage> Oversold { get; init; }
         public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Inventory.Core.Services.StockShortage> Shortages { get; init; }
         public bool Succeeded { get; }
     }

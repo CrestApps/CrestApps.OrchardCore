@@ -145,8 +145,9 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         }
 
         var settings = await _siteService.GetSettingsAsync<AgenticCommerceSettings>();
+        await using var allowance = await _store.EnterAllowanceAsync(_locks, context, settings, cancellationToken);
 
-        if (await _store.IsFullAsync(context, settings, cancellationToken))
+        if (allowance.IsFull)
         {
             return AgentCheckoutResult.Fail(AgentCheckoutFailure.TooMany, S["Too many checkouts are open. Complete or cancel some first."]);
         }
@@ -187,6 +188,7 @@ public sealed class AgentCheckoutService : IAgentCheckoutService
         var view = await SyncAsync(checkout, context, cancellationToken);
 
         await _store.CreateAsync(checkout, cancellationToken);
+        await _session.SaveChangesAsync(cancellationToken); // Before the allowance is let go, so the next count sees it.
 
         return new AgentCheckoutResult
         {

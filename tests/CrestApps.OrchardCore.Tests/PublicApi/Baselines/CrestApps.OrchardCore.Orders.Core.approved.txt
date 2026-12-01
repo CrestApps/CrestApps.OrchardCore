@@ -12,9 +12,10 @@ namespace CrestApps.OrchardCore.Orders.Core.Handlers
         public override System.Threading.Tasks.Task InitializingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowInitializingContext context) { }
         public static CrestApps.OrchardCore.Checkout.BillingItem ToBillingItem(CrestApps.OrchardCore.Orders.Core.Models.CheckoutOrderBump bump) { }
     }
-    public sealed class OrderPaymentSettledTransactionHandler : CrestApps.OrchardCore.Transactions.Services.TransactionEventHandlerBase
+    public sealed class OrderPaymentSettledTransactionHandler : CrestApps.OrchardCore.Transactions.Services.TransactionEventHandlerBase, CrestApps.OrchardCore.Subscriptions.Services.IInstallmentPlanEventHandler
     {
         public OrderPaymentSettledTransactionHandler(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Transactions.Services.ITransactionStore transactionStore, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> orderHandlers, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler> logger) { }
+        public System.Threading.Tasks.Task CompletedAsync(CrestApps.OrchardCore.Subscriptions.Services.InstallmentPlanCompletedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public override System.Threading.Tasks.Task StatusChangedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionStatus previous, CrestApps.OrchardCore.Transactions.Models.TransactionStatus current, System.Threading.CancellationToken cancellationToken = default) { }
     }
 }
@@ -368,6 +369,11 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public bool IsElevated { get; }
         public string Level { get; set; }
         public int? Score { get; set; }
+    }
+    public sealed class OrderPlanPaidBalances
+    {
+        public OrderPlanPaidBalances() { }
+        public System.Collections.Generic.List<string> TransactionIds { get; init; }
     }
     public sealed class OrderQuote
     {

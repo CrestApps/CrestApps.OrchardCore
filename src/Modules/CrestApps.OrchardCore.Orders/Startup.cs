@@ -34,6 +34,7 @@ using CrestApps.OrchardCore.Products.Core;
 using CrestApps.OrchardCore.Products.Core.Feeds;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.Webhooks;
@@ -101,9 +102,10 @@ public sealed class Startup : StartupBase
             .AddAttemptPolicy(OrderConstants.AttemptPolicies.OrderCreateAccount, 5, TimeSpan.FromHours(1));
 
 
-        // An order paid later delivers what it held back once its transaction is paid.
-
+        // An order paid later delivers what it held back once its transaction is paid, or once the installment plan that
+        // replaced it is.
         services.AddScoped<ITransactionEventHandler, OrderPaymentSettledTransactionHandler>();
+        services.AddScoped<IInstallmentPlanEventHandler, OrderPaymentSettledTransactionHandler>();
         services.AddScoped<ICheckoutHandler, OrderConfirmationCheckoutHandler>();
         services.AddScoped<OrderConfirmationEmailBuilder>();
         services.AddScoped<OrderLinksEmailBuilder>();

@@ -42,7 +42,7 @@ public sealed partial class MethodLengthRatchetTests
         ["src/Core/CrestApps.OrchardCore.Reports.Core/Designer/ReportDesignDocumentBuilder.Crosstab.cs: BuildCrosstab"] = 214,
         ["src/Core/CrestApps.OrchardCore.Reports.Core/Designer/ReportQueryEngine.Aggregates.cs: AggregateInSourceAsync"] = 232,
         ["src/Core/CrestApps.OrchardCore.Scheduling.Core/Services/DefaultSchedulingAvailabilityService.cs: FindSlotsAsync"] = 191,
-        ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/DefaultInstallmentPlanService.cs: CreatePlanAsync"] = 217,
+        ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/DefaultInstallmentPlanService.cs: CreatePlanAsync"] = 216,
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxContactCenterVoiceProvider.cs: ConnectToAgentAsync"] = 153,
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxOutboundBridgeOrchestrator.cs: AdvanceAsync"] = 295,
         ["src/Core/CrestApps.OrchardCore.TimeTracker.Core/Services/DefaultTimeTrackerService.cs: SyncAsync"] = 170, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down

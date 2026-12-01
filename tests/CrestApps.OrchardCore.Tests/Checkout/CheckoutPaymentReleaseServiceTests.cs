@@ -119,14 +119,13 @@ public sealed class CheckoutPaymentReleaseServiceTests
         var sessions = new InMemoryCheckoutSessionStore();
         sessions.Seed(new CheckoutSession { SessionId = "session-1", Status = CheckoutSessionStatus.Pending, Currency = "USD" });
 
-        var releaser = new Mock<ICheckoutPaymentReleaseService>();
-        releaser.Setup(value => value.ReleaseAsync("session-1", It.IsAny<CancellationToken>())).ReturnsAsync(CheckoutPaymentReleaseResult.PaymentInProgress);
+        var releaser = FakePaymentEdit.Releaser(new FakePaymentEdit(CheckoutPaymentReleaseResult.PaymentInProgress));
 
         var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
         {
             RequestServices = new Microsoft.Extensions.DependencyInjection.ServiceCollection()
                 .AddSingleton<ICheckoutSessionStore>(sessions)
-                .AddSingleton(releaser.Object)
+                .AddSingleton(releaser)
                 .BuildServiceProvider(),
         };
         httpContext.Request.RouteValues["id"] = "session-1";

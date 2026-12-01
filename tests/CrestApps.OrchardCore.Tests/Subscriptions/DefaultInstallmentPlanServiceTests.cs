@@ -1203,6 +1203,164 @@ public sealed class DefaultInstallmentPlanServiceTests
         return result.Plan;
     }
 
+    /// <summary>
+    /// Round 5: an order paid later whose balance the customer chose to pay in installments was never released, because
+    /// the plan's payments name the plan rather than the order and the balance itself was canceled when the plan replaced
+    /// it. What the order held back (downloads, memberships) was never delivered. The plan's completion now releases it,
+    /// once.
+    /// </summary>
+    [Fact]
+    public async Task AnOrdersBalancePaidInInstallments_ReleasesTheOrderOnce_WhenThePlanIsPaidInFull()
+    {
+        // Arrange
+        var context = new TestContextBuilder();
+        var (order, released, orderHandler) = CreateOrderSettlement(context, context.Transactions);
+
+        context.PlanEvents.Add(orderHandler);
+        context.MoreTransactionEvents.Add(orderHandler);
+
+        var service = context.Build();
+        var balance = await SeedOrderBalanceAsync(context.Transactions, "tx-order", order.ItemId);
+        var checkout = SeedSettlementCheckout(context, balance);
+        var plan = (await service.CreateFromTransactionAsync(ConvertRequest(balance, checkout), TestContext.Current.CancellationToken)).Plan;
+
+        // The first payment, taken while the card is entered, starts the plan and cancels the balance it replaces; that
+        // alone delivers nothing.
+        await context.Engine.BeginPaymentAsync(checkout.SessionId, new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        await context.Engine.TryCompleteAsync(checkout.SessionId, TestContext.Current.CancellationToken);
+        await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(InstallmentPlanStatus.Active, plan.Status);
+        Assert.Equal(TransactionStatus.Canceled, balance.Status);
+        Assert.Null(order.PaymentSettledUtc);
+
+        // Act: the rest is collected, and the plan is brought up to date again afterwards.
+        foreach (var payment in plan.Payments.Where(payment => payment.Status != InstallmentPaymentStatus.Paid).ToList())
+        {
+            await context.PayAsync(await context.Transactions.FindByIdAsync(payment.TransactionId, TestContext.Current.CancellationToken));
+        }
+
+        await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(InstallmentPlanStatus.Completed, plan.Status);
+        Assert.Equal(_now, order.PaymentSettledUtc);
+        released.Verify(handler => handler.PaymentSettledAsync(It.IsAny<global::CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Fact]
+    public async Task APlanThatCompletesWithAPaymentCanceled_LeavesTheOrderHeld()
+    {
+        // Arrange
+        var store = new FakeTransactionStore();
+        var (order, released, orderHandler) = CreateOrderSettlement(new TestContextBuilder(), store);
+        var balance = await SeedOrderBalanceAsync(store, "tx-order", order.ItemId, TransactionStatus.Canceled);
+        var plan = CompletedPlan(balance, InstallmentPaymentStatus.Paid, InstallmentPaymentStatus.Canceled);
+
+        // Act
+        await orderHandler.CompletedAsync(new InstallmentPlanCompletedContext(plan), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Null(order.PaymentSettledUtc);
+        released.VerifyNoOtherCalls();
+    }
+
+    /// <summary>
+    /// The order's other balance of the same purchase, such as the first period of a plan bought with it, is paid after
+    /// the installments: the balance the installments replaced was canceled, but counts as paid.
+    /// </summary>
+    [Fact]
+    public async Task AnotherBalanceOfTheOrderPaidAfterThePlan_ReleasesTheOrder()
+    {
+        // Arrange
+        var store = new FakeTransactionStore();
+        var (order, released, orderHandler) = CreateOrderSettlement(new TestContextBuilder(), store);
+        var balance = await SeedOrderBalanceAsync(store, "tx-order", order.ItemId, TransactionStatus.Canceled);
+        var period = await SeedOrderBalanceAsync(store, "tx-period", order.ItemId);
+
+        period.Recurrence = new TransactionRecurrence { CycleNumber = 1, PeriodStartUtc = _now.AddDays(-1) };
+
+        await orderHandler.CompletedAsync(new InstallmentPlanCompletedContext(CompletedPlan(balance, InstallmentPaymentStatus.Paid, InstallmentPaymentStatus.Paid)), TestContext.Current.CancellationToken);
+        Assert.Null(order.PaymentSettledUtc);
+
+        // Act
+        period.Status = TransactionStatus.Paid;
+        await orderHandler.StatusChangedAsync(period, TransactionStatus.Outstanding, TransactionStatus.Paid, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(_now, order.PaymentSettledUtc);
+        released.Verify(handler => handler.PaymentSettledAsync(It.IsAny<global::CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    private static (global::CrestApps.OrchardCore.Orders.Core.Models.Order Order, Mock<global::CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> Released, global::CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler Handler) CreateOrderSettlement(TestContextBuilder context, FakeTransactionStore transactions)
+    {
+        var order = new global::CrestApps.OrchardCore.Orders.Core.Models.Order
+        {
+            ItemId = "order-1",
+            OrderNumber = "1001",
+            Status = global::CrestApps.OrchardCore.Orders.Core.Models.OrderStatus.Paid,
+            PaymentDeferred = true,
+            Currency = "USD",
+        };
+
+        var orders = new Mock<global::CrestApps.OrchardCore.Orders.Core.Services.IOrderStore>();
+        orders.Setup(store => store.FindByIdAsync(order.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+
+        var released = new Mock<global::CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler>();
+        var handler = new global::CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler(
+            orders.Object,
+            transactions,
+            [released.Object],
+            context.Clock,
+            NullLogger<global::CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler>.Instance);
+
+        return (order, released, handler);
+    }
+
+    // An order's Pay Later balance, as completing the order's checkout records it.
+    private static async Task<Transaction> SeedOrderBalanceAsync(FakeTransactionStore store, string id, string orderId, TransactionStatus status = TransactionStatus.Outstanding)
+    {
+        var transaction = new Transaction
+        {
+            ItemId = id,
+            Title = "Order 1001",
+            OwnerId = CustomerId,
+            OwnerKind = CustomerOwnerKind.Authenticated,
+            ReferenceType = CheckoutReferenceTypes.Order,
+            ReferenceId = orderId,
+            CheckoutSessionId = "session-order",
+            Currency = "USD",
+            Amount = 300m,
+            TotalAmount = 300m,
+            Status = status,
+            CreatedUtc = _now,
+            UpdatedUtc = _now,
+        };
+
+        await store.CreateAsync(transaction, TestContext.Current.CancellationToken);
+
+        return transaction;
+    }
+
+    private static InstallmentPlan CompletedPlan(Transaction source, params InstallmentPaymentStatus[] payments)
+    {
+        var plan = new InstallmentPlan
+        {
+            ItemId = "plan-1",
+            ReferenceType = CheckoutReferenceTypes.Order,
+            ReferenceId = source.ReferenceId,
+            SourceTransactionId = source.ItemId,
+            Status = InstallmentPlanStatus.Completed,
+        };
+
+        for (var number = 0; number < payments.Length; number++)
+        {
+            plan.Payments.Add(new InstallmentPlanPayment { Number = number + 1, Amount = 100m, Status = payments[number] });
+        }
+
+        return plan;
+    }
+
     private static async Task<Transaction> SeedSeasonFeeAsync(TestContextBuilder context)
     {
         var transaction = new Transaction
@@ -1338,6 +1496,10 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public RecordingTransactionEventHandler TransactionEvents { get; } = new();
 
+        public List<ITransactionEventHandler> MoreTransactionEvents { get; } = [];
+
+        public List<IInstallmentPlanEventHandler> PlanEvents { get; } = [];
+
         public InMemoryPaymentAttemptStore Attempts { get; } = new();
 
         public InMemoryInstallmentPlanStore Plans { get; } = new();
@@ -1443,7 +1605,7 @@ public sealed class DefaultInstallmentPlanServiceTests
             UserManager.Setup(manager => manager.GetUserIdAsync(It.IsAny<IUser>())).ReturnsAsync((IUser user) => ((User)user).UserId ?? "new-user");
             UserManager.Setup(manager => manager.CreateAsync(It.IsAny<IUser>())).ReturnsAsync(IdentityResult.Success);
 
-            var transactionManager = TransactionManagerFactory.Create(Transactions, TransactionEvents);
+            var transactionManager = TransactionManagerFactory.Create(Transactions, [TransactionEvents, .. MoreTransactionEvents]);
 
             Service = new DefaultInstallmentPlanService(
                 Plans,
@@ -1463,8 +1625,8 @@ public sealed class DefaultInstallmentPlanServiceTests
                     SiteServiceFactory.Create(Settings),
                     new DefaultCheckoutDiscountService([], NullLogger<DefaultCheckoutDiscountService>.Instance),
                     new NullCheckoutTaxService()),
-                UserManager.Object,
-                userService.Object,
+                new InstallmentPlanCustomerResolver(UserManager.Object, userService.Object, new PassThroughStringLocalizer<InstallmentPlanCustomerResolver>()),
+                PlanEvents,
                 new LocalLock(NullLogger<LocalLock>.Instance),
                 SiteServiceFactory.Create(Settings),
                 new HttpContextAccessor(),

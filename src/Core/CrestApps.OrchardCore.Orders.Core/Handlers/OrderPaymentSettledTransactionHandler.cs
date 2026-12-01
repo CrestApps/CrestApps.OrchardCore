@@ -1,6 +1,8 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Logging;
@@ -10,9 +12,11 @@ namespace CrestApps.OrchardCore.Orders.Core.Handlers;
 
 /// <summary>
 /// When the transaction for an order paid later is paid, records that the money arrived and lets the order's handlers
-/// deliver what they held back, such as downloads and memberships.
+/// deliver what they held back, such as downloads and memberships. A balance the customer chose to pay in installments
+/// is replaced by an installment plan, whose payments name the plan rather than the order: the order is released once
+/// the plan is paid in full.
 /// </summary>
-public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHandlerBase
+public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHandlerBase, IInstallmentPlanEventHandler
 {
     private readonly IOrderStore _orderStore;
     private readonly ITransactionStore _transactionStore;
@@ -61,18 +65,81 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
         var others = await GetOtherBalancesAsync(transaction, cancellationToken);
 
         // A one-time balance is what the order bought outright: it releases the order only once paid. One that failed, was
-        // abandoned or canceled leaves the purchase unpaid, so a plan's paid first period never delivers it.
+        // abandoned or canceled leaves the purchase unpaid, so a plan's paid first period never delivers it. One replaced by
+        // an installment plan counts as paid once the plan is.
         if ((transaction.Recurrence is null && !paid) ||
-            others.Any(balance => balance.Recurrence is null && balance.Status != TransactionStatus.Paid))
+            others.Any(balance => balance.Recurrence is null && !IsPaid(order, balance)))
         {
             return;
         }
 
-        if (others.Any(IsOwedNow) || (!paid && !others.Any(other => other.Status == TransactionStatus.Paid)))
+        if (others.Any(IsOwedNow) || (!paid && !others.Any(other => IsPaid(order, other))))
         {
             return;
         }
 
+        await SettleAsync(order, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task CompletedAsync(InstallmentPlanCompletedContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // A plan with a payment canceled along the way leaves the purchase unpaid.
+        if (!context.IsPaidInFull)
+        {
+            return;
+        }
+
+        var plan = context.Plan;
+        var source = string.IsNullOrEmpty(plan.SourceTransactionId)
+            ? null
+            : await _transactionStore.FindByIdAsync(plan.SourceTransactionId, cancellationToken);
+
+        // The order is the one the replaced balance was owed for, or the one the plan itself pays for.
+        var orderId = string.Equals(source?.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal)
+            ? source.ReferenceId
+            : string.Equals(plan.ReferenceType, CheckoutReferenceTypes.Order, StringComparison.Ordinal) ? plan.ReferenceId : null;
+
+        if (string.IsNullOrEmpty(orderId) ||
+            await _orderStore.FindByIdAsync(orderId, cancellationToken) is not { } order ||
+            order.IsPaymentCollected ||
+            order.Status == OrderStatus.Canceled)
+        {
+            return;
+        }
+
+        var others = Array.Empty<Transaction>();
+
+        if (source is not null)
+        {
+            // Remembered on the order, so another balance of the same purchase paid after the plan finds this one paid.
+            var paidByPlans = order.TryGet<OrderPlanPaidBalances>(out var stored) && stored is not null ? stored : new OrderPlanPaidBalances();
+
+            if (!paidByPlans.TransactionIds.Contains(source.ItemId, StringComparer.Ordinal))
+            {
+                paidByPlans.TransactionIds.Add(source.ItemId);
+                order.Put(paidByPlans);
+            }
+
+            others = await GetOtherBalancesAsync(source, cancellationToken);
+        }
+
+        if (others.Any(balance => balance.Recurrence is null && !IsPaid(order, balance)) || others.Any(IsOwedNow))
+        {
+            await _orderStore.UpdateAsync(order, cancellationToken);
+
+            return;
+        }
+
+        await SettleAsync(order, cancellationToken);
+    }
+
+    // The money is in: what the order's handlers held back, such as downloads and memberships, is delivered. Once only:
+    // the callers return for an order whose payment is collected already.
+    private async Task SettleAsync(Order order, CancellationToken cancellationToken)
+    {
         order.PaymentSettledUtc = _clock.UtcNow;
         order.ModifiedUtc = order.PaymentSettledUtc.Value;
 
@@ -80,6 +147,11 @@ public sealed class OrderPaymentSettledTransactionHandler : TransactionEventHand
 
         await _orderHandlers.InvokeAsync((handler, context) => handler.PaymentSettledAsync(context, cancellationToken), new OrderPaidContext(order), _logger);
     }
+
+    // A balance paid, or one an installment plan replaced and was paid in full for.
+    private static bool IsPaid(Order order, Transaction balance)
+        => balance.Status == TransactionStatus.Paid ||
+            (order.TryGet<OrderPlanPaidBalances>(out var paidByPlans) && paidByPlans?.TransactionIds.Contains(balance.ItemId, StringComparer.Ordinal) == true);
 
     // An order paid later can owe more than one balance, for example a one-time purchase and the first period of a plan
     // bought with it. What the order held back is delivered only once none of them is still owed, so paying the plan's

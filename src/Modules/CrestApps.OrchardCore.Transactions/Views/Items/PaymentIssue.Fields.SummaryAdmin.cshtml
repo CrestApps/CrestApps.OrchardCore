@@ -16,6 +16,7 @@
         PaymentIssueKinds.DeclineSpike => T["Card declines across the store"],
         PaymentIssueKinds.PaymentNotApplied => T["A payment was collected for a balance already paid"],
         PaymentIssueKinds.PaymentNotConfirmed => T["A payment was never confirmed before its checkout expired"],
+        PaymentIssueKinds.SoldWithoutStock => T["A paid order was sold without the stock to fill it"],
         _ => T["A payment operation failed"],
     };
 }
