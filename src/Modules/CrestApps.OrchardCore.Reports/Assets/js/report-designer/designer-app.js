@@ -446,6 +446,7 @@
             containers: design.containers,
             showInAdminMenu: design.showInAdminMenu,
             allowExport: design.allowExport,
+            runOnRequest: !!design.runOnRequest,
             sharedUserNames: design.sharedUserNames,
             sharedRoles: design.sharedRoles,
             refreshIntervalMinutes: app.isView() ? (parseInt(design.refreshIntervalMinutes, 10) || 0) : undefined

@@ -115,7 +115,7 @@ internal sealed class TaxFormsRecipeStepSchema : IRecipeStep
                             ("RecipientCondition", Text("A formula over the recipient fields that says whether a recipient is reported; empty reports a recipient with any field not zero.")),
                             ("MissingTaxIdNote", Text("The note added for a reported recipient with no tax id on file, {0} being their name; empty adds none.")),
                             ("Enabled", Boolean("Whether filers can prepare the form.")),
-                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Settings a source keeps on the form, such as PayrollTaxFormSettings (Workers: Employees, Contractors or Everyone; PeopleJurisdiction; ListJurisdictionAmounts; PayCodeFieldPrefix).")),
+                            ("Properties", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("Settings a source keeps on the form, such as PayrollTaxFormSettings (Workers: Employees, Contractors or Everyone; PeopleJurisdiction; ListJurisdictionAmounts; PayCodeFieldPrefix) and, for a SalesTax form, SalesTaxFormSettings (AmountDueField: the field that holds the amount due, a field of the form; empty reads AmountDue).")),
                             ("Fields", new JsonSchemaBuilder()
                                 .Type(SchemaValueType.Array)
                                 .Items(new JsonSchemaBuilder()

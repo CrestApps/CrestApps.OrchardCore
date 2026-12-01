@@ -71,6 +71,7 @@ internal sealed class ReportDesignsRecipeStepSchema : RecipeStepSchemaBase
                 ("sharedUserNames", RecipeStepSchemaBuilders.StringArray().Description("The user names the report is shared with.")),
                 ("sharedRoles", RecipeStepSchemaBuilders.StringArray().Description("The role names the report is shared with.")),
                 ("allowExport", RecipeStepSchemaBuilders.Boolean().Default(true).Description("Whether the people who run the report may export it.")),
+                ("runOnRequest", RecipeStepSchemaBuilders.Boolean().Description("Whether the report opens with its filters only and shows data once the viewer clicks Run Report. Exports, workflows and dashboard widgets always run it.")),
                 .. Ownership("report"),
             ],
             ["itemId", "displayText"])
@@ -143,6 +144,21 @@ internal sealed class ReportDesignsRecipeStepSchema : RecipeStepSchemaBase
                 ("exposed", RecipeStepSchemaBuilders.Boolean().Description("Whether the filter is rendered for the people who run the report.")),
                 ("label", NullableText("The label of an exposed filter.")),
                 ("control", RecipeStepSchemaBuilders.String().Enum("Auto", "Text", "Select", "MultiSelect", "DateRange", "NumberRange", "Boolean", "RelativeDate").Description("The control that renders an exposed filter.")),
+                ("optionSource", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object | SchemaValueType.Null)
+                    .Properties(
+                        ("kind", RecipeStepSchemaBuilders.String().Enum("Data", "DataSet", "List").Description("Where a drop-down or multi-select filter takes its choices from: the values in the report's data, the rows of another data set, or a typed list.")),
+                        ("source", NullableText("The data source of the data set that lists the choices, such as Users.")),
+                        ("dataSet", NullableText("The data set that lists the choices, such as Users or a content type.")),
+                        ("valueField", NullableText("The field of that data set holding the value the filter compares, such as UserId.")),
+                        ("textField", NullableText("The field of that data set holding the text people see, such as UserName.")),
+                        ("items", RecipeStepSchemaBuilders.Array(RecipeStepSchemaBuilders.Object(
+                            [
+                                ("value", Text("The value the filter compares.")),
+                                ("text", NullableText("The text people see; the value when empty.")),
+                            ])).Description("The typed choices of a List.")))
+                    .Description("Where a drop-down or multi-select filter takes its choices from; null for the values in the report's data.")),
+                ("allowExclude", RecipeStepSchemaBuilders.Boolean().Description("Whether the people who run the report may turn an exposed multi-select filter around, to keep the rows without the values they pick.")),
             ])
             .Description("A filter of a query.");
 
@@ -160,6 +176,13 @@ internal sealed class ReportDesignsRecipeStepSchema : RecipeStepSchemaBase
                 ("colors", new JsonSchemaBuilder().Type(SchemaValueType.Object | SchemaValueType.Null).Description("The colors of the column's header and cells: headerColor, headerBackgroundColor, color, backgroundColor, a color scale and color rules.")),
                 ("showAs", RecipeStepSchemaBuilders.String().Enum("Value", "PercentOfTotal", "RunningTotal", "DifferenceFromPrevious", "PercentDifference", "Rank").Description("How a measure's values are shown.")),
                 ("showAsDirection", RecipeStepSchemaBuilders.String().Enum("Down", "Across", "Table").Description("The direction a showAs calculation runs in a pivot.")),
+                ("link", new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Object | SchemaValueType.Null)
+                    .Properties(
+                        ("url", Text("The address template: {value} is the cell's value and {columnId} the value of another column of the row. Values are URL-encoded unless the whole address is one placeholder. Only site paths and http, https, mailto and tel addresses become links.")),
+                        ("text", NullableText("The text template, with the same placeholders filled with the values as shown; the cell's value when empty.")),
+                        ("openInNewTab", RecipeStepSchemaBuilders.Boolean().Description("Whether the link opens in a new browser tab.")))
+                    .Description("Turns the column's cells into links, like a URL action, or null for plain values.")),
             ])
             .Description("A result column of a query.");
 
@@ -180,6 +203,7 @@ internal sealed class ReportDesignsRecipeStepSchema : RecipeStepSchemaBase
                 ("columnIds", RecipeStepSchemaBuilders.StringArray().Description("The ids of the columns a table shows, in order (every visible column when empty), or the row columns of a pivot table.")),
                 ("showTotals", RecipeStepSchemaBuilders.Boolean().Description("Whether a table or pivot table ends with a totals row.")),
                 ("showSubtotals", RecipeStepSchemaBuilders.Boolean().Description("Whether a table of a grouped report shows subtotal rows after each group of its leading dimensions.")),
+                ("allowSorting", RecipeStepSchemaBuilders.Boolean().Description("Whether the people who run the report may sort a table by clicking a column header.")),
                 ("stacked", RecipeStepSchemaBuilders.Boolean().Description("Whether a bar or area chart stacks its series.")),
                 ("showLegend", RecipeStepSchemaBuilders.Boolean().Default(true).Description("Whether a chart shows its legend.")),
                 ("referenceLines", RecipeStepSchemaBuilders.Array(RecipeStepSchemaBuilders.Object(

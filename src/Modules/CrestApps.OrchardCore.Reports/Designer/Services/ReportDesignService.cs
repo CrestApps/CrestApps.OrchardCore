@@ -145,6 +145,7 @@ public sealed class ReportDesignService
         design.Queries = ReportDesignNormalizer.Normalize(incoming.Queries);
         design.ShowInAdminMenu = incoming.ShowInAdminMenu;
         design.AllowExport = incoming.AllowExport;
+        design.RunOnRequest = incoming.RunOnRequest;
         design.SharedUserNames = Distinct(incoming.SharedUserNames);
         design.SharedRoles = Distinct(incoming.SharedRoles);
 

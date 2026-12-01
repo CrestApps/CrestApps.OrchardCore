@@ -44,7 +44,7 @@ The engine asks the source only when the report:
 - reads one data set, with no joins and no row-level calculated fields among those its columns and filters use (calculated fields the query has but doesn't use don't count);
 - groups by data set fields, as they are or with the **Hour of day** (date-times), **Day**, **Week**, **Day of week**, **Month**, **Month of year**, **Quarter** or **Year** transform;
 - measures data set fields without a transform with **Count**, **Sum**, **Average**, **Minimum** or **Maximum**, or counts rows;
-- filters rows on data set fields with conditions the source can apply exactly, and has no viewer filter that lists options.
+- filters rows on data set fields with conditions the source can apply exactly, and has no viewer filter that lists the values found in the data (a filter whose choices come from another data set or a typed list doesn't count).
 
 Row filters are sent as exact conditions and date periods as UTC boundaries of local hours, days or months (at most 1,000 buckets per date). Whatever a source cannot answer exactly (a computed field, a text "contains" filter, a median or distinct count, a calculated field, an exposed filter that lists options) is read row by row as before, and so is anything the source declines by returning `null`. A source may return at most `MaxRowsPerDataSet` groups.
 
@@ -118,6 +118,7 @@ The report and query identifiers (`crestapps.report.id`, `crestapps.report.query
 | `report.schema` | Data set schema a plan reads, whoever plans: report runs, views, the builder | `crestapps.report.data_source`, `crestapps.report.data_set`, `outcome` (`ok`, `not_found`, `error`) |
 | `report.query` | Run of a query | `crestapps.report.gate_wait_ms` (time waiting for `MaxConcurrentRuns`), `crestapps.report.rows.source`, `crestapps.report.rows.filtered`, `crestapps.report.rows.returned`, `crestapps.report.calculate_ms`, `crestapps.report.calc_errors`, `crestapps.report.grouped`, `crestapps.report.grouped_by_source`, `crestapps.report.pushdown_fallback`, `crestapps.report.sorted`, `crestapps.report.spills` |
 | `report.stream` | Query whose rows stream to another report, such as a live view | `crestapps.report.rows.source`, `crestapps.report.rows.returned`, `outcome` |
+| `report.filter_options` | Query of a report that waits to be run, listing the choices of its viewer filters without computing its result | `crestapps.report.rows.source`, `outcome` |
 | `report.read` | Read of a data set | `crestapps.report.data_source`, `crestapps.report.data_set`, `crestapps.report.fields`, `crestapps.report.rows.read`, `crestapps.report.read_shared` (read from the rows another query kept), `crestapps.report.truncated`, `crestapps.report.join_key_batches`, `crestapps.report.view.mode` (a view) |
 | `report.join` | Join | `crestapps.report.data_source`, `crestapps.report.data_set`, `crestapps.report.join_type`, `crestapps.report.join_keys`, `crestapps.report.rows.joined` |
 | `report.result` | Run of a query, while it builds its result and the groupings its totals, charts and pivots need | |

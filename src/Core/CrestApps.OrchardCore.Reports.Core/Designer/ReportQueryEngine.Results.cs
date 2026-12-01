@@ -301,6 +301,7 @@ public sealed partial class ReportQueryEngine
             Colors = column.Definition.Colors,
             ShowAs = column.Definition.ShowAs,
             ShowAsDirection = column.Definition.ShowAsDirection,
+            Link = column.Definition.Link,
         };
     }
 

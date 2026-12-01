@@ -376,6 +376,7 @@ internal sealed class Program
         services.AddSingleton(CreateLocalizationService());
         services.AddSingleton(CreateIndexProfileStore());
         services.AddSingleton(CreateActivityLibrary());
+        SurveySchemaServices.Register(services);
         services.AddSingleton<IRecipeSchemaExampleService, RecipeSchemaExampleService>();
         services.AddSingleton<IWorkflowActivitySchemaService, WorkflowActivitySchemaService>();
         RegisterWorkflowActivitySchemaDefinitions(services);

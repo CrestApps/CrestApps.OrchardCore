@@ -34,6 +34,11 @@ public sealed class ReportQueryExecutionContext
     public Func<DateTime, DateTime> ToUtc { get; set; } = value => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     /// <summary>
+    /// Gets or sets the day weeks start on, from the site's culture, for relative date filters such as this week.
+    /// </summary>
+    public DayOfWeek FirstDayOfWeek { get; set; } = DayOfWeek.Sunday;
+
+    /// <summary>
     /// Gets or sets the size limits of the run.
     /// </summary>
     public ReportQueryLimits Limits { get; set; } = new();

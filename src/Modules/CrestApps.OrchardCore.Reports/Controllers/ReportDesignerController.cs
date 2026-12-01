@@ -331,6 +331,12 @@ public sealed class ReportDesignerController : Controller
 
         var run = await _runner.RunAsync(design, User, filterValues, period: null, options, HttpContext.RequestAborted);
 
+        // The preview shows the report's own order: its headers don't sort, which only the report page does.
+        foreach (var column in run.Document?.Sections.SelectMany(section => section.Columns) ?? [])
+        {
+            column.SortKey = null;
+        }
+
         return PartialView("_DesignerPreview", new ReportDesignerPreviewViewModel
         {
             Run = run,

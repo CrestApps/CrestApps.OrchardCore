@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Learning.Certifications.Models;
 using CrestApps.OrchardCore.Learning.Certifications.Services;
 using CrestApps.OrchardCore.Skills.Services;
@@ -14,7 +15,11 @@ namespace CrestApps.OrchardCore.Learning.Certifications.Recipes;
 /// </summary>
 internal sealed class LearningCertificationPathsRecipeStep : NamedRecipeStepHandler
 {
-    internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    /// <summary>
+    /// The options certification paths and credit types are read and written with: web defaults, with enums by name
+    /// (numbers are read too).
+    /// </summary>
+    internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private readonly ICertificationPathService _paths;
     private readonly ICertificationManager _certifications;
