@@ -12,7 +12,7 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="AIChat" title="@(new HtmlContentString(profile?.DisplayText ?? profile?.Name ?? string.Empty))" heading="">
+    <breadcrumb name="AIChat" title="@(new HtmlContentString(profile?.DisplayText ?? profile?.Name ?? string.Empty))">
         <breadcrumb-item id="AIProfiles" action="Index" controller="Profiles" area="CrestApps.OrchardCore.AI" permission="@AIPermissions.ManageAIProfiles.Name">@T["AI Profiles"]</breadcrumb-item>
     </breadcrumb>
 </zone>
@@ -47,8 +47,6 @@
         display: flex !important;
         flex-direction: column;
         height: 100% !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
         padding-bottom: 0 !important;
     }
     /* TheAdmin wraps the page in a centered column; it grows to fill the content area instead of shrinking to the chat. */
@@ -58,11 +56,5 @@
         flex: 1 1 auto;
         width: 100%;
         min-height: 0;
-    }
-    /* The page gutter is removed above, so the trail takes the same inset as the chat's container-fluid. */
-    .ta-content > .oc-breadcrumb,
-    .ta-content-column > .oc-breadcrumb {
-        padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5);
-        padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5);
     }
 </style>

@@ -30,12 +30,12 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="AIChatTest" title="@T["Test {0}", Model.Profile?.DisplayText ?? Model.Profile?.Name ?? Model.ProfileId]" heading="">
+    <breadcrumb name="AIChatTest" title="@T["Test {0}", Model.Profile?.DisplayText ?? Model.Profile?.Name ?? Model.ProfileId]">
         <breadcrumb-item id="AIProfiles" action="Index" controller="Profiles" area="CrestApps.OrchardCore.AI" permission="@AIPermissions.ManageAIProfiles.Name">@T["AI Profiles"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
-<div class="ta-content-fluid container-fluid d-flex flex-column flex-grow-1 mb-3" style="min-height: 0;">
+<div class="ta-content-fluid container-fluid px-0 d-flex flex-column flex-grow-1 mb-3" style="min-height: 0;">
     <div class="ai-chat-panel flex-grow-1 overflow-y-auto p-3 mb-3 border bg-theme" id="@chatContainerHtmlId">
         <div class="w-100 ai-chat-messages">
             <div id="@placeholderHtmlId" class="text-center p-3">
@@ -87,8 +87,6 @@
         display: flex !important;
         flex-direction: column;
         height: 100% !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
         padding-bottom: 0 !important;
     }
     /* TheAdmin wraps the page in a centered column; it grows to fill the content area instead of shrinking to the chat. */
@@ -98,12 +96,6 @@
         flex: 1 1 auto;
         width: 100%;
         min-height: 0;
-    }
-    /* The page gutter is removed above, so the trail takes the same inset as the chat's container-fluid. */
-    .ta-content > .oc-breadcrumb,
-    .ta-content-column > .oc-breadcrumb {
-        padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5);
-        padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5);
     }
     .chat-user-prompt-input:focus {
         border: none;
