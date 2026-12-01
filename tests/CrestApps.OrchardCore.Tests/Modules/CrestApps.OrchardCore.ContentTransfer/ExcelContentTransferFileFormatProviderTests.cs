@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentTransfer.OpenXml.Services;
+using CrestApps.OrchardCore.ContentTransfer.Models;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -232,6 +233,176 @@ public sealed class ExcelContentTransferFileFormatProviderTests
         var exception = Assert.Throws<InvalidOperationException>(() => new ExcelContentTransferFileFormatProvider().CreateReader(stream));
 
         Assert.Equal("Unable to find a tab in the file that contains data.", exception.Message);
+    }
+
+    // SEC-A17 round 5: the shared strings were capped in count and per string but not in total, a row was loaded whole
+    // with no cell cap, and the decompressed size of the workbook had no bound.
+    [Fact]
+    public void CreateReader_RefusesSharedStringsLongerInTotalThanTheLimit()
+    {
+        // "Name", "Notes", "Jane Doe" and "Bold and plain" hold 31 characters together; each is under the cell limit.
+        using var stream = CreateWorkbook(["Name", "Notes"], [Row(1, SharedCell("A1", 0), SharedCell("B1", 1))]);
+        var provider = CreateProvider(new ContentImportOptions { MaxSharedStringCharacters = 20 });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => provider.CreateReader(stream));
+
+        Assert.Contains("shared strings", exception.Message);
+    }
+
+    [Fact]
+    public void CreateReader_ReadsSharedStringsWithinTheTotalLimit()
+    {
+        using var stream = CreateWorkbook(["Name", "Notes"], [Row(1, SharedCell("A1", 0), SharedCell("B1", 1))]);
+        var provider = CreateProvider(new ContentImportOptions { MaxSharedStringCharacters = 31 });
+
+        using var reader = provider.CreateReader(stream);
+
+        Assert.Equal(["Name", "Notes"], reader.GetColumnNames());
+    }
+
+    [Fact]
+    public void ReadRows_RefusesARowWithMoreCellsThanTheLimit()
+    {
+        // The extra cells sit past the header's columns, which the reader never keeps, so only the cap stops them.
+        var cells = Enumerable.Range(0, 10).Select(i => InlineCell(GetColumnName(i + 3) + "2", "x")).ToArray();
+        using var stream = CreateWorkbook([], [Row(1, InlineCell("A1", "Name"), InlineCell("B1", "Notes")), Row(2, cells)]);
+        var provider = CreateProvider(new ContentImportOptions { MaxCellsPerRow = 5 });
+        using var reader = provider.CreateReader(stream);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => reader.ReadRows().ToList());
+
+        Assert.Contains("5 cells", exception.Message);
+    }
+
+    [Fact]
+    public void CreateReader_RefusesAHeaderWithMoreCellsThanTheLimit()
+    {
+        var cells = Enumerable.Range(0, 10).Select(i => InlineCell(GetColumnName(i + 1) + "1", "Column " + i)).ToArray();
+        using var stream = CreateWorkbook([], [Row(1, cells)]);
+        var provider = CreateProvider(new ContentImportOptions { MaxCellsPerRow = 5 });
+
+        Assert.Throws<InvalidOperationException>(() => provider.CreateReader(stream));
+    }
+
+    [Fact]
+    public void CreateReader_RefusesHeaderCellsThatRepeatAReferenceBeyondTheColumnLimit()
+    {
+        // Every cell names A1, so none is past the column limit by its reference, but each added a column name.
+        var cells = Enumerable.Range(0, 10).Select(i => InlineCell("A1", "Column " + i)).ToArray();
+        using var stream = CreateWorkbook([], [Row(1, cells)]);
+        var provider = CreateProvider(new ContentImportOptions { MaxColumns = 3 });
+
+        Assert.Throws<InvalidOperationException>(() => provider.CreateReader(stream));
+    }
+
+    [Fact]
+    public void ReadRows_KeepsAnEmptyRow_AndReadsTheRowsAfterIt()
+    {
+        using var stream = CreateWorkbook([], [Row(1, InlineCell("A1", "Name"), InlineCell("B1", "Notes")), Row(2), Row(3, InlineCell("B3", "after"))]);
+
+        using var reader = new ExcelContentTransferFileFormatProvider().CreateReader(stream);
+        var rows = reader.ReadRows().ToList();
+
+        Assert.Equal(2, reader.GetRowCount());
+        Assert.Equal(2, rows.Count);
+        Assert.Equal([null, null], rows[0]);
+        Assert.Equal([null, "after"], rows[1]);
+    }
+
+    [Fact]
+    public void CreateReader_RefusesAWorkbookLargerThanTheDecompressedLimit()
+    {
+        using var stream = CreateWorkbook([], [Row(1, InlineCell("A1", "Name")), Row(2, InlineCell("A2", "Jane Doe"))]);
+        var provider = CreateProvider(new ContentImportOptions { MaxDecompressedSize = 500 });
+
+        var exception = Assert.Throws<InvalidOperationException>(() => provider.CreateReader(stream));
+
+        Assert.Contains("decompressed", exception.Message);
+    }
+
+    [Fact]
+    public void CreateReader_RefusesAPartThatGrowsPastTheCompressionRatio_WithTheDefaultLimits()
+    {
+        // Four million repeated characters, in a cell past the header's columns, compress about a thousand times over.
+        using var stream = CreateWorkbook([], [Row(1, InlineCell("A1", "Name")), Row(2, InlineCell("A2", "Jane Doe"), InlineCell("Z2", new string('x', 4_000_000)))]);
+
+        var exception = Assert.Throws<InvalidOperationException>(() => new ExcelContentTransferFileFormatProvider().CreateReader(stream));
+
+        Assert.Contains("100 times", exception.Message);
+    }
+
+    [Fact]
+    public void CreateReader_RefusesAnArchiveThatUnderstatesThePartSizes()
+    {
+        using var stream = CreateWorkbook([], [Row(1, InlineCell("A1", "Name")), Row(2, InlineCell("A2", new string('y', 5_000)))]);
+
+        // The archive now claims each worksheet decompresses to 10 bytes, under any limit, while it holds far more.
+        UnderstateEntrySizes(stream, "worksheets/", 10);
+
+        Assert.Throws<InvalidOperationException>(() => new ExcelContentTransferFileFormatProvider().CreateReader(stream));
+    }
+
+    [Fact]
+    public void CreateReader_RefusesAFileThatIsNotAnArchive()
+    {
+        using var stream = new MemoryStream("Name,Notes\r\nJane,Doe\r\n"u8.ToArray());
+
+        Assert.Throws<InvalidOperationException>(() => new ExcelContentTransferFileFormatProvider().CreateReader(stream));
+    }
+
+    private static ExcelContentTransferFileFormatProvider CreateProvider(ContentImportOptions options)
+        => new(Microsoft.Extensions.Options.Options.Create(options));
+
+    private static string GetColumnName(int columnNumber)
+    {
+        var name = string.Empty;
+
+        while (columnNumber > 0)
+        {
+            var modulo = (columnNumber - 1) % 26;
+            name = (char)('A' + modulo) + name;
+            columnNumber = (columnNumber - modulo) / 26;
+        }
+
+        return name;
+    }
+
+    /// <summary>
+    /// Rewrites the uncompressed size that the central directory and the local header of each matching entry declare.
+    /// </summary>
+    private static void UnderstateEntrySizes(MemoryStream stream, string nameContains, uint declaredSize)
+    {
+        var bytes = stream.ToArray();
+        var patched = 0;
+
+        for (var i = 0; i + 46 <= bytes.Length; i++)
+        {
+            // Central directory file header: signature, then the uncompressed size at 24 and the local header offset at 42.
+            if (BitConverter.ToUInt32(bytes, i) != 0x02014b50)
+            {
+                continue;
+            }
+
+            var nameLength = BitConverter.ToUInt16(bytes, i + 28);
+            var name = System.Text.Encoding.UTF8.GetString(bytes, i + 46, nameLength);
+
+            if (!name.Contains(nameContains, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            BitConverter.GetBytes(declaredSize).CopyTo(bytes, i + 24);
+
+            var localHeader = (int)BitConverter.ToUInt32(bytes, i + 42);
+            BitConverter.GetBytes(declaredSize).CopyTo(bytes, localHeader + 22);
+            patched++;
+        }
+
+        Assert.True(patched > 0);
+
+        stream.SetLength(0);
+        stream.Write(bytes);
+        stream.Position = 0;
     }
 
     private static MemoryStream CreateWorkbook(string[] headerSharedStrings, IEnumerable<Row> rows)

@@ -86,4 +86,30 @@ public sealed class ContentImportOptions
     /// to 2,000,000.
     /// </summary>
     public int MaxSharedStrings { get; set; } = 2_000_000;
+
+    /// <summary>
+    /// The most characters all the shared strings of an imported workbook may hold together. They are all held in
+    /// memory while the file is read, so this bounds that memory. Defaults to 50,000,000 (about 100 MB).
+    /// </summary>
+    public long MaxSharedStringCharacters { get; set; } = 50_000_000;
+
+    /// <summary>
+    /// The most cells one row of an imported workbook may have, the header included. A row with more fails the file
+    /// before the cells past it are read. Defaults to 16,384, Excel's own column limit.
+    /// </summary>
+    public int MaxCellsPerRow { get; set; } = 16_384;
+
+    /// <summary>
+    /// The most bytes an imported workbook may take once decompressed, all of its parts together. The sizes the archive
+    /// declares are checked first, and then the bytes each part really decompresses to, so an archive that understates
+    /// its sizes fails too. Defaults to 2 GB.
+    /// </summary>
+    public long MaxDecompressedSize { get; set; } = 2_147_483_648;
+
+    /// <summary>
+    /// The highest ratio of decompressed to compressed size a part of an imported workbook may have. It is checked for
+    /// parts of at least 1 MB once decompressed: a real workbook stays well under it and a zip bomb is far above it.
+    /// Defaults to 100.
+    /// </summary>
+    public int MaxCompressionRatio { get; set; } = 100;
 }
