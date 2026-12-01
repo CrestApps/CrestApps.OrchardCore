@@ -1,11 +1,15 @@
 using System.Security.Claims;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Drivers;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -69,6 +73,11 @@ public sealed class AIApiKeyDisplayDriverRoleTests
             Mock.Of<ILocalClock>(),
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = editor } },
             authorization.Object,
+            new AIProfileToolExposureValidator(
+                authorization.Object,
+                Options.Create(new AIToolPermissionOptions()),
+                Options.Create(new IdentityOptions()),
+                new PassThroughStringLocalizer<AIProfileToolExposureValidator>()),
             new PassThroughStringLocalizer<AIApiKeyDisplayDriver>());
 
         var updater = new PostedUpdater(new AIApiKeyViewModel

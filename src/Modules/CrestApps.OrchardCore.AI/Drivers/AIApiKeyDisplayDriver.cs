@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using CrestApps.OrchardCore.Calendars;
 using Microsoft.AspNetCore.Authorization;
@@ -31,6 +32,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     private readonly IAuthorizationService _authorizationService;
     private readonly IAIProfileManager _profileManager;
     private readonly ILocalClock _localClock;
+    private readonly AIProfileToolExposureValidator _exposureValidator;
 
     internal readonly IStringLocalizer S;
 
@@ -40,6 +42,9 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
     /// <param name="roleService">Lists the roles a server key may act with.</param>
     /// <param name="profileManager">Lists the profiles a browser key may chat with.</param>
     /// <param name="localClock">Shows and reads the expiry in the site's time zone.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor, for the editor.</param>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="exposureValidator">Finds the tools of a profile that refuse callers who aren't signed in.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIApiKeyDisplayDriver(
         IRoleService roleService,
@@ -47,6 +52,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         ILocalClock localClock,
         IHttpContextAccessor httpContextAccessor,
         IAuthorizationService authorizationService,
+        AIProfileToolExposureValidator exposureValidator,
         IStringLocalizer<AIApiKeyDisplayDriver> stringLocalizer)
     {
         _roleService = roleService;
@@ -54,6 +60,7 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         _authorizationService = authorizationService;
         _profileManager = profileManager;
         _localClock = localClock;
+        _exposureValidator = exposureValidator;
         S = stringLocalizer;
     }
 
@@ -157,6 +164,14 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.AllowedProfileIds), S["You can't let a key chat with the profile(s) {0}: you may only choose profiles you may chat with.", string.Join(", ", refusedProfiles)]);
             }
 
+            // SEC-A3: people who chat through a browser key aren't signed in, so a tool that needs a permission refuses
+            // them; the profile editor refuses the tool on a profile a browser key names, and the key refuses the profile.
+            // Profiles the key already had are checked too: the profile editor keeps the tools off them.
+            foreach (var (profileName, tools) in await GetProfilesWithSignedInToolsAsync(profiles))
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.AllowedProfileIds), S["A browser key can't chat with the profile '{0}': people who chat through a browser key aren't signed in, and its tool(s) {1} need a signed-in caller.", profileName, string.Join(", ", tools)]);
+            }
+
             key.AllowedOrigins = origins;
             key.AllowedProfileIds = profiles;
             key.Scopes = [AIApiKeys.Scopes.Chat];
@@ -224,6 +239,23 @@ public sealed class AIApiKeyDisplayDriver : DisplayDriver<AIApiKey>
         }
 
         return refused;
+    }
+
+    // The profiles that have tools a caller who isn't signed in may not use, with those tools.
+    private async Task<List<(string ProfileName, IReadOnlyList<string> Tools)>> GetProfilesWithSignedInToolsAsync(IEnumerable<string> profileIds)
+    {
+        var found = new List<(string ProfileName, IReadOnlyList<string> Tools)>();
+
+        foreach (var profileId in profileIds)
+        {
+            if (await _profileManager.FindByIdAsync(profileId) is { } profile &&
+                _exposureValidator.GetToolsThatNeedASignedInCaller(profile) is { Count: > 0 } tools)
+            {
+                found.Add((profile.DisplayText ?? profile.Name ?? profileId, tools));
+            }
+        }
+
+        return found;
     }
 
     private static bool IsOrigin(string value)

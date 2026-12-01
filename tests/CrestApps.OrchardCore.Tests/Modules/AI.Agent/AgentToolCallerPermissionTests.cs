@@ -143,6 +143,22 @@ public sealed class AgentToolCallerPermissionTests
         Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
     }
 
+    [Theory]
+    [MemberData(nameof(GuardedTools))]
+    public async Task AnAgentTool_LetsASignedInCallerWithItsPermissionPastTheCallerCheck(string toolType)
+    {
+        // Arrange: the caller is signed in and holds every permission. The tool's other services are not registered, so
+        // it stops, or fails, at its next step; what matters is that the caller check did not refuse.
+        var services = BuildAgentServices().AddAllowingAuthorization();
+        services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = AuthorizedCallerServiceCollectionExtensions.SignedInUser() } });
+
+        // Act
+        var result = await InvokeAsync(toolType, services);
+
+        // Assert
+        Assert.NotEqual(AIToolCallerAuthorization.NotAllowedMessage, result);
+    }
+
     [Fact]
     public async Task DeleteContent_ByAnAuthor_DeletesOnlyTheirOwnItem()
     {

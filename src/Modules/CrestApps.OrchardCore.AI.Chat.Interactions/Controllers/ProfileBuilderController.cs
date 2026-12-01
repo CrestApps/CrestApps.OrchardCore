@@ -9,6 +9,7 @@ using CrestApps.OrchardCore.AI.Chat.Interactions.Models;
 using CrestApps.OrchardCore.AI.Chat.Interactions.Services;
 using CrestApps.OrchardCore.AI.Chat.Interactions.ViewModels;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -523,7 +524,7 @@ public sealed class ProfileBuilderController : Controller
     /// <param name="id">The session identifier.</param>
     /// <param name="request">Where to save, and the new profile's name and title.</param>
     [HttpPost]
-    public async Task<IActionResult> SaveProfile(string id, [FromBody] ProfileBuilderSaveProfileRequest request)
+    public async Task<IActionResult> SaveProfile(string id, [FromBody] ProfileBuilderSaveProfileRequest request, [FromServices] AIProfileToolExposureValidator exposureValidator)
     {
         var (session, interaction, denied) = await LoadAsync(id);
 
@@ -578,9 +579,12 @@ public sealed class ProfileBuilderController : Controller
 
         var validation = await _profileManager.ValidateAsync(profile);
 
-        if (!validation.Succeeded)
+        // SEC-A3: as the profile editor does, a profile doesn't save with a tool that people who can use it may not use.
+        var saveErrors = validation.Errors.Select(error => error.ErrorMessage).Concat(await exposureValidator.GetErrorsAsync(profile)).ToList();
+
+        if (!validation.Succeeded || saveErrors.Count > 0)
         {
-            return Json(new { succeeded = false, error = string.Join(' ', validation.Errors.Select(error => error.ErrorMessage)) });
+            return Json(new { succeeded = false, error = string.Join(' ', saveErrors) });
         }
 
         if (isNew)

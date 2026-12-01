@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -127,7 +128,7 @@ public sealed class ProfileWizardController : Controller
     [HttpPost]
     [ActionName(nameof(Setup))]
     [Admin("ai/profile/new/{templateId}", "AIProfilesNewFromTemplate")]
-    public async Task<IActionResult> SetupPost(string templateId)
+    public async Task<IActionResult> SetupPost(string templateId, [FromServices] AIProfileToolExposureValidator exposureValidator)
     {
         if (!await _authorizationService.AuthorizeAsync(User, AIPermissions.ManageAIProfiles))
         {
@@ -187,6 +188,12 @@ public sealed class ProfileWizardController : Controller
         if (string.IsNullOrEmpty(profile.DisplayText))
         {
             ModelState.AddModelError(nameof(model.DisplayText), S["Title is required."]);
+        }
+
+        // SEC-A3: as the profile editor does, a profile doesn't save with a tool that people who can use it may not use.
+        foreach (var error in await exposureValidator.GetErrorsAsync(profile))
+        {
+            ModelState.AddModelError(string.Empty, error);
         }
 
         if (!ModelState.IsValid)
