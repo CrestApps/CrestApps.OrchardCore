@@ -474,7 +474,7 @@ public sealed class AgentSignatureReplayFilterTests : IDisposable
 
         var result = await AcpMcpEndpoints.HandleAsync(
             httpContext,
-            new AcpCheckoutOperations(checkouts.Object, new AcpCheckoutMapper(checkouts.Object)),
+            new AcpCheckoutOperations(checkouts.Object, new AcpCheckoutMapper(checkouts.Object), TestAttemptLimiters.Allowing()),
             new AcpMcpIdempotency(_cache, _distributedLock, new ShellSettings { Name = "Default" }));
 
         return Assert.IsType<JsonHttpResult<JsonObject>>(result).Value;

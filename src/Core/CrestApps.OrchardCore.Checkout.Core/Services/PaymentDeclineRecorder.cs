@@ -44,6 +44,7 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
     private readonly IPaymentIssueRecorder _issues;
     private readonly AttemptLimitOptions _options;
+    private readonly IEnumerable<IPaymentDeclineBlockHandler> _blockHandlers;
     private readonly ILogger _logger;
 
     /// <summary>
@@ -54,12 +55,14 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
         ICheckoutPaymentProviderResolver providerResolver,
         IPaymentIssueRecorder issues,
         IOptions<AttemptLimitOptions> options,
+        IEnumerable<IPaymentDeclineBlockHandler> blockHandlers,
         ILogger<PaymentDeclineRecorder> logger)
     {
         _limiter = limiter;
         _providerResolver = providerResolver;
         _issues = issues;
         _options = options.Value;
+        _blockHandlers = blockHandlers;
         _logger = logger;
     }
 
@@ -86,7 +89,9 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
         {
             var alreadyBlocked = false;
 
-            if (session.TryGet<CheckoutClientInfo>(out var client) && !string.IsNullOrEmpty(client.NetworkKey))
+            // A proxy every buyer shares (CheckoutClientInfo.NetworkIsProxy) is neither counted nor blocked as a network or
+            // site; its declines still count for the customer, the agent platform and the store.
+            if (session.TryGet<CheckoutClientInfo>(out var client) && !string.IsNullOrEmpty(client.NetworkKey) && !client.NetworkIsProxy)
             {
                 alreadyBlocked |= WasBlocked(await CountAsync(
                     CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork,
@@ -194,6 +199,29 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
             Amount = attempt.ExpectedAmount,
             Currency = session.Currency,
         }, cancellationToken);
+
+        var block = new PaymentDeclineBlock
+        {
+            Policy = policy,
+            Blocked = who,
+            Declines = limit?.PermitLimit,
+            Window = limit?.Window,
+            BlockDuration = limit?.BlockDuration,
+            CheckoutSessionId = session.SessionId,
+            ProviderKey = attempt.ProviderKey,
+        };
+
+        foreach (var handler in _blockHandlers)
+        {
+            try
+            {
+                await handler.BlockedAsync(block, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogError(exception, "A handler of the block by the attempt policy '{Policy}' failed.", policy);
+            }
+        }
 
         return result;
     }

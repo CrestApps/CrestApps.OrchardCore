@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
 using CrestApps.OrchardCore.AgenticCommerce.Orders;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Ucp;
@@ -21,6 +22,7 @@ public sealed class UcpOperations
     private readonly IAgentCheckoutStore _store;
     private readonly IOrderStore _orders;
     private readonly AgentOrderViewBuilder _orderViews;
+    private readonly IAttemptLimiter _limiter;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="UcpOperations"/> class.
@@ -31,13 +33,15 @@ public sealed class UcpOperations
     /// <param name="store">The agent checkout store, for carts and orders.</param>
     /// <param name="orders">The order store.</param>
     /// <param name="orderViews">The order view builder.</param>
+    /// <param name="limiter">The attempt limiter, for the one limit on completing whatever the binding.</param>
     public UcpOperations(
         IAgentCheckoutService checkouts,
         UcpCheckoutMapper mapper,
         IEnumerable<IUcpCheckoutExtension> extensions,
         IAgentCheckoutStore store,
         IOrderStore orders,
-        AgentOrderViewBuilder orderViews)
+        AgentOrderViewBuilder orderViews,
+        IAttemptLimiter limiter)
     {
         _checkouts = checkouts;
         _mapper = mapper;
@@ -45,6 +49,7 @@ public sealed class UcpOperations
         _store = store;
         _orders = orders;
         _orderViews = orderViews;
+        _limiter = limiter;
     }
 
     /// <summary>
@@ -166,6 +171,12 @@ public sealed class UcpOperations
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(payment);
         ArgumentNullException.ThrowIfNull(json);
+
+        // Every binding counts against the same limit, so completing over MCP or A2A gets no fresh budget.
+        if (!(await AgentCompletionLimit.AcquireAsync(_limiter, request, cancellationToken)).Allowed)
+        {
+            return AgentCheckoutResult.Fail(AgentCheckoutFailure.TooMany, "Too many checkouts were completed from this network. Wait a few minutes and try again.");
+        }
 
         var current = await _checkouts.GetAsync(request.Context, id, cancellationToken);
 

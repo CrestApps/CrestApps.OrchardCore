@@ -34,8 +34,18 @@ card online (Stripe, and the Test payments provider); a card reader, cash, a che
 A stopped buyer reads *We can't take another payment attempt right now. Please try again later or use another way to pay.*
 The provider is never asked to charge the card.
 
+A payment begun through a proxy whose forwarded address no one applied is never counted or blocked per network: the
+request still carried `X-Forwarded-For` and came from a loopback or private address (IPv4 10/8, 172.16/12, 192.168/16,
+127/8; IPv6 ::1, fc00::/7, fe80::/10), so its network is the proxy's and every buyer shares it. The checkout remembers
+this from the begin, so a decline reported later is judged the same way. The customer, per-payment, agent platform and
+store-wide limits still apply, and so does `payment-begin-network`. A request from a public address that sends the header
+itself is counted as usual, so a card tester can't switch the per-network block off with one header.
+
 The first decline that stops a network or a customer records a **Suspected card testing** payment issue, and the store-wide
-limit records **Card declines across the store**. A decline from a network or customer that is already stopped counts against nothing more: it doesn't add to the store-wide count, so one address can't raise the store-wide action alone. Both are listed under **Commerce › Payment issues**. Check the payment
+limit records **Card declines across the store**. With Orchard Core's **Audit Trail** feature on, each first block is also
+recorded as a **Card payments blocked** event (category **Payment protection**) with the policy, who was blocked (a network
+masked to its /24, or its IPv6 /64; never the address), the number of declines and how long the block lasts. The event never
+keeps the request's address, whatever the Audit Trail's address setting says. A decline from a network or customer that is already stopped counts against nothing more: it doesn't add to the store-wide count, so one address can't raise the store-wide action alone. Both are listed under **Commerce › Payment issues**. Check the payment
 provider's dashboard for the declines, and consider turning on the stronger store-wide action while it lasts.
 
 Each decline is counted once: when its payment attempt becomes failed, whether the provider said so at once or when the
@@ -43,7 +53,9 @@ reconciliation sweep asked, and, for a provider that confirms the card in the br
 reports a failed confirmation, including the declined first invoice of a subscription. An event Stripe delivers again is
 not counted again. A buyer can try several cards against one Stripe payment, so the payment is canceled at Stripe and the
 buyer must begin a new one, which the card-testing gate can refuse, after three failed confirmations, or at the first
-failed confirmation once the network or the customer is blocked. Only a payment that is still waiting for a card is
+failed confirmation once the network or the customer is blocked. The failed confirmation that finds the network or the
+customer blocked also cancels their other live payments (up to 20 checkouts at a time), so client secrets opened before
+the block take no more cards. Only a payment that is still waiting for a card is
 canceled: one the buyer has paid, or is authenticating, is left alone and never refunded by this protection. A
 subscription's open first invoice is voided with it. A saved card charged without the buyer (a renewal, a staff charge)
 is never counted.
@@ -69,9 +81,10 @@ policy off.
 | `payment-decline-event` | 1 per event within 3 days | Stripe failure events counted, so a redelivery counts nothing |
 | `payment-status` | 120 per 5 minutes | Status polls per network of a checkout the caller owns |
 | `payment-status-network` | 600 per 5 minutes | Status polls per network, whatever checkout they name, counted before the checkout is looked up |
-| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's pay link, the subscribe page or a cart checkout (page or API) |
+| `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request |
 | `coupon-code` | 10 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes from one network |
 | `coupon-code-agent-platform` | 100 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes of all the buyers of one agent platform |
+| `agent-checkout-complete` | 30 per 5 minutes | Agent checkouts completed from one network, over REST, MCP and A2A together (Agentic Commerce) |
 
 The Orders and Customers modules add their own for gift card codes, order lookups, guest accounts and referral links.
 
@@ -112,10 +125,13 @@ policy for the same group. A refused API call gets a `429` problem+json body wit
 | `Cart` | The cart forms and API (Carts) | 120 a minute per client |
 | `find-order` | Find my order and Track your order (Orders) | 10 per 10 minutes per network |
 | `installment-payment` | An installment plan's down payment (Subscriptions) | 60 a minute per user |
-| `agent-checkout`, `agent-checkout-complete` | The ACP and UCP routes, MCP and A2A (Agentic Commerce) | 120 a minute; completing 30 per 5 minutes; per network |
+| `agent-checkout`, `agent-checkout-complete` | The ACP and UCP routes, MCP and A2A (Agentic Commerce) | 120 a minute; completing over REST 30 per 5 minutes; per network. MCP and A2A complete on their one route, so every binding's completions also count against the `agent-checkout-complete` attempt policy |
 | `payment-webhook` | The Stripe and EasyPost webhooks | 600 a minute per network |
 | `download` | Download links (Downloads) | 60 a minute per client |
-| `pos-payment` | Paying and refunding at the till (Point of Sale) | 60 a minute per user |
+| `pos-payment` | Paying, refunding and moving cash in or out of the drawer at the till (Point of Sale) | 60 a minute per user |
+| `order-refund` | Refunding and canceling an order over the API (Orders) | 30 a minute per user |
+| `b2b-punchout` | Starting an OCI punchout with an account's key (Accounts B2B) | 10 a minute per network |
+| `marketing-unsubscribe` | A campaign e-mail's unsubscribe page (Marketing) | 30 a minute per network |
 
 "Per client" counts a signed-in user by their account and a guest by their network.
 
@@ -125,10 +141,13 @@ The setup guide's **Protect payments** step is done once the feature is on.
 
 Every limit counts by the client's address, the always-on attempt policies included. Behind a proxy, every request comes
 from the proxy's address unless the **Reverse Proxy** feature is on, forwards `X-Forwarded-For` (it forwards nothing by
-default) and trusts the proxy; otherwise the whole store shares one limit: 30 payments begun per 10 minutes, and 5
-declines block card payments for every buyer. The same goes for a headless storefront whose server calls the commerce API
-for its buyers. Turn on Reverse Proxy, forward `X-Forwarded-For` and list only your own proxies before upgrading; the
-**Protect payments** step warns whenever a request still carries `X-Forwarded-For`, which means no one applied it.
+default) and trusts the proxy; otherwise the whole store shares one limit: 30 payments begun per 10 minutes. A proxy with a
+loopback or private address is never blocked after declines (see [the card-testing protection](#the-card-testing-protection)),
+which leaves card testing to the per-checkout, customer and store-wide limits; one with a public address, such as a CDN's,
+is, and then 5 declines block card payments for every buyer. The same goes for a headless storefront whose server calls
+the commerce API for its buyers. Turn on Reverse Proxy, forward `X-Forwarded-For` and list only your own proxies before
+upgrading; the **Protect payments** step warns whenever a request still carries `X-Forwarded-For`, which means no one
+applied it.
 
 ## More than one server
 

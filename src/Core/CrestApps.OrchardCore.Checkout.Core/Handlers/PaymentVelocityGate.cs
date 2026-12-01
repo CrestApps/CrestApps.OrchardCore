@@ -70,7 +70,11 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
         var networkKey = session.TryGet<CheckoutClientInfo>(out var client) ? client.NetworkKey : null;
         var ownerId = session.OwnerId;
 
-        if (!string.IsNullOrEmpty(networkKey) &&
+        // A proxy every buyer shares is never blocked as a network (the owner's choice for a store whose proxy's forwarded
+        // address no one applies): five bad cards would otherwise stop card payments for the whole store.
+        var countsPerNetwork = !string.IsNullOrEmpty(networkKey) && client?.NetworkIsProxy != true;
+
+        if (countsPerNetwork &&
             !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, networkKey, cancellationToken)).Allowed)
         {
             context.Refuse(S["We can't take another payment attempt right now. Please try again later or use another way to pay."]);
@@ -79,7 +83,8 @@ public sealed class PaymentVelocityGate : ICheckoutPaymentGate
         }
 
         // An IPv6 caller rotating /64 networks inside one /48 is stopped by the declines of the whole site.
-        if (ClientNetworkKey.SiteOf(networkKey) is { } site &&
+        if (countsPerNetwork &&
+            ClientNetworkKey.SiteOf(networkKey) is { } site &&
             !string.Equals(site, networkKey, StringComparison.Ordinal) &&
             !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineSite, site, cancellationToken)).Allowed)
         {

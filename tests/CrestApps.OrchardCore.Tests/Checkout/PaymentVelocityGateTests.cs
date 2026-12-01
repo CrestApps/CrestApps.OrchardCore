@@ -41,6 +41,7 @@ public sealed class PaymentVelocityGateTests
 
     private readonly IDistributedCache _cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
     private readonly List<PaymentIssue> _issues = [];
+    private readonly List<PaymentDeclineBlock> _blocks = [];
 
     [Fact]
     public async Task AfterFiveDeclinesFromOneNetwork_TheGateRefuses()
@@ -301,6 +302,176 @@ public sealed class PaymentVelocityGateTests
         Assert.Contains("5 declines", issue.Error, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// RL-2 owner decision (b): behind a proxy whose forwarded address no one applied, every buyer has the proxy's network
+    /// key, and five bad cards blocked card payments for the whole store. A begin that still carried X-Forwarded-For from a
+    /// loopback or private connection is no longer counted or blocked per network. A public connection that sends the
+    /// header itself is counted as before, so a card tester can't switch the block off with one header.
+    /// </summary>
+    [Theory]
+    [InlineData("10.0.0.2", true, false)]
+    [InlineData("::ffff:192.168.1.4", true, false)]
+    [InlineData("fd00::1", true, false)]
+    [InlineData("203.0.113.7", true, true)]
+    [InlineData("10.0.0.2", false, true)]
+    public async Task DeclinesThroughAPrivateProxyThatNoOneApplied_AreNotBlockedPerNetwork(string remoteAddress, bool forwardedHeader, bool blocked)
+    {
+        // Arrange: what the begin endpoint keeps on the checkout.
+        var httpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        httpContext.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(remoteAddress);
+
+        if (forwardedHeader)
+        {
+            httpContext.Request.Headers["X-Forwarded-For"] = "198.51.100.23";
+        }
+
+        var networkIsProxy = ClientNetworkKey.IsUnappliedPrivateProxy(httpContext);
+        var network = ClientNetworkKey.NetworkOnly(httpContext);
+        var (gate, recorder) = Create();
+
+        for (var i = 0; i < 6; i++)
+        {
+            await recorder.RecordAsync(Session($"s{i}", network, networkIsProxy: networkIsProxy), Attempt(CardProvider), TestContext.Current.CancellationToken);
+        }
+
+        var context = Context(Session("s-next", network, networkIsProxy: networkIsProxy), CardProvider);
+
+        // Act
+        await gate.BeginningAsync(context, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(blocked, context.IsRefused);
+        Assert.Equal(blocked, _issues.Any(issue => issue.Kind == PaymentIssueKinds.SuspectedCardTesting));
+    }
+
+    [Fact]
+    public async Task DeclinesThroughASharedProxy_StillCountForTheCustomerAndTheStore()
+    {
+        // Arrange
+        var (gate, recorder) = Create(DeclineSpikeAction.PauseGuestCards);
+
+        for (var i = 0; i < 5; i++)
+        {
+            await recorder.RecordAsync(Session($"s{i}", "10.0.0.2", ownerId: "customer-1", networkIsProxy: true), Attempt(CardProvider), TestContext.Current.CancellationToken);
+        }
+
+        for (var i = 0; i < 25; i++)
+        {
+            await recorder.RecordAsync(Session($"g{i}", "10.0.0.2", networkIsProxy: true), Attempt(CardProvider), TestContext.Current.CancellationToken);
+        }
+
+        var customer = Context(Session("s-customer", "10.0.0.2", ownerId: "customer-1", networkIsProxy: true), CardProvider);
+        var guest = Context(Session("s-guest", "10.0.0.2", networkIsProxy: true), CardProvider);
+
+        // Act
+        await gate.BeginningAsync(customer, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(guest, TestContext.Current.CancellationToken);
+
+        // Assert: the customer is blocked, and thirty declines raised the store-wide spike, which pauses guest cards.
+        Assert.True(customer.IsRefused);
+        Assert.True(guest.IsRefused);
+        Assert.Contains(_issues, issue => issue.Kind == PaymentIssueKinds.DeclineSpike);
+    }
+
+    /// <summary>
+    /// RL-4 (review): agent checkouts began their payments with no network key, so the gate limited them neither per
+    /// network nor per agent buyer. The key an agent checkout begins with (AgentCheckoutContext.GetClientKey, the same for
+    /// REST, MCP and A2A, whose request filters all set the platform) names the platform and the buyer: one buyer's
+    /// declines block that buyer, and the platform's buyers together are blocked at the platform's own, higher limit.
+    /// </summary>
+    [Fact]
+    public async Task AnAgentPlatformsBuyers_AreBlockedOneByOne_AndThePlatformAtItsOwnLimit()
+    {
+        // Arrange
+        var (gate, recorder) = Create();
+
+        static string Buyer(string platform, string checkout)
+            => new global::CrestApps.OrchardCore.AgenticCommerce.Core.Services.AgentCheckoutContext { PlatformId = platform }.GetClientKey(checkout);
+
+        for (var i = 0; i < 5; i++)
+        {
+            await recorder.RecordAsync(AgentSession($"a{i}", Buyer("platform-1", "chk-1")), Attempt(CardProvider), TestContext.Current.CancellationToken);
+        }
+
+        var sameBuyer = Context(AgentSession("a-next", Buyer("platform-1", "chk-1")), CardProvider);
+        var otherBuyer = Context(AgentSession("b-next", Buyer("platform-1", "chk-2")), CardProvider);
+
+        await gate.BeginningAsync(sameBuyer, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(otherBuyer, TestContext.Current.CancellationToken);
+
+        Assert.True(sameBuyer.IsRefused);
+        Assert.False(otherBuyer.IsRefused);
+
+        // Fifty declines in all, spread over ten buyers of the platform, block the platform.
+        for (var buyer = 2; buyer <= 10; buyer++)
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                await recorder.RecordAsync(AgentSession($"c{buyer}-{i}", Buyer("platform-1", "chk-" + buyer)), Attempt(CardProvider), TestContext.Current.CancellationToken);
+            }
+        }
+
+        var newBuyer = Context(AgentSession("d-next", Buyer("platform-1", "chk-new")), CardProvider);
+        var otherPlatform = Context(AgentSession("e-next", Buyer("platform-2", "chk-1")), CardProvider);
+
+        // Act
+        await gate.BeginningAsync(newBuyer, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(otherPlatform, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(newBuyer.IsRefused);
+        Assert.False(otherPlatform.IsRefused);
+        Assert.Contains(_blocks, block => block.Policy == CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform && block.Blocked == "agent platform agent-platform:platform-1");
+    }
+
+    private static CheckoutSession AgentSession(string sessionId, string clientKey)
+    {
+        var session = new CheckoutSession { SessionId = sessionId, Currency = "USD" };
+        session.Put(new CheckoutClientInfo { NetworkKey = clientKey });
+
+        return session;
+    }
+
+    /// <summary>
+    /// Plan 3.3: the first block is handed to the block handlers (the Audit Trail integration records it), once, with the
+    /// network masked.
+    /// </summary>
+    [Fact]
+    public async Task TheFirstBlock_IsHandedToTheBlockHandlersOnce_WithTheNetworkMasked()
+    {
+        var (_, recorder) = Create();
+
+        for (var i = 0; i < 8; i++)
+        {
+            await recorder.RecordAsync(Session($"s{i}", network: "203.0.113.7"), Attempt(CardProvider), TestContext.Current.CancellationToken);
+        }
+
+        var block = Assert.Single(_blocks);
+
+        Assert.Equal(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, block.Policy);
+        Assert.Equal("network 203.0.113.0/24", block.Blocked);
+        Assert.Equal(5, block.Declines);
+        Assert.Equal(TimeSpan.FromMinutes(30), block.BlockDuration);
+        Assert.Equal("s4", block.CheckoutSessionId);
+    }
+
+    [Fact]
+    public async Task ABlockHandlerThatThrows_DoesNotStopTheStoreCount()
+    {
+        var throwing = new Mock<IPaymentDeclineBlockHandler>();
+        throwing.Setup(handler => handler.BlockedAsync(It.IsAny<PaymentDeclineBlock>(), It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("The audit trail is down."));
+
+        var (_, recorder) = Create(blockHandler: throwing.Object);
+
+        for (var i = 0; i < 5; i++)
+        {
+            await recorder.RecordAsync(Session($"s{i}", network: "203.0.113.7"), Attempt(CardProvider), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Single(_issues, issue => issue.Kind == PaymentIssueKinds.SuspectedCardTesting);
+        Assert.Equal(25, (await CreateLimiter().PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, PaymentDeclineRecorder.StoreKey, TestContext.Current.CancellationToken)).Remaining);
+    }
+
     // Reads the cache asynchronously, so two callers interleave the way two requests on a server do.
     private sealed class YieldingCache : IDistributedCache
     {
@@ -347,7 +518,10 @@ public sealed class PaymentVelocityGateTests
         Assert.False(PaymentDeclineRecorder.IsNewDecline(PaymentAttemptState.Pending, PaymentAttemptState.Succeeded));
     }
 
-    private (PaymentVelocityGate Gate, PaymentDeclineRecorder Recorder) Create(DeclineSpikeAction action = DeclineSpikeAction.Notify, IDistributedCache cache = null, IDistributedLock distributedLock = null, global::YesSql.ISession session = null, InMemoryPaymentAttemptStore attempts = null)
+    private DistributedAttemptLimiter CreateLimiter()
+        => new(_cache, new LocalLock(NullLogger<LocalLock>.Instance), new ShellSettings { Name = "Default" }, Mock.Of<IClock>(c => c.UtcNow == DateTime.UtcNow), Options.Create(CreateOptions()), NullLogger<DistributedAttemptLimiter>.Instance);
+
+    private static AttemptLimitOptions CreateOptions()
     {
         var options = new AttemptLimitOptions();
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginNetwork, 30, TimeSpan.FromMinutes(10));
@@ -356,6 +530,14 @@ public sealed class PaymentVelocityGateTests
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineSite, 15, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineCustomer, 5, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
         options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, 30, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, 50, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));
+
+        return options;
+    }
+
+    private (PaymentVelocityGate Gate, PaymentDeclineRecorder Recorder) Create(DeclineSpikeAction action = DeclineSpikeAction.Notify, IDistributedCache cache = null, IDistributedLock distributedLock = null, global::YesSql.ISession session = null, InMemoryPaymentAttemptStore attempts = null, IPaymentDeclineBlockHandler blockHandler = null)
+    {
+        var options = CreateOptions();
 
         var clock = new Mock<IClock>();
         clock.Setup(c => c.UtcNow).Returns(() => DateTime.UtcNow);
@@ -386,10 +568,21 @@ public sealed class PaymentVelocityGateTests
         localizer.Setup(l => l[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
 
         var gate = new PaymentVelocityGate(limiter, resolver.Object, attempts ?? new InMemoryPaymentAttemptStore(), siteService.Object, session ?? Mock.Of<global::YesSql.ISession>(), localizer.Object);
+
+        if (blockHandler is null)
+        {
+            var recording = new Mock<IPaymentDeclineBlockHandler>();
+            recording.Setup(handler => handler.BlockedAsync(It.IsAny<PaymentDeclineBlock>(), It.IsAny<CancellationToken>()))
+                .Callback<PaymentDeclineBlock, CancellationToken>((block, _) => _blocks.Add(block))
+                .Returns(Task.CompletedTask);
+            blockHandler = recording.Object;
+        }
+
         var services = new ServiceCollection()
             .AddSingleton<IAttemptLimiter>(limiter)
             .AddSingleton(resolver.Object)
             .AddSingleton(issues.Object)
+            .AddSingleton(blockHandler)
             .AddSingleton(Options.Create(options))
             .AddSingleton<Microsoft.Extensions.Logging.ILogger<PaymentDeclineRecorder>>(NullLogger<PaymentDeclineRecorder>.Instance)
             .BuildServiceProvider();
@@ -407,10 +600,10 @@ public sealed class PaymentVelocityGateTests
         return provider.Object;
     }
 
-    private static CheckoutSession Session(string sessionId, string network, string ownerId = null)
+    private static CheckoutSession Session(string sessionId, string network, string ownerId = null, bool networkIsProxy = false)
     {
         var session = new CheckoutSession { SessionId = sessionId, OwnerId = ownerId, Currency = "USD" };
-        session.Put(new CheckoutClientInfo { NetworkKey = ClientNetworkKey.FromAddress(network) });
+        session.Put(new CheckoutClientInfo { NetworkKey = ClientNetworkKey.FromAddress(network), NetworkIsProxy = networkIsProxy });
 
         return session;
     }

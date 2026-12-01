@@ -95,6 +95,7 @@ public static class PaymentEndpoints
                 CancelUrl = model.CancelUrl,
                 ProviderData = SanitizeProviderData(model.ProviderData),
                 ClientNetworkKey = GetBeginPaymentKey(httpContext),
+                ClientNetworkIsProxy = ClientNetworkKey.IsUnappliedPrivateProxy(httpContext),
             },
             cancellationToken);
 

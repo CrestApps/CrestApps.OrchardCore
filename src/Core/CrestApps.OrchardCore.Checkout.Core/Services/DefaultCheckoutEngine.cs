@@ -248,7 +248,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
                 return Refused(telemetry, provider, "provider_unavailable", PaymentBeginOutcome.Failure("The selected payment method is not available."));
             }
 
-            await KeepClientNetworkAsync(session, options.ClientNetworkKey, cancellationToken);
+            await KeepClientNetworkAsync(session, options.ClientNetworkKey, options.ClientNetworkIsProxy, cancellationToken);
 
             if (RefuseUnsupportedBeforeGates(telemetry, provider, session, invoice) is { } unsupported)
             {
@@ -1200,7 +1200,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             ReturnUrl = options.ReturnUrl,
             CancelUrl = options.CancelUrl,
             ProviderData = providerData,
-            ClientNetworkKey = options.ClientNetworkKey,
+            ClientNetworkKey = options.ClientNetworkKey, ClientNetworkIsProxy = options.ClientNetworkIsProxy,
             IdempotencyKey = options.IdempotencyKey,
         };
     }

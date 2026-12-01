@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 using CrestApps.OrchardCore.AgenticCommerce.Models;
+using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Acp;
@@ -14,16 +15,19 @@ public sealed class AcpCheckoutOperations
 {
     private readonly IAgentCheckoutService _checkouts;
     private readonly AcpCheckoutMapper _mapper;
+    private readonly IAttemptLimiter _limiter;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AcpCheckoutOperations"/> class.
     /// </summary>
     /// <param name="checkouts">The agent checkout service.</param>
     /// <param name="mapper">The ACP checkout mapper.</param>
-    public AcpCheckoutOperations(IAgentCheckoutService checkouts, AcpCheckoutMapper mapper)
+    /// <param name="limiter">The attempt limiter, for the one limit on completing whatever the binding.</param>
+    public AcpCheckoutOperations(IAgentCheckoutService checkouts, AcpCheckoutMapper mapper, IAttemptLimiter limiter)
     {
         _checkouts = checkouts;
         _mapper = mapper;
+        _limiter = limiter;
     }
 
     /// <summary>
@@ -123,6 +127,12 @@ public sealed class AcpCheckoutOperations
         if (invalidAuthentication is not null)
         {
             return AcpOperationResult.Error(StatusCodes.Status400BadRequest, "invalid", "The 3-D Secure result isn't complete or valid.", invalidAuthentication);
+        }
+
+        // REST and MCP count against the same limit, so completing over MCP gets no fresh budget.
+        if (!(await AgentCompletionLimit.AcquireAsync(_limiter, request, cancellationToken)).Allowed)
+        {
+            return Fail(AgentCheckoutResult.Fail(AgentCheckoutFailure.TooMany, "Too many checkouts were completed from this network. Wait a few minutes and try again."));
         }
 
         var update = new AgentCheckoutUpdate
