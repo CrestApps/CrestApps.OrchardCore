@@ -20,11 +20,6 @@ public static class TenantProvisioningJobActions
             !string.IsNullOrEmpty(job.ProtectedAdminPassword);
 
     /// <summary>
-    /// Whether the job can be closed as created by hand. Only an abandoned job, which the site has stopped
-    /// trying, is left for a person to finish.
-    /// </summary>
-    /// <param name="job">The job.</param>
-    /// <summary>
     /// Whether staff can ask for a job that waits for its payment to be checked again, such as after the payment was
     /// recorded somewhere the site's checkout doesn't see.
     /// </summary>
@@ -35,6 +30,20 @@ public static class TenantProvisioningJobActions
             job.Status == TenantProvisioningStatus.AwaitingPayment &&
             !string.IsNullOrEmpty(job.ProtectedAdminPassword);
 
+    /// <summary>
+    /// Whether staff can give up a job that waits for its payment, such as an order the buyer will never pay, so the
+    /// name, prefix and hosts held for its site are free again.
+    /// </summary>
+    /// <param name="job">The job.</param>
+    /// <returns><see langword="true"/> when the job waits for its payment.</returns>
+    public static bool CanAbandon(TenantProvisioningJob job)
+        => job is not null && job.Status == TenantProvisioningStatus.AwaitingPayment;
+
+    /// <summary>
+    /// Whether the job can be closed as created by hand. Only an abandoned job, which the site has stopped
+    /// trying, is left for a person to finish.
+    /// </summary>
+    /// <param name="job">The job.</param>
     public static bool CanMarkCreated(TenantProvisioningJob job)
         => job is not null && job.Status == TenantProvisioningStatus.Abandoned;
 }

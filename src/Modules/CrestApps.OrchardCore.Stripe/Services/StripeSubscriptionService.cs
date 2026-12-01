@@ -185,12 +185,13 @@ public sealed class StripeSubscriptionService : IStripeSubscriptionService
         // its PaymentIntent. Voided first, never after: Stripe voids only an open or uncollectible invoice, so one the buyer
         // paid in the meantime makes this fail, and the subscription the buyer now pays for is never canceled. A first invoice
         // Stripe marked paid for nothing, a trial's or one a coupon made free, collected no money, so it is canceled as usual:
-        // left running, the trial would bill the buyer of a checkout that never finished.
+        // left running, the trial would bill the buyer of a checkout that never finished. An invoice the customer's credit
+        // balance paid shows nothing in its amount paid, but it has a total, so it is paid for all the same.
         if (model.VoidOpenInvoice)
         {
             var current = await subscriptionService.GetAsync(model.SubscriptionId, new SubscriptionGetOptions { Expand = ["latest_invoice"] });
 
-            if (current.LatestInvoice is { Status: "paid", AmountPaid: > 0 })
+            if (current.LatestInvoice is { Status: "paid" } paid && (paid.AmountPaid > 0 || paid.Total > 0))
             {
                 throw new InvalidOperationException($"The latest invoice of Stripe subscription '{model.SubscriptionId}' is paid, so the subscription is not canceled.");
             }

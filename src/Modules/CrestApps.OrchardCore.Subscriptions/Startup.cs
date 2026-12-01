@@ -188,6 +188,9 @@ public sealed class CheckoutStartup : StartupBase
         // A subscription bought with a promise to pay starts once its first transaction is paid.
         services.AddScoped<ITransactionEventHandler, SubscriptionFirstPaymentTransactionHandler>();
 
+        // One that ends before that first payment has its unpaid first transaction canceled, so nobody pays for nothing.
+        services.AddScoped<ISubscriptionLifecycleHandler, SubscriptionFirstCycleCancellationHandler>();
+
         // An offline agreement's next period is invoiced only while its subscription is current.
         services.AddScoped<ITransactionRenewalFilter, SubscriptionTransactionRenewalFilter>();
 

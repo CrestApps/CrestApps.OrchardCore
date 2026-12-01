@@ -53,6 +53,20 @@ public sealed class StripeSubscriptionCancelTests
         Assert.DoesNotContain("POST /v1/invoices/in_1/void", stripe.Calls);
     }
 
+    /// <summary>
+    /// Round 4 (Low): an invoice paid in full from the customer's credit balance shows an amount paid of 0.00 and was read as
+    /// free, so a paid subscription was canceled.
+    /// </summary>
+    [Fact]
+    public async Task AFirstInvoicePaidFromTheCreditBalance_LeavesTheSubscriptionActive()
+    {
+        var stripe = new StripeHandler { InvoiceStatus = "paid", SubscriptionStatus = "active", AmountPaid = 0, Total = 2500 };
+
+        await Assert.ThrowsAnyAsync<Exception>(() => Create(stripe).CancelAsync(Request()));
+
+        Assert.DoesNotContain("DELETE /v1/subscriptions/sub_1", stripe.Calls);
+    }
+
     [Fact]
     public async Task AnOpenFirstInvoice_IsVoidedBeforeTheSubscriptionIsCanceled()
     {
@@ -140,6 +154,8 @@ public sealed class StripeSubscriptionCancelTests
 
         public long AmountPaid { get; set; }
 
+        public long Total { get; set; }
+
         public List<string> Calls { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -177,7 +193,7 @@ public sealed class StripeSubscriptionCancelTests
         }
 
         private string Invoice()
-            => $$"""{"id":"in_1","object":"invoice","status":"{{InvoiceStatus}}","currency":"usd","amount_paid":{{AmountPaid}}}""";
+            => $$"""{"id":"in_1","object":"invoice","status":"{{InvoiceStatus}}","currency":"usd","amount_paid":{{AmountPaid}},"total":{{Total}}}""";
 
         private static HttpResponseMessage Json(HttpStatusCode status, string body)
             => new(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };

@@ -332,6 +332,40 @@ public sealed class TenantProvisioningAdminController : Controller
     }
 
     /// <summary>
+    /// Gives up a job that waits for its payment, such as an order the buyer will never pay, so the name, prefix and hosts
+    /// held for its site are free for another purchase. A payment that arrives later is recorded as a payment issue for
+    /// staff to refund.
+    /// </summary>
+    /// <param name="itemId">The provisioning job identifier.</param>
+    /// <param name="release">The service that releases, or gives up, a site waiting for its payment.</param>
+    [HttpPost]
+    public async Task<IActionResult> Abandon(string itemId, [FromServices] TenantProvisioningPaymentRelease release)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
+        {
+            return Forbid();
+        }
+
+        var job = string.IsNullOrEmpty(itemId) ? null : await _jobStore.FindByIdAsync(itemId);
+
+        if (job is null)
+        {
+            return NotFound();
+        }
+
+        if (!TenantProvisioningJobActions.CanAbandon(job) || !await release.AbandonAwaitingPaymentAsync(job))
+        {
+            await _notifier.WarningAsync(H["Only a job waiting for its payment can be abandoned."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _notifier.SuccessAsync(H["The site was abandoned. Its name is free for another purchase."]);
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
     /// Closes an abandoned job whose site an operator created by hand, so the customer sees it as ready.
     /// </summary>
     /// <param name="itemId">The provisioning job identifier.</param>
