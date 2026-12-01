@@ -67,7 +67,7 @@ internal sealed class DefaultWorkerFeedService : IWorkerFeedService
 
         settings.FeedToken = null;
         settings.FeedTokenHash = PortalSecrets.Hash(token);
-        settings.ProtectedFeedToken = _dataProtectionProvider.CreateProtector(ProtectionPurpose).Protect(token);
+        settings.ProtectedFeedToken = _dataProtectionProvider.ProtectSetting(ProtectionPurpose, token);
         worker.Put(settings);
         await _workerStore.UpdateAsync(worker, cancellationToken);
 
@@ -89,7 +89,7 @@ internal sealed class DefaultWorkerFeedService : IWorkerFeedService
 
         try
         {
-            return _dataProtectionProvider.CreateProtector(ProtectionPurpose).Unprotect(settings.ProtectedFeedToken);
+            return _dataProtectionProvider.UnprotectSetting(ProtectionPurpose, settings.ProtectedFeedToken);
         }
         catch (System.Security.Cryptography.CryptographicException)
         {

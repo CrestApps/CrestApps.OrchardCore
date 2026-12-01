@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using System.Text.Json;
@@ -84,7 +85,7 @@ internal sealed class DistributedSecureKeypadCaptureStore : ISecureKeypadCapture
     private readonly IOmnichannelActivityStore _activityStore;
     private readonly ISession _session;
     private readonly IDistributedLock _distributedLock;
-    private readonly IDataProtector _protector;
+    private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly Func<Func<IServiceProvider, Task>, Task> _inScopeOfItsOwn;
     private readonly ShellSettings _shellSettings;
     private readonly IClock _clock;
@@ -122,7 +123,7 @@ internal sealed class DistributedSecureKeypadCaptureStore : ISecureKeypadCapture
         _activityStore = activityStore;
         _session = session;
         _distributedLock = distributedLock;
-        _protector = dataProtectionProvider.CreateProtector(ProtectorPurpose);
+        _dataProtectionProvider = dataProtectionProvider;
         _inScopeOfItsOwn = inScopeOfItsOwn;
         _shellSettings = shellSettings;
         _clock = clock;
@@ -304,7 +305,7 @@ internal sealed class DistributedSecureKeypadCaptureStore : ISecureKeypadCapture
         var quietUntilUtc = _clock.UtcNow + SecureKeypadCaptures.Grace;
         var marker = new Capture { Field = field, StartedUtc = _clock.UtcNow, TimedOutUntilUtc = quietUntilUtc };
 
-        await _cache.SetAsync(key, _protector.Protect(JsonSerializer.SerializeToUtf8Bytes(marker)), new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = SecureKeypadCaptures.Grace }, cancellationToken);
+        await _cache.SetAsync(key, _dataProtectionProvider.ProtectPayload(ProtectorPurpose, JsonSerializer.SerializeToUtf8Bytes(marker)), new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = SecureKeypadCaptures.Grace }, cancellationToken);
         await SetWindowAsync(activityId, new SecureCaptureWindow { Field = field, UntilUtc = quietUntilUtc, TimedOut = true }, cancellationToken);
 
         if (!alreadyTold)
@@ -337,7 +338,7 @@ internal sealed class DistributedSecureKeypadCaptureStore : ISecureKeypadCapture
             return;
         }
 
-        var payload = _protector.Protect(JsonSerializer.SerializeToUtf8Bytes(capture));
+        var payload = _dataProtectionProvider.ProtectPayload(ProtectorPurpose, JsonSerializer.SerializeToUtf8Bytes(capture));
 
         await _cache.SetAsync(GetCacheKey(activityId), payload, new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = keepFor }, cancellationToken);
     }
@@ -353,7 +354,7 @@ internal sealed class DistributedSecureKeypadCaptureStore : ISecureKeypadCapture
 
         try
         {
-            return (JsonSerializer.Deserialize<Capture>(_protector.Unprotect(payload)), false);
+            return (JsonSerializer.Deserialize<Capture>(_dataProtectionProvider.UnprotectPayload(ProtectorPurpose, payload)), false);
         }
         catch (Exception exception) when (exception is System.Security.Cryptography.CryptographicException or JsonException)
         {

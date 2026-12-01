@@ -268,7 +268,7 @@ public sealed class UcpOperations
                 return UcpOperationResult.Fail(StatusCodes.Status409Conflict, UcpOperationResult.ConflictCode, result.Error, retryAfter: 1);
 
             case AgentCheckoutFailure.TooMany:
-                return UcpOperationResult.Fail(StatusCodes.Status429TooManyRequests, UcpOperationResult.RateLimitedCode, result.Error);
+                return UcpOperationResult.Fail(UcpOperationResult.RateLimitedStatusCode, UcpOperationResult.RateLimitedCode, result.Error);
         }
 
         // Changing, completing or canceling a checkout that can't be any more (completed, canceled, expired) is refused

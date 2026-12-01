@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.Models;
@@ -88,7 +89,7 @@ public sealed class WorkerFeedTokenBackfill
         }
 
         settings.FeedTokenHash = PortalSecrets.Hash(settings.FeedToken);
-        settings.ProtectedFeedToken = dataProtectionProvider.CreateProtector(DefaultWorkerFeedService.ProtectionPurpose).Protect(settings.FeedToken);
+        settings.ProtectedFeedToken = dataProtectionProvider.ProtectSetting(DefaultWorkerFeedService.ProtectionPurpose, settings.FeedToken);
         worker.Put(settings);
 
         return true;
