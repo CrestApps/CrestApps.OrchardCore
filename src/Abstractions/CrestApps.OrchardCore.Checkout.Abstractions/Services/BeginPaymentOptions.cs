@@ -40,6 +40,14 @@ public sealed class BeginPaymentOptions
     public string ClientNetworkKey { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether <see cref="ClientNetworkKey"/> is the private address of a proxy that every
+    /// buyer shares, because the request still carried <c>X-Forwarded-For</c> and came from a loopback or private address
+    /// (<c>ClientNetworkKey.IsUnappliedPrivateProxy</c>). It is kept on the checkout with the key, and the card-testing
+    /// protection then doesn't count or block declines per network.
+    /// </summary>
+    public bool ClientNetworkIsProxy { get; set; }
+
+    /// <summary>
     /// Gets or sets a stable key of the caller's own for this charge, such as a balance and its attempt number. When
     /// set, the provider's idempotency key is derived from it instead of from the checkout, so two checkouts started
     /// for the same charge (a double click, a click while a background task runs) collapse into one charge at the

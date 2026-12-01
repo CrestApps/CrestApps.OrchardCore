@@ -624,7 +624,8 @@ public sealed class UcpA2aTests
             [],
             Mock.Of<IAgentCheckoutStore>(),
             _orders.Object,
-            new AgentOrderViewBuilder(Mock.Of<IAgentItemResolver>(), [], [], null));
+            new AgentOrderViewBuilder(Mock.Of<IAgentItemResolver>(), [], [], null),
+            TestAttemptLimiters.Allowing());
 
         return new UcpA2aMessageHandler(operations, _cache, new LocalLock(NullLogger<LocalLock>.Instance), shellSettings: null);
     }

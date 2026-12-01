@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 using OrchardCore.Users;
 using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
@@ -62,6 +63,7 @@ public sealed class PunchoutController : Controller
     [HttpGet("punchout/oci/{accountId}")]
     [HttpPost("punchout/oci/{accountId}")]
     [IgnoreAntiforgeryToken]
+    [RateLimitGroup(B2BAccountsConstants.PunchoutRateLimitGroup)]
     public async Task<IActionResult> Start(string accountId)
     {
         var isPost = HttpMethods.IsPost(Request.Method);

@@ -78,6 +78,54 @@ public static class ClientNetworkKey
     }
 
     /// <summary>
+    /// Whether the request came through a proxy whose forwarded address no one applied, so its network key is the proxy's
+    /// own and every buyer behind it shares it: the request still carries <c>X-Forwarded-For</c> (the forwarded-headers
+    /// middleware takes the header off once it applied it) and the connection's own address, not a forwarded one, is
+    /// loopback or private. A remote client can't make this true by sending the header itself, since its connection comes
+    /// from a public address; behind a proxy that applied the header, the connection's address is the client's.
+    /// </summary>
+    /// <param name="httpContext">The request.</param>
+    public static bool IsUnappliedPrivateProxy(HttpContext httpContext)
+        => httpContext?.Request.Headers.ContainsKey("X-Forwarded-For") == true &&
+            IsPrivateOrLoopback(httpContext.Connection.RemoteIpAddress);
+
+    /// <summary>
+    /// Whether an address is loopback or in a private range: IPv4 10/8, 172.16/12, 192.168/16 and 127/8, IPv6 ::1,
+    /// fc00::/7 and fe80::/10, and an IPv4 address mapped to IPv6 as its IPv4 address.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    public static bool IsPrivateOrLoopback(IPAddress address)
+    {
+        if (address is null)
+        {
+            return false;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        if (IPAddress.IsLoopback(address))
+        {
+            return true;
+        }
+
+        var bytes = address.GetAddressBytes();
+
+        if (address.AddressFamily == AddressFamily.InterNetwork)
+        {
+            return bytes[0] == 10 ||
+                bytes[0] == 127 ||
+                (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) ||
+                (bytes[0] == 192 && bytes[1] == 168);
+        }
+
+        return address.AddressFamily == AddressFamily.InterNetworkV6 &&
+            ((bytes[0] & 0xFE) == 0xFC || (bytes[0] == 0xFE && (bytes[1] & 0xC0) == 0x80));
+    }
+
+    /// <summary>
     /// The site the request comes from, for a daily allowance one holder must not multiply: the IPv4 address, or the IPv6
     /// address masked to /48, the block one site is usually given, since a holder of a /48 has 65,536 /64 networks.
     /// </summary>

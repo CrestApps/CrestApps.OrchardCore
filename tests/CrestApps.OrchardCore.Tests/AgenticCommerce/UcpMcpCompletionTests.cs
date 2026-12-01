@@ -27,7 +27,7 @@ public sealed class UcpMcpCompletionTests
         var checkouts = new Mock<IAgentCheckoutService>();
         var extension = new RecordingExtension();
         var mapper = new UcpCheckoutMapper(checkouts.Object, [extension]);
-        var operations = new UcpOperations(checkouts.Object, mapper, [extension], Mock.Of<IAgentCheckoutStore>(), Mock.Of<IOrderStore>(), new AgentOrderViewBuilder(Mock.Of<IAgentItemResolver>(), [], [], null));
+        var operations = new UcpOperations(checkouts.Object, mapper, [extension], Mock.Of<IAgentCheckoutStore>(), Mock.Of<IOrderStore>(), new AgentOrderViewBuilder(Mock.Of<IAgentItemResolver>(), [], [], null), TestAttemptLimiters.Allowing());
 
         checkouts.Setup(service => service.GetAsync(It.IsAny<AgentCheckoutContext>(), "chk_1", It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result(AgentCheckoutStatus.ReadyForComplete));

@@ -959,6 +959,27 @@ public sealed class DefaultCheckoutEngineTests
         Assert.Equal(offSession, Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).IsOffSession);
     }
 
+    /// <summary>
+    /// RL-2 owner decision (b): whether the begin came through a private proxy whose forwarded address no one applied is
+    /// kept on the checkout next to the network, so a decline reported later, by a webhook or the sweep, is judged by it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BeginPaymentAsync_KeepsWhetherTheNetworkIsASharedProxy(bool networkIsProxy)
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var (engine, sessionStore) = CreateEngine(attemptStore, new RecordingProvider(ProviderKey));
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey, ClientNetworkKey = "10.0.0.5", ClientNetworkIsProxy = networkIsProxy }, TestContext.Current.CancellationToken);
+
+        Assert.True((await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken)).TryGet<CheckoutClientInfo>(out var client));
+
+        Assert.Equal("10.0.0.5", client.NetworkKey);
+        Assert.Equal(networkIsProxy, client.NetworkIsProxy);
+    }
+
     private static PaymentAttempt SucceededAttempt(string attemptId, string transactionId, decimal amount, DateTime createdUtc)
         => new()
         {

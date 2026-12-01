@@ -445,6 +445,7 @@ namespace CrestApps.OrchardCore.Checkout.Models
     public sealed class CheckoutClientInfo
     {
         public CheckoutClientInfo() { }
+        public bool NetworkIsProxy { get; set; }
         public string NetworkKey { get; set; }
     }
     public sealed class CheckoutContactDetails
@@ -785,6 +786,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     {
         public BeginPaymentOptions() { }
         public string CancelUrl { get; set; }
+        public bool ClientNetworkIsProxy { get; set; }
         public string ClientNetworkKey { get; set; }
         public string IdempotencyKey { get; set; }
         public System.Collections.Generic.IReadOnlyDictionary<string, string> ProviderData { get; set; }

@@ -353,7 +353,8 @@ public sealed class ReturnsProductFeedsStartup : StartupBase
 }
 
 /// <summary>
-/// The built-in limit of the order lookup, listed read-only under Tools &gt; Rate Limits.
+/// The built-in limits of the order lookup and of refunding and canceling an order over the API, listed read-only under
+/// Tools &gt; Rate Limits.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
 public sealed class RateLimitsStartup : StartupBase
@@ -361,5 +362,7 @@ public sealed class RateLimitsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
         => services.Configure<RateLimitsOptions>(options => options
-            .AddClientGroupRateLimit(OrderConstants.FindRateLimitGroup, 10, TimeSpan.FromMinutes(10), networkOnly: true));
+            .AddClientGroupRateLimit(OrderConstants.FindRateLimitGroup, 10, TimeSpan.FromMinutes(10), networkOnly: true)
+            .AddClientGroupRateLimit(OrderAdminApiEndpoints.MoneyRateLimitGroup, 30, TimeSpan.FromMinutes(1))
+            .AddJsonRejectionHandler("RefundOrder", "CancelOrder"));
 }

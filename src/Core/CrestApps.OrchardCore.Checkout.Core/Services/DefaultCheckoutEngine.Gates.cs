@@ -37,16 +37,18 @@ public sealed partial class DefaultCheckoutEngine
     }
 
     // The network the payment comes from is kept on the checkout, so the card-testing protection counts a decline reported
-    // later, by a webhook or the sweep, against it too.
-    private async Task KeepClientNetworkAsync(CheckoutSession session, string clientNetworkKey, CancellationToken cancellationToken)
+    // later, by a webhook or the sweep, against it too, and so is whether that network is a proxy every buyer shares.
+    private async Task KeepClientNetworkAsync(CheckoutSession session, string clientNetworkKey, bool networkIsProxy, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(clientNetworkKey) ||
-            (session.TryGet<CheckoutClientInfo>(out var client) && string.Equals(client.NetworkKey, clientNetworkKey, StringComparison.Ordinal)))
+            (session.TryGet<CheckoutClientInfo>(out var client) &&
+                string.Equals(client.NetworkKey, clientNetworkKey, StringComparison.Ordinal) &&
+                client.NetworkIsProxy == networkIsProxy))
         {
             return;
         }
 
-        session.Put(new CheckoutClientInfo { NetworkKey = clientNetworkKey });
+        session.Put(new CheckoutClientInfo { NetworkKey = clientNetworkKey, NetworkIsProxy = networkIsProxy });
         session.ModifiedUtc = _clock.UtcNow;
 
         await _sessionStore.SaveAsync(session, cancellationToken);

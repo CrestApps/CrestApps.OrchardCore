@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Handlers;
+using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -52,6 +53,7 @@ public sealed class CardDeclineWebhookTests
     private readonly List<string> _canceledIntents = [];
     private readonly List<CreateRefundRequest> _refunds = [];
     private readonly List<CancelSubscriptionRequest> _canceledSubscriptions = [];
+    private readonly List<CheckoutSession> _seeded = [];
 
     [Fact]
     public async Task CardsDeclinedAgainstOneClientSecret_AreCounted_UntilThePaymentIsCanceled_AndTheGateRefusesTheNetwork()
@@ -184,27 +186,86 @@ public sealed class CardDeclineWebhookTests
         Assert.Equal(PaymentAttemptState.Failed, attempt.State);
     }
 
+    /// <summary>
+    /// SEC-C7 / RL-4 (review round 4): once a network was blocked, the payments it began before kept their client secrets
+    /// until a card was declined on each, so a network that opened many could still try one card per secret. The decline
+    /// that blocks the network now cancels every other live payment it began.
+    /// </summary>
     [Fact]
-    public async Task OnceANetworkIsBlocked_APaymentItBeganEarlier_IsCanceledAtItsFirstDecline()
+    public async Task OnceANetworkIsBlocked_ItsOtherLivePayments_AreCanceledAtOnce()
     {
         var (handler, _) = Create();
 
-        // One network began six checkouts and holds six client secrets, then tries one card on each.
-        for (var i = 1; i <= 6; i++)
+        // One network began eight checkouts and holds eight client secrets; another network has one of its own, and the
+        // first network's customer has a saved-card charge in progress, which no card tester started.
+        for (var i = 1; i <= 8; i++)
         {
             await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", Seed($"session-{i}"));
         }
 
-        for (var i = 1; i <= 6; i++)
+        await SeedAttemptAsync("attempt-other", "pi_other", SeedFrom("session-other", "198.51.100.9"));
+        await SeedAttemptAsync("attempt-renewal", "pi_renewal", Seed("session-renewal"));
+        (await _attempts.FindByIdAsync("attempt-renewal", TestContext.Current.CancellationToken)).IsOffSession = true;
+
+        // One card on each of the first five: the fifth decline blocks the network.
+        for (var i = 1; i <= 5; i++)
         {
             await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
         }
 
-        // The fifth decline blocked the network: that payment and the sixth are canceled after one card each, instead of
-        // taking three cards apiece.
-        Assert.Equal(["pi_5", "pi_6"], _canceledIntents);
-        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-4", TestContext.Current.CancellationToken)).State);
+        Assert.Equal(["pi_1", "pi_2", "pi_3", "pi_4", "pi_5", "pi_6", "pi_7", "pi_8"], _canceledIntents.Order(StringComparer.Ordinal));
+        Assert.Equal("pi_5", _canceledIntents[0]);
+
+        for (var i = 1; i <= 8; i++)
+        {
+            Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync($"attempt-{i}", TestContext.Current.CancellationToken)).State);
+        }
+
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-other", TestContext.Current.CancellationToken)).State);
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-renewal", TestContext.Current.CancellationToken)).State);
+    }
+
+    [Fact]
+    public async Task OnceACustomerIsBlocked_TheirOtherLivePayments_AreCanceled_FromAnyNetwork()
+    {
+        var (handler, _) = Create();
+
+        // A signed-in customer pays from six networks, one checkout each, plus one more checkout still open.
+        for (var i = 1; i <= 6; i++)
+        {
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedFrom($"session-{i}", $"203.0.113.{i + 10}", ownerId: "customer-1"));
+        }
+
+        for (var i = 1; i <= 5; i++)
+        {
+            await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Contains("pi_6", _canceledIntents);
         Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+    }
+
+    /// <summary>
+    /// RL-2 owner decision (b): a checkout begun through a private proxy that no one applied shares its network key with
+    /// every buyer of the store, so its declines neither block the network nor cancel the other buyers' payments.
+    /// </summary>
+    [Fact]
+    public async Task DeclinesThroughASharedProxy_DoNotBlockTheNetwork_NorCancelOtherBuyersPayments()
+    {
+        var (handler, gate) = Create();
+
+        for (var i = 1; i <= 6; i++)
+        {
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedFrom($"session-{i}", "10.0.0.2", networkIsProxy: true));
+            await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
+        }
+
+        var next = new CheckoutPaymentBeginningContext(new CheckoutFlow(SeedFrom("session-next", "10.0.0.2", networkIsProxy: true)), CardProvider);
+        await gate.BeginningAsync(next, TestContext.Current.CancellationToken);
+
+        Assert.Empty(_canceledIntents);
+        Assert.False(next.IsRefused);
+        Assert.DoesNotContain(_issues, issue => issue.Kind == PaymentIssueKinds.SuspectedCardTesting);
     }
 
     /// <summary>
@@ -338,11 +399,12 @@ public sealed class CardDeclineWebhookTests
         Assert.Contains(_issues, issue => issue.Kind == PaymentIssueKinds.SuspectedCardTesting && issue.Error.StartsWith("IPv6 site 2001:db8:1::/48", StringComparison.Ordinal));
     }
 
-    private CheckoutSession SeedFrom(string sessionId, string address)
+    private CheckoutSession SeedFrom(string sessionId, string address, string ownerId = null, bool networkIsProxy = false)
     {
-        var session = new CheckoutSession { SessionId = sessionId, Status = CheckoutSessionStatus.AwaitingProvider, Currency = "USD" };
-        session.Put(new CheckoutClientInfo { NetworkKey = ClientNetworkKey.FromAddress(address) });
+        var session = new CheckoutSession { SessionId = sessionId, OwnerId = ownerId, Status = CheckoutSessionStatus.AwaitingProvider, Currency = "USD" };
+        session.Put(new CheckoutClientInfo { NetworkKey = ClientNetworkKey.FromAddress(address), NetworkIsProxy = networkIsProxy });
         _sessions.Seed(session);
+        _seeded.Add(session);
 
         return session;
     }
@@ -360,13 +422,7 @@ public sealed class CardDeclineWebhookTests
     }
 
     private CheckoutSession Seed(string sessionId)
-    {
-        var session = new CheckoutSession { SessionId = sessionId, Status = CheckoutSessionStatus.AwaitingProvider, Currency = "USD" };
-        session.Put(new CheckoutClientInfo { NetworkKey = ClientNetworkKey.FromAddress(Network) });
-        _sessions.Seed(session);
-
-        return session;
-    }
+        => SeedFrom(sessionId, Network);
 
     private Task SeedAttemptAsync(string attemptId, string reference, CheckoutSession session, PaymentAttemptState state = PaymentAttemptState.Pending, string obligationId = CheckoutObligations.OneTime, bool isSuperseded = false)
     {
@@ -422,6 +478,7 @@ public sealed class CardDeclineWebhookTests
             .AddSingleton<IStringLocalizer<PaymentVelocityGate>>(new PassThroughStringLocalizer<PaymentVelocityGate>())
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
             .AddSingleton<IPaymentDeclineRecorder>(provider => ActivatorUtilities.CreateInstance<PaymentDeclineRecorder>(provider))
+            .AddSingleton<ILiveCheckoutLookup>(new SeededLiveCheckoutLookup(_seeded))
             .BuildServiceProvider();
 
         return (ActivatorUtilities.CreateInstance<CardDeclinePaymentEventHandler>(services), ActivatorUtilities.CreateInstance<PaymentVelocityGate>(services));
@@ -501,6 +558,35 @@ public sealed class CardDeclineWebhookTests
             clock,
             NullLogger<StripeCheckoutPaymentProvider>.Instance,
             new PassThroughStringLocalizer<StripeCheckoutPaymentProvider>());
+    }
+
+    // Answers as LiveCheckoutLookup does over CheckoutSessionIndex (LiveCheckoutLookupTests runs the real query): the live
+    // checkouts whose indexed network hash or owner matches, the network hash being empty for a shared proxy.
+    private sealed class SeededLiveCheckoutLookup : ILiveCheckoutLookup
+    {
+        private readonly List<CheckoutSession> _sessions;
+
+        public SeededLiveCheckoutLookup(List<CheckoutSession> sessions)
+            => _sessions = sessions;
+
+        public Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, int limit, CancellationToken cancellationToken = default)
+        {
+            var hash = CheckoutSessionIndexProvider.HashNetwork(networkKey);
+
+            IReadOnlyList<string> ids = [.. _sessions
+                .Where(session => session.Status is CheckoutSessionStatus.Pending or CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending)
+                .Where(session =>
+                {
+                    var indexed = session.TryGet<CheckoutClientInfo>(out var client) && !client.NetworkIsProxy ? CheckoutSessionIndexProvider.HashNetwork(client.NetworkKey) : null;
+
+                    return (hash is not null && string.Equals(indexed, hash, StringComparison.Ordinal)) ||
+                        (!string.IsNullOrEmpty(ownerId) && string.Equals(session.OwnerId, ownerId, StringComparison.Ordinal));
+                })
+                .Select(session => session.SessionId)
+                .Take(limit)];
+
+            return Task.FromResult(ids);
+        }
     }
 
     // A lock store that can't give out the locks whose key contains a fragment, and gives out every other one.

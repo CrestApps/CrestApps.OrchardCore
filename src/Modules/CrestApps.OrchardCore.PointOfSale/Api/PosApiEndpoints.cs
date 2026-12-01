@@ -60,6 +60,7 @@ internal static class PosApiEndpoints
 
         group.MapPost("pos/shifts/{shiftId}/cash", MoveCashAsync)
             .WithIdempotency()
+            .WithRateLimitGroup(PosConstants.PaymentRateLimitGroup)
             .WithName("MovePosShiftCash")
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)

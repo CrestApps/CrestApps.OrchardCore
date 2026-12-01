@@ -73,7 +73,7 @@ Requests for one checkout are taken one at a time, under a distributed lock (`ag
 | `Expired` | `canceled` | `expired` | It ran out of time. |
 | `AuthenticationRequired` | (not used) | `authentication_required` | The bank asks for 3-D Secure and the agent runs it itself. See [Delegated 3-D Secure](#delegated-3-d-secure-acp). |
 
-A checkout lasts **Checkout lifetime (hours)** (1 to 72, 6 by default) unless it is completed. The **Agent checkout expiry** background task runs every five minutes, expires the checkouts whose time ran out, and releases the stock they held. One platform may keep at most **Open checkouts per platform** (1,000 by default) open at once; one more gets `429`.
+A checkout lasts **Checkout lifetime (hours)** (1 to 72, 6 by default) unless it is completed. The **Agent checkout expiry** background task runs every five minutes, expires the checkouts whose time ran out, and releases the stock they held. One platform may keep at most **Open checkouts per platform** (1,000 by default) open at once; one more gets `429`. Completing checkouts is limited to 30 per 5 minutes per network over REST, MCP and A2A together (the always-on `agent-checkout-complete` attempt policy), so an agent can't avoid the limit by changing binding; one more gets `429`, or the JSON-RPC error `-32000` over MCP and A2A.
 
 ## Endpoints
 

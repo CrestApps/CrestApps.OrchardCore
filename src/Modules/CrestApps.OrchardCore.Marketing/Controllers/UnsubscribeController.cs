@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Marketing.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.DisplayManagement;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Marketing.Controllers;
 
@@ -31,6 +32,7 @@ public sealed class UnsubscribeController : Controller
     }
 
     [HttpGet("marketing/unsubscribe", Name = MarketingConstants.UnsubscribeRouteName)]
+    [RateLimitGroup(MarketingConstants.UnsubscribeRateLimitGroup)]
     public async Task<IActionResult> Index(string token)
     {
         var customer = await FindAsync(token);
@@ -47,6 +49,7 @@ public sealed class UnsubscribeController : Controller
     // Mail apps' one-click unsubscribe posts without a form token, so the link's own token is the proof.
     [HttpPost("marketing/unsubscribe")]
     [IgnoreAntiforgeryToken]
+    [RateLimitGroup(MarketingConstants.UnsubscribeRateLimitGroup)]
     [ActionName(nameof(Index))]
     public async Task<IActionResult> IndexPost(string token)
     {
