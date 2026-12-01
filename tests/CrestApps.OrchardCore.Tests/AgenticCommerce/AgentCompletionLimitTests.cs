@@ -18,7 +18,9 @@ namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
 /// <summary>
 /// RL-3 (review): REST <c>complete</c> is tagged with the strict <c>agent-checkout-complete</c> request group (30 per 5
 /// minutes), but MCP and A2A carry every operation on one route tagged with <c>agent-checkout</c> (120 a minute), so an
-/// agent could avoid the stricter limit by changing transport. Every binding now counts against one attempt policy.
+/// agent could avoid the stricter limit by changing transport. MCP and A2A now count against an attempt policy, per agent
+/// platform and network. Round 5 review: a REST completion, which its route's group already limits (and the store can
+/// raise under Tools › Rate Limits), is never counted a second time.
 /// </summary>
 public sealed class AgentCompletionLimitTests
 {
@@ -28,12 +30,12 @@ public sealed class AgentCompletionLimitTests
     private readonly Mock<IAgentCheckoutService> _checkouts = new();
 
     [Fact]
-    public async Task UcpCompleteOverMcp_AfterRestAndA2aUsedTheBudget_IsRefused_BeforeTheCheckoutIsRead()
+    public async Task UcpCompleteOverMcp_AfterA2aUsedTheBudget_IsRefused_BeforeTheCheckoutIsRead()
     {
         // Arrange
         var operations = CreateUcpOperations(out var mapper);
 
-        // The REST route and the A2A agent complete through CompleteCheckoutAsync.
+        // The A2A agent completes through CompleteCheckoutAsync, on a route outside the agent-checkout-complete group.
         for (var i = 0; i < 30; i++)
         {
             await operations.CompleteCheckoutAsync(CreateRequest(AgenticCommerceConstants.Protocols.Ucp), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
@@ -54,6 +56,59 @@ public sealed class AgentCompletionLimitTests
         Assert.Equal(-32000, (int)body["error"]["code"]);
         Assert.Contains("Too many checkouts", (string)body["error"]["message"], StringComparison.Ordinal);
         _checkouts.Verify(service => service.GetAsync(It.IsAny<AgentCheckoutContext>(), "chk_1", It.IsAny<CancellationToken>()), Times.Exactly(30));
+    }
+
+    [Fact]
+    public async Task RestCompletes_WhichTheirRoutesGroupLimits_AreNotCountedAgain()
+    {
+        // Arrange: the REST route is in the agent-checkout-complete group, so Orchard Core's Rate Limits counts it there.
+        var operations = CreateUcpOperations(out _);
+
+        // Act
+        for (var i = 0; i < 40; i++)
+        {
+            var request = CreateRequest(AgenticCommerceConstants.Protocols.Ucp);
+            request.CompletionLimitedByRoute = true;
+
+            await operations.CompleteCheckoutAsync(request, "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+        }
+
+        // Assert: a store that raised the route's limit is not held to a second, hidden one.
+        _checkouts.Verify(service => service.GetAsync(It.IsAny<AgentCheckoutContext>(), "chk_1", It.IsAny<CancellationToken>()), Times.Exactly(40));
+    }
+
+    [Fact]
+    public async Task UcpComplete_ForAnotherPlatformOnTheSameNetwork_HasItsOwnBudget()
+    {
+        // Arrange
+        var operations = CreateUcpOperations(out _);
+
+        for (var i = 0; i < 30; i++)
+        {
+            await operations.CompleteCheckoutAsync(CreateRequest(AgenticCommerceConstants.Protocols.Ucp), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+        }
+
+        // Act
+        var other = await operations.CompleteCheckoutAsync(CreateRequest(AgenticCommerceConstants.Protocols.Ucp, platformId: "platform-2"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotEqual(StatusCodes.Status429TooManyRequests, other.StatusCode);
+    }
+
+    [Fact]
+    public void OnlyARouteInTheCompleteGroup_IsLimitedByItsRoute()
+    {
+        static DefaultHttpContext On(params object[] metadata)
+        {
+            var httpContext = new DefaultHttpContext();
+            httpContext.SetEndpoint(new Endpoint(_ => Task.CompletedTask, new EndpointMetadataCollection(metadata), "test"));
+
+            return httpContext;
+        }
+
+        Assert.True(AgentCompletionLimit.IsLimitedByRoute(On(new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete))));
+        Assert.False(AgentCompletionLimit.IsLimitedByRoute(On(new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.Checkout))));
+        Assert.False(AgentCompletionLimit.IsLimitedByRoute(new DefaultHttpContext()));
     }
 
     [Fact]
@@ -99,12 +154,12 @@ public sealed class AgentCompletionLimitTests
     }
 
     [Fact]
-    public void ARequestWithNoAddress_CountsAgainstItsPlatform()
+    public void TheKey_IsThePlatform_AndTheNetworkWhenKnown()
     {
-        var request = CreateRequest(AgenticCommerceConstants.Protocols.Ucp, address: null);
+        var platform = global::CrestApps.OrchardCore.Core.Throttling.ClientNetworkKey.ForAgentPlatform("platform-1");
 
-        Assert.Equal(global::CrestApps.OrchardCore.Core.Throttling.ClientNetworkKey.ForAgentPlatform("platform-1"), AgentCompletionLimit.GetKey(request));
-        Assert.Equal(Network, AgentCompletionLimit.GetKey(CreateRequest(AgenticCommerceConstants.Protocols.Ucp)));
+        Assert.Equal(platform, AgentCompletionLimit.GetKey(CreateRequest(AgenticCommerceConstants.Protocols.Ucp, address: null)));
+        Assert.Equal(platform + "@" + Network, AgentCompletionLimit.GetKey(CreateRequest(AgenticCommerceConstants.Protocols.Ucp)));
     }
 
     private const string UcpCheckoutWithPayment = """
@@ -136,16 +191,16 @@ public sealed class AgentCompletionLimitTests
     private static AttemptLimitOptions CreateOptions()
         => new AttemptLimitOptions().AddPolicy(AgenticCommerceAttemptPolicies.CheckoutComplete, 30, TimeSpan.FromMinutes(5));
 
-    private static AgentRequest CreateRequest(string protocol, JsonNode json = null, string address = Network)
+    private static AgentRequest CreateRequest(string protocol, JsonNode json = null, string address = Network, string platformId = "platform-1")
     {
         var request = new AgentRequest
         {
-            Platform = new AgentPlatform { ItemId = "platform-1" },
+            Platform = new AgentPlatform { ItemId = platformId },
             Version = Version,
             Json = json,
             Context = new AgentCheckoutContext
             {
-                PlatformId = "platform-1",
+                PlatformId = platformId,
                 Protocol = protocol,
                 ProtocolVersion = Version,
                 ClientAddress = address,

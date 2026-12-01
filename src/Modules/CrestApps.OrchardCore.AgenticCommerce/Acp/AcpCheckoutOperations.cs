@@ -129,7 +129,7 @@ public sealed class AcpCheckoutOperations
             return AcpOperationResult.Error(StatusCodes.Status400BadRequest, "invalid", "The 3-D Secure result isn't complete or valid.", invalidAuthentication);
         }
 
-        // REST and MCP count against the same limit, so completing over MCP gets no fresh budget.
+        // MCP counts against the attempt policy; the REST route is limited by its own request group, once.
         if (!(await AgentCompletionLimit.AcquireAsync(_limiter, request, cancellationToken)).Allowed)
         {
             return Fail(AgentCheckoutResult.Fail(AgentCheckoutFailure.TooMany, "Too many checkouts were completed from this network. Wait a few minutes and try again."));

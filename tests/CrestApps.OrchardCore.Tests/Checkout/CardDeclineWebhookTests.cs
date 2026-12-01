@@ -54,6 +54,8 @@ public sealed class CardDeclineWebhookTests
     private readonly List<CreateRefundRequest> _refunds = [];
     private readonly List<CancelSubscriptionRequest> _canceledSubscriptions = [];
     private readonly List<CheckoutSession> _seeded = [];
+    private readonly List<string> _events = [];
+    private readonly RunningFollowUps _followUps = new();
 
     [Fact]
     public async Task CardsDeclinedAgainstOneClientSecret_AreCounted_UntilThePaymentIsCanceled_AndTheGateRefusesTheNetwork()
@@ -243,6 +245,74 @@ public sealed class CardDeclineWebhookTests
 
         Assert.Contains("pi_6", _canceledIntents);
         Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+    }
+
+    /// <summary>
+    /// Round 5 review: the other checkouts' payments were canceled inside the webhook, each waiting up to 10 seconds for
+    /// that checkout's lock, so up to 21 locks could make the webhook time out, and every cancel was saved only when the
+    /// webhook ended. They are now canceled after the webhook was answered.
+    /// </summary>
+    [Fact]
+    public async Task TheWebhook_CancelsOnlyItsOwnPayment_AndLeavesTheOthersToAfterItAnswered()
+    {
+        var (handler, _) = Create();
+        _followUps.RunAtOnce = false;
+
+        for (var i = 1; i <= 6; i++)
+        {
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", Seed($"session-{i}"));
+        }
+
+        for (var i = 1; i <= 5; i++)
+        {
+            await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
+        }
+
+        // Answered: only the blocking decline's own payment was canceled inside the webhook.
+        Assert.Equal(["pi_5"], _canceledIntents);
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+
+        // After the answer, the others go.
+        await _followUps.RunPendingAsync();
+
+        Assert.Equal(["pi_1", "pi_2", "pi_3", "pi_4", "pi_5", "pi_6"], _canceledIntents.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task EachOtherCheckout_IsCommittedWhileItsLockIsHeld_AndABusyOneIsSkippedAfterAShortWait()
+    {
+        // Arrange: session-3's lock is held by something else.
+        var locks = new RecordingLock(_events, busyFragment: "session-3");
+        var (handler, _) = Create(locks);
+
+        for (var i = 1; i <= 6; i++)
+        {
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", Seed($"session-{i}"));
+        }
+
+        // Act: the fifth decline blocks the network.
+        for (var i = 1; i <= 5; i++)
+        {
+            await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
+        }
+
+        // Assert: the busy checkout keeps its payment, for its own next decline or the sweep.
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-3", TestContext.Current.CancellationToken)).State);
+        Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+        Assert.DoesNotContain("pi_3", _canceledIntents);
+
+        // No other checkout's lock is waited on for long.
+        Assert.All(locks.SessionLockTimeouts.Where(entry => !entry.Key.EndsWith("session-5", StringComparison.Ordinal)), entry => Assert.True(entry.Value <= BlockedPaymentCanceler.LockTimeout, entry.Key));
+
+        // Each canceled checkout is saved before its lock is released.
+        foreach (var sessionId in new[] { "session-1", "session-2", "session-4", "session-6" })
+        {
+            var acquired = _events.IndexOf("lock " + sessionId);
+            var released = _events.IndexOf("release " + sessionId);
+
+            Assert.True(acquired >= 0 && released > acquired, sessionId);
+            Assert.Contains(_events.Skip(acquired).Take(released - acquired), entry => entry == "save");
+        }
     }
 
     /// <summary>
@@ -517,12 +587,16 @@ public sealed class CardDeclineWebhookTests
             .AddSingleton<ICheckoutSessionStore>(_sessions)
             .AddSingleton(distributedLock)
             .AddSingleton(siteService.Object)
-            .AddSingleton(Mock.Of<global::YesSql.ISession>())
+            .AddSingleton(CreateYesSqlSession())
+            .AddSingleton<IPaymentFollowUpScheduler>(_followUps)
+            .AddSingleton(provider => ActivatorUtilities.CreateInstance<BlockedPaymentCanceler>(provider))
             .AddSingleton<IStringLocalizer<PaymentVelocityGate>>(new PassThroughStringLocalizer<PaymentVelocityGate>())
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
             .AddSingleton<IPaymentDeclineRecorder>(provider => ActivatorUtilities.CreateInstance<PaymentDeclineRecorder>(provider))
             .AddSingleton<ILiveCheckoutLookup>(new SeededLiveCheckoutLookup(_seeded))
             .BuildServiceProvider();
+
+        _followUps.Services = services;
 
         return (ActivatorUtilities.CreateInstance<CardDeclinePaymentEventHandler>(services), ActivatorUtilities.CreateInstance<PaymentVelocityGate>(services));
     }
@@ -633,6 +707,114 @@ public sealed class CardDeclineWebhookTests
                 .Take(limit)];
 
             return Task.FromResult(ids);
+        }
+    }
+
+    // A YesSql session whose commits are recorded among the lock events.
+    private global::YesSql.ISession CreateYesSqlSession()
+    {
+        var session = new Mock<global::YesSql.ISession>();
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() => _events.Add("save")).Returns(Task.CompletedTask);
+
+        return session.Object;
+    }
+
+    // Runs follow-up work at once with the test's services, as if the webhook had been answered, or keeps it for later.
+    private sealed class RunningFollowUps : IPaymentFollowUpScheduler
+    {
+        private readonly List<Func<IServiceProvider, Task>> _pending = [];
+
+        public IServiceProvider Services { get; set; }
+
+        public bool RunAtOnce { get; set; } = true;
+
+        public async Task ScheduleAsync(IReadOnlyList<Func<IServiceProvider, Task>> work, CancellationToken cancellationToken = default)
+        {
+            _pending.AddRange(work);
+
+            if (RunAtOnce)
+            {
+                await RunPendingAsync();
+            }
+        }
+
+        public async Task RunPendingAsync()
+        {
+            var work = _pending.ToArray();
+            _pending.Clear();
+
+            foreach (var item in work)
+            {
+                await item(Services);
+            }
+        }
+    }
+
+    // A lock store that records when a checkout's lock is taken and released and how long it was waited for, and can't
+    // give out the checkout locks whose key contains a fragment.
+    private sealed class RecordingLock : IDistributedLock
+    {
+        private readonly List<string> _events;
+        private readonly string _busyFragment;
+        private readonly LocalLock _inner = new(NullLogger<LocalLock>.Instance);
+
+        public RecordingLock(List<string> events, string busyFragment)
+        {
+            _events = events;
+            _busyFragment = busyFragment;
+        }
+
+        public Dictionary<string, TimeSpan> SessionLockTimeouts { get; } = new(StringComparer.Ordinal);
+
+        public Task<ILocker> AcquireLockAsync(string key, TimeSpan? expiration = null)
+            => _inner.AcquireLockAsync(key, expiration);
+
+        public async Task<(ILocker locker, bool locked)> TryAcquireLockAsync(string key, TimeSpan timeout, TimeSpan? expiration = null)
+        {
+            if (!key.StartsWith(CheckoutConstants.SessionLockPrefix, StringComparison.Ordinal))
+            {
+                return await _inner.TryAcquireLockAsync(key, timeout, expiration);
+            }
+
+            var sessionId = key[CheckoutConstants.SessionLockPrefix.Length..];
+            SessionLockTimeouts[key] = timeout;
+
+            if (sessionId.Contains(_busyFragment, StringComparison.Ordinal))
+            {
+                return (null, false);
+            }
+
+            var (locker, locked) = await _inner.TryAcquireLockAsync(key, timeout, expiration);
+            _events.Add("lock " + sessionId);
+
+            return (new RecordingLocker(locker, () => _events.Add("release " + sessionId)), locked);
+        }
+
+        public Task<bool> IsLockAcquiredAsync(string key)
+            => _inner.IsLockAcquiredAsync(key);
+
+        private sealed class RecordingLocker : ILocker
+        {
+            private readonly ILocker _inner;
+            private readonly Action _released;
+
+            public RecordingLocker(ILocker inner, Action released)
+            {
+                _inner = inner;
+                _released = released;
+            }
+
+            public async ValueTask DisposeAsync()
+            {
+                _released();
+                await _inner.DisposeAsync();
+            }
+
+            public void Dispose()
+            {
+                _released();
+                _inner.Dispose();
+            }
         }
     }
 

@@ -172,7 +172,7 @@ public sealed class UcpOperations
         ArgumentNullException.ThrowIfNull(payment);
         ArgumentNullException.ThrowIfNull(json);
 
-        // Every binding counts against the same limit, so completing over MCP or A2A gets no fresh budget.
+        // MCP and A2A count against the attempt policy; the REST route is limited by its own request group, once.
         if (!(await AgentCompletionLimit.AcquireAsync(_limiter, request, cancellationToken)).Allowed)
         {
             return AgentCheckoutResult.Fail(AgentCheckoutFailure.TooMany, "Too many checkouts were completed from this network. Wait a few minutes and try again.");

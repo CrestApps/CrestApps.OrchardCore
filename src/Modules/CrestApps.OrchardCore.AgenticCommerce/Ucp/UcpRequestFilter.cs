@@ -172,6 +172,7 @@ public sealed class UcpRequestFilter : IEndpointFilter
             Capabilities = negotiation.Capabilities,
             PlatformProfile = platformProfile,
             ProfileUrl = profileUrl,
+            CompletionLimitedByRoute = AgentCompletionLimit.IsLimitedByRoute(httpContext),
             Context = new AgentCheckoutContext
             {
                 PlatformId = signedIn.ItemId,

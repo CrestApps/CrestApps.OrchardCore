@@ -84,7 +84,7 @@ policy off.
 | `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request |
 | `coupon-code` | 10 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes from one network |
 | `coupon-code-agent-platform` | 100 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes of all the buyers of one agent platform |
-| `agent-checkout-complete` | 30 per 5 minutes | Agent checkouts completed from one network, over REST, MCP and A2A together (Agentic Commerce) |
+| `agent-checkout-complete` | 30 per 5 minutes | Agent checkouts completed over MCP and A2A, per agent platform and network (Agentic Commerce); REST completions count against the request group of the same name instead |
 
 The Orders and Customers modules add their own for gift card codes, order lookups, guest accounts and referral links.
 
@@ -125,7 +125,7 @@ policy for the same group. A refused API call gets a `429` problem+json body wit
 | `Cart` | The cart forms and API (Carts) | 120 a minute per client |
 | `find-order` | Find my order and Track your order (Orders) | 10 per 10 minutes per network |
 | `installment-payment` | An installment plan's down payment (Subscriptions) | 60 a minute per user |
-| `agent-checkout`, `agent-checkout-complete` | The ACP and UCP routes, MCP and A2A (Agentic Commerce) | 120 a minute; completing over REST 30 per 5 minutes; per network. MCP and A2A complete on their one route, so every binding's completions also count against the `agent-checkout-complete` attempt policy |
+| `agent-checkout`, `agent-checkout-complete` | The ACP and UCP routes, MCP and A2A (Agentic Commerce) | 120 a minute; completing over REST 30 per 5 minutes; per network. MCP and A2A complete on their one route, so their completions count against the `agent-checkout-complete` attempt policy instead; raise both together |
 | `payment-webhook` | The Stripe and EasyPost webhooks | 600 a minute per network |
 | `download` | Download links (Downloads) | 60 a minute per client |
 | `pos-payment` | Paying, refunding and moving cash in or out of the drawer at the till (Point of Sale) | 60 a minute per user |
