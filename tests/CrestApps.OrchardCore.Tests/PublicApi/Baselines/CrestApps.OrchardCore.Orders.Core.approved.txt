@@ -3,7 +3,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Handlers
 {
     public sealed class OrderCheckoutHandler : CrestApps.OrchardCore.Checkout.Handlers.CheckoutHandlerBase
     {
-        public OrderCheckoutHandler(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Orders.Core.Services.IOrderService orderService, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> orderHandlers, CrestApps.OrchardCore.Carts.Core.Services.ICartStore cartStore, CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentProviderResolver paymentProviderResolver, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> stringLocalizer, CrestApps.OrchardCore.Transactions.Services.IPaymentAttemptStore paymentAttempts = null, CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder paymentIssues = null) { }
+        public OrderCheckoutHandler(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Orders.Core.Services.IOrderService orderService, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> orderHandlers, CrestApps.OrchardCore.Carts.Core.Services.ICartStore cartStore, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> logger, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Orders.Core.Handlers.OrderCheckoutHandler> stringLocalizer) { }
         public override System.Threading.Tasks.Task ActivatingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowActivatingContext context) { }
         public override System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCanceledContext context) { }
         public override System.Threading.Tasks.Task CompletingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowCompletingContext context) { }
@@ -11,11 +11,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Handlers
         public override System.Threading.Tasks.Task FailedAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowFailedContext context) { }
         public override System.Threading.Tasks.Task InitializingAsync(CrestApps.OrchardCore.Checkout.CheckoutFlowInitializingContext context) { }
         public static CrestApps.OrchardCore.Checkout.BillingItem ToBillingItem(CrestApps.OrchardCore.Orders.Core.Models.CheckoutOrderBump bump) { }
-    }
-    public sealed class OrderPaymentSettledTransactionHandler : CrestApps.OrchardCore.Transactions.Services.TransactionEventHandlerBase
-    {
-        public OrderPaymentSettledTransactionHandler(CrestApps.OrchardCore.Orders.Core.Services.IOrderStore orderStore, CrestApps.OrchardCore.Transactions.Services.ITransactionStore transactionStore, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Orders.Core.Services.IOrderEventHandler> orderHandlers, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Orders.Core.Handlers.OrderPaymentSettledTransactionHandler> logger) { }
-        public override System.Threading.Tasks.Task StatusChangedAsync(CrestApps.OrchardCore.Transactions.Models.Transaction transaction, CrestApps.OrchardCore.Transactions.Models.TransactionStatus previous, CrestApps.OrchardCore.Transactions.Models.TransactionStatus current, System.Threading.CancellationToken cancellationToken = default) { }
     }
 }
 namespace CrestApps.OrchardCore.Orders.Core.Indexes
@@ -43,7 +38,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Indexes
         public OrderIndex() { }
         public string AccountId { get; set; }
         public System.DateTime? AnonymizedUtc { get; set; }
-        public System.DateTime? BudgetCommittedUtc { get; set; }
         public string CartId { get; set; }
         public string Channel { get; set; }
         public string CheckoutSessionId { get; set; }
@@ -52,7 +46,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Indexes
         public string CustomerId { get; set; }
         public string LocationId { get; set; }
         public string OrderNumber { get; set; }
-        public System.DateTime? PaidUtc { get; set; }
         public string PurchaseOrderNumber { get; set; }
         public string ShiftId { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderStatus Status { get; set; }
@@ -142,7 +135,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public System.DateTime? AnonymizedUtc { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderApproval Approval { get; set; }
         public CrestApps.OrchardCore.Addresses.Models.Address BillingAddress { get; set; }
-        public CrestApps.OrchardCore.Orders.Core.Models.OrderBudgetHold BudgetHold { get; set; }
         public string CancelNote { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderCancelReason? CancelReason { get; set; }
         public System.DateTime? CanceledUtc { get; set; }
@@ -165,7 +157,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public bool HasOpenDispute { get; }
         public long Id { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderInvoice Invoice { get; set; }
-        public bool IsPaymentCollected { get; }
         public int ItemCount { get; }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderLine> Lines { get; set; }
         public string LocationId { get; set; }
@@ -175,9 +166,7 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         public System.Collections.Generic.List<CrestApps.OrchardCore.Orders.Core.Models.OrderNote> Notes { get; set; }
         public string OrderNumber { get; set; }
         public System.DateTime? PaidUtc { get; set; }
-        public bool PaymentDeferred { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderPaymentRisk PaymentRisk { get; set; }
-        public System.DateTime? PaymentSettledUtc { get; set; }
         public string PurchaseOrderNumber { get; set; }
         public CrestApps.OrchardCore.Orders.Core.Models.OrderQuote Quote { get; set; }
         public System.DateTime? RecoveryEmailSentUtc { get; set; }
@@ -220,13 +209,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Models
         Pending = 0,
         Approved = 1,
         Rejected = 2,
-    }
-    public sealed class OrderBudgetHold
-    {
-        public OrderBudgetHold() { }
-        public decimal Amount { get; set; }
-        public string Currency { get; set; }
-        public System.DateTime HeldUtc { get; set; }
     }
     public enum OrderCancelReason
     {
@@ -527,13 +509,6 @@ namespace CrestApps.OrchardCore.Orders.Core
         public const string RecordKind = "Order";
         public const string ReturnsSettingsGroupId = "returns";
         public const string SettingsGroupId = "orders";
-        public static class AttemptPolicies
-        {
-            public const string GiftCardCode = "gift-card-code";
-            public const string OrderCreateAccount = "order-create-account";
-            public const string OrderLookupEmail = "order-lookup-email";
-            public const string OrderLookupNetwork = "order-lookup-network";
-        }
         public static class DisplayTypes
         {
             public const string Detail = "Detail";
@@ -640,7 +615,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         System.Threading.Tasks.Task CreatedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderCreatedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task LinesChangedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderLinesChangedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task PaidAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default);
-        System.Threading.Tasks.Task PaymentSettledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderRefundedContext context, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task ReturnedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderReturnedContext context, System.Threading.CancellationToken cancellationToken = default);
     }
@@ -793,7 +767,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public virtual System.Threading.Tasks.Task CreatedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderCreatedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task LinesChangedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderLinesChangedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task PaidAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default) { }
-        public virtual System.Threading.Tasks.Task PaymentSettledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderRefundedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public virtual System.Threading.Tasks.Task ReturnedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderReturnedContext context, System.Threading.CancellationToken cancellationToken = default) { }
     }
@@ -803,7 +776,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public override sealed System.Threading.Tasks.Task CanceledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderCanceledContext context, System.Threading.CancellationToken cancellationToken = default) { }
         protected abstract System.Threading.Tasks.Task GrantAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, System.Threading.CancellationToken cancellationToken);
         public override sealed System.Threading.Tasks.Task PaidAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default) { }
-        public override sealed System.Threading.Tasks.Task PaymentSettledAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderPaidContext context, System.Threading.CancellationToken cancellationToken = default) { }
         public override sealed System.Threading.Tasks.Task RefundedAsync(CrestApps.OrchardCore.Orders.Core.Services.OrderRefundedContext context, System.Threading.CancellationToken cancellationToken = default) { }
         protected abstract System.Threading.Tasks.Task RevokeAsync(CrestApps.OrchardCore.Orders.Core.Models.Order order, CrestApps.OrchardCore.Orders.Core.Models.OrderRevokeReason reason, System.Threading.CancellationToken cancellationToken);
     }
@@ -870,7 +842,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
     {
         public OrderQuery() { }
         public string AccountId { get; set; }
-        public System.DateTime? BudgetCommittedOnOrAfter { get; set; }
         public string Channel { get; set; }
         public System.DateTime? CreatedBefore { get; set; }
         public System.DateTime? CreatedOnOrAfter { get; set; }
@@ -879,7 +850,6 @@ namespace CrestApps.OrchardCore.Orders.Core.Services
         public bool GuestsOnly { get; set; }
         public string LocationId { get; set; }
         public bool NotAnonymized { get; set; }
-        public System.DateTime? PaidOnOrAfter { get; set; }
         public string Search { get; set; }
         public string ShiftId { get; set; }
         public System.Collections.Generic.IReadOnlyCollection<CrestApps.OrchardCore.Orders.Core.Models.OrderStatus> Statuses { get; set; }
@@ -1021,7 +991,6 @@ namespace CrestApps.OrchardCore.Orders.Services
         public System.Collections.Generic.List<string> Errors { get; }
         public System.Collections.Generic.List<string> Messages { get; }
         public decimal Refunded { get; set; }
-        public System.Collections.Generic.Dictionary<string, decimal> ReturnedToBalances { get; }
         public bool Succeeded { get; }
     }
 }
