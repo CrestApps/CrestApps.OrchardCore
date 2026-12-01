@@ -152,7 +152,7 @@ public sealed class EmployerScopeTests
     [Fact]
     public void RegistrationRows_OfTheSameAccount_AreOneRegistration_WithItsDatedRates()
     {
-        var driver = new EmployerDisplayDriver(null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
+        var driver = new EmployerDisplayDriver(null, null, null, null, null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
 
         var registrations = driver.ReadRegistrations(
         [

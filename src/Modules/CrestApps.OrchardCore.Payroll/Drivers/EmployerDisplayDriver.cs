@@ -1,7 +1,11 @@
 using System.Globalization;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore;
@@ -9,6 +13,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
@@ -21,11 +26,13 @@ namespace CrestApps.OrchardCore.Payroll.Drivers;
 /// </summary>
 internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
 {
-    private const int BlankRegistrationRows = 2;
-
     private readonly IAddressEditorService _addressEditor;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISiteService _siteService;
+    private readonly INamedCatalog<TaxJurisdiction> _jurisdictions;
+    private readonly IIncomeTaxRuleManager _incomeTaxRules;
+    private readonly IncomeTaxCategoryOptions _categories;
+    private readonly IStringLocalizerFactory _localizerFactory;
     private readonly bool _multipleEmployers;
 
     internal readonly IStringLocalizer S;
@@ -34,6 +41,10 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         IAddressEditorService addressEditor,
         IShapeFactory shapeFactory,
         ISiteService siteService,
+        INamedCatalog<TaxJurisdiction> jurisdictions,
+        IIncomeTaxRuleManager incomeTaxRules,
+        IOptions<IncomeTaxCategoryOptions> categories,
+        IStringLocalizerFactory localizerFactory,
         IOptions<PayrollEmployerOptions> employerOptions,
         IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
     {
@@ -41,6 +52,10 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         _addressEditor = addressEditor;
         _shapeFactory = shapeFactory;
         _siteService = siteService;
+        _jurisdictions = jurisdictions;
+        _incomeTaxRules = incomeTaxRules;
+        _categories = categories?.Value ?? new IncomeTaxCategoryOptions();
+        _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
 
@@ -106,7 +121,10 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             employer.Status = model.Active ? EmployerStatus.Active : EmployerStatus.Inactive;
         }
         employer.Registrations = ReadRegistrations(model.Registrations, context);
-        employer.WorkJurisdictions = [.. (model.WorkJurisdictions ?? string.Empty).Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        employer.WorkJurisdictions = [.. (model.WorkJurisdictions ?? [])
+            .Where(jurisdiction => !string.IsNullOrWhiteSpace(jurisdiction))
+            .Select(jurisdiction => jurisdiction.Trim().ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)];
 
         var address = new EmployerAddressViewModel();
 
@@ -207,9 +225,9 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 model.ContactEmail = employer.ContactEmail;
                 model.ContactPhone = employer.ContactPhone;
             }).Location(l => l.Zone("Content", "1").Card(S["Signatory and Contact"], "20")),
-            Initialize<EmployerViewModel>("EmployerRegistrations_Edit", model =>
+            Initialize<EmployerViewModel>("EmployerRegistrations_Edit", async model =>
             {
-                model.WorkJurisdictions = string.Join(", ", employer.WorkJurisdictions ?? []);
+                model.WorkJurisdictions = [.. employer.WorkJurisdictions ?? []];
 
                 foreach (var registration in employer.Registrations)
                 {
@@ -230,11 +248,94 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                     }
                 }
 
-                for (var i = 0; i < BlankRegistrationRows; i++)
-                {
-                    model.Registrations.Add(new EmployerRegistrationRow());
-                }
+                model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
+                model.DepositOptions = DepositOptions(employer);
+                model.CategoryOptions = CategoryOptions(employer);
             }).Location(l => l.Zone("Content", "1").Card(S["Tax Registrations"], "30")));
+
+    /// <summary>
+    /// The jurisdictions to choose from, by code: the tax jurisdictions set up under Taxation (named), the jurisdictions
+    /// the income tax rules are for (a country pack's, such as US-MI or CA-QC) and any the employer already has.
+    /// </summary>
+    private async Task<IList<SelectListItem>> JurisdictionOptionsAsync(Employer employer)
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var jurisdiction in await _jurisdictions.GetAllAsync())
+        {
+            if (!string.IsNullOrWhiteSpace(jurisdiction.Code))
+            {
+                names.TryAdd(jurisdiction.Code.Trim().ToUpperInvariant(), jurisdiction.Name);
+            }
+        }
+
+        foreach (var rule in await _incomeTaxRules.ListAsync())
+        {
+            foreach (var code in new[] { rule.Jurisdiction, rule.CollectedBy })
+            {
+                if (!string.IsNullOrWhiteSpace(code))
+                {
+                    names.TryAdd(code.Trim().ToUpperInvariant(), null);
+                }
+            }
+        }
+
+        foreach (var code in employer.Registrations.Select(registration => registration.Jurisdiction).Concat(employer.WorkJurisdictions ?? []))
+        {
+            if (!string.IsNullOrWhiteSpace(code))
+            {
+                names.TryAdd(code.Trim().ToUpperInvariant(), null);
+            }
+        }
+
+        // By code, so a country is followed by its states and their cities (US, US-MI, US-MI-DETROIT).
+        return [.. names
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => new SelectListItem(string.IsNullOrWhiteSpace(entry.Value) || string.Equals(entry.Value, entry.Key, StringComparison.OrdinalIgnoreCase) ? entry.Key : $"{entry.Key} ({entry.Value})", entry.Key))];
+    }
+
+    private List<SelectListItem> DepositOptions(Employer employer)
+    {
+        List<SelectListItem> options =
+        [
+            new(S["Monthly"], DepositSchedules.Monthly),
+            new(S["Semi-weekly (US)"], DepositSchedules.SemiWeekly),
+            new(S["Quarterly"], DepositSchedules.Quarterly),
+            new(S["Quarterly, by the 15th (Canada)"], DepositSchedules.QuarterlyMidMonth),
+            new(S["Twice a month (Canada)"], DepositSchedules.TwiceMonthly),
+            new(S["Four times a month (Canada)"], DepositSchedules.FourTimesMonthly),
+            new(S["Once a year"], DepositSchedules.Annual),
+        ];
+
+        // A schedule saved by a recipe that isn't one of these stays choosable.
+        foreach (var frequency in employer.Registrations.Select(registration => registration.DepositFrequency))
+        {
+            if (!string.IsNullOrWhiteSpace(frequency) && !options.Any(option => string.Equals(option.Value, frequency, StringComparison.OrdinalIgnoreCase)))
+            {
+                options.Add(new SelectListItem(frequency, frequency));
+            }
+        }
+
+        return options;
+    }
+
+    private List<SelectListItem> CategoryOptions(Employer employer)
+    {
+        var options = _categories.Categories
+            .Select(category => new SelectListItem(_localizerFactory.Localize(category.DisplayName).Value, category.Name))
+            .ToList();
+
+        // A registration covering several categories keeps them as one choice.
+        foreach (var categories in employer.Registrations.Select(registration => string.Join(", ", registration.Categories ?? [])))
+        {
+            if (!string.IsNullOrEmpty(categories) && !options.Any(option => string.Equals(option.Value, categories, StringComparison.OrdinalIgnoreCase)))
+            {
+                options.Add(new SelectListItem(categories, categories));
+            }
+        }
+
+        return options;
+    }
 
     private async Task<ShapeResult> AddressAsync(AddressEditorViewModel address)
     {

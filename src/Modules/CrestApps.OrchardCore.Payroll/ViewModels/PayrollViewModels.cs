@@ -42,7 +42,26 @@ public class EmployerViewModel
 
     public IList<EmployerRegistrationRow> Registrations { get; set; } = [];
 
-    public string WorkJurisdictions { get; set; }
+    public string[] WorkJurisdictions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the jurisdictions to choose from: the tax jurisdictions set up under Taxation, the ones the income
+    /// tax rules use and any the employer already has.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> JurisdictionOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the deposit schedules to choose from.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> DepositOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the tax categories a registration can cover.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> CategoryOptions { get; set; } = [];
 }
 
 /// <summary>
@@ -64,6 +83,15 @@ public class EmployerRegistrationRow
 
     public DateOnly? RateFrom { get; set; }
 }
+
+/// <summary>
+/// One row of the tax registrations editor, as its partial draws it.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record EmployerRegistrationRowEditor(string Prefix, string Key, EmployerRegistrationRow Row, EmployerViewModel Editor);
 
 /// <summary>
 /// The employer's address card.
