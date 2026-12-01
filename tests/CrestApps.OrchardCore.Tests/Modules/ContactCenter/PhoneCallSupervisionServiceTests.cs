@@ -571,6 +571,38 @@ public sealed class PhoneCallSupervisionServiceTests
     }
 
     /// <summary>
+    /// Third review of round 4: a take-over whose provider recorded an empty other party's leg was hung up with that empty
+    /// id, as only a missing leg fell through to the AI call's customer leg. An empty one falls through too.
+    /// </summary>
+    [Fact]
+    public async Task EndCall_WithAnAICallsKey_TakenOverWithAnEmptyOtherPartyLeg_HangsUpTheCustomerLeg()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fixture = new Fixture(grantAllAICalls: true);
+        await fixture.Store.SaveAsync(new PhoneCallEngagement
+        {
+            CallId = "activity-3",
+            ProviderName = "Telnyx",
+            MonitoredUserId = ContactCenterPhoneCallSupervisionService.AICallUserMarker,
+            SupervisorUserId = "sup-user",
+            Mode = MonitorMode.Barge,
+            ProviderCallId = "customer-leg",
+            OtherPartyLegId = string.Empty,
+            TookOver = true,
+        }, cancellationToken);
+        var aiKey = "phone:" + ContactCenterPhoneCallSupervisionService.AICallUserMarker + ":activity-3";
+
+        // Act
+        var ended = await fixture.Service.EndCallAsync(aiKey, "sup-user", Fixture.Principal, cancellationToken);
+
+        // Assert
+        Assert.True(ended.Succeeded, ended.Reason);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.Is<CallReference>(call => call.CallId == "customer-leg"), It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Telephony.Verify(value => value.HangupAsync(It.Is<CallReference>(call => string.IsNullOrEmpty(call.CallId)), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    /// <summary>
     /// Review of round 4: with no customer leg recorded for an AI call, the hang-up fell back to the activity id, which the
     /// provider doesn't know, so the call kept going. It now fails without sending that id.
     /// </summary>

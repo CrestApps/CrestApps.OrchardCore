@@ -1,5 +1,5 @@
-﻿using CrestApps.Core.AI.Mcp;
-using System.Text.RegularExpressions;
+﻿using System.Text.RegularExpressions;
+using CrestApps.Core.AI.Mcp;
 using CrestApps.OrchardCore.Core.FileStorage;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Primitives;
@@ -129,9 +129,19 @@ public sealed partial class DefaultMcpFileProviderResolver : IMcpFileProviderRes
             return true;
         }
 
+        // The name is read as Windows opens it: without a ":stream" suffix, which names a stream of the file before it, and
+        // without trailing dots and spaces, which Windows drops, so "ENV~1.", "ENV~1 ." and "ENV~1::$DATA" all open ENV~1.
+        var colon = segment.IndexOf(':');
+        var name = (colon >= 0 ? segment[..colon] : segment).TrimEnd('.', ' ');
+
+        if (name.Length > 1 && name[0] == '.')
+        {
+            return true;
+        }
+
         // Only the shape of a short name: at most eight characters before an extension of at most three, ending in "~"
         // and digits. A long name that merely holds "~" and a digit, such as "notes~2024.md", is no short name.
-        return ShortNamePattern().IsMatch(segment);
+        return ShortNamePattern().IsMatch(name);
     }
 
     [GeneratedRegex(@"^(?=[^.]{1,8}(\.|$))[^~.]{1,6}~[0-9]{1,7}(\.[^.]{1,3})?$", RegexOptions.CultureInvariant)]

@@ -583,7 +583,8 @@ public sealed partial class ContactCenterPhoneCallSupervisionService : IContactC
                 !string.IsNullOrEmpty(engagement.ProviderCallId))
             : null;
 
-        var legId = takenOver?.OtherPartyLegId ?? aiCall?.ProviderCallId ?? callId;
+        // A provider may record an empty leg rather than none: either one falls through to the next leg known.
+        var legId = new[] { takenOver?.OtherPartyLegId, aiCall?.ProviderCallId }.FirstOrDefault(leg => !string.IsNullOrEmpty(leg)) ?? callId;
 
         // Without a leg of its own there is nothing the provider knows to hang up: the activity id would end nothing, with
         // or without a take-over.

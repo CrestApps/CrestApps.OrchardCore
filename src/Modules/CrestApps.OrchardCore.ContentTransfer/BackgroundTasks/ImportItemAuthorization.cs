@@ -66,9 +66,10 @@ internal static class ImportItemAuthorization
 
         return async contentItem =>
         {
-            // Someone else's item is checked as it is: asked as a new item of the uploader's own, publishing it would pass
-            // for an uploader who may publish only their own content.
-            if (!string.IsNullOrEmpty(contentItem.Owner) && !string.Equals(contentItem.Owner, entry.Owner, StringComparison.Ordinal))
+            // An item that isn't the uploader's, someone else's or one with no owner (made by a recipe, say), is checked as it
+            // is: asked as a new item of the uploader's own, publishing it would pass for an uploader who may publish only
+            // their own content. A new row always is the uploader's, as its owner is set before this check.
+            if (!string.Equals(contentItem.Owner, entry.Owner, StringComparison.Ordinal))
             {
                 return await authorizationService.AuthorizeAsync(principal, CommonPermissions.PublishContent, contentItem);
             }

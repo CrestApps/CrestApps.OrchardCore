@@ -155,6 +155,10 @@ public sealed class ImportPublishAndRowWriteTests
         // Assert
         Assert.True(await mayPublishAsync(new ContentItem { ContentType = "Article", Owner = "uploader" }));
         Assert.False(await mayPublishAsync(new ContentItem { ContentType = "Article", Owner = "someone-else" }));
+
+        // An item with no owner, such as one a recipe made, isn't the uploader's either.
+        Assert.False(await mayPublishAsync(new ContentItem { ContentType = "Article" }));
+        Assert.False(await mayPublishAsync(new ContentItem { ContentType = "Article", Owner = string.Empty }));
     }
 
     [Fact]
