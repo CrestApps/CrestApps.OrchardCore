@@ -133,16 +133,6 @@ public static class UcpCatalogEndpoints
             return UcpResults.Error(StatusCodes.Status400BadRequest, "invalid_request", "Send the cart as a JSON object.");
         }
 
-        // Carts count against the platform's cap on open checkouts, so an agent can't keep making them without end. The
-        // count is taken under the platform's lock, held until the cart is committed, so parallel requests can't all pass it.
-        var settings = await siteService.GetSettingsAsync<AgenticCommerceSettings>();
-        await using var allowance = await store.EnterAllowanceAsync(distributedLock, request.Context, settings, httpContext.RequestAborted);
-
-        if (allowance.IsFull)
-        {
-            return UcpResults.Error(StatusCodes.Status429TooManyRequests, "rate_limited", "Too many carts and checkouts are open. Complete or cancel some first.");
-        }
-
         var now = clock.UtcNow;
         var cart = new AgentCheckout
         {
@@ -161,8 +151,30 @@ public static class UcpCatalogEndpoints
 
         // An unregistered platform's carts count against the share of its profile's origin, which is read from here.
         cart.SetProperty(AgentCheckout.ProfileUrlProperty, request.Context.GetProperty(AgentCheckout.ProfileUrlProperty));
-        await store.CreateAsync(cart, httpContext.RequestAborted);
-        await session.SaveChangesAsync(httpContext.RequestAborted);
+
+        // Carts count against the platform's cap on open checkouts, so an agent can't keep making them without end. The
+        // count and the new cart are one step under the platform's lock, the cart committed before the lock is let go;
+        // pricing the cart for the answer comes after.
+        var settings = await siteService.GetSettingsAsync<AgenticCommerceSettings>();
+        var allowance = await store.EnterAllowanceAsync(distributedLock, request.Context, settings, httpContext.RequestAborted);
+
+        await using (allowance)
+        {
+            if (allowance.IsBusy)
+            {
+                httpContext.Response.Headers.RetryAfter = "1";
+
+                return UcpResults.Error(StatusCodes.Status409Conflict, "conflict", "Another cart or checkout is being opened for this platform. Try again in a moment.");
+            }
+
+            if (allowance.IsFull)
+            {
+                return UcpResults.Error(StatusCodes.Status429TooManyRequests, "rate_limited", "Too many carts and checkouts are open. Complete or cancel some first.");
+            }
+
+            await store.CreateAsync(cart, httpContext.RequestAborted);
+            await session.SaveChangesAsync(httpContext.RequestAborted);
+        }
 
         return UcpResults.Json(await WriteCartAsync(request, cart, checkouts, httpContext.RequestAborted), StatusCodes.Status201Created);
     }

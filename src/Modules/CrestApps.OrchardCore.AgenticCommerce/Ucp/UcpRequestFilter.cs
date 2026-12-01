@@ -181,6 +181,7 @@ public sealed class UcpRequestFilter : IEndpointFilter
                 AllowedPaymentHandlers = signedIn.AllowedPaymentHandlers ?? [],
                 UserId = linkedUserId is not null && scopes.Contains(UcpIdentityScopes.CheckoutManage) ? linkedUserId : null,
                 ClientAddress = httpContext.Connection.RemoteIpAddress?.ToString(),
+                OwnsUnitOfWork = true,
             },
         };
 

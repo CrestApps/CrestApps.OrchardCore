@@ -17,8 +17,14 @@ public sealed class AgentCheckoutAllowanceLock : IAsyncDisposable
     }
 
     /// <summary>
-    /// Gets a value indicating whether the platform may not open another checkout or cart now: it has as many open as it
-    /// may, or another request was opening one and the lock could not be taken in time.
+    /// Gets a value indicating whether the lock could not be taken in time, because other requests were opening checkouts
+    /// or carts for the platform. Nothing was counted: the caller should answer "busy, try again", not "too many".
+    /// </summary>
+    public bool IsBusy
+        => _locker is null && !IsFull;
+
+    /// <summary>
+    /// Gets a value indicating whether the platform has as many checkouts and carts open as it may.
     /// </summary>
     public bool IsFull { get; }
 
