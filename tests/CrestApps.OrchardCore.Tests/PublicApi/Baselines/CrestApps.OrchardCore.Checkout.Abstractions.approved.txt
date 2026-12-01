@@ -1024,6 +1024,12 @@ namespace CrestApps.OrchardCore.Checkout.Services
         string ProviderKey { get; }
         System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> GetAsync(CrestApps.OrchardCore.Checkout.ICheckoutFlowSession session, System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface ICheckoutPaymentEdit : System.IAsyncDisposable
+    {
+        CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult Result { get; }
+        System.Threading.Tasks.Task CommitAsync(System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult> ReleaseAsync(System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface ICheckoutPaymentGate
     {
         System.Threading.Tasks.Task BeginningAsync(CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentBeginningContext context, System.Threading.CancellationToken cancellationToken = default);
@@ -1067,6 +1073,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     }
     public interface ICheckoutPaymentReleaseService
     {
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentEdit> BeginEditAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult> ReleaseAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ICheckoutReconciliationService

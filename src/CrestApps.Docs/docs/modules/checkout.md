@@ -361,6 +361,10 @@ Each message names the tender by its `Description`. As with coupons, the payment
 
 `TenderCheckoutHandler.CompletingAsync` calls `RedeemAsync` while completing, not after, so taking the balances is committed with the completion: when it fails, the checkout isn't complete and the reconciliation sweep tries again. `CanceledAsync`, `FailedAsync` and `ExpiredAsync` call `ReleaseAsync`. A hold has no expiry of its own: an abandoned checkout lets go of its holds when the sweep expires it after **Session lifetime**.
 
+### Editing a checkout while a payment is live
+
+A change to a checkout (shipping, contact details, a code, a balance, an account payment) can change what it costs, so the payment begun for the old total is canceled at its provider and superseded before the change. `ICheckoutPaymentReleaseService.BeginEditAsync` takes the checkout's lock, the one `ICheckoutEngine` begins a payment under, and returns an `ICheckoutPaymentEdit` that holds it: the caller checks the checkout is the buyer's, calls `ReleaseAsync`, applies the change and calls `CommitAsync`, which saves it and lets the lock go. A payment begun meanwhile waits for the new total instead of being made for the old one. When the provider has taken the payment, or won't cancel it, the change is refused: the checkout page shows *A payment for this checkout is in progress*, and the API routes, which carry `ReleaseLivePaymentEndpointFilter`, answer 409 `payment-in-progress`. On the stepped page, a submit of the payment step without a button that changes it (a code, a balance, **Update Total**) only confirms the payment and keeps it, unless it changed what the checkout costs, such as an order bump ticked without scripts; the step is read from what is saved, not from the post. A one-page post saves every section, so it always releases.
+
 ### Superseded payment attempts
 
 A buyer can begin a card payment, go back, apply a gift card and pay again. The attempt begun for the old total must not be resumed, because it would charge what the invoice no longer asks for. `PaymentAttempt.IsSuperseded` marks an attempt that was set aside and never charged.
