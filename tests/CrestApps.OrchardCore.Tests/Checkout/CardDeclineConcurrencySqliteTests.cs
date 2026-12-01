@@ -152,6 +152,7 @@ public sealed class CardDeclineConcurrencySqliteTests : IAsyncLifetime
             .AddSingleton(resolver.Object)
             .AddSingleton(Mock.Of<IPaymentDeclineRecorder>())
             .AddSingleton(Mock.Of<ILiveCheckoutLookup>())
+            .AddSingleton(Mock.Of<IPaymentFollowUpScheduler>())
             .AddSingleton<IPaymentAttemptStore>(new PaymentAttemptStore(session, clock))
             .AddSingleton<ICheckoutSessionStore>(sessions)
             .AddSingleton(distributedLock)
