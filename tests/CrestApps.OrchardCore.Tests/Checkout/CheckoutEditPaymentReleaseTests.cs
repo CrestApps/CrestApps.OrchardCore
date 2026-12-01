@@ -165,6 +165,71 @@ public sealed class CheckoutEditPaymentReleaseTests
         Assert.True(await TryBeginAsync(locks));
     }
 
+    /// <summary>
+    /// Round 5 review: the page took the checkout's lock before it knew the checkout was the caller's, and held it while
+    /// the "ended" page was shown, so anyone with a checkout's id could keep its lock busy. It lets go at once now.
+    /// </summary>
+    [Fact]
+    public async Task APostForACheckoutThatIsNotTheCallers_LetsGoOfTheLock_BeforeAnythingIsShown()
+    {
+        // Arrange
+        var edit = new FakePaymentEdit(CheckoutPaymentReleaseResult.Released);
+        bool? disposedBeforeTheEndedPage = null;
+
+        var sessions = new Mock<ICheckoutSessionStore>();
+        sessions.Setup(store => store.GetAsync(SessionId, CheckoutSessionStatus.Completed, It.IsAny<CancellationToken>()))
+            .Callback(() => disposedBeforeTheEndedPage = edit.Disposed)
+            .ReturnsAsync((CheckoutSession)null);
+
+        var controller = OnePageCheckoutPaymentReleaseTests.CreateController(sessions.Object, FakePaymentEdit.Releaser(edit), new Mock<IDisplayManager<CheckoutFlow>>().Object, CheckoutLayout.Steps);
+
+        // Act
+        var result = await controller.DisplayPost(new CheckoutViewModel { SessionId = SessionId, Step = "details" });
+
+        // Assert
+        Assert.IsType<NotFoundResult>(result);
+        Assert.True(disposedBeforeTheEndedPage);
+        Assert.Equal(0, edit.ReleaseCalls);
+    }
+
+    /// <summary>
+    /// Round 5 review: a post that failed validation let go of the lock with the payment it set aside not saved yet, so a
+    /// begin in that moment still found it live. It is saved before the lock is let go, on either layout.
+    /// </summary>
+    [Theory]
+    [InlineData(CheckoutLayout.Steps)]
+    [InlineData(CheckoutLayout.OnePage)]
+    public async Task APostThatFailsValidation_SavesThePaymentItSetAside_BeforeLettingGoOfTheLock(CheckoutLayout layout)
+    {
+        // Arrange
+        var sessions = new InMemoryCheckoutSessionStore();
+        sessions.Seed(NewSession("details"));
+
+        var locks = new LocalLock(NullLogger<LocalLock>.Instance);
+        var (releaser, attempts, session) = CreateReleaser(sessions, locks, cancelSucceeds: true);
+        bool? lockedAtCommit = null;
+
+        session.Setup(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .Returns(async () => lockedAtCommit = await locks.IsLockAcquiredAsync(CheckoutConstants.SessionLockPrefix + SessionId));
+
+        var displayManager = new Mock<IDisplayManager<CheckoutFlow>>();
+        displayManager
+            .Setup(manager => manager.UpdateEditorAsync(It.IsAny<CheckoutFlow>(), It.IsAny<IUpdateModel>(), It.IsAny<bool>(), It.IsAny<string>(), It.IsAny<string>()))
+            .Callback((CheckoutFlow _, IUpdateModel updater, bool _, string _, string _) => updater.ModelState.AddModelError("Email", "Enter an email address."))
+            .ReturnsAsync((IShape)null);
+
+        var controller = OnePageCheckoutPaymentReleaseTests.CreateController(sessions, releaser, displayManager.Object, layout);
+
+        // Act
+        var result = await controller.DisplayPost(new CheckoutViewModel { SessionId = SessionId, Step = "details" });
+
+        // Assert
+        Assert.IsType<ViewResult>(result);
+        Assert.True(lockedAtCommit);
+        Assert.True(Assert.Single(await attempts.GetBySessionAsync(SessionId, TestContext.Current.CancellationToken)).IsSuperseded);
+        Assert.True(await TryBeginAsync(locks));
+    }
+
     [Fact]
     public async Task TheApiFilter_HoldsTheCheckoutsLock_UntilTheEditIsCommitted()
     {

@@ -83,7 +83,7 @@ public sealed class OnePageCheckoutPaymentReleaseTests
     }
 
     internal static CheckoutController CreateController(
-        InMemoryCheckoutSessionStore sessionStore,
+        ICheckoutSessionStore sessionStore,
         ICheckoutPaymentReleaseService releaser,
         IDisplayManager<CheckoutFlow> displayManager,
         CheckoutLayout layout,
