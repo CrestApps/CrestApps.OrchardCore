@@ -27,6 +27,11 @@ public static class GuestOrderClaimConstants
     public const string NetworkAttemptPolicy = "customers-guest-claim-network";
 
     /// <summary>
+    /// The rate limit group of the posts that ask for a link and confirm one.
+    /// </summary>
+    public const string RateLimitGroup = "guest-order-claim";
+
+    /// <summary>
     /// The route that asks for a link.
     /// </summary>
     public const string RequestRouteName = "GuestOrderClaimRequest";
