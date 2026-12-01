@@ -146,6 +146,7 @@ public sealed class AcpRequestFilter : IEndpointFilter
             Body = body ?? [],
             Json = AgentRequestBody.Parse(body),
             Version = version,
+            CompletionLimitedByRoute = AgentCompletionLimit.IsLimitedByRoute(httpContext),
             Context = new AgentCheckoutContext
             {
                 PlatformId = platform.ItemId,

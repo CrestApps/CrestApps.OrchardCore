@@ -76,7 +76,8 @@ public sealed class Startup : StartupBase
 
         services.AddRecipeExecutionStep<AgentPlatformsStep>();
 
-        // Always on, and shared by every binding: MCP and A2A carry completing on the route of every other operation.
+        // Always on, for the bindings whose route the agent-checkout-complete request group doesn't cover (MCP and A2A):
+        // they carry completing on the route of every other operation. Tuned in CrestApps_Throttling:AttemptPolicies.
         services.AddAttemptPolicy(AgenticCommerceAttemptPolicies.CheckoutComplete, 30, TimeSpan.FromMinutes(5));
     }
 }

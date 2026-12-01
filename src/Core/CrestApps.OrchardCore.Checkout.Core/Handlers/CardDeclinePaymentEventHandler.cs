@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 using OrchardCore.Locking.Distributed;
@@ -39,10 +40,8 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
 
     private const string Reason = "Too many cards were declined for this payment.";
 
-    private const string BlockedReason = "Too many cards were declined from the network, by the customer or through the agent platform that began this payment.";
-
-    // The most other checkouts of a blocked network, customer or agent platform whose payments one decline cancels: each is a call to the
-    // provider inside the webhook. A payment left over is canceled at its own first decline.
+    // The most other checkouts of a blocked network, customer or agent platform whose payments one decline cancels, each
+    // after the webhook was answered. A payment left over is canceled at its own first decline.
     private const int MaxOtherCheckoutsCanceled = 20;
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
@@ -55,6 +54,7 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
     private readonly IDistributedLock _distributedLock;
     private readonly ILiveCheckoutLookup _liveCheckouts;
+    private readonly IPaymentFollowUpScheduler _followUps;
     private readonly ISession _session;
     private readonly ILogger _logger;
 
@@ -69,6 +69,7 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         ICheckoutPaymentProviderResolver providerResolver,
         IDistributedLock distributedLock,
         ILiveCheckoutLookup liveCheckouts,
+        IPaymentFollowUpScheduler followUps,
         ILogger<CardDeclinePaymentEventHandler> logger,
         ISession session = null)
     {
@@ -79,6 +80,7 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         _providerResolver = providerResolver;
         _distributedLock = distributedLock;
         _liveCheckouts = liveCheckouts;
+        _followUps = followUps;
         _session = session;
         _logger = logger;
     }
@@ -148,7 +150,8 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         await CancelAsync(session, attempt, providerReference, Reason, cancellationToken);
 
         // The network, customer or platform is stopped at begin from now on, but the client secrets opened before still take
-        // cards at the provider: each of those payments is canceled now, not at its own first decline.
+        // cards at the provider: each of those payments is canceled as soon as the webhook is answered, not at its own first
+        // decline.
         if (state.BlockedNetwork is not null || state.BlockedCustomer is not null || state.BlockedPlatform is not null)
         {
             await CancelOtherLivePaymentsAsync(session, attempt.ItemId, state, cancellationToken);
@@ -161,7 +164,7 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         => attempt.IsOffSession ||
             (context.Data.TryGetValue(OffSessionDataKey, out var value) && string.Equals(value?.ToString(), "true", StringComparison.OrdinalIgnoreCase));
 
-    private static bool IsLive(PaymentAttempt attempt, string providerReference)
+    internal static bool IsLive(PaymentAttempt attempt, string providerReference)
         => attempt is not null &&
             !attempt.IsSuperseded &&
             attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending &&
@@ -221,31 +224,21 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
     }
 
     // Cancels the other live payments of a blocked network, customer or agent platform: those of its other live checkouts,
-    // found by the network's or the platform's hash or the owner, and any other of this checkout. A charge the server made
-    // without the payer, and a payment of a provider that takes no card online, are left alone.
+    // found by the network's or the platform's hash or the owner, and any other of this checkout. Each checkout is canceled
+    // after the webhook was answered, in a scope of its own that commits under its lock and skips a busy checkout, so the
+    // webhook waits on no other checkout's lock and no provider call.
     private async Task CancelOtherLivePaymentsAsync(CheckoutSession session, string declinedAttemptId, BlockState state, CancellationToken cancellationToken)
     {
         var ids = new List<string> { session.SessionId };
 
         ids.AddRange(await _liveCheckouts.ListLiveSessionIdsAsync(state.BlockedNetwork, state.BlockedCustomer, state.BlockedPlatform, MaxOtherCheckoutsCanceled, cancellationToken));
 
-        var others = await _sessionStore.GetManyAsync(ids.Distinct(StringComparer.Ordinal).Take(MaxOtherCheckoutsCanceled + 1), cancellationToken);
+        var work = ids.Distinct(StringComparer.Ordinal)
+            .Take(MaxOtherCheckoutsCanceled + 1)
+            .Select(sessionId => (Func<IServiceProvider, Task>)(services => services.GetRequiredService<BlockedPaymentCanceler>().CancelLivePaymentsAsync(sessionId, declinedAttemptId)))
+            .ToArray();
 
-        foreach (var other in others)
-        {
-            foreach (var attempt in await _attemptStore.GetBySessionAsync(other.SessionId, cancellationToken))
-            {
-                if (string.Equals(attempt.ItemId, declinedAttemptId, StringComparison.Ordinal) ||
-                    attempt.IsOffSession ||
-                    !IsLive(attempt, attempt.ProviderReference) ||
-                    _providerResolver.GetProvider(attempt.ProviderKey)?.Capabilities?.IsCardNotPresent != true)
-                {
-                    continue;
-                }
-
-                await CancelAsync(other, attempt, attempt.ProviderReference, BlockedReason, cancellationToken);
-            }
-        }
+        await _followUps.ScheduleAsync(work, cancellationToken);
     }
 
     // Under the checkout's lock, the one the engine takes to complete a payment, so a payment being completed is not failed

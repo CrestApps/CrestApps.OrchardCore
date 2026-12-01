@@ -65,6 +65,14 @@ public sealed class AgentRequest
     public string ProfileUrl { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the request's route is in the <c>agent-checkout-complete</c> request group
+    /// (the REST complete routes), so Orchard Core's Rate Limits already limits completing on it and
+    /// <see cref="AgentCompletionLimit"/> doesn't count it again. MCP and A2A carry every operation on one route outside
+    /// that group, so their completions count against the attempt policy instead.
+    /// </summary>
+    public bool CompletionLimitedByRoute { get; set; }
+
+    /// <summary>
     /// Returns whether a capability was agreed for the request.
     /// </summary>
     /// <param name="name">The capability's name.</param>
