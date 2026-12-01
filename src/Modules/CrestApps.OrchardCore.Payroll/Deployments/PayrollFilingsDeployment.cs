@@ -305,17 +305,26 @@ internal sealed class PayrollFilingsRecipeStepSchema : IRecipeStep
                             ("ItemId", Text("The filing's 26-character id.")),
                             ("EmployerId", Text("The employer.")),
                             ("Form", Text("The form, such as US-941 or US-W2.")),
-                            ("Year", new JsonSchemaBuilder().Type(SchemaValueType.Integer)),
+                            ("Year", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The year the filing is for.")),
                             ("Quarter", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("1 to 4 for a quarterly form, 0 for a year.")),
-                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Draft", "Filed", "Amended")),
+                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Draft", "Filed", "Amended").Description("Draft (prepared and open to preparing again), Filed (never changed again) or Amended (corrected by a later filing). Defaults to Draft.")),
                             ("Boxes", boxes.Description("The form's boxes, by number.")),
-                            ("People", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
+                            ("People", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("Each person's statement of a form that has one per person, such as a wage statement.").Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
                                 ("StaffMemberId", Text("The staff member.")),
                                 ("ProfileId", Text("The pay profile.")),
                                 ("Name", Text("The name as printed.")),
+                                ("Address", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The address lines as printed.")),
                                 ("TaxIdHint", Text("The last characters of the tax id.")),
-                                ("Boxes", boxes)))),
-                            ("FiledOn", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date)),
+                                ("Jurisdiction", Text("The jurisdiction the statement is for, when a person has one statement per jurisdiction, such as a T4 slip per province.")),
+                                ("Boxes", boxes),
+                                ("JurisdictionAmounts", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The wages and income tax of each jurisdiction below the country on the statement, such as a W-2's state and local boxes (15 to 20).").Items(new JsonSchemaBuilder().Type(SchemaValueType.Object).Properties(
+                                    ("Jurisdiction", Text("The jurisdiction, such as US-MI or US-MI-DETROIT.")),
+                                    ("Name", Text("The jurisdiction's name as printed.")),
+                                    ("AccountId", Text("The employer's account id with the jurisdiction.")),
+                                    ("Wages", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The wages taxed by the jurisdiction.")),
+                                    ("Tax", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The income tax withheld for the jurisdiction.")))
+                                    .AdditionalProperties(true)))))),
+                            ("FiledOn", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The day it was filed.")),
                             ("Reference", Text("The agency's confirmation number.")),
                             ("AmendsId", Text("The filing this one corrects.")))
                         .Required("EmployerId", "Form", "Year")

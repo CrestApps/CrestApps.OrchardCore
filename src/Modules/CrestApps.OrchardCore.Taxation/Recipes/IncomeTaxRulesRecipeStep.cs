@@ -75,6 +75,7 @@ internal sealed class IncomeTaxRulesRecipeStepSchema : IRecipeStep
                             ("Source", Text("The kind of rule, which decides the fields its editor shows: FlatRate, ShareOfTax, TaxTable, FixedAmount, or one a country pack adds, such as UnitedStatesFormW4, UnitedStatesStateCertificate, CanadaFederal, CanadaProvincial or QuebecTP1015. Omitted, it comes from the method and the share.")),
                             ("Method", Text("A Taxation calculation method (Percentage, FixedAmount, TaxTable, Progressive or Threshold) or a withholding method a country pack adds, such as UnitedStatesFormW4, UnitedStatesStateCertificate, CanadaFederal, CanadaProvincial or QuebecTP1015.")),
                             ("Rate", Number("The rate as a percent, such as 6.2.")),
+                            ("RateFromRegistration", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Use the payer's own rate instead of Rate: the rate its registration with the jurisdiction has on the pay date, such as an unemployment insurance rate. Rate applies when the registration has none.")),
                             ("FixedAmount", Number("The fixed amount.")),
                             ("TaxTableId", Text("The id of a Taxation tax table (rates in its rows are fractions).")),
                             ("WageBase", Number("The most income taxed in a calendar year.")),

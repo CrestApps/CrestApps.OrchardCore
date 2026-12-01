@@ -172,6 +172,7 @@ public sealed class TelephonyRecipeStartup : StartupBase
     {
         services.AddScoped<IRecipeStep, TelephonyExtensionRecipeStep>();
         services.AddScoped<ISiteSettingsSchemaDefinition, TelephonySettingsSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, TelephonyCostSettingsSchema>();
     }
 }
 
