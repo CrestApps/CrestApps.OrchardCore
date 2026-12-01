@@ -6,8 +6,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.ContentAccessControl;
 
 /// <summary>
-/// Leaves out of a list part's GraphQL <c>contentItems</c> field the items the reader may not view. It wraps the field
-/// the Lists feature registers, so it runs after the other startups.
+/// Keeps a list part's GraphQL <c>contentItems</c> field to the items the reader may open, in its query. It replaces the
+/// resolver of the field the Lists feature registers, so it runs after the other startups.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Lists, OrchardCoreFeatureIds.ApisGraphQL)]
 public sealed class ListsGraphQLStartup : StartupBase
@@ -19,9 +19,9 @@ public sealed class ListsGraphQLStartup : StartupBase
     {
         ContentAccessDecorators.Decorate<ListQueryObjectType>(services, (_, inner) =>
         {
-            if (inner.GetField(RestrictedListItemsFieldResolver.FieldName) is { Resolver: { } resolver } field && resolver is not RestrictedListItemsFieldResolver)
+            if (inner.GetField(ContentAccessListItemsResolver.FieldName) is { } field)
             {
-                field.Resolver = new RestrictedListItemsFieldResolver(resolver);
+                field.Resolver = ContentAccessListItemsResolver.Create();
             }
 
             return inner;

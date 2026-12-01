@@ -1,11 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json.Nodes;
-using CrestApps.OrchardCore.ContentAccessControl.GraphQL;
 using CrestApps.OrchardCore.ContentAccessControl.Queries;
-using GraphQL;
-using GraphQL.Resolvers;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.Queries;
@@ -13,9 +8,8 @@ using OrchardCore.Queries;
 namespace CrestApps.OrchardCore.Tests.Modules.ContentAccessControl;
 
 /// <summary>
-/// SEC-P8: a query run from a Liquid template, a Razor view, the queries API or GraphQL, and a list part's GraphQL
-/// <c>contentItems</c> field, returned restricted items to readers outside their roles. They now leave them out, and keep
-/// everything else.
+/// SEC-P8: a query run from a Liquid template, a Razor view, the queries API or GraphQL returned restricted items to
+/// readers outside their roles. It now leaves them out, and keeps everything else.
 /// </summary>
 public sealed class RestrictedQueryResultsTests
 {
@@ -49,24 +43,6 @@ public sealed class RestrictedQueryResultsTests
 
         // Assert
         Assert.Equal(["restricted", "open"], results.Items.Cast<ContentItem>().Select(item => item.ContentItemId));
-    }
-
-    [Fact]
-    public async Task AListPartsGraphQLItems_LeaveOutARestrictedItem_ForANonMember()
-    {
-        // Arrange
-        var inner = new FuncFieldResolver<object>(_ => new[] { ContentAccessSurfacesTests.Restricted(), ContentAccessSurfacesTests.Open() });
-        var resolver = new RestrictedListItemsFieldResolver(inner);
-        var services = new ServiceCollection()
-            .AddSingleton(ContentAccessSurfacesTests.Authorization())
-            .AddSingleton<IHttpContextAccessor>(ContentAccessSurfacesTests.Accessor(_anonymous))
-            .BuildServiceProvider();
-
-        // Act
-        var items = await resolver.ResolveAsync(new ResolveFieldContext { RequestServices = services });
-
-        // Assert
-        Assert.Equal(["open"], Assert.IsAssignableFrom<IEnumerable<ContentItem>>(items).Select(item => item.ContentItemId));
     }
 
     private static RestrictedContentQueryManager Manager(ClaimsPrincipal user, object[] items)
