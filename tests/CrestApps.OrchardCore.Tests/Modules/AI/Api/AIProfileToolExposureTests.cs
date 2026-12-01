@@ -12,10 +12,12 @@ using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Endpoints.Api;
 using CrestApps.OrchardCore.AI.Tools.Services;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore;
 using OrchardCore.Security;
@@ -30,7 +32,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.Api;
 /// doesn't save with that tool. The roles are evaluated with Orchard Core's real permission handler and permission
 /// granting service, so implied permissions count as they do on a live site.
 /// </summary>
-public sealed class AIProfileToolExposureTests
+public sealed partial class AIProfileToolExposureTests
 {
     private static readonly Permission _sendEmail = AIPermissions.CreateAIToolPermission("sendEmail");
 
@@ -46,7 +48,7 @@ public sealed class AIProfileToolExposureTests
 
         // Assert
         var problem = Assert.IsType<ValidationProblem>(result.Result);
-        Assert.Contains("'Anonymous'", problem.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
+        Assert.Contains("Visitors who aren't signed in", problem.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
         Assert.Contains("sendEmail", problem.ProblemDetails.Errors["tools"][0], StringComparison.Ordinal);
         manager.Verify(m => m.CreateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -101,6 +103,7 @@ public sealed class AIProfileToolExposureTests
         services.AddScoped<IAuthorizationHandler, AIProfileAuthorizationHandler>();
         services.AddSingleton<IAuthorizationHandler>(new RoleDefaultsHandler(roles));
         services.AddSingleton<IRoleService>(new FakeRoleService(roles));
+        services.AddSingleton(typeof(IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
         services.AddScoped<AIProfileToolExposureValidator>();
         services.RequireAIToolPermission("sendEmail", _sendEmail);
 

@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
-using OrchardCore;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 
@@ -117,11 +116,10 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
 
         // SEC-A3: each tool checks its permission against the caller, so a profile that people without it can use
         // would hand them a tool that only refuses; one reachable by visitors who aren't signed in is the worst case.
+        // The post-session tools are checked by their own editor.
         foreach (var issue in await _exposureValidator.ValidateAsync(profile, metadata.Names))
         {
-            context.Updater.ModelState.AddModelError(Prefix, string.Equals(issue.Role, OrchardCoreConstants.Roles.Anonymous, StringComparison.OrdinalIgnoreCase)
-                ? S["Visitors who aren't signed in can use this profile, so it can't have the '{0}' tool, which needs the '{1}' permission.", issue.ToolName, issue.Permission]
-                : S["The '{0}' role can use this profile but doesn't have the '{1}' permission the '{2}' tool needs. Remove the tool, grant the role the permission, or stop the role from using the profile.", issue.Role, issue.Permission, issue.ToolName]);
+            context.Updater.ModelState.AddModelError(Prefix, _exposureValidator.Describe(issue));
         }
 
         profile.Put(metadata);

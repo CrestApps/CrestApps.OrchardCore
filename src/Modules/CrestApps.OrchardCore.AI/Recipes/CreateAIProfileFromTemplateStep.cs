@@ -6,7 +6,9 @@ using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Models;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core.Recipes;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
@@ -22,6 +24,7 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
     private readonly IAIProfileManager _profileManager;
     private readonly INamedSourceCatalogManager<AIProfileTemplate> _templateManager;
     private readonly IEnumerable<IAIProfileTemplateApplicationHandler> _handlers;
+    private readonly AIProfileToolExposureValidator _exposureValidator;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -30,6 +33,7 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
         IAIProfileManager profileManager,
         INamedSourceCatalogManager<AIProfileTemplate> templateManager,
         IEnumerable<IAIProfileTemplateApplicationHandler> handlers,
+        AIProfileToolExposureValidator exposureValidator,
         ILogger<CreateAIProfileFromTemplateStep> logger,
         IStringLocalizer<CreateAIProfileFromTemplateStep> stringLocalizer)
         : base(StepKey)
@@ -37,6 +41,7 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
         _profileManager = profileManager;
         _templateManager = templateManager;
         _handlers = handlers;
+        _exposureValidator = exposureValidator;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -83,6 +88,19 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
                 profile = await _profileManager.NewAsync(new JsonObject());
             }
 
+            // SEC-A3: as the profile editor, the API and the AI profile step, a profile doesn't save with a tool that
+            // people who can use it may not use. The template and the overrides are checked on a copy first, because
+            // the manager writes the profile as it applies the overrides.
+            if (await GetExposureErrorsAsync(profile, template, tokenOverrides) is { Count: > 0 } exposureErrors)
+            {
+                foreach (var error in exposureErrors)
+                {
+                    context.Errors.Add(error);
+                }
+
+                continue;
+            }
+
             AIProfileTemplateApplicator.Apply(profile, template);
 
             await _profileManager.UpdateAsync(profile, tokenOverrides);
@@ -115,6 +133,23 @@ internal sealed class CreateAIProfileFromTemplateStep : NamedRecipeStepHandler
                 await _profileManager.CreateAsync(profile);
             }
         }
+    }
+
+    private async Task<IReadOnlyList<string>> GetExposureErrorsAsync(AIProfile profile, AIProfileTemplate template, JsonObject tokenOverrides)
+    {
+        var candidate = profile.Clone();
+
+        AIProfileTemplateApplicator.Apply(candidate, template);
+        await CatalogEntryDetachedUpdate.ApplyAsync(candidate, tokenOverrides);
+
+        var id = tokenOverrides[nameof(AIProfile.ItemId)]?.GetValue<string>();
+
+        if (!string.IsNullOrEmpty(id) && UniqueId.IsValid(id))
+        {
+            candidate.ItemId = id;
+        }
+
+        return await _exposureValidator.GetErrorsAsync(candidate);
     }
 
     private async Task<AIProfile> GetExistingProfileAsync(JsonObject token)

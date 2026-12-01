@@ -39,12 +39,14 @@ public sealed class NamedRecipeStepHandlerTests
         var manager = new Mock<IAIProfileManager>();
         manager.Setup(x => x.FindByIdAsync("profile-1", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(profile));
-        manager.Setup(x => x.ValidateAsync(profile, It.IsAny<CancellationToken>()))
+        // The update is validated on a detached copy before the profile itself is written.
+        manager.Setup(x => x.ValidateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var handler = CreateHandler(
             "CrestApps.OrchardCore.AI.Recipes.AIProfileStep, CrestApps.OrchardCore.AI",
             manager.Object,
+            ExposureValidator(),
             null);
 
         var context = CreateContext("AIProfile", new JsonObject
@@ -318,6 +320,7 @@ public sealed class NamedRecipeStepHandlerTests
             profileManager.Object,
             templateManager.Object,
             Array.Empty<CrestApps.OrchardCore.AI.Core.IAIProfileTemplateApplicationHandler>(),
+            ExposureValidator(),
             Activator.CreateInstance(typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>).MakeGenericType(stepType)),
             null);
 
@@ -709,6 +712,14 @@ public sealed class NamedRecipeStepHandlerTests
     // The steps refuse endpoints on the site's own network; these tests are about update versus create.
     private static IAIEndpointPolicy AllowAnyEndpoint()
         => Mock.Of<IAIEndpointPolicy>(policy => policy.IsAllowed(It.IsAny<string>()));
+
+    // No tool has a permission here, so the validator finds nothing to refuse.
+    private static CrestApps.OrchardCore.AI.Core.Services.AIProfileToolExposureValidator ExposureValidator()
+        => new(
+            Mock.Of<Microsoft.AspNetCore.Authorization.IAuthorizationService>(),
+            Options.Create(new CrestApps.OrchardCore.AI.Core.Models.AIToolPermissionOptions()),
+            Options.Create(new Microsoft.AspNetCore.Identity.IdentityOptions()),
+            new PassThroughStringLocalizer<CrestApps.OrchardCore.AI.Core.Services.AIProfileToolExposureValidator>());
 
     private static object CreateHandler(string typeName, params object[] arguments)
     {

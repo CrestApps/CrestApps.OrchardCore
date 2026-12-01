@@ -25,11 +25,7 @@ internal static class AIProfilesApiEndpoints
 {
     public const string Tag = "AI Profiles";
 
-    private const string LegacyFunctionInvocationKey = "AIProfileFunctionInvocationMetadata";
-
     private static readonly JsonNodeOptions _caseInsensitive = new() { PropertyNameCaseInsensitive = true };
-
-    private static readonly JsonSerializerOptions _caseInsensitiveJson = new() { PropertyNameCaseInsensitive = true };
 
     public static IEndpointRouteBuilder MapAIProfilesApi(this IEndpointRouteBuilder routes)
     {
@@ -72,6 +68,7 @@ internal static class AIProfilesApiEndpoints
             .WithName("RestoreAIProfileVersion")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesValidationProblem()
             .WithSummary("Publishes a saved version again: the profile takes its settings back, saved as a new version.");
 
         return routes;
@@ -246,7 +243,7 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<Ok<AIProfile>, ProblemHttpResult>> RestoreAsync(
+    internal static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> RestoreAsync(
         string profileId,
         string versionId,
         HttpContext httpContext,
@@ -265,6 +262,17 @@ internal static class AIProfilesApiEndpoints
         if (profile is null || version.Snapshot is null)
         {
             return NotFound();
+        }
+
+        // SEC-A3: the version was valid when it was saved, but who can use the profile may have changed since. It is
+        // checked on a copy, so a refused restore leaves the profile as it is.
+        var candidate = profile.Clone();
+        AIProfileVersionRestorer.Restore(candidate, version.Snapshot);
+
+        if (httpContext.RequestServices?.GetService<AIProfileToolExposureValidator>() is { } exposureValidator &&
+            await exposureValidator.GetErrorsAsync(candidate) is { Count: > 0 } exposureErrors)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["tools"] = [.. exposureErrors] });
         }
 
         AIProfileVersionRestorer.Restore(profile, version.Snapshot);
@@ -318,10 +326,10 @@ internal static class AIProfilesApiEndpoints
         Func<string, Task<bool>> isInstanceAuthorized = name => Task.FromResult(accessibleInstances.Contains(name));
 
         var refused = new List<string>();
-        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(SessionTools(profile), existing is null ? null : SessionTools(existing), isAuthorized));
-        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(PostSessionTools(profile), existing is null ? null : PostSessionTools(existing), isAuthorized));
+        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(AIProfileToolNames.Session(profile), existing is null ? null : AIProfileToolNames.Session(existing), isAuthorized));
+        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(AIProfileToolNames.PostSession(profile), existing is null ? null : AIProfileToolNames.PostSession(existing), isAuthorized));
         refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(profile.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames, existing?.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames, isInstanceAuthorized));
-        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(PostSessionInstances(profile), existing is null ? null : PostSessionInstances(existing), isInstanceAuthorized));
+        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(AIProfileToolNames.PostSessionInstances(profile), existing is null ? null : AIProfileToolNames.PostSessionInstances(existing), isInstanceAuthorized));
         refused = refused.Distinct(StringComparer.Ordinal).ToList();
 
         var errors = new List<string>();
@@ -331,61 +339,15 @@ internal static class AIProfilesApiEndpoints
             errors.Add($"You may not give a profile these tools: {string.Join(", ", refused)}.");
         }
 
-        // SEC-A3: as in the editor, a profile doesn't save with a tool that people who can use it may not use.
+        // SEC-A3: as in the editor, a profile doesn't save with a tool, run during the conversation or after it, that
+        // people who can use the profile may not use.
         if (httpContext.RequestServices?.GetService<AIProfileToolExposureValidator>() is { } exposureValidator)
         {
-            errors.AddRange((await exposureValidator.ValidateAsync(profile, SessionTools(profile)))
-                .Select(issue => $"The '{issue.Role}' role can use this profile but doesn't have the '{issue.Permission}' permission the '{issue.ToolName}' tool needs."));
+            errors.AddRange(await exposureValidator.GetErrorsAsync(profile));
         }
 
         return errors.Count == 0
             ? null
             : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["tools"] = [.. errors] });
-    }
-
-    private static IEnumerable<string> SessionTools(AIProfile profile)
-        => (profile.GetOrCreate<FunctionInvocationMetadata>().Names ?? []).Concat(LegacyToolNames(profile));
-
-    private static IEnumerable<string> PostSessionTools(AIProfile profile)
-    {
-        var settings = profile.GetSettings<AIProfilePostSessionSettings>();
-
-        return (settings?.ToolNames ?? []).Concat(settings?.PostSessionTasks?.SelectMany(task => task?.ToolNames ?? []) ?? []);
-    }
-
-    private static IEnumerable<string> PostSessionInstances(AIProfile profile)
-    {
-        var settings = profile.GetSettings<AIProfilePostSessionSettings>();
-
-        return (settings?.ToolInstanceNames ?? []).Concat(settings?.PostSessionTasks?.SelectMany(task => task?.ToolInstanceNames ?? []) ?? []);
-    }
-
-    // The package reads the tools of a profile that has none from this older settings key. It is read here in any case
-    // and without regard to the case of its members, so the check covers whatever the package could read.
-    private static IEnumerable<string> LegacyToolNames(AIProfile profile)
-    {
-        foreach (var (key, value) in profile.Settings ?? new Dictionary<string, object>())
-        {
-            if (!string.Equals(key, LegacyFunctionInvocationKey, StringComparison.OrdinalIgnoreCase) || value is null)
-            {
-                continue;
-            }
-
-            FunctionInvocationMetadata metadata;
-
-            try
-            {
-                metadata = JsonSerializer.Deserialize<FunctionInvocationMetadata>(JsonSerializer.Serialize(value), _caseInsensitiveJson);
-            }
-            catch (JsonException)
-            {
-                continue;
-            }
-
-            foreach (var name in metadata?.Names ?? [])
-            {
-                yield return name;
-            }
-        }
     }
 }

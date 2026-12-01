@@ -118,21 +118,8 @@ public abstract class CatalogRecipeStep<TEntry> : CatalogRecipeStepBase<TEntry>
     protected sealed override async ValueTask<TEntry> PrepareUpdateAsync(TEntry entry, JsonObject token)
     {
         var candidate = CreateDetachedCopy(entry);
-        var handlers = ShellScope.Services?.GetServices<ICatalogEntryHandler<TEntry>>()?.ToArray() ?? [];
 
-        if (handlers.Length == 0)
-        {
-            Populate(candidate, token);
-
-            return candidate;
-        }
-
-        var updating = new UpdatingContext<TEntry>(candidate, token);
-
-        foreach (var handler in handlers)
-        {
-            await handler.UpdatingAsync(updating);
-        }
+        await CatalogEntryDetachedUpdate.ApplyAsync(candidate, token, Populate);
 
         return candidate;
     }
@@ -142,8 +129,25 @@ public abstract class CatalogRecipeStep<TEntry> : CatalogRecipeStepBase<TEntry>
         => await Manager.UpdateAsync(entry, token);
 
     /// <inheritdoc/>
+    /// <remarks>The manager validates the entry, then <see cref="ValidatingAsync"/> may add the step's own errors.</remarks>
     protected override async ValueTask<ValidationResultDetails> ValidateAsync(TEntry entry)
-        => await Manager.ValidateAsync(entry);
+    {
+        var result = await Manager.ValidateAsync(entry);
+
+        await ValidatingAsync(entry, result);
+
+        return result;
+    }
+
+    /// <summary>
+    /// Adds the errors of rules a recipe must meet besides the manager's own validation, such as rules the admin
+    /// editor and the API check too. Nothing is added by default.
+    /// </summary>
+    /// <param name="entry">The entry about to be created, or the detached copy of an update.</param>
+    /// <param name="result">The manager's validation result, to add errors to.</param>
+    /// <returns>A task that completes when the entry is checked.</returns>
+    protected virtual ValueTask ValidatingAsync(TEntry entry, ValidationResultDetails result)
+        => ValueTask.CompletedTask;
 
     /// <inheritdoc/>
     protected override async ValueTask CreateAsync(TEntry entry)
