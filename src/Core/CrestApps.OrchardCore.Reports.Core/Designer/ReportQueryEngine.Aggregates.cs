@@ -81,7 +81,7 @@ public sealed partial class ReportQueryEngine
         {
             var field = filter.Filter.Field;
 
-            if (field is null || field.Kind != PlannedFieldKind.DataSetField || (filter.Filter.Definition.Exposed && UsesOptions(filter.Filter.Definition, field.DataType)))
+            if (field is null || field.Kind != PlannedFieldKind.DataSetField || (filter.Filter.Definition.Exposed && ListsDataOptions(filter.Filter.Definition, field.DataType)))
             {
                 return (null, "filter");
             }

@@ -1,0 +1,23 @@
+@using CrestApps.OrchardCore.Surveys.ViewModels
+@model SurveyEndingsEditViewModel
+
+@{
+    var prefix = Html.NameFor(m => m.Endings).ToString();
+    var rules = Html.NameFor(m => m.EndingRules).ToString();
+    var defaultName = Html.NameFor(m => m.DefaultEndingId).ToString();
+}
+
+<div data-rule-sources="@Model.Sources" data-repeater data-repeater-prefix="@prefix" data-repeater-also="@rules">
+    <p class="hint">@T["After the last page, the first ending whose rule holds is used, else the default one. Messages may use Liquid and {{code}} piping."]</p>
+    <div data-repeater-items>
+        @for (var i = 0; i < Model.Endings.Count; i++)
+        {
+            <partial name="_SurveyEndingRow" model="new SurveyRepeaterRowViewModel<SurveyEndingsEditViewModel> { Editor = Model, Prefix = prefix, RulesPrefix = rules, SharedName = defaultName, Index = i }" />
+        }
+    </div>
+    <template data-repeater-template>
+        <partial name="_SurveyEndingRow" model="new SurveyRepeaterRowViewModel<SurveyEndingsEditViewModel> { Editor = Model, Prefix = prefix, RulesPrefix = rules, SharedName = defaultName }" />
+    </template>
+    <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Ending"]</button>
+    <span asp-validation-for="Endings" class="text-danger"></span>
+</div>

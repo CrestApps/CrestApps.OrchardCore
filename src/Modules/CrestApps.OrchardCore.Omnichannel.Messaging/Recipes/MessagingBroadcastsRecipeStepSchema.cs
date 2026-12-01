@@ -22,8 +22,9 @@ internal sealed class MessagingBroadcastsRecipeStepSchema : RecordsRecipeStepSch
         =>
         [
             ("Name", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name of the broadcast.")),
-            ("Channel", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The channel the broadcast is sent on, such as 'sms'.")),
+            ("Channel", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The channel the broadcast is sent on, such as 'sms' or 'email'.")),
             ("ServiceAddress", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The address the broadcast is sent from, such as the business phone number.")),
+            ("Subject", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The subject line sent to every recipient, on a channel that has one, such as email.")),
             ("Body", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The message.")),
             ("Recipients", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The addresses the message goes to.")),
             ("OwnerAgentId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The user id of the agent who owns the replies.")),

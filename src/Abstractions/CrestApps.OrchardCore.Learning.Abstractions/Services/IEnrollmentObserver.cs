@@ -85,6 +85,17 @@ public interface IEnrollmentObserver
         => Task.CompletedTask;
 
     /// <summary>
+    /// An enrollment expired within the last <see cref="LearningUpkeepOptions.RecentlyExpiredHours"/> hours. Raised by
+    /// every run of the upkeep, for each such enrollment, so work that ends after access ended (a timed attempt submitted
+    /// at its deadline) can still be recorded. It changes nothing by itself, and may be raised many times.
+    /// </summary>
+    /// <param name="enrollment">The expired enrollment.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task RecentlyExpiredAsync(Enrollment enrollment, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// The learner of an active enrollment has not worked on the course for the inactivity period. Raised once until the
     /// learner works on the course again.
     /// </summary>

@@ -44,7 +44,7 @@ The engine asks the source only when the report:
 - reads one data set, with no joins and no row-level calculated fields among those its columns and filters use (calculated fields the query has but doesn't use don't count);
 - groups by data set fields, as they are or with the **Hour of day** (date-times), **Day**, **Week**, **Day of week**, **Month**, **Month of year**, **Quarter** or **Year** transform;
 - measures data set fields without a transform with **Count**, **Sum**, **Average**, **Minimum** or **Maximum**, or counts rows;
-- filters rows on data set fields with conditions the source can apply exactly, and has no viewer filter that lists options.
+- filters rows on data set fields with conditions the source can apply exactly, and has no viewer filter that lists the values found in the data (a filter whose choices come from another data set or a typed list doesn't count).
 
 Row filters are sent as exact conditions and date periods as UTC boundaries of local hours, days or months (at most 1,000 buckets per date). Whatever a source cannot answer exactly (a computed field, a text "contains" filter, a median or distinct count, a calculated field, an exposed filter that lists options) is read row by row as before, and so is anything the source declines by returning `null`. A source may return at most `MaxRowsPerDataSet` groups.
 
@@ -80,7 +80,7 @@ A query computes only the calculated fields its columns and filters use, and the
 
 ## Queries that read the same data set
 
-The queries of one run that read the same data set share one read (see [Interactive dashboards](interactive-dashboards.md#how-a-report-runs)): the first one reads it from its source, with every field any of the queries reads, and keeps the rows; the others read the rows kept. A query whose row filters include all of those of a kept read, such as one a click filters, reads the kept rows too. A run keeps at most `MaxSharedReadRows` rows of one read; a larger data set is read once per query.
+The queries of one run that read the same data set share one read (see [Interactive dashboards](interactive-dashboards.md#how-a-report-runs)): the first one reads it from its source, with every field any of the queries reads, and keeps the rows; the others read the rows kept. A query whose row filters include all of those of a kept read, such as one a click filters, reads the kept rows too, unless the data source implements `IReportSharedReadPolicy` (in `CrestApps.OrchardCore.Reports.Core`) and returns `false` from `ServesNarrowerReads` for the data set: then a kept read serves only queries with the same row filters, and every other set of filters reaches the data source. A data set that decides which rows to release from the filters it receives, such as the Surveys data sets that hold back small groups of an anonymous survey, opts out this way. A run keeps at most `MaxSharedReadRows` rows of one read; a larger data set is read once per query.
 
 On a scorecard dashboard shaped like a real one (2,000 calls, four queries that copy the same 70 calculated fields that search each call's summary, and three viewer filters), the full run reads the data set once instead of four times, and clicking an agent reads it once for the calls and the trend chart. The test `ReportDashboardScaleTests` builds that dashboard and writes the time it takes to its output.
 
@@ -118,6 +118,7 @@ The report and query identifiers (`crestapps.report.id`, `crestapps.report.query
 | `report.schema` | Data set schema a plan reads, whoever plans: report runs, views, the builder | `crestapps.report.data_source`, `crestapps.report.data_set`, `outcome` (`ok`, `not_found`, `error`) |
 | `report.query` | Run of a query | `crestapps.report.gate_wait_ms` (time waiting for `MaxConcurrentRuns`), `crestapps.report.rows.source`, `crestapps.report.rows.filtered`, `crestapps.report.rows.returned`, `crestapps.report.calculate_ms`, `crestapps.report.calc_errors`, `crestapps.report.grouped`, `crestapps.report.grouped_by_source`, `crestapps.report.pushdown_fallback`, `crestapps.report.sorted`, `crestapps.report.spills` |
 | `report.stream` | Query whose rows stream to another report, such as a live view | `crestapps.report.rows.source`, `crestapps.report.rows.returned`, `outcome` |
+| `report.filter_options` | Query of a report that waits to be run, listing the choices of its viewer filters without computing its result | `crestapps.report.rows.source`, `outcome` |
 | `report.read` | Read of a data set | `crestapps.report.data_source`, `crestapps.report.data_set`, `crestapps.report.fields`, `crestapps.report.rows.read`, `crestapps.report.read_shared` (read from the rows another query kept), `crestapps.report.truncated`, `crestapps.report.join_key_batches`, `crestapps.report.view.mode` (a view) |
 | `report.join` | Join | `crestapps.report.data_source`, `crestapps.report.data_set`, `crestapps.report.join_type`, `crestapps.report.join_keys`, `crestapps.report.rows.joined` |
 | `report.result` | Run of a query, while it builds its result and the groupings its totals, charts and pivots need | |

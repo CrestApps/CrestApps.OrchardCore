@@ -90,6 +90,10 @@
                 design.allowExport = value;
                 touch();
             }),
+            app.isView() ? null : checkbox(app.t('Wait for viewers to run the report'), !!design.runOnRequest, function (value) {
+                design.runOnRequest = value;
+                touch();
+            }, app.t('The report opens with its filters only and shows data once the viewer clicks Run Report, like pausing auto updates in Tableau. Use it for slow reports or when people should pick filters first. Exports, workflows and dashboard widgets still run it.')),
             // A view's refresh schedule (see designer-refresh.js).
             app.isView() && app.renderRefresh ? app.renderRefresh() : null]);
     };

@@ -1,0 +1,38 @@
+@using CrestApps.OrchardCore.Surveys.ViewModels
+@model SurveyRepeaterRowViewModel<SurveyChoicesEditViewModel>
+
+@* One choice of the choices editor: the rows the question has and the template of a new row both render here. *@
+@{
+    var editor = Model.Editor;
+    var choice = Model.IsTemplate ? new SurveyChoice() : editor.Choices[Model.Index.Value];
+    var rule = Model.IsTemplate || Model.Index.Value >= editor.ChoiceRules.Count ? string.Empty : editor.ChoiceRules[Model.Index.Value];
+}
+
+<div class="border rounded p-2 mb-2" data-repeater-item>
+    <input type="hidden" name="@Model.Name("Id")" value="@choice.Id" />
+    <div class="input-group mb-1">
+        <span class="input-group-text" title="@T["Drag to reorder"]"><i class="fa-solid fa-grip-vertical" aria-hidden="true"></i></span>
+        <input name="@Model.Name("Text")" value="@choice.Text" class="form-control" placeholder="@T["Choice"]" aria-label="@T["Choice"]" />
+        <input name="@Model.Name("Value")" value="@choice.Value" class="form-control flex-grow-0 w-25" placeholder="@T["Value"]" aria-label="@T["Export value"]" />
+        <button type="button" class="btn btn-outline-danger" data-repeater-remove aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+    <div class="d-flex flex-wrap gap-3 small">
+        <input name="@Model.Name("ImageUrl")" value="@choice.ImageUrl" class="form-control form-control-sm w-auto flex-grow-1" placeholder="@T["Image path"]" aria-label="@T["Image path"]" />
+        @if (editor.SupportsOther)
+        {
+            <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="@Model.Name("IsOther")" value="true" checked="@choice.IsOther" />@T["Other with text"]</label>
+        }
+        <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="@Model.Name("IsExclusive")" value="true" checked="@choice.IsExclusive" />@T["Clears the others"]</label>
+        <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="@Model.Name("Pinned")" value="true" checked="@choice.Pinned" />@T["Pinned"]</label>
+        <label class="form-check-label"><input type="checkbox" class="form-check-input me-1" name="@Model.Name("Retired")" value="true" checked="@choice.Retired" />@T["Retired"]</label>
+    </div>
+    <details class="mt-1" data-rule-field>
+        <summary class="small">@(choice.Visibility?.Mode == VisibilityMode.HideWhen ? T["Hide this choice when"] : T["Show this choice only when"])</summary>
+        <input type="hidden" name="@Model.RuleName" value="@rule" data-rule-value />
+        <div data-rule-builder></div>
+        @if (!string.IsNullOrWhiteSpace(choice.Visibility?.Formula))
+        {
+            <span class="hint">@T["Its formula is kept and checked on the server: {0}", choice.Visibility.Formula]</span>
+        }
+    </details>
+</div>

@@ -72,13 +72,13 @@ internal sealed class PayHistoryRecipeStepSchema : IRecipeStep
         var line = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("Type", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Earning", "Deduction", "EmployerContribution", "ImputedIncome", "Reimbursement", "Memo", "Tax")),
+                ("Type", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Earning", "Deduction", "EmployerContribution", "ImputedIncome", "Reimbursement", "Memo", "Tax").Description("What kind of line it is.")),
                 ("PayCodeId", Text("The pay code's id, for a line that is not a tax.")),
                 ("TaxCode", Text("The tax's code, for a tax.")),
                 ("TaxCategory", Text("The tax category, such as IncomeTax.")),
                 ("Description", Text("What the line is.")),
                 ("Jurisdiction", Text("The tax's jurisdiction, such as US.")),
-                ("Payer", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Employee", "Employer")),
+                ("Payer", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Employee", "Employer").Description("Who pays the tax.")),
                 ("Hours", Number("The hours.")),
                 ("Rate", Number("The rate.")),
                 ("Amount", Number("The amount, positive.")),
@@ -106,11 +106,11 @@ internal sealed class PayHistoryRecipeStepSchema : IRecipeStep
                             ("Currency", Text("The three-letter currency code.")),
                             ("Gross", Number("The gross pay.")),
                             ("Net", Number("The net pay.")),
-                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Final", "Paid", "Voided")),
-                            ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(line)),
-                            ("Payments", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object))),
+                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Final", "Paid", "Voided").Description("The statement's status: Final (imported as Paid), Paid or Voided. A statement without one is refused as a draft.")),
+                            ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(line).Description("The statement's lines: earnings, deductions, contributions and taxes.")),
+                            ("Payments", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.Object)).Description("How the net pay was paid: Method, BankAccountId, Amount and Reference, such as a check number.")),
                             ("Snapshot", new JsonSchemaBuilder().Type(SchemaValueType.Object).Description("The names and addresses as printed.")))
-                        .Required("EmployerId", "PayDate"))))
+                        .Required("EmployerId", "PayDate", "Status"))))
             .Required("name", PayHistoryRecipeStep.EntriesName)
             .Build();
 

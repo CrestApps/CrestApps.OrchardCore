@@ -1,12 +1,13 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.FileStorage;
-using CrestApps.OrchardCore.Learning.Assessments.Core.Services;
 using CrestApps.OrchardCore.Learning.Certifications;
 using CrestApps.OrchardCore.Learning.Certifications.Core.Services;
 using CrestApps.OrchardCore.Learning.Certifications.Models;
 using CrestApps.OrchardCore.Learning.Certifications.Recipes;
 using CrestApps.OrchardCore.Learning.Certifications.Services;
+using CrestApps.OrchardCore.Learning.Core.Surveys;
 using CrestApps.OrchardCore.PersonalData;
+using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Recipes.Models;
@@ -41,9 +42,9 @@ public sealed class CertificationModuleTests
         async Task<IReadOnlyList<(CertificationPathProgress Progress, string RecordId)>> RestingOn(CrestApps.OrchardCore.Learning.Models.Enrollment enrollment)
             => await h.RunAsync(services =>
             {
-                var attempts = services.GetRequiredService<AssessmentAttemptStore>();
+                var responses = services.GetRequiredService<ISurveyResponseQueries>();
 
-                return services.GetRequiredService<DefaultCertificationPathService>().ListRestingOnAsync(enrollment, async id => (await attempts.FindByIdAsync(id))?.EnrollmentId);
+                return services.GetRequiredService<DefaultCertificationPathService>().ListRestingOnAsync(enrollment, async id => LearningSurveyContexts.EnrollmentIdOf(await responses.FindByIdAsync(id)));
             });
 
         var fromCourse = await RestingOn(course);
@@ -90,6 +91,42 @@ public sealed class CertificationModuleTests
         Assert.Equal(existing.ItemId, path.ItemId);
         Assert.Equal(45, path.RenewalWindowDays);
         Assert.Single(path.InitialRequirements);
+    }
+
+    [Theory]
+    [InlineData("\"Any\"", "\"FixedDate\"")]
+    [InlineData("1", "2")]
+    public async Task RecipeStep_ReadsTheJoinAndReferenceDateByNameOrNumber(string join, string referenceDate)
+    {
+        // Arrange
+        await using var h = await CertificationHarness.CreateAsync(configure: services => services.AddScoped<LearningCertificationPathsRecipeStep>());
+        await h.AddPathAsync();
+
+        var step = JsonNode.Parse($$"""
+            {
+              "name": "{{CertificationsConstants.RecipeStepName}}",
+              "Paths": [
+                {
+                  "certificationName": "Workplace Safety",
+                  "join": {{join}},
+                  "referenceDate": {{referenceDate}},
+                  "initialRequirements": [ { "kind": "{{CertificationsConstants.RequirementKinds.CourseCompleted}}", "targetId": "safety" } ]
+                }
+              ]
+            }
+            """).AsObject();
+
+        // Act
+        var errors = await ImportAsync(h, step);
+        var paths = await h.RunAsync(services => services.GetRequiredService<ICertificationPathService>().ListAsync());
+
+        // Assert
+        Assert.Empty(errors);
+
+        var path = Assert.Single(paths);
+
+        Assert.Equal(RequirementJoin.Any, path.Join);
+        Assert.Equal(CertificationReferenceDate.FixedDate, path.ReferenceDate);
     }
 
     [Fact]

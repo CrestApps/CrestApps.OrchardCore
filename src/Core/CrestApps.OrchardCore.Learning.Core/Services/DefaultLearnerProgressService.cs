@@ -1,4 +1,4 @@
-using CrestApps.Core;
+using OrchardCore;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
 using Microsoft.Extensions.Logging;
@@ -187,17 +187,27 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
                 item.Score = Math.Clamp(result.Score.Value, 0, 100);
             }
 
+            // A completion-only result (an anonymous survey) keeps no score, and the item leaves the course grade.
+            item.CompletionOnly = result.CompletionOnly;
+
+            if (result.CompletionOnly)
+            {
+                item.Score = null;
+            }
+
             item.Attempts = Math.Max(item.Attempts, result.Attempts);
             item.SelfReported = result.SelfReported;
             item.ResultSelfReported = result.SelfReported;
 
             var passMark = context.Entry.Part?.PassMark;
 
-            item.Passed = result.Passed ?? (passMark is not null && item.Score is not null ? item.Score >= passMark : item.Passed);
+            item.Passed = result.PassDecided
+                ? result.Passed
+                : result.Passed ?? (passMark is not null && item.Score is not null ? item.Score >= passMark : item.Passed);
             context.Result = result;
 
             return null;
-        }, cancellationToken, manual: !string.IsNullOrEmpty(result.RecordedBy), whenCompleted: completed => AfterCompletionAsync(completed, result, cancellationToken));
+        }, cancellationToken, manual: !string.IsNullOrEmpty(result.RecordedBy), whenCompleted: completed => AfterCompletionAsync(completed, result, cancellationToken), workStartedUtc: result.WorkStartedUtc);
     }
 
     // After completion the enrollment is a record, with two exceptions. A first score of a gradable item, such as work
@@ -237,7 +247,9 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
         }
 
         item.Score = Math.Clamp(result.Score.Value, 0, 100);
-        item.Passed = result.Passed ?? (entry.Part.PassMark is { } passMark ? item.Score >= passMark : item.Passed);
+        item.Passed = result.PassDecided
+            ? result.Passed
+            : result.Passed ?? (entry.Part.PassMark is { } passMark ? item.Score >= passMark : item.Passed);
         item.SelfReported = result.SelfReported;
         item.ResultSelfReported = result.SelfReported;
         progress.ModifiedUtc = now;
@@ -319,8 +331,15 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
             return false;
         }
 
-        item.FirstAccessUtc ??= now;
-        item.LastAccessUtc = now;
+        // A result of an anonymous response is recorded by the day only, and the last access stays where it was.
+        var anonymousDay = update.Result?.AnonymousDayUtc;
+
+        item.FirstAccessUtc ??= anonymousDay ?? now;
+
+        if (anonymousDay is null)
+        {
+            item.LastAccessUtc = now;
+        }
 
         if (item.State == CourseItemState.NotStarted)
         {
@@ -333,7 +352,7 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         if (itemCompleted)
         {
-            item.CompletedUtc = now;
+            item.CompletedUtc = anonymousDay ?? now;
         }
 
         progress.ModifiedUtc = now;
@@ -575,7 +594,7 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
         enrollment.Status = EnrollmentStatus.Completed;
     }
 
-    private Task<ProgressUpdate> UpdateAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, CancellationToken cancellationToken, bool manual = false, Func<CompletedContext, Task> whenCompleted = null)
+    private Task<ProgressUpdate> UpdateAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, CancellationToken cancellationToken, bool manual = false, Func<CompletedContext, Task> whenCompleted = null, DateTime? workStartedUtc = null)
     {
         if (enrollment is null || string.IsNullOrEmpty(itemId))
         {
@@ -584,12 +603,12 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         return _writeGate.RunAsync(
             enrollment.ItemId,
-            notifications => UpdateCoreAsync(enrollment, itemId, apply, notifications, manual, cancellationToken, whenCompleted),
+            notifications => UpdateCoreAsync(enrollment, itemId, apply, notifications, manual, cancellationToken, whenCompleted, workStartedUtc),
             () => new ProgressUpdate { Enrollment = enrollment, RefusedReason = LearningRefusals.Busy },
             cancellationToken);
     }
 
-    private async Task<ProgressUpdate> UpdateCoreAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, IList<Func<Task>> notifications, bool manual, CancellationToken cancellationToken, Func<CompletedContext, Task> whenCompleted = null)
+    private async Task<ProgressUpdate> UpdateCoreAsync(Enrollment enrollment, string itemId, Func<UpdateContext, string> apply, IList<Func<Task>> notifications, bool manual, CancellationToken cancellationToken, Func<CompletedContext, Task> whenCompleted = null, DateTime? workStartedUtc = null)
     {
         // Read the enrollment again inside the lock: a caller may hold a copy read earlier or in another scope, and
         // deciding on that copy could complete the course twice or save a second document.
@@ -622,7 +641,7 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         progress ??= new EnrollmentProgress
         {
-            ItemId = UniqueId.GenerateId(),
+            ItemId = IdGenerator.GenerateId(),
             EnrollmentId = enrollment.ItemId,
             UserId = enrollment.UserId,
             CourseId = enrollment.CourseId,
@@ -646,7 +665,16 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
             return new ProgressUpdate { Enrollment = enrollment, Progress = progress, Item = progress.Find(itemId), ItemCompleted = completedAfter };
         }
 
-        if (manual ? enrollment.Status != EnrollmentStatus.Active : !EnrollmentAccess.HasAccess(enrollment, now))
+        // Staff work (a grade, a regrade, an item marked done) reaches an active enrollment and one whose access ended: an
+        // essay handed in on the last day is graded after the hourly upkeep expired the enrollment. An enrollment whose
+        // access ended never completes from it (see below). A withdrawn or suspended enrollment takes nothing. The
+        // learner's own work needs access now, unless it started while they had access: a timed attempt started before
+        // access ended and submitted at its deadline afterwards is still theirs.
+        var noAccess = manual
+            ? enrollment.Status is not (EnrollmentStatus.Active or EnrollmentStatus.Expired)
+            : !EnrollmentAccess.HasAccess(enrollment, now) && !EnrollmentAccess.HadAccessWhenStarted(enrollment, workStartedUtc);
+
+        if (noAccess)
         {
             return new ProgressUpdate { Enrollment = enrollment, Progress = progress, RefusedReason = LearningRefusals.NoAccess };
         }
@@ -691,8 +719,18 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
             return new ProgressUpdate { Enrollment = enrollment, Progress = progress, Item = isNewProgress ? null : item, RefusedReason = refused };
         }
 
-        item.FirstAccessUtc ??= now;
-        item.LastAccessUtc = now;
+        // A result of an anonymous response is recorded by the day only: the item's completion, and a course completion
+        // it causes, carry the start of the day, and the last access and activity stay where they were, so no exact time
+        // links the learner to the response.
+        var anonymousDay = context.Result?.AnonymousDayUtc;
+        var stamp = anonymousDay ?? now;
+
+        item.FirstAccessUtc ??= stamp;
+
+        if (anonymousDay is null)
+        {
+            item.LastAccessUtc = now;
+        }
 
         if (item.State == CourseItemState.NotStarted)
         {
@@ -710,7 +748,7 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         if (itemCompleted)
         {
-            item.CompletedUtc = now;
+            item.CompletedUtc = stamp;
         }
 
         progress.ModifiedUtc = now;
@@ -728,11 +766,11 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         if (enrollment.StartedUtc is null)
         {
-            enrollment.StartedUtc = now;
+            enrollment.StartedUtc = stamp;
             enrollmentChanged = true;
         }
 
-        if (enrollment.LastActivityUtc is null || now - enrollment.LastActivityUtc >= _activityWriteInterval)
+        if (anonymousDay is null && (enrollment.LastActivityUtc is null || now - enrollment.LastActivityUtc >= _activityWriteInterval))
         {
             enrollment.LastActivityUtc = now;
             enrollmentChanged = true;
@@ -752,9 +790,14 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
 
         var courseCompleted = false;
 
-        if (enrollment.Status == EnrollmentStatus.Active && await _completionEvaluator.IsCompleteAsync(outline, enrollment, progress, grade))
+        // Only an active enrollment whose access hasn't ended completes. A result recorded after access ended (a late staff
+        // grade, a timed attempt submitted at its deadline) is kept on the item, but never completes the course, whether
+        // or not the hourly upkeep has expired the enrollment yet, so the outcome doesn't depend on when the upkeep ran.
+        var accessEnded = enrollment.AccessEndsUtc is { } accessEnds && accessEnds <= now;
+
+        if (enrollment.Status == EnrollmentStatus.Active && !accessEnded && await _completionEvaluator.IsCompleteAsync(outline, enrollment, progress, grade))
         {
-            Complete(enrollment, outline, progress, now, grade, passed, manual ? context.Result?.RecordedBy ?? context.Item.CompletedBy : enrollment.UserId);
+            Complete(enrollment, outline, progress, stamp, grade, passed, manual ? context.Result?.RecordedBy ?? context.Item.CompletedBy : enrollment.UserId);
             enrollmentChanged = true;
             courseCompleted = true;
         }
@@ -877,6 +920,12 @@ public sealed class DefaultLearnerProgressService : ILearnerProgressService
                 else if (item.Passed == false)
                 {
                     item.State = CourseItemState.Failed;
+                }
+                else if (result is { CompletedWithoutPassDecision: true })
+                {
+                    // Nothing decides a pass (no pass mark and no deciding band, or an anonymous survey): the work is
+                    // done, so the item is completed, neither passed nor failed.
+                    item.State = CourseItemState.Completed;
                 }
 
                 break;
