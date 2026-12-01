@@ -27,7 +27,7 @@ namespace CrestApps.OrchardCore.Users.Services;
 /// password"), and a login can be linked from a code session, while a credential somebody else added stays. So the
 /// proof never keeps more than what was shown.
 /// </remarks>
-public sealed class EmailOwnershipProof
+public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
 {
     /// <summary>
     /// The step a right code establishes on the code page for an account without a password that signs in only through
@@ -263,6 +263,10 @@ public sealed class EmailOwnershipProof
     /// <param name="cancellationToken">The cancellation token.</param>
     public Task<EmailProofResult> RecordAsync(User account, CancellationToken cancellationToken = default)
         => RecordAsync(account, passwordShown: false, shownLogin: null, cancellationToken);
+
+    /// <inheritdoc/>
+    Task<EmailProofResult> IEmailOwnershipRecorder.RecordAsync(User account, bool passwordShown, CancellationToken cancellationToken)
+        => RecordAsync(account, passwordShown, shownLogin: null, cancellationToken);
 
     /// <summary>
     /// Confirms the account's address and records it as proved, keeping only the credential the request showed.

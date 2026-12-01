@@ -1,4 +1,4 @@
-namespace CrestApps.OrchardCore.Users.Services;
+namespace CrestApps.OrchardCore.Users.Core.Services;
 
 /// <summary>
 /// What recording the proof of an account's address did.
