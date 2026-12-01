@@ -90,6 +90,11 @@ internal static class InstallmentPlanPaymentEndpoints
                 // The card-testing limits apply to a card typed in here too, counted for the staff member who types it: staff
                 // taking customers' cards from one office would otherwise share one network's declines.
                 ClientNetworkKey = ClientNetworkKey.From(httpContext),
+
+                // A network key that is a private proxy every buyer shares is never blocked as a network; a staff member's
+                // key is their own and stays counted.
+                ClientNetworkIsProxy = string.Equals(ClientNetworkKey.From(httpContext), ClientNetworkKey.NetworkOnly(httpContext), StringComparison.Ordinal) &&
+                    ClientNetworkKey.IsUnappliedPrivateProxy(httpContext),
             },
             httpContext.RequestAborted);
 

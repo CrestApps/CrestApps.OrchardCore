@@ -30,6 +30,7 @@ internal sealed class CheckoutMigrations : DataMigration
             .Column<DateTime>("ModifiedUtc")
             .Column<DateTime>("CompletedUtc", column => column.Nullable())
             .Column<string>("ClientNetworkHash", column => column.Nullable().WithLength(CheckoutSessionIndexProvider.NetworkHashLength))
+            .Column<string>("ClientPlatformHash", column => column.Nullable().WithLength(CheckoutSessionIndexProvider.NetworkHashLength))
         );
 
         await SchemaBuilder.AlterIndexTableAsync<CheckoutSessionIndex>(table =>
@@ -37,6 +38,7 @@ internal sealed class CheckoutMigrations : DataMigration
             table.CreateIndex("IDX_CheckoutSessionIndex_SessionId", "SessionId", "Status", "OwnerId");
             table.CreateIndex("IDX_CheckoutSessionIndex_Reference", "ReferenceType", "ReferenceId");
             table.CreateIndex("IDX_CheckoutSessionIndex_ClientNetwork", "ClientNetworkHash", "Status");
+            table.CreateIndex("IDX_CheckoutSessionIndex_ClientPlatform", "ClientPlatformHash", "Status");
         });
 
         // Finds a person's checkouts by owner and by email, for access and erasure requests.
@@ -134,8 +136,8 @@ internal sealed class CheckoutMigrations : DataMigration
     }
 
     /// <summary>
-    /// Adds the hash of the network a checkout's payment was begun from, so the card-testing protection finds the live
-    /// checkouts of a network it blocked and cancels their payments. A checkout begun before has none, and is left to the
+    /// Adds the hashes of the network and of the agent platform a checkout's payment was begun from, so the card-testing
+    /// protection finds the live checkouts of a network or platform it blocked and cancels their payments. A checkout begun before has none, and is left to the
     /// check made on each of its declines.
     /// </summary>
     /// <returns>The migration version number.</returns>
@@ -152,6 +154,18 @@ internal sealed class CheckoutMigrations : DataMigration
             "IDX_CheckoutSessionIndex_ClientNetwork",
             null,
             "ClientNetworkHash", "Status");
+
+        await IndexTableColumnCreation.AddIfMissingAsync<CheckoutSessionIndex>(
+            SchemaBuilder,
+            null,
+            "ClientPlatformHash",
+            table => table.AddColumn<string>("ClientPlatformHash", column => column.Nullable().WithLength(CheckoutSessionIndexProvider.NetworkHashLength)));
+
+        await IndexTableIndexCreation.CreateIfMissingAsync<CheckoutSessionIndex>(
+            SchemaBuilder,
+            "IDX_CheckoutSessionIndex_ClientPlatform",
+            null,
+            "ClientPlatformHash", "Status");
 
         return 3;
     }

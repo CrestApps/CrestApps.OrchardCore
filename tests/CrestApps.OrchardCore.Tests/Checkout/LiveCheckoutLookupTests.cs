@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Indexes;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Tests.Utilities;
 using OrchardCore.Entities;
 using YesSql;
@@ -33,6 +34,10 @@ public sealed class LiveCheckoutLookupTests
                 await session.SaveAsync(Checkout("elsewhere", "198.51.100.9", CheckoutSessionStatus.Pending), cancellationToken: TestContext.Current.CancellationToken);
                 await session.SaveAsync(Checkout("customer-elsewhere", "198.51.100.10", CheckoutSessionStatus.Pending, ownerId: "customer-1"), cancellationToken: TestContext.Current.CancellationToken);
                 await session.SaveAsync(Checkout("behind-proxy", "203.0.113.7", CheckoutSessionStatus.Pending, networkIsProxy: true), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveAsync(Checkout("agent-buyer-1", ClientNetworkKey.ForAgentBuyer("platform-1", "chk-1"), CheckoutSessionStatus.AwaitingProvider), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveAsync(Checkout("agent-buyer-2", ClientNetworkKey.ForAgentBuyer("platform-1", "chk-2"), CheckoutSessionStatus.Pending), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveAsync(Checkout("agent-buyer-done", ClientNetworkKey.ForAgentBuyer("platform-1", "chk-3"), CheckoutSessionStatus.Completed), cancellationToken: TestContext.Current.CancellationToken);
+                await session.SaveAsync(Checkout("other-platform", ClientNetworkKey.ForAgentBuyer("platform-2", "chk-1"), CheckoutSessionStatus.Pending), cancellationToken: TestContext.Current.CancellationToken);
                 await session.SaveChangesAsync(TestContext.Current.CancellationToken);
             }
 
@@ -40,14 +45,18 @@ public sealed class LiveCheckoutLookupTests
             var lookup = new LiveCheckoutLookup(reader);
 
             // Act
-            var ofNetwork = await lookup.ListLiveSessionIdsAsync("203.0.113.7", ownerId: null, limit: 20, TestContext.Current.CancellationToken);
-            var ofBoth = await lookup.ListLiveSessionIdsAsync("203.0.113.7", "customer-1", limit: 20, TestContext.Current.CancellationToken);
-            var bounded = await lookup.ListLiveSessionIdsAsync("203.0.113.7", "customer-1", limit: 1, TestContext.Current.CancellationToken);
+            var ofNetwork = await lookup.ListLiveSessionIdsAsync("203.0.113.7", ownerId: null, agentPlatformKey: null, limit: 20, TestContext.Current.CancellationToken);
+            var ofBoth = await lookup.ListLiveSessionIdsAsync("203.0.113.7", "customer-1", agentPlatformKey: null, limit: 20, TestContext.Current.CancellationToken);
+            var bounded = await lookup.ListLiveSessionIdsAsync("203.0.113.7", "customer-1", agentPlatformKey: null, limit: 1, TestContext.Current.CancellationToken);
+            var ofPlatform = await lookup.ListLiveSessionIdsAsync(networkKey: null, ownerId: null, ClientNetworkKey.ForAgentPlatform("platform-1"), limit: 20, TestContext.Current.CancellationToken);
 
             // Assert: a completed checkout, another network's and a shared proxy's (never blocked as a network) are left out.
             Assert.Equal(["from-network", "from-network-paying"], ofNetwork.Order(StringComparer.Ordinal));
             Assert.Equal(["customer-elsewhere", "from-network", "from-network-paying"], ofBoth.Order(StringComparer.Ordinal));
             Assert.Single(bounded);
+
+            // Round 5: every live checkout of a platform's buyers, and no other platform's.
+            Assert.Equal(["agent-buyer-1", "agent-buyer-2"], ofPlatform.Order(StringComparer.Ordinal));
         }
         finally
         {

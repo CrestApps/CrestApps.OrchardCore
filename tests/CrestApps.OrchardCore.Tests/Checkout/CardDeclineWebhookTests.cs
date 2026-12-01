@@ -246,6 +246,37 @@ public sealed class CardDeclineWebhookTests
     }
 
     /// <summary>
+    /// Round 5: buyers' keys are indexed per buyer, so once an agent platform was blocked, its other buyers' payments kept
+    /// their client secrets. The decline that finds the platform blocked now cancels every live payment of its buyers.
+    /// </summary>
+    [Fact]
+    public async Task OnceAnAgentPlatformIsBlocked_ItsOtherBuyersLivePayments_AreCanceled()
+    {
+        var (handler, _) = Create(platformLimit: 5);
+
+        static string Buyer(string platform, string checkout)
+            => ClientNetworkKey.ForAgentBuyer(platform, checkout);
+
+        // Six buyers of one platform hold a client secret each; a buyer of another platform holds one too.
+        for (var i = 1; i <= 6; i++)
+        {
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedKey($"session-{i}", Buyer("platform-1", "chk-" + i)));
+        }
+
+        await SeedAttemptAsync("attempt-other", "pi_other", SeedKey("session-other", Buyer("platform-2", "chk-1")));
+
+        // One card on each of the first five buyers: the fifth decline blocks the platform, not any one buyer.
+        for (var i = 1; i <= 5; i++)
+        {
+            await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(["pi_1", "pi_2", "pi_3", "pi_4", "pi_5", "pi_6"], _canceledIntents.Order(StringComparer.Ordinal));
+        Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-other", TestContext.Current.CancellationToken)).State);
+    }
+
+    /// <summary>
     /// RL-2 owner decision (b): a checkout begun through a private proxy that no one applied shares its network key with
     /// every buyer of the store, so its declines neither block the network nor cancel the other buyers' payments.
     /// </summary>
@@ -424,6 +455,17 @@ public sealed class CardDeclineWebhookTests
     private CheckoutSession Seed(string sessionId)
         => SeedFrom(sessionId, Network);
 
+    // A checkout whose payment was begun with a key that isn't an address, such as an agent buyer's.
+    private CheckoutSession SeedKey(string sessionId, string clientKey)
+    {
+        var session = new CheckoutSession { SessionId = sessionId, Status = CheckoutSessionStatus.AwaitingProvider, Currency = "USD" };
+        session.Put(new CheckoutClientInfo { NetworkKey = clientKey });
+        _sessions.Seed(session);
+        _seeded.Add(session);
+
+        return session;
+    }
+
     private Task SeedAttemptAsync(string attemptId, string reference, CheckoutSession session, PaymentAttemptState state = PaymentAttemptState.Pending, string obligationId = CheckoutObligations.OneTime, bool isSuperseded = false)
     {
         // After a decline Stripe leaves the PaymentIntent waiting for another card.
@@ -443,11 +485,12 @@ public sealed class CardDeclineWebhookTests
         }).AsTask();
     }
 
-    private (IPaymentEvent Handler, PaymentVelocityGate Gate) Create(IDistributedLock distributedLock = null)
+    private (IPaymentEvent Handler, PaymentVelocityGate Gate) Create(IDistributedLock distributedLock = null, int platformLimit = 50)
     {
         distributedLock ??= new LocalLock(NullLogger<LocalLock>.Instance);
 
         var options = CreateOptions();
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, platformLimit, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));
 
         var clock = new TestClock(DateTime.UtcNow);
         var limiter = new DistributedAttemptLimiter(_cache, distributedLock, new ShellSettings { Name = "Default" }, clock, Options.Create(options), NullLogger<DistributedAttemptLimiter>.Instance);
@@ -561,7 +604,7 @@ public sealed class CardDeclineWebhookTests
     }
 
     // Answers as LiveCheckoutLookup does over CheckoutSessionIndex (LiveCheckoutLookupTests runs the real query): the live
-    // checkouts whose indexed network hash or owner matches, the network hash being empty for a shared proxy.
+    // checkouts whose indexed network hash, platform hash or owner matches, the network hash being empty for a shared proxy.
     private sealed class SeededLiveCheckoutLookup : ILiveCheckoutLookup
     {
         private readonly List<CheckoutSession> _sessions;
@@ -569,9 +612,10 @@ public sealed class CardDeclineWebhookTests
         public SeededLiveCheckoutLookup(List<CheckoutSession> sessions)
             => _sessions = sessions;
 
-        public Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, int limit, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, string agentPlatformKey, int limit, CancellationToken cancellationToken = default)
         {
             var hash = CheckoutSessionIndexProvider.HashNetwork(networkKey);
+            var platformHash = CheckoutSessionIndexProvider.HashNetwork(agentPlatformKey);
 
             IReadOnlyList<string> ids = [.. _sessions
                 .Where(session => session.Status is CheckoutSessionStatus.Pending or CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending)
@@ -579,7 +623,10 @@ public sealed class CardDeclineWebhookTests
                 {
                     var indexed = session.TryGet<CheckoutClientInfo>(out var client) && !client.NetworkIsProxy ? CheckoutSessionIndexProvider.HashNetwork(client.NetworkKey) : null;
 
+                    var indexedPlatform = CheckoutSessionIndexProvider.HashNetwork(ClientNetworkKey.GetAgentPlatform(client?.NetworkKey));
+
                     return (hash is not null && string.Equals(indexed, hash, StringComparison.Ordinal)) ||
+                        (platformHash is not null && string.Equals(indexedPlatform, platformHash, StringComparison.Ordinal)) ||
                         (!string.IsNullOrEmpty(ownerId) && string.Equals(session.OwnerId, ownerId, StringComparison.Ordinal));
                 })
                 .Select(session => session.SessionId)

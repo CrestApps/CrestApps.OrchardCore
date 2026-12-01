@@ -53,9 +53,9 @@ reconciliation sweep asked, and, for a provider that confirms the card in the br
 reports a failed confirmation, including the declined first invoice of a subscription. An event Stripe delivers again is
 not counted again. A buyer can try several cards against one Stripe payment, so the payment is canceled at Stripe and the
 buyer must begin a new one, which the card-testing gate can refuse, after three failed confirmations, or at the first
-failed confirmation once the network or the customer is blocked. The failed confirmation that finds the network or the
-customer blocked also cancels their other live payments (up to 20 checkouts at a time), so client secrets opened before
-the block take no more cards. Only a payment that is still waiting for a card is
+failed confirmation once the network or the customer is blocked. The failed confirmation that finds the network, the
+customer or an agent platform blocked also cancels their other live payments (every buyer's, for a platform; up to 20
+checkouts at a time), so client secrets opened before the block take no more cards. Only a payment that is still waiting for a card is
 canceled: one the buyer has paid, or is authenticating, is left alone and never refunded by this protection. A
 subscription's open first invoice is voided with it. A saved card charged without the buyer (a renewal, a staff charge)
 is never counted.
