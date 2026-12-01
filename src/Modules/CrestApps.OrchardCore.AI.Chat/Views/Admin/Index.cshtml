@@ -17,7 +17,7 @@
     </breadcrumb>
 </zone>
 
-<div class="d-flex flex-row flex-grow-1 mb-3" style="min-height: 0;">
+<div class="ta-content-fluid d-flex flex-row flex-grow-1 mb-3" style="min-height: 0;">
 
     <div class="d-flex flex-column flex-grow-1 overflow-hidden">
         @await DisplayAsync(Model.Content)
@@ -25,7 +25,7 @@
 
     @if (Model.History is not null && Model.History.Count > 0)
     {
-        <div class="d-none d-md-block flex-shrink-0 bg-theme p-2 border rounded overflow-y-auto" style="width: 20rem;">
+        <div class="ai-chat-panel d-none d-md-block flex-shrink-0 bg-theme p-2 border overflow-y-auto" style="width: 20rem;">
             <div class="list-group">
                 @foreach (var record in Model.History)
                 {
@@ -38,6 +38,10 @@
 </div>
 
 <style at="Head">
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
+    }
     /* The chat fills the rest of the screen below the breadcrumb, whether or not the trail is shown. */
     .ta-content {
         display: flex !important;
@@ -47,8 +51,17 @@
         padding-right: 0 !important;
         padding-bottom: 0 !important;
     }
+    /* TheAdmin wraps the page in a centered column; it grows to fill the content area instead of shrinking to the chat. */
+    .ta-content > .ta-content-column {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
+    }
     /* The page gutter is removed above, so the trail takes the same inset as the chat's container-fluid. */
-    .ta-content > .oc-breadcrumb {
+    .ta-content > .oc-breadcrumb,
+    .ta-content-column > .oc-breadcrumb {
         padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5);
         padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5);
     }

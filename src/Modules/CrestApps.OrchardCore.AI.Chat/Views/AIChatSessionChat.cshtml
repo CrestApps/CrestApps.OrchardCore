@@ -142,7 +142,7 @@
 }
 
 <div class="container-fluid d-flex flex-column h-100">
-    <div class="flex-grow-1 overflow-y-auto p-3 mb-3 rounded-2 border bg-theme" id="@chatContainerHtmlId">
+    <div class="ai-chat-panel flex-grow-1 overflow-y-auto p-3 mb-3 border bg-theme" id="@chatContainerHtmlId">
         <div class="w-100 ai-chat-messages">
             @{
                 var sessionPrompts = !string.IsNullOrEmpty(Model.Session?.SessionId)
@@ -185,7 +185,7 @@
 
         @* The chat client needs the composer elements to start, so a read-only review keeps them in the page,
            hidden and disabled, rather than removing them. *@
-        <div class="ai-chat-prompt-container bg-body text-body rounded border w-100@(isReadOnly ? " d-none" : string.Empty)">
+        <div class="ai-chat-prompt-container ai-chat-panel bg-body text-body border w-100@(isReadOnly ? " d-none" : string.Empty)">
 
             @if (sessionDocumentsEnabled)
             {
@@ -206,7 +206,7 @@
                 @if (promptGeneratedProfiles.Any())
                 {
                     <div class="dropdown">
-                        <button class="btn btn-outline-secondary rounded-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <i class="fa-solid fa-screwdriver-wrench"></i>
                         </button>
                         <ul class="dropdown-menu">
@@ -222,12 +222,12 @@
 
                 <div class="d-flex gap-2 align-items-center ms-auto">
 
-                    <button class="btn btn-outline-secondary rounded stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice Input"]" style="display: none;">
+                    <button class="btn btn-outline-secondary stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice Input"]" style="display: none;">
                         <i class="fa-solid fa-microphone"></i>
                     </button>
 
                     @* Send sits with the message box it belongs to. *@
-                    <button class="btn btn-dark rounded" type="button" id="@buttonHtmlId" disabled data-start-icon="<i class='fa-solid fa-arrow-up'></i>" data-stop-icon="<i class='fa-solid fa-stop'></i>">
+                    <button class="btn btn-dark" type="button" id="@buttonHtmlId" disabled data-start-icon="<i class='fa-solid fa-arrow-up'></i>" data-stop-icon="<i class='fa-solid fa-stop'></i>">
                         <i class="fa-solid fa-arrow-up"></i>
                     </button>
                 </div>
@@ -241,7 +241,7 @@
 
                        Idle is the soundwave on its own; the title and aria-label carry the meaning. The end
                        state keeps its words because stopping a live conversation should be unmistakable. *@
-                    <button class="btn btn-dark rounded" type="button" id="@conversationBtnHtmlId" title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" aria-label="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" data-start-title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" data-end-title="@T["End Conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
+                    <button class="btn btn-dark" type="button" id="@conversationBtnHtmlId" title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" aria-label="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" data-start-title="@(realtimeEnabled ? T["Start Speaking"] : T["Start Conversation"])" data-end-title="@T["End Conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
                         <i class="fa-solid fa-wave-square"></i>
                     </button>
                 }
@@ -342,6 +342,10 @@
      data-coreai-chat-config="@chatConfigJson"></div>
 
 <style at="Head">
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
+    }
     .chat-user-prompt-input:focus {
         border: none;
         box-shadow: none;

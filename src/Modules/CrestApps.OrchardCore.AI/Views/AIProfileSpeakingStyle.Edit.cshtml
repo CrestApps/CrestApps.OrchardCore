@@ -13,7 +13,11 @@
     var templatesUrl = Url.Action("Index", "AITemplates", new { area = "CrestApps.OrchardCore.AI", category = AISpeakingStyles.Category });
 }
 
-<p class="text-muted">@T["Each style adds a tested section to the end of the system message, after the persona and instructions, on every channel."]</p>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted mb-0">@T["Each style adds a tested section to the end of the system message, after the persona and instructions, on every channel."]</p>
+    </div>
+</div>
 
 @for (var i = 0; i < Model.AvailableStyles.Count; i++)
 {
