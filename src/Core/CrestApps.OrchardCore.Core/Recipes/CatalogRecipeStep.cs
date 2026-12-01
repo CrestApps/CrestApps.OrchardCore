@@ -129,25 +129,8 @@ public abstract class CatalogRecipeStep<TEntry> : CatalogRecipeStepBase<TEntry>
         => await Manager.UpdateAsync(entry, token);
 
     /// <inheritdoc/>
-    /// <remarks>The manager validates the entry, then <see cref="ValidatingAsync"/> may add the step's own errors.</remarks>
     protected override async ValueTask<ValidationResultDetails> ValidateAsync(TEntry entry)
-    {
-        var result = await Manager.ValidateAsync(entry);
-
-        await ValidatingAsync(entry, result);
-
-        return result;
-    }
-
-    /// <summary>
-    /// Adds the errors of rules a recipe must meet besides the manager's own validation, such as rules the admin
-    /// editor and the API check too. Nothing is added by default.
-    /// </summary>
-    /// <param name="entry">The entry about to be created, or the detached copy of an update.</param>
-    /// <param name="result">The manager's validation result, to add errors to.</param>
-    /// <returns>A task that completes when the entry is checked.</returns>
-    protected virtual ValueTask ValidatingAsync(TEntry entry, ValidationResultDetails result)
-        => ValueTask.CompletedTask;
+        => await Manager.ValidateAsync(entry);
 
     /// <inheritdoc/>
     protected override async ValueTask CreateAsync(TEntry entry)
