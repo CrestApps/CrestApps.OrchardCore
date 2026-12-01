@@ -249,6 +249,108 @@ public sealed class CardDeclineWebhookTests
         Assert.Empty(_issues);
     }
 
+    /// <summary>
+    /// Round 4: a staff charge or an installment autopay on a saved card has no card tester behind it. Its declines, which
+    /// come back by webhook, never raise the card-testing counters, whether its attempt says so or only the event's metadata.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DeclinesOfAnOffSessionCharge_AreNotCountedAgainstThePayer(bool flaggedOnTheAttempt)
+    {
+        var (handler, gate) = Create();
+        var session = Seed("session-1");
+
+        foreach (var (attemptId, intentId) in new[] { ("attempt-1", "pi_1"), ("attempt-2", "pi_2") })
+        {
+            await SeedAttemptAsync(attemptId, intentId, session);
+            (await _attempts.FindByIdAsync(attemptId, TestContext.Current.CancellationToken)).IsOffSession = flaggedOnTheAttempt;
+
+            for (var i = 0; i < 3; i++)
+            {
+                var failed = Failed(attemptId, intentId);
+
+                if (!flaggedOnTheAttempt)
+                {
+                    failed.Data[CardDeclinePaymentEventHandler.OffSessionDataKey] = "true";
+                }
+
+                await handler.PaymentFailedAsync(failed, TestContext.Current.CancellationToken);
+            }
+        }
+
+        var next = new CheckoutPaymentBeginningContext(new CheckoutFlow(Seed("session-2")), CardProvider);
+        await gate.BeginningAsync(next, TestContext.Current.CancellationToken);
+
+        Assert.False(next.IsRefused);
+        Assert.Empty(_issues);
+    }
+
+    /// <summary>
+    /// Round 4: a decline whose network counter couldn't be locked was taken for one from a network already blocked, so it
+    /// was counted for the store neither. Only a real block keeps a decline off the store's count.
+    /// </summary>
+    [Fact]
+    public async Task ADeclineWhoseNetworkCounterCannotBeLocked_StillCountsForTheStore()
+    {
+        var (handler, _) = Create(new RefusingLock(":" + CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork + ":"));
+        var session = Seed("session-1");
+
+        await SeedAttemptAsync("attempt-1", "pi_1", session);
+        await handler.PaymentFailedAsync(Failed("attempt-1", "pi_1"), TestContext.Current.CancellationToken);
+
+        var store = await CreatePeekingLimiter().PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, PaymentDeclineRecorder.StoreKey, TestContext.Current.CancellationToken);
+
+        Assert.Equal(29, store.Remaining);
+    }
+
+    /// <summary>
+    /// Round 4 (left from round 3): one holder of an IPv6 /48 has 65,536 /64 networks, and the decline block was keyed on
+    /// the /64 alone, so rotating networks gave a fresh decline budget with each. Declines now count for the /48 too.
+    /// </summary>
+    [Fact]
+    public async Task DeclinesFromManyNetworksOfOneIPv6Site_BlockTheSite()
+    {
+        var (handler, gate) = Create();
+
+        for (var network = 1; network <= 5; network++)
+        {
+            var session = SeedFrom("session-" + network, $"2001:db8:1:{network}::7");
+            var attemptId = "attempt-" + network;
+            var intentId = "pi_" + network;
+
+            await SeedAttemptAsync(attemptId, intentId, session);
+
+            for (var i = 0; i < 3; i++)
+            {
+                await handler.PaymentFailedAsync(Failed(attemptId, intentId), TestContext.Current.CancellationToken);
+            }
+        }
+
+        var next = new CheckoutPaymentBeginningContext(new CheckoutFlow(SeedFrom("session-next", "2001:db8:1:99::7")), CardProvider);
+        await gate.BeginningAsync(next, TestContext.Current.CancellationToken);
+
+        var elsewhere = new CheckoutPaymentBeginningContext(new CheckoutFlow(SeedFrom("session-elsewhere", "2001:db8:2:1::7")), CardProvider);
+        await gate.BeginningAsync(elsewhere, TestContext.Current.CancellationToken);
+
+        Assert.True(next.IsRefused);
+        Assert.False(elsewhere.IsRefused);
+        Assert.Contains(_issues, issue => issue.Kind == PaymentIssueKinds.SuspectedCardTesting && issue.Error.StartsWith("IPv6 site 2001:db8:1::/48", StringComparison.Ordinal));
+    }
+
+    private CheckoutSession SeedFrom(string sessionId, string address)
+    {
+        var session = new CheckoutSession { SessionId = sessionId, Status = CheckoutSessionStatus.AwaitingProvider, Currency = "USD" };
+        session.Put(new CheckoutClientInfo { NetworkKey = ClientNetworkKey.FromAddress(address) });
+        _sessions.Seed(session);
+
+        return session;
+    }
+
+    // A limiter over the same cache and policies, to read a counter the handler kept.
+    private DistributedAttemptLimiter CreatePeekingLimiter()
+        => new(_cache, new LocalLock(NullLogger<LocalLock>.Instance), new ShellSettings { Name = "Default" }, new TestClock(DateTime.UtcNow), Options.Create(CreateOptions()), NullLogger<DistributedAttemptLimiter>.Instance);
+
     private static PaymentFailedContext Failed(string attemptId, string intentId, string eventId = null)
     {
         var context = new PaymentFailedContext { TransactionId = intentId, GatewayId = CardProvider, FailureCode = "card_declined", EventId = eventId ?? Guid.NewGuid().ToString("n") };
@@ -289,13 +391,7 @@ public sealed class CardDeclineWebhookTests
     {
         distributedLock ??= new LocalLock(NullLogger<LocalLock>.Instance);
 
-        var options = new AttemptLimitOptions();
-        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginCheckout, 8, TimeSpan.FromHours(24));
-        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, 5, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));
-        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineCustomer, 5, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
-        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, 30, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30));
-        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAttempt, 3, TimeSpan.FromHours(24), TimeSpan.FromHours(24));
-        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineEvent, 1, TimeSpan.FromDays(3));
+        var options = CreateOptions();
 
         var clock = new TestClock(DateTime.UtcNow);
         var limiter = new DistributedAttemptLimiter(_cache, distributedLock, new ShellSettings { Name = "Default" }, clock, Options.Create(options), NullLogger<DistributedAttemptLimiter>.Instance);
@@ -329,6 +425,20 @@ public sealed class CardDeclineWebhookTests
             .BuildServiceProvider();
 
         return (ActivatorUtilities.CreateInstance<CardDeclinePaymentEventHandler>(services), ActivatorUtilities.CreateInstance<PaymentVelocityGate>(services));
+    }
+
+    private static AttemptLimitOptions CreateOptions()
+    {
+        var options = new AttemptLimitOptions();
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentBeginCheckout, 8, TimeSpan.FromHours(24));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, 5, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineSite, 15, TimeSpan.FromMinutes(30), TimeSpan.FromMinutes(30));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineCustomer, 5, TimeSpan.FromHours(1), TimeSpan.FromHours(1));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineStore, 30, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(30));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineAttempt, 3, TimeSpan.FromHours(24), TimeSpan.FromHours(24));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.PaymentDeclineEvent, 1, TimeSpan.FromDays(3));
+
+        return options;
     }
 
     // The real Stripe provider over doubles that answer as Stripe does: a PaymentIntent can be canceled in any state but

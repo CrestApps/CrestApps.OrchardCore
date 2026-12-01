@@ -97,6 +97,19 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
                     "Card payments from one network were declined until the store stopped taking card payments from it for a while. Someone may be testing stolen cards.",
                     cancellationToken));
 
+                // One holder of an IPv6 /48 has 65,536 /64 networks, so its declines are counted for the whole site too.
+                if (ClientNetworkKey.SiteOf(client.NetworkKey) is { } site && !string.Equals(site, client.NetworkKey, StringComparison.Ordinal))
+                {
+                    alreadyBlocked |= WasBlocked(await CountAsync(
+                        CheckoutConstants.AttemptPolicies.PaymentDeclineSite,
+                        site,
+                        session,
+                        attempt,
+                        PaymentIssueKinds.SuspectedCardTesting,
+                        "Card payments from many networks of one IPv6 site were declined until the store stopped taking card payments from that site for a while. Someone may be testing stolen cards.",
+                        cancellationToken));
+                }
+
                 if (ClientNetworkKey.GetAgentPlatform(client.NetworkKey) is { } platform)
                 {
                     alreadyBlocked |= WasBlocked(await CountAsync(
@@ -146,9 +159,10 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
         }
     }
 
-    // Whether the key was stopped before this decline: refused, and not by this decline reaching the limit.
+    // Whether the key was stopped before this decline: refused, not by this decline reaching the limit, and not because the
+    // counter couldn't be reached, which says nothing of a block, so that decline still counts for the store.
     private static bool WasBlocked(AttemptLimitResult result)
-        => !result.Allowed && !result.ReachedLimit;
+        => !result.Allowed && !result.ReachedLimit && !result.Unavailable;
 
     private async Task<AttemptLimitResult> CountAsync(string policy, string key, CheckoutSession session, PaymentAttempt attempt, string kind, string message, CancellationToken cancellationToken)
     {
@@ -191,6 +205,11 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
         if (string.Equals(policy, CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, StringComparison.Ordinal))
         {
             return "network " + MaskNetwork(key);
+        }
+
+        if (string.Equals(policy, CheckoutConstants.AttemptPolicies.PaymentDeclineSite, StringComparison.Ordinal))
+        {
+            return "IPv6 site " + key;
         }
 
         if (string.Equals(policy, CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, StringComparison.Ordinal))

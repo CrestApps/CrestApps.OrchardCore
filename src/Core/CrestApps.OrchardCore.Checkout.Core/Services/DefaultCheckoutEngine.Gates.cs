@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Transactions.Models;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
@@ -12,6 +13,10 @@ namespace CrestApps.OrchardCore.Checkout.Core.Services;
 /// </summary>
 public sealed partial class DefaultCheckoutEngine
 {
+    // The longest a checkout waits on a payment its provider hasn't settled, longer than any bank debit takes. After it, or
+    // at once when the provider is gone, the payment is put in front of the store and the checkout expires.
+    private static readonly TimeSpan _maxPaymentWait = TimeSpan.FromDays(30);
+
     // A checkout waiting on its provider keeps the time it started waiting. The sweep asks the provider again on every run,
     // and bumping the time each run would keep an abandoned 3-D Secure checkout fresh for good, so it would never expire and
     // release the stock, coupon and tender it holds.
@@ -57,16 +62,56 @@ public sealed partial class DefaultCheckoutEngine
 
     // A checkout waiting on its payment is expired only once the provider canceled every payment still open: one the
     // provider is still processing, such as a bank debit, must be left to finish. What was canceled is saved either way.
+    // The wait is bounded: a payment whose provider is gone (turned off or uninstalled) can never be finished or canceled,
+    // and one whose cancel keeps failing would otherwise hold the stock, coupon and tender for good. Such a payment is
+    // recorded for staff to check at the gateway, and the checkout expires.
     private async Task<bool> KeepWhileStillPayingAsync(CheckoutSession session, CancellationToken cancellationToken)
     {
-        if (session.Status != CheckoutSessionStatus.PaymentPending ||
-            !(await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken)).Any(attempt => attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending))
+        if (session.Status != CheckoutSessionStatus.PaymentPending)
         {
             return false;
         }
 
-        await _session.SaveChangesAsync(cancellationToken);
+        var open = (await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken))
+            .Where(attempt => attempt.State is PaymentAttemptState.Created or PaymentAttemptState.Pending)
+            .ToList();
 
-        return true;
+        if (open.Count == 0)
+        {
+            return false;
+        }
+
+        if (open.Any(attempt => _providerResolver.GetProvider(attempt.ProviderKey) is not null && !HasWaitedTooLong(session, attempt)))
+        {
+            await _session.SaveChangesAsync(cancellationToken);
+
+            return true;
+        }
+
+        foreach (var attempt in open)
+        {
+            _logger.LogWarning("Attempt '{AttemptId}' of checkout '{SessionId}' never got a final answer from provider '{ProviderKey}'; the checkout expires and the payment is recorded for review.", attempt.ItemId, session.SessionId, attempt.ProviderKey);
+
+            await _paymentIssues.RecordAsync(new PaymentIssue
+            {
+                Kind = PaymentIssueKinds.PaymentNotConfirmed,
+                Message = "Check at the payment provider whether this payment was taken, and refund it if so: it never got a final answer, so its checkout expired and what it held was let go.",
+                ReferenceType = "CheckoutSession",
+                ReferenceId = session.SessionId,
+                ProviderKey = attempt.ProviderKey,
+                ProviderReference = attempt.ProviderReference,
+                Amount = attempt.ExpectedAmount + attempt.ExpectedTaxAmount,
+                Currency = attempt.Currency ?? session.Currency,
+            }, cancellationToken);
+        }
+
+        return false;
+    }
+
+    private bool HasWaitedTooLong(CheckoutSession session, PaymentAttempt attempt)
+    {
+        var since = attempt.CreatedUtc != default ? attempt.CreatedUtc : session.ModifiedUtc;
+
+        return _clock.UtcNow - since >= _maxPaymentWait;
     }
 }

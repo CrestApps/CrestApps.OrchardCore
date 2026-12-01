@@ -30,6 +30,11 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
     /// </summary>
     public const string AttemptIdDataKey = "checkout_attempt_id";
 
+    /// <summary>
+    /// The event data key a provider sets to <c>true</c> for a payment the server made without the payer present.
+    /// </summary>
+    public const string OffSessionDataKey = "off_session";
+
     private const string Reason = "Too many cards were declined for this payment.";
 
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
@@ -113,7 +118,12 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         // because a later handler failed, must not count the same decline twice. A redelivery may still cancel below.
         if (await IsFirstDeliveryAsync(context.EventId, cancellationToken))
         {
-            await _declineRecorder.RecordAsync(session, attempt, cancellationToken);
+            // A charge the server made without the payer present (a staff charge, an autopay) has no card tester behind it.
+            if (!IsOffSession(attempt, context))
+            {
+                await _declineRecorder.RecordAsync(session, attempt, cancellationToken);
+            }
+
             await _limiter.RecordFailureAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineAttempt, attempt.ItemId, cancellationToken);
         }
 
@@ -124,6 +134,12 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
 
         await CancelAsync(session, attempt, providerReference, cancellationToken);
     }
+
+    // The attempt says so from its begin; the provider's metadata says so too, for an event that arrives before the begin
+    // committed its attempt.
+    private static bool IsOffSession(PaymentAttempt attempt, PaymentEventContextBase context)
+        => attempt.IsOffSession ||
+            (context.Data.TryGetValue(OffSessionDataKey, out var value) && string.Equals(value?.ToString(), "true", StringComparison.OrdinalIgnoreCase));
 
     private static bool IsLive(PaymentAttempt attempt, string providerReference)
         => attempt is not null &&

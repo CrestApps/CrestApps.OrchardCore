@@ -60,6 +60,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public CrestApps.OrchardCore.Payments.GatewayMode GatewayMode { get; set; }
         public long Id { get; set; }
         public string IdempotencyKey { get; set; }
+        public bool IsOffSession { get; set; }
         public bool IsSuperseded { get; set; }
         public string ObligationId { get; set; }
         public string ProviderKey { get; set; }
@@ -109,6 +110,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public const string DiscountRedemptionFailed = "DiscountRedemptionFailed";
         public const string GatewaySubscriptionChangeFailed = "GatewaySubscriptionChangeFailed";
         public const string PaymentNotApplied = "PaymentNotApplied";
+        public const string PaymentNotConfirmed = "PaymentNotConfirmed";
         public const string PaymentShortOfInvoice = "PaymentShortOfInvoice";
         public const string RefundFailed = "RefundFailed";
         public const string SuspectedCardTesting = "SuspectedCardTesting";

@@ -61,6 +61,28 @@ public sealed class CheckoutPaymentReleaseServiceTests
         Assert.False(Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).IsSuperseded);
     }
 
+    /// <summary>
+    /// Round 4: the buyer's 3-D Secure confirm succeeds between the verify and the cancel. A cancel that may refund (as
+    /// Stripe's plain cancel does for a succeeded PaymentIntent) dropped a payment the buyer had made. The release cancels
+    /// in a mode that never refunds, and the provider's refusal means the payment stands.
+    /// </summary>
+    [Fact]
+    public async Task ReleaseAsync_WhenThePaymentSucceedsBetweenTheVerifyAndTheCancel_NeverRefundsIt_AndRefusesTheEdit()
+    {
+        var (service, attempts, provider) = Create(PaymentStatus.Unknown);
+        provider.OnCancel = context => context.NeverRefund
+            ? PaymentCancelResult.Failure("The PaymentIntent succeeded.")
+            : PaymentCancelResult.Success();
+
+        var result = await service.ReleaseAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutPaymentReleaseResult.PaymentInProgress, result);
+
+        var attempt = Assert.Single(await attempts.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+        Assert.False(attempt.IsSuperseded);
+        Assert.Equal(PaymentAttemptState.Pending, attempt.State);
+    }
+
     [Fact]
     public async Task ReleaseAsync_WithNoLivePayment_DoesNothing()
     {
@@ -181,6 +203,8 @@ public sealed class CheckoutPaymentReleaseServiceTests
 
         public int CancelCalls { get; private set; }
 
+        public Func<CancelPaymentContext, PaymentCancelResult> OnCancel { get; set; }
+
         public string Key => ProviderKey;
 
         public string DisplayName => ProviderKey;
@@ -196,6 +220,11 @@ public sealed class CheckoutPaymentReleaseServiceTests
         public Task<PaymentCancelResult> CancelAsync(CancelPaymentContext context, CancellationToken cancellationToken = default)
         {
             CancelCalls++;
+
+            if (OnCancel is not null)
+            {
+                return Task.FromResult(OnCancel(context));
+            }
 
             return Task.FromResult(_cancelSucceeds ? PaymentCancelResult.Success() : PaymentCancelResult.Failure("processing"));
         }

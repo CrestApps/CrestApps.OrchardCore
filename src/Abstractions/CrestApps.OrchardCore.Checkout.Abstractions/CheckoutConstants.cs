@@ -40,6 +40,14 @@ public static class CheckoutConstants
         public const string PaymentDeclineNetwork = "payment-decline-network";
 
         /// <summary>
+        /// Declined or failed card payments per IPv6 site (the /48): 15 per 30 minutes, then blocked 30 minutes. One holder
+        /// of a /48 has 65,536 /64 networks, so rotating through them would otherwise get a fresh
+        /// <see cref="PaymentDeclineNetwork"/> budget with each. An IPv4 caller is counted by
+        /// <see cref="PaymentDeclineNetwork"/> alone.
+        /// </summary>
+        public const string PaymentDeclineSite = "payment-decline-site";
+
+        /// <summary>
         /// Declined or failed card payments per signed-in customer: 5 per hour, then blocked an hour.
         /// </summary>
         public const string PaymentDeclineCustomer = "payment-decline-customer";

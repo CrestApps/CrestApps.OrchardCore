@@ -913,6 +913,68 @@ public sealed class DefaultCheckoutEngineTests
         Assert.True(outcome.Succeeded);
     }
 
+    /// <summary>
+    /// Round 4: the store gives attempts back in no set order, and the payment issue for a payment short of the invoice
+    /// named the last one returned. It names the latest payment of the obligation.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_WhenSeveralPaymentsFallShort_NamesTheLatestPaymentInTheIssue()
+    {
+        var now = DateTime.UtcNow;
+
+        // The store returns the later payment first.
+        var attemptStore = new InMemoryPaymentAttemptStore(
+            SucceededAttempt("attempt-later", "txn-later", 20m, now.AddMinutes(-1)),
+            SucceededAttempt("attempt-earlier", "txn-earlier", 10m, now.AddMinutes(-5)));
+
+        var issues = new RecordingIssueRecorder();
+        var (engine, sessionStore) = CreateEngine(attemptStore, ConfirmingProvider(), paymentIssues: issues);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 45m));
+
+        await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        var issue = Assert.Single(issues.Issues);
+        Assert.Equal(PaymentIssueKinds.PaymentShortOfInvoice, issue.Kind);
+        Assert.Equal("txn-later", issue.ProviderReference);
+        Assert.Equal(30m, issue.Amount);
+    }
+
+    /// <summary>
+    /// Round 4: a charge the server makes without the payer present is marked on its attempt when it is begun, so a
+    /// decline reported later, by a webhook or the sweep, is not counted by the card-testing protection.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BeginPaymentAsync_KeepsWhetherThePaymentIsOffSessionOnItsAttempt(bool offSession)
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var (engine, sessionStore) = CreateEngine(attemptStore, new RecordingProvider(ProviderKey));
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        var providerData = offSession ? new Dictionary<string, string> { [CheckoutPaymentDataKeys.OffSession] = "true" } : null;
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey, ProviderData = providerData }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(offSession, Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).IsOffSession);
+    }
+
+    private static PaymentAttempt SucceededAttempt(string attemptId, string transactionId, decimal amount, DateTime createdUtc)
+        => new()
+        {
+            ItemId = attemptId,
+            SessionId = "session-1",
+            ProviderKey = ProviderKey,
+            ObligationId = CheckoutObligations.OneTime,
+            ExpectedAmount = amount,
+            ConfirmedAmount = amount,
+            Currency = Currency,
+            State = PaymentAttemptState.Succeeded,
+            TransactionId = transactionId,
+            CreatedUtc = createdUtc,
+            UpdatedUtc = createdUtc,
+        };
+
     private static CheckoutSession CreateSession(decimal oneTimeAmount, decimal recurringAmount = 0m)
     {
         var session = new CheckoutSession

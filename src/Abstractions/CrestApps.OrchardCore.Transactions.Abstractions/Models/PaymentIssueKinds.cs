@@ -47,6 +47,13 @@ public static class PaymentIssueKinds
     public const string PaymentNotApplied = "PaymentNotApplied";
 
     /// <summary>
+    /// A payment begun for a checkout never got a final answer from its provider (the provider was turned off, or kept
+    /// refusing to cancel it) within the longest time a checkout waits, so the checkout was expired and what it held let
+    /// go. Check at the gateway whether the payment was taken, and refund it if so.
+    /// </summary>
+    public const string PaymentNotConfirmed = "PaymentNotConfirmed";
+
+    /// <summary>
     /// A customer credit change a ledger entry stands for could not be made, such as credit kept for a payer who can no
     /// longer hold it, or credit to take back that was spent already: the entry and the credit disagree until someone
     /// corrects one of them.

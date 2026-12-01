@@ -45,7 +45,8 @@ public sealed partial class DefaultCheckoutEngine
                     return false;
                 }
 
-                var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = SupersededReason }, cancellationToken);
+                // Never refunds: a payment the buyer finished between the check above and this cancel stands.
+                var canceled = await provider.CancelAsync(new CancelPaymentContext { Session = session, Attempt = attempt, Reason = SupersededReason, NeverRefund = true }, cancellationToken);
 
                 if (!canceled.Succeeded)
                 {
@@ -122,6 +123,9 @@ public sealed partial class DefaultCheckoutEngine
                         Session = session,
                         Attempt = other,
                         Reason = "The buyer paid with another payment method.",
+
+                        // A payment taken between the check above and this cancel stands; it is never refunded here.
+                        NeverRefund = true,
                     },
                     cancellationToken);
 
@@ -146,6 +150,56 @@ public sealed partial class DefaultCheckoutEngine
         }
 
         return true;
+    }
+
+    // Releases remote resources for a checkout the customer abandoned. A provider that reports the
+    // cancellation as unconfirmed leaves the attempt pending for the reconciliation sweep rather than being
+    // recorded as canceled on our word alone.
+    private async Task CancelAttemptsAsync(CheckoutSession session, string reason, CancellationToken cancellationToken, bool neverRefund = false)
+    {
+        var attempts = await _attemptStore.GetBySessionAsync(session.SessionId, cancellationToken);
+
+        foreach (var attempt in attempts)
+        {
+            if (attempt.State is not (PaymentAttemptState.Created or PaymentAttemptState.Pending))
+            {
+                continue;
+            }
+
+            var provider = _providerResolver.GetProvider(attempt.ProviderKey);
+
+            if (provider is null)
+            {
+                continue;
+            }
+
+            try
+            {
+                var result = await provider.CancelAsync(
+                    new CancelPaymentContext
+                    {
+                        Session = session,
+                        Attempt = attempt,
+                        Reason = reason,
+                        NeverRefund = neverRefund,
+                    },
+                    cancellationToken);
+
+                if (!result.Succeeded)
+                {
+                    continue;
+                }
+
+                attempt.State = PaymentAttemptState.Canceled;
+                attempt.FailureReason = reason;
+
+                await _attemptStore.UpdateAsync(attempt, cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Failed to cancel attempt '{AttemptId}' of checkout '{SessionId}'.", attempt.ItemId, session.SessionId);
+            }
+        }
     }
 
     private async Task SupersedeAsync(PaymentAttempt attempt, CancellationToken cancellationToken)
