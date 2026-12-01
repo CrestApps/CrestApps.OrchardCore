@@ -268,6 +268,7 @@ public sealed class TenantProvisioningStartup : StartupBase
 
         services.AddScoped<ITenantProvisioningJobStore, TenantProvisioningJobStore>();
         services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
+        services.AddScoped<TenantProvisioningFollowUp>();
         services.AddScoped<ITenantPurchaseRulesProvider, TenantPurchaseRulesProvider>();
         services.AddScoped<StoreRouteSegments>();
 

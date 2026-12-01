@@ -8,9 +8,9 @@ public sealed partial class ConstructorDependencyRatchetTests
     /// </summary>
     private static readonly Dictionary<string, int> _known = new(StringComparer.Ordinal)
     {
-        ["src/Core/CrestApps.OrchardCore.AgenticCommerce.Core/Services/AgentCheckoutService.cs: AgentCheckoutService"] = 21,
+        ["src/Core/CrestApps.OrchardCore.AgenticCommerce.Core/Services/AgentCheckoutService.cs: AgentCheckoutService"] = 20,
         ["src/Core/CrestApps.OrchardCore.Carts.Core/Services/CartService.cs: CartService"] = 15,
-        ["src/Core/CrestApps.OrchardCore.Checkout.Core/Services/DefaultCheckoutEngine.cs: DefaultCheckoutEngine"] = 14,
+        ["src/Core/CrestApps.OrchardCore.Checkout.Core/Services/DefaultCheckoutEngine.cs: DefaultCheckoutEngine"] = 13,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ActivityAssignmentService.cs: ActivityAssignmentService"] = 16,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ActivityReservationService.cs: ActivityReservationService"] = 19,
         ["src/Core/CrestApps.OrchardCore.ContactCenter.Core/Services/ContactCenterCallCommandService.cs: ContactCenterCallCommandService"] = 18,
@@ -28,9 +28,8 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Core/CrestApps.OrchardCore.Dispatch.Core/Services/FieldSyncService.cs: FieldSyncService"] = 14,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Core/Services/MessagingInboundProcessor.cs: MessagingInboundProcessor"] = 17,
         ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/RealtimeVoiceConversationRunner.cs: RealtimeVoiceConversationRunner"] = 14,
-        ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/VoiceAgentConversationLoop.cs: VoiceAgentConversationLoop"] = 35,
+        ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/VoiceAgentConversationLoop.cs: VoiceAgentConversationLoop"] = 34,
         ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/DefaultInstallmentPlanService.cs: DefaultInstallmentPlanService"] = 22, // raised for main's #1331 when PR #1319 merged main; lower as it is paid down
-        ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/TenantProvisioningService.cs: TenantProvisioningService"] = 13,
         ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/TaxService.cs: TaxService"] = 14, // raised for main's #1331 when PR #1319 merged main; lower as it is paid down
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxOutboundBridgeOrchestrator.cs: TelnyxOutboundBridgeOrchestrator"] = 15,
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxWebhookService.cs: TelnyxWebhookService"] = 13,
@@ -66,7 +65,7 @@ public sealed partial class ConstructorDependencyRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.cs: SmsOmnichannelEventHandler"] = 28,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Services/SmsEntryPointAIConversationStarter.cs: SmsEntryPointAIConversationStarter"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Orders/Controllers/ReturnsAdminController.cs: ReturnsAdminController"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Orders/Services/OrderOperationsService.cs: OrderOperationsService"] = 15,
+        ["src/Modules/CrestApps.OrchardCore.Orders/Services/OrderOperationsService.cs: OrderOperationsService"] = 13,
         ["src/Modules/CrestApps.OrchardCore.PointOfSale/Controllers/WebRegisterController.cs: WebRegisterController"] = 15,
         ["src/Modules/CrestApps.OrchardCore.Products/Services/ProductListingService.cs: ProductListingService"] = 19,
         ["src/Modules/CrestApps.OrchardCore.Staff/Controllers/StaffController.cs: StaffController"] = 14,

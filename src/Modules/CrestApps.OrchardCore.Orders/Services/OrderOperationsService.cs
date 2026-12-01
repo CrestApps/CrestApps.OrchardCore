@@ -38,9 +38,7 @@ public sealed class OrderOperationsService : IOrderOperationsService
     private readonly ICheckoutEngine _checkoutEngine;
     private readonly ICheckoutTenderLedger _tenderLedger;
     private readonly ICheckoutRefundService _refundService;
-    private readonly IPaymentAttemptStore _attemptStore;
-    private readonly IPaymentRefundStore _refundStore;
-    private readonly ICheckoutPaymentProviderResolver _paymentProviders;
+    private readonly OrderPayments _payments;
     private readonly IDistributedLock _distributedLock;
     private readonly IClock _clock;
     private readonly IServiceProvider _serviceProvider;
@@ -56,9 +54,7 @@ public sealed class OrderOperationsService : IOrderOperationsService
         ICheckoutEngine checkoutEngine,
         ICheckoutTenderLedger tenderLedger,
         ICheckoutRefundService refundService,
-        IPaymentAttemptStore attemptStore,
-        IPaymentRefundStore refundStore,
-        ICheckoutPaymentProviderResolver paymentProviders,
+        OrderPayments payments,
         IDistributedLock distributedLock,
         IClock clock,
         IServiceProvider serviceProvider,
@@ -72,9 +68,7 @@ public sealed class OrderOperationsService : IOrderOperationsService
         _checkoutEngine = checkoutEngine;
         _tenderLedger = tenderLedger;
         _refundService = refundService;
-        _attemptStore = attemptStore;
-        _refundStore = refundStore;
-        _paymentProviders = paymentProviders;
+        _payments = payments;
         _distributedLock = distributedLock;
         _clock = clock;
         _serviceProvider = serviceProvider;
@@ -104,7 +98,7 @@ public sealed class OrderOperationsService : IOrderOperationsService
 
         var money = new OrderMoney { Currency = order.Currency };
 
-        foreach (var (_, remaining) in await GetPaymentsAsync(order, cancellationToken))
+        foreach (var (_, remaining) in await _payments.GetRefundablePaymentsAsync(order, cancellationToken))
         {
             money.Refundable += remaining;
         }
@@ -375,14 +369,14 @@ public sealed class OrderOperationsService : IOrderOperationsService
             return left;
         }
 
-        foreach (var (attempt, remaining) in await GetPaymentsAsync(order, cancellationToken))
+        foreach (var (attempt, remaining) in await _payments.GetRefundablePaymentsAsync(order, cancellationToken))
         {
             if (left <= 0m)
             {
                 break;
             }
 
-            var refunds = await _refundStore.GetByOriginalTransactionAsync(attempt.TransactionId, cancellationToken);
+            var refunds = await _payments.GetRefundsAsync(attempt.TransactionId, cancellationToken);
 
             if (refunds.Any(existing => existing.Status == RefundStatus.PendingManualReview))
             {
@@ -518,41 +512,6 @@ public sealed class OrderOperationsService : IOrderOperationsService
         }
 
         return left;
-    }
-
-    // The checkout's confirmed payments that moved money, newest first, with what each can still give back. A payment
-    // promised for later (Pay Later) moved nothing; its money is on the order's transaction.
-    private async Task<List<(PaymentAttempt Attempt, decimal Remaining)>> GetPaymentsAsync(Order order, CancellationToken cancellationToken)
-    {
-        var payments = new List<(PaymentAttempt, decimal)>();
-
-        if (string.IsNullOrEmpty(order.CheckoutSessionId))
-        {
-            return payments;
-        }
-
-        foreach (var attempt in (await _attemptStore.GetBySessionAsync(order.CheckoutSessionId, cancellationToken)).OrderByDescending(attempt => attempt.CreatedUtc))
-        {
-            if (attempt.State != PaymentAttemptState.Succeeded ||
-                string.IsNullOrEmpty(attempt.TransactionId) ||
-                _paymentProviders.GetProvider(attempt.ProviderKey)?.Capabilities?.DefersPayment == true)
-            {
-                continue;
-            }
-
-            var refunded = (await _refundStore.GetByOriginalTransactionAsync(attempt.TransactionId, cancellationToken))
-                .Where(refund => refund.Status is not (RefundStatus.Failed or RefundStatus.Canceled))
-                .Sum(refund => refund.RefundGrossAmount);
-
-            var remaining = Money.Round(attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount - refunded, attempt.Currency);
-
-            if (remaining > 0m)
-            {
-                payments.Add((attempt, remaining));
-            }
-        }
-
-        return payments;
     }
 
     private async Task<IReadOnlyList<Transaction>> GetTransactionsAsync(Order order, CancellationToken cancellationToken)

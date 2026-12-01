@@ -172,12 +172,18 @@ public sealed class TenantProvisioningSetupFailureTests
                 CreateFailingSetupService(shellHost, httpContextAccessor, () => harness.RegisteredStateDuringSetup = shellHost.TryGetSettings("qasite1", out var registered) ? registered.State : null),
                 _protection,
                 new LocalLock(NullLogger<LocalLock>.Instance),
-                new ServiceCollection().BuildServiceProvider(),
                 Mock.Of<ISession>(),
                 new FixedClock(_now),
                 NullLogger<TenantProvisioningService>.Instance,
                 new TenantPurchaseRulesProvider(siteService, shellHost, httpContextAccessor, Options.Create(new AdminOptions()), new SoldTenantProfiles(), CreateSessionStore(), StoreRoutes.Create(), jobs),
-                Mock.Of<ISubscriptionManager>());
+                new TenantProvisioningFollowUp(
+                    Mock.Of<ISubscriptionManager>(),
+                    jobs,
+                    shellHost,
+                    new FixedClock(_now),
+                    [],
+                    [],
+                    NullLogger<TenantProvisioningFollowUp>.Instance));
 
             harness.Service = service;
             harness.HttpContextAccessor = httpContextAccessor;

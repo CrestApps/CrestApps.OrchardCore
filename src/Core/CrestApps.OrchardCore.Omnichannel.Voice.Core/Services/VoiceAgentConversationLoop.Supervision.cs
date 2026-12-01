@@ -167,7 +167,7 @@ public sealed partial class VoiceAgentConversationLoop
 
         // Keys typed while the keypad is private are secure data, never the caller's turn, on any node. This is the one
         // way in for keys: the realtime session hears them only through the command sent below.
-        var secureEntry = await _secureKeypadCaptures.OfferAsync(voiceEvent.ActivityId, digits);
+        var secureEntry = await _keypad.OfferSecureAsync(voiceEvent.ActivityId, digits);
 
         if (secureEntry.Captured)
         {
@@ -196,7 +196,7 @@ public sealed partial class VoiceAgentConversationLoop
         // Pressing keys is the caller taking their turn: the line is not silent, and a reply still being written to
         // what they said before is overtaken.
         _silenceWatchdog.CallerHeard(voiceEvent.ActivityId);
-        _callerKeys.Collect(voiceEvent);
+        _keypad.Collect(voiceEvent);
     }
 
     /// <summary>

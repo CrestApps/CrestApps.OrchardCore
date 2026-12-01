@@ -84,6 +84,7 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<PaymentIssueIndexProvider>();
         services.AddScoped<ICheckoutReconciliationService, CheckoutReconciliationService>();
         services.AddScoped<ICheckoutEngine, DefaultCheckoutEngine>();
+        services.AddScoped<CheckoutPaymentRecorders>();
 
         // An edit sets aside a payment begun for the old total, so the buyer pays the new one.
         services.AddScoped<ICheckoutPaymentReleaseService, CheckoutPaymentReleaseService>();

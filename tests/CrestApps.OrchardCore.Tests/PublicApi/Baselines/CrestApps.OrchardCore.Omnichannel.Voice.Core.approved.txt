@@ -264,6 +264,14 @@ namespace CrestApps.OrchardCore.Omnichannel.Voice.Services
         public System.ReadOnlyMemory<byte> NextPcmBytes(int sampleCount) { }
         public static void MixInto(System.Span<short> destination, System.ReadOnlySpan<short> ambience) { }
     }
+    public sealed class CallerKeypad
+    {
+        public CallerKeypad(CrestApps.OrchardCore.Omnichannel.Voice.Services.ITurnBasedCallerKeys callerKeys, CrestApps.OrchardCore.Omnichannel.Voice.Services.ISecureKeypadCaptureStore secureCaptures) { }
+        public void Collect(CrestApps.OrchardCore.Omnichannel.Voice.Models.VoiceAgentEvent voiceEvent) { }
+        public void ForgetCollected(string activityId) { }
+        public System.Threading.Tasks.Task ForgetSecureAsync(string activityId, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Voice.Services.SecureKeypadEntry> OfferSecureAsync(string activityId, string digits, System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public interface IAIVoiceCallCommandRelay
     {
         System.Threading.Tasks.Task<bool> SendAsync(string activityId, CrestApps.OrchardCore.Omnichannel.Voice.Services.AIVoiceCallCommand command, System.Threading.CancellationToken cancellationToken = default);
@@ -479,8 +487,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Voice.Services
                     CrestApps.OrchardCore.Telephony.Services.IVoiceAgentMediaProviderResolver mediaResolver,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IRealtimeVoiceConversationRunner realtimeRunner,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.ITurnBasedSilenceWatchdog silenceWatchdog,
-                    CrestApps.OrchardCore.Omnichannel.Voice.Services.ITurnBasedCallerKeys callerKeys,
-                    CrestApps.OrchardCore.Omnichannel.Voice.Services.ISecureKeypadCaptureStore secureKeypadCaptures,
+                    CrestApps.OrchardCore.Omnichannel.Voice.Services.CallerKeypad keypad,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceSessionTracker sessionTracker,
                     CrestApps.OrchardCore.Omnichannel.Voice.Services.IAIVoiceCallShutdown callShutdown,
                     OrchardCore.Liquid.ILiquidTemplateManager liquidTemplateManager,

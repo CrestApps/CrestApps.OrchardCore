@@ -4,11 +4,9 @@ using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Core.Telemetry;
-using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Abstractions.Setup;
 using OrchardCore.Environment.Shell;
@@ -16,7 +14,6 @@ using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using OrchardCore.Setup.Services;
-using OrchardCore.Workflows.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -55,12 +52,11 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     private readonly ISetupService _setupService;
     private readonly IDataProtectionProvider _dataProtectionProvider;
     private readonly IDistributedLock _distributedLock;
-    private readonly IServiceProvider _serviceProvider;
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly ILogger _logger;
     private readonly ITenantPurchaseRulesProvider _rulesProvider;
-    private readonly ISubscriptionManager _subscriptionManager;
+    private readonly TenantProvisioningFollowUp _followUp;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TenantProvisioningService"/> class.
@@ -72,11 +68,10 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
     /// <param name="setupService">The setup service that initializes the new tenant.</param>
     /// <param name="dataProtectionProvider">The provider used to unprotect the administrator password and the onboarding connection string.</param>
     /// <param name="distributedLock">The lock that keeps two nodes from building the same tenant.</param>
-    /// <param name="serviceProvider">The service provider used to resolve the optional workflow manager.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="rulesProvider">The rules a sold site is held to, checked again before it is set up.</param>
-    /// <param name="subscriptionManager">The subscriptions, which gain the entitlement to the site once it exists.</param>
+    /// <param name="followUp">What follows an attempt: the subscription's entitlement to the site and the workflow events.</param>
     public TenantProvisioningService(
         ITenantProvisioningJobStore jobStore,
         ISiteService siteService,
@@ -85,15 +80,14 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         ISetupService setupService,
         IDataProtectionProvider dataProtectionProvider,
         IDistributedLock distributedLock,
-        IServiceProvider serviceProvider,
         ISession session,
         IClock clock,
         ILogger<TenantProvisioningService> logger,
         ITenantPurchaseRulesProvider rulesProvider,
-        ISubscriptionManager subscriptionManager)
+        TenantProvisioningFollowUp followUp)
     {
         _rulesProvider = rulesProvider;
-        _subscriptionManager = subscriptionManager;
+        _followUp = followUp;
         _jobStore = jobStore;
         _siteService = siteService;
         _shellHost = shellHost;
@@ -101,7 +95,6 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         _setupService = setupService;
         _dataProtectionProvider = dataProtectionProvider;
         _distributedLock = distributedLock;
-        _serviceProvider = serviceProvider;
         _session = session;
         _clock = clock;
         _logger = logger;
@@ -142,7 +135,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         // A site exists for as long as its subscription. One built after its subscription ended runs with nothing left to
         // suspend it, since the transition that ended the subscription found no site.
-        if (TenantProvisioningPaymentRelease.HaveEnded(await FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow))
+        if (TenantProvisioningPaymentRelease.HaveEnded(await _followUp.FindSubscriptionsAsync(job, cancellationToken), _clock.UtcNow))
         {
             TenantProvisioningPaymentRelease.MarkSubscriptionEnded(job, _clock.UtcNow);
             await _jobStore.UpdateAsync(job, cancellationToken);
@@ -171,7 +164,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         try
         {
-            failure = await SetupAsync(job);
+            failure = await SetupAsync(job, cancellationToken);
         }
         catch (OperationCanceledException exception)
         {
@@ -244,7 +237,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 : SubscriptionsTelemetry.ProvisioningFailed);
         }
 
-        await RaiseAsync(job, failure);
+        await _followUp.RaiseAsync(job, failure);
 
         return job.Status;
     }
@@ -263,7 +256,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         try
         {
-            await GrantEntitlementAsync(job, cancellationToken);
+            await _followUp.GrantEntitlementAsync(job, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -273,20 +266,6 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
     }
 
-    // The subscription the site belongs to, or every subscription of the checkout it was bought with when the job names none.
-    private async Task<IReadOnlyList<Subscription>> FindSubscriptionsAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
-    {
-        if (!string.IsNullOrEmpty(job.SubscriptionId) &&
-            await _subscriptionManager.FindByIdAsync(job.SubscriptionId, cancellationToken) is { } subscription)
-        {
-            return [subscription];
-        }
-
-        return string.IsNullOrEmpty(job.CheckoutSessionId)
-            ? []
-            : await _subscriptionManager.GetByCheckoutSessionAsync(job.CheckoutSessionId, cancellationToken);
-    }
-
     // Whether the job's site name is held by an uninitialized tenant this job didn't create: the leftover of another
     // purchase, or of one made before jobs were recorded on the tenant.
     private bool IsBlockedByLeftover(TenantProvisioningJob job)
@@ -294,7 +273,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             existing.IsUninitialized() &&
             !string.Equals(existing[SubscriptionConstants.ProvisioningJobSetting], job.ItemId, StringComparison.Ordinal);
 
-    private async Task<string> SetupAsync(TenantProvisioningJob job)
+    private async Task<string> SetupAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
     {
         // A name taken between checkout and provisioning is the one collision that survives the pre-payment
         // check. It cannot be resolved automatically without renaming the customer's site behind their back.
@@ -337,7 +316,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         // The recipe is compared with the one the plan named when it was bought, never with the job's own: a job
         // recorded before the rule with a recipe the buyer chose, which exists on the host, must not be built with it.
-        var planRecipe = await _rulesProvider.GetPlanRecipeNameAsync(job.CheckoutSessionId);
+        var planRecipe = await _rulesProvider.GetPlanRecipeNameAsync(job.CheckoutSessionId, cancellationToken);
 
         if (string.IsNullOrEmpty(planRecipe))
         {
@@ -346,7 +325,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
         // Checked again here, so a purchase recorded before a rule existed can't create a site on a reserved prefix,
         // the operator's own host, another recipe, or a feature profile that no longer exists.
-        var rules = await _rulesProvider.GetRulesAsync(planRecipe);
+        var rules = await _rulesProvider.GetRulesAsync(planRecipe, cancellationToken);
         var errors = await _rulesProvider.ValidateAsync(
             new TenantPurchaseRequest
             {
@@ -359,7 +338,8 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
             },
             rules,
             _shellHost.GetAllSettings() ?? [],
-            ignoreTenant: job.TenantName);
+            ignoreTenant: job.TenantName,
+            cancellationToken: cancellationToken);
 
         if (errors.Count > 0)
         {
@@ -368,7 +348,7 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
                 "), so it was not created. Correct the job, or the onboarding settings, then retry.";
         }
 
-        var featureProfile = await ResolvePlanFeatureProfileAsync(job, rules);
+        var featureProfile = await ResolvePlanFeatureProfileAsync(job, rules, cancellationToken);
 
         if (featureProfile is null)
         {
@@ -420,10 +400,10 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
 
     // The profile the tenant gets is the plan's, read from the checkout as the recipe is, never the job's alone; and it is
     // written as the catalog's own key, which is how Orchard Core finds it. Null when the job's and the plan's differ.
-    private async Task<string> ResolvePlanFeatureProfileAsync(TenantProvisioningJob job, TenantPurchaseRules rules)
+    private async Task<string> ResolvePlanFeatureProfileAsync(TenantProvisioningJob job, TenantPurchaseRules rules, CancellationToken cancellationToken)
     {
         var planProfile = TenantPurchaseValidator.ResolveFeatureProfile(
-            await _rulesProvider.GetPlanFeatureProfileAsync(job.CheckoutSessionId),
+            await _rulesProvider.GetPlanFeatureProfileAsync(job.CheckoutSessionId, cancellationToken),
             rules.KnownFeatureProfiles);
         var jobProfile = TenantPurchaseValidator.ResolveFeatureProfile(job.FeatureProfile, rules.KnownFeatureProfiles);
 
@@ -540,108 +520,5 @@ public sealed class TenantProvisioningService : ITenantProvisioningService
         }
 
         return string.IsNullOrEmpty(job.Prefix) ? null : "/" + job.Prefix;
-    }
-
-    // The site exists for as long as the subscription does, so the agreement gains an entitlement naming it and the job
-    // that created it, only now that it exists. That lets the site be suspended when the customer stops paying, and keeps
-    // the entitlement from ever reaching a tenant this job did not create.
-    private async Task GrantEntitlementAsync(TenantProvisioningJob job, CancellationToken cancellationToken)
-    {
-        var subscriptions = await FindSubscriptionsAsync(job, cancellationToken);
-        var subscription = subscriptions.Count > 0 ? subscriptions[0] : null;
-
-        if (subscription is null)
-        {
-            return;
-        }
-
-        job.SubscriptionId ??= subscription.ItemId;
-
-        if (subscription.Entitlements.Any(entitlement =>
-            entitlement.Kind == SubscriptionConstants.EntitlementKinds.Tenant &&
-            string.Equals(entitlement.Value, job.TenantName, StringComparison.OrdinalIgnoreCase)))
-        {
-            return;
-        }
-
-        var data = new Dictionary<string, string>
-        {
-            [SubscriptionConstants.EntitlementData.ProvisioningJobId] = job.ItemId,
-        };
-
-        // The tenant's own id, so the entitlement can never reach a later site sold under the same name.
-        if (_shellHost.TryGetSettings(job.TenantName, out var created) && !string.IsNullOrEmpty(created.TenantId))
-        {
-            data[SubscriptionConstants.EntitlementData.TenantId] = created.TenantId;
-        }
-
-        subscription.Entitlements.Add(new SubscriptionEntitlement
-        {
-            Kind = SubscriptionConstants.EntitlementKinds.Tenant,
-            Value = job.TenantName,
-            Data = data,
-        });
-
-        await _subscriptionManager.UpdateAsync(subscription, cancellationToken: cancellationToken);
-
-        // The subscription stopped being current while the site was being built (it lapsed, was paused or was canceled
-        // outright), and the transition that did it found no site to suspend; nothing else would follow to suspend it. One
-        // still waiting for its first payment is being started by that payment, which released this job.
-        if (!subscription.IsCurrent(_clock.UtcNow) && subscription.Status != SubscriptionStatus.Incomplete)
-        {
-            // Saved first: the site's entitlement acts only on a tenant its job records as created.
-            await _jobStore.UpdateAsync(job, cancellationToken);
-            await _serviceProvider.GetServices<ISubscriptionLifecycleHandler>().InvokeAsync(
-                (handler, context) => handler.ChangedAsync(context),
-                new SubscriptionLifecycleContext(subscription, subscription.Status),
-                _logger);
-        }
-    }
-
-    private async Task RaiseAsync(TenantProvisioningJob job, string failure)
-    {
-        // The workflow manager is optional; a site without Workflows still provisions.
-        var workflowManager = _serviceProvider.GetService<IWorkflowManager>();
-
-        if (workflowManager is null)
-        {
-            return;
-        }
-
-        var input = new Dictionary<string, object>
-        {
-            ["TenantName"] = job.TenantName,
-            ["JobId"] = job.ItemId,
-            ["OwnerId"] = job.OwnerId,
-            ["ContactEmail"] = job.ContactEmail,
-            ["SiteUrl"] = job.SiteUrl,
-            ["AttemptCount"] = job.AttemptCount,
-        };
-
-        if (failure is not null)
-        {
-            input["Errors"] = new Dictionary<string, string> { ["Provisioning"] = failure };
-        }
-
-        // A terminal failure and a retryable one are different messages: the first needs somebody to act,
-        // the second is noise if it is announced every time.
-        var eventName = failure is null
-            ? SubscribedTenantSetupSucceededEvent.EventName
-            : job.Status == TenantProvisioningStatus.Abandoned ? SubscribedTenantFailedSetupEvent.EventName : null;
-
-        if (eventName is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await workflowManager.TriggerEventAsync(eventName, input, correlationId: "TenantAutoSetup_" + job.TenantName);
-        }
-        catch (Exception exception)
-        {
-            // A workflow failure must not undo a site that was created.
-            _logger.LogError(exception, "Failed to raise the '{EventName}' workflow event for tenant '{TenantName}'.", eventName, job.TenantName);
-        }
     }
 }
