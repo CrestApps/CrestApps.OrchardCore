@@ -192,7 +192,7 @@ public sealed class WizardControllerSessionTests
         public Task<bool> RequiresAuthenticatedUserAsync(string wizardType, string definitionId)
             => Task.FromResult(false);
 
-        public Task<bool?> IsKnownDefinitionAsync(string wizardType, string definitionId)
+        public Task<bool?> IsKnownDefinitionAsync(string wizardType, string definitionId, CancellationToken cancellationToken = default)
             => Task.FromResult<bool?>(wizardType == WizardType ? false : null);
     }
 

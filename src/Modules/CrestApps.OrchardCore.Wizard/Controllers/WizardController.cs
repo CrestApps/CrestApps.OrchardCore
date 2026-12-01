@@ -82,7 +82,7 @@ public sealed class WizardController : Controller
     {
         var definition = GetDefinition(wizardType);
 
-        if (definition == null || !await IsKnownDefinitionAsync(wizardType, definitionId))
+        if (definition == null || !await IsKnownDefinitionAsync(wizardType, definitionId, HttpContext.RequestAborted))
         {
             return NotFound();
         }
@@ -185,7 +185,7 @@ public sealed class WizardController : Controller
             }
 
             // The first submission of a new visitor creates the session; it is stored only when the step is valid.
-            if (!await IsKnownDefinitionAsync(model.WizardType, model.DefinitionId))
+            if (!await IsKnownDefinitionAsync(model.WizardType, model.DefinitionId, HttpContext.RequestAborted))
             {
                 return NotFound();
             }
@@ -395,7 +395,7 @@ public sealed class WizardController : Controller
     }
 
     // A definition identifier must name an instance a policy recognizes; a wizard started without one needs no check.
-    private async Task<bool> IsKnownDefinitionAsync(string wizardType, string definitionId)
+    private async Task<bool> IsKnownDefinitionAsync(string wizardType, string definitionId, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(definitionId))
         {
@@ -406,7 +406,7 @@ public sealed class WizardController : Controller
 
         foreach (var policy in _accessPolicies)
         {
-            var answer = await policy.IsKnownDefinitionAsync(wizardType, definitionId);
+            var answer = await policy.IsKnownDefinitionAsync(wizardType, definitionId, cancellationToken);
 
             if (answer == false)
             {
