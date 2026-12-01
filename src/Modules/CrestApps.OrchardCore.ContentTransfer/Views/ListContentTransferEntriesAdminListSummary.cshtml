@@ -2,10 +2,21 @@
 @model ListContentTransferEntryOptions
 
 <div class="text-nowrap">
-    <div class="form-check my-1">
-        <input type="checkbox" class="form-check-input" id="select-all">
-        <label class="form-check-label" for="select-all" id="select-all-label" title="@T["Select All"]"></label>
-        <label id="items" for="select-all">@T.Plural((int)Model.EntriesCount, "{0} item", "{0} items")<span class="text-muted" title="@T["Items {0} to {1}", (int)Model.StartIndex, (int)Model.EndIndex]">@T.Plural((int)Model.TotalItemCount, " / {0} item in total", " / {0} items in total")</span></label>
-        <label id="selected-items" class="text-muted" for="select-all"></label>
-    </div>
+    @if (Model.BulkActions is { Count: > 0 })
+    {
+        <div class="form-check my-1">
+            <input type="checkbox" class="form-check-input" id="select-all">
+            <label class="form-check-label" for="select-all" id="select-all-label" title="@T["Select All"]"></label>
+            <label id="items" for="select-all">@T.Plural((int)Model.EntriesCount, "{0} item", "{0} items")<span class="text-muted" title="@T["Items {0} to {1}", (int)Model.StartIndex, (int)Model.EndIndex]">@T.Plural((int)Model.TotalItemCount, " / {0} item in total", " / {0} items in total")</span></label>
+            <label id="selected-items" class="text-muted" for="select-all"></label>
+        </div>
+    }
+    else
+    {
+        @* Rows cannot be selected without a bulk action, as in Orchard Core's admin list toolbar with ShowSelectAll off. *@
+        <div class="my-1">
+            <span id="items">@T.Plural((int)Model.EntriesCount, "{0} item", "{0} items")<span class="text-muted" title="@T["Items {0} to {1}", (int)Model.StartIndex, (int)Model.EndIndex]">@T.Plural((int)Model.TotalItemCount, " / {0} item in total", " / {0} items in total")</span></span>
+            <span id="selected-items" class="text-muted"></span>
+        </div>
+    }
 </div>

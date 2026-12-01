@@ -20,9 +20,9 @@
     <label asp-for="DefaultLatitude" class="ocat-label">@T["Maps start at"]</label>
     <div class="ocat-end">
         <div class="d-flex flex-wrap gap-2">
-            <input asp-for="DefaultLatitude" type="number" min="-90" max="90" step="any" class="form-control" style="max-width: 10rem" aria-label="@T["Latitude"]" placeholder="@T["Latitude"]" />
-            <input asp-for="DefaultLongitude" type="number" min="-180" max="180" step="any" class="form-control" style="max-width: 10rem" aria-label="@T["Longitude"]" placeholder="@T["Longitude"]" />
-            <input asp-for="DefaultZoom" type="number" min="1" max="19" class="form-control" style="max-width: 7rem" aria-label="@T["Zoom"]" placeholder="@T["Zoom"]" />
+            <input asp-for="DefaultLatitude" type="number" min="-90" max="90" step="any" class="form-control w-auto" aria-label="@T["Latitude"]" placeholder="@T["Latitude"]" />
+            <input asp-for="DefaultLongitude" type="number" min="-180" max="180" step="any" class="form-control w-auto" aria-label="@T["Longitude"]" placeholder="@T["Longitude"]" />
+            <input asp-for="DefaultZoom" type="number" min="1" max="19" class="form-control w-auto" aria-label="@T["Zoom"]" placeholder="@T["Zoom"]" />
         </div>
         <span class="hint">@T["The latitude, longitude and zoom of a map with nothing on it yet."]</span>
     </div>

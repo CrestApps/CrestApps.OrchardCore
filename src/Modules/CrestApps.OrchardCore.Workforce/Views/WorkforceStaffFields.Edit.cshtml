@@ -1,8 +1,8 @@
 @model WorkforceStaffEditViewModel
 
-<div class="ocat-wrapper"><label asp-for="MinHoursPerWeek" class="ocat-label">@T["Fewest hours a week"]</label><div class="ocat-end"><input asp-for="MinHoursPerWeek" type="number" step="0.25" min="0" class="form-control" style="max-width: 10rem" /></div></div>
-<div class="ocat-wrapper"><label asp-for="MaxHoursPerWeek" class="ocat-label">@T["Most hours a week"]</label><div class="ocat-end"><input asp-for="MaxHoursPerWeek" type="number" step="0.25" min="0" class="form-control" style="max-width: 10rem" /></div></div>
-<div class="ocat-wrapper"><label asp-for="MaxHoursPerDay" class="ocat-label">@T["Most hours a day"]</label><div class="ocat-end"><input asp-for="MaxHoursPerDay" type="number" step="0.25" min="0" class="form-control" style="max-width: 10rem" /></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="MinHoursPerWeek" class="ocat-label">@T["Fewest hours a week"]</label><div class="ocat-limited"><input asp-for="MinHoursPerWeek" type="number" step="0.25" min="0" class="form-control" /></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="MaxHoursPerWeek" class="ocat-label">@T["Most hours a week"]</label><div class="ocat-limited"><input asp-for="MaxHoursPerWeek" type="number" step="0.25" min="0" class="form-control" /></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="MaxHoursPerDay" class="ocat-label">@T["Most hours a day"]</label><div class="ocat-limited"><input asp-for="MaxHoursPerDay" type="number" step="0.25" min="0" class="form-control" /></div></div>
 <div class="ocat-wrapper">
     <label asp-for="Availability" class="ocat-label">@T["Availability"]</label>
     <div class="ocat-end">

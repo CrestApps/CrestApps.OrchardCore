@@ -106,8 +106,8 @@ else
                     <form asp-action="Index" method="get" class="row g-2 align-items-end mb-2">
                         <input type="hidden" name="PlanningGroupId" value="@Model.PlanningGroupId" />
                         <input type="hidden" name="Date" value="@dateText" />
-                        <div class="col-auto"><label for="People" class="form-label small">@T["People"]</label><input id="People" name="People" type="number" min="1" value="@Model.People" class="form-control form-control-sm" style="width: 6rem" /></div>
-                        <div class="col-auto"><label for="Minutes" class="form-label small">@T["Minutes"]</label><input id="Minutes" name="Minutes" type="number" min="15" step="15" value="@Model.Minutes" class="form-control form-control-sm" style="width: 6rem" /></div>
+                        <div class="col-auto"><label for="People" class="form-label small">@T["People"]</label><input id="People" name="People" type="number" min="1" value="@Model.People" class="form-control form-control-sm w-auto" /></div>
+                        <div class="col-auto"><label for="Minutes" class="form-label small">@T["Minutes"]</label><input id="Minutes" name="Minutes" type="number" min="15" step="15" value="@Model.Minutes" class="form-control form-control-sm w-auto" /></div>
                         <div class="col-auto"><button type="submit" class="btn btn-sm btn-secondary">@T["Find"]</button></div>
                     </form>
                     @if (Model.Windows.Count == 0)
@@ -142,7 +142,7 @@ else
                         </div>
                         <div class="col-6 col-sm-auto"><label for="Start" class="form-label small">@T["From"]</label><input id="Start" name="Start" type="time" class="form-control form-control-sm" required /></div>
                         <div class="col-6 col-sm-auto"><label for="End" class="form-label small">@T["To"]</label><input id="End" name="End" type="time" class="form-control form-control-sm" required /></div>
-                        <div class="col-6 col-sm-auto"><label for="Places" class="form-label small">@T["People"]</label><input id="Places" name="Places" type="number" min="1" value="1" class="form-control form-control-sm" style="width: 5rem" /></div>
+                        <div class="col-6 col-sm-auto"><label for="Places" class="form-label small">@T["People"]</label><input id="Places" name="Places" type="number" min="1" value="1" class="form-control form-control-sm w-auto" /></div>
                         <div class="col-12 col-sm"><label for="Note" class="form-label small">@T["Note"]</label><input id="Note" name="Note" class="form-control form-control-sm" /></div>
                         <div class="col-12 col-sm-auto"><button type="submit" class="btn btn-sm btn-primary">@T["Offer"]</button></div>
                     </form>

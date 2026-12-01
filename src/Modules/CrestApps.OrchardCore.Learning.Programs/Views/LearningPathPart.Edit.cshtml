@@ -30,10 +30,14 @@
 <div class="card text-bg-theme mb-3">
     <div class="card-header">@T["Starting the path"]</div>
     <div class="card-body">
-        <div class="form-check">
-            <input asp-for="AllowSelfStart" class="form-check-input" />
-            <label asp-for="AllowSelfStart" class="form-check-label">@T["People can start the path themselves"]</label>
-            <span class="hint dashed">@T["Signed-in people who can see the path get a Start button on its page. Otherwise staff or required learning start them."]</span>
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="form-check">
+                    <input asp-for="AllowSelfStart" class="form-check-input" />
+                    <label asp-for="AllowSelfStart" class="form-check-label">@T["People can start the path themselves"]</label>
+                    <span class="hint dashed">@T["Signed-in people who can see the path get a Start button on its page. Otherwise staff or required learning start them."]</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>

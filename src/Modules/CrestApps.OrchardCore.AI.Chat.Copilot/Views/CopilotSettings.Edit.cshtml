@@ -28,7 +28,7 @@
                 <li>@T["Enter an <strong>App name</strong> (e.g., \"Orchard Copilot Integration\") and your site's <strong>Homepage URL</strong>."]</li>
                 <li>
                     @T["Under <strong>Callback URL</strong>, enter the following value:"]
-                    <div class="input-group mt-1 mb-2" style="max-width: 600px;">
+                    <div class="input-group mt-1 mb-2">
                         <input type="text" class="form-control" readonly value="@Model.ComputedCallbackUrl" id="computed-callback-url" />
                         <button class="btn btn-outline-secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('computed-callback-url').value)">
                             <i class="fa-regular fa-copy" aria-hidden="true"></i> @T["Copy"]

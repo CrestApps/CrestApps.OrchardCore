@@ -20,10 +20,10 @@
         </div>
     </div>
 
-    <div class="ocat-wrapper">
+    <div class="ocat-limited-wrapper">
         <label asp-for="SubscriptionProvider" class="ocat-label">@T["Provider"]</label>
-        <div class="ocat-end">
-            <select asp-for="SubscriptionProvider" asp-items="Model.ProviderOptions" class="form-select" style="max-width: 24rem" data-subscription-provider></select>
+        <div class="ocat-limited">
+            <select asp-for="SubscriptionProvider" asp-items="Model.ProviderOptions" class="form-select" data-subscription-provider></select>
             <span asp-validation-for="SubscriptionProvider" class="text-danger"></span>
         </div>
     </div>
@@ -37,10 +37,10 @@
         </div>
     </div>
 
-    <div class="ocat-wrapper">
+    <div class="ocat-limited-wrapper">
         <label asp-for="SubscriptionInterval" class="ocat-label">@T["Every (minutes)"]</label>
-        <div class="ocat-end">
-            <input asp-for="SubscriptionInterval" type="number" min="5" max="10080" class="form-control" style="max-width: 10rem" />
+        <div class="ocat-limited">
+            <input asp-for="SubscriptionInterval" type="number" min="5" max="10080" class="form-control" />
         </div>
     </div>
 
@@ -55,10 +55,10 @@
             </div>
         </div>
 
-        <div class="ocat-wrapper">
+        <div class="ocat-limited-wrapper">
             <label asp-for="ConflictPolicy" class="ocat-label">@T["When both copies changed"]</label>
-            <div class="ocat-end">
-                <select asp-for="ConflictPolicy" asp-items="Model.ConflictPolicyOptions" class="form-select" style="max-width: 24rem"></select>
+            <div class="ocat-limited">
+                <select asp-for="ConflictPolicy" asp-items="Model.ConflictPolicyOptions" class="form-select"></select>
                 <span class="hint">@T["Which copy to keep when an event was changed both here and in the external calendar since they were last synchronized."]</span>
             </div>
         </div>

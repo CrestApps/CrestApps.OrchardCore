@@ -131,17 +131,21 @@
         <div class="ocat-end">
             <select asp-for="ResponseDelayMode" asp-items="Model.ResponseDelayModes" class="form-select" data-response-delay-mode></select>
             <span class="hint">@T["How long to wait before sending each AI reply, so responses do not feel instant. Applied to automated conversations loaded from this batch."]</span>
+        </div>
+    </div>
 
-            <div class="mt-2" data-response-delay-seconds hidden>
-                <label asp-for="ResponseDelaySeconds" class="form-label" data-response-delay-seconds-label>@T["Delay (seconds)"]</label>
-                <input type="number" min="0" class="form-control" asp-for="ResponseDelaySeconds">
-            </div>
+    <div class="ocat-limited-wrapper" data-response-delay-seconds hidden>
+        <label asp-for="ResponseDelaySeconds" class="ocat-label" data-response-delay-seconds-label>@T["Delay (seconds)"]</label>
+        <div class="ocat-limited">
+            <input type="number" min="0" class="form-control" asp-for="ResponseDelaySeconds">
+        </div>
+    </div>
 
-            <div class="mt-2" data-response-delay-jitter hidden>
-                <label asp-for="ResponseDelayJitterSeconds" class="form-label">@T["Jitter ± (seconds)"]</label>
-                <input type="number" min="0" class="form-control" asp-for="ResponseDelayJitterSeconds">
-                <span class="hint dashed">@T["Each reply waits a random time between (base − jitter) and (base + jitter) seconds, never less than zero."]</span>
-            </div>
+    <div class="ocat-limited-wrapper" data-response-delay-jitter hidden>
+        <label asp-for="ResponseDelayJitterSeconds" class="ocat-label">@T["Jitter ± (seconds)"]</label>
+        <div class="ocat-limited">
+            <input type="number" min="0" class="form-control" asp-for="ResponseDelayJitterSeconds">
+            <span class="hint">@T["Each reply waits a random time between (base − jitter) and (base + jitter) seconds, never less than zero."]</span>
         </div>
     </div>
     <script at="Foot">

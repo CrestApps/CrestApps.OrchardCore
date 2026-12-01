@@ -6,8 +6,8 @@
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
     <div class="card-body">
-        <form method="get" asp-action="Index" class="d-flex gap-2">
-            <select name="state" class="form-select" style="max-width: 14rem" onchange="this.form.submit()" aria-label="@T["State"]">
+        <form method="get" asp-action="Index" class="d-flex gap-2 flex-wrap">
+            <select name="state" class="form-select w-auto mw-100" onchange="this.form.submit()" aria-label="@T["State"]">
                 <option value="">@T["Every state"]</option>
                 <option value="@ExternalLearningState.Submitted" selected="@(Model.State == ExternalLearningState.Submitted)">@T["Waiting for review"]</option>
                 <option value="@ExternalLearningState.Accepted" selected="@(Model.State == ExternalLearningState.Accepted)">@T["Accepted"]</option>

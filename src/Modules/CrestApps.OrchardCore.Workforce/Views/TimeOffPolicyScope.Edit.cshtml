@@ -10,10 +10,10 @@
 <div class="ocat-wrapper">
     <label asp-for="EffectiveFrom" class="ocat-label">@T["For the teams from"]</label>
     <div class="ocat-end">
-        <div class="d-flex align-items-center gap-2">
-            <input asp-for="EffectiveFrom" type="date" class="form-control" style="max-width: 12rem" />
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <input asp-for="EffectiveFrom" type="date" class="form-control w-auto" />
             <span>@T["to"]</span>
-            <input asp-for="EffectiveTo" type="date" class="form-control" style="max-width: 12rem" aria-label="@T["To"]" />
+            <input asp-for="EffectiveTo" type="date" class="form-control w-auto" aria-label="@T["To"]" />
         </div>
         <span class="hint">@T["Optional. Leave empty for no start or end."]</span>
     </div>

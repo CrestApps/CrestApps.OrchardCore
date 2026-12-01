@@ -2,21 +2,25 @@
 
 @if (Model.ReportIsFixed)
 {
-    <div class="mb-3">
-        <label class="form-label">@T["Report"]</label>
-        <input type="text" class="form-control" value="@Model.FixedReportDisplayName" disabled />
-        <span class="hint">@T["This kind of widget always shows this report. Add the Report widget to choose any report."]</span>
+    <div class="ocat-wrapper">
+        <label class="ocat-label">@T["Report"]</label>
+        <div class="ocat-end">
+            <input type="text" class="form-control" value="@Model.FixedReportDisplayName" disabled />
+            <span class="hint">@T["This kind of widget always shows this report. Add the Report widget to choose any report."]</span>
+        </div>
     </div>
 }
 else
 {
-    <div class="mb-3">
-        <label asp-for="ReportName" class="form-label ocat-label-required">@T["Report"]</label>
-        <select asp-for="ReportName" asp-items="Model.Reports" class="form-select">
-            <option value="">@T["Choose a report"]</option>
-        </select>
-        <span asp-validation-for="ReportName" class="text-danger"></span>
-        <span class="hint">@T["Any report you may view under Reports. Figures, tables and charts all fit; the date range below is the filter."]</span>
+    <div class="ocat-wrapper">
+        <label asp-for="ReportName" class="ocat-label ocat-label-required">@T["Report"]</label>
+        <div class="ocat-end">
+            <select asp-for="ReportName" asp-items="Model.Reports" class="form-select">
+                <option value="">@T["Choose a report"]</option>
+            </select>
+            <span asp-validation-for="ReportName" class="text-danger"></span>
+            <span class="hint">@T["Any report you may view under Reports. Figures, tables and charts all fit; the date range below is the filter."]</span>
+        </div>
     </div>
 }
 

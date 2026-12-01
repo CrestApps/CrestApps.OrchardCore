@@ -6,6 +6,7 @@ using CrestApps.Core.AI.OpenAI.Azure;
 using CrestApps.Core.AI.OpenAI.Azure.Handlers;
 using CrestApps.Core.AI.OpenAI.Azure.Models;
 using CrestApps.Core.AI.OpenAI.Azure.Services;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.OpenAI.Azure.Drivers;
@@ -49,6 +50,11 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<AzureOpenAIFeatureMigrations>();
         services.AddSingleton<IODataValidator, ODataFilterValidator>();
         services.TryAddEnumerable(ServiceDescriptor.Transient<IAIProviderConnectionHandler, AzureOpenAIConnectionHandler>());
+
+        // The provider, the completion client and the Responses client keep their SDK clients in the cache of the
+        // tenant and send their requests through the named client, as AddCoreAIAzureOpenAI() registers them.
+        services.AddCoreAIProviderHttpClient(AzureOpenAIConstants.HttpClientName);
+        services.TryAddSingleton<AIProviderClientCache>();
 
         services
             .AddScoped<IAIClientProvider, AzureOpenAIClientProvider>()

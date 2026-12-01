@@ -1,35 +1,35 @@
 @model CrestApps.OrchardCore.Staff.Drivers.StaffPayViewModel
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="PayBasis" class="ocat-label">@T["Paid"]</label>
-    <div class="ocat-end">
-        <select asp-for="PayBasis" class="form-select" style="max-width: 14rem">
+    <div class="ocat-limited">
+        <select asp-for="PayBasis" class="form-select">
             <option value="Hourly">@T["By the hour"]</option>
             <option value="Salary">@T["A yearly salary"]</option>
             <option value="PerUnit">@T["By the unit of work"]</option>
         </select>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Currency">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
     <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
-    <div class="ocat-end">
-        <input asp-for="Currency" class="form-control code" maxlength="3" style="max-width: 8rem" placeholder="USD" />
+    <div class="ocat-limited">
+        <input asp-for="Currency" class="form-control code" maxlength="3" placeholder="USD" />
         <span asp-validation-for="Currency" class="text-danger"></span>
         <span class="hint">@T["The three-letter code of the amounts below. Empty for the site's currency."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="HourlyCost">
+<div class="ocat-limited-wrapper" asp-validation-class-for="HourlyCost">
     <label asp-for="HourlyCost" class="ocat-label">@T["Cost of an hour"]</label>
-    <div class="ocat-end">
-        <input asp-for="HourlyCost" class="form-control" inputmode="decimal" style="max-width: 14rem" placeholder="38.20" />
+    <div class="ocat-limited">
+        <input asp-for="HourlyCost" class="form-control" inputmode="decimal" placeholder="38.20" />
         <span asp-validation-for="HourlyCost" class="text-danger"></span>
         <span class="hint">@T["Pay, taxes and benefits for an hour of their work, used to price labor on jobs. Empty to use the hourly rate."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="CommissionRate">
+<div class="ocat-limited-wrapper" asp-validation-class-for="CommissionRate">
     <label asp-for="CommissionRate" class="ocat-label">@T["Commission on sales (%)"]</label>
-    <div class="ocat-end">
-        <input asp-for="CommissionRate" class="form-control" inputmode="decimal" style="max-width: 14rem" placeholder="5" />
+    <div class="ocat-limited">
+        <input asp-for="CommissionRate" class="form-control" inputmode="decimal" placeholder="5" />
         <span asp-validation-for="CommissionRate" class="text-danger"></span>
         <span class="hint">@T["The percent of the orders they sell, after discounts and refunds, that payroll pays them as commission. Empty for none."]</span>
     </div>

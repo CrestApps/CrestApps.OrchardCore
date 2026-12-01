@@ -34,9 +34,9 @@
                         </div>
                     </div>
 
-                    <div class="ocat-limited-wrapper">
-                        <label class="ocat-label">@T["Export scope"]</label>
-                        <div class="ocat-limited">
+                    <div class="ocat-wrapper" role="radiogroup" aria-labelledby="export-scope-label">
+                        <span id="export-scope-label" class="ocat-label">@T["Export scope"]</span>
+                        <div class="ocat-end">
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" id="exportAll" name="partialExport" type="radio" value="false" checked="@(!Model.Exporter.FilteredExport ? "checked" : null)" />
                                 <label class="form-check-label" for="exportAll">@T["Export all published"]</label>
@@ -85,8 +85,8 @@
                             </div>
                         </div>
 
-                        <div class="ocat-limited-wrapper">
-                            <div class="ocat-limited">
+                        <div class="ocat-wrapper">
+                            <div class="ocat-end-offset">
                                 <div class="form-check">
                                     <input id="publishedOnly" name="publishedOnly" class="form-check-input" type="checkbox" checked="@(Model.Exporter.PublishedOnly ? "checked" : null)" />
                                     <label for="publishedOnly" class="form-check-label">@T["Published only"]</label>
@@ -94,8 +94,8 @@
                             </div>
                         </div>
 
-                        <div class="ocat-limited-wrapper">
-                            <div class="ocat-limited">
+                        <div class="ocat-wrapper">
+                            <div class="ocat-end-offset">
                                 <div class="form-check">
                                     <input id="latestOnly" name="latestOnly" class="form-check-input" type="checkbox" checked="@(Model.Exporter.LatestOnly ? "checked" : null)" />
                                     <label for="latestOnly" class="form-check-label">@T["Latest only"]</label>
@@ -103,8 +103,8 @@
                             </div>
                         </div>
 
-                        <div class="ocat-limited-wrapper">
-                            <div class="ocat-limited">
+                        <div class="ocat-wrapper">
+                            <div class="ocat-end-offset">
                                 <div class="form-check">
                                     <input id="allVersions" name="allVersions" class="form-check-input" type="checkbox" checked="@(Model.Exporter.AllVersions ? "checked" : null)" />
                                     <label for="allVersions" class="form-check-label">@T["All versions"]</label>
@@ -118,8 +118,8 @@
                         @await DisplayAsync(Model.Exporter.Content)
                     }
 
-                    <div class="ocat-limited-wrapper">
-                        <div class="ocat-limited">
+                    <div class="ocat-wrapper">
+                        <div class="ocat-end-offset">
                             <button type="submit" id="export_contents_button" class="btn btn-primary" disabled>@T["Export Data"]</button>
                         </div>
                     </div>
