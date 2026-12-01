@@ -75,6 +75,9 @@ so a page of a list is still a full page and its pager and item count only count
 | GraphQL content type list queries | `ContentAccessGraphQLFilter` (an `IGraphQLFilter<ContentItem>`) keeps the query to what the reader may open, so `first` and `skip` page through what the reader can see; Orchard Core still checks `ViewContent` on every item it returns. | GraphQL (`OrchardCore.Apis.GraphQL`) |
 | GraphQL `contentItem` | Orchard Core checks `ViewContent` on the item, so this handler refuses a restricted one. | GraphQL |
 | GraphQL `listPart { contentItems }` | `ContentAccessListItemsResolver` replaces the field's resolver with the same query of the list's published items, kept to what the reader may open, so `first` and `skip` page through what the reader can see; each item is still checked. | Lists and GraphQL |
+| Content picker fields (displayed) | Orchard Core's template loads the picked items by their ids with no check. `RestrictedContentPickerShapeEvents` (an `IShapeDisplayEvents`) checks the field's ids against `ContentAccessRoleIndex` in one query before the field renders and hands the template a copy of the field holding only the allowed ids, in the order picked. The item itself isn't changed, and the editor still shows every pick. | Content Fields (`OrchardCore.ContentFields`) |
+| `content_item_id` Liquid filter (how templates load a picker's items, or an item by its id) | Replaced by a filter with Orchard Core's name that checks the ids against the role index before loading and authorizes each item: an item the reader may not view is left out of a list, in the order given, and a single one comes back empty. | Contents (`OrchardCore.Contents`) |
+| GraphQL content picker fields (`contentItems`, `contentItemIds`) | The fields' resolvers are wrapped: the picked ids are checked against the role index first, so their paging arguments page through what the reader can open. | Content Fields and GraphQL |
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
 | Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full or the index has no more, however many restricted hits come first. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
@@ -109,8 +112,10 @@ before. A request with no user (a background task) is filtered as a visitor's.
   and their count, `IContentsTaxonomyListQueryService.QueryAsync` for a term's items, or render the list part's shape.
   `Orchard.GetTaxonomyTermAsync` and `Orchard.GetInheritedTermsAsync` return taxonomy terms, which live in the taxonomy
   and are not restricted.
-- **Items reached through a content picker or a taxonomy field** are loaded by their ids and are not checked by
-  Orchard Core when they are shown.
+- **Items loaded by id in code:** a Razor template that loads items itself (`Orchard.GetContentItemsByIdAsync`, which
+  is a static helper like the list helpers above, or `IContentManager.GetAsync`) gets them unchecked; it checks
+  `ViewContent` before showing one. A taxonomy field holds terms, which live in the taxonomy and are not restricted.
+  A localization set content picker shows the item of the reader's culture for each picked set, unchecked.
 - **Role names compare in SQL:** the list filters match role names in the database, so a role saved with a casing
   other than the role's own name matches only on a case-insensitive collation (SQL Server's default; not SQLite or
   PostgreSQL). The picker saves the roles' own names.
