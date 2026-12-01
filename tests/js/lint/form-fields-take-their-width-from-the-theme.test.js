@@ -21,6 +21,12 @@ const fieldWithInlineWidth = new RegExp(
     + String.raw`|<[a-z]+\b(?=${tagAttributes}\bclass="[^"]*\b(?:input-group|form-control|form-select)\b)${tagAttributes}${inlineWidth}`,
     'g');
 
+// A number or text box that is a table cell's field, sized with w-auto: it takes the browser's default width (about
+// 170px) and widens the table, where filling the cell keeps the column as wide as its header.
+const tableCellBoxWithAutoWidth = new RegExp(
+    String.raw`<td\b${tagAttributes}>\s*<input\b(?![^>]*\btype="(?:checkbox|radio|hidden|date|time|datetime-local|color|range|file)")${tagAttributes}\bclass="[^"]*\bw-auto\b`,
+    'g');
+
 // Every opening tag, and the opening and closing tags of the elements that hold ocat rows and their parts.
 const openingTag = /<[a-z][\w-]*\b(?:[^>"]|"[^"]*")*>/g;
 const containerTag = /<(div|fieldset)\b(?:[^>"]|"[^"]*")*>|<\/(div|fieldset)\s*>/g;
@@ -97,14 +103,21 @@ describe('form fields', () => {
     });
 
     it('take their width from the theme, not from a style attribute', () => {
-        // Use the limited row for a short field, let a long one fill its column, and give a control inside a sentence,
-        // an input group or a table cell Bootstrap's w-auto class.
+        // Use the limited row for a short field, let a long one or one in a table cell fill its column, and give a
+        // control inside a sentence or an input group Bootstrap's w-auto class.
         const offenders = all.flatMap(({ path, key, text }) => {
             const matches = fieldsWithInlineWidth(text);
             const allowed = reviewedExceptions.get(key)?.fields ?? 0;
 
             return matches.length > allowed ? matches.map(match => `${path}:${lineOf(text, match.index)}`) : [];
         });
+
+        expect(offenders).toEqual([]);
+    });
+
+    it('fill their table cell instead of taking w-auto', () => {
+        const offenders = all.flatMap(({ path, text }) => [...text.matchAll(tableCellBoxWithAutoWidth)]
+            .map(match => `${path}:${lineOf(text, match.index)}`));
 
         expect(offenders).toEqual([]);
     });

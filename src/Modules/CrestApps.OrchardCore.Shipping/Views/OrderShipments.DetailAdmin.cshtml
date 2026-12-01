@@ -146,7 +146,7 @@
                         <tr>
                             <th scope="col">@T["Item"]</th>
                             <th scope="col" class="text-end">@(isPickup ? T["Left"] : T["Left to ship"])</th>
-                            <th scope="col" class="text-end">@(isPickup ? T["Set aside"] : T["In this shipment"])</th>
+                            <th scope="col" class="text-end text-nowrap">@(isPickup ? T["Set aside"] : T["In this shipment"])</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -165,7 +165,7 @@
                                 <td class="text-end">@line.Remaining</td>
                                 <td class="text-end">
                                     <input type="hidden" name="Shipment.Lines[@i].LineId" value="@line.LineId" />
-                                    <input id="shipment-line-@i" type="number" name="Shipment.Lines[@i].Quantity" value="@line.Remaining" min="0" max="@line.Remaining" class="form-control form-control-sm d-inline-block w-auto" />
+                                    <input id="shipment-line-@i" type="number" name="Shipment.Lines[@i].Quantity" value="@line.Remaining" min="0" max="@line.Remaining" class="form-control form-control-sm text-end" />
                                 </td>
                             </tr>
                         }

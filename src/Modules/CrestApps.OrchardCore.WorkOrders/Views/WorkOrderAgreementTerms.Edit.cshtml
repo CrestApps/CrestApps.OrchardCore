@@ -35,7 +35,7 @@
                         </select>
                         <input asp-for="Schedules[i].CustomRule" class="form-control form-control-sm mt-1" placeholder="FREQ=MONTHLY;BYDAY=2SU" aria-label="@T["Custom rule"]" />
                     </td>
-                    <td><input asp-for="Schedules[i].LeadDays" type="number" min="0" max="365" class="form-control form-control-sm w-auto" aria-label="@T["Made ahead (days)"]" /></td>
+                    <td><input asp-for="Schedules[i].LeadDays" type="number" min="0" max="365" class="form-control form-control-sm" aria-label="@T["Made ahead (days)"]" /></td>
                     @if (Model.AssetOptions.Count > 0)
                     {
                         <td>

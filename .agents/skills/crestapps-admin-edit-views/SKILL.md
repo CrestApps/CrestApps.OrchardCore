@@ -91,10 +91,12 @@ each label beside its field through those classes alone. A field never sets its 
 - Pair the parts: `ocat-limited` only in an `ocat-limited-wrapper`; `ocat-end`, `ocat-end-offset` and `ocat-start`
   only in an `ocat-wrapper`. Put one part on each element, never `ocat-end ocat-limited-wrapper` or
   `form-control ocat-limited`.
-- A control inside a sentence, an input group or a table cell takes Bootstrap's `w-auto`. Add `mw-100` on a select,
+- A control inside a sentence or an input group takes Bootstrap's `w-auto`. Add `mw-100` on a select,
   `flex-grow-0` in an input group, and `flex-wrap` on its `d-flex` row so it wraps at phone width.
+- A field in a table cell fills its cell; give its column header `text-nowrap` so the column keeps the header's width.
+  `w-auto` there gives a number or text box the browser's default width (about 170px) and widens the table.
 - Label a group of controls (checkboxes, one input per weekday) with `<span class="ocat-label" id="...">` and put
-  `role="group" aria-labelledby="..."` on its `ocat-wrapper`. The group's own inputs may share a line inside
+  `role="group" aria-labelledby="..."` (`role="radiogroup"` for radio buttons) on its `ocat-wrapper`. The group's own inputs may share a line inside
   `ocat-end`; separate fields never do.
 - `tests/js/lint/form-fields-take-their-width-from-the-theme.test.js` fails on an inline field width, a mixed or
   mismatched row part. Check the form with the horizontal layout on and off, and at phone width.

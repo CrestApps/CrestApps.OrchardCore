@@ -30,13 +30,13 @@ else
             <thead>
                 <tr>
                     <th scope="col">@T["Item"]</th>
-                    <th scope="col" class="text-end">@T["Ordered"]</th>
+                    <th scope="col" class="text-end text-nowrap">@T["Ordered"]</th>
                     <th scope="col" class="text-end">@T["Received"]</th>
-                    <th scope="col" class="text-end">@T["Unit cost"]</th>
+                    <th scope="col" class="text-end text-nowrap">@T["Unit cost"]</th>
                     <th scope="col" class="text-end">@T["Total"]</th>
                     @if (canReceive)
                     {
-                        <th scope="col" class="text-end">@T["Arrived now"]</th>
+                        <th scope="col" class="text-end text-nowrap">@T["Arrived now"]</th>
                     }
                     @if (Model.CanManage && order.IsDraft)
                     {
@@ -61,7 +61,7 @@ else
                         <td class="text-end">
                             @if (Model.CanManage && order.IsDraft)
                             {
-                                <input type="number" name="Lines[@i].Ordered" value="@line.Ordered" min="1" class="form-control form-control-sm d-inline-block w-auto text-end" aria-label="@T["Ordered of {0}", line.Title]" />
+                                <input type="number" name="Lines[@i].Ordered" value="@line.Ordered" min="1" class="form-control form-control-sm text-end" aria-label="@T["Ordered of {0}", line.Title]" />
                             }
                             else
                             {
@@ -73,7 +73,7 @@ else
                         <td class="text-end">
                             @if (!readOnly)
                             {
-                                <input type="number" name="Lines[@i].UnitCost" value="@line.UnitCost.ToString(System.Globalization.CultureInfo.InvariantCulture)" min="0" step="any" class="form-control form-control-sm d-inline-block w-auto text-end" aria-label="@T["Unit cost of {0}", line.Title]" />
+                                <input type="number" name="Lines[@i].UnitCost" value="@line.UnitCost.ToString(System.Globalization.CultureInfo.InvariantCulture)" min="0" step="any" class="form-control form-control-sm text-end" aria-label="@T["Unit cost of {0}", line.Title]" />
                             }
                             else
                             {
@@ -86,7 +86,7 @@ else
                             <td class="text-end">
                                 @if (line.Outstanding > 0)
                                 {
-                                    <input type="number" name="Lines[@i].Receive" min="0" max="@line.Outstanding" placeholder="@line.Outstanding" class="form-control form-control-sm d-inline-block w-auto text-end" aria-label="@T["Arrived of {0}", line.Title]" />
+                                    <input type="number" name="Lines[@i].Receive" min="0" max="@line.Outstanding" placeholder="@line.Outstanding" class="form-control form-control-sm text-end" aria-label="@T["Arrived of {0}", line.Title]" />
                                 }
                                 else
                                 {

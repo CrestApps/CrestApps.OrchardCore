@@ -7,8 +7,8 @@
 </div>
 @if (Model.SkillOptions.Count > 0)
 {
-    <div class="ocat-wrapper">
-        <span class="ocat-label">@T["Skills needed"]</span>
+    <div class="ocat-wrapper" role="group" aria-labelledby="RequiredSkills_Label">
+        <span id="RequiredSkills_Label" class="ocat-label">@T["Skills needed"]</span>
         <div class="ocat-end">
             @for (var i = 0; i < Model.RequiredSkills.Count; i++)
             {
@@ -38,8 +38,8 @@
 }
 @if (Model.CertificationOptions.Count > 0)
 {
-    <div class="ocat-wrapper">
-        <span class="ocat-label">@T["Certifications needed"]</span>
+    <div class="ocat-wrapper" role="group" aria-labelledby="RequiredCertificationIds_Label">
+        <span id="RequiredCertificationIds_Label" class="ocat-label">@T["Certifications needed"]</span>
         <div class="ocat-end">
             @foreach (var option in Model.CertificationOptions)
             {

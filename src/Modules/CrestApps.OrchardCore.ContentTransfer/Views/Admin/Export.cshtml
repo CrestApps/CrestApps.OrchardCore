@@ -34,8 +34,8 @@
                         </div>
                     </div>
 
-                    <div class="ocat-wrapper">
-                        <span class="ocat-label">@T["Export scope"]</span>
+                    <div class="ocat-wrapper" role="radiogroup" aria-labelledby="export-scope-label">
+                        <span id="export-scope-label" class="ocat-label">@T["Export scope"]</span>
                         <div class="ocat-end">
                             <div class="form-check form-check-inline">
                                 <input class="form-check-input" id="exportAll" name="partialExport" type="radio" value="false" checked="@(!Model.Exporter.FilteredExport ? "checked" : null)" />
