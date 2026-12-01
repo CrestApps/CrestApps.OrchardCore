@@ -25,7 +25,7 @@
 
     @if (Model.History is not null && Model.History.Count > 0)
     {
-        <div class="d-none d-md-block flex-shrink-0 bg-theme p-2 border rounded overflow-y-auto" style="width: 20rem;">
+        <div class="ai-chat-panel d-none d-md-block flex-shrink-0 bg-theme p-2 border overflow-y-auto" style="width: 20rem;">
             <div class="list-group">
                 @foreach (var record in Model.History)
                 {
@@ -38,6 +38,10 @@
 </div>
 
 <style at="Head">
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
+    }
     /* The chat fills the rest of the screen below the breadcrumb, whether or not the trail is shown. */
     .ta-content {
         display: flex !important;

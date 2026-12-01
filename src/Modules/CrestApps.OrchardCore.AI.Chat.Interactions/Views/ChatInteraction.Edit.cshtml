@@ -2,7 +2,7 @@
     <div class="d-flex flex-column flex-lg-row h-100">
         @if (Model.Parameters is not null)
         {
-            <div class="chat-parameters-panel flex-shrink-0 bg-theme border rounded mb-3 mb-lg-0">
+            <div class="chat-parameters-panel ai-chat-panel flex-shrink-0 bg-theme border mb-3 mb-lg-0">
                 <div class="d-flex justify-content-between align-items-center p-2 pb-0">
                     <span id="settings-save-indicator" class="settings-save-indicator text-muted" data-chat-interaction-save-indicator></span>
 
@@ -47,6 +47,10 @@
 </script>
 
 <style at="Head">
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
+    }
     /* Default for smaller screens - use auto height for scrollable layout */
     .chat-interaction-container {
         min-height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px);
