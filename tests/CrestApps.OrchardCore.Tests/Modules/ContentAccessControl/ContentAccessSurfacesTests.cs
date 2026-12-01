@@ -149,7 +149,7 @@ public sealed class ContentAccessSurfacesTests
         var contents = new Mock<IContentManager>();
         contents.Setup(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync([Restricted(), Open()]);
-        var search = new RestrictedContentSearchService(inner.Object, contents.Object, Authorization(), Accessor(_anonymous));
+        var search = new RestrictedContentSearchService(inner.Object, contents.Object, Authorization(), Accessor(_anonymous), NoRoleIndex());
 
         // Act
         var result = await search.SearchAsync(new global::OrchardCore.Indexing.Models.IndexProfile(), "members", 0, 10);
@@ -217,6 +217,13 @@ public sealed class ContentAccessSurfacesTests
     // Everyone may view content; the Content Access Control handler refuses what is restricted.
     internal static IAuthorizationService Authorization()
         => new HandlerAuthorizationService(new RoleBasedContentItemAuthorizationHandler(Services()));
+
+    internal static IAuthorizationService Authorization(IContentDefinitionManager definitions)
+        => new HandlerAuthorizationService(new RoleBasedContentItemAuthorizationHandler(new ServiceCollection().AddSingleton(definitions).BuildServiceProvider()));
+
+    // A role index that knows nothing yet: every hit is left to the authorization handler.
+    internal static global::CrestApps.OrchardCore.ContentAccessControl.Services.IContentAccessQueryFilter NoRoleIndex()
+        => new HiddenHitsFilter(_ => false);
 
     internal static HttpContextAccessor Accessor(ClaimsPrincipal user)
         => new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } };

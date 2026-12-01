@@ -1,0 +1,546 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.ContentAccessControl.GraphQL;
+using CrestApps.OrchardCore.ContentAccessControl.Indexes;
+using CrestApps.OrchardCore.ContentAccessControl.Lists;
+using CrestApps.OrchardCore.ContentAccessControl.Migrations;
+using CrestApps.OrchardCore.ContentAccessControl.Services;
+using CrestApps.OrchardCore.ContentAccessControl.Taxonomies;
+using CrestApps.OrchardCore.Roles.Core.Models;
+using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tests.ContentAccessControl;
+using Fluid;
+using Fluid.Values;
+using GraphQL;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using OrchardCore;
+using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.GraphQL.Queries;
+using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Records;
+using OrchardCore.Data;
+using OrchardCore.Liquid;
+using OrchardCore.Lists.Indexes;
+using OrchardCore.Lists.Models;
+using OrchardCore.Lists.Services;
+using OrchardCore.Navigation;
+using OrchardCore.Taxonomies.Core;
+using OrchardCore.Taxonomies.Indexing;
+using OrchardCore.Taxonomies.Models;
+using YesSql;
+using ISession = YesSql.ISession;
+using YesSql.Indexes;
+using YesSql.Sql;
+
+namespace CrestApps.OrchardCore.Tests.Modules.ContentAccessControl;
+
+/// <summary>
+/// SEC-P8: list parts, the <c>list_items</c> and <c>list_count</c> Liquid filters and taxonomy term pages showed a
+/// restricted item's title to readers outside its roles. They now keep, in the query, to the items the reader may open,
+/// so a page is still a full page and its links and counts stay right. Members, readers who see everything and items
+/// that are not restricted keep what they had.
+/// </summary>
+public sealed class ContentAccessListFilteringTests
+{
+    private const string Restricted = "Handbook";
+    private const string Open = "Page";
+    private const string ListId = "list";
+    private const string TermId = "term";
+
+    // In list order: the items whose id starts with "r" are restricted to Member.
+    private static readonly string[] _listItems = ["o0", "r1", "o2", "r3", "r4", "o5", "o6", "r7", "o8"];
+
+    [Fact]
+    public async Task AListPart_PagesThroughOnlyTheItemsAVisitorMayOpen_WithFullPages()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        // Act
+        var pages = await site.PageThroughAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor(), pageSize: 2);
+
+        // Assert
+        Assert.Equal([["o0", "o2"], ["o5", "o6"], ["o8"]], pages);
+    }
+
+    [Fact]
+    public async Task AListPart_PagesBackThroughOnlyTheItemsAVisitorMayOpen()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+        var visitor = RoleBasedContentItemAuthorizationHandlerTests.Visitor();
+        var pager = new PagerSlim(new PagerSlimParameters(), 2);
+
+        await site.QueryAsync(visitor, pager);
+        await site.QueryAsync(visitor, pager);
+
+        // Act: back from the second page.
+        pager.After = null;
+        var back = await site.QueryAsync(visitor, pager);
+
+        // Assert
+        Assert.Equal(["o0", "o2"], back);
+    }
+
+    [Fact]
+    public async Task AListPart_ShowsAMemberEveryItem()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        // Act
+        var pages = await site.PageThroughAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"), pageSize: 4);
+
+        // Assert
+        Assert.Equal(_listItems, pages.SelectMany(page => page));
+    }
+
+    [Fact]
+    public async Task AListPartsFullPager_CountsAndPagesOnlyTheItemsAVisitorMayOpen()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+        var visitor = RoleBasedContentItemAuthorizationHandlerTests.Visitor();
+
+        // Act
+        var (count, second) = await site.RunAsync(visitor, async service =>
+        {
+            var options = new ContainedItemOptions { Status = ContentsStatus.Published };
+            var items = await service.QueryContainedItemsAsync(ListId, enableOrdering: true, new Pager(new PagerParameters { Page = 2 }, 2), options);
+
+            return (await service.GetItemCountAsync(ListId, options), items.Select(item => item.ContentItemId).ToList());
+        });
+
+        // Assert
+        Assert.Equal(5, count);
+        Assert.Equal(["o5", "o6"], second);
+    }
+
+    [Fact]
+    public async Task AListPart_OrderedByDate_PagesThroughOnlyTheItemsAVisitorMayOpen()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        // Act
+        var pages = await site.PageThroughAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor(), pageSize: 2, enableOrdering: false);
+
+        // Assert: newest first.
+        Assert.Equal([["o8", "o6"], ["o5", "o2"], ["o0"]], pages);
+    }
+
+    [Fact]
+    public async Task AnAdministrator_AndTheAdminsLatestItems_GoToOrchardsServiceUnchanged()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+        var administrator = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, OrchardCoreConstants.Roles.Administrator)], "Test"));
+
+        // Act
+        var all = await site.PageThroughAsync(administrator, pageSize: 20);
+        var latest = await site.RunAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor(), async service =>
+            (await service.QueryContainedItemsAsync(ListId, enableOrdering: true, new PagerSlim(new PagerSlimParameters(), 20), new ContainedItemOptions { Status = ContentsStatus.Latest }))
+                .Select(item => item.ContentItemId).ToList());
+
+        // Assert
+        Assert.Equal(_listItems, all.Single());
+        Assert.Equal(_listItems, latest);
+    }
+
+    [Fact]
+    public async Task TheListLiquidFilters_ReturnAndCountOnlyTheItemsAVisitorMayOpen()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        // Act
+        var (items, count, memberCount) = await site.Harness.RunAsync(async services =>
+        {
+            var context = new LiquidTemplateContext(services, TemplateOptions.Default);
+            var input = StringValue.Create(ListId);
+
+            site.Reader = RoleBasedContentItemAuthorizationHandlerTests.Visitor();
+            var listed = await ActivatorUtilities.CreateInstance<ContentAccessListItemsFilter>(services).ProcessAsync(input, new FilterArguments(), context);
+            var counted = await ActivatorUtilities.CreateInstance<ContentAccessListCountFilter>(services).ProcessAsync(input, new FilterArguments(), context);
+
+            site.Reader = RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member");
+            var memberCounted = await ActivatorUtilities.CreateInstance<ContentAccessListCountFilter>(services).ProcessAsync(input, new FilterArguments(), context);
+
+            return (((System.Collections.IEnumerable)listed.ToObjectValue(context)).Cast<ContentItem>().Select(item => item.ContentItemId).ToList(), counted.ToNumberValue(context), memberCounted.ToNumberValue(context));
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(["o0", "o2", "o5", "o6", "o8"], items);
+        Assert.Equal(5, count);
+        Assert.Equal(_listItems.Length, memberCount);
+    }
+
+    [Fact]
+    public async Task ATaxonomyTermPage_ListsAndCountsOnlyTheItemsAVisitorMayOpen()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        // Act
+        var (visitor, member) = await site.Harness.RunAsync(async services =>
+        {
+            var term = new ContentItem { ContentItemId = TermId, ContentType = "Tag" };
+            var termPart = term.GetOrCreate<TermPart>();
+            var queries = new DefaultContentsTaxonomyListQueryService(
+                services.GetRequiredService<ISession>(),
+                [new ContentAccessTaxonomyListFilter(services.GetRequiredService<IContentAccessQueryFilter>())],
+                NullLogger<DefaultContentsTaxonomyListQueryService>.Instance);
+
+            async Task<(int Count, List<string> Page)> TermPageAsync(ClaimsPrincipal reader)
+            {
+                site.Reader = reader;
+                var query = await queries.QueryAsync(termPart, new Pager(new PagerParameters { Page = 1 }, 3));
+
+                return (await query.CountAsync(TestContext.Current.CancellationToken), (await query.ListAsync(TestContext.Current.CancellationToken)).Select(item => item.ContentItemId).ToList());
+            }
+
+            return (await TermPageAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor()), await TermPageAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member")));
+        }, commit: false);
+
+        // Assert: newest first, three to a page.
+        Assert.Equal(5, visitor.Count);
+        Assert.Equal(["o8", "o6", "o5"], visitor.Page);
+        Assert.Equal(_listItems.Length, member.Count);
+        Assert.Equal(["o8", "r7", "o6"], member.Page);
+    }
+
+    [Fact]
+    public async Task AGraphQLContentItemsQuery_LeavesOutARestrictedItem_ForANonMember_AndPagesThroughWhatTheyMayOpen()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        // Act: the steps of Orchard Core's ContentItemsFieldType, with its own ContentItemFilters and this feature's.
+        async Task<List<string>> QueryAsync(ClaimsPrincipal reader, int first)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var accessor = services.GetRequiredService<IHttpContextAccessor>();
+                var definitions = services.GetRequiredService<IContentDefinitionManager>();
+                var orchardFilter = new ContentItemFilters(accessor, definitions, ContentAccessSurfacesTests.Authorization(definitions));
+                IGraphQLFilter<ContentItem>[] filters = [orchardFilter, new ContentAccessGraphQLFilter(services.GetRequiredService<IContentAccessQueryFilter>())];
+                var context = new ResolveFieldContext { RequestServices = services };
+                var query = services.GetRequiredService<ISession>().Query<ContentItem>();
+
+                foreach (var filter in filters.Skip(1))
+                {
+                    query = await filter.PreQueryAsync(query, context);
+                }
+
+                IEnumerable<ContentItem> items = await query.With<ContentItemIndex>(index => index.Published)
+                    .OrderBy(index => index.CreatedUtc)
+                    .Take(first)
+                    .ListAsync(TestContext.Current.CancellationToken);
+
+                foreach (var filter in filters)
+                {
+                    items = await filter.PostQueryAsync(items, context);
+                }
+
+                return items.Select(item => item.ContentItemId).ToList();
+            }, commit: false);
+
+        var visitor = await QueryAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor(), first: 3);
+        var member = await QueryAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"), first: 3);
+
+        // Assert
+        Assert.Equal(["o0", "o2", "o5"], visitor);
+        Assert.Equal(["o0", "r1", "o2"], member);
+    }
+
+    [Fact]
+    public async Task TheRoleIndex_TellsWhichHitsAReaderMayNotOpen_WithoutLoadingThem()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+        string[] ids = ["o0", "r1", "r3", "missing"];
+
+        // Act
+        var (visitor, member) = await site.Harness.RunAsync(async services =>
+        {
+            var filter = services.GetRequiredService<IContentAccessQueryFilter>();
+
+            return (
+                await filter.GetHiddenAsync(ids, RoleBasedContentItemAuthorizationHandlerTests.Visitor(), TestContext.Current.CancellationToken),
+                await filter.GetHiddenAsync(ids, RoleBasedContentItemAuthorizationHandlerTests.SignedIn("member"), TestContext.Current.CancellationToken));
+        }, commit: false);
+
+        // Assert: role names compare as the authorization handler compares them.
+        Assert.Equal(["r1", "r3"], visitor.Order(StringComparer.Ordinal));
+        Assert.Empty(member);
+    }
+
+    [Fact]
+    public async Task ANeverPublishedDraft_IsLeftToTheAuthorizationHandler_AndAPublishedItemWithNoRolesIndexedFailsClosed()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+        await site.Harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+
+            await session.SaveAsync(ListSite.Item("draft", Restricted, ["Member"], order: 20, published: false));
+        });
+
+        // Act
+        var found = await site.Harness.RunAsync(async services =>
+        {
+            site.Reader = RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member");
+            var readable = await services.GetRequiredService<IContentAccessQueryFilter>().GetReadablePredicateAsync(site.Reader, TestContext.Current.CancellationToken);
+
+            return (await services.GetRequiredService<ISession>().QueryIndex<ContentItemIndex>(readable).ListAsync(TestContext.Current.CancellationToken))
+                .Select(index => index.ContentItemId)
+                .ToHashSet(StringComparer.Ordinal);
+        }, commit: false);
+
+        // Assert
+        Assert.Contains("draft", found);
+        Assert.Contains("r1", found);
+    }
+
+    [Fact]
+    public async Task TurningTheRestrictionOnForATypeWithItems_IndexesTheirRoles_AndTurningItOffRemovesThem()
+    {
+        // Arrange: the items were saved while their type was not restricted.
+        var restrictedTypes = new HashSet<string>(StringComparer.Ordinal);
+        await using var harness = await CalendarTestHarness.CreateAsync(
+            services => services
+                .AddSingleton(Definitions(restrictedTypes))
+                .AddScoped<IScopedIndexProvider>(provider => new ContentAccessRoleIndexProvider(provider)),
+            async schema =>
+            {
+                await ContentAccessControlMigrations.CreateRoleIndexTableAsync(schema);
+                await CreateContentItemIndexAsync(schema);
+            },
+            [new ContentItemIndexProvider()]);
+        await harness.RunAsync(async services => await services.GetRequiredService<ISession>().SaveAsync(ListSite.Item("o9", Open, ["Member"], order: 9)));
+
+        // Act
+        restrictedTypes.Add(Open);
+        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Open]), commit: false);
+        var on = await harness.RunAsync(RoleRowsAsync, commit: false);
+
+        restrictedTypes.Clear();
+        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Open]), commit: false);
+        var off = await harness.RunAsync(RoleRowsAsync, commit: false);
+
+        // Assert
+        Assert.Equal(["o9:Member"], on);
+        Assert.Empty(off);
+
+        static async Task<List<string>> RoleRowsAsync(IServiceProvider services)
+            => [.. (await services.GetRequiredService<ISession>().QueryIndex<global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex>().ListAsync(TestContext.Current.CancellationToken))
+                .Select(row => $"{row.ContentItemId}:{row.RoleName}")];
+    }
+
+    internal static IContentDefinitionManager Definitions(ISet<string> restrictedTypes)
+    {
+        var definitions = new Mock<IContentDefinitionManager>();
+
+        definitions.Setup(manager => manager.GetTypeDefinitionAsync(It.IsAny<string>()))
+            .ReturnsAsync((string name) => ContentAccessRoleIndexTests.TypeDefinition(name, restrictedTypes.Contains(name)));
+        definitions.Setup(manager => manager.ListTypeDefinitionsAsync())
+            .ReturnsAsync(() => [ContentAccessRoleIndexTests.TypeDefinition(Restricted, restrictedTypes.Contains(Restricted)), ContentAccessRoleIndexTests.TypeDefinition(Open, restrictedTypes.Contains(Open))]);
+
+        return definitions.Object;
+    }
+
+    private static async Task CreateContentItemIndexAsync(ISchemaBuilder schema)
+        => await schema.CreateMapIndexTableAsync<ContentItemIndex>(table => table
+            .Column<string>("ContentItemId", column => column.WithLength(26))
+            .Column<string>("ContentItemVersionId", column => column.WithLength(26))
+            .Column<bool>("Latest")
+            .Column<bool>("Published")
+            .Column<string>("ContentType", column => column.WithLength(255))
+            .Column<DateTime>("ModifiedUtc", column => column.Nullable())
+            .Column<DateTime>("PublishedUtc", column => column.Nullable())
+            .Column<DateTime>("CreatedUtc", column => column.Nullable())
+            .Column<string>("Owner", column => column.Nullable().WithLength(255))
+            .Column<string>("Author", column => column.Nullable().WithLength(255))
+            .Column<string>("DisplayText", column => column.Nullable().WithLength(255)));
+
+    /// <summary>
+    /// A list and a taxonomy term holding <see cref="_listItems"/>, with Orchard's container service wrapped as the
+    /// feature wraps it.
+    /// </summary>
+    private sealed class ListSite : IAsyncDisposable
+    {
+        private readonly ReaderAccessor _accessor;
+
+        private ListSite(CalendarTestHarness harness, ReaderAccessor accessor)
+        {
+            Harness = harness;
+            _accessor = accessor;
+        }
+
+        public CalendarTestHarness Harness { get; }
+
+        public ClaimsPrincipal Reader
+        {
+            get => _accessor.HttpContext.User;
+            set => _accessor.HttpContext.User = value;
+        }
+
+        public static async Task<ListSite> CreateAsync()
+        {
+            var accessor = new ReaderAccessor { HttpContext = new DefaultHttpContext() };
+            var contents = new Mock<IContentManager>();
+
+            contents.Setup(manager => manager.LoadAsync(It.IsAny<ContentItem>())).ReturnsAsync((ContentItem item) => item);
+
+            var harness = await CalendarTestHarness.CreateAsync(
+                services => services
+                    .AddSingleton(Definitions(new HashSet<string>(StringComparer.Ordinal) { Restricted }))
+                    .AddSingleton<IHttpContextAccessor>(accessor)
+                    .AddSingleton(contents.Object)
+                    .AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>()
+                    .AddScoped<IContainerService>(provider => new ContentAccessContainerService(
+                        new ContainerService(provider.GetRequiredService<ISession>(), contents.Object, accessor),
+                        provider.GetRequiredService<ISession>(),
+                        contents.Object,
+                        provider.GetRequiredService<IContentAccessQueryFilter>())),
+                async schema =>
+                {
+                    await ContentAccessControlMigrations.CreateRoleIndexTableAsync(schema);
+                    await CreateContentItemIndexAsync(schema);
+                    await schema.CreateMapIndexTableAsync<ContainedPartIndex>(table => table
+                        .Column<string>("ContentItemId", column => column.WithLength(26))
+                        .Column<string>("ListContentItemId", column => column.WithLength(26))
+                        .Column<string>("ListContentType", column => column.WithLength(255))
+                        .Column<int>("Order")
+                        .Column<bool>("Published")
+                        .Column<bool>("Latest")
+                        .Column<string>("DisplayText", column => column.Nullable().WithLength(255)));
+                    await schema.CreateMapIndexTableAsync<TaxonomyIndex>(table => table
+                        .Column<string>("TaxonomyContentItemId", column => column.WithLength(26))
+                        .Column<string>("ContentItemId", column => column.WithLength(26))
+                        .Column<string>("ContentType", column => column.WithLength(255))
+                        .Column<string>("ContentPart", column => column.WithLength(255))
+                        .Column<string>("ContentField", column => column.WithLength(255))
+                        .Column<string>("TermContentItemId", column => column.WithLength(26))
+                        .Column<bool>("Published")
+                        .Column<bool>("Latest"));
+                },
+                [
+                    new ContentItemIndexProvider(),
+                    new TestContainedPartIndexProvider(),
+                    new TestTaxonomyIndexProvider(),
+                    new ContentAccessRoleIndexProvider(ContentAccessRoleIndexTests.DefinitionServices(Restricted)),
+                ]);
+
+            await harness.RunAsync(async services =>
+            {
+                var session = services.GetRequiredService<ISession>();
+
+                for (var order = 0; order < _listItems.Length; order++)
+                {
+                    var id = _listItems[order];
+
+                    await session.SaveAsync(Item(id, id.StartsWith('r') ? Restricted : Open, ["Member"], order));
+                }
+            });
+
+            return new ListSite(harness, accessor);
+        }
+
+        public static ContentItem Item(string id, string type, string[] roles, int order, bool published = true)
+        {
+            var item = new ContentItem
+            {
+                ContentItemId = id,
+                ContentItemVersionId = id + "-v1",
+                ContentType = type,
+                DisplayText = id,
+                Published = published,
+                Latest = true,
+                CreatedUtc = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc).AddHours(order),
+            };
+
+            item.Weld(new RolePickerPart { RoleNames = roles });
+            item.Weld(new ContainedPart { ListContentItemId = ListId, ListContentType = "Blog", Order = order });
+
+            return item;
+        }
+
+        public Task<T> RunAsync<T>(ClaimsPrincipal reader, Func<IContainerService, Task<T>> work)
+            => Harness.RunAsync(services =>
+            {
+                Reader = reader;
+
+                return work(services.GetRequiredService<IContainerService>());
+            }, commit: false);
+
+        public Task<List<string>> QueryAsync(ClaimsPrincipal reader, PagerSlim pager, bool enableOrdering = true)
+            => RunAsync(reader, async service => (await service.QueryContainedItemsAsync(ListId, enableOrdering, pager, new ContainedItemOptions { Status = ContentsStatus.Published }))
+                .Select(item => item.ContentItemId)
+                .ToList());
+
+        // Follows the "older" link of Orchard's list part until there is none.
+        public async Task<List<List<string>>> PageThroughAsync(ClaimsPrincipal reader, int pageSize, bool enableOrdering = true)
+        {
+            var pages = new List<List<string>>();
+            var pager = new PagerSlim(new PagerSlimParameters(), pageSize);
+
+            do
+            {
+                pager.Before = null;
+                pages.Add(await QueryAsync(reader, pager, enableOrdering));
+            }
+            while (pager.After is not null && pages.Count < 20);
+
+            return pages;
+        }
+
+        public ValueTask DisposeAsync()
+            => Harness.DisposeAsync();
+    }
+
+    // Holds one request for the whole test: Orchard's HttpContextAccessor keeps it per async flow.
+    private sealed class ReaderAccessor : IHttpContextAccessor
+    {
+        public HttpContext HttpContext { get; set; }
+    }
+
+    // Orchard Core's own providers need their services; these write the same rows for the items the tests save.
+    private sealed class TestContainedPartIndexProvider : IndexProvider<ContentItem>
+    {
+        public override void Describe(DescribeContext<ContentItem> context)
+            => context.For<ContainedPartIndex>()
+                .When(contentItem => contentItem.Has<ContainedPart>())
+                .Map(contentItem => new ContainedPartIndex
+                {
+                    ContentItemId = contentItem.ContentItemId,
+                    ListContentItemId = contentItem.Get<ContainedPart>(nameof(ContainedPart)).ListContentItemId,
+                    ListContentType = contentItem.Get<ContainedPart>(nameof(ContainedPart)).ListContentType,
+                    Order = contentItem.Get<ContainedPart>(nameof(ContainedPart)).Order,
+                    Published = contentItem.Published,
+                    Latest = contentItem.Latest,
+                    DisplayText = contentItem.DisplayText,
+                });
+    }
+
+    private sealed class TestTaxonomyIndexProvider : IndexProvider<ContentItem>
+    {
+        public override void Describe(DescribeContext<ContentItem> context)
+            => context.For<TaxonomyIndex>()
+                .When(contentItem => contentItem.Published && contentItem.Has<ContainedPart>())
+                .Map(contentItem => new TaxonomyIndex
+                {
+                    TaxonomyContentItemId = "taxonomy",
+                    ContentItemId = contentItem.ContentItemId,
+                    ContentType = contentItem.ContentType,
+                    ContentPart = contentItem.ContentType,
+                    ContentField = "Tags",
+                    TermContentItemId = TermId,
+                    Published = contentItem.Published,
+                    Latest = contentItem.Latest,
+                });
+    }
+}

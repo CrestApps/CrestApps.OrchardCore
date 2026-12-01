@@ -62,28 +62,56 @@ The feature registers `RoleBasedContentItemAuthorizationHandler`, an `IAuthoriza
 
 ## Where restricted items are left out
 
-Beyond the item's own page, a restricted item is kept out of the other places that show content:
+Beyond the item's own page, a restricted item is kept out of the other places that show content. Lists are filtered
+in their query with `ContentAccessRoleIndex` (see [Filtering lists and searches in SQL](#filtering-lists-and-searches-in-sql)),
+so a page of a list is still a full page and its pager and item count only count what the reader can open:
 
 | Surface | How | Needs |
 | --- | --- | --- |
+| List parts (a blog's posts, any `ListPart`) | `ContentAccessContainerService` wraps Orchard Core's `IContainerService`: a list of published items keeps, in its query, to what the reader may open, for both the newer/older pager and the numbered pager with its item count. The admin's lists of latest, draft and own items go to Orchard Core's service unchanged. | Lists (`OrchardCore.Lists`) |
+| `list_items` and `list_count` Liquid filters | Replaced by filters with Orchard Core's names and queries, kept to what the reader may open. | Lists (`OrchardCore.Lists`) |
+| Taxonomy term pages | `ContentAccessTaxonomyListFilter` (`IContentsTaxonomyListFilter`) keeps a term's items to what the reader may open, in the query, so the term's pager counts only those. | Taxonomies (`OrchardCore.Taxonomies`) |
+| Queries (the Liquid `query` filter, the Razor `QueryAsync` helper, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from a query's results each content item the reader may not view. Rows that aren't content items are returned as they are. A query's paging is in its own text, so see **Known gaps**. | Queries Core (`OrchardCore.Queries.Core`) |
+| GraphQL content type list queries | `ContentAccessGraphQLFilter` (an `IGraphQLFilter<ContentItem>`) keeps the query to what the reader may open, so `first` and `skip` page through what the reader can see; Orchard Core still checks `ViewContent` on every item it returns. | GraphQL (`OrchardCore.Apis.GraphQL`) |
+| GraphQL `contentItem` | Orchard Core checks `ViewContent` on the item, so this handler refuses a restricted one. | GraphQL |
+| GraphQL `listPart { contentItems }` | The field's resolver is wrapped and leaves out each item the reader may not view. | Lists and GraphQL |
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
-| Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it (at most five windows read and authorized per search, whichever page is asked for), so a page with restricted hits is still full and the next-page link still shows. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
+| Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full or the index has no more, however many restricted hits come first. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
 | Search index | `ContentAccessIndexHandler` adds each role of a restricted item to its document as the keyword field `Content.ContentAccessControl.RoleNames`, so a query, an AI data source or a custom search page can filter by the reader's roles. | Indexing (`OrchardCore.Indexing`) |
-| GraphQL `contentItem` and content type list queries | Orchard Core checks `ViewContent` on every item they return, so this handler leaves restricted items out. | GraphQL |
 | Preview and clone | The handler refuses `PreviewContent` and `CloneContent` on a restricted item. | |
 | Edit, publish and delete | The handler refuses `EditContent`, `PublishContent` and `DeleteContent` (and their own and per-type forms) on a restricted item to whoever isn't in its roles. | |
+
+Members of an item's roles, users in the Administrator role and items of types that are not restricted are listed as
+before. A request with no user (a background task) is filtered as a visitor's.
+
+### Rebuild the indexes
+
+- **Search indexes:** the role field is written when an item is next indexed, so documents indexed before the feature
+  was enabled carry no roles until the index is rebuilt (**Search > Indexes > Rebuild**).
+- **The role index (`ContentAccessRoleIndex`):** filled when the feature is first enabled and kept up to date as items
+  are saved. Turning **Restrict content?** on or off for a content type in the editor indexes that type's published
+  items again. A recipe (or code) that changes the setting doesn't: re-save the type's items afterwards. Until then a
+  published item of a type restricted after the fact is left out of lists for everyone but administrators (it fails
+  closed), and one whose type is no longer restricted is listed as before, as its type is no longer filtered.
 
 ### Known gaps
 
 - **Search engines can't skip an item:** Orchard Core's indexing has no hook that leaves an item out of an index, so a
   restricted item is still indexed (with its roles). Anything that queries the index directly (the Lucene or
-  Elasticsearch query APIs, Queries) must filter on `Content.ContentAccessControl.RoleNames` itself.
-- **Rebuild the indexes after enabling the feature:** the role field is written when an item is next indexed, so
-  documents indexed before carry no roles until the index is rebuilt (**Search > Indexes > Rebuild**).
-- **List rendering:** list parts, taxonomy term pages and Liquid or Queries summaries are not filtered yet.
-- **GraphQL paging and nested fields:** list queries are filtered after paging, so `first: 10` can return fewer
-  items, and items reached through a content picker, a list or a taxonomy field are not checked by Orchard Core.
+  Elasticsearch query APIs) must filter on `Content.ContentAccessControl.RoleNames` itself.
+- **Queries page in their own text:** a query's results are filtered after it ran, so a query with a `LIMIT` or a
+  search `size` can return fewer items than it asked for. A query that should page through only what its reader may
+  open joins `ContentAccessRoleIndex` itself. Raw rows (a SQL query that returns columns rather than documents) aren't
+  filtered.
+- **GraphQL nested fields:** `listPart { contentItems }` is filtered after its page was read, so `first: 10` can return
+  fewer items; items reached through a content picker or a taxonomy field are not checked by Orchard Core.
+- **Razor helpers and items loaded by id:** `Orchard.QueryListItemsAsync`, `Orchard.QueryCategorizedContentItemsAsync`
+  and a template that loads an item by its id (`Orchard.GetContentItemByIdAsync`, the Liquid `Content` accessor) are not
+  filtered; a template that lists items this way checks `ViewContent` itself.
+- **Role names compare in SQL:** the list filters match role names in the database, so a role saved with a casing
+  other than the role's own name matches only on a case-insensitive collation (SQL Server's default; not SQLite or
+  PostgreSQL). The picker saves the roles' own names.
 - **The editor's live preview** (`PreviewController.Draft`) builds an item from the posted editor and checks the
   permission without the item; it is reached only from an editor the user could already open.
 
@@ -94,7 +122,8 @@ item to drop the ones its reader can't open. The feature keeps `ContentAccessRol
 `CrestApps.OrchardCore.Roles.Core.Indexes`) for that: a row for each role allowed to read each published item of a
 restricted type (`ContentItemId`, `ContentType`, `RoleName`). An item with no role picked is open to everyone, so it
 gets two rows, `Anonymous` and `Authenticated`. Drafts and items of types that are not restricted get no row. When
-the feature is first enabled, a deferred task indexes the published items that were restricted before.
+the feature is first enabled, a deferred task indexes the published items that were restricted before. The list
+parts, taxonomy term pages, list Liquid filters, GraphQL lists and the search page above all filter with it.
 
 Keep a query of published items to what its reader may open with a subquery on the index, matched on the content
 item id against the reader's roles:
@@ -112,8 +141,10 @@ if (!ContentAccessRoles.SeesEverything(User))
 ```
 
 Only use it for a content type that has a restricted `RolePickerPart`: items of other types have no row and would
-never be found. The [Knowledge Base](knowledge-base.md) filters the help center, its search and its suggestions this
-way. A module that depends on the index declares the `CrestApps.OrchardCore.ContentAccessControl` feature
+never be found. A query that mixes types also lets through the items of the types that are not restricted, as the
+feature's own list filters do (`index.ContentType.IsNotIn(restrictedTypes) || ...`). The
+[Knowledge Base](knowledge-base.md) filters the help center, its search and its suggestions this way. A module that
+depends on the index declares the `CrestApps.OrchardCore.ContentAccessControl` feature
 (`ContentAccessControlConstants.Feature`) as a dependency.
 
 ## AI knowledge bases

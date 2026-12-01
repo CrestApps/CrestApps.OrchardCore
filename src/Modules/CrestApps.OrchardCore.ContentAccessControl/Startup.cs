@@ -39,6 +39,9 @@ public sealed class Startup : StartupBase
         services.AddScopedIndexProvider<ContentAccessRoleIndexProvider>();
         services.AddDataMigration<ContentAccessControlMigrations>();
 
+        // Keeps lists and searches to what their reader may open, in SQL.
+        services.AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>();
+
         // So an AI knowledge base, which answers anyone allowed to chat, leaves restricted items out.
         services.AddIndexedDocumentVisibility<ContentAccessIndexedDocumentVisibility>();
     }
@@ -104,7 +107,8 @@ public sealed class SearchStartup : StartupBase
             inner,
             serviceProvider.GetRequiredService<IContentManager>(),
             serviceProvider.GetRequiredService<IAuthorizationService>(),
-            serviceProvider.GetRequiredService<IHttpContextAccessor>()));
+            serviceProvider.GetRequiredService<IHttpContextAccessor>(),
+            serviceProvider.GetRequiredService<IContentAccessQueryFilter>()));
     }
 }
 
