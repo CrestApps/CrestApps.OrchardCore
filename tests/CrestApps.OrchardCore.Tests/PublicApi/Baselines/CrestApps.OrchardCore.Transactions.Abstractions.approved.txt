@@ -113,6 +113,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
         public const string PaymentNotConfirmed = "PaymentNotConfirmed";
         public const string PaymentShortOfInvoice = "PaymentShortOfInvoice";
         public const string RefundFailed = "RefundFailed";
+        public const string SoldWithoutStock = "SoldWithoutStock";
         public const string SuspectedCardTesting = "SuspectedCardTesting";
     }
     public enum PaymentIssueStatus

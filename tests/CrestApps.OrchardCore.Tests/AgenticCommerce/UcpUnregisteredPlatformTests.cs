@@ -419,7 +419,7 @@ public sealed class UcpUnregisteredPlatformTests : IAsyncLifetime, IDisposable
         }.Set(httpContext);
 
         var method = typeof(UcpCatalogEndpoints).GetMethod("CreateCartAsync", BindingFlags.NonPublic | BindingFlags.Static);
-        var task = (Task)method.Invoke(null, [httpContext, checkouts.Object, new AgentCheckoutStore(session), siteService.Object, Mock.Of<global::OrchardCore.Modules.IClock>(clock => clock.UtcNow == _now)]);
+        var task = (Task)method.Invoke(null, [httpContext, checkouts.Object, new AgentCheckoutStore(session), siteService.Object, new global::OrchardCore.Locking.LocalLock(Microsoft.Extensions.Logging.Abstractions.NullLogger<global::OrchardCore.Locking.LocalLock>.Instance), session, Mock.Of<global::OrchardCore.Modules.IClock>(clock => clock.UtcNow == _now)]);
 
         await task;
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);

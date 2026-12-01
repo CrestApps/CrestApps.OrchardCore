@@ -44,6 +44,44 @@ public sealed class AgentCartLimitsTests
         _store.Verify(store => store.CreateAsync(It.IsAny<AgentCheckout>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// SEC-C14 (round 5): the cap was count-then-create with no lock, so parallel requests all counted the same open
+    /// carts and all made one more. The count and the new cart are one step now, under the platform's lock, with the
+    /// cart committed before the lock is let go.
+    /// </summary>
+    [Fact]
+    public async Task ParallelCartsAtTheCap_OnlyOneIsMade()
+    {
+        // Arrange: counting gives way to the other requests, as a query does, so unlocked requests would all count none
+        // open.
+        var created = 0;
+
+        _store.Setup(store => store.CountOpenAsync("platform-1", It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                var open = Volatile.Read(ref created);
+                await Task.Yield();
+
+                return open;
+            });
+        _store.Setup(store => store.CreateAsync(It.IsAny<AgentCheckout>(), It.IsAny<CancellationToken>()))
+            .Callback(() => Interlocked.Increment(ref created));
+
+        var checkouts = new Mock<IAgentCheckoutService>();
+        checkouts.Setup(service => service.PreviewAsync(It.IsAny<AgentCheckoutContext>(), It.IsAny<IList<AgentCheckoutLineInput>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AgentCheckoutView { Currency = "usd" });
+
+        var services = CreateServices(new AgenticCommerceSettings { MaxOpenCheckoutsPerPlatform = 1 }, checkouts.Object);
+        const string body = """{ "line_items": [ { "item": { "id": "mug" }, "quantity": 1 } ] }""";
+
+        // Act
+        var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => InvokeEndpointAsync("CreateCartAsync", CreateRequest(services, body), services)));
+
+        // Assert
+        Assert.Equal(1, created);
+        Assert.Equal(4, results.Count(result => result is IStatusCodeHttpResult { StatusCode: StatusCodes.Status429TooManyRequests }));
+    }
+
     [Fact]
     public async Task CheckoutCalls_WithACartsId_FindNoCheckout()
     {
@@ -63,7 +101,7 @@ public sealed class AgentCartLimitsTests
         Assert.Equal(AgentCheckoutFailure.NotFound, result.Failure);
     }
 
-    private ServiceProvider CreateServices(AgenticCommerceSettings settings)
+    private ServiceProvider CreateServices(AgenticCommerceSettings settings, IAgentCheckoutService checkouts = null)
     {
         var site = new SiteSettings();
         var siteService = new Mock<ISiteService>();
@@ -77,7 +115,7 @@ public sealed class AgentCartLimitsTests
             .AddSingleton<IDistributedLock>(new LocalLock(NullLogger<LocalLock>.Instance))
             .AddSingleton(Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 11, 11, 12, 0, 0, DateTimeKind.Utc)))
             .AddSingleton(Mock.Of<global::YesSql.ISession>())
-            .AddSingleton(Mock.Of<IAgentCheckoutService>())
+            .AddSingleton(checkouts ?? Mock.Of<IAgentCheckoutService>())
             .AddSingleton(Mock.Of<IAgentItemResolver>())
             .AddSingleton(typeof(IStringLocalizer<>), typeof(CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<>))
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));

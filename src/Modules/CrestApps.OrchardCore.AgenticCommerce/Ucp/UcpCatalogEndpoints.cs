@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -123,7 +124,7 @@ public static class UcpCatalogEndpoints
         });
     }
 
-    private static async Task<IResult> CreateCartAsync(HttpContext httpContext, IAgentCheckoutService checkouts, IAgentCheckoutStore store, ISiteService siteService, IClock clock)
+    private static async Task<IResult> CreateCartAsync(HttpContext httpContext, IAgentCheckoutService checkouts, IAgentCheckoutStore store, ISiteService siteService, IDistributedLock distributedLock, global::YesSql.ISession session, IClock clock)
     {
         var request = AgentRequest.Get(httpContext);
 
@@ -132,10 +133,12 @@ public static class UcpCatalogEndpoints
             return UcpResults.Error(StatusCodes.Status400BadRequest, "invalid_request", "Send the cart as a JSON object.");
         }
 
-        // Carts count against the platform's cap on open checkouts, so an agent can't keep making them without end.
+        // Carts count against the platform's cap on open checkouts, so an agent can't keep making them without end. The
+        // count is taken under the platform's lock, held until the cart is committed, so parallel requests can't all pass it.
         var settings = await siteService.GetSettingsAsync<AgenticCommerceSettings>();
+        await using var allowance = await store.EnterAllowanceAsync(distributedLock, request.Context, settings, httpContext.RequestAborted);
 
-        if (await store.IsFullAsync(request.Context, settings, httpContext.RequestAborted))
+        if (allowance.IsFull)
         {
             return UcpResults.Error(StatusCodes.Status429TooManyRequests, "rate_limited", "Too many carts and checkouts are open. Complete or cancel some first.");
         }
@@ -159,6 +162,7 @@ public static class UcpCatalogEndpoints
         // An unregistered platform's carts count against the share of its profile's origin, which is read from here.
         cart.SetProperty(AgentCheckout.ProfileUrlProperty, request.Context.GetProperty(AgentCheckout.ProfileUrlProperty));
         await store.CreateAsync(cart, httpContext.RequestAborted);
+        await session.SaveChangesAsync(httpContext.RequestAborted);
 
         return UcpResults.Json(await WriteCartAsync(request, cart, checkouts, httpContext.RequestAborted), StatusCodes.Status201Created);
     }
