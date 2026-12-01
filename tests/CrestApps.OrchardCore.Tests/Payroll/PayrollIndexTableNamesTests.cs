@@ -92,7 +92,7 @@ public sealed class PayrollIndexTableNamesTests
             var hasher = new PayrollTaxIdHasher(session, new EphemeralDataProtectionProvider(), new KeyedDistributedLock());
 
             var paySetup = await new PaySetupMigrations(null, store) { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
-            var payroll = await new PayrollMigrations(null, null, hasher, store) { SchemaBuilder = schemaBuilder }.UpdateFrom10Async();
+            var payroll = await new PayrollMigrations(null, null, hasher, store, null) { SchemaBuilder = schemaBuilder }.UpdateFrom10Async();
             var garnishments = await new GarnishmentsMigrations(null, store) { SchemaBuilder = schemaBuilder }.UpdateFrom1Async();
 
             Assert.Equal((2, 11, 2), (paySetup, payroll, garnishments));
@@ -132,7 +132,7 @@ public sealed class PayrollIndexTableNamesTests
             await PayrollFilingIndexSchema.CreateAsync(schemaBuilder);
 
             var hasher = new PayrollTaxIdHasher(session, new EphemeralDataProtectionProvider(), new KeyedDistributedLock());
-            var version = await new PayrollMigrations(null, null, hasher, store) { SchemaBuilder = schemaBuilder }.UpdateFrom10Async();
+            var version = await new PayrollMigrations(null, null, hasher, store, null) { SchemaBuilder = schemaBuilder }.UpdateFrom10Async();
 
             Assert.Equal(11, version);
             Assert.False(await TableExistence.ExistsAsync(schemaBuilder, "Payroll_EmployerIndex"));

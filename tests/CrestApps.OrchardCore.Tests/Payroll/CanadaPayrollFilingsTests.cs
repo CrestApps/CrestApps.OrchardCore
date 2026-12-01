@@ -242,20 +242,28 @@ public sealed class CanadaPayrollFilingsTests
     }
 
     [Fact]
-    public void TheTaxRequest_CarriesTheEmployersRegistrations_WithTheirRateOnThePayDate()
+    public void TheTaxRequest_CarriesTheEmployersRegistrations_AndItsValuesOnThePayDate()
     {
         var employer = new Employer
         {
             Registrations =
             [
-                new EmployerTaxRegistration { Jurisdiction = "CA-QC", AccountId = "1234567890TQ0001", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.31m }, new DatedRate { EffectiveFrom = new DateOnly(2026, 12, 1), Rate = 2.5m }] },
+                new EmployerTaxRegistration { Jurisdiction = "CA-QC", AccountId = "1234567890TQ0001" },
                 new EmployerTaxRegistration { Jurisdiction = "CA", AccountId = "123456789RP0001" },
+            ],
+            TaxValues =
+            [
+                new EmployerTaxValue { TaxCode = "CA-QC-HSF", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.31m }, new DatedRate { EffectiveFrom = new DateOnly(2026, 12, 1), Rate = 2.5m }] },
+                new EmployerTaxValue { TaxCode = "CA-EI-ER", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2027, 1, 1), Rate = 1.2m }] },
             ],
         };
         var step = new TaxesPayCalculationStep([], Options.Create(new IncomeTaxCategoryOptions()), new ServiceCollection().BuildServiceProvider(), new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<TaxesPayCalculationStep>());
         var request = step.Request(new PayCalculationContext { Employer = employer, PayDate = new DateOnly(2026, 11, 20) });
 
-        Assert.Equal([("CA-QC", "1234567890TQ0001", (decimal?)2.31m), ("CA", "123456789RP0001", null)], request.Registrations.Select(registration => (registration.Jurisdiction, registration.AccountId, registration.Rate)));
+        Assert.Equal([("CA-QC", "1234567890TQ0001"), ("CA", "123456789RP0001")], request.Registrations.Select(registration => (registration.Jurisdiction, registration.AccountId)));
+
+        // The value in effect on the pay date; a value that starts later isn't sent.
+        Assert.Equal([("CA-QC-HSF", 2.31m)], request.PayerValues.Select(value => (value.TaxCode, value.Value)));
     }
 
     [Fact]

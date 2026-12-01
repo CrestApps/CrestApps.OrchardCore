@@ -99,16 +99,42 @@ public sealed class CanadaIncomeTaxTests
 
         var request = Request("CA-QC", 26, new DateOnly(2026, 3, 13), 2500m, 1000m);
 
-        // The rate Revenu Québec gave the employer for its total payroll, on its CA-QC registration: 2,500 + 1,000 at 2.31%.
-        request.Registrations = [new IncomeTaxRegistration { Jurisdiction = "CA-QC", AccountId = "1234567890TQ0001", Rate = 2.31m }];
+        // The rate Revenu Québec gave the employer for its total payroll, for CA-QC-HSF: 2,500 + 1,000 at 2.31%.
+        request.Registrations = [new IncomeTaxRegistration { Jurisdiction = "CA-QC", AccountId = "1234567890TQ0001" }];
+        request.PayerValues = [new IncomeTaxPayerValue { TaxCode = "CA-QC-HSF", Value = 2.31m }];
 
         Assert.Equal(80.85m, (await AmountsAsync(harness, request))["CA-QC-HSF"]);
+
+        // Without a rate of its own, the recipe's lowest rate: 1.65%.
+        request.PayerValues = [];
+
+        Assert.Equal(57.75m, (await AmountsAsync(harness, request))["CA-QC-HSF"]);
 
         // An employer with no Quebec registration has none.
         request.Registrations = [];
         request.RegisteredJurisdictions = ["CA"];
 
         Assert.False((await AmountsAsync(harness, request)).ContainsKey("CA-QC-HSF"));
+    }
+
+    [Fact]
+    public async Task EmploymentInsurance_TheEmployersReducedMultiplier_ReplacesOnePointFour()
+    {
+        await using var harness = await CreateHarnessAsync();
+
+        Assert.Empty(await ImportRecipeAsync(harness));
+
+        var request = Request("CA-ON", 26, new DateOnly(2026, 3, 13), 2500m, 0m);
+        var amounts = await AmountsAsync(harness, request);
+
+        Assert.Equal(amounts["CA-EI"] * 1.4m, amounts["CA-EI-ER"], 2);
+
+        // An employer with a qualified wage-loss plan pays a reduced rate the CRA set for it.
+        request.PayerValues = [new IncomeTaxPayerValue { TaxCode = "CA-EI-ER", Value = 1.162m }];
+        amounts = await AmountsAsync(harness, request);
+
+        Assert.Equal(amounts["CA-EI"] * 1.162m, amounts["CA-EI-ER"], 2);
+        Assert.True(amounts["CA-EI-ER"] < amounts["CA-EI"] * 1.4m);
     }
 
     [Fact]

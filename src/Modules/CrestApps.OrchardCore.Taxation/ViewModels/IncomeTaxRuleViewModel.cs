@@ -63,7 +63,7 @@ public class IncomeTaxFlatRateViewModel
 {
     public string Rate { get; set; }
 
-    public bool RateFromRegistration { get; set; }
+    public bool PayerRate { get; set; }
 
     public string WageBase { get; set; }
 
@@ -84,6 +84,8 @@ public class IncomeTaxShareOfTaxViewModel
     public string ShareOfTaxCode { get; set; }
 
     public string ShareMultiplier { get; set; }
+
+    public bool PayerMultiplier { get; set; }
 
     public string YearlyMaximum { get; set; }
 }

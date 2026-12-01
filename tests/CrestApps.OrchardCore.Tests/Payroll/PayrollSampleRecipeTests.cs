@@ -205,7 +205,7 @@ public sealed class PayrollSampleRecipeTests
 
         Assert.Equal((EmployerId, "Contoso", "Contoso, Inc.", "USD", FundingAccountId), (employer.ItemId, employer.Name, employer.LegalName, employer.Currency, employer.FundingBankAccountId));
         Assert.Equal(["US", "US-TX"], employer.Registrations.Select(registration => registration.Jurisdiction));
-        Assert.Equal(2.7m, employer.Registrations[1].RateOn(new DateOnly(2026, 11, 16)));
+        Assert.Equal(2.7m, Assert.Single(employer.TaxValues, value => value.TaxCode == "US-TX-SUI").RateOn(new DateOnly(2026, 11, 16)));
         Assert.Equal("TX", employer.Address.Region);
 
         Assert.Equal(("Every two weeks", PayFrequency.Biweekly), (schedule.Name, schedule.Frequency));

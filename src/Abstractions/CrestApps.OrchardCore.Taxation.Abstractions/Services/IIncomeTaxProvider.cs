@@ -59,11 +59,17 @@ public sealed class IncomeTaxRequest
     public IList<string> RegisteredJurisdictions { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the payer's registrations: its account with each jurisdiction's agency and the rate the agency
-    /// assigned it on the pay date (an unemployment insurance rate, Quebec's health services fund rate). A jurisdiction
-    /// here counts as registered too.
+    /// Gets or sets the payer's registrations: its account with each jurisdiction's agency. A jurisdiction here counts as
+    /// registered too.
     /// </summary>
     public IList<IncomeTaxRegistration> Registrations { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the values the agencies assigned the payer, in effect on the pay date, by tax code: an unemployment
+    /// insurance rate, Quebec's health services fund rate or a reduced Employment Insurance multiplier. A rule with
+    /// <see cref="IncomeTaxRule.PayerValue"/> reads the one for its tax code; without one, the rule's own amount applies.
+    /// </summary>
+    public IList<IncomeTaxPayerValue> PayerValues { get; set; } = [];
 
     /// <summary>Gets or sets the earner, for providers that keep their own records.</summary>
     public string EarnerId { get; set; }
@@ -148,15 +154,25 @@ public sealed class IncomeTaxRegistration
     /// <summary>Gets or sets the payer's account id with the agency.</summary>
     public string AccountId { get; set; }
 
-    /// <summary>Gets or sets the rate the agency assigned the payer, in effect on the pay date, as a percent; or <see langword="null"/>.</summary>
-    public decimal? Rate { get; set; }
-
     /// <summary>
     /// Gets or sets the tax categories the registration covers, such as Unemployment, when the payer has several
     /// registrations in one jurisdiction (income tax withholding and unemployment insurance with a state); empty for any.
-    /// A rule that takes the payer's own rate reads the registration of its category first.
     /// </summary>
     public IList<string> Categories { get; set; } = [];
+}
+
+/// <summary>
+/// A value an agency assigned the payer for one tax, in effect on the pay date, such as an unemployment insurance rate.
+/// </summary>
+public sealed class IncomeTaxPayerValue
+{
+    /// <summary>Gets or sets the tax's code, such as US-TX-SUI or CA-EI-ER.</summary>
+    public string TaxCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the value: a percent for a rate (2.7 for 2.7%), or a multiplier (1.2 for 1.2 times).
+    /// </summary>
+    public decimal Value { get; set; }
 }
 
 /// <summary>

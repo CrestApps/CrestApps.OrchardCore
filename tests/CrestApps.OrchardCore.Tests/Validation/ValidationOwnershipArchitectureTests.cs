@@ -132,8 +132,8 @@ public class ValidationOwnershipArchitectureTests
             "Measures are typed as text with a dot so a decimal comma never changes them; a recipe carries the numbers."),
         (
             "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerDisplayDriver.cs",
-            "nameof(EmployerViewModel.Registrations)",
-            "A registration's rate is typed as text with a dot so a decimal comma never changes it; a recipe carries the number, whose range and first day the handler checks."),
+            "nameof(EmployerViewModel.TaxValueRows)",
+            "An assigned rate is typed as text with a dot so a decimal comma never changes it; a recipe carries the number, whose range and first day the handler checks."),
         (
             "src/Modules/CrestApps.OrchardCore.Payroll/Drivers/GarnishmentOrderDisplayDriver.cs",
             "Type a number of zero or more, with a dot for decimals.",
