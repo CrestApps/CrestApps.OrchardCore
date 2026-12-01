@@ -132,15 +132,11 @@ public sealed class DuplicatePatternRatchetTests
         },
         ["data protector outside Core"] = new(StringComparer.OrdinalIgnoreCase)
         {
-            ["src/Core/CrestApps.OrchardCore.Calendars.Core/Services/CalendarFeedTokens.cs"] = 3,
             ["src/Core/CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core/Twilio/TwilioWebhookEndpoint.cs"] = 1,
-            ["src/Core/CrestApps.OrchardCore.Omnichannel.Voice.Core/Services/SecureKeypadCaptureStore.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Handlers/UserRegistrationCheckoutHandler.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxSmsOptionsConfiguration.cs"] = 2,
             ["src/Core/CrestApps.OrchardCore.Webhooks.Core/Services/WebhookDispatcher.cs"] = 1,
             ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultWebPushService.cs"] = 1,
-            ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultWorkerFeedService.cs"] = 2,
-            ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/WorkerFeedTokenBackfill.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Accounts.B2B/Services/PunchoutService.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Addresses/GooglePlaces/GooglePlacesAddressAutocompleteProvider.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Acp/AcpOrderWebhookFormatter.cs"] = 1,
@@ -155,9 +151,7 @@ public sealed class DuplicatePatternRatchetTests
             ["src/Modules/CrestApps.OrchardCore.AI/Workflows/Models/SendSignedWebhookTask.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskAriClient.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskContactCenterVoiceMediaProvider.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskPjsipDialogTerminator.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskRealtimeVoiceTenantEvents.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskSoftPhoneRegistrationConfigContributor.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskTelephonyProvider.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AzureAIInference/Handlers/AzureAIInferenceConnectionHandler.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AzureAIInference/Handlers/AzureAIInferenceConnectionSettingsHandler.cs"] = 1,
@@ -249,8 +243,6 @@ public sealed class DuplicatePatternRatchetTests
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Acp/AcpCheckoutOperations.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Acp/AcpMcpIdempotency.cs"] = 1,
             ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/UcpOperationResult.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/UcpCatalogEndpoints.cs"] = 1,
-            ["src/Modules/CrestApps.OrchardCore.AgenticCommerce/Ucp/UcpOperations.cs"] = 1,
 
             // The payment endpoints answer an attempt policy's refusal in their own JSON shape.
             ["src/Modules/CrestApps.OrchardCore.Checkout/Api/CheckoutApiEndpoints.cs"] = 2,

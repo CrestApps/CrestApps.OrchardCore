@@ -7,3 +7,18 @@ export function format(template, ...args) {
 
     return String(template).replace(/\{(\d+)\}/g, (match, index) => (args[index] !== undefined ? String(args[index]) : match));
 }
+
+// Turns a title into a technical name: slug('My Sales Agent!') is "my-sales-agent". Lower case letters, digits and single
+// hyphens, with no hyphen at either end.
+export function slug(value) {
+    if (value === undefined || value === null) {
+        return '';
+    }
+
+    return String(value)
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/[\s]+/g, '-')
+        .replace(/-{2,}/g, '-')
+        .replace(/^-|-$/g, '');
+}

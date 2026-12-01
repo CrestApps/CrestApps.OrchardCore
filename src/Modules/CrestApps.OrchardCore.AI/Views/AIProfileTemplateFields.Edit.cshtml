@@ -68,6 +68,7 @@
 
 @if (Model.IsNew)
 {
+    <script asp-name="crestapps-browser" at="Foot"></script>
     <script at="Foot">
         document.addEventListener('DOMContentLoaded', function () {
             var title = document.getElementById('@Html.IdFor(m => m.DisplayText)');
@@ -80,12 +81,7 @@
 
             title.addEventListener('input', function () {
                 if (!manuallyEdited) {
-                    name.value = title.value
-                        .toLowerCase()
-                        .replace(/[^a-z0-9\s-]/g, '')
-                        .replace(/[\s]+/g, '-')
-                        .replace(/-{2,}/g, '-')
-                        .replace(/^-|-$/g, '');
+                    name.value = crestapps.text.slug(title.value);
                 }
             });
 

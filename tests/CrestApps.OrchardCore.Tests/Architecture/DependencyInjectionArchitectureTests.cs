@@ -154,7 +154,6 @@ public sealed class DependencyInjectionArchitectureTests
         ["src/Core/CrestApps.OrchardCore.Staff.Core/Handlers/StaffMemberCatalogHandler.cs: StaffMemberCatalogHandler"] = 1,
         ["src/Core/CrestApps.OrchardCore.Staff.Core/Services/StaffTeamReader.cs: StaffTeamReader"] = 1,
         ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Handlers/SubscriptionsPermissionsHandler.cs: SubscriptionsPermissionsHandler"] = 1,
-        ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/TenantProvisioningService.cs: TenantProvisioningService"] = 1,
         ["src/Core/CrestApps.OrchardCore.Telnyx.Core/Services/TelnyxAutomaticCallRecorder.cs: TelnyxAutomaticCallRecorder"] = 1,
         ["src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Services/HierarchyAuditLog.cs: HierarchyAuditLog"] = 1,
         ["src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Services/TenantHierarchyBroker.cs: TenantHierarchyBroker"] = 1,

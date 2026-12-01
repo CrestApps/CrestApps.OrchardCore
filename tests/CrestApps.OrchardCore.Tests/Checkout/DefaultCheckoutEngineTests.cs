@@ -1091,7 +1091,7 @@ public sealed class DefaultCheckoutEngineTests
             new Mock<ISession>().Object,
             clock ?? new TestClock(DateTime.UtcNow),
             NullLogger<DefaultCheckoutEngine>.Instance,
-            paymentIssues: paymentIssues);
+            paymentRecorders: new CheckoutPaymentRecorders(paymentIssues));
 
         return (engine, sessionStore);
     }

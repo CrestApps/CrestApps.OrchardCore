@@ -42,11 +42,25 @@ window.crestappsMap = (function () {
     };
 
     // Leaflet sets a string popup or tooltip with innerHTML, so a label is never handed to it as a string: a string is
-    // text (a work-order summary or a territory name can carry markup), and a caller that wants a link or a line break
-    // builds the element itself and passes it.
+    // text (a work-order summary or a territory name can carry markup), a { text, url } label is a link whose text is
+    // set as text, and a caller that wants anything else, such as a line break, builds the element itself and passes it.
     const content = (label) => {
         if (label && typeof label === 'object' && label.nodeType) {
             return label;
+        }
+
+        if (label && typeof label === 'object') {
+            const text = label.text === undefined || label.text === null ? '' : String(label.text);
+
+            if (!label.url) {
+                return content(text);
+            }
+
+            const link = document.createElement('a');
+            link.href = label.url;
+            link.textContent = text;
+
+            return link;
         }
 
         const node = document.createElement('span');

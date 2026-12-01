@@ -101,6 +101,26 @@ describe('the CrestApps map helper', () => {
         expect(leaflet.bound.map(entry => entry.content)).toEqual([link, link]);
     });
 
+    // The classifieds search map links each marker to its listing, whose title is what the poster typed.
+    it('shows a { text, url } label as a link whose text is set as text', () => {
+        globalThis.window.crestappsMap.addMarkers(map, [{ latitude: 1, longitude: 2, label: { text: markup, url: '/listing/1' } }]);
+
+        const [popup] = leaflet.bound;
+
+        expect(popup.content.tagName).toBe('A');
+        expect(popup.content.href).toBe('/listing/1');
+        expect(popup.content.textContent).toBe(markup);
+    });
+
+    it('shows a { text } label without a url as text', () => {
+        globalThis.window.crestappsMap.addMarkers(map, [{ latitude: 1, longitude: 2, label: { text: markup } }]);
+
+        const [popup] = leaflet.bound;
+
+        expect(popup.content.tagName).toBe('SPAN');
+        expect(popup.content.textContent).toBe(markup);
+    });
+
     it('binds nothing when there is no label', () => {
         globalThis.window.crestappsMap.addMarkers(map, [{ latitude: 1, longitude: 2 }]);
         globalThis.window.crestappsMap.showShapes(map, [{ geoJson: { type: 'Polygon' }, label: '' }]);

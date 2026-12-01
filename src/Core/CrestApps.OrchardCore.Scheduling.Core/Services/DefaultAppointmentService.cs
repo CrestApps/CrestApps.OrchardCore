@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.Scheduling.Core.Services;
 /// across all of the type's resource requirements, and bumps the versions of the resources it takes under a concurrency check,
 /// so two requests can never book the same resource at the same time.
 /// </summary>
-public sealed class DefaultAppointmentService : IAppointmentService
+public sealed partial class DefaultAppointmentService : IAppointmentService
 {
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(30);
@@ -827,65 +827,6 @@ public sealed class DefaultAppointmentService : IAppointmentService
     private static string Normalize(string value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
-
-    private static IEnumerable<string> ResourceLockKeys(IEnumerable<string> resourceIds)
-    {
-        return resourceIds.Select(id => "SCHEDULING_RESOURCE_" + id);
-    }
-
-    // The resources' calendars are locked too, under the name the calendar event manager uses, so an event added to a
-    // linked calendar such as a room can't take the time while it is being booked here, and the other way around.
-    private async Task<IEnumerable<string>> CalendarLockKeysAsync(List<string> resourceIds)
-    {
-        if (resourceIds.Count == 0)
-        {
-            return [];
-        }
-
-        var resources = await _resourceStore.GetAsync(resourceIds.Distinct(StringComparer.Ordinal));
-
-        return resources
-            .Select(resource => resource.CalendarId)
-            .Where(calendarId => !string.IsNullOrEmpty(calendarId))
-            .Select(CalendarLockKeys.Calendar)
-            .ToList();
-    }
-
-    // Bookings are made under the calendar locks taken above, so the calendar's own overlap check runs on them without
-    // taking the locks again; a calendar that limits overlapping events refuses a time already taken there.
-    private static CalendarChangeOptions BookingOptions(string actor)
-    {
-        return new CalendarChangeOptions
-        {
-            Actor = actor ?? SchedulingConstants.EventSource,
-            CalendarLocksHeld = true,
-        };
-    }
-
-    private static IEnumerable<string> CustomerLockKeys(AppointmentType type, AppointmentRequest request)
-    {
-        foreach (var value in new[] { request.UserId, request.CustomerEmail, request.CustomerPhone })
-        {
-            if (!string.IsNullOrWhiteSpace(value))
-            {
-                yield return "SCHEDULING_CUSTOMER_" + type.ItemId + "_" + value.Trim().ToLowerInvariant();
-            }
-        }
-    }
-
-    // Every key is taken in ordinal order, resources and customers alike, so two requests never wait on each other in a circle.
-    private Task<ILocker> LockAsync(IEnumerable<string> keys)
-    {
-        return _distributedLock.LockAllAsync(keys, _lockTimeout, _lockExpiration);
-    }
-
-    private static async Task ReleaseAsync(ILocker locker)
-    {
-        if (locker is not null)
-        {
-            await locker.DisposeAsync();
-        }
     }
 
     private void Enqueue(AppointmentChangeKind kind, Appointment appointment, AppointmentType type, string actor)

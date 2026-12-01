@@ -57,7 +57,8 @@
 @if (mapped.Count > 0)
 {
     <div id="classifieds-map" class="mb-4 rounded border" style="height: 18rem;" data-attribution="© OpenStreetMap contributors" role="region" aria-label="@T["Map of listings"]"></div>
-    @* The resources carry integrity hashes for their CDN copies, and the map helper shows a label as text. *@
+    @* The resources carry integrity hashes for their CDN copies. A listing's title is what its poster typed: the map
+       helper sets a label as text, here in a link to the listing. *@
     <style asp-name="leaflet"></style>
     <script asp-name="crestapps-map" at="Foot"></script>
     <script at="Foot">
@@ -72,19 +73,7 @@
 
             const points = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(mapped.Select(result => new { title = result.Item.DisplayText, url = result.Url, lat = result.Part.Latitude, lng = result.Part.Longitude })));
 
-            // A listing's title is what its poster typed, so the popup is built as elements and the title set as text.
-            const label = point => {
-                if (!point.url) {
-                    return point.title || '';
-                }
-
-                const link = document.createElement('a');
-                link.href = point.url;
-                link.textContent = point.title || '';
-
-                return link;
-            };
-
+            const label = point => (point.url ? { text: point.title || '', url: point.url } : point.title || '');
             const group = window.crestappsMap.addMarkers(map, points.map(point => ({ latitude: point.lat, longitude: point.lng, label: label(point) })), { fit: false });
 
             map.fitBounds(group.getBounds().pad(0.2), { maxZoom: 13 });

@@ -927,64 +927,6 @@ public sealed partial class SchedulesController : Controller
     private static int WeekOf(SchedulePeriod period, DateOnly date)
         => Math.Max(0, (date.DayNumber - period.StartDate.DayNumber) / 7);
 
-    private async Task AddCoverageAsync(ScheduleBoardViewModel model, SchedulePeriod period, Team team)
-    {
-        if (model.Days.Count == 0)
-        {
-            return;
-        }
-
-        var timeZoneId = await TimeZoneOfAsync(team);
-        var intervals = await _coverageService.ComputeAsync(new CoverageQuery
-        {
-            TeamId = team.ItemId,
-            From = model.Days[0],
-            To = model.Days[^1],
-            IntervalMinutes = CoverageIntervalMinutes,
-            ScenarioId = period.PrimaryScenarioId,
-        }, HttpContext.RequestAborted);
-
-        foreach (var day in model.Days)
-        {
-            model.Coverage[day] = new ScheduleDayCoverageViewModel();
-        }
-
-        foreach (var interval in intervals.Where(interval => interval.Target > 0 || interval.Minimum > 0))
-        {
-            var local = CalendarTime.ToLocal(interval.StartUtc, timeZoneId);
-            var day = DateOnly.FromDateTime(local);
-
-            if (!model.Coverage.TryGetValue(day, out var coverage))
-            {
-                continue;
-            }
-
-            coverage.HasRequirement = true;
-
-            if (interval.Scheduled < interval.Minimum)
-            {
-                coverage.ShortIntervals++;
-
-                if (interval.Minimum - interval.Scheduled > coverage.WorstShort)
-                {
-                    coverage.WorstShort = interval.Minimum - interval.Scheduled;
-                    coverage.WorstShortAt = TimeOnly.FromDateTime(local);
-                }
-            }
-
-            if (interval.Gap > 0)
-            {
-                coverage.UnderTargetIntervals++;
-            }
-
-            if (interval.Gap > coverage.WorstGap)
-            {
-                coverage.WorstGap = interval.Gap;
-                coverage.WorstAt = TimeOnly.FromDateTime(local);
-            }
-        }
-    }
-
     private async Task PopulateShiftAsync(DraftShiftEditViewModel model, SchedulePeriod period, Team team, IEnumerable<ActivityCode> codes)
     {
         var day = model.Date ?? period.StartDate;

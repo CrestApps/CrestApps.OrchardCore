@@ -28,7 +28,7 @@ public static class CalendarFeedTokens
 
         calendar.FeedToken = null;
         calendar.FeedTokenHash = SecretTokens.Hash(token);
-        calendar.ProtectedFeedToken = dataProtectionProvider.CreateProtector(ProtectionPurpose).Protect(token);
+        calendar.ProtectedFeedToken = dataProtectionProvider.ProtectSetting(ProtectionPurpose, token);
 
         return token;
     }
@@ -63,7 +63,7 @@ public static class CalendarFeedTokens
 
         try
         {
-            return dataProtectionProvider.CreateProtector(ProtectionPurpose).Unprotect(calendar.ProtectedFeedToken);
+            return dataProtectionProvider.UnprotectSetting(ProtectionPurpose, calendar.ProtectedFeedToken);
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
@@ -97,7 +97,7 @@ public static class CalendarFeedTokens
         }
 
         calendar.FeedTokenHash = SecretTokens.Hash(calendar.FeedToken);
-        calendar.ProtectedFeedToken = dataProtectionProvider.CreateProtector(ProtectionPurpose).Protect(calendar.FeedToken);
+        calendar.ProtectedFeedToken = dataProtectionProvider.ProtectSetting(ProtectionPurpose, calendar.FeedToken);
 
         return true;
     }

@@ -142,6 +142,7 @@ public sealed class AgentCartLimitsTests
 
         // Not reached by the calls tested here.
         services.AddSingleton((AgentSiteUrls)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(AgentSiteUrls)));
+        services.AddSingleton<AgentCheckoutSteps>();
 
         return services.BuildServiceProvider();
     }

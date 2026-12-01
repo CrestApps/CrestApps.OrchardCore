@@ -19,6 +19,7 @@ using OrchardCore.Settings;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using OrchardCore.Recipes.Models;
 using OrchardCore.Setup.Services;
+using OrchardCore.Workflows.Services;
 using Xunit;
 using ISession = YesSql.ISession;
 
@@ -495,12 +496,18 @@ public sealed class TenantProvisioningServiceTests
             setup,
             _protection,
             new LocalLock(NullLogger<LocalLock>.Instance),
-            services ?? new ServiceCollection().BuildServiceProvider(),
             CreateSession(),
             new ProvisioningClock(_now),
             NullLogger<TenantProvisioningService>.Instance,
             new TenantPurchaseRulesProvider(siteService, shellHost.Object, new HttpContextAccessor(), Options.Create(new AdminOptions()), new FixedFeatureProfileCatalog(knownProfiles), CreateSessionStore(planRecipe, planFeatureProfile),StoreRoutes.Create(), new CrestApps.OrchardCore.Tests.Subscriptions.Fakes.InMemoryTenantProvisioningJobStore()),
-            CreateSubscriptionManager(subscription));
+            new TenantProvisioningFollowUp(
+                CreateSubscriptionManager(subscription),
+                store,
+                shellHost.Object,
+                new ProvisioningClock(_now),
+                services?.GetServices<ISubscriptionLifecycleHandler>() ?? [],
+                services?.GetServices<IWorkflowManager>() ?? [],
+                NullLogger<TenantProvisioningFollowUp>.Instance));
 
         return (service, setup, store);
     }

@@ -226,6 +226,8 @@ public sealed class PredictivePacingScheduler : IPredictivePacingScheduler
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            services.GetService<ILogger<PredictivePacingScheduler>>()?.LogWarning(ex, "The predictive pacing state of queue '{QueueId}' could not be read; the cycle is recorded without its decision.", record.QueueId.SanitizeLogValue());
+
             return;
         }
 

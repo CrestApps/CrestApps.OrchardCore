@@ -16,7 +16,7 @@ describe.each([
         const view = read(path);
 
         expect(view).not.toMatch(/innerHTML\s*=\s*'<strong>'/);
-        expect(view).toMatch(/\.textContent\s*=\s*p\.Name/);
+        expect(view).toMatch(/\.textContent\s*=\s*p\.Name|\{\s*textContent:\s*p\.Name\s*\}/);
     });
 });
 

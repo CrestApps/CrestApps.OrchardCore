@@ -341,7 +341,7 @@ public sealed class DefaultCheckoutEngineSupersedeTests
             new Mock<ISession>().Object,
             clock ?? new TestClock(DateTime.UtcNow),
             NullLogger<DefaultCheckoutEngine>.Instance,
-            paymentIssues: issueRecorder.Object);
+            paymentRecorders: new CheckoutPaymentRecorders(issueRecorder.Object));
 
         var release = new CheckoutPaymentReleaseService(sessions, attempts, providerResolver.Object, distributedLock.Object, new Mock<ISession>().Object, NullLogger<CheckoutPaymentReleaseService>.Instance);
 

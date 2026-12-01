@@ -73,8 +73,8 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
     /// <param name="clock">The clock used for timestamps.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="paymentGates">The gates that hold what a purchase needs before it is paid for, such as a coupon's use.</param>
-    /// <param name="paymentIssues">Records a refund that failed, for an operator to finish by hand.</param>
-    /// <param name="declineRecorder">Counts a declined card payment for the card-testing protection.</param>
+    /// <param name="paymentRecorders">Records a refund that failed, for an operator to finish by hand, and counts a declined
+    /// card payment for the card-testing protection.</param>
     public DefaultCheckoutEngine(
         ICheckoutSessionStore sessionStore,
         IPaymentAttemptStore attemptStore,
@@ -88,12 +88,11 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
         IClock clock,
         ILogger<DefaultCheckoutEngine> logger,
         IEnumerable<ICheckoutPaymentGate> paymentGates = null,
-        IPaymentIssueRecorder paymentIssues = null,
-        IPaymentDeclineRecorder declineRecorder = null)
+        CheckoutPaymentRecorders paymentRecorders = null)
     {
-        _declineRecorder = declineRecorder;
+        _declineRecorder = paymentRecorders?.Declines;
         // A host without the payment issue store still records issues in the log, so no caller needs a null check.
-        _paymentIssues = paymentIssues ?? new LoggingPaymentIssueRecorder(logger);
+        _paymentIssues = paymentRecorders?.Issues ?? new LoggingPaymentIssueRecorder(logger);
         _sessionStore = sessionStore;
         _attemptStore = attemptStore;
         _providerResolver = providerResolver;
@@ -313,31 +312,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
                 if (step is null)
                 {
-                    // The provider refused. Leave the attempts that were already created in place: they are
-                    // durable records of real remote resources and the reconciliation sweep resolves them.
-                    // They are committed here, inside the lock, so a retry that starts the instant this
-                    // request returns sees them and resumes instead of creating a second set.
-                    await _session.SaveChangesAsync(cancellationToken);
-
-                    var failure = PaymentBeginOutcome.Failure(declined
-                        ? "The payment was declined. Please try again or choose another payment method."
-                        : "The payment could not be started. Please try again or choose another payment method.");
-
-                    failure.ProviderErrorMessage = providerError;
-                    failure.Declined = declined;
-                    failure.RequiresAuthentication = requiresAuthentication;
-                    failure.CardBrand = cardBrand;
-
-                    var failureOutcome = requiresAuthentication
-                        ? CheckoutTelemetry.PaymentBeginRequiresAuthentication
-                        : declined
-                            ? CheckoutTelemetry.PaymentBeginDeclined
-                            : CrestAppsOrchardCoreTelemetry.OutcomeError;
-
-                    telemetry.SetOutcome(failureOutcome);
-                    CheckoutTelemetry.RecordPaymentBegin(CheckoutTelemetry.GetProviderTag(provider), failureOutcome, declined ? null : "provider_error");
-
-                    return failure;
+                    return await ProviderRefusedAsync(telemetry, provider, providerError, declined, requiresAuthentication, cardBrand, cancellationToken);
                 }
 
                 outcome.Steps.Add(step);
@@ -411,24 +386,9 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
         {
             var session = await _sessionStore.GetAsync(sessionId, cancellationToken);
 
-            if (session is null)
+            if (GetFinishedResult(session) is { } finished)
             {
-                return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.NotFound };
-            }
-
-            if (session.Status == CheckoutSessionStatus.Completed)
-            {
-                return new CheckoutCompletionResult { Status = CheckoutCompletionStatus.AlreadyCompleted };
-            }
-
-            if (IsTerminal(session.Status))
-            {
-                return new CheckoutCompletionResult
-                {
-                    Status = session.Status == CheckoutSessionStatus.Canceled
-                        ? CheckoutCompletionStatus.Canceled
-                        : CheckoutCompletionStatus.Failed,
-                };
+                return finished;
             }
 
             var flow = new CheckoutFlow(session);
@@ -487,30 +447,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
             if (!reconciliation.IsFullySettled)
             {
-                var pending = new CheckoutCompletionResult { Status = CheckoutCompletionStatus.Pending };
-
-                foreach (var obligationId in reconciliation.OutstandingObligationIds)
-                {
-                    pending.OutstandingObligationIds.Add(obligationId);
-                }
-
-                // A checkout that was submitted without a payment ever being begun has nothing to wait for:
-                // it is still the customer's to act on, so it stays where it is instead of moving to a state
-                // that only a provider can move it out of.
-                if (!reconciliation.HasAttempts)
-                {
-                    return pending;
-                }
-
-                // The provider has not given an authoritative answer yet. Record that we are waiting and let
-                // the caller poll; blocking a request here would tie up a worker per customer and still time
-                // out behind a proxy long before a slow provider finished.
-                MarkPaymentPending(session);
-
-                await _sessionStore.SaveAsync(session, cancellationToken);
-                await _session.SaveChangesAsync(cancellationToken);
-
-                return pending;
+                return await WaitForProviderAsync(session, reconciliation, cancellationToken);
             }
 
             // A payment is checked against the invoice when it begins, but the buyer can change the checkout afterwards
@@ -878,32 +815,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
             return (null, "A payment for this checkout is already under way with another payment method. Finish it, or try again in a few minutes.", false, false, null);
         }
 
-        if (attempt is null)
-        {
-            attempt = CreateAttempt(session, invoice, provider.Key, obligationId, CheckoutPaymentDataKeys.IsSet(options?.ProviderData, CheckoutPaymentDataKeys.OffSession));
-            attempt.CreatedUtc = _clock.UtcNow;
-
-            // A caller that charges the same thing from more than one checkout gives its own key, so the provider sees
-            // one charge whichever checkout gets there.
-            if (!string.IsNullOrWhiteSpace(options?.IdempotencyKey))
-            {
-                attempt.IdempotencyKey = $"{options.IdempotencyKey.Trim()}_{obligationId}";
-            }
-
-            // A declined or set-aside attempt is over, so a new one for the same obligation is a new charge with its own
-            // idempotency key: a declined one's key replays the decline, and a canceled one's names another attempt, which
-            // Stripe refuses as the same key with other parameters.
-            var endedBefore = CountEndedAttempts(existingAttempts, obligationId, provider.Key);
-
-            if (endedBefore > 0)
-            {
-                attempt.IdempotencyKey += "_retry" + endedBefore;
-            }
-
-            // Persist BEFORE the provider is contacted. A crash between these two lines must leave a record
-            // that the reconciliation sweep can resolve, not an invisible charge.
-            await _attemptStore.CreateAsync(attempt, cancellationToken);
-        }
+        attempt ??= await CreateStoredAttemptAsync(session, invoice, provider, obligationId, existingAttempts, options, cancellationToken);
 
         PaymentBeginResult result;
 
@@ -945,25 +857,7 @@ public sealed partial class DefaultCheckoutEngine : ICheckoutEngine
 
             if (result.Declined)
             {
-                // The gateway refused the money, so this attempt is over. Recording that, with the gateway's
-                // reason and reference, keeps the ledger truthful and stops a later begin from resuming an
-                // attempt that can never settle.
-                var previousState = attempt.State;
-
-                attempt.State = PaymentAttemptState.Failed;
-                attempt.FailureReason = result.ErrorMessage;
-
-                if (!string.IsNullOrEmpty(result.ProviderReference))
-                {
-                    attempt.ProviderReference = result.ProviderReference;
-                }
-
-                await _attemptStore.UpdateAsync(attempt, cancellationToken);
-
-                if (_declineRecorder is not null && PaymentDeclineRecorder.IsNewDecline(previousState, attempt.State) && !attempt.IsOffSession && !CheckoutPaymentDataKeys.IsSet(options.ProviderData, CheckoutPaymentDataKeys.OffSession))
-                {
-                    await _declineRecorder.RecordAsync(session, attempt, cancellationToken);
-                }
+                await RecordDeclinedAsync(session, attempt, result, options, cancellationToken);
             }
 
             return (null, result.ErrorMessage, result.Declined, result.Declined && result.RequiresAuthentication, result.CardBrand);

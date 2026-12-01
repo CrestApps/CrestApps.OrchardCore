@@ -88,7 +88,6 @@ public sealed class Startup : StartupBase
         // An order opened from its pay link on two devices is paid by one checkout only.
         services.AddScoped<ICheckoutPaymentGate, OrderPaymentGate>();
 
-
         // Wrong gift card codes, order lookups and accounts made from an order are limited per network (and per e-mail).
 
         services
@@ -154,6 +153,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderOperationScope>();
         services.AddScoped<OrderConfirmationSender>();
         services.AddScoped<OrderOperationsService>();
+        services.AddScoped<OrderPayments>();
         services.AddScoped<IOrderOperationsService>(sp => sp.GetRequiredService<OrderOperationsService>());
         services.AddScoped<IOrderRefunder, OrderRefunder>();
         services.AddScoped<IOrderRequestService, OrderRequestService>();
@@ -352,19 +352,4 @@ public sealed class ReturnsProductFeedsStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
         => services.AddScoped<IProductFeedItemContributor, ReturnsProductFeedContributor>();
-}
-
-/// <summary>
-/// The built-in limits of the order lookup and of refunding and canceling an order over the API, listed read-only under
-/// Tools &gt; Rate Limits.
-/// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
-public sealed class RateLimitsStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-        => services.Configure<RateLimitsOptions>(options => options
-            .AddClientGroupRateLimit(OrderConstants.FindRateLimitGroup, 10, TimeSpan.FromMinutes(10), networkOnly: true)
-            .AddClientGroupRateLimit(OrderAdminApiEndpoints.MoneyRateLimitGroup, 30, TimeSpan.FromMinutes(1))
-            .AddJsonRejectionHandler("RefundOrder", "CancelOrder"));
 }

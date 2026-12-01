@@ -23,12 +23,15 @@ public sealed class ContentWizardAccessPolicy : IWizardAccessPolicy
     }
 
     /// <inheritdoc/>
-    public async Task<bool?> IsKnownDefinitionAsync(string wizardType, string definitionId)
+    public async Task<bool?> IsKnownDefinitionAsync(string wizardType, string definitionId, CancellationToken cancellationToken = default)
     {
         if (!string.Equals(wizardType, ContentWizardConstants.WizardType, StringComparison.OrdinalIgnoreCase))
         {
             return null;
         }
+
+        // The content manager takes no token, so an aborted request stops before the lookup.
+        cancellationToken.ThrowIfCancellationRequested();
 
         // A content wizard runs from a published content item whose type has the wizard part.
         var contentItem = await _serviceProvider.GetRequiredService<IContentManager>().GetAsync(definitionId, VersionOptions.Published);

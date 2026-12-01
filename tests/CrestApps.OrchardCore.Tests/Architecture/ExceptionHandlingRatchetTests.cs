@@ -7,7 +7,9 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// <para>
 /// A broad catch (<c>catch (Exception)</c> or a bare <c>catch</c>) that neither logs, rethrows, returns a result nor
 /// uses the exception turns a failure into silence: nobody is told and the caller carries on. <see cref="EmptyCatchRatchetTests"/>
-/// already refuses an empty block; this one also counts the blocks that only hold a comment or unrelated code.
+/// already refuses an empty block; this one also counts the blocks that only hold a comment or unrelated code. Returning a
+/// bare constant (<c>return;</c>, <c>return null;</c>, <c>return false;</c>, <c>return default;</c>, an empty collection)
+/// is not a result either: the caller can't tell the failure from an ordinary answer.
 /// </para>
 /// <para>
 /// An exception's message is written for a developer. Returned as <c>Failure(ex.Message)</c> or put into a localized
@@ -58,7 +60,14 @@ public sealed partial class ExceptionHandlingRatchetTests
     [InlineData("catch (Exception ex) when (ex is not OperationCanceledException)\n{\n    count++;\n}", 1)]
     [InlineData("catch (Exception ex)\n{\n    _logger.LogWarning(ex, \"Failed.\");\n}", 0)]
     [InlineData("catch (Exception)\n{\n    throw;\n}", 0)]
-    [InlineData("catch (Exception)\n{\n    return false;\n}", 0)]
+    [InlineData("catch (Exception)\n{\n    return false;\n}", 1)]
+    [InlineData("catch\n{\n    return null;\n}", 1)]
+    [InlineData("catch (Exception)\n{\n    return;\n}", 1)]
+    [InlineData("catch (Exception)\n{\n    return [];\n}", 1)]
+    [InlineData("catch (Exception)\n{\n    return PaymentResult.Failure(S[\"The payment could not be taken.\"]);\n}", 0)]
+    [InlineData("catch (Exception)\n{\n    return NotFound();\n}", 0)]
+    [InlineData("catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)\n{\n    // Nothing to follow.\n}", 0)]
+    [InlineData("catch (Exception exception) when (exception is not IOException)\n{\n    count++;\n}", 1)]
     [InlineData("catch (Exception ex)\n{\n    failures.Add(ex);\n}", 0)]
     [InlineData("catch (Exception)\n{\n    context.AddModelError(\"File\", S[\"The file could not be read.\"]);\n}", 0)]
     [InlineData("catch (JsonException)\n{\n    value = null;\n}", 0)]
@@ -140,6 +149,13 @@ public sealed partial class ExceptionHandlingRatchetTests
             var body = code[(open + 1)..close];
             var variable = match.Groups["variable"].Value;
 
+            // A filter that only lists the exception types it takes (when (ex is IOException or ...)) is a narrow catch
+            // written as one block, not a broad one.
+            if (NarrowingFilter().IsMatch(match.Groups["filter"].Value))
+            {
+                continue;
+            }
+
             if (Handled().IsMatch(body) ||
                 (variable.Length > 0 && Regex.IsMatch(body, $@"\b{variable}\b")))
             {
@@ -156,11 +172,16 @@ public sealed partial class ExceptionHandlingRatchetTests
         => FailureWithMessage().Count(code) + LocalizedWithMessage().Count(code) + ResponseWithMessage().Count(code);
 
     // A catch of Exception (or of everything), with an optional filter, up to the opening brace of its block.
-    [GeneratedRegex(@"\bcatch\b(?:\s*\(\s*(?:System\.)?Exception(?:\s+(?<variable>\w+))?\s*\))?(?:\s*when\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))?\s*\{")]
+    [GeneratedRegex(@"\bcatch\b(?:\s*\(\s*(?:System\.)?Exception(?:\s+(?<variable>\w+))?\s*\))?(?:\s*when\s*\((?<filter>(?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\))?\s*\{")]
     private static partial Regex BroadCatch();
 
-    // Logging, rethrowing, returning, or reporting through an error or failure call.
-    [GeneratedRegex(@"\bthrow\b|\breturn\b|\byield\s+break\b|\bLog\w*\s*\(|\b\w*(?:Error|Fail)\w*\s*\(")]
+    // A filter made only of positive type tests: "ex is IOException or UnauthorizedAccessException".
+    [GeneratedRegex(@"^\s*\w+\s+is\s+[\w.]*Exception(?:\s+or\s+[\w.]*Exception)*\s*$")]
+    private static partial Regex NarrowingFilter();
+
+    // Logging, rethrowing, returning a result (not a bare constant the caller can't tell from an ordinary answer), or
+    // reporting through an error or failure call.
+    [GeneratedRegex(@"\bthrow\b|\breturn\s+(?!(?:null|false|true|default|0|\[\]|string\.Empty|Array\.Empty<[^>;]*>\(\))\s*;)[^\s;]|\byield\s+break\b|\bLog\w*\s*\(|\b\w*(?:Error|Fail)\w*\s*\(")]
     private static partial Regex Handled();
 
     [GeneratedRegex(@"\b\w*Fail\w*\s*\(\s*(?:ex|e|exc|exception|\w+Exception)\s*\.\s*(?:GetBaseException\s*\(\s*\)\s*\.\s*)?Message\b")]

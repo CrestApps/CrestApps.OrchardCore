@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Security;
 using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Asterisk.Models;
@@ -225,14 +226,8 @@ internal sealed class AsteriskSoftPhoneRegistrationConfigContributor : ISoftPhon
             return null;
         }
 
-        try
-        {
-            return _dataProtectionProvider.CreateProtector(AsteriskConstants.ProtectorName).Unprotect(protectedValue);
-        }
-        catch
-        {
-            return null;
-        }
+        // A value this site's keys can't read is logged and treated as not entered.
+        return _dataProtectionProvider.UnprotectSettingOrDefault(AsteriskConstants.ProtectorName, protectedValue, _logger, "Asterisk secret");
     }
 
     private static bool IsCheckedInDevelopmentValue(string value, out string reason)

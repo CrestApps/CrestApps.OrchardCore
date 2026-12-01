@@ -188,7 +188,7 @@ public sealed class PhoneFieldDisplayDriver : ContentFieldDisplayDriver<PhoneFie
 
             return regionInfo.TwoLetterISORegionName;
         }
-        catch
+        catch (ArgumentException)
         {
             return null;
         }

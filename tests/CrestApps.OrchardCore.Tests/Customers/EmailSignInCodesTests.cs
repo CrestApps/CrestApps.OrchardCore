@@ -271,7 +271,7 @@ public sealed class EmailSignInCodesTests
 
         public async Task<byte[]> GetAsync(string key, CancellationToken token = default)
         {
-            await Task.Delay(2, token);
+            await Task.Yield();
 
             return await _inner.GetAsync(key, token);
         }

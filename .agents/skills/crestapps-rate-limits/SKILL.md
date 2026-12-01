@@ -54,8 +54,10 @@ There are two layers, and one owner for each. Never write another counter, cache
    the same group; the first registration stands. The limit is listed read-only under **Tools › Rate Limits**.
 4. API routes get `AddJsonRejectionHandler(routeNames)` (problem+json with `Retry-After`).
 
-`EndpointRateLimitGroupArchitectureTests` fails when a commerce endpoint that is anonymous, open to guests or
-antiforgery-exempt has no group, and when a money-moving MVC route on its list has none.
+`EndpointRateLimitGroupTests` (in `tests/CrestApps.OrchardCore.Commerce.IntegrationTests`) boots a site with every feature of
+the Commerce, Payment Providers and Subscriptions categories enabled and reads the tenant's endpoint data source. It fails
+when a non-admin minimal API, a non-GET MVC action or a listed secret-checking page of one of those modules carries no
+`IRateLimitGroupMetadata` and is not on its shrink-only allowlist.
 
 ## An attempt policy
 

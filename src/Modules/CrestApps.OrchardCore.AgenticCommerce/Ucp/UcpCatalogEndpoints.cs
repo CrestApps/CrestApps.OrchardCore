@@ -140,7 +140,7 @@ public static class UcpCatalogEndpoints
 
         if (allowance.IsFull)
         {
-            return UcpResults.Error(StatusCodes.Status429TooManyRequests, "rate_limited", "Too many carts and checkouts are open. Complete or cancel some first.");
+            return UcpResults.Error(UcpOperationResult.RateLimitedStatusCode, UcpOperationResult.RateLimitedCode, "Too many carts and checkouts are open. Complete or cancel some first.");
         }
 
         var now = clock.UtcNow;

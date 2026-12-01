@@ -76,7 +76,7 @@ public sealed class TenantProvisioningPaymentGate : ICheckoutPaymentGate
             OwnerId = session.OwnerId,
         };
 
-        var rules = await _rulesProvider.GetRulesAsync(planRecipe);
+        var rules = await _rulesProvider.GetRulesAsync(planRecipe, cancellationToken);
         var errors = await _rulesProvider.ValidateAsync(request, rules, _shellHost.GetAllSettings(), cancellationToken: cancellationToken);
 
         if (errors.Count > 0)
