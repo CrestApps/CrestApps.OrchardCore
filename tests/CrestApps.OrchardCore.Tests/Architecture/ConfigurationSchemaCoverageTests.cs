@@ -90,45 +90,96 @@ public sealed partial class ConfigurationSchemaCoverageTests
         var modulesRoot = Path.Combine(Ratchet.RepositoryRoot, "src", "Modules");
         var bindingModules = 0;
 
-        foreach (var moduleDirectory in Directory.EnumerateDirectories(modulesRoot))
+        var moduleSchemas = new List<JsonDocument>();
+
+        try
         {
-            var module = Path.GetFileName(moduleDirectory);
-            var files = Ratchet.EnumerateFiles(Path.Combine("src", "Modules", module)).ToList();
-            var localConstants = ReadConstants(files);
-            var sections = new HashSet<string>(StringComparer.Ordinal);
-
-            foreach (var file in files)
+            foreach (var moduleDirectory in Directory.EnumerateDirectories(modulesRoot))
             {
-                var source = Ratchet.ReadAllText(file);
+                var module = Path.GetFileName(moduleDirectory);
+                var sections = ReadProjectSections(Path.Combine("src", "Modules", module), constants);
+                var schemaPath = Path.Combine(moduleDirectory, SchemaFileName);
+                var schema = File.Exists(schemaPath) ? JsonDocument.Parse(File.ReadAllText(schemaPath)) : null;
 
-                if (source.Contains("GetSection", StringComparison.Ordinal) || source.Contains("BindConfiguration", StringComparison.Ordinal))
+                if (schema is not null)
                 {
-                    sections.UnionWith(ReadSections(CSharpSourceMask.Comments(source), localConstants, constants));
+                    moduleSchemas.Add(schema);
+                }
+
+                if (sections.Count == 0)
+                {
+                    continue;
+                }
+
+                bindingModules++;
+
+                foreach (var section in sections)
+                {
+                    if (schema is null || !Describes(schema.RootElement, section))
+                    {
+                        result[$"{module}: {section}"] = 1;
+                    }
                 }
             }
 
-            if (sections.Count == 0)
+            // A library (a .Core or .Abstractions project) has no schema of its own: what it binds is set for the module
+            // that uses it, so it is described when one module's schema describes it. A section a library helper is
+            // handed by its caller (not a literal or a constant) is checked where the caller names it.
+            var bindingLibraries = 0;
+
+            foreach (var folder in _libraryFolders)
             {
-                continue;
-            }
-
-            bindingModules++;
-
-            var schemaPath = Path.Combine(moduleDirectory, SchemaFileName);
-            using var schema = File.Exists(schemaPath) ? JsonDocument.Parse(File.ReadAllText(schemaPath)) : null;
-
-            foreach (var section in sections)
-            {
-                if (schema is null || !Describes(schema.RootElement, section))
+                foreach (var projectDirectory in Directory.EnumerateDirectories(Path.Combine(Ratchet.RepositoryRoot, folder)))
                 {
-                    result[$"{module}: {section}"] = 1;
+                    var project = Path.GetFileName(projectDirectory);
+                    var sections = ReadProjectSections(Path.Combine(folder, project), constants);
+
+                    if (sections.Count > 0)
+                    {
+                        bindingLibraries++;
+                    }
+
+                    foreach (var section in sections.Where(section =>
+                        !section.StartsWith("(unresolved ", StringComparison.Ordinal) &&
+                        !moduleSchemas.Any(schema => Describes(schema.RootElement, section))))
+                    {
+                        result[$"{project}: {section}"] = 1;
+                    }
                 }
             }
+
+            Assert.True(bindingLibraries > 3, $"Only {bindingLibraries} libraries were found to bind configuration; the scan no longer reads src/Core and src/Abstractions.");
+        }
+        finally
+        {
+            moduleSchemas.ForEach(schema => schema.Dispose());
         }
 
         Assert.True(bindingModules > 10, $"Only {bindingModules} modules were found to bind configuration; the scan no longer matches the source.");
 
         return result;
+    }
+
+    // The folders of the libraries the modules build on, which bind options for them.
+    private static readonly string[] _libraryFolders = [Path.Combine("src", "Core"), Path.Combine("src", "Abstractions")];
+
+    private static HashSet<string> ReadProjectSections(string projectFolder, IReadOnlyDictionary<string, string> constants)
+    {
+        var files = Ratchet.EnumerateFiles(projectFolder).ToList();
+        var localConstants = ReadConstants(files);
+        var sections = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var file in files)
+        {
+            var source = Ratchet.ReadAllText(file);
+
+            if (source.Contains("GetSection", StringComparison.Ordinal) || source.Contains("BindConfiguration", StringComparison.Ordinal))
+            {
+                sections.UnionWith(ReadSections(CSharpSourceMask.Comments(source), localConstants, constants));
+            }
+        }
+
+        return sections;
     }
 
     /// <summary>

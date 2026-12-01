@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps AI configuration",
+  "description": "The settings of the AI module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "AI": {
+              "type": "object",
+              "properties": {
+                "Egress": {
+                  "type": "object",
+                  "description": "The addresses AI connections, crawlers and provider endpoints may reach. Only the host's operator sets it.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "AllowPrivateNetwork": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Whether AI connections may reach private and loopback addresses, for a host that runs a local model host or local MCP servers on purpose. The cloud metadata addresses are refused even when on."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "CrestApps_AI": {
+          "type": "object",
+          "properties": {
+            "Chat": {
+              "type": "object",
+              "properties": {
+                "ContentSecurityPolicy": {
+                  "type": "object",
+                  "description": "The Content Security Policy that pages rendering AI chat send for images and media.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "Enabled": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "Whether pages that render chat send the policy. It covers the whole page, so it also blocks images the site doesn't list."
+                    },
+                    "ImageSources": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": [],
+                      "description": "The image and media sources allowed besides the site itself, data: and blob:, such as https://tile.openstreetmap.org."
+                    },
+                    "MediaCdnBaseUrl": {
+                      "type": "string",
+                      "description": "The tenant's media CDN address, whose origin is allowed without being listed in ImageSources."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "CrestApps_Throttling": {
+          "type": "object",
+          "properties": {
+            "AttemptPolicies": {
+              "type": "object",
+              "description": "Overrides of the attempt limits (wrong codes, declined cards, order lookups) by policy name, applied after the code registers each policy, so an operator can change one without a deployment.",
+              "additionalProperties": {
+                "type": "object",
+                "description": "One attempt policy, by the name it is registered under.",
+                "additionalProperties": false,
+                "properties": {
+                  "PermitLimit": {
+                    "type": "integer",
+                    "description": "How many attempts or failures a key may have in a window. Zero or less turns the policy off."
+                  },
+                  "Window": {
+                    "type": "string",
+                    "description": "The window the limit applies to, as a time span such as 00:10:00. A window of zero or less keeps the policy's own."
+                  },
+                  "BlockDuration": {
+                    "type": "string",
+                    "description": "How long a key that reached the limit stays blocked, as a time span such as 00:15:00. Zero refuses until the window ends."
+                  },
+                  "ResetOnSuccess": {
+                    "type": "boolean",
+                    "description": "Whether a success clears the counter."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
