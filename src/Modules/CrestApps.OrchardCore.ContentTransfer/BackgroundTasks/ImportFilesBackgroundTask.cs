@@ -564,17 +564,11 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
                 format,
                 cancellationToken);
         }
-        catch (Exception) when (cancellationToken.IsCancellationRequested)
-        {
-            // The host is stopping, or the watchdog gave up on this run and another may already have taken over. This
-            // run records nothing; the entry stays in Processing and the next run resumes it from its saved row.
-            return ImportEntryRunOutcome.Stop;
-        }
         catch (Exception ex)
         {
-            // The session that ran the import is unusable after a failed save, and saving the failure through it
-            // fails too, which left the entry in Processing with no error and the same rows retried every run.
-            return await RecordImportFailureAsync(serviceProvider, entry.EntryId, ex, localizer, cancellationToken);
+            // The host is stopping or the watchdog gave up on this run, or the batch failed. Nothing of the batch may be
+            // committed, and the failure is recorded in a scope of its own.
+            return await HandleFailedRunAsync(serviceProvider, session, entry.EntryId, ex, localizer, logger, cancellationToken);
         }
 
         if (cancellationToken.IsCancellationRequested)
@@ -769,26 +763,9 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
             progressPart.TotalProcessed++;
             progressPart.CurrentRow = rowIndex;
 
-            // A row that stopped one run after another would otherwise hold the import at the same place forever.
-            if (ShouldSkipStalledRow(progressPart, rowIndex))
+            // A row that stopped one run after another, or whose save failed part way, is skipped with its error.
+            if (SkipRow(progressPart, rowIndex, entry.EntryId, logger, localizer, runTelemetry))
             {
-                AddRowError(
-                    progressPart,
-                    rowIndex,
-                    localizer["Importing this row stopped responding {0} times, so it was skipped.", progressPart.StalledRowAttempts],
-                    localizer["Stopped responding"]);
-
-                runTelemetry.AddRow(ContentTransferDiagnostics.ResultSkippedStalled);
-
-                if (logger.IsEnabled(LogLevel.Warning))
-                {
-                    logger.LogWarning(
-                        "Row {RowIndex} of the import of entry '{EntryId}' was skipped because importing it stopped responding {Attempts} times.",
-                        rowIndex,
-                        entry.EntryId,
-                        progressPart.StalledRowAttempts);
-                }
-
                 rowIndex++;
                 continue;
             }
@@ -1154,7 +1131,11 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
 
         // A row that names an item is checked against the type its own row names before the item is changed, and
         // against the uploader's own permissions when the site checks each item.
-        var mayChangeAsync = await ImportItemAuthorization.CreateAsync(serviceProvider, entry, serviceProvider.GetService<IOptions<ContentImportOptions>>()?.Value);
+        var importOptions = serviceProvider.GetService<IOptions<ContentImportOptions>>()?.Value;
+        var mayChangeAsync = await ImportItemAuthorization.CreateAsync(serviceProvider, entry, importOptions);
+
+        // An import that publishes checks that its uploader may publish what each row saves, new rows included.
+        var mayPublishAsync = await ImportItemAuthorization.CreatePublishCheckAsync(serviceProvider, entry, importOptions);
 
         await ImportExistingRowsAsync(
             entry,
@@ -1168,7 +1149,8 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
             localizer,
             runTelemetry,
             RowDefinitionAsync,
-            mayChangeAsync);
+            mayChangeAsync,
+            mayPublishAsync);
 
         foreach (var record in newRecords)
         {
@@ -1195,7 +1177,8 @@ public sealed partial class ImportFilesBackgroundTask : IBackgroundTask
                     progressPart,
                     localizer,
                     runTelemetry,
-                    true);
+                    isNew: true,
+                    mayPublishAsync: mayPublishAsync);
             }
             finally
             {

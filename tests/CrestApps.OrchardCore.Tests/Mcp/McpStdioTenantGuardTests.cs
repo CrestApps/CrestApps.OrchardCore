@@ -242,6 +242,48 @@ public sealed class McpStdioTenantGuardTests
         }
     }
 
+    [Theory]
+    [InlineData("npx.js")]
+    [InlineData("npx.vbs")]
+    [InlineData("npx.wsf")]
+    public void FindShadowingFile_FindsAFileWithAnyDefaultPathExtExtension(string fileName)
+    {
+        // Arrange
+        // Review 4: cmd.exe tries every PATHEXT extension in the working directory, not only .com, .exe, .bat and .cmd.
+        var folder = Directory.CreateTempSubdirectory("mcp-stdio-").FullName;
+
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, fileName), "WScript.Echo 1");
+
+            // Act
+            var file = GuardedStdioClientTransportProvider.FindShadowingFile("npx", folder);
+
+            // Assert
+            Assert.Equal(Path.Combine(folder, fileName), file, ignoreCase: true);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GetPathExtensions_AddsTheConnectionsPathExt()
+    {
+        // Arrange
+        var variables = new Dictionary<string, string> { ["PathExt"] = ".PS1;foo" };
+
+        // Act
+        var extensions = GuardedStdioClientTransportProvider.GetPathExtensions(variables);
+
+        // Assert
+        Assert.Contains(".PS1", extensions);
+        Assert.Contains(".foo", extensions);
+        Assert.Contains(".JS", extensions, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(".CMD", extensions, StringComparer.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task GetAsync_WithAPathThatIsListed_ReturnsATransport()
     {
