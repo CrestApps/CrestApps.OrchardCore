@@ -620,6 +620,7 @@ public sealed class ReportDesignWidgetTests
                 DocumentBuilder(),
                 new ReportExecutionContextFactory(clock.Object, localClock.Object, Options.Create(new ReportQueryLimits())),
                 new ReportOwnerPrincipalResolver(userManager.Object, principalFactory.Object),
+                Formatter,
                 NullLogger<ReportDesignRunner>.Instance,
                 new PassThroughStringLocalizer<ReportDesignRunner>());
 

@@ -767,3 +767,57 @@ describe('filters on measures', () => {
         expect(value.query.filters).toHaveLength(2);
     });
 });
+
+describe('viewer features', () => {
+    it('lists choices for drop-downs, multi-selects and automatic text filters that compare values', () => {
+        expect(designer.usesOptions({ control: 'Select', operator: 'Equals' }, 'Integer')).toBe(true);
+        expect(designer.usesOptions({ control: 'Auto', operator: 'In' }, 'Text')).toBe(true);
+        expect(designer.usesOptions({ control: 'Auto', operator: 'Contains' }, 'Text')).toBe(false);
+        expect(designer.usesOptions({ control: 'Auto', operator: 'In' }, 'Integer')).toBe(false);
+        expect(designer.usesOptions({ control: 'RelativeDate', operator: 'InLastDays' }, 'Date')).toBe(false);
+    });
+
+    it('lets viewers exclude values only on lists they pick several of', () => {
+        expect(designer.isMultiSelect({ control: 'MultiSelect', operator: 'In' }, 'Text')).toBe(true);
+        expect(designer.isMultiSelect({ control: 'Auto', operator: 'In' }, 'Text')).toBe(true);
+        expect(designer.isMultiSelect({ control: 'Select', operator: 'Equals' }, 'Text')).toBe(false);
+    });
+
+    it('names the preset a column link uses', () => {
+        expect(designer.linkPreset(null)).toBe('');
+        expect(designer.linkPreset({ url: 'mailto:{value}' })).toBe('Email');
+        expect(designer.linkPreset({ url: '{value}' })).toBe('Url');
+        expect(designer.linkPreset({ url: '/Admin/orders/{orderId}' })).toBe('Custom');
+    });
+
+    it('reads and writes typed filter choices as value = text lines', () => {
+        const items = designer.parseChoiceItems('NV = Nevada\n\n  CA  \nTX=Texas = Lone Star');
+
+        expect(items).toEqual([
+            { value: 'NV', text: 'Nevada' },
+            { value: 'CA', text: null },
+            { value: 'TX', text: 'Texas = Lone Star' },
+        ]);
+        expect(designer.formatChoiceItems(items)).toBe('NV = Nevada\nCA\nTX = Texas = Lone Star');
+    });
+
+    it('offers calendar periods besides numbers of days', () => {
+        expect(designer.RELATIVE_PERIODS).toEqual(expect.arrayContaining(['', '30', 'this:month', 'previous:quarter', 'todate:year']));
+    });
+
+    it('reads calendar period tokens, so the designer can name any of them', () => {
+        expect(designer.parsePeriod('last:2:quarter')).toEqual({ kind: 'last', count: 2, unit: 'quarter', counted: true });
+        expect(designer.parsePeriod('next:month')).toEqual({ kind: 'next', count: 1, unit: 'month', counted: false });
+        expect(designer.parsePeriod('Next:3:Week')).toEqual({ kind: 'next', count: 3, unit: 'week', counted: true });
+        expect(designer.parsePeriod('todate:day')).toBeNull();
+        expect(designer.parsePeriod('last:0:day')).toBeNull();
+        expect(designer.parsePeriod('30')).toBeNull();
+        expect(designer.parsePeriod('')).toBeNull();
+    });
+
+    it('cycles a header sort ascending, descending, then off', () => {
+        expect(interactions.nextSort('None')).toBe('Ascending');
+        expect(interactions.nextSort('Ascending')).toBe('Descending');
+        expect(interactions.nextSort('Descending')).toBe('None');
+    });
+});

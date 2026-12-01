@@ -13,9 +13,9 @@
     </div>
 </div>
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="SpeakingEmotion" class="ocat-label">@T["Emotion"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <input asp-for="SpeakingEmotion" class="form-control" placeholder="@T["e.g., calm, friendly, excited"]" />
         <span class="hint">@T["Where the voice provider supports it, such as Cartesia."]</span>
     </div>
@@ -82,9 +82,9 @@
     </div>
 </div>
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="StartingLanguage" class="ocat-label">@T["Starting language"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <input asp-for="StartingLanguage" class="form-control" placeholder="{{ Workflow.Input.Variables.language }}" />
         <span class="hint">@T["The language it greets in, or a conversation variable's value."]</span>
     </div>
