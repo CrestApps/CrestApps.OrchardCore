@@ -18,10 +18,10 @@
         }
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="StartDate" class="ocat-label">@T["New workers start"]</label>
-    <div class="ocat-end">
-        <input asp-for="StartDate" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="StartDate" type="date" class="form-control" />
         <span class="hint">@T["The day workers you add now start week 1. Workers already following it keep their day."]</span>
     </div>
 </div>

@@ -62,8 +62,8 @@
             else
             {
                 <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <form method="post" asp-action="Assign" asp-route-id="@shift.ItemId" class="no-multisubmit d-flex gap-2" id="assign-form">
-                        <select name="workerId" class="form-select" style="max-width: 20rem" aria-label="@T["Worker"]">
+                    <form method="post" asp-action="Assign" asp-route-id="@shift.ItemId" class="no-multisubmit d-flex gap-2 flex-wrap" id="assign-form">
+                        <select name="workerId" class="form-select w-auto mw-100" aria-label="@T["Worker"]">
                             @foreach (var option in Model.EligibleOptions)
                             {
                                 <option value="@option.Value">@option.Text</option>

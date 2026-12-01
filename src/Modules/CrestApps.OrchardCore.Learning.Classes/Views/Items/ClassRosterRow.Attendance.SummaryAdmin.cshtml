@@ -15,7 +15,7 @@
             <option value="@AppointmentAttendance.Absent" selected="@(attendance == AppointmentAttendance.Absent)">@T["Absent"]</option>
         </select>
         <div class="input-group input-group-sm w-auto">
-            <input type="number" name="minutes[@id]" form="class-roster-form" min="1" max="@Model.Value.TotalMinutes" value="@(attendance == AppointmentAttendance.Partial ? Model.Value.Appointment.MinutesAttended : null)" class="form-control" style="max-width: 6rem" aria-label="@T["Minutes attended by {0}", Model.Value.Name]" />
+            <input type="number" name="minutes[@id]" form="class-roster-form" min="1" max="@Model.Value.TotalMinutes" value="@(attendance == AppointmentAttendance.Partial ? Model.Value.Appointment.MinutesAttended : null)" class="form-control w-auto" aria-label="@T["Minutes attended by {0}", Model.Value.Name]" />
             <span class="input-group-text">@T["of {0} min", Model.Value.TotalMinutes]</span>
         </div>
     </div>

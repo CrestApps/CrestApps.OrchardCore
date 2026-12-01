@@ -2,8 +2,12 @@
 
 @model AIProfilePromptSecurityViewModel
 
-<p class="hint">@T["Override the site-wide anti-spam throttle limits for this profile. Leave a field blank to inherit the site default. These overrides only affect this profile; the shared prompt-injection and output guards remain site-wide."]</p>
-<p class="hint">@T["The message window governs authenticated callers, and anonymous callers only when no anonymous message tiers apply. The anonymous session window is likewise the fallback for the session-start tiers."]</p>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted">@T["Override the site-wide anti-spam throttle limits for this profile. Leave a field blank to inherit the site default. These overrides only affect this profile; the shared prompt-injection and output guards remain site-wide."]</p>
+        <p class="text-muted mb-0">@T["The message window governs authenticated callers, and anonymous callers only when no anonymous message tiers apply. The anonymous session window is likewise the fallback for the session-start tiers."]</p>
+    </div>
+</div>
 
 <div class="ocat-wrapper">
     <label asp-for="MaxMessagesPerWindow" class="ocat-label">

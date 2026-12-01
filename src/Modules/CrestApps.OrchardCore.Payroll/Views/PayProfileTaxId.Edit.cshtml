@@ -25,10 +25,10 @@
         </div>
     </div>
 }
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="TaxId" class="ocat-label">@T["New tax id"]</label>
-    <div class="ocat-end">
-        <input asp-for="TaxId" type="password" class="form-control" style="max-width: 16rem" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore />
+    <div class="ocat-limited">
+        <input asp-for="TaxId" type="password" class="form-control" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore />
         <span class="hint">@T["Kept protected: only the last characters show. Leave it empty to keep the number on file."]</span>
     </div>
 </div>

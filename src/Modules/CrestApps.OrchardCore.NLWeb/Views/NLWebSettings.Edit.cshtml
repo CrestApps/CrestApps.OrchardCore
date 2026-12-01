@@ -29,7 +29,7 @@
 <div class="ocat-wrapper">
     <label class="ocat-label">@T["Content types"]</label>
     <div class="ocat-end">
-        <div class="border rounded p-2" style="max-height: 14rem; overflow-y: auto;">
+        <div class="border rounded p-2 overflow-y-auto" style="max-height: 14rem;">
             @foreach (var contentType in Model.AvailableContentTypes)
             {
                 var id = $"{Html.IdFor(m => m.ContentTypes)}_{contentType.Value}";

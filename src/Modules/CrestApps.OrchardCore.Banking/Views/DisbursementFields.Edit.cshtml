@@ -16,9 +16,9 @@
         <span class="hint">@T["The business's bank account the money leaves from. Needed for a bank file or a check."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Amount">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Amount">
     <label asp-for="Amount" class="ocat-label ocat-label-required">@T["Amount"]</label>
-    <div class="ocat-end ocat-limited-wrapper">
+    <div class="ocat-limited">
         <input asp-for="Amount" class="form-control" inputmode="decimal" autocomplete="off" />
         <span asp-validation-for="Amount" class="text-danger"></span>
     </div>

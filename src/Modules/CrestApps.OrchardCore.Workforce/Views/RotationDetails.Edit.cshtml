@@ -7,7 +7,7 @@
 <div class="ocat-wrapper">
     <label asp-for="TeamId" class="ocat-label ocat-label-required">@T["Team"]</label>
     <div class="ocat-end">
-        <select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select" style="max-width: 24rem" data-reload-param="teamId" disabled="@(!string.IsNullOrEmpty(Model.Id) ? "disabled" : null)">
+        <select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select" data-reload-param="teamId" disabled="@(!string.IsNullOrEmpty(Model.Id) ? "disabled" : null)">
             <option value="">@T["Choose a team"]</option>
         </select>
         @if (!string.IsNullOrEmpty(Model.Id))

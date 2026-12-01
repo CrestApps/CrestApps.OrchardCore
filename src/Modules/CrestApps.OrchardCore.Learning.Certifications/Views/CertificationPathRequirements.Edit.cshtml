@@ -1,7 +1,7 @@
 @model CertificationPathViewModel
 
-<div class="ocat-wrapper"><label asp-for="Join" class="ocat-label">@T["Requirements needed"]</label><div class="ocat-end">
-    <select asp-for="Join" class="form-select" style="max-width: 16rem">
+<div class="ocat-limited-wrapper"><label asp-for="Join" class="ocat-label">@T["Requirements needed"]</label><div class="ocat-limited">
+    <select asp-for="Join" class="form-select">
         <option value="@RequirementJoin.All">@T["All of them"]</option>
         <option value="@RequirementJoin.Any">@T["Any one of them"]</option>
     </select>

@@ -73,7 +73,7 @@
 
                         var day = first.AddDays(index);
 
-                        <td style="height: 6rem; vertical-align: top;">
+                        <td class="align-top" style="height: 6rem;">
                             <div class="fw-semibold">@day.Day</div>
                             @if (Model.Days.TryGetValue(day, out var entries))
                             {

@@ -156,7 +156,7 @@ In listings, a product whose variants are priced differently shows **From** its 
 
 <YouTube video="products" title="Video of a sale price, quantity limits, volume and role discounts, and add-ons" start={205} end={274} />
 
-On the product's editor, enter a **Sale price** and, optionally, when the sale runs under **Sale runs**, in your site's time zone. During the sale the product sells at the sale price, with its regular price struck through, on its card, its page and in the cart. Listings switch to and from the sale price within a minute of the times you set. Leave the dates empty for a sale that runs until you clear the sale price. A variant can have its own sale price in the variants table.
+On the product's editor, enter a **Sale price** and, optionally, when the sale runs under **Sale starts** and **Sale ends**, in your site's time zone. During the sale the product sells at the sale price, with its regular price struck through, on its card, its page and in the cart. Listings switch to and from the sale price within a minute of the times you set. Leave the dates empty for a sale that runs until you clear the sale price. A variant can have its own sale price in the variants table.
 
 ## Quantities, volume discounts and role prices
 
@@ -164,7 +164,7 @@ Under **Quantities and volume pricing** on the product's editor:
 
 | Field | What it does |
 | --- | --- |
-| **Quantity** | **At least**, **At most** and **In packs of**: how many a buyer can put in their cart, such as at least 2, or in packs of 6 for a six-pack. The quantity box on the product starts at the least and steps by the pack. |
+| **Least quantity**, **Most quantity** and **In packs of** | How many a buyer can put in their cart, such as at least 2, or in packs of 6 for a six-pack. The quantity box on the product starts at the least and steps by the pack. |
 | **Volume discounts** | Up to four rows of **From quantity** and **% off each**, such as 10% off each from 5. A buyer gets the best one they reach, and the product's page lists them. |
 | **Role discounts** | A role and a percentage, such as 20% off for *Wholesale*. Signed-in buyers in the role see their price note on the product and pay it in the cart. |
 

@@ -12,10 +12,10 @@
         <select asp-for="Priority" asp-items="Html.GetEnumSelectList<WorkOrderPriority>()" class="form-select"></select>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="EstimatedMinutes" class="ocat-label">@T["Minutes"]</label>
-    <div class="ocat-end">
-        <input asp-for="EstimatedMinutes" type="number" min="0" step="5" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="EstimatedMinutes" type="number" min="0" step="5" class="form-control" />
     </div>
 </div>
 <div class="ocat-wrapper">

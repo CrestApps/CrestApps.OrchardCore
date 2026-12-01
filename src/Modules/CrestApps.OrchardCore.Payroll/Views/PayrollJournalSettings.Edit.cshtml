@@ -1,59 +1,59 @@
 @model PayrollJournalSettingsViewModel
 
 <p class="hint">@T["Each line of a final pay statement becomes a debit and a credit on these ledger accounts, in the Journal entries data set; a data pipeline writes the file your accounting system imports. Payroll keeps no ledger."]</p>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="NetPayAccount" class="ocat-label">@T["Net pay owed"]</label>
-    <div class="ocat-end">
-        <input asp-for="NetPayAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="NetPayAccount" class="form-control" />
         <span class="hint">@T["Credited by pay and reimbursements, debited by deductions and the employee's taxes: what is left is the net pay to pay."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="WageExpenseAccount" class="ocat-label">@T["Wages expense"]</label>
-    <div class="ocat-end">
-        <input asp-for="WageExpenseAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="WageExpenseAccount" class="form-control" />
         <span class="hint">@T["Debited by earnings."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="DeductionLiabilityAccount" class="ocat-label">@T["Deductions payable"]</label>
-    <div class="ocat-end">
-        <input asp-for="DeductionLiabilityAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="DeductionLiabilityAccount" class="form-control" />
         <span class="hint">@T["Credited by deductions withheld."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="TaxLiabilityAccount" class="ocat-label">@T["Taxes payable"]</label>
-    <div class="ocat-end">
-        <input asp-for="TaxLiabilityAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="TaxLiabilityAccount" class="form-control" />
         <span class="hint">@T["Credited by taxes withheld and the employer's taxes."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="EmployerTaxExpenseAccount" class="ocat-label">@T["Employer taxes expense"]</label>
-    <div class="ocat-end">
-        <input asp-for="EmployerTaxExpenseAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="EmployerTaxExpenseAccount" class="form-control" />
         <span class="hint">@T["Debited by the employer's taxes."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="ContributionExpenseAccount" class="ocat-label">@T["Benefits expense"]</label>
-    <div class="ocat-end">
-        <input asp-for="ContributionExpenseAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="ContributionExpenseAccount" class="form-control" />
         <span class="hint">@T["Debited by employer contributions."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="ContributionLiabilityAccount" class="ocat-label">@T["Benefits payable"]</label>
-    <div class="ocat-end">
-        <input asp-for="ContributionLiabilityAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="ContributionLiabilityAccount" class="form-control" />
         <span class="hint">@T["Credited by employer contributions."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="ReimbursementExpenseAccount" class="ocat-label">@T["Reimbursements expense"]</label>
-    <div class="ocat-end">
-        <input asp-for="ReimbursementExpenseAccount" class="form-control" style="max-width: 14rem" />
+    <div class="ocat-limited">
+        <input asp-for="ReimbursementExpenseAccount" class="form-control" />
         <span class="hint">@T["Debited by reimbursements."]</span>
     </div>
 </div>

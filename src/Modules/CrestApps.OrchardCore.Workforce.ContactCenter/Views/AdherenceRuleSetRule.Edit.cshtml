@@ -30,19 +30,19 @@
         <span class="hint">@T["Optional, comma-separated, such as Meal."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label class="ocat-label" for="rule-@i-start">@T["Start grace (min)"]</label>
-    <div class="ocat-end"><input class="form-control" type="number" min="0" id="rule-@i-start" name="Rules[@i].StartGraceMinutes" value="@rule.StartGraceMinutes" style="max-width: 10rem" /></div>
+    <div class="ocat-limited"><input class="form-control" type="number" min="0" id="rule-@i-start" name="Rules[@i].StartGraceMinutes" value="@rule.StartGraceMinutes" /></div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label class="ocat-label" for="rule-@i-end">@T["End grace (min)"]</label>
-    <div class="ocat-end"><input class="form-control" type="number" min="0" id="rule-@i-end" name="Rules[@i].EndGraceMinutes" value="@rule.EndGraceMinutes" style="max-width: 10rem" /></div>
+    <div class="ocat-limited"><input class="form-control" type="number" min="0" id="rule-@i-end" name="Rules[@i].EndGraceMinutes" value="@rule.EndGraceMinutes" /></div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label class="ocat-label" for="rule-@i-min">@T["Shortest slip (min)"]</label>
-    <div class="ocat-end"><input class="form-control" type="number" min="0" id="rule-@i-min" name="Rules[@i].MinimumOutMinutes" value="@rule.MinimumOutMinutes" style="max-width: 10rem" /></div>
+    <div class="ocat-limited"><input class="form-control" type="number" min="0" id="rule-@i-min" name="Rules[@i].MinimumOutMinutes" value="@rule.MinimumOutMinutes" /></div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label class="ocat-label" for="rule-@i-alert">@T["Alert after (min)"]</label>
-    <div class="ocat-end"><input class="form-control" type="number" min="0" id="rule-@i-alert" name="Rules[@i].AlertAfterMinutes" value="@rule.AlertAfterMinutes" style="max-width: 10rem" /></div>
+    <div class="ocat-limited"><input class="form-control" type="number" min="0" id="rule-@i-alert" name="Rules[@i].AlertAfterMinutes" value="@rule.AlertAfterMinutes" /></div>
 </div>

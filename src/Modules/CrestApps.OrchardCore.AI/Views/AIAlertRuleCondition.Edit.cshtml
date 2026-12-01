@@ -20,63 +20,52 @@
     </div>
 </div>
 
-<div class="row">
-    <div class="col-12 col-md-6">
-        <div class="ocat-wrapper">
-            <label asp-for="Condition" class="ocat-label">@T["Alert when the value"]</label>
-            <div class="ocat-end">
-                <select asp-for="Condition" class="form-select">
-                    <option value="@AIConversationAlertCondition.Above">@T["is above the threshold"]</option>
-                    <option value="@AIConversationAlertCondition.Below">@T["is below the threshold"]</option>
-                    <option value="@AIConversationAlertCondition.RisesByPercent">@T["rose by more than the threshold, in percent, from the window before"]</option>
-                    <option value="@AIConversationAlertCondition.FallsByPercent">@T["fell by more than the threshold, in percent, from the window before"]</option>
-                </select>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6">
-        <div class="ocat-wrapper">
-            <label asp-for="Threshold" class="ocat-label">@T["Threshold"]</label>
-            <div class="ocat-end">
-                <input asp-for="Threshold" type="number" step="any" class="form-control" />
-            </div>
-        </div>
+<div class="ocat-wrapper">
+    <label asp-for="Condition" class="ocat-label">@T["Alert when the value"]</label>
+    <div class="ocat-end">
+        <select asp-for="Condition" class="form-select">
+            <option value="@AIConversationAlertCondition.Above">@T["is above the threshold"]</option>
+            <option value="@AIConversationAlertCondition.Below">@T["is below the threshold"]</option>
+            <option value="@AIConversationAlertCondition.RisesByPercent">@T["rose by more than the threshold, in percent, from the window before"]</option>
+            <option value="@AIConversationAlertCondition.FallsByPercent">@T["fell by more than the threshold, in percent, from the window before"]</option>
+        </select>
     </div>
 </div>
 
-<div class="row">
-    <div class="col-12 col-md-4">
-        <div class="ocat-wrapper" asp-validation-class-for="WindowMinutes">
-            <label asp-for="WindowMinutes" class="ocat-label">@T["Window"]</label>
-            <div class="ocat-end">
-                <div class="input-group">
-                    <input asp-for="WindowMinutes" type="number" min="1" class="form-control" />
-                    <span class="input-group-text">@T["minutes"]</span>
-                </div>
-                <span asp-validation-for="WindowMinutes" class="text-danger"></span>
-            </div>
-        </div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Threshold" class="ocat-label">@T["Threshold"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Threshold" type="number" step="any" class="form-control" />
     </div>
-    <div class="col-12 col-md-4">
-        <div class="ocat-wrapper" asp-validation-class-for="MinimumSampleSize">
-            <label asp-for="MinimumSampleSize" class="ocat-label">@T["Minimum samples"]</label>
-            <div class="ocat-end">
-                <input asp-for="MinimumSampleSize" type="number" min="0" class="form-control" />
-                <span asp-validation-for="MinimumSampleSize" class="text-danger"></span>
-                <span class="hint">@T["A window with fewer never alerts or resolves."]</span>
-            </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="WindowMinutes">
+    <label asp-for="WindowMinutes" class="ocat-label">@T["Window"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="WindowMinutes" type="number" min="1" class="form-control" />
+            <span class="input-group-text">@T["minutes"]</span>
         </div>
+        <span asp-validation-for="WindowMinutes" class="text-danger"></span>
     </div>
-    <div class="col-12 col-md-4">
-        <div class="ocat-wrapper" asp-validation-class-for="CheckEveryMinutes">
-            <label asp-for="CheckEveryMinutes" class="ocat-label">@T["Check every"]</label>
-            <div class="ocat-end">
-                <div class="input-group">
-                    <input asp-for="CheckEveryMinutes" type="number" min="1" class="form-control" />
-                    <span class="input-group-text">@T["minutes"]</span>
-                </div>
-                <span asp-validation-for="CheckEveryMinutes" class="text-danger"></span>
-            </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="MinimumSampleSize">
+    <label asp-for="MinimumSampleSize" class="ocat-label">@T["Minimum samples"]</label>
+    <div class="ocat-limited">
+        <input asp-for="MinimumSampleSize" type="number" min="0" class="form-control" />
+        <span asp-validation-for="MinimumSampleSize" class="text-danger"></span>
+        <span class="hint">@T["A window with fewer never alerts or resolves."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="CheckEveryMinutes">
+    <label asp-for="CheckEveryMinutes" class="ocat-label">@T["Check every"]</label>
+    <div class="ocat-limited">
+        <div class="input-group">
+            <input asp-for="CheckEveryMinutes" type="number" min="1" class="form-control" />
+            <span class="input-group-text">@T["minutes"]</span>
         </div>
+        <span asp-validation-for="CheckEveryMinutes" class="text-danger"></span>
     </div>
 </div>

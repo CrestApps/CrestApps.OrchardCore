@@ -36,8 +36,8 @@ public sealed class Startup : StartupBase
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient<IAIProviderConnectionHandler, OpenAIProviderConnectionHandler>());
 
-        // The provider sends its requests through a named HttpClient and keeps the SDK clients it builds in a
-        // per-tenant cache, as CrestApps.Core's AddCoreAIOpenAI() registers them.
+        // The provider keeps its SDK clients in the cache of the tenant and sends its requests through the named
+        // client, as AddCoreAIOpenAI() registers them.
         services.AddCoreAIProviderHttpClient(OpenAIConstants.HttpClientName);
         services.TryAddSingleton<AIProviderClientCache>();
         services.AddScoped<IAIClientProvider, OpenAIClientProvider>();

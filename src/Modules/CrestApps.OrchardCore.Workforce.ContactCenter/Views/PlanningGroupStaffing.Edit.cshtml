@@ -1,27 +1,27 @@
 @model PlanningGroupEditViewModel
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="ShrinkagePercent" class="ocat-label">@T["Shrinkage %"]</label>
-    <div class="ocat-end">
-        <input asp-for="ShrinkagePercent" type="number" min="0" max="99" step="any" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="ShrinkagePercent" type="number" min="0" max="99" step="any" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Concurrency" class="ocat-label">@T["Contacts at once"]</label>
-    <div class="ocat-end">
-        <input asp-for="Concurrency" type="number" min="1" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="Concurrency" type="number" min="1" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="PatienceSeconds" class="ocat-label">@T["Customer patience (seconds)"]</label>
-    <div class="ocat-end">
-        <input asp-for="PatienceSeconds" type="number" min="1" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="PatienceSeconds" type="number" min="1" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="HistoryWeeks" class="ocat-label">@T["Weeks of history"]</label>
-    <div class="ocat-end">
-        <input asp-for="HistoryWeeks" type="number" min="1" max="104" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="HistoryWeeks" type="number" min="1" max="104" class="form-control" />
     </div>
 </div>
 <div class="ocat-wrapper">

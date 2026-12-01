@@ -24,6 +24,7 @@
         <span class="hint">@T["A floating window sits above the page next to its button and can be moved and resized. A side panel docks to the edge of the screen at full height, which leaves more room for the conversation, and can be widened from its inner edge."]</span>
     </div>
 </div>
+
 <div class="ocat-wrapper" data-ai-chat-widget-options="true">
     <label asp-for="MaxSessions" class="ocat-label">@T["Max history sessions"]</label>
     <div class="ocat-end">
@@ -51,7 +52,7 @@
 </div>
 
 <div class="ocat-wrapper" data-ai-chat-widget-options="true">
-    <div class="ocat-end ocat-end-offset">
+    <div class="ocat-end-offset">
         <div class="form-check">
             <input type="checkbox" class="form-check-input" asp-for="SendPageContext" />
             <label class="form-check-label" asp-for="SendPageContext">@T["Tell the AI which page the user is on"]</label>
