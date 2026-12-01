@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Tests.ContentAccessControl;
 using Fluid;
 using Fluid.Values;
 using GraphQL;
+using GraphQL.Execution;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -256,6 +257,42 @@ public sealed class ContentAccessListFilteringTests
     }
 
     [Fact]
+    public async Task AListPartsGraphQLItems_PageThroughOnlyTheItemsAVisitorMayOpen_WithFullPages()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        async Task<List<string>> ContentItemsAsync(ClaimsPrincipal reader, int skip, int first)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var context = new ResolveFieldContext<ListPart>
+                {
+                    Source = new ContentItem { ContentItemId = ListId, ContentType = "Blog" }.GetOrCreate<ListPart>(),
+                    RequestServices = services,
+                    Arguments = new Dictionary<string, ArgumentValue>
+                    {
+                        ["skip"] = new ArgumentValue(skip, ArgumentSource.Literal),
+                        ["first"] = new ArgumentValue(first, ArgumentSource.Literal),
+                    },
+                };
+
+                return (await ContentAccessListItemsResolver.ResolveAsync(context)).Select(item => item.ContentItemId).ToList();
+            }, commit: false);
+
+        // Act
+        var visitor = RoleBasedContentItemAuthorizationHandlerTests.Visitor();
+        var firstPage = await ContentItemsAsync(visitor, skip: 0, first: 2);
+        var secondPage = await ContentItemsAsync(visitor, skip: 2, first: 2);
+        var member = await ContentItemsAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"), skip: 0, first: 3);
+
+        // Assert
+        Assert.Equal(["o0", "o2"], firstPage);
+        Assert.Equal(["o5", "o6"], secondPage);
+        Assert.Equal(["o0", "r1", "o2"], member);
+    }
+
+    [Fact]
     public async Task TheRoleIndex_TellsWhichHitsAReaderMayNotOpen_WithoutLoadingThem()
     {
         // Arrange
@@ -401,6 +438,7 @@ public sealed class ContentAccessListFilteringTests
                     .AddSingleton<IHttpContextAccessor>(accessor)
                     .AddSingleton(contents.Object)
                     .AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>()
+                    .AddSingleton(provider => ContentAccessSurfacesTests.Authorization(provider.GetRequiredService<IContentDefinitionManager>()))
                     .AddScoped<IContainerService>(provider => new ContentAccessContainerService(
                         new ContainerService(provider.GetRequiredService<ISession>(), contents.Object, accessor),
                         provider.GetRequiredService<ISession>(),

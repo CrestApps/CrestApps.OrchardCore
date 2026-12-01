@@ -14,8 +14,8 @@ A restricted item is refused to whoever isn't in its roles when they view, previ
 list parts, taxonomy term pages, the `list_items` and `list_count` Liquid filters, query results, GraphQL lists,
 sitemaps, RSS feeds and the search results page; lists are filtered in their query, so their pages stay full. Its
 search document carries its roles: rebuild the search indexes after enabling the feature. Search engines can't skip
-an item, a query's own `LIMIT` isn't refilled and Razor helpers aren't filtered: see **Known gaps** in the
-documentation.
+an item, a query that pages itself (its own `LIMIT`) can return a short page, and Orchard's static Razor list helpers
+can't be filtered (use `IContainerService` instead): see **Known gaps** in the documentation.
 
 ## Dependencies
 

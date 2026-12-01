@@ -71,10 +71,10 @@ so a page of a list is still a full page and its pager and item count only count
 | List parts (a blog's posts, any `ListPart`) | `ContentAccessContainerService` wraps Orchard Core's `IContainerService`: a list of published items keeps, in its query, to what the reader may open, for both the newer/older pager and the numbered pager with its item count. The admin's lists of latest, draft and own items go to Orchard Core's service unchanged. | Lists (`OrchardCore.Lists`) |
 | `list_items` and `list_count` Liquid filters | Replaced by filters with Orchard Core's names and queries, kept to what the reader may open. | Lists (`OrchardCore.Lists`) |
 | Taxonomy term pages | `ContentAccessTaxonomyListFilter` (`IContentsTaxonomyListFilter`) keeps a term's items to what the reader may open, in the query, so the term's pager counts only those. | Taxonomies (`OrchardCore.Taxonomies`) |
-| Queries (the Liquid `query` filter, the Razor `QueryAsync` helper, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from a query's results each content item the reader may not view. Rows that aren't content items are returned as they are. A query's paging is in its own text, so see **Known gaps**. | Queries Core (`OrchardCore.Queries.Core`) |
+| Queries (the Liquid `query` filter, the Razor `QueryAsync` and `ContentQueryAsync` helpers, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from a query's results each content item the reader may not view. Rows that aren't content items are returned as they are. A query owns its paging, so a page can come back short: see [Queries and their own paging](#queries-and-their-own-paging). | Queries Core (`OrchardCore.Queries.Core`) |
 | GraphQL content type list queries | `ContentAccessGraphQLFilter` (an `IGraphQLFilter<ContentItem>`) keeps the query to what the reader may open, so `first` and `skip` page through what the reader can see; Orchard Core still checks `ViewContent` on every item it returns. | GraphQL (`OrchardCore.Apis.GraphQL`) |
 | GraphQL `contentItem` | Orchard Core checks `ViewContent` on the item, so this handler refuses a restricted one. | GraphQL |
-| GraphQL `listPart { contentItems }` | The field's resolver is wrapped and leaves out each item the reader may not view. | Lists and GraphQL |
+| GraphQL `listPart { contentItems }` | `ContentAccessListItemsResolver` replaces the field's resolver with the same query of the list's published items, kept to what the reader may open, so `first` and `skip` page through what the reader can see; each item is still checked. | Lists and GraphQL |
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
 | Search results page | `RestrictedContentSearchService` wraps every provider's `ISearchService` (Lucene, Elasticsearch, Azure AI Search) and removes the items the searcher may not view. The page window the search page asks for is kept; when it holds restricted hits, the hits right after it refill it, read in batches that double in length, until the page is full or the index has no more, however many restricted hits come first. Each batch is checked against `ContentAccessRoleIndex` in one query before anything is loaded, so only about a page of items is loaded and authorized. The hits that refilled a page show again at the top of the next one. | Search (`OrchardCore.Search`) |
@@ -100,20 +100,34 @@ before. A request with no user (a background task) is filtered as a visitor's.
 - **Search engines can't skip an item:** Orchard Core's indexing has no hook that leaves an item out of an index, so a
   restricted item is still indexed (with its roles). Anything that queries the index directly (the Lucene or
   Elasticsearch query APIs) must filter on `Content.ContentAccessControl.RoleNames` itself.
-- **Queries page in their own text:** a query's results are filtered after it ran, so a query with a `LIMIT` or a
-  search `size` can return fewer items than it asked for. A query that should page through only what its reader may
-  open joins `ContentAccessRoleIndex` itself. Raw rows (a SQL query that returns columns rather than documents) aren't
-  filtered.
-- **GraphQL nested fields:** `listPart { contentItems }` is filtered after its page was read, so `first: 10` can return
-  fewer items; items reached through a content picker or a taxonomy field are not checked by Orchard Core.
-- **Razor helpers and items loaded by id:** `Orchard.QueryListItemsAsync`, `Orchard.QueryCategorizedContentItemsAsync`
-  and a template that loads an item by its id (`Orchard.GetContentItemByIdAsync`, the Liquid `Content` accessor) are not
-  filtered; a template that lists items this way checks `ViewContent` itself.
+- **Orchard's Razor list helpers can't be filtered:** `Orchard.QueryListItemsAsync`, `Orchard.QueryListItemsCountAsync`,
+  `Orchard.QueryCategorizedContentItemsAsync` and `Orchard.QueryContentItemsAsync` are static extension methods that
+  query the request's YesSql session themselves and hand the items straight to the template: no service, filter or
+  event runs between the query and the template, so a module can neither add to their query nor filter what they
+  return. A Razor template that lists items for readers who may not see all of them uses the filtered services
+  instead: inject `IContainerService` and call `QueryContainedItemsAsync` and `GetItemCountAsync` for a list's items
+  and their count, `IContentsTaxonomyListQueryService.QueryAsync` for a term's items, or render the list part's shape.
+  `Orchard.GetTaxonomyTermAsync` and `Orchard.GetInheritedTermsAsync` return taxonomy terms, which live in the taxonomy
+  and are not restricted.
+- **Items reached through a content picker or a taxonomy field** are loaded by their ids and are not checked by
+  Orchard Core when they are shown.
 - **Role names compare in SQL:** the list filters match role names in the database, so a role saved with a casing
   other than the role's own name matches only on a case-insensitive collation (SQL Server's default; not SQLite or
   PostgreSQL). The picker saves the roles' own names.
 - **The editor's live preview** (`PreviewController.Draft`) builds an item from the posted editor and checks the
   permission without the item; it is reached only from an editor the user could already open.
+
+## Queries and their own paging
+
+A query (SQL, Lucene or Elasticsearch) owns its paging: its `LIMIT`, `size` or `from` is in its own text. Its results
+are filtered after it ran, so a query that asks for ten rows returns fewer to a reader outside the roles of some of
+them, never a restricted item, and the same rows to members and administrators. The feature doesn't add the role
+filter to a query's text: a SQL query is free-form (joins, unions, subqueries, raw columns), so a condition can't be
+added to it safely, and the search queries are each engine's own JSON. A template that must show a full page asks
+for more rows than it shows and takes the first ones, or lists the items with a filtered surface instead (a list
+part, a term page, the `list_items` Liquid filter, or the search page). Rows that aren't documents (a SQL query that
+returns columns) aren't filtered, so don't select a restricted type's columns in a query that readers outside its
+roles can run.
 
 ## Filtering lists and searches in SQL
 
