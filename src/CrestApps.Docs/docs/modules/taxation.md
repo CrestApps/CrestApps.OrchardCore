@@ -493,7 +493,8 @@ Income Tax works out taxes on income: income tax withholding at every level (fed
 | Member | What it carries |
 | --- | --- |
 | `PayerId`, `EarnerId` | Ids for a provider that keeps its own records. |
-| `RegisteredJurisdictions`, `Registrations` | The jurisdictions the payer is registered in; its `IncomeTaxRegistration`s, each with the account id, the rate the agency assigned it on the pay date and the tax `Categories` it covers when the payer has several accounts in one jurisdiction (a registration's jurisdiction counts as registered too). |
+| `RegisteredJurisdictions`, `Registrations` | The jurisdictions the payer is registered in; its `IncomeTaxRegistration`s, each with the account id and the tax `Categories` it covers when the payer has several accounts in one jurisdiction (a registration's jurisdiction counts as registered too). |
+| `PayerValues` | The values the agencies assigned the payer, in effect on the pay date, by tax code (`IncomeTaxPayerValue`: `TaxCode`, `Value`): an unemployment insurance rate, Quebec's health services fund rate, a reduced Employment Insurance multiplier. A rule with a `PayerValue` reads the one of its tax code. |
 | `IncomeKind`, `ContractorWithholding` | Employment, contractor, pension or other income; whether a contractor's payments are withheld on. |
 | `HomeJurisdictions`, `WorkJurisdictions` | Where the earner lives and works, such as `CA`, `CA-ON`, or `US`, `US-MI`, `US-MI-DETROIT`. |
 | `Elections` | `IncomeTaxElection`s: the values of each jurisdiction's withholding form in effect. |
@@ -519,7 +520,7 @@ The built-in provider (`IncomeTaxRulesProvider`) works out the `IncomeTaxRule`s 
 | `Category`, `IncomeKinds`, `Payer` | The income taxed, the kinds of income, who pays. |
 | `Source` | The kind of rule, chosen in **Add income tax rule** and fixed afterwards; it decides which fields the editor shows (see below). |
 | `Method` with `Rate`, `FixedAmount`, `TaxTableId` | A Taxation calculation method, or a country's withholding method with its `Tables` and `Parameters`. |
-| `RateFromRegistration` | The payer's own rate replaces `Rate`: its registration's rate on the pay date with the jurisdiction that collects the tax (an unemployment insurance rate, Quebec's health services fund rate). With several registrations in that jurisdiction, the one whose `Categories` include the rule's category is read, else one that names no category, else the first (`IncomeTaxRulesProvider.RegistrationFor`). `Rate` applies when there is none; with neither, the rule isn't worked out and the result warns. |
+| `PayerValue` | The kind of value each payer has for the tax (`IncomeTaxPayerValueKinds`), read from the request's `PayerValues` by the rule's `TaxCode` (`IncomeTaxRulesProvider.PayerValueFor`), so it survives each year's new version of the rule. `Rate`: the payer's percent replaces `Rate` on a flat rate rule (an unemployment insurance rate, Quebec's health services fund rate); `Rate` applies to a payer without one, and with neither the rule isn't worked out and the result warns. `Multiplier`: the payer's multiplier replaces `ShareMultiplier` on a share of another tax (a reduced EI employer rate). Validation refuses a kind on a rule whose amount it can't replace. A rule or recipe with the earlier `RateFromRegistration: true` reads as `Rate`. |
 | `Residency` | `Any` (default): anyone in the jurisdiction, by home or work. `Resident`: only when the jurisdiction is among the person's home jurisdictions. `Nonresident`: only when it is among their work jurisdictions and not their home ones (`IncomeTaxRulesProvider.AppliesToResidency`). |
 | `ExclusiveGroup`, `GroupPriority` | Of the applicable rules that share a group, only the one with the lowest priority is worked out (`IncomeTaxRulesProvider.Exclusive`), such as Michigan's city taxes: the home city's resident rate (priority 0) before the work city's nonresident rate (priority 1). |
 | `ElectionsFrom` | The jurisdiction whose election the rule reads instead of its own, such as `US-MI` for `US-MI-DETROIT`. |
@@ -546,8 +547,8 @@ The **Income tax rules** list shows a **Verified** or **Not verified** badge on 
 
 | Source | Method | Fields | Driver |
 | --- | --- | --- | --- |
-| `FlatRate` | `Percentage` | `Rate`, `RateFromRegistration`, `WageBase`, `WageThreshold`, `YearlyExemption`, `YearlyMaximum`, `ExemptionAllowance` | `IncomeTaxFlatRateDisplayDriver` |
-| `ShareOfTax` | `Percentage` | `ShareOfTaxCode`, `ShareMultiplier`, `YearlyMaximum` | `IncomeTaxShareOfTaxDisplayDriver` |
+| `FlatRate` | `Percentage` | `Rate`, `PayerValue` (`Rate`), `WageBase`, `WageThreshold`, `YearlyExemption`, `YearlyMaximum`, `ExemptionAllowance` | `IncomeTaxFlatRateDisplayDriver` |
+| `ShareOfTax` | `Percentage` | `ShareOfTaxCode`, `ShareMultiplier`, `PayerValue` (`Multiplier`), `YearlyMaximum` | `IncomeTaxShareOfTaxDisplayDriver` |
 | `TaxTable` | `TaxTable`, `Progressive` or `Threshold` | `TaxTableId`, `WageBase`, `Annualize`, `UsesElections`, `AllowanceAmount`, supplemental rates | `IncomeTaxTableDisplayDriver` |
 | `FixedAmount` | `FixedAmount` | `FixedAmount`, `YearlyMaximum` | `IncomeTaxFixedAmountDisplayDriver` |
 | A pack's withholding source | the source's method | the method's `Tables` and `Parameters`, `UsesElections`, `AllowanceAmount`, supplemental rates unless the method `HandlesSupplementalIncome`, and `DeductedTaxCodes` when the source's fields list it | `IncomeTaxWithholdingDisplayDriver` |
