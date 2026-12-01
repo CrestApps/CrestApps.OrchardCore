@@ -307,7 +307,7 @@ public sealed class NamedRecipeStepHandlerTests
         var profileManager = new Mock<IAIProfileManager>();
         profileManager.Setup(x => x.FindByNameAsync("support", It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(profile));
-        profileManager.Setup(x => x.ValidateAsync(profile, It.IsAny<CancellationToken>()))
+        profileManager.Setup(x => x.ValidateAsync(It.IsAny<AIProfile>(), It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult(new ValidationResultDetails()));
 
         var templateManager = new Mock<INamedSourceCatalogManager<AIProfileTemplate>>();

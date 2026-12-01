@@ -361,12 +361,14 @@ A module registers the permission for its own tool with `services.RequireAIToolP
 
 ### How the caller is resolved
 
-The identity used for the chat interaction check comes from the framework's `IUserAccessor` rather than from `IHttpContextAccessor`. This matters for SignalR: `HttpContext` is frequently unavailable inside hub invocations on long-lived transports, on backplane-delivered messages, and behind hosted SignalR services, so resolving the caller from the HTTP request could not be relied upon there. The AI chat and chat interaction hubs publish the connection's principal for the duration of every invocation, which means tool permissions are evaluated the same way over SignalR as they are over a regular HTTP request.
+The caller, for both the chat interaction check and the AI agent tools' own checks, comes from the framework's `IUserAccessor` rather than from `IHttpContextAccessor`. This matters for SignalR: `HttpContext` is frequently unavailable inside hub invocations on long-lived transports, on backplane-delivered messages, and behind hosted SignalR services, so resolving the caller from the HTTP request could not be relied upon there. The AI chat and chat interaction hubs publish the connection's principal for the duration of every invocation, which means tool permissions are evaluated the same way over SignalR as they are over a regular HTTP request.
 
-Two cases are treated differently:
+When there is no caller, or the caller isn't signed in, the two checks differ:
 
-- **No caller at all**, such as a background task, a workflow, or a recipe. Permission checks are skipped and every configured tool stays available, because trusted server-side code is not a security boundary.
-- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission alone decides what they can use.
+- **The chat interaction check** (which tools a chat interaction may send) is skipped when there is no caller at all, such as a background task, a workflow or a recipe, so the configured tools are sent. For an unauthenticated caller it still runs, so whatever you grant the `Anonymous` role applies exactly as it does elsewhere in Orchard Core.
+- **The AI agent tools' own check** refuses both: a tool run with no caller (post-session processing, a background task, a scheduled workflow) and a caller who isn't signed in, including a browser API key, are refused, whatever the profile or interaction allows. See [AI agent tools check the caller](#ai-agent-tools-check-the-caller). Tools of other modules follow their own rules, described with each tool.
+
+An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission decides which of its tools are offered; an AI agent tool among them still refuses the visitor.
 
 ## Invocation Context (AIInvocationScope)
 

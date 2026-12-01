@@ -161,6 +161,63 @@ public sealed class RecipeToolScopeTests
         shellHost.VerifyNoOtherCalls();
     }
 
+    /// <summary>
+    /// Round 5: the workflow editor gives an AI completion task only the tools its user may use, but this tool needs
+    /// ManageWorkflows, not ManageRecipes, and imported the task's tools unchecked.
+    /// </summary>
+    [Theory]
+    [InlineData("secret", false)]
+    [InlineData("allowed", true)]
+    public async Task WorkflowTool_ImportsAnAICompletionTaskOnlyWithToolsTheCallerMayUse(string toolName, bool imported)
+    {
+        // Arrange
+        var handler = new Mock<IDeploymentTargetHandler>();
+        var evaluator = new Mock<CrestApps.Core.AI.Tooling.IAIToolAccessEvaluator>();
+        evaluator.Setup(e => e.IsAuthorizedAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<string>()))
+            .ReturnsAsync((System.Security.Claims.ClaimsPrincipal _, string tool) => tool == "allowed");
+        var services = CreateRecipeServices(evaluator.Object, handler.Object);
+        var recipe = $$$$"""
+            {"steps":[{"name":"WorkflowType","data":[{"WorkflowTypeId":"w1","Name":"Summarize","Activities":[
+              {"ActivityId":"a1","Name":"AICompletionWithConfigTask","Properties":{"PromptTemplate":"Hi","ResultPropertyName":"r","Interaction":{"toolNames":["{{{{toolName}}}}"]}}}
+            ]}]}]}
+            """;
+        var arguments = new AIFunctionArguments(new Dictionary<string, object> { ["recipe"] = recipe }) { Services = services };
+
+        // Act
+        var result = await new CreateOrUpdateWorkflowTool().InvokeAsync(arguments, TestContext.Current.CancellationToken);
+
+        // Assert
+        var text = Assert.IsType<string>(result);
+
+        if (imported)
+        {
+            Assert.Equal("Recipe was successfully imported", text);
+            handler.Verify(target => target.ImportFromFileAsync(It.IsAny<IFileProvider>()), Times.Once);
+        }
+        else
+        {
+            Assert.Contains("secret", text, StringComparison.Ordinal);
+            handler.Verify(target => target.ImportFromFileAsync(It.IsAny<IFileProvider>()), Times.Never);
+        }
+    }
+
+    private static ServiceProvider CreateRecipeServices(CrestApps.Core.AI.Tooling.IAIToolAccessEvaluator evaluator, IDeploymentTargetHandler targetHandler)
+    {
+        IRecipeStep[] steps = [CreateStep("WorkflowType")];
+        var tempDirectoryProvider = new Mock<ITempDirectoryProvider>();
+        tempDirectoryProvider
+            .Setup(provider => provider.GetTempFileName(It.IsAny<string>()))
+            .Returns((string extension) => Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + (extension ?? string.Empty)));
+
+        return new ServiceCollection()
+            .AddSingleton(new RecipeSchemaService(steps))
+            .AddSingleton(new RecipeExecutionService([targetHandler], Options.Create(new DocumentJsonSerializerOptions()), tempDirectoryProvider.Object, NullLogger<RecipeExecutionService>.Instance))
+            .AddSingleton<ILogger<CreateOrUpdateWorkflowTool>>(NullLogger<CreateOrUpdateWorkflowTool>.Instance)
+            .AddSingleton(evaluator)
+            .AddAuthorizedCaller()
+            .BuildServiceProvider();
+    }
+
     private static ServiceProvider CreateRecipeServices(params IDeploymentTargetHandler[] targetHandlers)
     {
         IRecipeStep[] steps = [CreateStep("ContentDefinition"), CreateStep("Roles"), CreateStep("WorkflowType"), CreateStep("Settings")];
