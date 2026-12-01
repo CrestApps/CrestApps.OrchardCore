@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.Core;
 using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Addresses.Models;
@@ -81,6 +82,13 @@ public sealed class Employer : CatalogItem, INameAwareModel, IModifiedUtcAwareMo
     public IList<EmployerTaxRegistration> Registrations { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the values the agencies assigned the employer for taxes whose rule takes each payer's own value, by
+    /// the rule's tax code: an unemployment insurance rate (US-TX-SUI), Quebec's health services fund rate (CA-QC-HSF)
+    /// or a reduced Employment Insurance multiplier (CA-EI-ER), each from a day on.
+    /// </summary>
+    public IList<EmployerTaxValue> TaxValues { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the tax jurisdictions where the employer's people work when their pay profile names no work site
     /// team, or the team has no Payroll jurisdictions, such as US-MI and US-MI-DETROIT: a business with one location
     /// says where people work without the Teams feature. A work site team's jurisdictions come first.
@@ -132,7 +140,7 @@ public enum EmployerStatus
 }
 
 /// <summary>
-/// An employer's account with a tax agency in a jurisdiction, with its dated rates and how often it deposits.
+/// An employer's account with a tax agency in a jurisdiction and how often it deposits.
 /// </summary>
 public sealed class EmployerTaxRegistration
 {
@@ -159,36 +167,57 @@ public sealed class EmployerTaxRegistration
     /// <summary>
     /// Gets or sets the tax categories the registration covers, such as IncomeTax or Unemployment, when the employer has
     /// several registrations in one jurisdiction (a state's income tax withholding account and its unemployment
-    /// insurance account); empty for any. A tax on the employer's own rate reads the registration of its category first.
+    /// insurance account); empty for any.
     /// </summary>
     public IList<string> Categories { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the rates the agency assigned, such as an unemployment rate, each from a day on.
+    /// Gets or sets the rates a registration carried before rates moved to <see cref="Employer.TaxValues"/>, by tax code.
+    /// Kept only so employers saved, exported or written in recipes before then still read; Payroll moves them to the
+    /// taxes whose rules read them and clears this. Never written.
+    /// </summary>
+    [Obsolete("Rates are kept by tax code in Employer.TaxValues.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IList<DatedRate> Rates { get; set; }
+}
+
+/// <summary>
+/// A value an agency assigned the employer for one tax, by the tax rule's code, with its history.
+/// </summary>
+public sealed class EmployerTaxValue
+{
+    /// <summary>
+    /// Gets or sets the tax's code, such as US-TX-SUI or CA-EI-ER: the same for every yearly version of the rule.
+    /// </summary>
+    public string TaxCode { get; set; }
+
+    /// <summary>
+    /// Gets or sets the values, each from a day on: a percent for a rule that takes a rate, a multiplier for one that
+    /// takes a multiplier.
     /// </summary>
     public IList<DatedRate> Rates { get; set; } = [];
 
     /// <summary>
-    /// Gets the rate in effect on a day.
+    /// Gets the value in effect on a day.
     /// </summary>
     /// <param name="day">The day.</param>
-    /// <returns>The rate, or <see langword="null"/>.</returns>
+    /// <returns>The value, or <see langword="null"/>.</returns>
     public decimal? RateOn(DateOnly day)
-        => Rates.Where(rate => rate.EffectiveFrom <= day).OrderByDescending(rate => rate.EffectiveFrom).FirstOrDefault()?.Rate;
+        => (Rates ?? []).Where(rate => rate.EffectiveFrom <= day).OrderByDescending(rate => rate.EffectiveFrom).FirstOrDefault()?.Rate;
 }
 
 /// <summary>
-/// A rate from a day on, as a percent.
+/// A value from a day on: a rate as a percent (2.7) or a multiplier (1.2).
 /// </summary>
 public sealed class DatedRate
 {
     /// <summary>
-    /// Gets or sets the first day of the rate.
+    /// Gets or sets the first day of the value.
     /// </summary>
     public DateOnly EffectiveFrom { get; set; }
 
     /// <summary>
-    /// Gets or sets the rate, as a percent such as 2.7.
+    /// Gets or sets the value: a percent such as 2.7, or a multiplier such as 1.2.
     /// </summary>
     public decimal Rate { get; set; }
 }

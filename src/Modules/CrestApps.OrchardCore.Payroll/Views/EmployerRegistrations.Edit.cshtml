@@ -12,12 +12,12 @@
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
 
-<div data-registrations>
-    <p class="hint">@T["The employer's accounts with tax agencies. When an agency changes a rate, add a row with the same jurisdiction, agency and account and the day the new rate starts."]</p>
+<div data-repeater>
+    <p class="hint">@T["The employer's accounts with tax agencies. Rates an agency assigns, such as an unemployment insurance rate, go under Assigned Rates."]</p>
     <p class="hint">@T["With several accounts in one jurisdiction, such as a state's income tax withholding and its unemployment insurance, choose the tax each account covers. In Canada, add CA with the CRA payroll program account (such as 123456789RP0001), and CA-QC with the Revenu Québec number (such as 1234567890TQ0001) for employees in Quebec."]</p>
     <span asp-validation-for="Registrations" class="text-danger"></span>
 
-    <div class="table-responsive" data-registrations-table @(Model.Registrations.Count == 0 ? "hidden" : null)>
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Registrations.Count == 0 ? "hidden" : null)>
         <table class="table table-sm align-middle">
             <thead>
                 <tr>
@@ -26,12 +26,10 @@
                     <th scope="col" style="min-width: 10rem">@T["Account id"]</th>
                     <th scope="col" style="min-width: 9rem">@T["Deposits"]</th>
                     <th scope="col" style="min-width: 10rem">@T["Taxes"]</th>
-                    <th scope="col" class="text-nowrap">@T["Rate %"]</th>
-                    <th scope="col" style="min-width: 9rem">@T["Rate from"]</th>
                     <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                 </tr>
             </thead>
-            <tbody data-registrations-rows>
+            <tbody data-repeater-rows>
                 @for (var i = 0; i < Model.Registrations.Count; i++)
                 {
                     <partial name="_EmployerRegistrationRow" model="new EmployerRegistrationRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Registrations[i], Model)" />
@@ -39,14 +37,14 @@
             </tbody>
         </table>
     </div>
-    <p class="text-muted" data-registrations-empty @(Model.Registrations.Count == 0 ? null : "hidden")>@T["No tax registrations yet."]</p>
+    <p class="text-muted" data-repeater-empty @(Model.Registrations.Count == 0 ? null : "hidden")>@T["No tax registrations yet."]</p>
 
-    <template data-registrations-template>
+    <template data-repeater-template>
         <partial name="_EmployerRegistrationRow" model="templateRow" />
     </template>
 
     <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-        <button type="button" class="btn btn-sm btn-secondary" data-registrations-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Registration"]</button>
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Registration"]</button>
         <span class="hint m-0">
             @T["The jurisdictions are Taxation's tax jurisdictions, by code (such as US-MI), and the ones the income tax rules are for."]
             @if (canManageJurisdictions)
@@ -65,39 +63,4 @@
     </div>
 </div>
 
-<script at="Foot">
-    document.querySelectorAll('[data-registrations]').forEach(function (container) {
-        var rows = container.querySelector('[data-registrations-rows]');
-        var table = container.querySelector('[data-registrations-table]');
-        var empty = container.querySelector('[data-registrations-empty]');
-        var template = container.querySelector('template[data-registrations-template]');
-        var counter = 0;
-
-        function refresh() {
-            var hasRows = rows.children.length > 0;
-            table.hidden = !hasRows;
-            empty.hidden = hasRows;
-        }
-
-        container.querySelector('[data-registrations-add]').addEventListener('click', function () {
-            // Rows bind through the .Index field, so a new row only needs a key no other row has.
-            var key = 'n' + Date.now().toString(36) + (counter++).toString(36);
-            var holder = document.createElement('tbody');
-            holder.innerHTML = template.innerHTML.split('__KEY__').join(key);
-
-            var row = holder.firstElementChild;
-            rows.appendChild(row);
-            refresh();
-            row.querySelector('select').focus();
-        });
-
-        container.addEventListener('click', function (event) {
-            var remove = event.target.closest('[data-registration-remove]');
-
-            if (remove && container.contains(remove)) {
-                remove.closest('[data-registration-row]').remove();
-                refresh();
-            }
-        });
-    });
-</script>
+<partial name="_PayrollRowRepeater" />

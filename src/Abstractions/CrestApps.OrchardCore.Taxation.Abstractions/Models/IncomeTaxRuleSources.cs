@@ -34,7 +34,7 @@ public static class IncomeTaxRuleSources
     public static readonly IReadOnlyList<string> FlatRateFields =
     [
         nameof(IncomeTaxRule.Rate),
-        nameof(IncomeTaxRule.RateFromRegistration),
+        nameof(IncomeTaxRule.PayerValue),
         nameof(IncomeTaxRule.WageBase),
         nameof(IncomeTaxRule.WageThreshold),
         nameof(IncomeTaxRule.YearlyExemption),
@@ -49,6 +49,7 @@ public static class IncomeTaxRuleSources
     [
         nameof(IncomeTaxRule.ShareOfTaxCode),
         nameof(IncomeTaxRule.ShareMultiplier),
+        nameof(IncomeTaxRule.PayerValue),
         nameof(IncomeTaxRule.YearlyMaximum),
     ];
 
@@ -158,7 +159,7 @@ public static class IncomeTaxRuleSources
     private static IEnumerable<(string Name, bool HasValue, Action Clear)> Amounts(IncomeTaxRule rule)
     {
         yield return (nameof(IncomeTaxRule.Rate), rule.Rate is not null, () => rule.Rate = null);
-        yield return (nameof(IncomeTaxRule.RateFromRegistration), rule.RateFromRegistration, () => rule.RateFromRegistration = false);
+        yield return (nameof(IncomeTaxRule.PayerValue), !string.IsNullOrEmpty(rule.PayerValue), () => rule.PayerValue = null);
         yield return (nameof(IncomeTaxRule.FixedAmount), rule.FixedAmount is not null, () => rule.FixedAmount = null);
         yield return (nameof(IncomeTaxRule.TaxTableId), !string.IsNullOrEmpty(rule.TaxTableId), () => rule.TaxTableId = null);
         yield return (nameof(IncomeTaxRule.WageBase), rule.WageBase is not null, () => rule.WageBase = null);

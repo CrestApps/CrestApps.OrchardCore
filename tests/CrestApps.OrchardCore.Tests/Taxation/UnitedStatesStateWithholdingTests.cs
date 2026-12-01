@@ -184,30 +184,32 @@ public sealed class UnitedStatesStateWithholdingTests
     }
 
     [Fact]
-    public async Task ARuleOnThePayersOwnRate_ReadsTheRegistrationOfItsCategory_ElseTheFirst()
+    public async Task ARuleOnThePayersOwnRate_ReadsTheValueOfItsTaxCode_WhateverTheRegistrations()
     {
-        var unemployment = new IncomeTaxRule { ItemId = "sui", TaxCode = "US-MI-SUI", Name = "Michigan unemployment", Jurisdiction = "US-MI", Category = IncomeTaxCategories.Unemployment, Payer = IncomeTaxPayer.Employer, Method = TaxCalculationMethodNames.Percentage, RateFromRegistration = true, EffectiveFrom = new DateOnly(2025, 1, 1) };
+        var unemployment = new IncomeTaxRule { ItemId = "sui", TaxCode = "US-MI-SUI", Name = "Michigan unemployment", Jurisdiction = "US-MI", Category = IncomeTaxCategories.Unemployment, Payer = IncomeTaxPayer.Employer, Method = TaxCalculationMethodNames.Percentage, PayerValue = IncomeTaxPayerValueKinds.Rate, EffectiveFrom = new DateOnly(2025, 1, 1) };
         var provider = await ProviderAsync(new InMemoryNamedCatalog<TaxTable>(), [unemployment]);
         var request = Request(1000m, 26, "US-MI");
 
-        // The withholding account comes first and has no rate; the unemployment account's 2.7% applies.
+        // A withholding account and an unemployment account with the state; the rate is the employer's for the tax: 2.7%.
         request.Registrations =
         [
             new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "WH-1", Categories = [IncomeTaxCategories.IncomeTax] },
-            new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "UI-1", Rate = 2.7m, Categories = [IncomeTaxCategories.Unemployment] },
+            new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "UI-1", Categories = [IncomeTaxCategories.Unemployment] },
         ];
+        request.PayerValues = [new IncomeTaxPayerValue { TaxCode = "US-MI-SUI", Value = 2.7m }];
 
         Assert.Equal(27m, await TaxAsync(provider, request, "US-MI-SUI"));
+
+        // The registration that covers the tax is still the one of its category, else the first that names none.
         Assert.Equal("UI-1", IncomeTaxRulesProvider.RegistrationFor(unemployment, request.Registrations).AccountId);
 
-        // Registrations that name no category: the first, as before.
         request.Registrations =
         [
-            new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "A", Rate = 3.1m },
-            new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "B", Rate = 2.7m },
+            new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "A" },
+            new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "B" },
         ];
 
-        Assert.Equal(31m, await TaxAsync(provider, request, "US-MI-SUI"));
+        Assert.Equal("A", IncomeTaxRulesProvider.RegistrationFor(unemployment, request.Registrations).AccountId);
     }
 
     [Fact]

@@ -58,7 +58,7 @@
           "Source": "FlatRate",
           "Method": "Percentage",
           "Rate": 2.7,
-          "RateFromRegistration": true,
+          "PayerValue": "Rate",
           "WageBase": 9000
         }
       ]
@@ -328,7 +328,12 @@
               "Jurisdiction": "US-TX",
               "Agency": "Texas Workforce Commission",
               "AccountId": "99-999999-9",
-              "DepositFrequency": "Quarterly",
+              "DepositFrequency": "Quarterly"
+            }
+          ],
+          "TaxValues": [
+            {
+              "TaxCode": "US-TX-SUI",
               "Rates": [
                 {
                   "EffectiveFrom": "2026-01-01",

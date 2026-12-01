@@ -1,5 +1,4 @@
 @model EmployerRegistrationRowEditor
-@using System.Globalization
 
 @*
     One tax registration row. The registrations editor draws the saved rows with it, and its template with the key
@@ -10,7 +9,7 @@
     var row = Model.Row;
 }
 
-<tr data-registration-row>
+<tr data-repeater-row>
     <td>
         <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
         <select name="@(name)Jurisdiction" class="form-select form-select-sm" aria-label="@T["Jurisdiction"]">
@@ -41,9 +40,7 @@
             }
         </select>
     </td>
-    <td><input name="@(name)Rate" value="@row.Rate" class="form-control form-control-sm" inputmode="decimal" style="max-width: 6rem" placeholder="2.7" aria-label="@T["Rate %"]" /></td>
-    <td><input name="@(name)RateFrom" value="@row.RateFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" type="date" class="form-control form-control-sm" aria-label="@T["Rate from"]" /></td>
     <td class="text-end">
-        <button type="button" class="btn btn-sm btn-outline-danger" data-registration-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
     </td>
 </tr>

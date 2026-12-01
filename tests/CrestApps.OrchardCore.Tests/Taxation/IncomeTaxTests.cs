@@ -1,4 +1,7 @@
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Payroll;
 using CrestApps.OrchardCore.Taxation;
 using CrestApps.OrchardCore.Taxation.Core.Services;
@@ -6,6 +9,8 @@ using CrestApps.OrchardCore.Taxation.Core.UnitedStates;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Taxation.Fakes;
+using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.Modules.Manifest;
 
@@ -141,17 +146,14 @@ public sealed class IncomeTaxTests
     }
 
     [Fact]
-    public async Task ARuleOnThePayersOwnRate_TakesItFromTheRegistration_AndNeedsOne()
+    public async Task ARuleOnThePayersOwnRate_TakesTheValueOfItsTaxCode_AndNeedsOne()
     {
-        var unemployment = new IncomeTaxRule { ItemId = "sui", TaxCode = "US-TX-SUI", Name = "Texas unemployment", Jurisdiction = "US-TX", Category = IncomeTaxCategories.Unemployment, Payer = IncomeTaxPayer.Employer, Method = "Percentage", RateFromRegistration = true, EffectiveFrom = new DateOnly(2026, 1, 1) };
-        var manager = new Mock<IIncomeTaxRuleManager>();
-
-        manager.Setup(candidate => candidate.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync([unemployment]);
-
-        var provider = new IncomeTaxRulesProvider(manager.Object, new DefaultTaxCalculationMethodProvider([new PercentageTaxCalculationMethod()]), new InMemoryNamedCatalog<TaxTable>(), [], new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<IncomeTaxRulesProvider>());
+        var unemployment = new IncomeTaxRule { ItemId = "sui", TaxCode = "US-TX-SUI", Name = "Texas unemployment", Jurisdiction = "US-TX", Category = IncomeTaxCategories.Unemployment, Payer = IncomeTaxPayer.Employer, Method = "Percentage", PayerValue = IncomeTaxPayerValueKinds.Rate, EffectiveFrom = new DateOnly(2026, 1, 1) };
+        var provider = Provider(unemployment);
         var request = new IncomeTaxRequest
         {
-            Registrations = [new IncomeTaxRegistration { Jurisdiction = "US-TX", AccountId = "99-999999-9", Rate = 2.7m }],
+            Registrations = [new IncomeTaxRegistration { Jurisdiction = "US-TX", AccountId = "99-999999-9" }],
+            PayerValues = [new IncomeTaxPayerValue { TaxCode = "US-TX-SUI", Value = 2.7m }],
             HomeJurisdictions = ["US-TX"],
             IncomeKind = IncomeKind.Employment,
             PayDate = new DateOnly(2026, 11, 20),
@@ -159,24 +161,171 @@ public sealed class IncomeTaxTests
             Income = new Dictionary<string, decimal> { [IncomeTaxCategories.Unemployment] = 1000 },
         };
 
-        // The registration alone makes the employer registered there, and its rate applies: 2.7% of 1000.
+        // The registration alone makes the employer registered there, and its rate for the tax applies: 2.7% of 1000.
         var line = Assert.Single((await provider.CalculateAsync(request, TestContext.Current.CancellationToken)).Lines);
 
         Assert.Equal(27m, line.Amount);
         Assert.Null(unemployment.Rate);
 
-        // No rate on the registration and none on the rule: not worked out, and said so.
-        request.Registrations[0].Rate = null;
+        // No value for the tax and no rate on the rule: not worked out, and said so.
+        request.PayerValues = [];
 
         var result = await provider.CalculateAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Empty(result.Lines);
-        Assert.Contains("no rate on its US-TX registration", Assert.Single(result.Warnings), StringComparison.Ordinal);
+        Assert.Contains("the payer has no rate for US-TX-SUI", Assert.Single(result.Warnings), StringComparison.Ordinal);
 
         // A rate on the rule is the fallback.
         unemployment.Rate = 3.1m;
 
         Assert.Equal(31m, Assert.Single((await provider.CalculateAsync(request, TestContext.Current.CancellationToken)).Lines).Amount);
+    }
+
+    [Fact]
+    public async Task TwoRatedTaxesOfOneAgencyAndCategory_EachTakeTheirOwnRate()
+    {
+        // Two employer-rated taxes the same agency collects on the same wages, such as unemployment insurance and a
+        // separately rated assessment: one registration, one category. A registration's single rate used to feed both.
+        static IncomeTaxRule Rated(string code, string name)
+            => new() { ItemId = code, TaxCode = code, Name = name, Jurisdiction = "US-MI", Category = IncomeTaxCategories.Unemployment, Payer = IncomeTaxPayer.Employer, Method = "Percentage", PayerValue = IncomeTaxPayerValueKinds.Rate, EffectiveFrom = new DateOnly(2026, 1, 1) };
+
+        var provider = Provider(Rated("US-MI-SUI", "Michigan unemployment"), Rated("US-MI-OA", "Michigan obligation assessment"));
+        var request = new IncomeTaxRequest
+        {
+            Registrations = [new IncomeTaxRegistration { Jurisdiction = "US-MI", AccountId = "UI-1", Categories = [IncomeTaxCategories.Unemployment] }],
+            PayerValues =
+            [
+                new IncomeTaxPayerValue { TaxCode = "US-MI-SUI", Value = 2.7m },
+                new IncomeTaxPayerValue { TaxCode = "us-mi-oa", Value = 0.6m },
+            ],
+            HomeJurisdictions = ["US-MI"],
+            IncomeKind = IncomeKind.Employment,
+            PayDate = new DateOnly(2026, 11, 20),
+            PeriodsPerYear = 26,
+            Income = new Dictionary<string, decimal> { [IncomeTaxCategories.Unemployment] = 1000 },
+        };
+
+        var lines = (await provider.CalculateAsync(request, TestContext.Current.CancellationToken)).Lines;
+
+        Assert.Equal(27m, Assert.Single(lines, line => line.TaxCode == "US-MI-SUI").Amount);
+        Assert.Equal(6m, Assert.Single(lines, line => line.TaxCode == "US-MI-OA").Amount);
+    }
+
+    [Fact]
+    public async Task AShareOfAnotherTax_TakesThePayersOwnMultiplier_ElseItsOwn()
+    {
+        var employee = new IncomeTaxRule { ItemId = "ei", TaxCode = "CA-EI", Name = "Employment Insurance", Jurisdiction = "CA", Category = IncomeTaxCategories.SocialInsurance, Payer = IncomeTaxPayer.Employee, Method = "Percentage", Rate = 1.63m, EffectiveFrom = new DateOnly(2026, 1, 1) };
+        var employer = new IncomeTaxRule { ItemId = "ei-er", TaxCode = "CA-EI-ER", Name = "Employment Insurance (employer)", Jurisdiction = "CA", Category = IncomeTaxCategories.SocialInsurance, Payer = IncomeTaxPayer.Employer, Source = IncomeTaxRuleSources.ShareOfTax, Method = "Percentage", ShareOfTaxCode = "CA-EI", ShareMultiplier = 1.4m, PayerValue = IncomeTaxPayerValueKinds.Multiplier, EffectiveFrom = new DateOnly(2026, 1, 1) };
+        var provider = Provider(employee, employer);
+        var request = new IncomeTaxRequest
+        {
+            RegisteredJurisdictions = ["CA"],
+            HomeJurisdictions = ["CA-ON"],
+            IncomeKind = IncomeKind.Employment,
+            PayDate = new DateOnly(2026, 3, 13),
+            PeriodsPerYear = 26,
+            Income = new Dictionary<string, decimal> { [IncomeTaxCategories.SocialInsurance] = 1000 },
+        };
+
+        // 1.63% of 1,000 is 16.30; the employer pays 1.4 times it, 22.82.
+        Assert.Equal(22.82m, await ShareAsync());
+
+        // A reduced rate for a qualified wage-loss plan: 1.2 times, 19.56.
+        request.PayerValues = [new IncomeTaxPayerValue { TaxCode = "CA-EI-ER", Value = 1.2m }];
+
+        Assert.Equal(19.56m, await ShareAsync());
+
+        // A rule that doesn't take the payer's multiplier ignores it.
+        employer.PayerValue = null;
+
+        Assert.Equal(22.82m, await ShareAsync());
+
+        async Task<decimal> ShareAsync()
+            => Assert.Single((await provider.CalculateAsync(request, TestContext.Current.CancellationToken)).Lines, line => line.TaxCode == "CA-EI-ER").Amount;
+    }
+
+    [Fact]
+    public void ARuleSavedWithRateFromRegistration_ReadsAsAPayerRate_AndIsWrittenWithPayerValue()
+    {
+        var stored = JsonSerializer.Deserialize<IncomeTaxRule>("""{"TaxCode":"US-TX-SUI","Method":"Percentage","RateFromRegistration":true,"Rate":2.7}""");
+
+        Assert.Equal(IncomeTaxPayerValueKinds.Rate, stored.PayerValue);
+
+        var written = JsonSerializer.Serialize(stored);
+
+        Assert.Contains("""
+            "PayerValue":"Rate"
+            """, written, StringComparison.Ordinal);
+        Assert.DoesNotContain("RateFromRegistration", written, StringComparison.Ordinal);
+
+        // A rule that says which value it takes keeps it.
+        Assert.Equal(IncomeTaxPayerValueKinds.Multiplier, JsonSerializer.Deserialize<IncomeTaxRule>("""{"PayerValue":"Multiplier","RateFromRegistration":true}""").PayerValue);
+    }
+
+    [Fact]
+    public async Task ARecipeWithRateFromRegistration_ImportsAPayerRate()
+    {
+        var rule = new IncomeTaxRule();
+
+        await Handler().InitializingAsync(new InitializingContext<IncomeTaxRule>(rule, new JsonObject
+        {
+            ["TaxCode"] = "CA-QC-HSF",
+            ["Source"] = IncomeTaxRuleSources.FlatRate,
+            ["Method"] = "Percentage",
+            ["Rate"] = 1.65m,
+            ["RateFromRegistration"] = true,
+        }), TestContext.Current.CancellationToken);
+
+        Assert.Equal(IncomeTaxPayerValueKinds.Rate, rule.PayerValue);
+    }
+
+    [Theory]
+    [InlineData(IncomeTaxRuleSources.FlatRate, "Percentage", "rate", true)]
+    [InlineData(IncomeTaxRuleSources.FlatRate, "Percentage", "Multiplier", false)]
+    [InlineData(IncomeTaxRuleSources.ShareOfTax, "Percentage", "Multiplier", true)]
+    [InlineData(IncomeTaxRuleSources.ShareOfTax, "Percentage", "Rate", false)]
+    [InlineData(IncomeTaxRuleSources.FixedAmount, "FixedAmount", "Rate", false)]
+    [InlineData(IncomeTaxRuleSources.FlatRate, "Percentage", "PerHour", false)]
+    public async Task APayerValue_FitsTheAmountItReplaces(string source, string method, string kind, bool valid)
+    {
+        var isShare = source == IncomeTaxRuleSources.ShareOfTax;
+        var rule = new IncomeTaxRule
+        {
+            Name = "Tax",
+            TaxCode = "XX-TAX",
+            Jurisdiction = "XX",
+            Category = IncomeTaxCategories.Unemployment,
+            Source = source,
+            Method = method,
+            Rate = method == "Percentage" && !isShare ? 1m : null,
+            FixedAmount = method == "FixedAmount" ? 5m : null,
+            ShareOfTaxCode = isShare ? "XX-OTHER" : null,
+            ShareMultiplier = isShare ? 1.4m : null,
+            PayerValue = kind,
+            EffectiveFrom = new DateOnly(2026, 1, 1),
+        };
+        var context = new ValidatingContext<IncomeTaxRule>(rule);
+
+        await Handler().ValidatingAsync(context, TestContext.Current.CancellationToken);
+
+        Assert.Equal(valid, !context.Result.Errors.Any(error => error.MemberNames.Contains(nameof(IncomeTaxRule.PayerValue))));
+    }
+
+    private static IncomeTaxRuleHandler Handler()
+        => new(
+            new TestClock(new DateTime(2026, 1, 5, 10, 0, 0, DateTimeKind.Utc)),
+            new ServiceCollection()
+                .AddSingleton<ITaxCalculationMethodProvider>(new DefaultTaxCalculationMethodProvider([new PercentageTaxCalculationMethod(), new FixedAmountTaxCalculationMethod()]))
+                .BuildServiceProvider(),
+            new PassThroughStringLocalizer<IncomeTaxRuleHandler>());
+
+    private static IncomeTaxRulesProvider Provider(params IncomeTaxRule[] rules)
+    {
+        var manager = new Mock<IIncomeTaxRuleManager>();
+
+        manager.Setup(candidate => candidate.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(rules);
+
+        return new IncomeTaxRulesProvider(manager.Object, new DefaultTaxCalculationMethodProvider([new PercentageTaxCalculationMethod()]), new InMemoryNamedCatalog<TaxTable>(), [], new PassThroughStringLocalizer<IncomeTaxRulesProvider>());
     }
 
     private static Dictionary<string, FeatureAttribute> Features(Assembly assembly)
