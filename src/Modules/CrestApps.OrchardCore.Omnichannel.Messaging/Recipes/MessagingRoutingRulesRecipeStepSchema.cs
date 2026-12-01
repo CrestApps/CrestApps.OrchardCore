@@ -24,7 +24,7 @@ internal sealed class MessagingRoutingRulesRecipeStepSchema : RecordsRecipeStepS
     protected override string EntryDescription => "A rule that assigns conversations nobody owns to an agent.";
 
     /// <inheritdoc/>
-    protected override IEnumerable<string> RequiredEntryProperties => ["DisplayText", "CandidateSource", "Strategy"];
+    protected override IEnumerable<string> RequiredEntryProperties => ["DisplayText"];
 
     /// <inheritdoc/>
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetEntryProperties()
@@ -40,12 +40,12 @@ internal sealed class MessagingRoutingRulesRecipeStepSchema : RecordsRecipeStepS
             ("ServiceAddresses", Strings("The business addresses the rule takes, normalized for their channel. Empty takes every address.")),
             ("QueueIds", Strings("The queues the rule takes conversations of. Empty takes any queue and none.")),
             ("CampaignIds", Strings("The campaigns the rule takes conversations of. Empty takes any campaign and none.")),
-            ("CandidateSource", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("QueueSignedIn", "QueueMembers", "Teams", "Roles", "Users").Description("Where the agents come from.")),
+            ("CandidateSource", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("QueueSignedIn", "QueueMembers", "Teams", "Roles", "Users").Description("Where the agents come from. Defaults to QueueSignedIn.")),
             ("CandidateQueueId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The queue for the QueueSignedIn and QueueMembers sources. Empty uses the conversation's own queue.")),
             ("TeamIds", Strings("The teams for the Teams source.")),
             ("RoleNames", Strings("The roles for the Roles source.")),
             ("UserIds", Strings("The user ids for the Users source.")),
-            ("Strategy", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("RoundRobin", "LeastOpenConversations", "LeastLoaded").Description("How one agent is picked.")),
+            ("Strategy", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("RoundRobin", "LeastOpenConversations", "LeastLoaded").Description("How one agent is picked. Defaults to RoundRobin.")),
             ("OnlyAvailableAgents", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether only agents available for messaging can be picked. Defaults to true.")),
             ("RespectMaxConcurrent", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether agents at their conversation limit are skipped. Defaults to true.")),
         ];
