@@ -39,32 +39,9 @@ public sealed class UcpRequestFilter : IEndpointFilter
             return Fail(httpContext, body, StatusCodes.Status400BadRequest, "invalid_request", "Send the request as JSON, with each property named once.");
         }
 
-        string profileUrl = null;
-        string requestedVersion = null;
-        var agentHeader = request.Headers[UcpConstants.AgentHeader].ToString();
-
-        if (!string.IsNullOrWhiteSpace(agentHeader))
+        if (ReadAgentHeader(request.Headers[UcpConstants.AgentHeader].ToString(), out var profileUrl, out var requestedVersion) is { } headerError)
         {
-            if (!StructuredFieldParser.TryParseDictionary(agentHeader, out var agent) || agent.GetString("profile") is not { } profile)
-            {
-                return Fail(httpContext, body, StatusCodes.Status400BadRequest, "invalid_profile_url", "The UCP-Agent header doesn't name a profile.");
-            }
-
-            // The version is a member of its own, or a parameter of the profile (profile="..."; version="...").
-            requestedVersion = agent.GetString("version")
-                ?? (agent.TryGetValue("profile", out var profileMember) && profileMember.Item?.Parameters is { } parameters && parameters.TryGetValue("version", out var version) ? version as string : null);
-
-            // A profile that isn't a web address (a placeholder such as "...") names nothing to read: the platform signs
-            // in with its key, and the version it asks for is agreed with everything the store offers. A profile holds the
-            // keys signatures are checked with, so it is read over https only.
-            var isWebAddress = Uri.TryCreate(profile, UriKind.Absolute, out var profileUri) && (profileUri.Scheme == Uri.UriSchemeHttps || profileUri.Scheme == Uri.UriSchemeHttp);
-
-            if (isWebAddress && profileUri.Scheme != Uri.UriSchemeHttps)
-            {
-                return Fail(httpContext, body, StatusCodes.Status400BadRequest, "invalid_profile_url", "The UCP-Agent profile must be an https:// address.");
-            }
-
-            profileUrl = isWebAddress ? profile : null;
+            return Fail(httpContext, body, StatusCodes.Status400BadRequest, headerError.Code, headerError.Message);
         }
 
         // The caller is authenticated before anything is fetched: an anonymous request must not make the store read
@@ -198,6 +175,41 @@ public sealed class UcpRequestFilter : IEndpointFilter
         httpContext.User = AgentPrincipal.Create(signedIn.ItemId);
 
         return await next(context);
+    }
+
+    // Reads the profile and the version a UCP-Agent header names, or returns why the header can't be used.
+    private static (string Code, string Message)? ReadAgentHeader(string agentHeader, out string profileUrl, out string requestedVersion)
+    {
+        profileUrl = null;
+        requestedVersion = null;
+
+        if (string.IsNullOrWhiteSpace(agentHeader))
+        {
+            return null;
+        }
+
+        if (!StructuredFieldParser.TryParseDictionary(agentHeader, out var agent) || agent.GetString("profile") is not { } profile)
+        {
+            return ("invalid_profile_url", "The UCP-Agent header doesn't name a profile.");
+        }
+
+        // The version is a member of its own, or a parameter of the profile (profile="..."; version="...").
+        requestedVersion = agent.GetString("version")
+            ?? (agent.TryGetValue("profile", out var profileMember) && profileMember.Item?.Parameters is { } parameters && parameters.TryGetValue("version", out var version) ? version as string : null);
+
+        // A profile that isn't a web address (a placeholder such as "...") names nothing to read: the platform signs
+        // in with its key, and the version it asks for is agreed with everything the store offers. A profile holds the
+        // keys signatures are checked with, so it is read over https only.
+        var isWebAddress = Uri.TryCreate(profile, UriKind.Absolute, out var profileUri) && (profileUri.Scheme == Uri.UriSchemeHttps || profileUri.Scheme == Uri.UriSchemeHttp);
+
+        if (isWebAddress && profileUri.Scheme != Uri.UriSchemeHttps)
+        {
+            return ("invalid_profile_url", "The UCP-Agent profile must be an https:// address.");
+        }
+
+        profileUrl = isWebAddress ? profile : null;
+
+        return null;
     }
 
     // The platform of a request signed in by its signature alone: the one registered with its profile's address, or, when

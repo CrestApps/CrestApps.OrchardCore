@@ -241,20 +241,7 @@ public sealed class SetupTenantTool : AIFunction
 
         tenantSettings["Schema"] = arguments.GetFirstValueOrDefault("schema", tenantSettings["Schema"]);
 
-        string timeZoneId = null;
-
-        if (arguments.TryGetFirstString("timeZoneId", out var id))
-        {
-            var zone = clock.GetTimeZones()
-                .FirstOrDefault(x => x.TimeZoneId.Equals(id, StringComparison.OrdinalIgnoreCase));
-
-            if (zone is not null)
-            {
-                timeZoneId = zone.TimeZoneId;
-            }
-        }
-
-        timeZoneId ??= clock.GetSystemTimeZone().TimeZoneId;
+        var timeZoneId = ResolveTimeZoneId(arguments, clock);
 
         var setupContext = new SetupContext
         {
@@ -314,5 +301,24 @@ public sealed class SetupTenantTool : AIFunction
         }
 
         return $"The tenant {name} was setup successfully.";
+    }
+
+    // The time zone the arguments name, when the clock knows it; otherwise the system's.
+    private static string ResolveTimeZoneId(AIFunctionArguments arguments, IClock clock)
+    {
+        string timeZoneId = null;
+
+        if (arguments.TryGetFirstString("timeZoneId", out var id))
+        {
+            var zone = clock.GetTimeZones()
+                .FirstOrDefault(x => x.TimeZoneId.Equals(id, StringComparison.OrdinalIgnoreCase));
+
+            if (zone is not null)
+            {
+                timeZoneId = zone.TimeZoneId;
+            }
+        }
+
+        return timeZoneId ?? clock.GetSystemTimeZone().TimeZoneId;
     }
 }
