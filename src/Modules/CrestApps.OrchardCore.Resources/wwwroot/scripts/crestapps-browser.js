@@ -160,13 +160,20 @@
 		if (template === void 0 || template === null) return "";
 		return String(template).replace(/\{(\d+)\}/g, (match, index) => args[index] !== void 0 ? String(args[index]) : match);
 	}
+	function slug(value) {
+		if (value === void 0 || value === null) return "";
+		return String(value).toLowerCase().replace(/[^a-z0-9\s-]/g, "").replace(/[\s]+/g, "-").replace(/-{2,}/g, "-").replace(/^-|-$/g, "");
+	}
 	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/index.js
 	(function(window, document) {
 		"use strict";
 		if (window.crestapps && window.crestapps.http) return;
 		window.crestapps = Object.assign(window.crestapps || {}, {
 			html: { escape: escapeHtml },
-			text: { format },
+			text: {
+				format,
+				slug
+			},
 			http: {
 				request,
 				HttpError,

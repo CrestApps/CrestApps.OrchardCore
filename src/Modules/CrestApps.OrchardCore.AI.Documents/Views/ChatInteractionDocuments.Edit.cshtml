@@ -417,14 +417,9 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         }
 
-        // All five of & < > " ', so the result is safe in an attribute (the download link) as well as in text.
+        // The shared helper escapes all five of & < > " ', so the result is safe in an attribute (the download link) too.
         function escapeHtml(text) {
-            return String(text === undefined || text === null ? '' : text)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+            return crestapps.html.escape(text);
         }
 
         async function readJson(response) {

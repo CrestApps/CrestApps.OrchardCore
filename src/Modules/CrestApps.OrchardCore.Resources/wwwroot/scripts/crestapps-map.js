@@ -32,6 +32,14 @@
 		};
 		const content = (label) => {
 			if (label && typeof label === "object" && label.nodeType) return label;
+			if (label && typeof label === "object") {
+				const text = label.text === void 0 || label.text === null ? "" : String(label.text);
+				if (!label.url) return content(text);
+				const link = document.createElement("a");
+				link.href = label.url;
+				link.textContent = text;
+				return link;
+			}
 			const node = document.createElement("span");
 			node.textContent = String(label);
 			return node;

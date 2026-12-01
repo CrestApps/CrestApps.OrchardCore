@@ -67,12 +67,7 @@
                 paramsList.innerHTML = '';
                 paramDescriptors[id].forEach(function (p) {
                     var li = document.createElement('li');
-                    var name = document.createElement('strong');
-                    name.textContent = p.Name;
-                    li.appendChild(name);
-                    if (p.Description) {
-                        li.appendChild(document.createTextNode(': ' + p.Description));
-                    }
+                    li.append(Object.assign(document.createElement('strong'), { textContent: p.Name }), p.Description ? ': ' + p.Description : '');
                     paramsList.appendChild(li);
                 });
                 paramsInfo.classList.remove('d-none');

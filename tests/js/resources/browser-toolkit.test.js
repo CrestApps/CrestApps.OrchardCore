@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { escapeHtml } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/html.js';
-import { format } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/text.js';
+import { format, slug } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/text.js';
 import { HttpError, request } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/http.js';
 import { bindForms, bindRemoveLinks, confirmAction } from '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/confirm.js';
 
@@ -29,6 +29,19 @@ describe('crestapps.text.format', () => {
     it('leaves a placeholder with no value as it is, and reads nothing as an empty template', () => {
         expect(format('{0} and {1}', 'one')).toBe('one and {1}');
         expect(format(null, 'x')).toBe('');
+    });
+});
+
+// The AI profile template editor fills the technical name from the title with it, as its own script did.
+describe('crestapps.text.slug', () => {
+    it('keeps lower case letters, digits and single hyphens, with none at either end', () => {
+        expect(slug('  My Sales -- Agent! 2 ')).toBe('my-sales-agent-2');
+        expect(slug('-Already-hyphenated-')).toBe('already-hyphenated');
+    });
+
+    it('reads nothing as an empty name', () => {
+        expect(slug(null)).toBe('');
+        expect(slug(undefined)).toBe('');
     });
 });
 

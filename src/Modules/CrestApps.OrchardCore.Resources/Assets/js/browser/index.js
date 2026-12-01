@@ -3,6 +3,7 @@
 //
 //   crestapps.html.escape(value)                 & < > " '
 //   crestapps.text.format(template, ...args)     '{0} of {1}'
+//   crestapps.text.slug(title)                   'My Agent' -> 'my-agent'
 //   crestapps.http.request(url, { method, json, form, signal })
 //   crestapps.confirm(title, message)            the admin theme's dialog in the admin, the browser's confirm elsewhere
 //
@@ -12,7 +13,7 @@
 import { bindForms, bindRemoveLinks, confirmAction } from './confirm.js';
 import { escapeHtml } from './html.js';
 import { antiforgeryToken, HttpError, request } from './http.js';
-import { format } from './text.js';
+import { format, slug } from './text.js';
 
 (function (window, document) {
     'use strict';
@@ -24,7 +25,7 @@ import { format } from './text.js';
 
     window.crestapps = Object.assign(window.crestapps || {}, {
         html: { escape: escapeHtml },
-        text: { format },
+        text: { format, slug },
         http: { request, HttpError, antiforgeryToken },
         confirm: confirmAction,
     });
