@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -51,6 +52,12 @@ public sealed class ExecuteStartupRecipesTool : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
+
+        // A recipe can change anything on the site, so this asks for the permission the Recipes page asks for.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageRecipes))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
 
         var recipeHarvesters = arguments.Services.GetRequiredService<IEnumerable<IRecipeHarvester>>();
         var recipeEnvironmentProviders = arguments.Services.GetRequiredService<IEnumerable<IRecipeEnvironmentProvider>>();

@@ -1685,6 +1685,18 @@ Found in CrestApps.Core, to fix there:
 - Temperature is sent to Reasoning deployments.
 - Read-only calls in an approval batch ask for approval.
 
+## Permission checks on main's tools that change the site (2026-12-01)
+
+The code review of this pull request found that the tools that shipped with main check no permission of the caller (`docs/ai/agent.md` said so). The 16 that change the site now check, with `AgentToolAuthorization`, as the tools this pull request adds do:
+
+- **Content items.** `createOrUpdateContentItem` needs **Edit content**, and **Publish content** unless `isDraft` is set. An existing item is checked on its latest version before the required draft is asked for, because asking already queues a new version; a new item is checked on an item of that type owned by the caller. `publishContentItem` and `unpublishContentItem` need **Publish content**, `cloneContentItem` **Clone content** and `deleteContentItem` **Delete content**, each on the item.
+- **Content definitions.** `removeContentTypeDefinition` and `removeContentPartDefinition` need **Edit content types**.
+- **Recipes.** `executeNonStartupRecipe` needs **Manage recipes**.
+- **Tenants.** `createTenant`, `setupTenant`, `enableTenant`, `disableTenant`, `reloadTenant` and `removeTenant` need **Manage tenants**.
+- **Features.** `enableSiteFeature` and `disableSiteFeature` need **Manage features**.
+
+Each refuses a caller who is not signed in, so an anonymous chat and a run with no user (post-session processing) can no longer use them. Left as they were, on purpose: the lookup tools that shipped with main, and `sendEmail`, `sendSmsMessage` and `sendNotification`, which a public chat may need.
+
 ## Bugs found in main's code (reported, not fixed)
 
 - **Tool pickers past the form limit (from the UI test).** The profile, template, post-session, workflow activity, MCP server and WebMcp tool pickers post a hidden ID and a hidden "false" for every tool, ticked or not. With about 500 tools a profile posts over 1,024 values (ASP.NET Core's default), and every save fails with HTTP 400 before the antiforgery token is read. **This pull request's tools reach that count, so it needs fixing before or with it.** A fix: post one value per ticked tool.
@@ -1709,7 +1721,7 @@ Found in CrestApps.Core, to fix there:
 - **Ticket summaries.** `TicketRecordSource.GetSummariesAsync` reads the user from `HttpContext`; without one it titles a ticket "A ticket you can't see". `listServiceLevelRisks`, `getServiceLevelTimers` and `getTimeline` then still return the kind, id, link and entries.
 - **Ticket priorities.** The Priorities page's delete check (`TicketSettingsUsage`) does not count desk priority matrices, ticket category priorities or service level policy targets. A priority deleted on the page while a desk's matrix names it makes every later save of that desk fail; a category's new tickets fall back to Normal; a policy's target no longer applies. The `ticketPriority` kind checks all three itself.
 - **Record sources.** `WorkOrderRecordSource` and `ContentItemRecordSource` describe a record without checking who reads it. The service-level tools therefore return a title only for a record its kind's access provider grants to the caller.
-- **Content tools.** `getContentItemById` (`AI.Agent/Contents/GetContentTool.cs`) and `createOrUpdateContentItem` (`CreateOrUpdateContentTool.cs`) make no content authorization call, and `isDraft: false` publishes. With them on a profile, a caller can read a restricted knowledge article in full or publish an article.
+- **Content tools.** `getContentItemById` (`AI.Agent/Contents/GetContentTool.cs`) makes no content authorization call. With it on a profile, a caller can read a restricted knowledge article in full. (`createOrUpdateContentItem` had the same gap and could publish an article; it checks the caller since 2026-12-01, see above.)
 - **Content definitions (found in the UI test).** A type made with `applyContentTypeDefinitionFromRecipe` is not visible to other tools until the message ends.
 - **Work order lines added on edit (found in the UI test).** `WorkOrderService.UpdateAsync` gives no ID to a line added after the work order was created, which the admin page does too (`_LineRows.cshtml` posts the line's ID, empty for a new row). The editor keeps what was used only on lines with an ID, so parts used on such a line are probably lost on its next save. To confirm.
 - **Content search (found in the UI test).** `searchForContentItems` returned unrelated items for a term that matched one menu, and not the menu.

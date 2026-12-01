@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
@@ -11,6 +13,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
+using OrchardCore.Contents;
 using Usr = OrchardCore.Users;
 using YSession = YesSql.ISession;
 
@@ -86,6 +89,14 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
+        var caller = AgentToolAuthorization.GetCaller(arguments.Services);
+
+        // Nobody signed in means no, before anything is read.
+        if (caller is null)
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
         var logger = arguments.Services.GetRequiredService<ILogger<CreateOrUpdateContentTool>>();
         var payloadAssistanceService = arguments.Services.GetRequiredService<IContentItemPayloadAssistanceService>();
 
@@ -141,7 +152,18 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         var contentItemId = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentItemId));
         var requestedContentType = GetStringPropertyValue(inputNode, nameof(ContentItem.ContentType));
 
-        var contentItem = string.IsNullOrWhiteSpace(contentItemId)
+        // An existing item is checked on its latest version before its draft is asked for: asking for a required draft
+        // already queues a new version to be saved, which a refusal must not leave behind.
+        var existing = string.IsNullOrWhiteSpace(contentItemId)
+            ? null
+            : await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
+
+        if (existing is not null && !await IsAllowedAsync(arguments.Services, existing, isDraft))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        var contentItem = existing is null
             ? null
             : await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
         var resolvedContentType = contentItem?.ContentType ?? requestedContentType;
@@ -164,6 +186,13 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             logger.LogWarning("AI tool '{ToolName}': Invalid content type '{ContentType}'.", TheName, contentType);
 
             return $"Invalid content type '{contentType}'. In this is a new content type, first create content type definition then created the content item.";
+        }
+
+        // A new item is checked as the Create page checks it: on an item of that type owned by the caller, so the
+        // permissions for the caller's own content count.
+        if (contentItem is null && !await IsAllowedAsync(arguments.Services, new ContentItem { ContentType = contentDefinition.Name, Owner = caller.FindFirstValue(ClaimTypes.NameIdentifier) }, isDraft))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
         var payloadValidationResult = await payloadAssistanceService.ValidateAsync(
@@ -301,6 +330,11 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         return response;
     }
+
+    // As the editor of the Content Items page: saving needs the permission to edit, and publishing the one to publish.
+    private static async Task<bool> IsAllowedAsync(IServiceProvider services, ContentItem contentItem, bool isDraft)
+        => await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) &&
+            (isDraft || await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem));
 
     private static string GetStringPropertyValue(JsonObject jsonObject, string propertyName)
     {

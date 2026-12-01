@@ -70,7 +70,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `listOrchardCoreRecipeStepsAndSchemas` | Lists all available Orchard Core recipe steps and returns their JSON schema definitions. |
 | `importOrchardCoreRecipe` | Imports and runs Orchard Core recipes within your site. Call `getOrchardCoreRecipeJsonSchema` first and match that schema. It needs **Import data**, the permission of the JSON import page. |
 | `listNonStartupRecipes` | Retrieves all available Orchard Core recipes that are not executed during startup. |
-| `executeNonStartupRecipe` | Executes Orchard Core recipes that are not configured to run at application startup. |
+| `executeNonStartupRecipe` | Executes Orchard Core recipes that are not configured to run at application startup. It needs **Manage recipes**, the permission of the Recipes page. |
 
 ### Tenant tools
 
@@ -79,14 +79,14 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | Function | Description |
 | --- | --- |
 | `listStartupRecipes` | Retrieves a list of Orchard Core recipes configured to run at application startup. |
-| `createTenant` | Creates a new tenant in the Orchard Core application. |
+| `createTenant` | Creates a new tenant in the Orchard Core application. It needs **Manage tenants**. |
 | `getTenant` | Retrieves detailed information about a specific tenant. |
 | `listTenant` | Returns information about all tenants in the system. |
-| `enableTenant` | Enables a tenant that is currently disabled. |
-| `disableTenant` | Disables a tenant that is currently active. |
-| `removeTenant` | Removes an existing tenant that can be safely deleted. |
-| `reloadTenant` | Reloads the configuration and state of an existing tenant. |
-| `setupTenant` | Sets up new tenants. |
+| `enableTenant` | Enables a tenant that is currently disabled. It needs **Manage tenants**. |
+| `disableTenant` | Disables a tenant that is currently active. It needs **Manage tenants**. |
+| `removeTenant` | Removes an existing tenant that can be safely deleted. It needs **Manage tenants**. |
+| `reloadTenant` | Reloads the configuration and state of an existing tenant. It needs **Manage tenants**. |
+| `setupTenant` | Sets up new tenants. It needs **Manage tenants**. |
 
 ### Content tools
 
@@ -97,17 +97,19 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `searchForContentItems` | Searches for content items. |
 | `getSampleContentItemForContentType` | Generates a structured sample content item for a specified content type. |
 | `getContentItemSchema` | Returns the current content-item JSON schema for one or more Orchard Core content types. Call it immediately before `createOrUpdateContentItem` whenever that tool is available. |
-| `publishContentItem` | Publishes a draft or previously unpublished content item. |
-| `unpublishContentItem` | Unpublishes a currently published content item. |
+| `publishContentItem` | Publishes a draft or previously unpublished content item. It needs **Publish content** on the item. |
+| `unpublishContentItem` | Unpublishes a currently published content item. It needs **Publish content** on the item. |
 | `getContentItemById` | Retrieves a specific content item by its ID or type. |
-| `deleteContentItem` | Deletes a content item from the system. |
-| `cloneContentItem` | Creates a duplicate of an existing content item. |
+| `deleteContentItem` | Deletes a content item from the system. It needs **Delete content** on the item. |
+| `cloneContentItem` | Creates a duplicate of an existing content item. It needs **Clone content** on the item. |
 | `createOrUpdateContentItem` | Creates a new content item or updates an existing one. Before calling it, call `getContentItemSchema` first whenever available, then call it once for the top-level item and include nested or contained items in the same payload. |
 | `getLinkForContentItem` | Retrieves a link for a content item. |
 
 `getOrchardCoreRecipeJsonSchema` should be called immediately before `importOrchardCoreRecipe` whenever recipe-backed JSON needs to be generated. Its response always describes the root recipe object with a `steps` array; when you request a specific step, the schema still lists every valid step name in `steps[].name` but only expands the selected step's payload contract. If you ask for an unknown step, the tool returns an error that includes the available step names so the request can be retried with a valid identifier.
 
 When `createOrUpdateContentItem` is available alongside recipe-backed content schema support, call `getContentItemSchema` immediately before it and request the parent content type plus any nested content types that will appear in the payload so the model can inspect the current content-item contract.
+
+`createOrUpdateContentItem` needs **Edit content** on the item, and **Publish content** as well unless `isDraft` is set. A new item is checked as the Create page checks it, on an item of that type owned by the caller. Like the other tools that change content, it refuses a caller who is not signed in.
 
 `createOrUpdateContentItem` must be called for the parent content item only. When the payload contains nested or contained content items such as `BagPart`, `FlowPart`, widgets, or blocks, include those child items inside the parent JSON instead of invoking the tool once per child item. During creation, the tool now initializes each nested content item with Orchard Core's `NewAsync()` flow before merging the authored payload, so nested handlers run for child items too. The tool also rejects payloads when the submitted JSON does not match the expected Orchard Core content-item shape. By default it uses dropped-value detection after `ContentItem` mapping to catch misplaced or unmapped values. If `CrestApps.OrchardCore.Recipes` is enabled, the tool validates the payload against the content type's recipe-backed JSON schema as authored, uses the registered contained-part schema metadata to find nested child payloads recursively, and returns the same schema contract in its corrective guidance so the model can retry with the correct structure.
 
@@ -161,8 +163,8 @@ It needs **View content types**. The part and field names come from Orchard Core
 
 | Function | Description |
 | --- | --- |
-| `removeContentTypeDefinition` | Removes the content type definition. |
-| `removeContentPartDefinition` | Removes the content part definition. |
+| `removeContentTypeDefinition` | Removes the content type definition. It needs **Edit content types**. |
+| `removeContentPartDefinition` | Removes the content part definition. It needs **Edit content types**. |
 | `applyContentTypeDefinitionFromRecipe` | Creates a new content type definition or updates an existing one. It needs **Edit content types** and **Import data**, the permission of the JSON import page, because the recipe can hold any step. Asks for approval. |
 
 ### Content type part and field tools
@@ -365,8 +367,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 
 | Function | Description |
 | --- | --- |
-| `disableSiteFeature` | Disables site features. |
-| `enableSiteFeature` | Enables site features. |
+| `disableSiteFeature` | Disables site features. It needs **Manage features**. |
+| `enableSiteFeature` | Enables site features. It needs **Manage features**. |
 | `searchSiteFeature` | Searches available features for a match. |
 | `listSiteFeature` | Retrieves available site features. |
 | `getSiteFeature` | Retrieves info about a feature. |
