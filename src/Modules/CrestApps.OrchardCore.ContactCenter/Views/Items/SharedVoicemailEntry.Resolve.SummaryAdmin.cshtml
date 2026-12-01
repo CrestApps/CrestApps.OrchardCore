@@ -9,7 +9,7 @@
 
 <form asp-action="Resolve" asp-route-id="@Model.Value.Voicemail.ItemId" method="post" class="no-multisubmit mt-2">
     <input type="hidden" name="returnUrl" value="@returnUrl" />
-    <div class="input-group input-group-sm" style="max-width: 36rem;">
+    <div class="input-group input-group-sm">
         <input type="text" name="note" class="form-control" maxlength="1000" placeholder="@T["Note (optional)"]" aria-label="@T["Note (optional)"]" />
         <button type="submit" class="btn btn-outline-success">@T["Mark Done"]</button>
     </div>

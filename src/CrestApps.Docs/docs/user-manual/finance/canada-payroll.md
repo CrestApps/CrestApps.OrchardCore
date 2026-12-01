@@ -33,7 +33,7 @@ Canadian source deductions come from **Canada Income Tax** in Taxation, which fo
 On each employer under **Payroll** → **Employers**, set the currency to CAD and add the tax registrations:
 
 - **CA**, agency CRA, with your business number and payroll program account (such as 123456789RP0001) as the account id. Under **Deposits**, choose your remitter type: **Monthly** for a regular remitter, **Quarterly by the 15th**, **Twice a month** (accelerated threshold 1) or **Four times a month** (accelerated threshold 2).
-- **CA-QC**, agency Revenu Québec, with your identification number (such as 1234567890TQ0001), when you pay people who work in Quebec, with its remittance frequency. Add the **health services fund rate** Revenu Québec gives you for your total payroll as the registration's rate, from January 1; without one, the lowest rate (1.65%) is used.
+- **CA-QC**, agency Revenu Québec, with your identification number (such as 1234567890TQ0001), when you pay people who work in Quebec, with its remittance frequency. Then, under **Assigned rates**, add the **health services fund rate** Revenu Québec gives you for your total payroll from January 1; without one, the lowest rate (1.65%) is used.
 
 On the employer, under **Canada**, choose the **dental benefits** code the T4's box 45 reports: the dental care you offered that employees could have had on December 31. Enter a contact name and phone on the employer too: the T4 XML file needs them.
 
@@ -56,7 +56,8 @@ Payroll works out each pay by the published formulas:
 - In Quebec, **QPP** and **QPP2** take the place of CPP and CPP2, **QPIP** is added, and EI is at Quebec's lower rate.
 - **Federal and provincial tax** annualize the period's pay, apply the brackets and credits, and divide back by the pay periods. Quebec tax uses Revenu Québec's formulas, and federal tax is reduced by the Quebec abatement.
 - A **bonus** or retroactive pay is taxed by the bonus method: the year's tax with the bonus, less the year's tax without it. A bonus paid on its own is added to a year of the person's regular pay (from their latest pay, or their salary). In Quebec, a lump sum is withheld at the marginal rate, or at 7% when the year's income with it is 18,952 or less.
-- The employer's **health services fund** contribution in Quebec is the rate on its CA-QC registration times the pay of people who work in Quebec.
+- The employer's **health services fund** contribution in Quebec is its assigned rate for the fund times the pay of people who work in Quebec.
+- The employer's **EI** premium is 1.4 times the employee's. A company the CRA gave a reduced rate for a qualified wage-loss plan enters it under **Assigned rates** as a multiplier, such as 1.162.
 
 Once a maximum is reached, nothing more is taken for that contribution for the rest of the year.
 

@@ -58,7 +58,7 @@
         var total = days.TryGetValue(date, out var list) ? list.Sum(interval => interval.Volume) : 0;
         var height = peakVolume > 0 ? Math.Max(2, total / peakVolume * 100) : 2;
         var selected = date == Model.Day;
-        <a role="listitem" asp-action="Details" asp-route-id="@forecast.ItemId" asp-route-day="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="d-flex flex-column justify-content-end text-decoration-none flex-shrink-0" style="width: 2.25rem; height: 100%" title="@date.ToString("D", CultureInfo.CurrentCulture): @Number(total)">
+        <a role="listitem" asp-action="Details" asp-route-id="@forecast.ItemId" asp-route-day="@date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="d-flex flex-column justify-content-end text-decoration-none flex-shrink-0 h-100" style="width: 2.25rem" title="@date.ToString("D", CultureInfo.CurrentCulture): @Number(total)">
             <span class="rounded-top @(selected ? "bg-primary" : "bg-secondary-subtle border")" style="height: @height.ToString("0.#", CultureInfo.InvariantCulture)%"></span>
             <span class="small text-center @(selected ? "fw-semibold" : "text-muted")">@date.ToString("ddd", CultureInfo.CurrentCulture)<br />@date.Day</span>
         </a>

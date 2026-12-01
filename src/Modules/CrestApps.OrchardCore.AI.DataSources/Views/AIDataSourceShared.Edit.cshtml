@@ -3,26 +3,35 @@
 
 @model EditAIDataSourceSharedViewModel
 
-<div class="ocat-wrapper">
-    <div class="ocat-end-offset">
-        @if (Model.IsConfigurationLocked)
-        {
+@if (Model.IsConfigurationLocked)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="AIKnowledgeBaseIndexProfileName" class="ocat-label">@T["Destination index"]</label>
+        <div class="ocat-end">
             <input type="text" class="form-control" value="@Model.AIKnowledgeBaseIndexProfileName" readonly />
             <input type="hidden" asp-for="AIKnowledgeBaseIndexProfileName" />
-        }
-        else if (Model.AIKnowledgeBaseIndexProfileNames?.Any() == true)
-        {
-            <label asp-for="AIKnowledgeBaseIndexProfileName" class="form-label ocat-label-required">@T["Destination index"]</label>
+        </div>
+    </div>
+}
+else if (Model.AIKnowledgeBaseIndexProfileNames?.Any() == true)
+{
+    <div class="ocat-wrapper">
+        <label asp-for="AIKnowledgeBaseIndexProfileName" class="ocat-label ocat-label-required">@T["Destination index"]</label>
+        <div class="ocat-end">
             <select asp-for="AIKnowledgeBaseIndexProfileName" asp-items="Model.AIKnowledgeBaseIndexProfileNames" class="form-select">
                 <option value="">@T["Select a destination index"]</option>
             </select>
             <span class="hint">@T["The destination index used to store document embeddings for vector search."]</span>
-        }
-        else
-        {
+        </div>
+    </div>
+}
+else
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
             <div class="alert alert-warning mb-0">
                 @T["No destination indexes are available. Create an AI knowledge base index using the Indexing feature before you can use data sources."]
             </div>
-        }
+        </div>
     </div>
-</div>
+}

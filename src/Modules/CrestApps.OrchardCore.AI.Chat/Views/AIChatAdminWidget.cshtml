@@ -23,6 +23,8 @@
     var maxSessions = (int)Model.MaxSessions;
     var primaryColor = (string)Model.PrimaryColor;
     var sendPageContext = Model.SendPageContext is bool send ? send : true;
+    var isOffcanvas = Model.DisplayMode is CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode displayMode
+        && displayMode == CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode.Offcanvas;
     IEnumerable<CrestApps.Core.AI.Models.ChatClientContextEntry> pageContext = Model.PageContext ?? Array.Empty<CrestApps.Core.AI.Models.ChatClientContextEntry>();
 
     var hubLink = Html.SignalRHubUrl<AIChatHub>();
@@ -267,13 +269,28 @@
         bottom: calc(var(--oc-action-bar-bottom-height, 3.5rem) + 1.25rem);
     }
 
-    html:has(.action-bar-bottom) .ai-chat-admin-widget-shell .ai-chat-widget-container {
+    /* A side panel (offcanvas) is full height, so only the floating window moves up. */
+    html:has(.action-bar-bottom) .ai-chat-admin-widget-shell .ai-chat-widget-container:not(.ai-chat-widget-offcanvas) {
         bottom: calc(var(--oc-action-bar-bottom-height, 3.5rem) + 5rem);
     }
 
     /* While the bar's "more actions" menu is open, keep the assistant's button under it, so the menu stays clickable. */
     html:has(.action-bar-bottom .dropdown-menu.show) .ai-chat-admin-widget-shell .ai-chat-widget-toggle {
         z-index: calc(var(--oc-action-bar-bottom-zindex, 980) - 1);
+    }
+
+    /* An open side panel (offcanvas) docks beside the page instead of covering it: the page, the top bar and the bottom
+       action bar, whose Save and Publish buttons sit at the end edge, make room for its current width. On narrow screens
+       the panel covers the page instead. */
+    @@media (min-width: 768px) {
+        html.ai-chat-admin-offcanvas-open body {
+            padding-inline-end: var(--ai-chat-admin-offcanvas-inset, 0px);
+        }
+
+        html.ai-chat-admin-offcanvas-open .ta-navbar-top,
+        html.ai-chat-admin-offcanvas-open .action-bar-bottom {
+            inset-inline-end: var(--ai-chat-admin-offcanvas-inset, 0px);
+        }
     }
 </style>
 
@@ -343,6 +360,10 @@
                 toggleButtonSelector = $"#{toggleBtnId}",
                 resetSizeButtonSelector = $"#{restoreSizeBtnId}",
                 dragHandleSelector = ".ai-chat-widget-header",
+                // "offcanvas" docks a full-height panel to the end edge of the screen (the left edge in a
+                // right-to-left page); the shared widget script turns dragging off and widens it from its inner edge.
+                displayMode = isOffcanvas ? "offcanvas" : "floating",
+                offcanvasPlacement = "end",
                 enableDragging = true,
                 enableResizing = true,
                 persistLayout = true,
@@ -398,6 +419,36 @@
         keepAboveActionBar();
     })();
 </script>
+@if (isOffcanvas)
+{
+    <script at="Foot">
+        // Publishes the open side panel's width, as the user widens or restores it, so the page can make room for it.
+        (() => {
+            const container = document.getElementById('@widgetContainerId');
+            const root = document.documentElement;
+
+            if (!container) {
+                return;
+            }
+
+            const update = () => {
+                const isOpen = container.classList.contains('open') && container.classList.contains('ai-chat-widget-offcanvas');
+
+                root.classList.toggle('ai-chat-admin-offcanvas-open', isOpen);
+
+                if (isOpen) {
+                    root.style.setProperty('--ai-chat-admin-offcanvas-inset', Math.round(container.offsetWidth) + 'px');
+                } else {
+                    root.style.removeProperty('--ai-chat-admin-offcanvas-inset');
+                }
+            };
+
+            new MutationObserver(update).observe(container, { attributes: true, attributeFilter: ['class', 'style'] });
+            new ResizeObserver(update).observe(container);
+            update();
+        })();
+    </script>
+}
 <div id="@($"{baseId}_Config")"
      class="d-none"
      data-coreai-chat-widget-config="@widgetConfigJson"></div>

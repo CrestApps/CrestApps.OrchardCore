@@ -156,6 +156,7 @@ public sealed class AIChatAdminWidgetFilter : IAsyncResultFilter
         shape.Properties["PrimaryColor"] = string.IsNullOrWhiteSpace(settings.PrimaryColor)
             ? AIChatAdminWidgetSettings.DefaultPrimaryColor
             : settings.PrimaryColor;
+        shape.Properties["DisplayMode"] = settings.DisplayMode;
         shape.Properties["SendPageContext"] = settings.SendPageContext;
         shape.Properties["PageContext"] = settings.SendPageContext
             ? await GetPageContextAsync(context)

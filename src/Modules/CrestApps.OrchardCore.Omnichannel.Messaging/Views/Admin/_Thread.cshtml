@@ -181,7 +181,7 @@
             </li>
         </ul>
 
-        <div class="messaging-thread-messages flex-grow-1 overflow-y-auto p-3" style="background: var(--bs-tertiary-bg);" data-thread>
+        <div class="messaging-thread-messages flex-grow-1 overflow-y-auto p-3 bg-body-tertiary" data-thread>
             @if (Model.HasEarlierMessages)
             {
                 <div class="text-center mb-3">
@@ -266,7 +266,7 @@
                         {
                             <input name="subject" class="form-control bg-transparent border-0 border-bottom rounded-0 px-3" placeholder="@T["Subject"]" value="@Model.ReplySubject" maxlength="255" />
                         }
-                        <textarea name="body" class="form-control bg-transparent border-0 px-3 pt-2" rows="@(Model.SupportsSubject ? 6 : 2)" placeholder="@(Model.SupportsSubject ? T["Reply by {0}… (Ctrl+Enter to send)", Model.Channel?.DisplayName] : T["Reply by {0}…", Model.Channel?.DisplayName])" autofocus required
+                        <textarea name="body" class="form-control bg-transparent border-0 px-3 pt-2" rows="@(Model.SupportsSubject ? 6 : 2)" placeholder="@(Model.SupportsSubject ? T["Reply by {0}… (Ctrl+Enter to send)", Model.Channel?.DisplayName] : T["Reply by {0}…", Model.Channel?.DisplayName])" autofocus required autocomplete="off"
                                   data-composer-body data-enter-sends="@(Model.SupportsSubject ? "false" : "true")" maxlength="@Model.MaxBodyLength"></textarea>
                         <div class="d-flex justify-content-between align-items-center px-3 pb-2 gap-2 pt-1">
                             <div class="d-flex align-items-center gap-2">
@@ -286,7 +286,7 @@
                                 }
                                 @if (Model.Templates.Count > 0)
                                 {
-                                    <select class="form-select form-select-sm" style="max-width: 16rem;" data-template-picker aria-label="@T["Insert a canned response"]">
+                                    <select class="form-select form-select-sm w-auto mw-100" data-template-picker aria-label="@T["Insert a canned response"]">
                                         <option value="">@T["Insert a canned response…"]</option>
                                         @foreach (var template in Model.Templates)
                                         {

@@ -47,7 +47,7 @@
         <input type="hidden" name="__Invariant" value="@Html.NameFor(model => model.Longitude)" />
         <style asp-name="leaflet"></style>
         <script asp-name="crestapps-map" at="Foot"></script>
-        <div id="work-order-map" class="border rounded" style="height: 16rem; z-index: 0;"
+        <div id="work-order-map" class="border rounded z-0" style="height: 16rem;"
              data-tile-url="@Model.Map.TileUrl" data-attribution="@Model.Map.TileAttribution"
              data-latitude="@Model.Map.DefaultLatitude.ToString(CultureInfo.InvariantCulture)" data-longitude="@Model.Map.DefaultLongitude.ToString(CultureInfo.InvariantCulture)" data-zoom="@Model.Map.DefaultZoom"
              role="region" aria-label="@T["Where the job is"]"></div>

@@ -7,18 +7,18 @@
         <span asp-validation-for="Kind" class="text-danger"></span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Days" data-payment-term-for="NetDays EndOfMonth">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Days" data-payment-term-for="NetDays EndOfMonth">
     <label asp-for="Days" class="ocat-label">@T["Days"]</label>
-    <div class="ocat-end">
-        <input asp-for="Days" type="number" min="0" max="3650" class="form-control" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="Days" type="number" min="0" max="3650" class="form-control" />
         <span asp-validation-for="Days" class="text-danger"></span>
         <span class="hint">@T["After the issue date, or after the end of the issue month."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="DayOfMonth" data-payment-term-for="DayOfNextMonth">
+<div class="ocat-limited-wrapper" asp-validation-class-for="DayOfMonth" data-payment-term-for="DayOfNextMonth">
     <label asp-for="DayOfMonth" class="ocat-label">@T["Day of the next month"]</label>
-    <div class="ocat-end">
-        <input asp-for="DayOfMonth" type="number" min="1" max="31" class="form-control" style="max-width: 10rem" value="@(Model.DayOfMonth > 0 ? Model.DayOfMonth : 1)" />
+    <div class="ocat-limited">
+        <input asp-for="DayOfMonth" type="number" min="1" max="31" class="form-control" value="@(Model.DayOfMonth > 0 ? Model.DayOfMonth : 1)" />
         <span asp-validation-for="DayOfMonth" class="text-danger"></span>
         <span class="hint">@T["From 1 to 31. A day the month does not have is its last day."]</span>
     </div>

@@ -19,6 +19,7 @@
 		var defaultConfig = {
 			generatedImageAltText: "Generated Image",
 			generatedImageMaxWidth: 400,
+			allowedImageHosts: [],
 			downloadImageTitle: "Download image",
 			downloadChartTitle: "Download chart as image",
 			downloadChartButtonText: "Download",
@@ -30,6 +31,8 @@
 			aguiInputLabel: "Input",
 			aguiResultLabel: "Result",
 			aguiApprovalPrompt: "Allow this action?",
+			aguiAgentApprovalPrompt: "Allow {0} to do this?",
+			aguiAgentLabel: "by {0}",
 			aguiAllowLabel: "Allow",
 			aguiDenyLabel: "Deny",
 			aguiAllowedLabel: "Allowed",
@@ -62,7 +65,9 @@
 				defaultWidth: null,
 				defaultHeight: null,
 				minWidth: 320,
-				minHeight: 420
+				minHeight: 420,
+				displayMode: "floating",
+				offcanvasPlacement: "end"
 			},
 			messageTemplate: `
         <div class="ai-chat-messages">
@@ -347,11 +352,31 @@
 			return toolCalls.filter((call) => call && (call.callId || call.id)).map((call) => ({
 				id: call.callId || call.id,
 				name: call.name || "",
+				displayText: call.displayText || "",
 				arguments: call.arguments || "",
 				result: call.result || "",
 				status: normalizeToolCallStatus(call.status),
-				interruptId: call.interruptId || call.approvalRequestId || null
+				interruptId: call.interruptId || call.approvalRequestId || null,
+				needsNoApproval: call.needsNoApproval === true,
+				agentName: call.agentName || "",
+				agentDisplayText: call.agentDisplayText || "",
+				agentCallId: call.agentCallId || ""
 			}));
+		}
+		function humanizeName(name) {
+			const words = String(name || "").replace(/[_.-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").trim().split(/\s+/).filter(Boolean).map((word, index) => index > 0 && /^[A-Z][a-z]/.test(word) ? word.toLowerCase() : word);
+			if (!words.length) return "";
+			return words[0].charAt(0).toUpperCase() + words[0].slice(1) + (words.length > 1 ? " " + words.slice(1).join(" ") : "");
+		}
+		function formatToolFields(text, maxLength) {
+			const parsed = parseToolArguments(text);
+			if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+			const rows = Object.keys(parsed).map((key) => {
+				const value = parsed[key];
+				const shown = value !== null && typeof value === "object" ? JSON.stringify(value) : String(value ?? "");
+				return "<tr><th scope=\"row\">" + escapeHtmlText(humanizeName(key)) + "</th><td><div class=\"ai-chat-agui-tool-value\">" + escapeHtmlText(shown.length > maxLength ? shown.slice(0, maxLength) + "…" : shown) + "</div></td></tr>";
+			});
+			return rows.length ? "<table class=\"ai-chat-agui-tool-fields\"><tbody>" + rows.join("") + "</tbody></table>" : null;
 		}
 		function parseToolArguments(text) {
 			if (!text) return null;
@@ -362,11 +387,8 @@
 			}
 		}
 		function describeToolCall(call) {
-			let label = Object.assign({}, aguiDefaultToolLabels, defaultConfig.aguiToolLabels || {})[call.name];
-			if (!label) {
-				label = String(call.name || "tool").replace(/[_.-]+/g, " ");
-				label = label.charAt(0).toUpperCase() + label.slice(1);
-			}
+			let label = Object.assign({}, aguiDefaultToolLabels, defaultConfig.aguiToolLabels || {})[call.name] || call.displayText;
+			if (!label) label = humanizeName(call.name || "tool");
 			const args = parseToolArguments(call.arguments);
 			if (args && call.name === "page_set_form_field" && args.field) label += ": " + args.field;
 			else if (args && call.name === "page_navigate" && args.url) label += ": " + args.url;
@@ -382,13 +404,15 @@
 			const toolCalls = Array.isArray(message.toolCalls) ? message.toolCalls : [];
 			const parts = [];
 			if (message.reasoning) parts.push("<details class=\"ai-chat-agui-reasoning\"><summary>" + escapeHtmlText(defaultConfig.aguiThinkingLabel) + "</summary><div class=\"ai-chat-agui-reasoning-text\">" + escapeHtmlText(message.reasoning) + "</div></details>");
+			const agentCallIds = new Set(toolCalls.filter((call) => call.agentCallId).map((call) => call.agentCallId));
 			for (const call of toolCalls) {
+				if (agentCallIds.has(call.id)) continue;
 				const status = call.status || "requested";
 				let icon = "fa-solid fa-circle-notch fa-spin";
 				let state = defaultConfig.aguiRunningLabel;
 				if (status === "completed" || status === "approved") {
 					icon = "fa-solid fa-check";
-					state = status === "approved" ? defaultConfig.aguiAllowedLabel : "";
+					state = status === "approved" && !call.needsNoApproval ? defaultConfig.aguiAllowedLabel : "";
 				} else if (status === "rejected") {
 					icon = "fa-solid fa-ban";
 					state = defaultConfig.aguiDeniedLabel;
@@ -397,12 +421,20 @@
 					state = defaultConfig.aguiWaitingLabel;
 				}
 				let details = "";
-				if (call.arguments && call.arguments !== "{}") details += "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiInputLabel) + "</div><pre>" + escapeHtmlText(formatToolText(call.arguments, 2e3)) + "</pre></div>";
+				if (call.arguments && call.arguments !== "{}") {
+					const inputLimit = status === "awaitingApproval" ? Infinity : 2e3;
+					const fields = formatToolFields(call.arguments, inputLimit);
+					details += fields ? "<div class=\"ai-chat-agui-tool-section\">" + fields + "</div>" : "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiInputLabel) + "</div><pre>" + escapeHtmlText(formatToolText(call.arguments, inputLimit)) + "</pre></div>";
+				}
 				if (call.result) details += "<div class=\"ai-chat-agui-tool-section\"><div class=\"ai-chat-agui-tool-section-label\">" + escapeHtmlText(defaultConfig.aguiResultLabel) + "</div><pre>" + escapeHtmlText(formatToolText(call.result, 2e3)) + "</pre></div>";
-				const summary = "<i class=\"" + icon + "\" aria-hidden=\"true\"></i> <span class=\"ai-chat-agui-tool-name\">" + escapeHtmlText(describeToolCall(call)) + "</span>" + (state ? " <span class=\"ai-chat-agui-tool-state\">" + escapeHtmlText(state) + "</span>" : "");
+				const agentLabel = call.agentName ? call.agentDisplayText || describeToolCall({ name: call.agentName }) : "";
+				const summary = "<i class=\"" + icon + "\" aria-hidden=\"true\"></i> <span class=\"ai-chat-agui-tool-name\">" + escapeHtmlText(describeToolCall(call)) + "</span>" + (agentLabel ? " <span class=\"ai-chat-agui-tool-agent\">" + escapeHtmlText(String(defaultConfig.aguiAgentLabel).replace("{0}", () => agentLabel)) + "</span>" : "") + (state ? " <span class=\"ai-chat-agui-tool-state\">" + escapeHtmlText(state) + "</span>" : "");
 				let html = "<div class=\"ai-chat-agui-tool ai-chat-agui-tool-" + escapeHtmlText(status) + "\" data-agui-tool-call=\"" + escapeHtmlText(call.id) + "\">";
-				html += details ? "<details><summary>" + summary + "</summary>" + details + "</details>" : "<div class=\"ai-chat-agui-tool-summary\">" + summary + "</div>";
-				if (status === "awaitingApproval" && call.interruptId) html += "<div class=\"ai-chat-agui-approval\"><span>" + escapeHtmlText(defaultConfig.aguiApprovalPrompt) + "</span><button type=\"button\" class=\"btn btn-sm btn-primary\" data-agui-interrupt=\"" + escapeHtmlText(call.interruptId) + "\" data-agui-approved=\"true\">" + escapeHtmlText(defaultConfig.aguiAllowLabel) + "</button><button type=\"button\" class=\"btn btn-sm btn-outline-secondary\" data-agui-interrupt=\"" + escapeHtmlText(call.interruptId) + "\" data-agui-approved=\"false\">" + escapeHtmlText(defaultConfig.aguiDenyLabel) + "</button></div>";
+				html += details ? "<details" + (status === "awaitingApproval" ? " open" : "") + "><summary>" + summary + "</summary>" + details + "</details>" : "<div class=\"ai-chat-agui-tool-summary\">" + summary + "</div>";
+				if (status === "awaitingApproval" && call.interruptId) {
+					const approvalPrompt = call.agentName ? String(defaultConfig.aguiAgentApprovalPrompt).replace("{0}", () => agentLabel) : defaultConfig.aguiApprovalPrompt;
+					html += "<div class=\"ai-chat-agui-approval\"><span>" + escapeHtmlText(approvalPrompt) + "</span><button type=\"button\" class=\"btn btn-sm btn-primary\" data-agui-interrupt=\"" + escapeHtmlText(call.interruptId) + "\" data-agui-approved=\"true\">" + escapeHtmlText(defaultConfig.aguiAllowLabel) + "</button><button type=\"button\" class=\"btn btn-sm btn-outline-secondary\" data-agui-interrupt=\"" + escapeHtmlText(call.interruptId) + "\" data-agui-approved=\"false\">" + escapeHtmlText(defaultConfig.aguiDenyLabel) + "</button></div>";
+				}
 				html += "</div>";
 				parts.push(html);
 			}
@@ -480,6 +512,7 @@
 		renderer.image = function(data) {
 			const src = sanitizeUrl(data.href);
 			if (!src) return "";
+			if (!window.CoreAIImages.isAllowedSource(src, { allowedHosts: defaultConfig.allowedImageHosts })) return window.CoreAIImages.linkHtml(src, data.text);
 			const alt = data.text || defaultConfig.generatedImageAltText;
 			return `<span class="generated-image-container">
         <img src="${src}" alt="${alt}" class="img-thumbnail" style="max-width: ${defaultConfig.generatedImageMaxWidth}px; height: auto;" />
@@ -492,7 +525,7 @@
 		let _pendingCharts = [];
 		window.__chartConfigs = window.__chartConfigs || {};
 		function createChartHtml(chartId) {
-			return `<div class="chart-container" style="position: relative; width: 100%; max-width: 560px; min-height: 420px;"><canvas id="${chartId}"></canvas></div><div class="mt-2"><button type="button" class="btn btn-sm btn-outline-secondary download-chart-btn" data-chart-id="${chartId}" title="${defaultConfig.downloadChartTitle}"><i class="fa-solid fa-download"></i> ${defaultConfig.downloadChartButtonText}</button></div>`;
+			return `<div class="chart-container" style="width: 100%; max-width: 560px; min-height: 420px;"><canvas id="${chartId}"></canvas></div><div class="mt-2"><button type="button" class="btn btn-sm btn-outline-secondary download-chart-btn" data-chart-id="${chartId}" title="${defaultConfig.downloadChartTitle}"><i class="fa-solid fa-download"></i> ${defaultConfig.downloadChartButtonText}</button></div>`;
 		}
 		const findChartMarker = window.CoreAIChatMarkers.findChartMarker;
 		marked.use({ extensions: [{
@@ -580,6 +613,7 @@
 				cfg.options.responsive = true;
 				cfg.options.maintainAspectRatio = true;
 				cfg.options.aspectRatio ??= 4 / 3;
+				if (canvas.parentElement) canvas.parentElement.style.position = "relative";
 				canvas._chartInstance = new Chart(canvas, cfg);
 				delete window.__chartConfigs[chartId];
 				return true;
@@ -603,10 +637,10 @@
 			_pendingCharts = [];
 			const html = styleMarkdownTables(marked.parse(content, { renderer }));
 			message._pendingCharts = _pendingCharts.length > 0 ? [..._pendingCharts] : [];
-			const sanitizedHtml = DOMPurify.sanitize(html, {
+			const sanitizedHtml = window.CoreAIImages.sanitize(DOMPurify, html, {
 				ADD_TAGS: ["canvas"],
 				ADD_ATTR: ["target"]
-			});
+			}, { allowedHosts: defaultConfig.allowedImageHosts });
 			return window.CoreAIChatImageCarousel ? window.CoreAIChatImageCarousel.stackAdjacentImages(sanitizedHtml) : sanitizedHtml;
 		}
 		function compactObject(source) {
@@ -817,6 +851,7 @@
 								for (var i = 0; i < filesToUpload.length; i++) formData.append("files", filesToUpload[i]);
 								var response = await fetch(config.uploadDocumentUrl, {
 									method: "POST",
+									headers: window.CoreAIAntiforgery.headers(config, void 0, config.uploadDocumentUrl),
 									body: formData
 								});
 								if (!response.ok) {
@@ -866,7 +901,7 @@
 								var sessionId = this.getSessionId();
 								var response = await fetch(config.removeDocumentUrl, {
 									method: "POST",
-									headers: { "Content-Type": "application/json" },
+									headers: window.CoreAIAntiforgery.headers(config, { "Content-Type": "application/json" }, config.removeDocumentUrl),
 									body: JSON.stringify({
 										itemId: sessionId,
 										documentId: doc.documentId
@@ -1709,10 +1744,13 @@
 								const call = {
 									id: evt.toolCallId,
 									name: evt.toolCallName,
+									displayText: "",
 									arguments: "",
 									result: "",
 									status: "requested",
-									interruptId: null
+									interruptId: null,
+									agentName: "",
+									agentDisplayText: ""
 								};
 								message.toolCalls = message.toolCalls || [];
 								message.toolCalls.push(call);
@@ -1750,6 +1788,17 @@
 										if (call) {
 											call.status = "awaitingApproval";
 											call.interruptId = interrupt.id;
+											const metadata = interrupt.metadata || {};
+											if (metadata.agentName) {
+												const agentCall = run.toolCalls[metadata.agentToolCallId];
+												call.agentName = metadata.agentName;
+												call.agentDisplayText = metadata.agentDisplayText || "";
+												call.agentCallId = metadata.agentToolCallId || "";
+												if (agentCall) {
+													agentCall.status = "awaitingApproval";
+													agentCall.displayText = agentCall.displayText || call.agentDisplayText;
+												}
+											}
 										}
 									}
 									this.refreshAGUIMessage(run);
@@ -1778,6 +1827,14 @@
 								for (const [key, reference] of Object.entries(value.references || {})) run.references[key] = normalizeReference(reference) ?? {};
 								this.refreshAGUIMessage(run);
 								break;
+							case "crestapps.tool_call_display": {
+								const call = run.toolCalls[value.toolCallId];
+								if (call) {
+									call.displayText = value.displayText || "";
+									this.refreshAGUIMessage(run);
+								}
+								break;
+							}
 							case "crestapps.message_replaced":
 								this.ensureAGUIMessage(run, value.messageId);
 								run.content = value.content || "";
@@ -1879,6 +1936,17 @@
 						};
 						(this.pendingSessionPromise ? this.pendingSessionPromise.catch(() => null) : Promise.resolve()).then(() => this.syncPageTools()).then(openStream, openStream);
 					},
+					isRenderedApprovalButton(button, interruptId) {
+						if (!button || button.tagName !== "BUTTON" || !interruptId) return false;
+						const approval = button.parentElement;
+						const toolCall = approval ? approval.parentElement : null;
+						if (!approval || !approval.classList.contains("ai-chat-agui-approval") || !toolCall || !toolCall.classList.contains("ai-chat-agui-tool") || !toolCall.parentElement || !toolCall.parentElement.classList.contains("ai-chat-agui-activity")) return false;
+						for (const message of this.messages) {
+							const call = (message.toolCalls || []).find((c) => c.interruptId === interruptId);
+							if (call) return call.status === "awaitingApproval" && toolCall.getAttribute("data-agui-tool-call") === String(call.id ?? "");
+						}
+						return false;
+					},
 					answerApproval(interruptId, approved) {
 						let target = null;
 						let targetCall = null;
@@ -1897,6 +1965,12 @@
 						updateMessagePresentation(target, target.references);
 						const calls = target.toolCalls.filter((c) => c.interruptId);
 						if (calls.some((c) => c.status === "awaitingApproval")) return;
+						let agentCallsAnswered = false;
+						for (const call of target.toolCalls) if (!call.interruptId && call.status === "awaitingApproval") {
+							call.status = "approved";
+							agentCallsAnswered = true;
+						}
+						if (agentCallsAnswered) updateMessagePresentation(target, target.references);
 						const resume = calls.filter((c) => c.decided).map((c) => ({
 							interruptId: c.interruptId,
 							status: "resolved",
@@ -2518,7 +2592,9 @@
 							const button = event.target && event.target.closest ? event.target.closest("[data-agui-interrupt]") : null;
 							if (!button || !this.chatContainer.contains(button)) return;
 							event.preventDefault();
-							this.answerApproval(button.getAttribute("data-agui-interrupt"), button.getAttribute("data-agui-approved") === "true");
+							const interruptId = button.getAttribute("data-agui-interrupt");
+							if (!this.isRenderedApprovalButton(button, interruptId)) return;
+							this.answerApproval(interruptId, button.getAttribute("data-agui-approved") === "true");
 						});
 						document.addEventListener("selectionchange", () => this.trackPageSelection());
 						const sessionId = this.getSessionId();
@@ -2797,6 +2873,7 @@
 				},
 				template: config.messageTemplate
 			};
+			window.CoreAIChatSurface.registerRoot(document.querySelector(config.appElementSelector));
 			const app = Vue.createApp(appDefinition).mount(config.appElementSelector);
 			if (widgetBehavior && typeof widgetBehavior.attach === "function") widgetBehavior.attach(app, config);
 			return app;
@@ -2889,8 +2966,11 @@
 		}
 		function scanForAutoInitialization(root) {
 			if (!root || typeof root.querySelectorAll !== "function") return;
-			if (typeof root.matches === "function" && root.matches(autoInitializeSelector)) initializeFromElement(root);
-			root.querySelectorAll(autoInitializeSelector).forEach(initializeFromElement);
+			const isPageMarkup = (element) => !window.CoreAIChatSurface.isInsideRenderedMessage(element);
+			if (typeof root.matches === "function" && root.matches(autoInitializeSelector) && isPageMarkup(root)) initializeFromElement(root);
+			root.querySelectorAll(autoInitializeSelector).forEach((element) => {
+				if (isPageMarkup(element)) initializeFromElement(element);
+			});
 		}
 		function startAutoInitialization() {
 			scanForAutoInitialization(document);

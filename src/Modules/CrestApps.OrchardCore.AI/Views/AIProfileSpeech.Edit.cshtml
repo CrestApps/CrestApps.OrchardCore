@@ -2,7 +2,11 @@
 
 @model AIProfileSpeechViewModel
 
-<p class="text-muted">@T["How the profile sounds and listens on phone calls and voice chats. Settings a provider does not support are ignored."]</p>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted mb-0">@T["How the profile sounds and listens on phone calls and voice chats. Settings a provider does not support are ignored."]</p>
+    </div>
+</div>
 
 <div class="ocat-limited-wrapper" asp-validation-class-for="SpeakingRate">
     <label asp-for="SpeakingRate" class="ocat-label">@T["Speaking rate"]</label>

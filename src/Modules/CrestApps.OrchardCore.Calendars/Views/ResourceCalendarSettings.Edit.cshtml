@@ -8,10 +8,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Seats" class="ocat-label">@T["Seats"]</label>
-    <div class="ocat-end">
-        <input asp-for="Seats" type="number" min="0" class="form-control" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="Seats" type="number" min="0" class="form-control" />
         <span class="hint">@T["How many people the room seats. Leave 0 for equipment."]</span>
     </div>
 </div>

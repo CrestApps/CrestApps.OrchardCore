@@ -48,7 +48,7 @@
                     @if (file.IsImage)
                     {
                         <a href="@file.PreviewUrl" target="_blank" rel="noopener" class="flex-shrink-0" title="@T["Open {0}", file.FileName]">
-                            <img src="@file.PreviewUrl" alt="@file.FileName" loading="lazy" width="56" height="56" class="rounded border" style="object-fit: cover;" />
+                            <img src="@file.PreviewUrl" alt="@file.FileName" loading="lazy" width="56" height="56" class="rounded border object-fit-cover" />
                         </a>
                     }
                     else

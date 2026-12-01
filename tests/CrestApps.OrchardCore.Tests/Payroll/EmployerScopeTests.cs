@@ -10,8 +10,11 @@ using CrestApps.OrchardCore.Payroll.Drivers;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Taxation.Fakes;
 using CrestApps.OrchardCore.Tests.Workforce;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -140,7 +143,7 @@ public sealed class EmployerScopeTests
                 await ValidAsync(employer => employer.Name = "contoso"),
                 await ValidAsync(employer => { employer.Name = "Northwind"; employer.Currency = "US"; }),
                 await ValidAsync(employer => { employer.Name = "Northwind"; employer.Registrations = [new EmployerTaxRegistration { Agency = "IRS" }]; }),
-                await ValidAsync(employer => { employer.Name = "Northwind"; employer.Currency = "usd"; employer.Registrations = [new EmployerTaxRegistration { Jurisdiction = "us", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.7m }] }]; }));
+                await ValidAsync(employer => { employer.Name = "Northwind"; employer.Currency = "usd"; employer.Registrations = [new EmployerTaxRegistration { Jurisdiction = "us" }]; employer.TaxValues = [new EmployerTaxValue { TaxCode = "us-tx-sui", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.7m }] }]; }));
         }, commit: false);
 
         Assert.False(duplicate);
@@ -150,23 +153,137 @@ public sealed class EmployerScopeTests
     }
 
     [Fact]
-    public void RegistrationRows_OfTheSameAccount_AreOneRegistration_WithItsDatedRates()
+    public void RegistrationRows_OfTheSameAccount_AreOneRegistration()
     {
-        var driver = new EmployerDisplayDriver(null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
-
-        var registrations = driver.ReadRegistrations(
+        var registrations = EmployerDisplayDriver.ReadRegistrations(
         [
-            new EmployerRegistrationRow { Jurisdiction = "us-ca", Agency = "EDD", AccountId = "123", DepositFrequency = "Quarterly", Rate = "3.4", RateFrom = new DateOnly(2026, 1, 1) },
-            new EmployerRegistrationRow { Jurisdiction = "US-CA", Agency = "EDD", AccountId = "123", Rate = "2.9", RateFrom = new DateOnly(2027, 1, 1) },
+            new EmployerRegistrationRow { Jurisdiction = "us-ca", Agency = "EDD", AccountId = "123", DepositFrequency = "Quarterly" },
+            new EmployerRegistrationRow { Jurisdiction = "US-CA", Agency = "EDD", AccountId = "123" },
             new EmployerRegistrationRow { Jurisdiction = "US", Agency = "IRS", AccountId = "12-3456789", DepositFrequency = "Monthly" },
             new EmployerRegistrationRow(),
-        ], null);
+        ]);
 
         Assert.Equal(["US-CA", "US"], registrations.Select(item => item.Jurisdiction));
-        Assert.Equal(3.4m, registrations[0].RateOn(new DateOnly(2026, 6, 1)));
-        Assert.Equal(2.9m, registrations[0].RateOn(new DateOnly(2027, 6, 1)));
-        Assert.Null(registrations[0].RateOn(new DateOnly(2025, 6, 1)));
-        Assert.Empty(registrations[1].Rates);
+        Assert.Equal("Quarterly", registrations[0].DepositFrequency);
+    }
+
+    [Fact]
+    public void TaxValueRows_AreOneEntryPerTax_WithItsDatedValues()
+    {
+        var driver = new EmployerDisplayDriver(null, null, null, null, null, null, null, null, null, RecipeRoundTrip.Localizer<EmployerDisplayDriver>());
+
+        var values = driver.ReadTaxValues(
+        [
+            new EmployerTaxValueRow { TaxCode = "us-tx-sui", Rate = "2.7", From = new DateOnly(2026, 1, 1) },
+            new EmployerTaxValueRow { TaxCode = "CA-EI-ER", Rate = "1.162", From = new DateOnly(2026, 1, 1) },
+            new EmployerTaxValueRow { TaxCode = "US-TX-SUI", Rate = "3.1", From = new DateOnly(2027, 1, 1) },
+            new EmployerTaxValueRow { TaxCode = "US-TX-SUI" },
+            new EmployerTaxValueRow(),
+        ], null);
+
+        Assert.Equal(["US-TX-SUI", "CA-EI-ER"], values.Select(value => value.TaxCode));
+        Assert.Equal(2.7m, values[0].RateOn(new DateOnly(2026, 6, 1)));
+        Assert.Equal(3.1m, values[0].RateOn(new DateOnly(2027, 6, 1)));
+        Assert.Null(values[0].RateOn(new DateOnly(2025, 6, 1)));
+        Assert.Equal(1.162m, values[1].RateOn(new DateOnly(2026, 6, 1)));
+    }
+
+    [Fact]
+    public void LegacyRegistrationRates_MoveToTheTaxesWhoseRulesReadThem()
+    {
+        static IncomeTaxRule Rule(string code, string jurisdiction, string category, int year, string payerValue = IncomeTaxPayerValueKinds.Rate)
+            => new() { TaxCode = code, Jurisdiction = jurisdiction, Category = category, PayerValue = payerValue, EffectiveFrom = new DateOnly(year, 1, 1) };
+
+#pragma warning disable CS0618 // The test writes rates the way registrations kept them before.
+        var employer = new Employer
+        {
+            Registrations =
+            [
+                new EmployerTaxRegistration { Jurisdiction = "US-MI", AccountId = "WH-1", Categories = [IncomeTaxCategories.IncomeTax] },
+                new EmployerTaxRegistration { Jurisdiction = "US-MI", AccountId = "UI-1", Categories = [IncomeTaxCategories.Unemployment], Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.7m }] },
+                new EmployerTaxRegistration { Jurisdiction = "us-tx", AccountId = "99", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2025, 1, 1), Rate = 3.1m }, new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.9m }] },
+                new EmployerTaxRegistration { Jurisdiction = "US-CA", AccountId = "123", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 3.4m }] },
+            ],
+            TaxValues = [new EmployerTaxValue { TaxCode = "US-TX-SUI", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.5m }] }],
+        };
+        List<IncomeTaxRule> rules =
+        [
+            Rule("US-MI-SUI", "US-MI", IncomeTaxCategories.Unemployment, 2026),
+            Rule("US-MI-OA", "US-MI", IncomeTaxCategories.Unemployment, 2026),
+            Rule("US-MI-SIT", "US-MI", IncomeTaxCategories.IncomeTax, 2026, payerValue: null),
+            Rule("US-TX-SUI", "US-TX", IncomeTaxCategories.Unemployment, 2025),
+            Rule("US-TX-SUI", "US-TX", IncomeTaxCategories.Unemployment, 2026),
+            Rule("CA-EI-ER", "CA", IncomeTaxCategories.SocialInsurance, 2026, IncomeTaxPayerValueKinds.Multiplier),
+        ];
+
+        var move = EmployerTaxValues.MoveLegacyRates(employer, rules);
+
+        // Michigan's unemployment account fed both unemployment taxes; Texas's one rule of two years gets both of its
+        // rates, but keeps a rate already kept for the tax on the same day; no rule read California's.
+        Assert.Equal(["US-TX-SUI", "US-MI-SUI", "US-MI-OA"], employer.TaxValues.Select(value => value.TaxCode));
+        Assert.Equal(2.7m, employer.TaxValues[1].RateOn(new DateOnly(2026, 6, 1)));
+        Assert.Equal(2.7m, employer.TaxValues[2].RateOn(new DateOnly(2026, 6, 1)));
+        Assert.Equal(3.1m, employer.TaxValues[0].RateOn(new DateOnly(2025, 6, 1)));
+        Assert.Equal(2.5m, employer.TaxValues[0].RateOn(new DateOnly(2026, 6, 1)));
+        Assert.Equal(["US-CA"], move.Dropped);
+        Assert.Equal(3, move.Moved);
+        Assert.All(employer.Registrations, registration => Assert.Null(registration.Rates));
+
+        // Nothing left to move.
+        Assert.False(EmployerTaxValues.MoveLegacyRates(employer, rules).Changed);
+#pragma warning restore CS0618
+    }
+
+    [Fact]
+    public async Task AnEmployersRecipeWithRegistrationRates_ImportsThemAsTaxValues_AndTheyAreValidated()
+    {
+        var rules = new Mock<IIncomeTaxRuleManager>();
+
+        rules.Setup(manager => manager.ListAsync(It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new IncomeTaxRule { TaxCode = "US-TX-SUI", Jurisdiction = "US-TX", Category = IncomeTaxCategories.Unemployment, PayerValue = IncomeTaxPayerValueKinds.Rate, EffectiveFrom = new DateOnly(2026, 1, 1) },
+            new IncomeTaxRule { TaxCode = "CA-EI-ER", Jurisdiction = "CA", Category = IncomeTaxCategories.SocialInsurance, PayerValue = IncomeTaxPayerValueKinds.Multiplier, EffectiveFrom = new DateOnly(2026, 1, 1) },
+        ]);
+
+        var services = new ServiceCollection().AddSingleton(rules.Object).BuildServiceProvider();
+        var handler = new EmployerHandler(null, new TestClock(new DateTime(2026, 1, 5, 0, 0, 0, DateTimeKind.Utc)), services, Microsoft.Extensions.Logging.Abstractions.NullLogger<EmployerHandler>.Instance, new CrestApps.OrchardCore.Tests.Telephony.Doubles.PassThroughStringLocalizer<EmployerHandler>());
+        var employer = new Employer();
+
+        // A recipe exported before rates were kept by tax code.
+        await handler.InitializingAsync(new CrestApps.Core.Models.InitializingContext<Employer>(employer, JsonNode.Parse("""
+            {
+              "Name": "Contoso",
+              "Registrations": [
+                { "Jurisdiction": "US-TX", "AccountId": "99-999999-9", "Rates": [ { "EffectiveFrom": "2026-01-01", "Rate": 2.7 } ] }
+              ]
+            }
+            """)), TestContext.Current.CancellationToken);
+
+        var value = Assert.Single(employer.TaxValues);
+
+        Assert.Equal("US-TX-SUI", value.TaxCode);
+        Assert.Equal(2.7m, value.RateOn(new DateOnly(2026, 6, 1)));
+
+        async Task<IReadOnlyList<string>> ErrorsAsync(params EmployerTaxValue[] values)
+        {
+            // No name, so the handler needs no store: only the tax values' errors are read.
+            var candidate = new Employer { TaxValues = [.. values] };
+            var context = new CrestApps.Core.Models.ValidatingContext<Employer>(candidate);
+
+            await handler.ValidatingAsync(context, TestContext.Current.CancellationToken);
+
+            return [.. context.Result.Errors.Where(error => error.MemberNames.Contains(nameof(Employer.TaxValues))).Select(error => error.ErrorMessage)];
+        }
+
+        static EmployerTaxValue Value(string code, decimal rate, DateOnly? from = null)
+            => new() { TaxCode = code, Rates = [new DatedRate { EffectiveFrom = from ?? new DateOnly(2026, 1, 1), Rate = rate }] };
+
+        Assert.Empty(await ErrorsAsync(Value("US-TX-SUI", 2.7m), Value("CA-EI-ER", 1.162m)));
+        Assert.Single(await ErrorsAsync(Value("US-TX-SUI", 120m)));
+        Assert.Single(await ErrorsAsync(Value("CA-EI-ER", 0m)));
+        Assert.Single(await ErrorsAsync(Value("US-TX-SUI", 2.7m, default(DateOnly))));
+        Assert.Single(await ErrorsAsync(Value("US-TX-SUI", 2.7m), Value("us-tx-sui", 3m)));
+        Assert.Single(await ErrorsAsync(new EmployerTaxValue { TaxCode = "US-TX-SUI", Rates = [new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.7m }, new DatedRate { EffectiveFrom = new DateOnly(2026, 1, 1), Rate = 2.9m }] }));
     }
 
     [Fact]

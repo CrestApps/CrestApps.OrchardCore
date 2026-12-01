@@ -35,6 +35,11 @@ public sealed class Startup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Transient<IAIProviderConnectionHandler, OpenAIProviderConnectionHandler>());
+
+        // The provider keeps its SDK clients in the cache of the tenant and sends its requests through the named
+        // client, as AddCoreAIOpenAI() registers them.
+        services.AddCoreAIProviderHttpClient(OpenAIConstants.HttpClientName);
+        services.TryAddSingleton<AIProviderClientCache>();
         services.AddScoped<IAIClientProvider, OpenAIClientProvider>();
         services.AddCoreAICompletionClient<ProviderAICompletionClient<OpenAIClientMarker>>(OpenAIConstants.ClientName, o =>
         {

@@ -125,6 +125,31 @@
 	function notificationKey(kind, notification) {
 		return String(kind) + ":" + (notification && notification.conversationId || "");
 	}
+	function createLeaveGuard(windowMs, now) {
+		var clock = now || function() {
+			return Date.now();
+		};
+		var armedAt = null;
+		return {
+			arm: function() {
+				armedAt = clock();
+			},
+			reset: function() {
+				armedAt = null;
+			},
+			isLeaving: function() {
+				if (armedAt === null) return false;
+				if (clock() - armedAt >= windowMs) {
+					armedAt = null;
+					return false;
+				}
+				return true;
+			}
+		};
+	}
+	function composerDraftKey(conversationId) {
+		return conversationId ? "crestapps-messaging-draft:" + conversationId : null;
+	}
 	// src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Assets/js/shared/messaging-attention-badge.js
 	var settleDelayMs = 1500;
 	var periodicRefreshMs = 6e4;
@@ -503,6 +528,49 @@
 		var composerForm = composerBody ? composerBody.form : null;
 		var fileInput = composerForm ? composerForm.querySelector("[data-composer-files]") : null;
 		var pending = [];
+		var leaveGuard = createLeaveGuard(1e4);
+		root.addEventListener("beforeunload", function() {
+			leaveGuard.arm();
+		});
+		root.addEventListener("pageshow", function() {
+			leaveGuard.reset();
+		});
+		var draftKey = composerDraftKey(view.conversationId);
+		function readDraft() {
+			try {
+				return draftKey ? root.sessionStorage.getItem(draftKey) : null;
+			} catch (e) {
+				return null;
+			}
+		}
+		function saveDraft() {
+			try {
+				if (!draftKey || !composerBody) return;
+				if (composerBody.value) root.sessionStorage.setItem(draftKey, composerBody.value);
+				else root.sessionStorage.removeItem(draftKey);
+			} catch (e) {}
+		}
+		function clearDraft() {
+			try {
+				if (draftKey) root.sessionStorage.removeItem(draftKey);
+			} catch (e) {}
+		}
+		if (composerForm) {
+			var keptDraft = readDraft();
+			if (keptDraft && !composerBody.value) {
+				composerBody.value = keptDraft;
+				updateCounter();
+			}
+			composerBody.addEventListener("input", saveDraft);
+			composerForm.addEventListener("submit", function(event) {
+				if (leaveGuard.isLeaving()) {
+					event.preventDefault();
+					event.stopImmediatePropagation();
+					return;
+				}
+				clearDraft();
+			}, true);
+		}
 		function composerText(name) {
 			return composerForm ? composerForm.getAttribute(name) || "" : "";
 		}
@@ -717,6 +785,11 @@
 						if (submitButton) submitButton.disabled = false;
 						return;
 					}
+					if (leaveGuard.isLeaving()) {
+						sending = false;
+						if (submitButton) submitButton.disabled = false;
+						return;
+					}
 					var transfer = new DataTransfer();
 					results.forEach(function(result) {
 						transfer.items.add(result.fitted);
@@ -733,6 +806,7 @@
 				var sends = enterSends ? !event.shiftKey && !event.ctrlKey && !event.metaKey : event.ctrlKey || event.metaKey;
 				if (event.key === "Enter" && sends && !event.isComposing) {
 					event.preventDefault();
+					if (leaveGuard.isLeaving()) return;
 					if (composerBody.value.trim() || pending.length > 0) composerBody.form.requestSubmit();
 				}
 			});

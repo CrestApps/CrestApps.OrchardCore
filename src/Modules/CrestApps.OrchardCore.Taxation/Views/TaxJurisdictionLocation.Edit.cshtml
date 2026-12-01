@@ -33,10 +33,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="PostalCode" class="ocat-label">@T["Postal code"]</label>
-    <div class="ocat-end ocat-limited-wrapper">
-        <input asp-for="PostalCode" class="form-control ocat-limited" />
+    <div class="ocat-limited">
+        <input asp-for="PostalCode" class="form-control" />
         <span asp-validation-for="PostalCode" class="text-danger"></span>
     </div>
 </div>

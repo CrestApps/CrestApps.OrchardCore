@@ -42,11 +42,41 @@ public class EmployerViewModel
 
     public IList<EmployerRegistrationRow> Registrations { get; set; } = [];
 
-    public string WorkJurisdictions { get; set; }
+    public string[] WorkJurisdictions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the jurisdictions to choose from: the tax jurisdictions set up under Taxation, the ones the income
+    /// tax rules use and any the employer already has.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> JurisdictionOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the deposit schedules to choose from.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> DepositOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the tax categories a registration can cover.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> CategoryOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the rows of the assigned rates: one dated value of one tax each.
+    /// </summary>
+    public IList<EmployerTaxValueRow> TaxValueRows { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the taxes the Assigned Rates card shows.
+    /// </summary>
+    [BindNever]
+    public IList<EmployerTaxValueEditor> TaxEditors { get; set; } = [];
 }
 
 /// <summary>
-/// A row of the registrations: one registration and one of its dated rates.
+/// A row of the registrations: one registration.
 /// </summary>
 public class EmployerRegistrationRow
 {
@@ -59,11 +89,61 @@ public class EmployerRegistrationRow
     public string DepositFrequency { get; set; }
 
     public string Categories { get; set; }
+}
+
+/// <summary>
+/// A row of the assigned rates: one tax's value from a day on.
+/// </summary>
+public class EmployerTaxValueRow
+{
+    public string TaxCode { get; set; }
 
     public string Rate { get; set; }
 
-    public DateOnly? RateFrom { get; set; }
+    public DateOnly? From { get; set; }
 }
+
+/// <summary>
+/// A tax on the Assigned Rates card: an income tax rule that takes each payer's own value, or a code the employer has
+/// values for that no rule takes one for any more.
+/// </summary>
+/// <param name="TaxCode">The tax code.</param>
+/// <param name="Name">The rule's name, or the code.</param>
+/// <param name="Kind">One of the payer value kinds, or <see langword="null"/> when no rule takes one.</param>
+/// <param name="Default">The rule's own rate or multiplier, used without the employer's.</param>
+/// <param name="Rows">The employer's values.</param>
+public sealed record EmployerTaxValueEditor(string TaxCode, string Name, string Kind, decimal? Default, IList<EmployerTaxValueRow> Rows)
+{
+    /// <summary>
+    /// Gets whether the value is a multiplier rather than a percent.
+    /// </summary>
+    public bool IsMultiplier
+        => Kind == Taxation.Models.IncomeTaxPayerValueKinds.Multiplier;
+
+    /// <summary>
+    /// Gets whether no rule takes a value for the code, so pay runs don't use it.
+    /// </summary>
+    public bool IsUnused
+        => Kind is null;
+}
+
+/// <summary>
+/// One row of the Assigned Rates card, as its partial draws it.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Tax">The tax the row is for.</param>
+public sealed record EmployerTaxValueRowEditor(string Prefix, string Key, EmployerTaxValueRow Row, EmployerTaxValueEditor Tax);
+
+/// <summary>
+/// One row of the tax registrations editor, as its partial draws it.
+/// </summary>
+/// <param name="Prefix">The model-binding name of the rows.</param>
+/// <param name="Key">The row's key in the rows' Index field.</param>
+/// <param name="Row">The row.</param>
+/// <param name="Editor">The editor, for its choices.</param>
+public sealed record EmployerRegistrationRowEditor(string Prefix, string Key, EmployerRegistrationRow Row, EmployerViewModel Editor);
 
 /// <summary>
 /// The employer's address card.

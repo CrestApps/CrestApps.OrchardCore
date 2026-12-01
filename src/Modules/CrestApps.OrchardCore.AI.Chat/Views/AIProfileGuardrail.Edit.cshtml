@@ -15,7 +15,11 @@
     var templatesUrl = Url.Action("Index", "AITemplates", new { area = "CrestApps.OrchardCore.AI", category = AIGuardrailTopics.Category });
 }
 
-<p class="text-muted">@T["The utility model checks each message against the topics below and the AI answers with the placeholder reply instead. This is on top of Prompt Security, on web chat, text messages and turn-based calls; realtime voice calls are not checked. Each check is one more utility model request, which adds a moment to every turn."]</p>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="text-muted mb-0">@T["The utility model checks each message against the topics below and the AI answers with the placeholder reply instead. This is on top of Prompt Security, on web chat, text messages and turn-based calls; realtime voice calls are not checked. Each check is one more utility model request, which adds a moment to every turn."]</p>
+    </div>
+</div>
 
 <div class="ocat-wrapper">
     <div class="ocat-end-offset">
@@ -37,8 +41,8 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
-    <label class="ocat-label">@T["Topics to refuse"]</label>
+<div class="ocat-wrapper" role="group" aria-labelledby="@(Html.IdFor(m => m.Topics))_Label">
+    <span class="ocat-label" id="@(Html.IdFor(m => m.Topics))_Label">@T["Topics to refuse"]</span>
     <div class="ocat-end">
         @for (var i = 0; i < Model.AvailableTopics.Count; i++)
         {

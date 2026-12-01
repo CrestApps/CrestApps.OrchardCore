@@ -14,24 +14,24 @@
         <span class="hint">@T["Printed on statements, checks and forms. Empty for the name."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="TaxId" class="ocat-label">@T["Employer tax id"]</label>
-    <div class="ocat-end">
-        <input asp-for="TaxId" class="form-control" style="max-width: 16rem" autocomplete="off" />
+    <div class="ocat-limited">
+        <input asp-for="TaxId" class="form-control" autocomplete="off" />
         <span class="hint">@T["The employer's own tax id, such as its employer identification number."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="CountryPack" class="ocat-label">@T["Country pack"]</label>
-    <div class="ocat-end">
-        <input asp-for="CountryPack" class="form-control text-uppercase" style="max-width: 8rem" placeholder="US" />
+    <div class="ocat-limited">
+        <input asp-for="CountryPack" class="form-control text-uppercase" placeholder="US" />
         <span class="hint">@T["Where the employer's taxes and forms come from, such as US."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="Currency">
+<div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
     <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
-    <div class="ocat-end">
-        <input asp-for="Currency" class="form-control text-uppercase" style="max-width: 8rem" maxlength="3" placeholder="USD" />
+    <div class="ocat-limited">
+        <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" placeholder="USD" />
         <span asp-validation-for="Currency" class="text-danger"></span>
     </div>
 </div>

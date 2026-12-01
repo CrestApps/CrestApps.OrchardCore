@@ -97,7 +97,7 @@
     </breadcrumb>
 </zone>
 
-<div class="container-fluid px-0 profile-builder-container">
+<div class="ta-content-fluid container-fluid px-0 profile-builder-container">
     <div class="d-flex flex-column flex-xl-row h-100 gap-3">
         <div class="chat-parameters-panel flex-shrink-0 bg-theme border rounded">
             <div class="d-flex justify-content-between align-items-center p-2 pb-0">
@@ -294,9 +294,6 @@
 </div>
 
 <style at="Head">
-    .profile-builder-container {
-        min-height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
-    }
     .profile-builder-container .chat-parameters-panel,
     .profile-builder-container .profile-builder-panel {
         width: 100%;
@@ -342,7 +339,7 @@
     .ai-chat-message-item.profile-builder-selected-message {
         outline: 2px solid var(--bs-primary);
         outline-offset: 4px;
-        border-radius: 0.375rem;
+        border-radius: var(--ta-radius-sm, var(--bs-border-radius-sm));
     }
     .profile-builder-quote {
         white-space: pre-wrap;
@@ -356,9 +353,27 @@
         text-align: center;
     }
 
+    /* Wide screens: the builder fills the rest of the screen below the title and the breadcrumb, whichever of them
+       are shown, so the page itself never scrolls. Smaller screens stack the panels and scroll. */
     @@media (min-width: 1200px) {
+        .ta-content {
+            display: flex !important;
+            flex-direction: column;
+            height: 100% !important;
+            padding-bottom: 0 !important;
+        }
+        /* TheAdmin wraps the page in a centered column; it grows to fill the content area. */
+        .ta-content > .ta-content-column {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            width: 100%;
+            min-height: 0;
+        }
         .profile-builder-container {
-            height: calc(100vh - var(--oc-top-nav-height, 0) - 1rem - 65px - 2.25rem);
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-bottom: 1rem;
         }
         .profile-builder-container .chat-parameters-panel {
             width: 20rem;

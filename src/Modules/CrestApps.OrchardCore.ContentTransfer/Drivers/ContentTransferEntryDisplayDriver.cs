@@ -1,5 +1,7 @@
 using CrestApps.OrchardCore.ContentTransfer.Models;
 using CrestApps.OrchardCore.ContentTransfer.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using OrchardCore;
 using OrchardCore.Entities;
 using OrchardCore.DisplayManagement.Handlers;
@@ -10,6 +12,20 @@ namespace CrestApps.OrchardCore.ContentTransfer.Drivers;
 
 public sealed class ContentTransferEntryDisplayDriver : DisplayDriver<ContentTransferEntry>
 {
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ContentTransferEntryDisplayDriver"/> class.
+    /// </summary>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    public ContentTransferEntryDisplayDriver(IAuthorizationService authorizationService, IHttpContextAccessor httpContextAccessor)
+    {
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
+    }
+
     public override Task<IDisplayResult> DisplayAsync(ContentTransferEntry entry, BuildDisplayContext context)
     {
         // The row's classes and attributes are rendered on its row element, in both admin list layouts.
@@ -21,9 +37,12 @@ public sealed class ContentTransferEntryDisplayDriver : DisplayDriver<ContentTra
         }
 
         return CombineAsync(
+            // Selecting an entry only serves the Remove bulk action, which an import entry needs the delete permission for.
             View("ContentTransferEntry_Checkbox_SummaryAdmin", entry)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Checkbox:1")
-                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Select:1"),
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Select:1")
+                .RenderWhen(async () => entry.Direction == ContentTransferDirection.Export
+                    || await _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ContentTransferPermissions.DeleteContentTransferEntries)),
             View("ContentTransferEntry_Fields_SummaryAdmin", entry)
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Content:1")
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:1"),

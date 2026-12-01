@@ -3,10 +3,10 @@
     var days = new[] { T["Mon"], T["Tue"], T["Wed"], T["Thu"], T["Fri"], T["Sat"], T["Sun"] };
 }
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="WeekCount" class="ocat-label ocat-label-required">@T["Weeks"]</label>
-    <div class="ocat-end">
-        <input asp-for="WeekCount" type="number" min="1" max="12" class="form-control" style="max-width: 7rem" />
+    <div class="ocat-limited">
+        <input asp-for="WeekCount" type="number" min="1" max="12" class="form-control" />
         <span class="hint">@T["The pattern repeats after this many weeks."]</span>
     </div>
 </div>

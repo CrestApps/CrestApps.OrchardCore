@@ -39,9 +39,13 @@
     <div class="card mb-3">
         <div class="card-header">@T["Something wrong?"]</div>
         <div class="card-body">
-            <label for="note" class="form-label">@T["What looks wrong"]</label>
-            <textarea id="note" name="note" class="form-control" rows="3" maxlength="1000">@Model.Note</textarea>
-            <span class="hint">@T["Such as missing hours or a wrong rate. Payroll sees it before the run is approved."]</span>
+            <div class="ocat-wrapper">
+                <label for="note" class="ocat-label">@T["What looks wrong"]</label>
+                <div class="ocat-end">
+                    <textarea id="note" name="note" class="form-control" rows="3" maxlength="1000">@Model.Note</textarea>
+                    <span class="hint">@T["Such as missing hours or a wrong rate. Payroll sees it before the run is approved."]</span>
+                </div>
+            </div>
         </div>
     </div>
     <div class="action-bar-bottom">

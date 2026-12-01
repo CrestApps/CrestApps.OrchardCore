@@ -58,12 +58,18 @@
         <div class="card-header">@T["Your approval"]</div>
         <div class="card-body">
             <form asp-action="Decide" asp-route-id="@run.ItemId" method="post">
-                <div class="mb-2">
-                    <label for="decide-note" class="form-label">@T["Note"]</label>
-                    <input id="decide-note" name="note" class="form-control" />
+                <div class="ocat-wrapper">
+                    <label for="decide-note" class="ocat-label">@T["Note"]</label>
+                    <div class="ocat-end">
+                        <input id="decide-note" name="note" class="form-control" />
+                    </div>
                 </div>
-                <button type="submit" name="decision" value="Approve" class="btn btn-success">@T["Approve"]</button>
-                <button type="submit" name="decision" value="Reject" class="btn btn-outline-danger">@T["Reject"]</button>
+                <div class="ocat-wrapper mb-0">
+                    <div class="ocat-end-offset">
+                        <button type="submit" name="decision" value="Approve" class="btn btn-success">@T["Approve"]</button>
+                        <button type="submit" name="decision" value="Reject" class="btn btn-outline-danger">@T["Reject"]</button>
+                    </div>
+                </div>
             </form>
         </div>
     </div>

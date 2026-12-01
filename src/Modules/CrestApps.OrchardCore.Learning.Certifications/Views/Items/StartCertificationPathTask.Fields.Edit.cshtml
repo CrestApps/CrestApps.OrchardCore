@@ -2,13 +2,17 @@
 
 @model StartCertificationPathTaskViewModel
 
-<div class="mb-3">
-    <label asp-for="Certification" class="form-label">@T["Certification"]</label>
-    <input asp-for="Certification" class="form-control code" />
-    <span class="hint">@T["The certification, by name or id. Liquid is allowed."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="Certification" class="ocat-label">@T["Certification"]</label>
+    <div class="ocat-end">
+        <input asp-for="Certification" class="form-control code" />
+        <span class="hint">@T["The certification, by name or id. Liquid is allowed."]</span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="UserId" class="form-label">@T["User id"]</label>
-    <input asp-for="UserId" class="form-control code" />
-    <span class="hint">@T["The person to start, such as {0}.", "{{ Workflow.Input.UserId }}"]</span>
+<div class="ocat-wrapper">
+    <label asp-for="UserId" class="ocat-label">@T["User id"]</label>
+    <div class="ocat-end">
+        <input asp-for="UserId" class="form-control code" />
+        <span class="hint">@T["The person to start, such as {0}.", "{{ Workflow.Input.UserId }}"]</span>
+    </div>
 </div>

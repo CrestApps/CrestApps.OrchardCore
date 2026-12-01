@@ -1,16 +1,16 @@
 @model IncomeTaxRuleViewModel
 
-<div class="ocat-wrapper" asp-validation-class-for="EffectiveFrom">
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveFrom">
     <label asp-for="EffectiveFrom" class="ocat-label ocat-label-required">@T["From"]</label>
-    <div class="ocat-end">
-        <input asp-for="EffectiveFrom" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="EffectiveFrom" type="date" class="form-control" />
         <span asp-validation-for="EffectiveFrom" class="text-danger"></span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="EffectiveTo">
+<div class="ocat-limited-wrapper" asp-validation-class-for="EffectiveTo">
     <label asp-for="EffectiveTo" class="ocat-label">@T["To"]</label>
-    <div class="ocat-end">
-        <input asp-for="EffectiveTo" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="EffectiveTo" type="date" class="form-control" />
         <span asp-validation-for="EffectiveTo" class="text-danger"></span>
         <span class="hint">@T["By pay date. When a rate changes, give this version a last day and add a version from the next day with the same tax code."]</span>
     </div>

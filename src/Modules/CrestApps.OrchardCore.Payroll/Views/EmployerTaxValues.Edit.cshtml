@@ -1,0 +1,82 @@
+@model EmployerViewModel
+@using System.Globalization
+@using CrestApps.OrchardCore.Taxation.Core
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+
+@{
+    var prefix = Html.NameFor(m => m.TaxValueRows).ToString();
+    var canManageRules = await AuthorizationService.AuthorizeAsync(User, TaxationPermissions.ManageIncomeTaxRules);
+}
+
+<p class="hint">@T["Rates an agency gives this company for a tax, such as a state unemployment insurance rate. A pay run uses the one in effect on the pay date; without one, the tax rule's own rate applies."]</p>
+<span asp-validation-for="TaxValueRows" class="text-danger"></span>
+
+@if (Model.TaxEditors.Count == 0)
+{
+    <p class="text-muted">@T["No tax of this company's registered jurisdictions takes a rate of its own. A tax rule asks for one with Each payer has its own rate."]</p>
+}
+
+@for (var t = 0; t < Model.TaxEditors.Count; t++)
+{
+    var tax = Model.TaxEditors[t];
+    var defaultText = tax.Default?.ToString("0.####", CultureInfo.CurrentCulture);
+    var templateRow = new EmployerTaxValueRowEditor(prefix, "__KEY__", new EmployerTaxValueRow { TaxCode = tax.TaxCode }, tax);
+
+    <div class="mb-4" data-repeater>
+        <div class="d-flex flex-wrap align-items-baseline gap-2">
+            <span class="fw-semibold">@tax.Name</span>
+            <span class="badge ta-badge fw-normal">@tax.TaxCode</span>
+        </div>
+        @if (tax.IsUnused)
+        {
+            <p class="hint">@T["No tax rule takes a rate for this code now, so pay runs don't use these. Remove them when they are no longer needed."]</p>
+        }
+        else if (defaultText is null)
+        {
+            <p class="hint">@T["The tax rule has no rate of its own: pay runs skip this tax until the company has one."]</p>
+        }
+        else if (tax.IsMultiplier)
+        {
+            <p class="hint">@T["A multiplier, such as a reduced rate the agency approved. Without one, the tax is {0} times.", defaultText]</p>
+        }
+        else
+        {
+            <p class="hint">@T["Without a rate of its own, the tax is {0}%.", defaultText]</p>
+        }
+
+        <div class="table-responsive position-relative" data-repeater-table @(tax.Rows.Count == 0 ? "hidden" : null)>
+            <table class="table table-sm align-middle mb-2" style="max-width: 32rem">
+                <thead>
+                    <tr>
+                        <th scope="col" style="min-width: 10rem">@T["From"]</th>
+                        <th scope="col" style="min-width: 9rem">@(tax.IsMultiplier ? T["Multiplier"] : T["Rate"])</th>
+                        <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody data-repeater-rows>
+                    @for (var r = 0; r < tax.Rows.Count; r++)
+                    {
+                        <partial name="_EmployerTaxValueRow" model="new EmployerTaxValueRowEditor(prefix, t.ToString(CultureInfo.InvariantCulture) + '-' + r.ToString(CultureInfo.InvariantCulture), tax.Rows[r], tax)" />
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <template data-repeater-template>
+            <partial name="_EmployerTaxValueRow" model="templateRow" />
+        </template>
+
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @(tax.IsMultiplier ? T["Add Multiplier"] : T["Add Rate"])</button>
+    </div>
+}
+
+<p class="hint mb-0">
+    @T["The taxes come from the income tax rules of the jurisdictions this company is registered in. Save after adding a registration to see its taxes."]
+    @if (canManageRules)
+    {
+        <a asp-action="Index" asp-controller="IncomeTaxRules" asp-area="CrestApps.OrchardCore.Taxation" target="_blank">@T["Manage income tax rules"]</a>
+    }
+</p>
+
+<partial name="_PayrollRowRepeater" />

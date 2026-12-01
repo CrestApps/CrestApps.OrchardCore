@@ -5,9 +5,9 @@
     <label asp-for="WindowStart" class="ocat-label">@T["Hours"]</label>
     <div class="ocat-end">
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <input asp-for="WindowStart" type="time" class="form-control" style="max-width: 9rem" aria-label="@T["From"]" />
+            <input asp-for="WindowStart" type="time" class="form-control w-auto" aria-label="@T["From"]" />
             <span>@T["to"]</span>
-            <input asp-for="WindowEnd" type="time" class="form-control" style="max-width: 9rem" aria-label="@T["To"]" />
+            <input asp-for="WindowEnd" type="time" class="form-control w-auto" aria-label="@T["To"]" />
         </div>
         <span asp-validation-for="WindowStart" class="text-danger"></span>
         <span class="hint">@T["In the worker's time. An end before the start runs past midnight, such as 22:00 to 06:00."]</span>
