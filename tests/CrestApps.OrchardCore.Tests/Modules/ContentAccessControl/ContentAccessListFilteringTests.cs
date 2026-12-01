@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.ContentAccessControl.ContentFields;
 using CrestApps.OrchardCore.ContentAccessControl.GraphQL;
 using CrestApps.OrchardCore.ContentAccessControl.Indexes;
+using CrestApps.OrchardCore.ContentAccessControl.Liquid;
 using CrestApps.OrchardCore.ContentAccessControl.Lists;
 using CrestApps.OrchardCore.ContentAccessControl.Migrations;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
@@ -8,20 +10,26 @@ using CrestApps.OrchardCore.ContentAccessControl.Taxonomies;
 using CrestApps.OrchardCore.Roles.Core.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.ContentAccessControl;
+using CrestApps.OrchardCore.Tests.Doubles;
 using Fluid;
 using Fluid.Values;
 using GraphQL;
 using GraphQL.Execution;
+using GraphQL.Resolvers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore;
+using OrchardCore.ContentFields.Fields;
+using OrchardCore.ContentFields.ViewModels;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.GraphQL.Queries;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Data;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Implementation;
 using OrchardCore.Liquid;
 using OrchardCore.Lists.Indexes;
 using OrchardCore.Lists.Models;
@@ -293,6 +301,102 @@ public sealed class ContentAccessListFilteringTests
     }
 
     [Fact]
+    public async Task AContentPickerFieldsDisplay_LeavesOutTheItemsAVisitorMayNotOpen_InTheOrderPicked()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+        string[] picked = ["r3", "o2", "r1", "o0"];
+
+        async Task<(string[] Ids, bool SameField)> DisplayAsync(ClaimsPrincipal reader)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var field = new ContentPickerField { ContentItemIds = picked };
+                var shape = await new ModelShapeFactory().CreateAsync<DisplayContentPickerFieldViewModel>("ContentPickerField", model => model.Field = field);
+
+                await ActivatorUtilities.CreateInstance<RestrictedContentPickerShapeEvents>(services).DisplayingAsync(new ShapeDisplayContext { Shape = shape });
+
+                var displayed = (DisplayContentPickerFieldViewModel)shape;
+
+                return (displayed.ContentItemIds, ReferenceEquals(displayed.Field, field));
+            }, commit: false);
+
+        // Act
+        var visitor = await DisplayAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor());
+        var member = await DisplayAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+
+        // Assert: a copy of the field is displayed; the item's own field keeps every pick.
+        Assert.Equal(["o2", "o0"], visitor.Ids);
+        Assert.False(visitor.SameField);
+        Assert.Equal(["r3", "o2", "r1", "o0"], member.Ids);
+        Assert.True(member.SameField);
+    }
+
+    [Fact]
+    public async Task AContentPickerFieldsGraphQLItems_LeaveOutTheItemsAVisitorMayNotOpen_InTheOrderPicked()
+    {
+        // Arrange: the field's own resolver reads the ids of the field it is given, as Orchard Core's does.
+        await using var site = await ListSite.CreateAsync();
+        var resolver = new RestrictedContentPickerFieldResolver(new FuncFieldResolver<object>(context => ((ContentPickerField)context.Source).ContentItemIds));
+
+        async Task<string[]> ResolveAsync(ClaimsPrincipal reader)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var context = new ResolveFieldContext
+                {
+                    Source = new ContentPickerField { ContentItemIds = ["r3", "o2", "r1", "o0"] },
+                    RequestServices = services,
+                    UserContext = new global::OrchardCore.Apis.GraphQL.GraphQLUserContext(),
+                };
+
+                return (string[])await resolver.ResolveAsync(context);
+            }, commit: false);
+
+        // Act
+        var visitor = await ResolveAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor());
+        var member = await ResolveAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+
+        // Assert
+        Assert.Equal(["o2", "o0"], visitor);
+        Assert.Equal(["r3", "o2", "r1", "o0"], member);
+    }
+
+    [Fact]
+    public async Task TheContentItemIdLiquidFilter_LeavesOutTheItemsAVisitorMayNotView()
+    {
+        // Arrange
+        await using var site = await ListSite.CreateAsync();
+
+        async Task<(List<string> Picked, bool RestrictedOne, bool OpenOne)> LoadAsync(ClaimsPrincipal reader)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var context = new LiquidTemplateContext(services, TemplateOptions.Default);
+                var filter = ActivatorUtilities.CreateInstance<ContentAccessContentItemFilter>(services);
+                var picked = await filter.ProcessAsync(FluidValue.Create(new[] { "r3", "o2", "r1", "o0" }, TemplateOptions.Default), new FilterArguments(), context);
+                var restricted = await filter.ProcessAsync(StringValue.Create("r1"), new FilterArguments(), context);
+                var open = await filter.ProcessAsync(StringValue.Create("o0"), new FilterArguments(), context);
+
+                return (
+                    ((System.Collections.IEnumerable)picked.ToObjectValue(context)).Cast<ContentItem>().Select(item => item.ContentItemId).ToList(),
+                    restricted.ToObjectValue(context) is ContentItem,
+                    open.ToObjectValue(context) is ContentItem);
+            }, commit: false);
+
+        // Act
+        var visitor = await LoadAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor());
+        var member = await LoadAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+
+        // Assert
+        Assert.Equal(["o2", "o0"], visitor.Picked);
+        Assert.False(visitor.RestrictedOne);
+        Assert.True(visitor.OpenOne);
+        Assert.Equal(["r3", "o2", "r1", "o0"], member.Picked);
+        Assert.True(member.RestrictedOne);
+    }
+
+    [Fact]
     public async Task TheRoleIndex_TellsWhichHitsAReaderMayNotOpen_WithoutLoadingThem()
     {
         // Arrange
@@ -431,6 +535,10 @@ public sealed class ContentAccessListFilteringTests
             var contents = new Mock<IContentManager>();
 
             contents.Setup(manager => manager.LoadAsync(It.IsAny<ContentItem>())).ReturnsAsync((ContentItem item) => item);
+            contents.Setup(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
+                .ReturnsAsync((IEnumerable<string> ids, VersionOptions _) => ids.Select(Find).Where(item => item is not null).ToList());
+            contents.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
+                .ReturnsAsync((string id, VersionOptions _) => Find(id));
 
             var harness = await CalendarTestHarness.CreateAsync(
                 services => services
@@ -486,6 +594,14 @@ public sealed class ContentAccessListFilteringTests
             });
 
             return new ListSite(harness, accessor);
+        }
+
+        // The published item of the list with this id, as the content manager loads it.
+        public static ContentItem Find(string id)
+        {
+            var order = Array.IndexOf(_listItems, id);
+
+            return order < 0 ? null : Item(id, id.StartsWith('r') ? Restricted : Open, ["Member"], order);
         }
 
         public static ContentItem Item(string id, string type, string[] roles, int order, bool published = true)

@@ -11,7 +11,8 @@ Enables you to control access to your content by assigning specific roles, ensur
 Enable a feature under **Configuration > Features**, or with the `Feature` step of a recipe.
 
 A restricted item is refused to whoever isn't in its roles when they view, preview, clone, edit, publish or delete it, and it is left out of
-list parts, taxonomy term pages, the `list_items` and `list_count` Liquid filters, query results, GraphQL lists,
+list parts, taxonomy term pages, displayed content picker fields, the `list_items`, `list_count` and
+`content_item_id` Liquid filters, query results, GraphQL lists and picker fields,
 sitemaps, RSS feeds and the search results page; lists are filtered in their query, so their pages stay full. Its
 search document carries its roles: rebuild the search indexes after enabling the feature. Search engines can't skip
 an item, a query that pages itself (its own `LIMIT`) can return a short page, and Orchard's static Razor list helpers
