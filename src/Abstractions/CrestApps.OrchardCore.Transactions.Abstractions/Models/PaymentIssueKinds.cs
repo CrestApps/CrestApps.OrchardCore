@@ -72,4 +72,10 @@ public static class PaymentIssueKinds
     /// in, or cancel and refund the order.
     /// </summary>
     public const string SoldWithoutStock = "SoldWithoutStock";
+
+    /// <summary>
+    /// An installment plan was paid in full, and telling what it paid for (such as releasing an order paid later, with
+    /// its downloads and memberships) kept failing, so it is no longer tried: release it by hand.
+    /// </summary>
+    public const string CompletionNotAnnounced = "CompletionNotAnnounced";
 }

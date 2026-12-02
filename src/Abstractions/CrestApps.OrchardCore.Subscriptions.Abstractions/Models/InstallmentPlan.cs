@@ -177,6 +177,23 @@ public sealed class InstallmentPlan : CatalogItem, ITimestampedModel
     public bool CompletionAnnouncementPending { get; set; }
 
     /// <summary>
+    /// Gets or sets how many times telling what the plan pays for that it is complete has failed. After the announcer's
+    /// last try the plan stops being tried and staff are asked, through a payment issue, to finish it by hand.
+    /// </summary>
+    public int CompletionAnnouncementAttempts { get; set; }
+
+    /// <summary>
+    /// Gets or sets when a failed announcement of the plan's completion may be tried again, in UTC; it waits longer after
+    /// each failure, so what the handlers do outside a unit of work (e-mails, workflows) doesn't repeat on every sweep.
+    /// </summary>
+    public DateTime? NextCompletionAnnouncementUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the last announcement of the plan's completion failed.
+    /// </summary>
+    public string CompletionAnnouncementError { get; set; }
+
+    /// <summary>
     /// Gets or sets when the plan was canceled.
     /// </summary>
     public DateTime? CanceledUtc { get; set; }

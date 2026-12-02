@@ -105,6 +105,7 @@ namespace CrestApps.OrchardCore.Transactions.Models
     public static class PaymentIssueKinds
     {
         public const string AutoChargeFailed = "AutoChargeFailed";
+        public const string CompletionNotAnnounced = "CompletionNotAnnounced";
         public const string CreditNotReconciled = "CreditNotReconciled";
         public const string DeclineSpike = "DeclineSpike";
         public const string DiscountRedemptionFailed = "DiscountRedemptionFailed";

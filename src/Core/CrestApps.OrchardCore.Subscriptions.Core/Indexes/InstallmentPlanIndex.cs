@@ -69,6 +69,10 @@ public sealed class InstallmentPlanIndex : CatalogItemIndex
     /// </summary>
     public string SourceTransactionId { get; set; }
 
+    /// <summary>
+    /// Gets or sets a value indicating whether the plan is complete and what it pays for has not been told yet, so the
+    /// schedule sweep (<c>IInstallmentPlanStore.GetOpenAsync</c>) still picks it up.
+    /// </summary>
     public bool CompletionAnnouncementPending { get; set; }
 }
 
