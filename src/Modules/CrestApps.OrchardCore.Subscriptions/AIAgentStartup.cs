@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Subscriptions;
 /// provisioning jobs and memberships join when their features are on.
 /// </summary>
 [Feature(SubscriptionConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

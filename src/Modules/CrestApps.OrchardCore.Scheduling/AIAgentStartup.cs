@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Scheduling;
 /// articles and questions about the site join when their features are on.
 /// </summary>
 [Feature(SchedulingConstants.Features.Scheduling)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

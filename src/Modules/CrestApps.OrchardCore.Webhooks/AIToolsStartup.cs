@@ -7,12 +7,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Webhooks;
 
 /// <summary>
-/// Registers the outbound webhook AI tools whenever the AI feature is on. Every tool needs <c>ManageCommerceWebhooks</c>.
+/// Registers the outbound webhook AI tools whenever the Orchard Core AI Agent feature is on. Every tool needs <c>ManageCommerceWebhooks</c>.
 /// Saving, rotating, sending (a ping or a delivery again) and deleting ask for approval, because a webhook sends site data to another
 /// system; no tool takes or returns a signing secret.
 /// </summary>
 [Feature(WebhooksConstants.Feature.Webhooks)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

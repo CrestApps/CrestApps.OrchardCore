@@ -8,7 +8,13 @@ namespace CrestApps.OrchardCore;
 public static class AIFeatureIds
 {
     /// <summary>
-    /// The AI feature, <c>CrestApps.OrchardCore.AI</c>, which AI tools need.
+    /// The AI feature, <c>CrestApps.OrchardCore.AI</c>.
     /// </summary>
     public const string Area = "CrestApps.OrchardCore.AI";
+
+    /// <summary>
+    /// The Orchard Core AI Agent feature, <c>CrestApps.OrchardCore.AI.Agent</c>. A module's AI tools and agents need it,
+    /// with the module's own feature, so they appear only while both are on.
+    /// </summary>
+    public const string Agent = "CrestApps.OrchardCore.AI.Agent";
 }

@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Orders;
 /// tool returns or takes a card's code.
 /// </summary>
 [Feature(OrderConstants.Features.GiftCards)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class GiftCardsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -7,11 +7,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Fundraising;
 
 /// <summary>
-/// Registers the fundraising AI tool when the AI feature is on: a campaign's progress and donations, with the
+/// Registers the fundraising AI tool when the Orchard Core AI Agent feature is on: a campaign's progress and donations, with the
 /// permission of the fundraising settings.
 /// </summary>
 [Feature(FundraisingConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

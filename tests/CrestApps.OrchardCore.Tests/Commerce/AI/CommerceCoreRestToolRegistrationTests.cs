@@ -139,7 +139,7 @@ public sealed class CommerceCoreRestToolRegistrationTests
             .Single();
 
         // Assert
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.False(string.IsNullOrWhiteSpace(feature.FeatureName));
     }
 

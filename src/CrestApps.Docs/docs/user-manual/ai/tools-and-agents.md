@@ -20,7 +20,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 | --- | --- |
 | **Menu** | **Artificial Intelligence** → **Tool Instances**; **Artificial Intelligence** → **Model Context Protocol** → **MCP Hosts**; **Artificial Intelligence** → **Agent to Agent Hosts** |
 | **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
-| **Feature** | Orchard Core AI Agent (built-in tools), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
+| **Feature** | Orchard Core AI Agent (every built-in tool and agent, with the feature of its area), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
 
 <AskYourAdmin />
 
@@ -127,7 +127,7 @@ To try an agent on its own, use **Invoke Profile** from its **Actions** menu (se
 
 ### Agents that come with the site's features
 
-Each feature brings its own agents. While a feature is on, its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear.
+Each feature brings its own tools and agents. They are there only while the **Orchard Core AI Agent** feature and that feature are both on; for example, the content tools and the **Content Agent** need Orchard Core AI Agent and Contents. Its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear.
 
 Each of these agents looks after one part of the site and carries at most 20 tools, so it always sees all of them. An agent only has the tools whose features are on: for example, the **Content Agent** gets the tools for widgets in a Flow or Bag only when Flows is on. You cannot change their instructions or tools; for an agent of your own, create an **Agent** profile as described above.
 

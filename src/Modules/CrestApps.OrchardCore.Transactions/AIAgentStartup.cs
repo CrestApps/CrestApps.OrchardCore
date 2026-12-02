@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Transactions;
 /// payment terms tools join when their features are on.
 /// </summary>
 [Feature(TransactionsConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

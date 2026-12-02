@@ -11,14 +11,14 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AgenticCommerce;
 
 /// <summary>
-/// Registers the agentic commerce admin AI tools when the AI feature is on: the AI agent platforms as the
+/// Registers the agentic commerce admin AI tools when the Orchard Core AI Agent feature is on: the AI agent platforms as the
 /// <c>agentPlatform</c> kind of the generic record tools (<c>listRecords</c>, <c>getRecord</c>, <c>saveRecord</c>,
 /// <c>deleteRecord</c>), whose writes replay the platform editor of Commerce › AI agents, and <c>listAgentCheckouts</c>.
 /// Unlike the storefront tools of <see cref="AIToolsStartup"/>, these need a signed-in caller with
 /// <see cref="AgenticCommercePermissions.ManageAgentPlatforms"/> and do not need the product listing and feeds features.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.AgenticCommerce)]
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 public sealed class AdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

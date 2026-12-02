@@ -7,11 +7,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Memberships;
 
 /// <summary>
-/// Registers the membership AI tools when the AI feature is on: listing memberships and ending one, as Commerce ›
+/// Registers the membership AI tools when the Orchard Core AI Agent feature is on: listing memberships and ending one, as Commerce ›
 /// Memberships does, with the same permission.
 /// </summary>
 [Feature(MembershipsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Dispatch;
 /// <see cref="AIToolsStartup"/> are unchanged.
 /// </summary>
 [Feature(DispatchConstants.Features.Dispatch)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class DispatchAdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

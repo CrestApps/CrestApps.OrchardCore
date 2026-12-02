@@ -8,8 +8,10 @@ namespace CrestApps.OrchardCore.Payroll;
 
 /// <summary>
 /// Adds the Payroll AI tools: a person's own pay statement explained, and what changed in a pay run since the last one.
+/// They need the Orchard Core AI Agent feature.
 /// </summary>
 [Feature(PayrollConstants.Features.AI)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

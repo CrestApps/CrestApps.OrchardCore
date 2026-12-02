@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Users;
 /// user, as the user editor's name card does.
 /// </summary>
 [Feature(UsersConstants.Feature.DisplayName)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class DisplayNameAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -41,7 +41,7 @@ public sealed class DisplayNameAIToolsStartup : StartupBase
 /// <c>EditUsers</c> on the user, as the user editor's avatar card does.
 /// </summary>
 [Feature(UsersConstants.Feature.Avatars)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AvatarAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -72,7 +72,7 @@ public sealed class AvatarAIToolsStartup : StartupBase
 /// caller may see.
 /// </summary>
 [Feature(UsersConstants.Feature.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class PartiesAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

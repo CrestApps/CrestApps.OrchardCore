@@ -7,11 +7,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Classifieds;
 
 /// <summary>
-/// Registers the listing moderation AI tools when the AI feature is on, with the permission of Content › Posted
+/// Registers the listing moderation AI tools when the Orchard Core AI Agent feature is on, with the permission of Content › Posted
 /// listings. Moderating asks for approval because rejecting a listing emails its poster.
 /// </summary>
 [Feature(ClassifiedsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

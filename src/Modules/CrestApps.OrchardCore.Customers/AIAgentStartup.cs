@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Customers;
 /// Adds the Customer Agent while the Customers and AI features are on.
 /// </summary>
 [Feature(CustomersConstants.Features.Customers)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging;
 /// article and service level tools join when their features are on.
 /// </summary>
 [Feature(MessagingConstants.Feature.Workspace)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

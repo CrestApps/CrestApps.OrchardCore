@@ -36,7 +36,7 @@ public sealed class AgreementRecordKindTests
         Assert.Equal(AgreementsPermissions.ViewAgreements.Name, kind.EffectiveReadPermission.Name);
         Assert.Contains("getServiceAgreement", kind.Description, StringComparison.Ordinal);
         Assert.Contains("getAgreementBalance", kind.Description, StringComparison.Ordinal);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(AgreementsConstants.Features.Agreements, feature.FeatureName);
     }
 

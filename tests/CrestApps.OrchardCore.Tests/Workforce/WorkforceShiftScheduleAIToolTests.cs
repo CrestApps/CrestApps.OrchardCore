@@ -403,8 +403,8 @@ public sealed class WorkforceShiftScheduleAIToolTests
         Assert.Equal(1, laborRules.Values.Count(tool => tool.RequiresApproval));
         Assert.Equal(WorkforceConstants.Features.ShiftPlanning, FeatureOf(typeof(ShiftScheduleAIToolsStartup)));
         Assert.Equal(WorkforceConstants.Features.LaborRules, FeatureOf(typeof(LaborRulesAIToolsStartup)));
-        Assert.Contains(AIFeatureIds.Area, RequiredFeaturesOf(typeof(ShiftScheduleAIToolsStartup)));
-        Assert.Contains(AIFeatureIds.Area, RequiredFeaturesOf(typeof(LaborRulesAIToolsStartup)));
+        Assert.Contains(AIFeatureIds.Agent, RequiredFeaturesOf(typeof(ShiftScheduleAIToolsStartup)));
+        Assert.Contains(AIFeatureIds.Agent, RequiredFeaturesOf(typeof(LaborRulesAIToolsStartup)));
         Assert.Equal([ExplainViolationsTool.ToolName, FindCoverTool.ToolName], existing.Keys.Order(StringComparer.Ordinal));
         Assert.Empty(schedule.Keys.Intersect(existing.Keys));
     }

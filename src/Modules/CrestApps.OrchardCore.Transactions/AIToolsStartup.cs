@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Transactions;
 /// <c>previewTransactionAction</c> (registered by <see cref="TransactionActionsAIToolsStartup"/>).
 /// </summary>
 [Feature(TransactionsConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -87,7 +87,7 @@ public sealed class AIToolsStartup : StartupBase
 /// currency and an idempotency key, and a payment of an order is refunded only with <c>refundOrder</c>.
 /// </summary>
 [Feature(TransactionsConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area, CheckoutConstants.Features.Area)]
+[RequireFeatures(AIFeatureIds.Agent, CheckoutConstants.Features.Area)]
 public sealed class PaymentLedgerAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

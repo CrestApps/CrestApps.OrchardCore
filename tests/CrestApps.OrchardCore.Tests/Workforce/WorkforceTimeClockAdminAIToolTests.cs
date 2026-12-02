@@ -380,7 +380,7 @@ public sealed class WorkforceTimeClockAdminAIToolTests
         Assert.Equal(
             [AddTimesheetLineTool.ToolName, DecidePunchCorrectionTool.ToolName, DecideTimesheetTool.ToolName, RemoveTimesheetLineTool.ToolName, RemoveTimesheetPunchTool.ToolName, SaveTimesheetPunchTool.ToolName],
             tools.Values.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(WorkforceConstants.Features.TimeClock, feature.FeatureName);
         Assert.Empty(tools.Keys.Intersect(["lockPayPeriod", "runPayrollExport", "listPayrollExports", "setWorkerTimeClockPin", "renewTimeClockKioskAddress", "saveWorkerPayRate", "removeWorkerPayRate"]));
     }

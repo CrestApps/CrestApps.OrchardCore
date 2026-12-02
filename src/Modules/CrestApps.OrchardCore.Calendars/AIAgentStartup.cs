@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Calendars;
 /// Scheduling is on, and the time zone and record tools when their features are on.
 /// </summary>
 [Feature(CalendarsConstants.Features.Calendars)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

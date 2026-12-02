@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements;
 /// Telnyx, do-not-call list, phone number verification and record tools join when their features are on.
 /// </summary>
 [Feature(OmnichannelConstants.Features.Managements)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

@@ -11,10 +11,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Scheduling;
 
 /// <summary>
-/// Registers the scheduling AI tools, which administrators can pick on AI profiles, whenever the AI feature is on.
+/// Registers the scheduling AI tools, which administrators can pick on AI profiles, whenever the Orchard Core AI Agent feature is on.
 /// </summary>
 [Feature(SchedulingConstants.Features.Scheduling)]
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -48,7 +48,7 @@ public sealed class AIToolsStartup : StartupBase
 /// confirming or marking an appointment completed or no-show asks for it, while a customer's cancel or move does not.
 /// </summary>
 [Feature(SchedulingConstants.Features.Scheduling)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class SchedulingAdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

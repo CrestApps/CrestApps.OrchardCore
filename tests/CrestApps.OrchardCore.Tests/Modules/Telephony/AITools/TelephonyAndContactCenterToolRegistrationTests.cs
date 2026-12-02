@@ -43,13 +43,13 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
 
     private static readonly Dictionary<Type, (string Feature, string[] Required)> _features = new()
     {
-        [typeof(AgentWorkspaceAIToolsStartup)] = (ContactCenterConstants.Feature.Agents, [AIFeatureIds.Area]),
-        [typeof(IntervalStatisticsAIToolsStartup)] = (ContactCenterConstants.Feature.IntervalStatistics, [AIFeatureIds.Area]),
-        [typeof(HealthAIToolsStartup)] = (ContactCenterConstants.Feature.Area, [AIFeatureIds.Area, OrchardCoreFeatureIds.HealthChecks]),
-        [typeof(CrestApps.OrchardCore.Telephony.AIToolsStartup)] = (TelephonyConstants.Feature.Area, [AIFeatureIds.Area]),
-        [typeof(SoftPhoneAIToolsStartup)] = (TelephonyConstants.Feature.SoftPhoneCore, [AIFeatureIds.Area]),
-        [typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup)] = (TelnyxConstants.Feature.Area, [AIConstants.Feature.Area]),
-        [typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup)] = (DncRegistryConstants.Features.Local, [AIFeatureIds.Area]),
+        [typeof(AgentWorkspaceAIToolsStartup)] = (ContactCenterConstants.Feature.Agents, [AIFeatureIds.Agent]),
+        [typeof(IntervalStatisticsAIToolsStartup)] = (ContactCenterConstants.Feature.IntervalStatistics, [AIFeatureIds.Agent]),
+        [typeof(HealthAIToolsStartup)] = (ContactCenterConstants.Feature.Area, [AIFeatureIds.Agent, OrchardCoreFeatureIds.HealthChecks]),
+        [typeof(CrestApps.OrchardCore.Telephony.AIToolsStartup)] = (TelephonyConstants.Feature.Area, [AIFeatureIds.Agent]),
+        [typeof(SoftPhoneAIToolsStartup)] = (TelephonyConstants.Feature.SoftPhoneCore, [AIFeatureIds.Agent]),
+        [typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup)] = (TelnyxConstants.Feature.Area, [AIConstants.Feature.OrchardCoreAIAgent]),
+        [typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup)] = (DncRegistryConstants.Features.Local, [AIFeatureIds.Agent]),
     };
 
     public static TheoryData<string, bool> Tools

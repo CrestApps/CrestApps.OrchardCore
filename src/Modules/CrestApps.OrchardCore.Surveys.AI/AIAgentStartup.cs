@@ -8,7 +8,7 @@ namespace CrestApps.OrchardCore.Surveys.AI;
 /// <summary>
 /// Adds the Surveys Agent while Surveys AI is on.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

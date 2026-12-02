@@ -46,7 +46,7 @@ public sealed class KnowledgeBaseAIToolRegistrationTests
         Assert.Equal([GetKnowledgeArticleTool.TheName, SearchKnowledgeBaseTool.TheName], tools.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(SearchKnowledgeBaseTool.TheName, new SearchKnowledgeBaseTool().Name);
         Assert.Equal(GetKnowledgeArticleTool.TheName, new GetKnowledgeArticleTool().Name);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(KnowledgeBaseConstants.Feature, feature.FeatureName);
     }
 

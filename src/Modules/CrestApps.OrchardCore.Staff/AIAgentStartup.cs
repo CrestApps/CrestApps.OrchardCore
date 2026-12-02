@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Staff;
 /// <c>team</c> records) join when Teams is on.
 /// </summary>
 [Feature(StaffConstants.Features.Staff)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

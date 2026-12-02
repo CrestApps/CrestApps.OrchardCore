@@ -94,7 +94,7 @@ public sealed class MessagingToolRegistrationTests
 
         // Assert
         Assert.Equal(_tools.Length, tools.Count);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(MessagingConstants.Feature.Workspace, feature.FeatureName);
     }
 

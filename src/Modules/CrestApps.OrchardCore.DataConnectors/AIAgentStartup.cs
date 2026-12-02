@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.DataConnectors;
 /// Adds the Data Connectors Agent while the Data Connectors and AI features are on.
 /// </summary>
 [Feature(DataConnectorConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

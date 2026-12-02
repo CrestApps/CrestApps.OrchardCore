@@ -13,10 +13,10 @@ namespace CrestApps.OrchardCore.ServiceLevels;
 
 /// <summary>
 /// The service-level AI tools, which administrators can pick on AI profiles, and the service level policies as a
-/// read-only record kind of the generic record tools, whenever the AI feature is on. The tools read the timers of every
+/// read-only record kind of the generic record tools, whenever the Orchard Core AI Agent feature is on. The tools read the timers of every
 /// kind of work with service levels (tickets, work orders...), always within what the signed-in user may see.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     /// <summary>

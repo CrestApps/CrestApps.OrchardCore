@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Commerce;
 /// content type or staff roles.
 /// </summary>
 [Feature(CommerceConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

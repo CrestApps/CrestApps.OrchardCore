@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Learning.AI;
 /// Learning Assessments is on.
 /// </summary>
 [Feature(LearningAIConstants.Features.Assistant)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

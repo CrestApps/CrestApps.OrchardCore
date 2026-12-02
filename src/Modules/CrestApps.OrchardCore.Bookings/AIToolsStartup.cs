@@ -7,12 +7,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Bookings;
 
 /// <summary>
-/// Registers the bookings AI tools when the AI feature is on: listing and reading bookings, finishing, canceling (with a
+/// Registers the bookings AI tools when the Orchard Core AI Agent feature is on: listing and reading bookings, finishing, canceling (with a
 /// refund) and charging the balance, and the dates of bookable products. The two money tools ask for approval and need an
 /// amount, its currency and an idempotency key.
 /// </summary>
 [Feature(BookingsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

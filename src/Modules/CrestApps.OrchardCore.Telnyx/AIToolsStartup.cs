@@ -8,12 +8,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Telnyx;
 
 /// <summary>
-/// Registers the Telnyx connection status and phone number tools whenever the AI feature is on. Every tool checks the
+/// Registers the Telnyx connection status and phone number tools whenever the Orchard Core AI Agent feature is on. Every tool checks the
 /// caller's permission itself; renaming a number asks for approval, since it changes what callers see. Buying and
 /// releasing numbers stay on the Telnyx numbers page, and connecting and disconnecting the account on the Telnyx
 /// settings page.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 [Feature(TelnyxConstants.Feature.Area)]
 public sealed class AIToolsStartup : StartupBase
 {

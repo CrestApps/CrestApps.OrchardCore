@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Checkout;
 /// tools join when the Marketing feature is on.
 /// </summary>
 [Feature(CheckoutConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

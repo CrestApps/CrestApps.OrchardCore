@@ -7,12 +7,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.TenantHierarchy;
 
 /// <summary>
-/// Registers the child tenant AI tools of a parent tenant whenever the AI feature is on. They work only in a parent
+/// Registers the child tenant AI tools of a parent tenant whenever the Orchard Core AI Agent feature is on. They work only in a parent
 /// tenant and check the permission of the child tenants page they mirror. Every tool that creates, sets up, changes or
 /// removes a child tenant, or decides who may enter one, asks for approval.
 /// </summary>
 [Feature(TenantHierarchyConstants.Features.Parent)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ParentAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -113,12 +113,12 @@ public sealed class ParentAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the platform AI tools of the Default tenant whenever the AI feature is on. They need
+/// Registers the platform AI tools of the Default tenant whenever the Orchard Core AI Agent feature is on. They need
 /// <c>ManageTenantHierarchy</c>, as every action of the Tenant Hierarchy page does, and every tool that changes the
 /// hierarchy asks for approval.
 /// </summary>
 [Feature(TenantHierarchyConstants.Features.Platform)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class PlatformAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Skills;
 /// Registers the skill and certificate AI tools whenever the Skills and AI features are on. Each checks the permission of
 /// the matching Skills page; the deletes ask for approval.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

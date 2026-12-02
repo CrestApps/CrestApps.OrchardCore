@@ -41,7 +41,7 @@ public sealed class ApprovalPolicyRecordKindTests
         Assert.Equal("approvalPolicy", kind.Name);
         Assert.False(kind.CanWrite);
         Assert.Equal(ApprovalsPermissions.ManageApprovalPolicies, kind.Permission);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(ApprovalsConstants.Features.Approvals, feature.FeatureName);
     }
 

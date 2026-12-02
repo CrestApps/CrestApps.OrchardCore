@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.AI.DataSources;
 /// source live in the AI Agent module, because they must not change the data source of the assistant running the turn
 /// and that check belongs to the AI Agent module.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

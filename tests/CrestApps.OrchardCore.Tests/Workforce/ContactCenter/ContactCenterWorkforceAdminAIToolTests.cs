@@ -329,7 +329,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         {
             var required = startup.GetCustomAttributes(typeof(RequireFeaturesAttribute), inherit: false).Cast<RequireFeaturesAttribute>().Single();
 
-            Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+            Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
             Assert.Single(startup.GetCustomAttributes(typeof(FeatureAttribute), inherit: false));
         }
 

@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter;
 /// the Contact Center Agents page's permission.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.ContactCenter)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ContactCenterWorkersAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -46,7 +46,7 @@ public sealed class ContactCenterWorkersAIToolsStartup : StartupBase
 /// person with the Contact Center Stages page's permission.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.TimeTracker)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ContactCenterTimeStagesAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -83,7 +83,7 @@ public sealed class ContactCenterTimeStagesAIToolsStartup : StartupBase
 /// teams that person manages.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AdherenceAdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -156,7 +156,7 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
 /// work only for a signed-in person with the Intraday page's permission.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Intraday)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class IntradayAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -207,7 +207,7 @@ public sealed class IntradayAIToolsStartup : StartupBase
 /// pages' permission. Building, adjusting, activating and deleting forecasts stay on the Forecasts page.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Forecasting)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ForecastingAdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

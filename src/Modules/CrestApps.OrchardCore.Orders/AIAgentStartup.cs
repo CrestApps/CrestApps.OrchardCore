@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Orders;
 /// when their features are on.
 /// </summary>
 [Feature(OrderConstants.Features.Orders)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

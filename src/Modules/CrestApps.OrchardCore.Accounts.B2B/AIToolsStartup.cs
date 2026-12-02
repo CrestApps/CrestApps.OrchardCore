@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Accounts.B2B;
 /// account's business buying settings (it sets credit limits and net terms, which extends credit), punchout and deleting
 /// a price list ask for approval.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

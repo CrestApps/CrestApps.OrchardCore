@@ -14,12 +14,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Invoicing.AI;
 
 /// <summary>
-/// Registers the AI tools and the record kind of the Invoicing Collections feature when the AI feature is on: the
+/// Registers the AI tools and the record kind of the Invoicing Collections feature when the Orchard Core AI Agent feature is on: the
 /// <c>sendInvoiceStatement</c> tool, and the late-fee policies as the <c>lateFeePolicy</c> kind of the generic record
 /// tools, written through the Late fees page's own editor (<c>LateFeePolicyDisplayDriver</c>) with its permission.
 /// </summary>
 [Feature(InvoicingConstants.Features.Collections)]
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 public sealed class InvoicingCollectionsAIToolsStartup : StartupBase
 {
     /// <summary>

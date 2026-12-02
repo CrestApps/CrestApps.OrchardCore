@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.PointOfSale;
 /// or with the Registers and PosDepartments recipe steps.
 /// </summary>
 [Feature(PosConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

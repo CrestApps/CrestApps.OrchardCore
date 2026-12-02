@@ -7,10 +7,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.ContentAccessControl;
 
 /// <summary>
-/// Registers the content access AI tools whenever the AI feature is on. Both need <c>EditContent</c> on the item, and
+/// Registers the content access AI tools whenever the Orchard Core AI Agent feature is on. Both need <c>EditContent</c> on the item, and
 /// setting the roles asks for approval, because it changes who may view the item.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

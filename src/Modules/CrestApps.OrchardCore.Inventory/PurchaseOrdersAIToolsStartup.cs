@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Inventory;
 /// deleting a purchase order ask for approval. No tool sends anything to a supplier.
 /// </summary>
 [Feature(InventoryConstants.Features.PurchaseOrders)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class PurchaseOrdersAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

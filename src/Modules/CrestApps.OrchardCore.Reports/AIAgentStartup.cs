@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Reports;
 /// Subscriptions is on, and the data set and query tools when the Report Builder is on.
 /// </summary>
 [Feature(ReportsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>
@@ -65,7 +65,7 @@ public sealed class AIAgentStartup : StartupBase
 /// Adds the Report Builder Agent while the Report Builder and AI features are on.
 /// </summary>
 [Feature(ReportsConstants.BuilderFeature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class BuilderAIAgentStartup : StartupBase
 {
     /// <summary>

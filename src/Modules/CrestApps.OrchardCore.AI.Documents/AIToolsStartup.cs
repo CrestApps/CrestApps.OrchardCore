@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AI.Documents;
 /// Registers the AI tool that lists an AI profile's documents, when the AI Documents for Profiles feature is on.
 /// </summary>
 [Feature(AIConstants.Feature.ProfileDocuments)]
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

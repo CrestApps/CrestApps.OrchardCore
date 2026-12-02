@@ -96,7 +96,7 @@ public sealed class Batch20ToolRegistrationTests
 
         // Assert
         Assert.Equal(expectedCount, tools.Count);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(featureId, feature?.FeatureName);
     }
 

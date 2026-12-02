@@ -7,12 +7,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Timeline;
 
 /// <summary>
-/// Adds the Timeline AI tools when the AI feature is on: reading the history of any record with a timeline, and adding
+/// Adds the Timeline AI tools when the Orchard Core AI Agent feature is on: reading the history of any record with a timeline, and adding
 /// an internal note to it. Each tool acts as the signed-in person, with the access the record's module gives on the
 /// timeline card.
 /// </summary>
 [Feature(TimelineConstants.Features.Timeline)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

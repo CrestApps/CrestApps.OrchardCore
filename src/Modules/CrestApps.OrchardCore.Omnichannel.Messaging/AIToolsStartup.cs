@@ -11,12 +11,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Omnichannel.Messaging;
 
 /// <summary>
-/// Registers the messaging workspace AI tools whenever the AI feature is on, and the message templates as the
+/// Registers the messaging workspace AI tools whenever the Orchard Core AI Agent feature is on, and the message templates as the
 /// <c>messageTemplate</c> record kind of the generic record tools, read and written through the template editor with the
 /// permission the Templates page checks. Every tool checks the caller's workspace permission itself, and each
 /// conversation tool checks the conversation operation on the conversation, as the workspace does.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(MessagingConstants.Feature.Workspace)]
 public sealed class AIToolsStartup : StartupBase
 {

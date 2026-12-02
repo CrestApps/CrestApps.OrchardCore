@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Shipping;
 /// editor replay cannot post yet.
 /// </summary>
 [Feature(ShippingConstants.Features.Shipping)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

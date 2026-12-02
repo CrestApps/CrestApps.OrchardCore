@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.PointOfSale;
 /// absolute values that can be corrected until a pay run takes them, so it needs no preview token.
 /// </summary>
 [Feature(PosConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ShiftTipsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

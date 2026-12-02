@@ -8,11 +8,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Reports;
 
 /// <summary>
-/// Registers the AI tools that list, describe, run and export reports whenever the AI feature is on. One set of tools
+/// Registers the AI tools that list, describe, run and export reports whenever the Orchard Core AI Agent feature is on. One set of tools
 /// serves every built-in report and, when the Report Builder is on, every designed report.
 /// </summary>
 [Feature(ReportsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

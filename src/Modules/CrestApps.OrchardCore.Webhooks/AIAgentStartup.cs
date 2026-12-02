@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Webhooks;
 /// Adds the Webhooks Agent while the Webhooks and AI features are on.
 /// </summary>
 [Feature(WebhooksConstants.Feature.Webhooks)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

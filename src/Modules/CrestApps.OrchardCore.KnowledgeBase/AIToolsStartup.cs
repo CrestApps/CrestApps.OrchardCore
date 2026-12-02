@@ -7,12 +7,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.KnowledgeBase;
 
 /// <summary>
-/// Registers the Knowledge Base AI tools, which administrators can pick on AI profiles, whenever the AI feature is on:
+/// Registers the Knowledge Base AI tools, which administrators can pick on AI profiles, whenever the Orchard Core AI Agent feature is on:
 /// search the help articles and read one. Both act as the signed-in user, return only published articles that user may
 /// open, change nothing and ask for no approval.
 /// </summary>
 [Feature(KnowledgeBaseConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

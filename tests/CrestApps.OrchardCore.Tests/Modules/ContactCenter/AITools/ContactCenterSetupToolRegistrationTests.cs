@@ -110,7 +110,7 @@ public sealed class ContactCenterSetupToolRegistrationTests
 
             // Assert
             Assert.Equal(_tools.Count(tool => tool.Startup == startup), tools.Count);
-            Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+            Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
             Assert.Equal(featureId, feature.FeatureName);
         }
     }

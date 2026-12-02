@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.TimeZones;
 /// Registers the time zone map AI tool whenever the Time Zones and AI features are on. It needs
 /// <c>ManageTimeZoneMaps</c>, as the Time Zones admin pages do.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -84,7 +84,7 @@ public sealed class SchedulingAdminAIToolRegistrationTests
         // Assert
         Assert.Equal(9, tools.Count);
         Assert.Equal(2, tools.Values.Count(tool => tool.RequiresApproval));
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(SchedulingConstants.Features.Scheduling, feature.FeatureName);
         Assert.Equal(
             new[] { BookAppointmentTool.ToolName, ChangeAppointmentTool.ToolName, FindAppointmentSlotsTool.ToolName, ListAppointmentTypesTool.ToolName },

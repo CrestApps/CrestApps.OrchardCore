@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements;
 /// gated on the screens' feature because the activity list filters the tools page with are registered by it. Every tool
 /// and kind checks the caller's permission itself.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 [Feature(OmnichannelConstants.Features.Managements)]
 public sealed class AIToolsStartup : StartupBase
 {
@@ -155,7 +155,7 @@ public sealed class AIToolsStartup : StartupBase
 /// Registers the AI tools for the subject flows, the numbers not in service, contact consent and the automated AI calls
 /// and texts, the records of the Omnichannel Management screens. Every tool checks the caller's permission itself.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 [Feature(OmnichannelConstants.Features.Managements)]
 public sealed class ManagementAIToolsStartup : StartupBase
 {
@@ -230,7 +230,7 @@ public sealed class ManagementAIToolsStartup : StartupBase
 /// tools cannot pass, so <c>saveOmnichannelAddress</c> writes addresses. They belong to the Channel Endpoints feature,
 /// which can be on without the full management screens. Every tool and kind checks the caller's permission itself.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 [Feature(OmnichannelConstants.Features.ChannelEndpoints)]
 public sealed class ChannelEndpointsAIToolsStartup : StartupBase
 {
@@ -270,7 +270,7 @@ public sealed class ChannelEndpointsAIToolsStartup : StartupBase
 /// record kinds of the generic record tools, read and written through their editors with the rules of their admin pages.
 /// Every tool and kind checks the caller's permission itself.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 [Feature(OmnichannelConstants.Features.Crm)]
 public sealed class CrmAIToolsStartup : StartupBase
 {

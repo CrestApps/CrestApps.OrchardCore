@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.WorkOrders;
 /// Agreements is on, and the asset, service level, territory and record tools when their features are on.
 /// </summary>
 [Feature(WorkOrdersConstants.Features.WorkOrders)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

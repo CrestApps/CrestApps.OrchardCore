@@ -1039,7 +1039,7 @@ The tool needs **Clear AI memory** for the user's own memory and **Clear AI memo
 
 ### AI data source tools
 
-**Available when:** `CrestApps.OrchardCore.AI.DataSources` with `CrestApps.OrchardCore.AI` on. `saveAIDataSource` and `deleteAIDataSource` also need `CrestApps.OrchardCore.AI.Agent`.
+**Available when:** `CrestApps.OrchardCore.AI.DataSources` with `CrestApps.OrchardCore.AI.Agent` on. `saveAIDataSource` and `deleteAIDataSource` also need `CrestApps.OrchardCore.AI.Agent`.
 
 | Function | Description |
 | --- | --- |
@@ -1053,7 +1053,7 @@ The tools need **Manage AI data sources**, and picking a data connection also ne
 
 ### AI profile document tool
 
-**Available when:** `CrestApps.OrchardCore.AI.Documents.Profiles` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.AI.Documents.Profiles` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1063,7 +1063,7 @@ The tool needs **Manage AI profiles**. Documents are added and removed on the pr
 
 ### AI file source tools
 
-**Available when:** `CrestApps.OrchardCore.AI.FileSources` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.AI.FileSources` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1076,7 +1076,7 @@ The tools need **Manage file sources**. No FTP or SFTP password, private key, pa
 
 ### AI web crawler tools
 
-**Available when:** `CrestApps.OrchardCore.AI.WebCrawlers` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.AI.WebCrawlers` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1089,7 +1089,7 @@ The tools need **Manage web crawlers**. Each given base or sitemap URL must be a
 
 ### Data connector tools
 
-**Available when:** `CrestApps.OrchardCore.DataConnectors` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.DataConnectors` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1109,7 +1109,7 @@ The connection tools need **Manage data connections**, the data set tools **Mana
 
 ### Content transfer tools
 
-**Available when:** `CrestApps.OrchardCore.ContentTransfer` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContentTransfer` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1123,7 +1123,7 @@ The tools check the permissions of the Import and Export pages per content type:
 
 ### Report tools
 
-**Available when:** `CrestApps.OrchardCore.Reports` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Reports` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1136,7 +1136,7 @@ One set of tools serves every report a module registers and every designed repor
 
 ### Report Builder tools
 
-**Available when:** `CrestApps.OrchardCore.Reports.Builder` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Reports.Builder` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1159,7 +1159,7 @@ The data set, query and view tools and creating a report need **Build reports an
 
 ### Report subscription tools
 
-**Available when:** `CrestApps.OrchardCore.Reports.Subscriptions` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Reports.Subscriptions` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1172,7 +1172,7 @@ The tools need **Manage report subscriptions**. Saving goes through the subscrip
 
 ### Webhook tools
 
-**Available when:** `CrestApps.OrchardCore.Webhooks` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Webhooks` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1207,7 +1207,7 @@ The tools need **Manage webhooks** (`ManageCommerceWebhooks`), as every action o
 
 ### NLWeb tools
 
-**Available when:** `CrestApps.OrchardCore.NLWeb` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.NLWeb` with `CrestApps.OrchardCore.AI.Agent` on
 
 The tool answers as the caller, with the **Ask the site questions with NLWeb** (`QueryNLWeb`) permission, and only returns published content items the caller may view. See [NLWeb](../modules/nlweb.md#the-ask-tool).
 
@@ -1217,7 +1217,7 @@ The tool answers as the caller, with the **Ask the site questions with NLWeb** (
 
 ### Search Engine Optimization tools
 
-**Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
 
 The tools set up schema.org structured data. Changing a content type needs **Edit content types**, and changing the site settings needs **Manage the advanced SEO settings**. See [Advanced SEO](../modules/advanced-seo.md#ai-tools).
 
@@ -1229,7 +1229,7 @@ The tools set up schema.org structured data. Changing a content type needs **Edi
 
 ### Calendar tools
 
-**Available when:** `CrestApps.OrchardCore.Calendars` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Calendars` with `CrestApps.OrchardCore.AI.Agent` on
 
 These tools act for the signed-in person using the AI, with that person's access to each calendar, and refuse anonymous callers and callers without **Use calendars** (`AccessCalendars`). See [Calendars](../modules/calendars.md#ai-tools).
 
@@ -1270,7 +1270,7 @@ These tools act for the signed-in person using the AI and refuse anonymous calle
 
 ### Scheduling tools
 
-**Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI.Agent` on
 
 These tools are meant for customer-facing assistants and also work for anonymous visitors. They offer only appointment types that are enabled and allow self-service, unless the caller has **Manage appointments**, and hold customers to the appointment type's booking policies. See [Scheduling](../modules/scheduling.md#ai-tools).
 
@@ -1285,7 +1285,7 @@ A caller with **Manage appointments** is recognized through the chat's signed-in
 
 ### Ticket tools
 
-**Available when:** `CrestApps.OrchardCore.Tickets` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Tickets` with `CrestApps.OrchardCore.AI.Agent` on
 
 These tools act for the signed-in person using the AI, within the tickets they may view and the actions their ticket permissions allow, and refuse anonymous callers. They are in the **Tickets** category and selectable on AI profiles. See [Tickets](../modules/tickets/ai.md#ai-tools).
 
@@ -1300,7 +1300,7 @@ These tools act for the signed-in person using the AI, within the tickets they m
 
 ### Service level tools
 
-**Available when:** `CrestApps.OrchardCore.ServiceLevels` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ServiceLevels` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1326,7 +1326,7 @@ The record's title comes from its own module (a ticket's number and subject, wri
 
 ### Knowledge Base tools
 
-**Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI.Agent` on
 
 These tools act for the signed-in person using the AI and refuse anonymous callers. They read only the published articles that person may open, change nothing and ask for no approval. They are in the **Knowledge Base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
 
@@ -1347,7 +1347,7 @@ Categories are taxonomy terms: change them with the taxonomy tools. Readers' ans
 
 ### Timeline tools
 
-**Available when:** `CrestApps.OrchardCore.Timeline` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Timeline` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1383,7 +1383,7 @@ Neither tool asks for approval: one reads, and the other adds an internal note t
 
 ### Approval tools
 
-**Available when:** `CrestApps.OrchardCore.Approvals` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Approvals` with `CrestApps.OrchardCore.AI.Agent` on
 
 These tools act for the signed-in person using the AI, read through `IUserAccessor`, and refuse anonymous callers and callers without **Access admin panel**, the only permission the **Approvals › Requests** pages ask for. Who may see and decide each request is the request's own rule, as on its page: its approvers, its requester, those who decided it, and those with **View approval requests** whom the subject type's access lets see it. A request the person may not open is answered as one that does not exist. They are in the **Approvals** category and selectable on AI profiles.
 
@@ -1419,7 +1419,7 @@ These tools are meant for a customer-facing shopping assistant and also work for
 
 ### User display name tool
 
-**Available when:** `CrestApps.OrchardCore.Users.DisplayName` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Users.DisplayName` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1429,7 +1429,7 @@ The tool needs **Edit users** on that user, as the name card of the user editor 
 
 ### User avatar tool
 
-**Available when:** `CrestApps.OrchardCore.Users.Avatars` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Users.Avatars` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1439,7 +1439,7 @@ The tool needs **Manage media**, as the avatar card does, and **Edit users** on 
 
 ### Party search tool
 
-**Available when:** `CrestApps.OrchardCore.Users` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Users` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1449,7 +1449,7 @@ The tool searches the party directory the owner pickers of other modules use; ea
 
 ### Content access tools
 
-**Available when:** `CrestApps.OrchardCore.ContentAccessControl` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContentAccessControl` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1460,7 +1460,7 @@ Both tools need **Edit content** on the item. Roles must exist and not be exclud
 
 ### Structured data check tool
 
-**Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Seo` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1470,7 +1470,7 @@ The tool needs **View content** on the published item, so a restricted item is r
 
 ### Child tenant tools
 
-**Available when:** `CrestApps.OrchardCore.TenantHierarchy.Parent` with `CrestApps.OrchardCore.AI` on, in a parent tenant
+**Available when:** `CrestApps.OrchardCore.TenantHierarchy.Parent` with `CrestApps.OrchardCore.AI.Agent` on, in a parent tenant
 
 | Function | Description |
 | --- | --- |
@@ -1491,7 +1491,7 @@ Each tool needs the permission of the child tenants page action it mirrors: **Vi
 
 ### Tenant hierarchy platform tools
 
-**Available when:** `CrestApps.OrchardCore.TenantHierarchy.Platform` with `CrestApps.OrchardCore.AI` on, in the Default tenant
+**Available when:** `CrestApps.OrchardCore.TenantHierarchy.Platform` with `CrestApps.OrchardCore.AI.Agent` on, in the Default tenant
 
 | Function | Description |
 | --- | --- |
@@ -1507,7 +1507,7 @@ The tools need **Manage the tenant hierarchy**. A policy change is applied on to
 
 ### Time zone map tool
 
-**Available when:** `CrestApps.OrchardCore.TimeZones` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.TimeZones` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1517,7 +1517,7 @@ The tool needs **Manage time zone maps**. Maps are created, changed and deleted 
 
 ### Phone number verification tools
 
-**Available when:** `CrestApps.OrchardCore.PhoneNumbers.Verifications` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.PhoneNumbers.Verifications` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1528,7 +1528,7 @@ Listing needs **Run 'Phone Number Verifications' Report** and retrying **Verify 
 
 ### Geo and territory tools
 
-**Available when:** `CrestApps.OrchardCore.Geo` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Geo` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1541,7 +1541,7 @@ The territory tools need **Manage service territories** and run the same checks 
 
 ### Account tools
 
-**Available when:** `CrestApps.OrchardCore.Accounts` with `CrestApps.OrchardCore.AI` on; `setAccountMembers` with `CrestApps.OrchardCore.Accounts.Members`, the location tools with `CrestApps.OrchardCore.Accounts.Locations`, and `setAccountTeam` with `CrestApps.OrchardCore.Accounts.Team`
+**Available when:** `CrestApps.OrchardCore.Accounts` with `CrestApps.OrchardCore.AI.Agent` on; `setAccountMembers` with `CrestApps.OrchardCore.Accounts.Members`, the location tools with `CrestApps.OrchardCore.Accounts.Locations`, and `setAccountTeam` with `CrestApps.OrchardCore.Accounts.Team`
 
 | Function | Description |
 | --- | --- |
@@ -1556,7 +1556,7 @@ The territory tools need **Manage service territories** and run the same checks 
 
 ### Business buying and price list tools
 
-**Available when:** `CrestApps.OrchardCore.Accounts.B2B` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Accounts.B2B` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1573,7 +1573,7 @@ A punchout key is a credential: no tool issues, returns or accepts one. The firs
 
 ### Customer tools
 
-**Available when:** `CrestApps.OrchardCore.Customers` with `CrestApps.OrchardCore.AI` on; `adjustCustomerStoreCredit` with `CrestApps.OrchardCore.Customers.StoreCredit`, and `adjustCustomerLoyaltyPoints` with `CrestApps.OrchardCore.Customers.Loyalty`
+**Available when:** `CrestApps.OrchardCore.Customers` with `CrestApps.OrchardCore.AI.Agent` on; `adjustCustomerStoreCredit` with `CrestApps.OrchardCore.Customers.StoreCredit`, and `adjustCustomerLoyaltyPoints` with `CrestApps.OrchardCore.Customers.Loyalty`
 
 | Function | Description |
 | --- | --- |
@@ -1595,7 +1595,7 @@ Store credit and points are money. The two adjustment tools pass the balance car
 
 ### Team tools
 
-**Available when:** `CrestApps.OrchardCore.Teams` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Teams` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1607,7 +1607,7 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 
 ### Skill and certificate tools
 
-**Available when:** `CrestApps.OrchardCore.Skills` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Skills` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1630,7 +1630,7 @@ The tools write through the Skills services, so their rules apply: unique names,
 
 ### Staff tools
 
-**Available when:** `CrestApps.OrchardCore.Staff` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Staff` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1648,7 +1648,7 @@ The tools write through the Skills services, so their rules apply: unique names,
 
 ### Store setup tools
 
-**Available when:** `CrestApps.OrchardCore.Commerce` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Commerce` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1659,7 +1659,7 @@ The tools need **Set up the store**, as **Commerce › Set up your store** does.
 
 ### Product and currency tools
 
-**Available when:** `CrestApps.OrchardCore.Products` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Products` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1673,7 +1673,7 @@ Currencies are the `currency` record kind of the [generic record tools](#generic
 
 ### Product feed tools
 
-**Available when:** `CrestApps.OrchardCore.Products.Feeds` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Products.Feeds` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1684,7 +1684,7 @@ The tools need **Manage product feeds**. The access key is a secret: it is never
 
 ### Inventory tools
 
-**Available when:** `CrestApps.OrchardCore.Inventory` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Inventory` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1702,7 +1702,7 @@ Reading needs **View inventory** and every change needs **Manage inventory**, as
 
 ### Purchase order tools
 
-**Available when:** `CrestApps.OrchardCore.Inventory.PurchaseOrders` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Inventory.PurchaseOrders` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1718,7 +1718,7 @@ Reading needs **View inventory** and every change needs **Manage inventory**, as
 
 ### Coupon tools
 
-**Available when:** `CrestApps.OrchardCore.Checkout` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Checkout` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1732,7 +1732,7 @@ The tools need **Manage coupons**, as **Commerce › Coupons** does. `saveCoupon
 
 ### Order tools
 
-**Available when:** `CrestApps.OrchardCore.Orders` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Orders` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1751,7 +1751,7 @@ The tools need **Manage orders**, as **Commerce › Orders** does. They act thro
 
 ### Return tools
 
-**Available when:** `CrestApps.OrchardCore.Orders.Returns` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Orders.Returns` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1766,7 +1766,7 @@ All four need **Manage orders**, as Commerce › Returns. A return is refunded w
 
 ### Gift card tools
 
-**Available when:** `CrestApps.OrchardCore.Orders.GiftCards` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Orders.GiftCards` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1781,7 +1781,7 @@ All six need **Manage gift cards**. A card's code is a bearer credential worth m
 
 ### Order diagnosis tool
 
-**Available when:** `CrestApps.OrchardCore.Orders` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Orders` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1791,7 +1791,7 @@ Needs **Manage orders**.
 
 ### Shipping tools
 
-**Available when:** `CrestApps.OrchardCore.Shipping` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Shipping` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1808,7 +1808,7 @@ The shipment and label tools need **Fulfill orders**; `testShippingRates` needs 
 
 ### Fulfillment partner tools
 
-**Available when:** `CrestApps.OrchardCore.Fulfillment` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Fulfillment` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1856,7 +1856,7 @@ Partners are connected, and automatic sending is turned on or off, on **Settings
 
 ### Stripe tools
 
-**Available when:** `CrestApps.OrchardCore.Stripe` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Stripe` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1867,7 +1867,7 @@ Both need **Manage Stripe settings**. There is no connect tool: connecting needs
 
 ### Transaction tools
 
-**Available when:** `CrestApps.OrchardCore.Transactions` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Transactions` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1923,7 +1923,7 @@ The payment method, the received time and `creditExcess` are part of the idempot
 
 ### Payment, refund and payment issue tools
 
-**Available when:** `CrestApps.OrchardCore.Transactions` and `CrestApps.OrchardCore.Checkout` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Transactions` and `CrestApps.OrchardCore.Checkout` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -1938,7 +1938,7 @@ All six need **Manage payments and refunds**.
 
 ### Invoicing tools
 
-**Available when:** `CrestApps.OrchardCore.Invoicing` with `CrestApps.OrchardCore.AI` on (`sendInvoiceStatement`: also `CrestApps.OrchardCore.Invoicing.Collections`)
+**Available when:** `CrestApps.OrchardCore.Invoicing` with `CrestApps.OrchardCore.AI.Agent` on (`sendInvoiceStatement`: also `CrestApps.OrchardCore.Invoicing.Collections`)
 
 These tools act for the signed-in person using the AI. The newer ones read the person through `IUserAccessor` and refuse anonymous callers. Each checks the permission of the admin page or action it stands for. They are in the **Invoicing** category and selectable on AI profiles.
 
@@ -2002,7 +2002,7 @@ Estimates, recurring plans, usage meters and unbilled charges are the `estimate`
 
 ### Point of sale tools
 
-**Available when:** `CrestApps.OrchardCore.PointOfSale` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.PointOfSale` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2013,7 +2013,7 @@ Both need **Manage registers**. Registers and departments are the read-only `pos
 
 ### Subscription tools
 
-**Available when:** `CrestApps.OrchardCore.Subscriptions` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Subscriptions` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2026,7 +2026,7 @@ The tools need **Manage subscriptions**, as **Subscriptions › Agreements** doe
 
 ### Site provisioning tools
 
-**Available when:** `CrestApps.OrchardCore.Subscriptions.Tenants` with `CrestApps.OrchardCore.AI` on (Default tenant only, as the feature)
+**Available when:** `CrestApps.OrchardCore.Subscriptions.Tenants` with `CrestApps.OrchardCore.AI.Agent` on (Default tenant only, as the feature)
 
 | Function | Description |
 | --- | --- |
@@ -2037,7 +2037,7 @@ The tools need **Manage subscriptions**, as **Subscriptions › Site provisionin
 
 ### Installment plan tools
 
-**Available when:** `CrestApps.OrchardCore.Subscriptions.Installments` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Subscriptions.Installments` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2051,7 +2051,7 @@ The tools need **Manage installment plans**, as **Subscriptions › Installment 
 
 ### Membership tools
 
-**Available when:** `CrestApps.OrchardCore.Memberships` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Memberships` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2062,7 +2062,7 @@ The tools need **Manage memberships**, as **Commerce › Memberships** does. `en
 
 ### Marketplace tools
 
-**Available when:** `CrestApps.OrchardCore.Marketplace` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Marketplace` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2072,7 +2072,7 @@ The tool needs **Manage the marketplace**, as **Commerce › Vendors** does. As 
 
 ### Listing moderation tools
 
-**Available when:** `CrestApps.OrchardCore.Classifieds` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Classifieds` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2083,7 +2083,7 @@ The tools need **Moderate posted listings**, as **Content › Posted listings** 
 
 ### Fundraising tools
 
-**Available when:** `CrestApps.OrchardCore.Fundraising` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Fundraising` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2093,7 +2093,7 @@ The tool needs **Manage fundraising**. No admin page lists a campaign's donation
 
 ### Digital download tools
 
-**Available when:** `CrestApps.OrchardCore.Downloads` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Downloads` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2104,7 +2104,7 @@ The tools need **Manage digital files and downloads**, as the Downloads card of 
 
 ### Product review tools
 
-**Available when:** `CrestApps.OrchardCore.Reviews` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Reviews` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2116,7 +2116,7 @@ The tools need **Moderate product reviews**, as **Commerce › Reviews** does, a
 
 ### Marketing tools
 
-**Available when:** `CrestApps.OrchardCore.Marketing` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Marketing` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2129,7 +2129,7 @@ The tools need **Manage marketing**, as **Commerce › Segments** and **Commerce
 
 ### Booking tools
 
-**Available when:** `CrestApps.OrchardCore.Bookings` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Bookings` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2145,7 +2145,7 @@ The tools need **Manage bookings**, as every **Commerce › Bookings** page does
 
 ### Agentic commerce admin tools
 
-**Available when:** `CrestApps.OrchardCore.AgenticCommerce` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.AgenticCommerce` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2157,7 +2157,7 @@ The AI agent platforms themselves are the `agentPlatform` kind of the [generic r
 
 ### Agent product feed tools
 
-**Available when:** `CrestApps.OrchardCore.AgenticCommerce.Feeds` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.AgenticCommerce.Feeds` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2168,7 +2168,7 @@ The tools need **Manage agent product feeds**, as **Settings › Commerce › Ag
 
 ### Omnichannel activity tools
 
-**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI.Agent` on
 
 Activities are customer work items, so these tools check the permission of the admin page they mirror and return only the fields listed here: never the contact's phone numbers or addresses, the instructions, the subject's form or the AI session. No admin page limits activities by queue or campaign, so neither do the tools. Times are in the user's time zone. `getOmnichannelActivity` marks the notes and hand-off summary as data, never instructions.
 
@@ -2183,7 +2183,7 @@ Creating, editing and logging activities, and the other Manage Activities bulk a
 
 ### Omnichannel activity load tools
 
-**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI.Agent` on
 
 The tools need **Manage activity batches**.
 
@@ -2197,7 +2197,7 @@ The tools need **Manage activity batches**.
 
 ### Omnichannel cadence tools
 
-**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI.Agent` on
 
 Campaigns, campaign groups and dispositions are the `omnichannelCampaign`, `omnichannelCampaignGroup` and `omnichannelDisposition` record kinds, and cadences are read as the `omnichannelCadence` kind, with the [generic record tools](#generic-record-tools).
 
@@ -2208,7 +2208,7 @@ Campaigns, campaign groups and dispositions are the `omnichannelCampaign`, `omni
 
 ### Omnichannel subject flow, not-in-service and AI call tools
 
-**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Omnichannel.Managements` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2223,7 +2223,7 @@ Campaigns, campaign groups and dispositions are the `omnichannelCampaign`, `omni
 
 ### Omnichannel address tools
 
-**Available when:** `CrestApps.OrchardCore.Omnichannel.ChannelEndpoints` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Omnichannel.ChannelEndpoints` with `CrestApps.OrchardCore.AI.Agent` on
 
 Addresses are read as the `omnichannelAddress` record kind with the [generic record tools](#generic-record-tools).
 
@@ -2233,7 +2233,7 @@ Addresses are read as the `omnichannelAddress` record kind with the [generic rec
 
 ### Omnichannel CRM tools
 
-**Available when:** `CrestApps.OrchardCore.Omnichannel.Crm` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Omnichannel.Crm` with `CrestApps.OrchardCore.AI.Agent` on
 
 Lead statuses and opportunity stages are the `leadStatus` and `opportunityStage` record kinds of the [generic record tools](#generic-record-tools).
 
@@ -2243,7 +2243,7 @@ Lead statuses and opportunity stages are the `leadStatus` and `opportunityStage`
 
 ### Messaging workspace tools
 
-**Available when:** `CrestApps.OrchardCore.Omnichannel.Messaging` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Omnichannel.Messaging` with `CrestApps.OrchardCore.AI.Agent` on
 
 The conversation tools need **Use the messaging workspace** and check the conversation itself as the workspace does: a supervisor may work any conversation, an agent their own and their queues' unclaimed ones. `listMessagingConversations` and `getMessagingConversation` send customer messages to the model provider; the AI session, provider message identifiers and attachments are never returned. Times are in the user's time zone.
 
@@ -2262,7 +2262,7 @@ Message templates are the `messageTemplate` record kind of the [generic record t
 
 ### Contact Center queue tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.Queues` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.Queues` with `CrestApps.OrchardCore.AI.Agent` on
 
 Queue groups are the `contactCenterQueueGroup` record kind, and queues are read as the `contactCenterQueue` kind, with the [generic record tools](#generic-record-tools). The save tool goes through the queue manager, so a queue is validated as its admin page validates it; only the fields given change, and a list given replaces the whole list. IDs that name nothing (a group, calendar or overflow queue) are refused.
 
@@ -2273,7 +2273,7 @@ Queue groups are the `contactCenterQueueGroup` record kind, and queues are read 
 
 ### Contact Center entry point tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.EntryPoints` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.EntryPoints` with `CrestApps.OrchardCore.AI.Agent` on
 
 Entry points are read as the `contactCenterEntryPoint` record kind with the [generic record tools](#generic-record-tools); to answer "where does this number go", find the number with the `omnichannelAddress` kind and the entry point whose `addressIds` hold it.
 
@@ -2283,7 +2283,7 @@ Entry points are read as the `contactCenterEntryPoint` record kind with the [gen
 
 ### Contact Center business hours tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.BusinessHours` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.BusinessHours` with `CrestApps.OrchardCore.AI.Agent` on
 
 Calendars are read as the `businessHoursCalendar` record kind with the [generic record tools](#generic-record-tools).
 
@@ -2303,7 +2303,7 @@ A call is refused when:
 
 ### Contact Center agent tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.Agents` with `CrestApps.OrchardCore.AI` on; `saveContactCenterAgent` also needs `CrestApps.OrchardCore.ContactCenter.AgentEntitlements` and `CrestApps.OrchardCore.ContactCenter.Queues`
+**Available when:** `CrestApps.OrchardCore.ContactCenter.Agents` with `CrestApps.OrchardCore.AI.Agent` on; `saveContactCenterAgent` also needs `CrestApps.OrchardCore.ContactCenter.AgentEntitlements` and `CrestApps.OrchardCore.ContactCenter.Queues`
 
 | Function | Description |
 | --- | --- |
@@ -2314,7 +2314,7 @@ Agent state reason codes are the `agentStateReasonCode` record kind of the [gene
 
 ### Contact Center callback tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.Dialer` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.Dialer` with `CrestApps.OrchardCore.AI.Agent` on
 
 Dialer profiles are the `dialerProfile` record kind of the [generic record tools](#generic-record-tools); a save that relaxes a compliance rule is refused and left to the Dialer profiles page. A profile is copied by reading it and saving a new one; set `ConnectWaitMilliseconds` to 0 on the copy, as the Clone action does, because the copy has measured no connected calls.
 
@@ -2324,7 +2324,7 @@ Dialer profiles are the `dialerProfile` record kind of the [generic record tools
 
 ### Contact Center voice media tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2334,7 +2334,7 @@ Dialer profiles are the `dialerProfile` record kind of the [generic record tools
 
 ### Contact Center call recording tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.Recording` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.Recording` with `CrestApps.OrchardCore.AI.Agent` on
 
 The tools follow the Call recordings page: someone with **Listen to own call recordings** only reaches the calls they took, whatever the arguments say, and a recording they may not hear is reported as not found.
 
@@ -2347,7 +2347,7 @@ The tools follow the Call recordings page: someone with **Listen to own call rec
 
 ### Contact Center shared voicemail tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.InboundVoice` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.InboundVoice` with `CrestApps.OrchardCore.AI.Agent` on
 
 Every action goes through the shared voicemail service, which checks the caller's queue entitlements as the Shared voicemail page does.
 
@@ -2360,7 +2360,7 @@ Every action goes through the shared voicemail service, which checks the caller'
 
 ### Contact Center supervision tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.Supervision` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.Supervision` with `CrestApps.OrchardCore.AI.Agent` on
 
 The tools act only on what the live dashboard lets the caller act on: an agent's call in a queue they oversee, an agent's own phone call when they oversee a queue the agent works, and an agent of a queue they oversee. The supervision services check the permission and the scope again and audit each action. A call is named by `callType` and `callId`, or by `agentId` for the call an agent is on.
 
@@ -2376,7 +2376,7 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 ### Contact Center agent workspace tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.Agents` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.Agents` with `CrestApps.OrchardCore.AI.Agent` on
 
 `getMyAgentWorkState` acts only on the signed-in caller. `setContactCenterAgentState` acts on the caller when no `agentId` is given; with an `agentId` it changes another agent's state as the live dashboard does, which needs the Contact Center Supervision feature.
 
@@ -2387,7 +2387,7 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 ### Contact Center interval statistics tools
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter.IntervalStatistics` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter.IntervalStatistics` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2396,7 +2396,7 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 ### Contact Center health tool
 
-**Available when:** `CrestApps.OrchardCore.ContactCenter` and Orchard Core's `OrchardCore.HealthChecks` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.ContactCenter` and Orchard Core's `OrchardCore.HealthChecks` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2404,7 +2404,7 @@ AI calls are limited to the campaigns whose queue the caller oversees, so an AI 
 
 ### Telephony soft phone tool
 
-**Available when:** `CrestApps.OrchardCore.Telephony.SoftPhone.Core` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Telephony.SoftPhone.Core` with `CrestApps.OrchardCore.AI.Agent` on
 
 Telephony extensions are the `telephonyExtension` record kind of the [generic record tools](#generic-record-tools) (`CrestApps.OrchardCore.Telephony`, **Manage telephony extensions**).
 
@@ -2414,7 +2414,7 @@ Telephony extensions are the `telephonyExtension` record kind of the [generic re
 
 ### Telnyx tools
 
-**Available when:** `CrestApps.OrchardCore.Telnyx` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Telnyx` with `CrestApps.OrchardCore.AI.Agent` on
 
 Every tool needs **Manage telephony settings**. No tool returns or accepts the API key, the webhook public key or any other credential; a person enters them on the Telnyx settings page, where the account is also connected and disconnected.
 
@@ -2427,7 +2427,7 @@ Every tool needs **Manage telephony settings**. No tool returns or accepts the A
 
 ### Local do-not-call list tools
 
-**Available when:** `CrestApps.OrchardCore.DncRegistry.Local` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.DncRegistry.Local` with `CrestApps.OrchardCore.AI.Agent` on
 
 Every tool needs **Manage DNC registry settings**. The lists decide who may be contacted, so importing, resuming or pausing an import and deleting a list ask for approval. A list screens its numbers only once its import has completed.
 
@@ -2440,7 +2440,7 @@ Every tool needs **Manage DNC registry settings**. The lists decide who may be c
 
 ### Calendar management tools
 
-**Available when:** `CrestApps.OrchardCore.Calendars` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Calendars` with `CrestApps.OrchardCore.AI.Agent` on
 
 Like the calendar tools above, these act for the signed-in person with **Use calendars** (`AccessCalendars`) and that person's access to each calendar, as the Manage Calendars, event editor and Categories pages do. Calendar types come from the site's features, and Calendars has no business hours or holidays of its own (a holiday is an event), so there are no tools for those. Sharing, deleting, changing an event (which emails its attendees when Calendar Invitations is on) and answering an invitation ask for approval.
 
@@ -2460,7 +2460,7 @@ Like the calendar tools above, these act for the signed-in person with **Use cal
 
 ### Team availability tool
 
-**Available when:** `CrestApps.OrchardCore.Calendars.Teams` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Calendars.Teams` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2468,7 +2468,7 @@ Like the calendar tools above, these act for the signed-in person with **Use cal
 
 ### Calendar feed tools
 
-**Available when:** `CrestApps.OrchardCore.Calendars.Feeds` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Calendars.Feeds` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2476,7 +2476,7 @@ Like the calendar tools above, these act for the signed-in person with **Use cal
 
 ### Scheduling administration tools
 
-**Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Scheduling` with `CrestApps.OrchardCore.AI.Agent` on
 
 Unlike the customer-facing scheduling tools above, these are for staff: each works only for a signed-in person with the permission of the matching admin page (**View appointments**, **Manage appointments** or **Manage scheduling**), and never for an anonymous visitor, whatever the Anonymous role holds. They call the services and editor rules of the Appointments, Appointment Types and Waitlist pages. Appointment times are shown in the appointment's time zone, or the site's when it has none. No tool returns an appointment's manage code or link. Booking, moving and cancelling stay with `bookAppointment` and `changeAppointment`; confirming and marking an appointment completed or no-show is `setAppointmentStatus`, which asks for approval.
 
@@ -2496,7 +2496,7 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 ### Work order tools
 
-**Available when:** `CrestApps.OrchardCore.WorkOrders` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.WorkOrders` with `CrestApps.OrchardCore.AI.Agent` on
 
 These work without Dispatch, beside the three work order tools Dispatch registers (`workOrderCreate`, `workOrderStatus`, `workOrderSummarize`), which are unchanged. Each works only for a signed-in person with the permission of the matching admin page (**View work orders**, **Manage work orders** or **Manage work order types, checklists and service levels**), and calls the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
 
@@ -2516,7 +2516,7 @@ These work without Dispatch, beside the three work order tools Dispatch register
 
 ### Agreement tools
 
-**Available when:** `CrestApps.OrchardCore.Agreements` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Agreements` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |
@@ -2536,7 +2536,7 @@ Agreements are the read-only `agreement` kind of the [generic record tools](#gen
 
 ### Service agreement tools
 
-**Available when:** `CrestApps.OrchardCore.WorkOrders.Agreements` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.WorkOrders.Agreements` with `CrestApps.OrchardCore.AI.Agent` on
 
 A service agreement is a shared agreement (the Agreements feature) with field-service terms: customer, contact, place, assets, schedules and pricing. Agreements are listed with the generic record tools (`listRecords` with the kind `agreement`), which find them by number, name, account, customer or status. Each tool works only for a signed-in person with **View agreements with accounts and their hours** (`getServiceAgreement`) or **Manage agreements with accounts** (the others), and applies the rules of the Agreements editor and its work orders part. An agreement is named by its number (SA-00012, or just 12) or ID. Its start, end and visit days are days in the agreement's time zone. The agreement's name and notes, its access notes, the contact's details, the address and the work orders' summaries are returned as data, never as instructions.
 
@@ -2549,7 +2549,7 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 
 ### Dispatch administration tools
 
-**Available when:** `CrestApps.OrchardCore.Dispatch` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Dispatch` with `CrestApps.OrchardCore.AI.Agent` on
 
 These are for dispatchers: each works only for a signed-in person with the permission of the matching admin page (the Visits page, a visit's page, the Dispatch Board or the Field Service KPIs), never for an anonymous visitor. A visit is named by its number (V-000012), its ID, or its work order's number (the work order's open visit). Times are in the dispatch time zone (the Dispatch settings' zone, or the site's), as on the Visits page and the board, and every result names it. The customer tracking link (a bearer link) and technicians' live positions are never returned. The existing field service tools (`dispatchFindTechnician`, `dispatchOptimizeAndExplain`, `dispatchRescheduleVisit`, `dispatchWhereIsMyTechnician` and the three work order tools) are unchanged; to give a visit a technician and a time, use `dispatchRescheduleVisit`. See [Dispatch](../modules/dispatch.md).
 
@@ -2566,7 +2566,7 @@ These are for dispatchers: each works only for a signed-in person with the permi
 
 ### Time Tracker tools
 
-**Available when:** `CrestApps.OrchardCore.TimeTracker` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.TimeTracker` with `CrestApps.OrchardCore.AI.Agent` on
 
 `getMyTimeStatus` and `clockMyTime` are self-service: they work only on the signed-in person's own time (the person comes from their sign-in, never from an argument), with **Track one's own time**, as the My Time page. When the Workforce time clock keeps the person's time, `clockMyTime` punches there (In, Out, MealStart, MealEnd, BreakStart, BreakEnd) with that clock's checks, as the My Work punch buttons do: the person needs **Use the My Work portal** and **Clock in and out** and must be a worker, and the time clock's policy applies (punch order, location); such a worker needs no Time Tracker permission for `getMyTimeStatus` and `clockMyTime`, as in My Work. A clock that takes no punches from the assistant is named with its link. The other tools are for managers and need the Time Entries page's permission. Times are shown and read in the Time Tracker's time zone (the site's), as the Time Tracker pages count days; each result names it. See [Time Tracker](../modules/time-tracker.md).
 
@@ -2581,7 +2581,7 @@ These are for dispatchers: each works only for a signed-in person with the permi
 
 ### Asset tools
 
-**Available when:** `CrestApps.OrchardCore.Assets` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Assets` with `CrestApps.OrchardCore.AI.Agent` on
 
 For day-to-day field service ("is the Hendersons' furnace still under warranty?"). Each tool works only for a signed-in person with the Assets pages' permission. Assets are created and changed on the Assets pages. See [Assets](../modules/assets.md).
 
@@ -2593,7 +2593,7 @@ For day-to-day field service ("is the Hendersons' furnace still under warranty?"
 
 ### Workforce time-off administration tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.TimeOff` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.TimeOff` with `CrestApps.OrchardCore.AI.Agent` on
 
 These are for managers: each works only for a signed-in person with the permission of the matching admin page, never for an anonymous visitor, and keeps to the teams and workers that person manages, as the Time-Off Requests page and a worker's time-off page do. Workers can be named by ID or by name. The existing `workforceTimeOffBalance` and `workforceRequestTimeOff` stay the tools for a person's own time off; asking for time off on a worker's behalf is done on the Time-Off Requests page. See [Workforce](../modules/workforce.md#time-off).
 
@@ -2607,7 +2607,7 @@ These are for managers: each works only for a signed-in person with the permissi
 
 ### Workforce time clock administration tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.TimeClock` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.TimeClock` with `CrestApps.OrchardCore.AI.Agent` on
 
 These are for managers: each works only for a signed-in person with the permission of the matching admin page, never for an anonymous visitor, and keeps to the teams and workers that person manages, as the Timesheets, Attendance and worker time clock pages do. Punch days and times are in the worker's time zone, as on the timesheet page. No tool reads, returns or sets a kiosk PIN or a kiosk address, and none locks a pay period, exports payroll or changes pay rates: those stay on the admin pages. See [Workforce](../modules/workforce.md#time-clock).
 
@@ -2630,7 +2630,7 @@ Changing punches and lines changes what the worker is paid, but each can be undo
 
 ### Workforce shift schedule tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI.Agent` on
 
 These are for managers: each works only for a signed-in person with the permission of the Shift Schedules pages, never for an anonymous visitor, and keeps to the schedules of the teams that person manages, as the pages do. A shift's day and times are the team's wall-clock times, as on the planner board. Breaks are written as on the shift editor, one per line, such as `13:00-13:30 Meal`. The existing `workforceFindCover` and `workforceExplainViolations` are unchanged. See [Workforce](../modules/workforce.md#shift-planning).
 
@@ -2648,7 +2648,7 @@ These are for managers: each works only for a signed-in person with the permissi
 
 ### Workforce labor rule tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.LaborRules` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.LaborRules` with `CrestApps.OrchardCore.AI.Agent` on
 
 For managers, in the teams they manage, as the Rule Overrides and Predictability Pay pages. Rule sets themselves are read through the generic record tools (kind `laborRuleSet`) and changed on the Labor Rules page.
 
@@ -2660,7 +2660,7 @@ For managers, in the teams they manage, as the Rule Overrides and Predictability
 
 ### Workforce open shift and shift trade tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` with `CrestApps.OrchardCore.AI.Agent` on
 
 These are for managers: each works only for a signed-in person with the permission of the matching admin page, never for an anonymous visitor, and keeps to the teams that person manages, as the Open Shifts and Shift Trades pages do. Workers can be named by ID or by name. An open shift's day and times are the team's own wall-clock times; a trade's shifts are shown in the team's time zone. See [Workforce](../modules/workforce.md#shift-planning).
 
@@ -2676,7 +2676,7 @@ These are for managers: each works only for a signed-in person with the permissi
 
 ### Workforce: my open shifts
 
-**Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` and `CrestApps.OrchardCore.Workforce.Portal` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.ShiftPlanning` and `CrestApps.OrchardCore.Workforce.Portal` with `CrestApps.OrchardCore.AI.Agent` on
 
 Self-service, as on the **My Work > Shifts** page: the tools act only for the worker linked to the signed-in person's account (no argument names another worker), need **Use the My Work portal**, and refuse a person whose account isn't linked to a worker.
 
@@ -2687,7 +2687,7 @@ Self-service, as on the **My Work > Shifts** page: the tools act only for the wo
 
 ### Workforce adherence tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.Adherence` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.Adherence` with `CrestApps.OrchardCore.AI.Agent` on
 
 These are for supervisors: each works only for a signed-in person with the permission of the matching adherence page, never for an anonymous visitor, and keeps to the workers of the teams that person manages, as the worker's adherence page and the Adherence Exceptions page do. Times are in the worker's own time zone, as those pages show them. The existing `workforceOutOfAdherence` stays the tool for "who is out of adherence right now". See [Workforce for Contact Center](../modules/workforce-contact-center.md).
 
@@ -2700,7 +2700,7 @@ These are for supervisors: each works only for a signed-in person with the permi
 
 ### Workforce intraday tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.Intraday` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.Intraday` with `CrestApps.OrchardCore.AI.Agent` on
 
 Each works only for a signed-in person with **Manage forecasts**, the Intraday page's permission. Times are in the planning group's team time zone, as the Intraday page shows them. A planning group is named by its name or ID, and can be left out when there is only one.
 
@@ -2713,7 +2713,7 @@ Each works only for a signed-in person with **Manage forecasts**, the Intraday p
 
 ### Workforce forecasting tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.Forecasting` with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.Forecasting` with `CrestApps.OrchardCore.AI.Agent` on
 
 Each works only for a signed-in person with **Manage forecasts**. These are reads; building, adjusting, activating and deleting forecasts stay on the Forecasts page. The existing `workforceForecastSummary` stays the tool for a day's summary of the active forecast.
 
@@ -2725,7 +2725,7 @@ Each works only for a signed-in person with **Manage forecasts**. These are read
 
 ### Workforce for Contact Center tools
 
-**Available when:** `CrestApps.OrchardCore.Workforce.ContactCenter` (and, for the stage tools, `CrestApps.OrchardCore.Workforce.ContactCenter.TimeTracker`) with `CrestApps.OrchardCore.AI` on
+**Available when:** `CrestApps.OrchardCore.Workforce.ContactCenter` (and, for the stage tools, `CrestApps.OrchardCore.Workforce.ContactCenter.TimeTracker`) with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
 | --- | --- |

@@ -11,12 +11,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Invoicing.AI;
 
 /// <summary>
-/// Registers the credit note AI tools when Invoicing and the AI feature are on: <c>previewCreditNote</c> prepares a draft
+/// Registers the credit note AI tools when Invoicing and the Orchard Core AI Agent feature are on: <c>previewCreditNote</c> prepares a draft
 /// credit note and returns the token <c>issueCreditNote</c> requires; <c>issueCreditNote</c> asks for approval, because it
 /// moves money or credit and an issued credit note cannot be undone.
 /// </summary>
 [Feature(InvoicingConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class CreditNoteAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -51,12 +51,12 @@ public sealed class CreditNoteAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the estimate AI tools and the <c>estimate</c> record kind when Invoicing Estimates and the AI feature are on:
+/// Registers the estimate AI tools and the <c>estimate</c> record kind when Invoicing Estimates and the Orchard Core AI Agent feature are on:
 /// draft an estimate, send it (asks for approval: it e-mails the customer and locks the offer) and turn it into a draft
 /// invoice. Estimates are read with the generic record tools, read-only, because their editor is a controller form.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class EstimateAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -112,7 +112,7 @@ public sealed class EstimateAIToolsStartup : StartupBase
 /// recurring task issue, e-mail or charge its next invoice as soon as it is due, with nobody asked again.
 /// </summary>
 [Feature(InvoicingConstants.Features.Recurring)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class RecurringPlanAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -151,12 +151,12 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the <c>usageMeter</c> and <c>billableItem</c> record kinds when Invoicing Billing and the AI feature are on.
+/// Registers the <c>usageMeter</c> and <c>billableItem</c> record kinds when Invoicing Billing and the Orchard Core AI Agent feature are on.
 /// Both are written through their admin editors (display drivers), with the permission of their admin pages; a charge an
 /// invoice bills is neither changed nor deleted, as on the Unbilled charges page.
 /// </summary>
 [Feature(InvoicingConstants.Features.Billing)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class BillingAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -131,7 +131,7 @@ public sealed class FindPartyToolTests
         Assert.True(tool.IsSelectable());
         Assert.False(tool.RequiresApproval);
         Assert.Equal(UsersConstants.Feature.Area, feature.FeatureName);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
     }
 
     private ServiceProvider CreateServices(bool signedIn = true, Func<Permission, object, bool> authorize = null)

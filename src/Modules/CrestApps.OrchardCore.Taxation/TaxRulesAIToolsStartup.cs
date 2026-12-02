@@ -12,13 +12,13 @@ namespace CrestApps.OrchardCore.Taxation;
 
 /// <summary>
 /// Exposes the tax rules and tax tables to the generic record tools (<c>listRecords</c>, <c>getRecord</c>) as the
-/// read-only <c>taxRule</c> and <c>taxTable</c> kinds when the AI feature is on, under <c>ManageTaxation</c> as the
+/// read-only <c>taxRule</c> and <c>taxTable</c> kinds when the Orchard Core AI Agent feature is on, under <c>ManageTaxation</c> as the
 /// Taxation admin pages. A rule is created for one calculation method (its source), which the record tools cannot pass,
 /// and its editor is two drivers on a source catalog; a table's rows are a list of objects the editor replay cannot post
 /// yet. Both are changed on Commerce › Taxation or with the TaxRule and TaxTable recipe steps.
 /// </summary>
 [Feature(TaxationConstants.Feature.Taxation)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TaxRulesAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

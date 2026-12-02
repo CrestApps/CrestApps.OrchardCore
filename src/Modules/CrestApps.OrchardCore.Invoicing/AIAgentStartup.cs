@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Invoicing;
 /// recurring invoice plans join when their features are on.
 /// </summary>
 [Feature(InvoicingConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

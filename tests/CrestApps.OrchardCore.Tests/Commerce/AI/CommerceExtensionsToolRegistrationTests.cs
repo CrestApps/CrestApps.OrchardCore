@@ -179,7 +179,7 @@ public sealed class CommerceExtensionsToolRegistrationTests
 
         // Assert
         Assert.Equal(expectedCount, tools.Count);
-        Assert.Equal(AIFeatureIds.Area, Assert.Single(required.RequiredFeatureNames));
+        Assert.Equal(AIFeatureIds.Agent, Assert.Single(required.RequiredFeatureNames));
         Assert.Equal(featureId, feature.FeatureName);
     }
 

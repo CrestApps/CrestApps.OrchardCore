@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Inventory;
 /// reason, and removing a stock location asks for approval.
 /// </summary>
 [Feature(InventoryConstants.Features.Inventory)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

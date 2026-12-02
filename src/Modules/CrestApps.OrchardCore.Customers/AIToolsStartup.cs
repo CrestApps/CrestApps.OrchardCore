@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Customers;
 /// changing needs <c>ManageCustomers</c>, as on the Customers pages; deleting an address and the data access and erasure
 /// requests ask for approval.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -81,7 +81,7 @@ public sealed class AIToolsStartup : StartupBase
 /// and asks for approval, because store credit is money.
 /// </summary>
 [Feature(CustomersConstants.Features.StoreCredit)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class StoreCreditAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -112,7 +112,7 @@ public sealed class StoreCreditAIToolsStartup : StartupBase
 /// asks for approval, because points are spent as money.
 /// </summary>
 [Feature(CustomersConstants.Features.Loyalty)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class LoyaltyAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

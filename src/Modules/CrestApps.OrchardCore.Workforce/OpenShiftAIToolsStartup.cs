@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Workforce;
 /// with the permission of the matching admin page, in the teams that person manages.
 /// </summary>
 [Feature(WorkforceConstants.Features.ShiftPlanning)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class OpenShiftAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -84,7 +84,7 @@ public sealed class OpenShiftAIToolsStartup : StartupBase
 /// need the My Work Portal feature as well.
 /// </summary>
 [Feature(WorkforceConstants.Features.ShiftPlanning)]
-[RequireFeatures(AIFeatureIds.Area, WorkforceConstants.Features.Portal)]
+[RequireFeatures(AIFeatureIds.Agent, WorkforceConstants.Features.Portal)]
 public sealed class MyOpenShiftsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

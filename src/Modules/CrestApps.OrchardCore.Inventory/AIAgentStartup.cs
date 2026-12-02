@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Inventory;
 /// Orders is on.
 /// </summary>
 [Feature(InventoryConstants.Features.Inventory)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

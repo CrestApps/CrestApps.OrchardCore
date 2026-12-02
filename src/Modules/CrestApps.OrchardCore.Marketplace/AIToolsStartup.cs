@@ -11,12 +11,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Marketplace;
 
 /// <summary>
-/// Registers the marketplace AI tools when the AI feature is on: <c>getVendor</c>, and vendors as a read-only kind of the
+/// Registers the marketplace AI tools when the Orchard Core AI Agent feature is on: <c>getVendor</c>, and vendors as a read-only kind of the
 /// generic record tools (<c>listRecords</c>, <c>getRecord</c>). Vendors are not saved through the record tools: their
 /// editor is the vendors controller's own form, not a display driver the tools can replay.
 /// </summary>
 [Feature(MarketplaceConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

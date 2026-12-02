@@ -48,7 +48,7 @@ public sealed class WorkforceRecordKindsTests
         Assert.False(string.IsNullOrWhiteSpace(kind.Description));
         Assert.NotEqual(kind.Name, kind.Title);
         Assert.Equal(featureId, feature.FeatureName);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
     }
 
     [Fact]

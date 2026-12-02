@@ -8,12 +8,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 
 /// <summary>
-/// Registers the agent product feed AI tools when the AI feature is on: <c>getAgentFeedStatus</c> and
+/// Registers the agent product feed AI tools when the Orchard Core AI Agent feature is on: <c>getAgentFeedStatus</c> and
 /// <c>pushAgentFeeds</c>, with the permission of the Agent feeds settings page,
 /// <see cref="AgentFeedPermissions.ManageAgentFeeds"/>.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.Feeds)]
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 public sealed class FeedsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

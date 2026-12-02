@@ -239,7 +239,7 @@ public sealed class WorkforceTimeOffAdminAIToolTests
 
         Assert.Equal(5, tools.Count);
         Assert.Equal(2, tools.Values.Count(tool => tool.RequiresApproval));
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(WorkforceConstants.Features.TimeOff, feature.FeatureName);
         Assert.Equal([RequestTimeOffTool.ToolName, TimeOffBalanceTool.ToolName], existing.Keys.Order(StringComparer.Ordinal));
         Assert.Empty(tools.Keys.Intersect(existing.Keys));

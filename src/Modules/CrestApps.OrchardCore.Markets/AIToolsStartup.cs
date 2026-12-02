@@ -10,12 +10,12 @@ namespace CrestApps.OrchardCore.Markets;
 
 /// <summary>
 /// Exposes the markets to the generic record tools (<c>listRecords</c>, <c>getRecord</c>) as the read-only
-/// <c>market</c> kind when the AI feature is on, under <c>ManageMarkets</c> as Commerce › Markets. The markets page
+/// <c>market</c> kind when the Orchard Core AI Agent feature is on, under <c>ManageMarkets</c> as Commerce › Markets. The markets page
 /// binds its own view model instead of a display driver, so the editor replay cannot write a market yet; markets are
 /// changed on the page or with the Markets recipe step.
 /// </summary>
 [Feature(MarketsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

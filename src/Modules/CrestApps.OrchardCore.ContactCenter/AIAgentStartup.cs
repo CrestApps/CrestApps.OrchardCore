@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.ContactCenter;
 /// as Work Distribution, Supervision, Call Recording, Inbound Voice, Messaging Workspace or the soft phone.
 /// </summary>
 [Feature(ContactCenterConstants.Feature.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

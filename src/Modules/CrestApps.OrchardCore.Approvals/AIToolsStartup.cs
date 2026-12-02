@@ -10,14 +10,14 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Approvals;
 
 /// <summary>
-/// Registers the approvals AI tools when the AI feature is on: listing the requests waiting for the user (and the user's
+/// Registers the approvals AI tools when the Orchard Core AI Agent feature is on: listing the requests waiting for the user (and the user's
 /// own, and every request with View approval requests), reading one, and approving or rejecting one, which asks for
 /// approval because a decision cannot be undone. Approval policies are exposed to the generic record tools as the
 /// read-only <c>approvalPolicy</c> kind: their editor posts stages with lists of approver rules, which the editor replay
 /// cannot post, and who may approve is a security-critical setting changed on Approvals › Policies.
 /// </summary>
 [Feature(ApprovalsConstants.Features.Approvals)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Orders;
 /// ledger part of its answer needs <c>ManageRefunds</c> as well. It only reads.
 /// </summary>
 [Feature(OrderConstants.Features.Orders)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class OrderDiagnosticsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

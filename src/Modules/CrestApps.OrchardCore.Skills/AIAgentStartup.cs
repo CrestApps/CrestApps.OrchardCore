@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Skills;
 /// Learning Assistant is on.
 /// </summary>
 [Feature(SkillsConstants.Features.Skills)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

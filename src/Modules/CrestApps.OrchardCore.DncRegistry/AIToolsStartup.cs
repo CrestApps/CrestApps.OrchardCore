@@ -7,11 +7,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.DncRegistry;
 
 /// <summary>
-/// Registers the local do-not-call list tools whenever the AI feature is on. The lists decide who may be contacted, so
+/// Registers the local do-not-call list tools whenever the Orchard Core AI Agent feature is on. The lists decide who may be contacted, so
 /// every tool that adds numbers to screening, stops it or removes a list asks for approval. Every tool checks the
 /// caller's permission itself.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(DncRegistryConstants.Features.Local)]
 public sealed class AIToolsStartup : StartupBase
 {

@@ -94,6 +94,7 @@ public sealed partial class LearningSiteFixture : IAsyncLifetime
         "CrestApps.OrchardCore.ContentTransfer",
         CrestApps.OrchardCore.Learning.Assessments.AssessmentsConstants.Features.MoodleImport,
         CrestApps.OrchardCore.AI.Core.AIConstants.Feature.Area,
+        CrestApps.OrchardCore.AI.Core.AIConstants.Feature.OrchardCoreAIAgent,
         CrestApps.OrchardCore.AI.Core.AIConstants.Feature.DataSources,
         CrestApps.OrchardCore.Learning.AI.LearningAIConstants.Features.Assistant,
         CrestApps.OrchardCore.Learning.AI.LearningAIConstants.Features.Authoring,

@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Stripe;
 /// secret key, which never passes through a chat.
 /// </summary>
 [Feature(StripeConstants.Feature.ModuleId)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

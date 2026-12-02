@@ -322,7 +322,7 @@ public sealed class WorkforceOpenShiftAIToolTests
         Assert.Equal(4, manager.Values.Count(tool => tool.RequiresApproval));
         Assert.Equal(2, selfService.Count);
         Assert.DoesNotContain(selfService.Values, tool => tool.RequiresApproval);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Contains(WorkforceConstants.Features.Portal, required.RequiredFeatureNames);
         Assert.Equal(WorkforceConstants.Features.ShiftPlanning, feature.FeatureName);
         Assert.Empty(manager.Keys.Intersect(WorkforceTimeOffAdminAIToolTests.GetTools(typeof(ShiftPlanningAIToolsStartup)).Keys));

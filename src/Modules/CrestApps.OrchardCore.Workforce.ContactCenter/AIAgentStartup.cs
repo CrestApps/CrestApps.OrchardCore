@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Workforce.ContactCenter;
 /// feature is on.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.ContactCenter)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

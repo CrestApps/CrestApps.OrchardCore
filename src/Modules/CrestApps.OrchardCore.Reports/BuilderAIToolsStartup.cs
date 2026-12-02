@@ -8,12 +8,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Reports;
 
 /// <summary>
-/// Registers the Report Builder's AI tools whenever the AI feature is on: finding and querying data sets, saving,
+/// Registers the Report Builder's AI tools whenever the Orchard Core AI Agent feature is on: finding and querying data sets, saving,
 /// sharing, restoring and deleting designed reports, their share links, report views and report groups. Sharing,
 /// share links and deletions ask for approval.
 /// </summary>
 [Feature(ReportsConstants.BuilderFeature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class BuilderAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

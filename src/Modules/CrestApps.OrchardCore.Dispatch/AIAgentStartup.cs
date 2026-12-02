@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Dispatch;
 /// is on.
 /// </summary>
 [Feature(DispatchConstants.Features.Dispatch)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

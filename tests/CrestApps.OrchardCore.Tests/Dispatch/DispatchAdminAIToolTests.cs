@@ -246,7 +246,7 @@ public sealed class DispatchAdminAIToolTests
 
         Assert.Equal(NewTools.Length, tools.Count);
         Assert.Equal(2, tools.Values.Count(tool => tool.RequiresApproval));
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(DispatchConstants.Features.Dispatch, feature.FeatureName);
         Assert.DoesNotContain("pinVisit", tools.Keys);
         Assert.DoesNotContain("unassignVisit", tools.Keys);

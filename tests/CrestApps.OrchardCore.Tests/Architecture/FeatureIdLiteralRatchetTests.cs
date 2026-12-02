@@ -28,21 +28,15 @@ public sealed partial class FeatureIdLiteralRatchetTests
         ["src/Modules/CrestApps.OrchardCore.AI.Mcp/Startup.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.AI/Startup.cs"] = 4,
         ["src/Modules/CrestApps.OrchardCore.AzureAIInference/Manifest.cs"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Calendars/AIToolsStartup.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.ContentFields/Manifest.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.ContentFields/Startup.cs"] = 2,
-        ["src/Modules/CrestApps.OrchardCore.Dispatch/AIToolsStartup.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.EventGrid/Manifest.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Manifest.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Manifest.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.OpenAI.Azure/Manifest.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Recipes/ContactCenterRecipeSchemaStartups.cs"] = 17,
         ["src/Modules/CrestApps.OrchardCore.Recipes/Startup.cs"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Scheduling/AIToolsStartup.cs"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Seo/Startup.cs"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Staff/AIToolsStartup.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Stripe/Startup.cs"] = 1,
-        ["src/Modules/CrestApps.OrchardCore.Workforce/AIToolsStartup.cs"] = 3,
     };
 
     [Fact]

@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Accounts;
 /// balance when Agreements is on.
 /// </summary>
 [Feature(AccountsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

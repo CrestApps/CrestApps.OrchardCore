@@ -7,11 +7,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Downloads;
 
 /// <summary>
-/// Registers the digital download AI tools when the AI feature is on: an order's download entitlements and revoking or
+/// Registers the digital download AI tools when the Orchard Core AI Agent feature is on: an order's download entitlements and revoking or
 /// resetting one, with the permission of the order page's Downloads card.
 /// </summary>
 [Feature(DownloadsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

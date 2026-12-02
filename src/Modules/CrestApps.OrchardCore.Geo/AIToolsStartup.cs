@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Geo;
 /// <c>ManageGeoTerritories</c>, as the Territories page does; finding the territory of a street address geocodes it,
 /// which also needs <c>ManageGeoSettings</c>. Deleting a territory asks for approval.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

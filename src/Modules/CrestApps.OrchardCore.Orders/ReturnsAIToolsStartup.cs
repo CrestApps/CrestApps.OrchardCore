@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Orders;
 /// is refunded with <c>refundOrder</c> and its <c>returnId</c>, not by a tool of its own.
 /// </summary>
 [Feature(OrderConstants.Features.Returns)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ReturnsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

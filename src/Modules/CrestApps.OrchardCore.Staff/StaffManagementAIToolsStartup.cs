@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Staff;
 /// <c>staffFind</c> and <c>staffReportingLine</c>. Each checks the permission or the staff scope of the matching staff
 /// page; the deletes and <c>terminateStaffMember</c> ask for approval.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class StaffManagementAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

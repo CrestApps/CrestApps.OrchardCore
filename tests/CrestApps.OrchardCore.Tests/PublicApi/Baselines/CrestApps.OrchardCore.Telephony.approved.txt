@@ -26,7 +26,7 @@ namespace CrestApps.OrchardCore.Telephony
 {
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Telephony")]
     [OrchardCore.Modules.RequireFeatures(new string[] {
-            "CrestApps.OrchardCore.AI"})]
+            "CrestApps.OrchardCore.AI.Agent"})]
     public sealed class AIToolsStartup : OrchardCore.Modules.StartupBase
     {
         public AIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Telephony.AIToolsStartup> stringLocalizer) { }
@@ -57,7 +57,7 @@ namespace CrestApps.OrchardCore.Telephony
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Telephony.SoftPhone.Core")]
     [OrchardCore.Modules.RequireFeatures(new string[] {
-            "CrestApps.OrchardCore.AI"})]
+            "CrestApps.OrchardCore.AI.Agent"})]
     public sealed class SoftPhoneAIToolsStartup : OrchardCore.Modules.StartupBase
     {
         public SoftPhoneAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Telephony.SoftPhoneAIToolsStartup> stringLocalizer) { }

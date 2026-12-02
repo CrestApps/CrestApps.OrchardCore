@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.AI.FileSources;
 /// Adds the AI Knowledge Agent while the AI File Sources and AI features are on. It carries the file source tools; the
 /// tools for AI data sources, web crawlers and profile documents join when their features are on.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

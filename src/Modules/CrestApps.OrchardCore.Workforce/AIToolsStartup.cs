@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Workforce;
 /// <summary>
 /// Adds the Workforce AI tools: who is working, a person's own schedule, and finding cover.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -44,7 +44,7 @@ public sealed class AIToolsStartup : StartupBase
 /// Adds the shift planning AI tools: finding cover and explaining labor rule problems.
 /// </summary>
 [Feature(WorkforceConstants.Features.ShiftPlanning)]
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ShiftPlanningAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -79,7 +79,7 @@ public sealed class ShiftPlanningAIToolsStartup : StartupBase
 /// Adds the time-off AI tools: balances and asking for time off.
 /// </summary>
 [Feature(WorkforceConstants.Features.TimeOff)]
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TimeOffAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -116,7 +116,7 @@ public sealed class TimeOffAIToolsStartup : StartupBase
 /// the teams that person manages.
 /// </summary>
 [Feature(WorkforceConstants.Features.TimeOff)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TimeOffAdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -174,7 +174,7 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
 /// pay period, exports payroll or changes pay rates.
 /// </summary>
 [Feature(WorkforceConstants.Features.TimeClock)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TimeClockAdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

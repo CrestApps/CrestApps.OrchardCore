@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Bookings;
 /// Adds the Bookings Agent while the Bookings and AI features are on.
 /// </summary>
 [Feature(BookingsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

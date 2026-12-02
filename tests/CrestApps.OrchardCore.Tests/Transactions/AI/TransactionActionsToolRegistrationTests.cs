@@ -52,6 +52,6 @@ public sealed class TransactionActionsToolRegistrationTests
 
         // Assert
         Assert.Equal(featureId, feature.FeatureName);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
     }
 }

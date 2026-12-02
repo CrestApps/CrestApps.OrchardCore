@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AI.FileSources;
 /// Registers the AI tools that list, save, delete and run file sources. No tool returns or takes a password, key or
 /// passphrase. Saving, deleting and running a file source re-embeds content, so those tools ask for approval.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

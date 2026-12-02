@@ -10,11 +10,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Agreements;
 
 /// <summary>
-/// Adds the Agreements AI tool when the AI feature is on: how an agreement's hours stand. Agreements are exposed
+/// Adds the Agreements AI tool when the Orchard Core AI Agent feature is on: how an agreement's hours stand. Agreements are exposed
 /// read-only to the generic record tools; they are changed on the Agreements page.
 /// </summary>
 [Feature(AgreementsConstants.Features.Agreements)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

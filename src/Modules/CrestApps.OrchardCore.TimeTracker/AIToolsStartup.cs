@@ -10,13 +10,13 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.TimeTracker;
 
 /// <summary>
-/// Adds the Time Tracker AI tools when the AI feature is on: a person's own clock (status, clock in, switch, clock out),
+/// Adds the Time Tracker AI tools when the Orchard Core AI Agent feature is on: a person's own clock (status, clock in, switch, clock out),
 /// and for managers the time entries list, totals, adding, changing and deleting entries. Time stages and categories are
 /// exposed read-only to the generic record tools. Each tool works only for a signed-in person with the permission of the
 /// matching page.
 /// </summary>
 [Feature(TimeTrackerConstants.Features.TimeTracker)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

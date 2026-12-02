@@ -52,7 +52,7 @@ public sealed class ServiceLevelAIRegistrationTests
             .Single();
 
         // Assert
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
     }
 
     [Fact]

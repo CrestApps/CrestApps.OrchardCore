@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.PhoneNumbers.Verifications;
 /// on. Listing needs <c>RunPhoneNumberVerificationsReport</c> and retrying <c>VerifyPhoneNumbers</c>, as the queue page
 /// does; retrying asks for approval, because every lookup is a billable provider call.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

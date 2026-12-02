@@ -13,11 +13,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Workforce;
 
 /// <summary>
-/// Exposes the activity codes to the generic record tools (<c>listRecords</c>, <c>getRecord</c>) when the AI feature is
+/// Exposes the activity codes to the generic record tools (<c>listRecords</c>, <c>getRecord</c>) when the Orchard Core AI Agent feature is
 /// on. The Activity Codes page binds its own form, so the kind is read-only: records are changed on the admin page.
 /// </summary>
 [Feature(WorkforceConstants.Features.Workforce)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class WorkforceRecordKindsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -57,12 +57,12 @@ public sealed class WorkforceRecordKindsStartup : StartupBase
 }
 
 /// <summary>
-/// Exposes the shift templates, rotations and coverage requirements to the generic record tools when the AI feature is
+/// Exposes the shift templates, rotations and coverage requirements to the generic record tools when the Orchard Core AI Agent feature is
 /// on. Their admin pages bind their own forms, so the kinds are read-only. Rotations and coverage requirements are listed
 /// and read only for the teams the caller manages, as on their pages.
 /// </summary>
 [Feature(WorkforceConstants.Features.ShiftPlanning)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ShiftPlanningRecordKindsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -161,11 +161,11 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
 }
 
 /// <summary>
-/// Exposes the time-off types, policies, allotments and blackout dates to the generic record tools when the AI feature
+/// Exposes the time-off types, policies, allotments and blackout dates to the generic record tools when the Orchard Core AI Agent feature
 /// is on. Their admin pages bind their own forms, so the kinds are read-only.
 /// </summary>
 [Feature(WorkforceConstants.Features.TimeOff)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TimeOffRecordKindsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -280,11 +280,11 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
 }
 
 /// <summary>
-/// Exposes the time clock policies to the generic record tools when the AI feature is on. The Time Clock Policies page
+/// Exposes the time clock policies to the generic record tools when the Orchard Core AI Agent feature is on. The Time Clock Policies page
 /// binds its own form, so the kind is read-only. The pay period calendar and pay codes are left out.
 /// </summary>
 [Feature(WorkforceConstants.Features.TimeClock)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TimeClockRecordKindsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -96,7 +96,7 @@ public sealed class CalendarAIToolRegistrationTests
 
             // Assert
             Assert.Equal(NewTools.Count(tool => tool.Startup == startup), tools.Count);
-            Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+            Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
             Assert.Equal(featureId, feature.FeatureName);
         }
     }

@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.WorkOrders;
 /// only for a signed-in person with the permission of the matching admin page.
 /// </summary>
 [Feature(WorkOrdersConstants.Features.WorkOrders)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class WorkOrdersAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -106,7 +106,7 @@ public sealed class WorkOrdersAIToolsStartup : StartupBase
 /// work only for a signed-in person who may view or manage agreements.
 /// </summary>
 [Feature(WorkOrdersConstants.Features.Agreements)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ServiceAgreementsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

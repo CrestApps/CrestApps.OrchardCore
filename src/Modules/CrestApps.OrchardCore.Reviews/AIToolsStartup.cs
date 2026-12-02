@@ -7,10 +7,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Reviews;
 
 /// <summary>
-/// Registers the product review AI tools when the AI feature is on, with the permission of Commerce › Reviews.
+/// Registers the product review AI tools when the Orchard Core AI Agent feature is on, with the permission of Commerce › Reviews.
 /// </summary>
 [Feature(ReviewsConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

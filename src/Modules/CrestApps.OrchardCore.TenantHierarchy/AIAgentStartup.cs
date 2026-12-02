@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.TenantHierarchy;
 /// parent's child tenants; the parent tenants themselves are managed from the Default tenant by the Parent Tenants Agent.
 /// </summary>
 [Feature(TenantHierarchyConstants.Features.Parent)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>
@@ -68,7 +68,7 @@ public sealed class AIAgentStartup : StartupBase
 /// works with the hierarchy as a whole: which tenants are parents, and which parent a child tenant belongs to.
 /// </summary>
 [Feature(TenantHierarchyConstants.Features.Platform)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class PlatformAIAgentStartup : StartupBase
 {
     /// <summary>

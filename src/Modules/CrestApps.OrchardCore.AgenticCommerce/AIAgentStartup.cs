@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce;
 /// listing and feeds are on. Its tools are safe for shoppers who aren't signed in.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.AgenticCommerce)]
-[RequireFeatures(AIFeatureIds.Area, ProductConstants.Feature.Listing, ProductConstants.Feature.Feeds)]
+[RequireFeatures(AIFeatureIds.Agent, ProductConstants.Feature.Listing, ProductConstants.Feature.Feeds)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

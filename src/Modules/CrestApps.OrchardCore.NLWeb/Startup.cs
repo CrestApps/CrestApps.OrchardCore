@@ -58,23 +58,11 @@ public sealed class SearchStartup : StartupBase
 }
 
 /// <summary>
-/// Uses AI when it is enabled: rewrites follow-up questions, ranks the results, writes summaries and answers, and
-/// offers the <c>ask</c> tool to the MCP server, WebMCP and AI profiles.
+/// Uses AI when it is enabled: rewrites follow-up questions, ranks the results, and writes summaries and answers.
 /// </summary>
 [RequireFeatures(AIConstants.Feature.Area)]
 public sealed class AIStartup : StartupBase
 {
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="AIStartup"/> class.
-    /// </summary>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public AIStartup(IStringLocalizer<AIStartup> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
     public override void ConfigureServices(IServiceCollection services)
     {
         services
@@ -84,7 +72,28 @@ public sealed class AIStartup : StartupBase
             .AddScoped<INLWebResponseGenerator, AIResponseGenerator>();
 
         services.AddSiteDisplayDriver<NLWebAISettingsDisplayDriver>();
+    }
+}
 
+/// <summary>
+/// Offers the <c>ask</c> tool to the MCP server, WebMCP and AI profiles while the Orchard Core AI Agent feature is on.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+public sealed class AIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AIToolsStartup(IStringLocalizer<AIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    public override void ConfigureServices(IServiceCollection services)
+    {
         services.AddCoreAITool<NLWebAskTool>(NLWebConstants.AskToolName)
             .WithTitle(S["Ask the Site (NLWeb)"])
             .WithDescription(S["Asks the site a question in natural language and returns the matching content items as schema.org objects."])

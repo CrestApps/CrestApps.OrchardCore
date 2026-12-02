@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Teams;
 /// replay the team editor of Content › Teams with the team manager's rules, and <c>listTeamMembers</c>. Both need
 /// <c>ManageTeams</c>, as the Teams pages do.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

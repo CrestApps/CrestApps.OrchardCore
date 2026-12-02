@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agents;
+using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -10,7 +11,7 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Tests.AI.Agents;
 
 /// <summary>
-/// Every agent a feature adds is registered once, by a startup that needs the AI feature, with a name the model can call,
+/// Every agent a feature adds is registered once, by a startup that needs the AI Agent feature, with a name the model can call,
 /// a display text, a description, instructions and at most 20 tools, every one of them a registered tool. Tool names from
 /// other modules are strings, so this is what catches a typo or a renamed tool.
 /// </summary>
@@ -103,27 +104,62 @@ public sealed partial class AIAgentRosterTests
     }
 
     [Fact]
-    public void EveryAgentStartup_NeedsTheAIFeature()
+    public void EveryAgentStartup_NeedsTheAIAgentFeature()
     {
-        var problems = new List<string>();
+        var problems = _roster.Value.Agents
+            .Select(agent => agent.Startup)
+            .Distinct()
+            .Where(startup => !NeedsTheAIAgentFeature(startup))
+            .Select(startup => $"{startup.FullName} adds an agent without requiring {AIFeatureIds.Agent}.")
+            .ToArray();
 
-        foreach (var startup in _roster.Value.Agents.Select(agent => agent.Startup).Distinct())
+        Assert.True(problems.Length == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void EveryToolStartup_NeedsTheAIAgentFeature()
+    {
+        // These stay on their own AI features because they belong to the AI runtime, not to the admin assistant:
+        // - the tools a live AI call adds while it runs (hang up, press keys, collect digits, transfer to a person);
+        // - Core's chat tools the AI features add: reading uploaded documents, memory, MCP and A2A connections, data
+        //   source retrieval, personas and tool instances.
+        Type[] runtimeStartups =
+        [
+            typeof(global::CrestApps.OrchardCore.Omnichannel.Voice.Startup),
+            typeof(global::CrestApps.OrchardCore.Omnichannel.Managements.AISubjectFlowStartup),
+            typeof(global::CrestApps.OrchardCore.AI.Startup),
+            typeof(global::CrestApps.OrchardCore.AI.PersonasStartup),
+            typeof(global::CrestApps.OrchardCore.AI.ToolInstancesStartup),
+            typeof(global::CrestApps.OrchardCore.AI.A2A.Startup),
+            typeof(global::CrestApps.OrchardCore.AI.Mcp.Startup),
+            typeof(global::CrestApps.OrchardCore.AI.Memory.Startup),
+            typeof(global::CrestApps.OrchardCore.AI.DataSources.Startup),
+            typeof(global::CrestApps.OrchardCore.AI.DataSources.DataSourcesToolInstancesStartup),
+            typeof(global::CrestApps.OrchardCore.AI.Documents.Startup),
+            typeof(global::CrestApps.OrchardCore.AI.Documents.OpenXml.Startup),
+            typeof(global::CrestApps.OrchardCore.AI.Documents.Pdf.Startup),
+        ];
+
+        var problems = _roster.Value.ToolStartups
+            .Where(startup => !runtimeStartups.Contains(startup) && !NeedsTheAIAgentFeature(startup))
+            .Select(startup => $"{startup.FullName} adds AI tools or record kinds without requiring {AIFeatureIds.Agent}.")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(problems.Length == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    private static bool NeedsTheAIAgentFeature(Type startup)
+    {
+        // Every feature of the AI Agent module already depends on AI Agent; every other module's startup requires it.
+        if (startup.Assembly.GetName().Name == AIFeatureIds.Agent)
         {
-            // The AI Agent module depends on the AI feature itself; every other module's agent startup requires it.
-            if (startup.Assembly.GetName().Name == "CrestApps.OrchardCore.AI.Agent")
-            {
-                continue;
-            }
-
-            var required = startup.GetCustomAttributes<RequireFeaturesAttribute>(inherit: false).SelectMany(attribute => attribute.RequiredFeatureNames);
-
-            if (!required.Contains(AIFeatureIds.Area))
-            {
-                problems.Add($"{startup.FullName} adds an agent without requiring {AIFeatureIds.Area}.");
-            }
+            return true;
         }
 
-        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        return startup.GetCustomAttributes<RequireFeaturesAttribute>(inherit: false)
+            .SelectMany(attribute => attribute.RequiredFeatureNames)
+            .Contains(AIFeatureIds.Agent);
     }
 
     [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*-agent$")]
@@ -133,6 +169,7 @@ public sealed partial class AIAgentRosterTests
     {
         var tools = new AIToolDefinitionOptions();
         var agents = new List<(AIAgentDefinition Definition, Type Startup)>();
+        var toolStartups = new List<Type>();
 
         foreach (var startupType in GetStartupTypes())
         {
@@ -148,12 +185,21 @@ public sealed partial class AIAgentRosterTests
                 continue;
             }
 
+            var startupTools = new AIToolDefinitionOptions();
+
             foreach (var configure in services
                 .Where(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AIToolDefinitionOptions>))
                 .Select(descriptor => descriptor.ImplementationInstance)
                 .OfType<IConfigureOptions<AIToolDefinitionOptions>>())
             {
                 configure.Configure(tools);
+                configure.Configure(startupTools);
+            }
+
+            // A record kind only serves the record tools, so it needs AI Agent as the tools do.
+            if (startupTools.Tools.Count > 0 || services.Any(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<AIRecordKindOptions>)))
+            {
+                toolStartups.Add(startupType);
             }
 
             var startupAgents = new AIAgentOptions();
@@ -169,7 +215,7 @@ public sealed partial class AIAgentRosterTests
             agents.AddRange(startupAgents.Agents.Values.Select(definition => (definition, startupType)));
         }
 
-        return new Roster(tools, agents);
+        return new Roster(tools, agents, toolStartups);
     }
 
     private static StartupBase CreateStartup(Type startupType)
@@ -229,5 +275,5 @@ public sealed partial class AIAgentRosterTests
         }
     }
 
-    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents);
+    private sealed record Roster(AIToolDefinitionOptions Tools, List<(AIAgentDefinition Definition, Type Startup)> Agents, List<Type> ToolStartups);
 }

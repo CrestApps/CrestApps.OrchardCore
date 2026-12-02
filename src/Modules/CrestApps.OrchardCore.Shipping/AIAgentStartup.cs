@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Shipping;
 /// when their features are on.
 /// </summary>
 [Feature(ShippingConstants.Features.Shipping)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

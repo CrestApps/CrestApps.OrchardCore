@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Checkout;
 /// never returned.
 /// </summary>
 [Feature(CheckoutConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

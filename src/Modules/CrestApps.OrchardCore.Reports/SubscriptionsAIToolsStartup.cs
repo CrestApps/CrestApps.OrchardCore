@@ -7,11 +7,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Reports;
 
 /// <summary>
-/// Registers the report subscription AI tools whenever the AI feature is on. Saving, sending and deleting ask for
+/// Registers the report subscription AI tools whenever the Orchard Core AI Agent feature is on. Saving, sending and deleting ask for
 /// approval, because a subscription emails report data to the addresses it lists.
 /// </summary>
 [Feature(ReportsConstants.SubscriptionsFeature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class SubscriptionsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

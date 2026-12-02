@@ -39,7 +39,7 @@ public sealed class BusinessDocumentTemplateRecordKindTests
         // Assert
         Assert.True(kind.CanWrite);
         Assert.Equal(BusinessDocumentsPermissions.ManageBusinessDocumentTemplates.Name, kind.Permission.Name);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(BusinessDocumentsConstants.Features.Area, feature.FeatureName);
     }
 

@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Orders;
 /// cancellation never refunds.
 /// </summary>
 [Feature(OrderConstants.Features.Orders)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

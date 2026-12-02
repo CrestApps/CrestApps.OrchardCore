@@ -5,7 +5,7 @@ Description: A specialist agent that works with calendars and appointments, such
 Category: Calendar
 IsListable: true
 Icon: fa-solid fa-calendar-days
-RequiresFeatures: CrestApps.OrchardCore.Calendars
+RequiresFeatures: CrestApps.OrchardCore.AI.Agent, CrestApps.OrchardCore.Calendars
 ProfileType: Agent
 ProfileDescription: Works with calendars and appointments. Hand it any job about listing calendars, finding events, finding free time, adding, moving or cancelling an event, or finding open times for, booking, moving or cancelling an appointment. Include the dates, times, time zone, people and appointment type the user gave.
 AgentAvailability: OnDemand

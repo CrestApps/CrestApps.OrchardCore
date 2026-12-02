@@ -11,11 +11,11 @@ namespace CrestApps.OrchardCore.Taxation;
 
 /// <summary>
 /// Exposes the tax categories, tax types and tax jurisdictions to the generic record tools (<c>listRecords</c>,
-/// <c>getRecord</c>, <c>saveRecord</c> and <c>deleteRecord</c>) when the AI feature is on. Writes replay the same
+/// <c>getRecord</c>, <c>saveRecord</c> and <c>deleteRecord</c>) when the Orchard Core AI Agent feature is on. Writes replay the same
 /// editors as the Taxation admin pages, with the same permission and the same named catalog managers.
 /// </summary>
 [Feature(TaxationConstants.Feature.Taxation)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

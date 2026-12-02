@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Products;
 /// reviews, classifieds, vendors and the store setup guide join when their features are on.
 /// </summary>
 [Feature(ProductConstants.Feature.ModuleId)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>

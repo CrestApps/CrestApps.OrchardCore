@@ -11,11 +11,11 @@ namespace CrestApps.OrchardCore.Telephony;
 
 /// <summary>
 /// Exposes the telephony extensions to the generic record tools (<c>listRecords</c>, <c>getRecord</c>,
-/// <c>saveRecord</c> and <c>deleteRecord</c>) as the <c>telephonyExtension</c> record kind whenever the AI feature is
+/// <c>saveRecord</c> and <c>deleteRecord</c>) as the <c>telephonyExtension</c> record kind whenever the Orchard Core AI Agent feature is
 /// on. Writes replay the extension editor and run the extension's rules (a unique number, an existing user), with the
 /// permission the Extensions page checks.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(TelephonyConstants.Feature.Area)]
 public sealed class AIToolsStartup : StartupBase
 {
@@ -51,9 +51,9 @@ public sealed class AIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the tool that asks the caller's own soft phone to dial whenever the AI feature is on.
+/// Registers the tool that asks the caller's own soft phone to dial whenever the Orchard Core AI Agent feature is on.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(TelephonyConstants.Feature.SoftPhoneCore)]
 public sealed class SoftPhoneAIToolsStartup : StartupBase
 {

@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Products;
 /// and of deleting a currency products are priced in.
 /// </summary>
 [Feature(ProductConstants.Feature.ModuleId)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     // How many products a refused delete names, as the Currencies page names a few.
@@ -123,7 +123,7 @@ public sealed class AIToolsStartup : StartupBase
 /// <c>ManageProductFeeds</c>; making or removing the feed's access key asks for approval.
 /// </summary>
 [Feature(ProductConstants.Feature.Feeds)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class FeedsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

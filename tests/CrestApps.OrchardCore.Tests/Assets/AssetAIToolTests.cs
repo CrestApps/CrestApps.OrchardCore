@@ -165,7 +165,7 @@ public sealed class AssetAIToolTests
         Assert.Equal("assetType", kind.Name);
         Assert.False(kind.CanWrite);
         Assert.Equal(AssetsPermissions.ManageAssets, kind.Permission);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(AssetsConstants.Features.Assets, feature.FeatureName);
     }
 

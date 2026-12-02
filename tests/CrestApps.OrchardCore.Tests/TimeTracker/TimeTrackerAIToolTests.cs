@@ -268,7 +268,7 @@ public sealed class TimeTrackerAIToolTests
 
         Assert.Equal(6, tools.Count);
         Assert.Equal(1, tools.Values.Count(tool => tool.RequiresApproval));
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(TimeTrackerConstants.Features.TimeTracker, feature.FeatureName);
         Assert.Equal(["timeCategory", "timeStage"], kinds.Keys.Order(StringComparer.Ordinal));
         Assert.All(kinds.Values, kind => Assert.False(kind.CanWrite));

@@ -8,11 +8,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Subscriptions;
 
 /// <summary>
-/// Registers the subscription agreement AI tools when the AI feature is on. They act for the signed-in caller with
+/// Registers the subscription agreement AI tools when the Orchard Core AI Agent feature is on. They act for the signed-in caller with
 /// the permission of Subscriptions › Agreements.
 /// </summary>
 [Feature(SubscriptionConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -58,10 +58,10 @@ public sealed class AIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the site provisioning AI tools when the AI feature is on, with the Subscriptions - Sites feature.
+/// Registers the site provisioning AI tools when the Orchard Core AI Agent feature is on, with the Subscriptions - Sites feature.
 /// </summary>
 [Feature(SubscriptionConstants.Features.Tenants)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TenantProvisioningAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -93,11 +93,11 @@ public sealed class TenantProvisioningAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the installment plan AI tools when the AI feature is on, with the Subscriptions - Installment Plans
+/// Registers the installment plan AI tools when the Orchard Core AI Agent feature is on, with the Subscriptions - Installment Plans
 /// feature, which does not need the Subscriptions feature.
 /// </summary>
 [Feature(SubscriptionConstants.Features.Installments)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class InstallmentPlansAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

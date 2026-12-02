@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Fulfillment;
 /// partner makes and ships it. The partners' settings are a site settings group, which the generic settings tools cover.
 /// </summary>
 [Feature(FulfillmentConstants.Features.Fulfillment)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

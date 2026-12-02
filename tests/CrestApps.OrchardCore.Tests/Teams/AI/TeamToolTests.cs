@@ -79,7 +79,7 @@ public sealed class TeamToolTests
         Assert.Equal(TeamsPermissions.ManageTeams.Name, kind.EffectiveReadPermission.Name);
         Assert.False(string.IsNullOrWhiteSpace(kind.Description));
         Assert.NotEqual(kind.Name, kind.Title);
-        Assert.Contains(AIFeatureIds.Area, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.DoesNotContain("listTeams", tools.Keys);
         Assert.DoesNotContain("saveTeam", tools.Keys);
         Assert.DoesNotContain("deleteTeam", tools.Keys);

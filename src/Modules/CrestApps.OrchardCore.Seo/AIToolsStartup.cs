@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.Seo;
 /// Registers the structured data AI tools added after the first three (see <see cref="AIStartup"/>) whenever the AI
 /// feature is on. <c>getContentItemStructuredData</c> needs <c>ViewContent</c> on the published item.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

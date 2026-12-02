@@ -17,9 +17,10 @@ namespace CrestApps.OrchardCore.Tickets;
 /// <summary>
 /// The ticket AI tools, which administrators can pick on AI profiles: list the options, search, read, open, reply to or
 /// note on, and change tickets, always as the signed-in user and within the tickets they may view; and the desks,
-/// statuses, priorities and saved views as record kinds of the generic record tools.
+/// statuses, priorities and saved views as record kinds of the generic record tools. They need the Orchard Core AI Agent
+/// feature.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -41,13 +42,6 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<GetTicketTool>(GetTicketTool.TheName).WithTitle(S["Get ticket"]).WithDescription(S["Reads a ticket with its latest replies, notes and events."]).WithCategory(S["Tickets"]).Selectable();
         services.AddCoreAITool<CreateTicketTool>(CreateTicketTool.TheName).WithTitle(S["Create ticket"]).WithDescription(S["Opens a ticket on a desk the user may reply in."]).WithCategory(S["Tickets"]).Selectable();
         services.AddCoreAITool<AddTicketReplyTool>(AddTicketReplyTool.TheName).WithTitle(S["Add ticket reply"]).WithDescription(S["Sends a public reply or adds an internal note to a ticket."]).WithCategory(S["Tickets"]).Selectable();
-        services.AddScoped<TicketAssistant>();
-        services.AddDisplayDriver<Models.TicketDesk, TicketDeskAIDisplayDriver>();
-
-        // Settings > Service Desk (its menu and permission come with Tickets): the profile every desk that names none uses.
-        services.AddSiteDisplayDriver<TicketAISettingsDisplayDriver>();
-        services.AddContentPart<Models.TicketPart>()
-            .UseDisplayDriver<TicketAssistantDisplayDriver>();
         services.AddCoreAITool<UpdateTicketTool>(UpdateTicketTool.TheName).WithTitle(S["Update ticket"]).WithDescription(S["Changes a ticket's status, priority, team or assignee."]).WithCategory(S["Tickets"]).Selectable();
 
         // The Service Desk setup records, for the generic record tools: written through the same editors and rules as
@@ -84,6 +78,26 @@ public sealed class AIToolsStartup : StartupBase
             .WithProjection(TicketRecordKinds.DescribeView)
             .ValidateUsing(TicketRecordKinds.ValidateViewAsync)
             .UseEditorReplay());
+    }
+}
+
+/// <summary>
+/// The ticket assistant when AI is on: the desk's AI settings, the profile every desk that names none uses, and the
+/// assistant on a ticket's editor.
+/// </summary>
+[RequireFeatures(AIConstants.Feature.Area)]
+public sealed class AIAssistantStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<TicketAssistant>();
+        services.AddDisplayDriver<Models.TicketDesk, TicketDeskAIDisplayDriver>();
+
+        // Settings > Service Desk (its menu and permission come with Tickets): the profile every desk that names none uses.
+        services.AddSiteDisplayDriver<TicketAISettingsDisplayDriver>();
+        services.AddContentPart<Models.TicketPart>()
+            .UseDisplayDriver<TicketAssistantDisplayDriver>();
     }
 }
 

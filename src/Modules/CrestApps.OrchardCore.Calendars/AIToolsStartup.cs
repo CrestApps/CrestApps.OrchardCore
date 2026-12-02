@@ -7,10 +7,10 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Calendars;
 
 /// <summary>
-/// Registers the calendar AI tools, which administrators can pick on AI profiles, whenever the AI feature is on.
+/// Registers the calendar AI tools, which administrators can pick on AI profiles, whenever the Orchard Core AI Agent feature is on.
 /// </summary>
 [Feature(CalendarsConstants.Features.Calendars)]
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -66,10 +66,10 @@ public sealed class AIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the AI tools that manage calendars, their events, answers and categories, whenever the AI feature is on.
+/// Registers the AI tools that manage calendars, their events, answers and categories, whenever the Orchard Core AI Agent feature is on.
 /// </summary>
 [Feature(CalendarsConstants.Features.Calendars)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class CalendarManagementAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -164,10 +164,10 @@ public sealed class CalendarManagementAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the team availability AI tool when Team Calendars and the AI feature are on.
+/// Registers the team availability AI tool when Team Calendars and the Orchard Core AI Agent feature are on.
 /// </summary>
 [Feature(CalendarsConstants.Features.Teams)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TeamCalendarsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -193,11 +193,11 @@ public sealed class TeamCalendarsAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the AI tool that resets a calendar's private subscription address when Calendar Feeds and the AI feature are
+/// Registers the AI tool that resets a calendar's private subscription address when Calendar Feeds and the Orchard Core AI Agent feature are
 /// on.
 /// </summary>
 [Feature(CalendarsConstants.Features.Feeds)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class CalendarFeedsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

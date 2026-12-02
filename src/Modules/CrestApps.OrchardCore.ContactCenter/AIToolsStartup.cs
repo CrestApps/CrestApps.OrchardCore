@@ -14,13 +14,13 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.ContactCenter;
 
 /// <summary>
-/// Registers, whenever the AI feature is on, the queue save tool, the tool that deletes a queue, entry point,
+/// Registers, whenever the Orchard Core AI Agent feature is on, the queue save tool, the tool that deletes a queue, entry point,
 /// business-hours calendar or voice media clip, and two record kinds for the generic record tools: queue groups
 /// (<c>contactCenterQueueGroup</c>, read and write through the queue group editor) and queues
 /// (<c>contactCenterQueue</c>, read-only: the queue editor posts lists of objects the editor replay cannot post, so
 /// <c>saveContactCenterQueue</c> writes queues). Every tool and kind checks the caller's permission itself.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.Queues)]
 public sealed class QueuesAIToolsStartup : StartupBase
 {
@@ -70,11 +70,11 @@ public sealed class QueuesAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Contact Center inbound entry point save tool whenever the AI feature is on, and the read-only
+/// Registers the Contact Center inbound entry point save tool whenever the Orchard Core AI Agent feature is on, and the read-only
 /// <c>contactCenterEntryPoint</c> record kind: the entry point editor posts its phone menu as a tree of objects the
 /// editor replay cannot post, so <c>saveContactCenterEntryPoint</c> writes entry points.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.EntryPoints)]
 public sealed class EntryPointsAIToolsStartup : StartupBase
 {
@@ -109,11 +109,11 @@ public sealed class EntryPointsAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Contact Center business hours tools whenever the AI feature is on, and the read-only
+/// Registers the Contact Center business hours tools whenever the Orchard Core AI Agent feature is on, and the read-only
 /// <c>businessHoursCalendar</c> record kind: the calendar editor posts the weekly schedule as a list of objects the
 /// editor replay cannot post, so <c>saveBusinessHoursCalendar</c> writes calendars.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.BusinessHours)]
 public sealed class BusinessHoursAIToolsStartup : StartupBase
 {
@@ -156,10 +156,10 @@ public sealed class BusinessHoursAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Contact Center agent list tool whenever the AI feature is on, and the agent state reason codes as the
+/// Registers the Contact Center agent list tool whenever the Orchard Core AI Agent feature is on, and the agent state reason codes as the
 /// <c>agentStateReasonCode</c> record kind, read and written through the reason code editor.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.Agents)]
 public sealed class AgentsAIToolsStartup : StartupBase
 {
@@ -195,10 +195,10 @@ public sealed class AgentsAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the tool that changes what an agent may do whenever the AI feature is on. It belongs to the Agent
+/// Registers the tool that changes what an agent may do whenever the Orchard Core AI Agent feature is on. It belongs to the Agent
 /// Entitlements feature, the only feature that enforces the allow-lists it writes, and needs the queues it names.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area, ContactCenterConstants.Feature.Queues)]
+[RequireFeatures(AIFeatureIds.Agent, ContactCenterConstants.Feature.Queues)]
 [Feature(ContactCenterConstants.Feature.AgentEntitlements)]
 public sealed class AgentEntitlementsAIToolsStartup : StartupBase
 {
@@ -226,11 +226,11 @@ public sealed class AgentEntitlementsAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers, whenever the AI feature is on, the dialer profiles as the <c>dialerProfile</c> record kind (read and
+/// Registers, whenever the Orchard Core AI Agent feature is on, the dialer profiles as the <c>dialerProfile</c> record kind (read and
 /// written through the dialer profile editor) and the tool that finds callback requests, which the outbound dialer
 /// owns.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.Dialer)]
 public sealed class DialerAIToolsStartup : StartupBase
 {
@@ -266,9 +266,9 @@ public sealed class DialerAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Contact Center voice media library tools whenever the AI feature is on.
+/// Registers the Contact Center voice media library tools whenever the Orchard Core AI Agent feature is on.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.Area)]
 public sealed class VoiceMediaAIToolsStartup : StartupBase
 {
@@ -308,9 +308,9 @@ public sealed class VoiceMediaAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Contact Center call recording tools whenever the AI feature is on.
+/// Registers the Contact Center call recording tools whenever the Orchard Core AI Agent feature is on.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.Recording)]
 public sealed class RecordingAIToolsStartup : StartupBase
 {
@@ -357,9 +357,9 @@ public sealed class RecordingAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Contact Center shared voicemail tools whenever the AI feature is on.
+/// Registers the Contact Center shared voicemail tools whenever the Orchard Core AI Agent feature is on.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.InboundVoice)]
 public sealed class SharedVoicemailAIToolsStartup : StartupBase
 {
@@ -406,11 +406,11 @@ public sealed class SharedVoicemailAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the Contact Center live supervision tools whenever the AI feature is on. Every action on a live call or
+/// Registers the Contact Center live supervision tools whenever the Orchard Core AI Agent feature is on. Every action on a live call or
 /// on an agent's state asks for approval, since it changes a call or a colleague's work in real time. Monitoring,
 /// taking over and transferring a call stay on the live dashboard.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.Supervision)]
 public sealed class SupervisionAIToolsStartup : StartupBase
 {
@@ -463,10 +463,10 @@ public sealed class SupervisionAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the agent's own workspace tools (read and change the caller's own agent state) whenever the AI feature is
+/// Registers the agent's own workspace tools (read and change the caller's own agent state) whenever the Orchard Core AI Agent feature is
 /// on. They only ever act on the signed-in caller.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.Agents)]
 public sealed class AgentWorkspaceAIToolsStartup : StartupBase
 {
@@ -501,9 +501,9 @@ public sealed class AgentWorkspaceAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the interval statistics tools whenever the AI feature is on.
+/// Registers the interval statistics tools whenever the Orchard Core AI Agent feature is on.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(ContactCenterConstants.Feature.IntervalStatistics)]
 public sealed class IntervalStatisticsAIToolsStartup : StartupBase
 {
@@ -539,7 +539,7 @@ public sealed class IntervalStatisticsAIToolsStartup : StartupBase
 /// Registers the Contact Center health tool whenever the AI and Health Checks features are on: the dependency checks it
 /// runs are registered only with Health Checks.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area, OrchardCoreFeatureIds.HealthChecks)]
+[RequireFeatures(AIFeatureIds.Agent, OrchardCoreFeatureIds.HealthChecks)]
 [Feature(ContactCenterConstants.Feature.Area)]
 public sealed class HealthAIToolsStartup : StartupBase
 {

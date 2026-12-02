@@ -10,12 +10,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Assets;
 
 /// <summary>
-/// Adds the asset AI tools for day-to-day field service when the AI feature is on: the asset list, one asset with its
+/// Adds the asset AI tools for day-to-day field service when the Orchard Core AI Agent feature is on: the asset list, one asset with its
 /// warranty, hierarchy and readings, and recording a meter reading. Asset types are exposed read-only to the generic
 /// record tools. Each tool works only for a signed-in person with the permission of the Assets pages.
 /// </summary>
 [Feature(AssetsConstants.Features.Assets)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

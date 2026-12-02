@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Accounts;
 /// needs <c>ListContent</c> and searches only the account types the caller may view, as the account picker's search does;
 /// reading an account needs <c>ViewContent</c> on it, as the account's page does.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -48,7 +48,7 @@ public sealed class AIToolsStartup : StartupBase
 /// act and buy for the account.
 /// </summary>
 [Feature(AccountsConstants.MembersFeature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class MembersAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -79,7 +79,7 @@ public sealed class MembersAIToolsStartup : StartupBase
 /// <c>EditContent</c> on the account; removing a location asks for approval.
 /// </summary>
 [Feature(AccountsConstants.LocationsFeature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class LocationsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -116,7 +116,7 @@ public sealed class LocationsAIToolsStartup : StartupBase
 /// the account.
 /// </summary>
 [Feature(AccountsConstants.TeamFeature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TeamAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

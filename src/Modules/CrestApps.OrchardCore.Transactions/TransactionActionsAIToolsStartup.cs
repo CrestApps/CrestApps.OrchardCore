@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.Transactions;
 /// settings as the read-only <c>partyCollectionSettings</c> kind of the generic record tools.
 /// </summary>
 [Feature(TransactionsConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class TransactionActionsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -82,7 +82,7 @@ public sealed class TransactionActionsAIToolsStartup : StartupBase
 /// idempotency key and approval. Without Store Credit nobody can hold credit, so the tool is not offered.
 /// </summary>
 [Feature(TransactionsConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area, CustomersConstants.Features.StoreCredit)]
+[RequireFeatures(AIFeatureIds.Agent, CustomersConstants.Features.StoreCredit)]
 public sealed class TransactionCreditAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -115,7 +115,7 @@ public sealed class TransactionCreditAIToolsStartup : StartupBase
 /// as on the page, because issued documents keep its name and due date.
 /// </summary>
 [Feature(TransactionsConstants.Features.PaymentTerms)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class PaymentTermsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

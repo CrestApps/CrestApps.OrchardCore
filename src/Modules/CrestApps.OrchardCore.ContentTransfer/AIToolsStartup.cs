@@ -8,11 +8,11 @@ namespace CrestApps.OrchardCore.ContentTransfer;
 
 /// <summary>
 /// Registers the AI tools that list transferable content types and follow, pause, resume and delete bulk import and
-/// export entries whenever the AI feature is on. Deleting an entry asks for approval. Starting an import or an export is
+/// export entries whenever the Orchard Core AI Agent feature is on. Deleting an entry asks for approval. Starting an import or an export is
 /// done on the Import and Export pages.
 /// </summary>
 [Feature(ContentTransferConstants.Feature.ModuleId)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

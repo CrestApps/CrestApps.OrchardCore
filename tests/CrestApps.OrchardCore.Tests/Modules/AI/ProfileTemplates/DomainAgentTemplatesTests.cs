@@ -163,6 +163,9 @@ public sealed class DomainAgentTemplatesTests
         Assert.False(scenario.Featured);
         Assert.StartsWith("fa-solid fa-", scenario.Icon);
         Assert.Contains(module, scenario.RequiresFeatures);
+
+        // Module tools are registered only while Orchard Core AI Agent is on, so the template is listed only then.
+        Assert.Contains(AgentModule, scenario.RequiresFeatures);
     }
 
     [Theory]

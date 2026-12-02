@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Workforce;
 /// Schedules pages, in the teams that person manages.
 /// </summary>
 [Feature(WorkforceConstants.Features.ShiftPlanning)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ShiftScheduleAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -97,7 +97,7 @@ public sealed class ShiftScheduleAIToolsStartup : StartupBase
 /// with the permission of the matching admin page, in the teams that person manages.
 /// </summary>
 [Feature(WorkforceConstants.Features.LaborRules)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class LaborRulesAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

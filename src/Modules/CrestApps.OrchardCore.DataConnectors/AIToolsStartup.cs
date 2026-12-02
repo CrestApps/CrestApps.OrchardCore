@@ -7,12 +7,12 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.DataConnectors;
 
 /// <summary>
-/// Registers the AI tools that manage data connections and connected data sets whenever the AI feature is on. No tool
+/// Registers the AI tools that manage data connections and connected data sets whenever the Orchard Core AI Agent feature is on. No tool
 /// returns or takes a credential. Saving a connection, which decides where the site connects to, and deleting a
 /// connection or a data set ask for approval.
 /// </summary>
 [Feature(DataConnectorConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

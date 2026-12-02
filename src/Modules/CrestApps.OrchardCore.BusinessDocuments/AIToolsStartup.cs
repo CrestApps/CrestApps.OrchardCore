@@ -12,11 +12,11 @@ namespace CrestApps.OrchardCore.BusinessDocuments;
 
 /// <summary>
 /// Exposes the business document templates (the look invoices, receipts and other documents are printed with) to the
-/// generic record tools when the AI feature is on. Writes replay the Document templates editor, with its permission, and
+/// generic record tools when the Orchard Core AI Agent feature is on. Writes replay the Document templates editor, with its permission, and
 /// a template saved as the default takes over from the others of its kinds, as on that page.
 /// </summary>
 [Feature(BusinessDocumentsConstants.Features.Area)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     /// <summary>

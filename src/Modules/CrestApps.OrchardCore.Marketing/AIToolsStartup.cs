@@ -11,13 +11,13 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Marketing;
 
 /// <summary>
-/// Registers the marketing AI tools when the AI feature is on: the audience size of a segment, a test email, sending and
+/// Registers the marketing AI tools when the Orchard Core AI Agent feature is on: the audience size of a segment, a test email, sending and
 /// canceling a campaign. Segments and campaigns are listed and read through the generic record tools (kinds
 /// <c>marketingSegment</c> and <c>marketingCampaign</c>), read-only, because their editors are admin controllers, not
 /// display drivers the record tools can replay.
 /// </summary>
 [Feature(MarketingConstants.Feature)]
-[RequireFeatures(AIFeatureIds.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     private const int BodyExcerptLength = 500;
