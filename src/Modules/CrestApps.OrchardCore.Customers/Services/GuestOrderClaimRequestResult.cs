@@ -1,7 +1,7 @@
 namespace CrestApps.OrchardCore.Customers.Services;
 
 /// <summary>
-/// What asking for a guest-order claim link did (see <see cref="GuestOrderClaims.RequestAsync"/>).
+/// What asking for a guest-order claim link did (see <see cref="GuestOrderClaimLinks.RequestAsync"/>).
 /// </summary>
 public enum GuestOrderClaimRequestResult
 {

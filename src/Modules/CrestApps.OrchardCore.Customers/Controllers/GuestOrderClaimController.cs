@@ -28,6 +28,7 @@ public sealed class GuestOrderClaimController : Controller
     private const string OrdersRouteName = "AccountOrders";
 
     private readonly GuestOrderClaims _claims;
+    private readonly GuestOrderClaimLinks _links;
     private readonly UserManager<IUser> _userManager;
     private readonly IEmailOwnershipConfirmationPage _confirmationPage;
     private readonly INotifier _notifier;
@@ -38,6 +39,7 @@ public sealed class GuestOrderClaimController : Controller
 
     public GuestOrderClaimController(
         GuestOrderClaims claims,
+        GuestOrderClaimLinks links,
         UserManager<IUser> userManager,
         IEmailOwnershipConfirmationPage confirmationPage,
         INotifier notifier,
@@ -46,6 +48,7 @@ public sealed class GuestOrderClaimController : Controller
         IHtmlLocalizer<GuestOrderClaimController> htmlLocalizer)
     {
         _claims = claims;
+        _links = links;
         _userManager = userManager;
         _confirmationPage = confirmationPage;
         _notifier = notifier;
@@ -64,7 +67,7 @@ public sealed class GuestOrderClaimController : Controller
             return Forbid();
         }
 
-        var result = await _claims.RequestAsync(account, ClientNetworkKey.NetworkOnly(HttpContext), HttpContext.RequestAborted);
+        var result = await _links.RequestAsync(account, ClientNetworkKey.NetworkOnly(HttpContext), HttpContext.RequestAborted);
 
         switch (result)
         {

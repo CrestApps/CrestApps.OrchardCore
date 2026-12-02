@@ -33,6 +33,7 @@ public interface IEmailOwnershipRecorder
     /// </summary>
     /// <param name="account">The account a round trip is about to prove.</param>
     /// <param name="loginFormEvents">The login form event handlers.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The first refusal, or <see langword="null"/>.</returns>
-    Task<IActionResult> ValidateLoginAsProvedAsync(User account, IEnumerable<ILoginFormEvent> loginFormEvents);
+    Task<IActionResult> ValidateLoginAsProvedAsync(User account, IEnumerable<ILoginFormEvent> loginFormEvents, CancellationToken cancellationToken = default);
 }

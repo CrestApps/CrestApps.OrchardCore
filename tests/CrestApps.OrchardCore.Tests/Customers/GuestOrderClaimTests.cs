@@ -49,7 +49,7 @@ public sealed class GuestOrderClaimTests
     private readonly Mock<SignInManager<IUser>> _signInManager;
     private readonly Mock<ILoginFormEvent> _loginFormEvent = new();
     private readonly DeferredResponseFeature _response = new();
-    private GuestOrderClaims _claims;
+    private GuestOrderClaimLinks _links;
 
     public GuestOrderClaimTests()
     {
@@ -78,7 +78,7 @@ public sealed class GuestOrderClaimTests
                 return EmailProofResult.SignInsEnded;
             });
 
-        _recorder.Setup(recorder => recorder.ValidateLoginAsProvedAsync(It.IsAny<User>(), It.IsAny<IEnumerable<ILoginFormEvent>>()))
+        _recorder.Setup(recorder => recorder.ValidateLoginAsProvedAsync(It.IsAny<User>(), It.IsAny<IEnumerable<ILoginFormEvent>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IActionResult)null);
 
         _limiter.Setup(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -122,7 +122,7 @@ public sealed class GuestOrderClaimTests
     {
         var account = User("user-1", "pat@example.com");
         var refusal = new ForbidResult();
-        _recorder.Setup(recorder => recorder.ValidateLoginAsProvedAsync(account, It.IsAny<IEnumerable<ILoginFormEvent>>())).ReturnsAsync(refusal);
+        _recorder.Setup(recorder => recorder.ValidateLoginAsProvedAsync(account, It.IsAny<IEnumerable<ILoginFormEvent>>(), It.IsAny<CancellationToken>())).ReturnsAsync(refusal);
         var claims = CreateClaims();
 
         var outcome = await claims.ClaimAsync(account, claims.CreateToken(account), Password, TestContext.Current.CancellationToken);
@@ -246,7 +246,7 @@ public sealed class GuestOrderClaimTests
             .ReturnsAsync([new Customer { ItemId = "guest-1", Email = "pat@example.com" }]);
         var claims = CreateClaims();
 
-        Assert.Equal(GuestOrderClaimRequestResult.Requested, await claims.RequestAsync(account, "network", TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimRequestResult.Requested, await _links.RequestAsync(account, "network", TestContext.Current.CancellationToken));
 
         // S7: the request returns before anything is looked up or sent; the e-mail goes after the response.
         Assert.Empty(_sent);
@@ -272,7 +272,7 @@ public sealed class GuestOrderClaimTests
         _customers.Setup(store => store.ListGuestsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
         var claims = CreateClaims();
 
-        Assert.Equal(GuestOrderClaimRequestResult.Requested, await claims.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimRequestResult.Requested, await _links.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken));
 
         // S7: the request does the same work as when guest orders exist (the link is built, the rest waits for the
         // response), so its timing doesn't tell; after the response nothing is sent.
@@ -293,7 +293,7 @@ public sealed class GuestOrderClaimTests
             .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(30)));
         var claims = CreateClaims();
 
-        Assert.Equal(GuestOrderClaimRequestResult.TooManyRequests, await claims.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimRequestResult.TooManyRequests, await _links.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken));
         Assert.Empty(_sent);
     }
 
@@ -304,7 +304,7 @@ public sealed class GuestOrderClaimTests
         UserEmailOwnership.MarkVerified(account.Properties, account.Email, _clock.UtcNow);
         var claims = CreateClaims();
 
-        Assert.Equal(GuestOrderClaimRequestResult.AlreadyConfirmed, await claims.RequestAsync(account, "network", TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimRequestResult.AlreadyConfirmed, await _links.RequestAsync(account, "network", TestContext.Current.CancellationToken));
         Assert.Empty(_sent);
     }
 
@@ -327,11 +327,11 @@ public sealed class GuestOrderClaimTests
         links.Setup(value => value.GetPathByAddress(It.IsAny<RouteValuesAddress>(), It.IsAny<RouteValueDictionary>(), It.IsAny<PathString>(), It.IsAny<FragmentString>(), It.IsAny<LinkOptions>()))
             .Returns((RouteValuesAddress _, RouteValueDictionary values, PathString _, FragmentString _, LinkOptions _) => $"/account/orders/claim/confirm?token={Uri.EscapeDataString((string)values["token"])}");
 
-        var localizer = new Mock<IStringLocalizer<GuestOrderClaims>>();
+        var localizer = new Mock<IStringLocalizer<GuestOrderClaimLinks>>();
         localizer.Setup(value => value[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
 
         var services = new ServiceCollection();
-        services.AddSingleton(_ => _claims);
+        services.AddSingleton(_ => _links);
 
         var shellContext = new ShellContext
         {
@@ -347,22 +347,29 @@ public sealed class GuestOrderClaimTests
         features.Set<IHttpRequestFeature>(new HttpRequestFeature());
         features.Set<IHttpResponseFeature>(_response);
 
-        return _claims = new GuestOrderClaims(
+        var claims = new GuestOrderClaims(
             SignedLinkDoubles.Tokens(_protection, _clock),
             _userManager.Object,
             _recorder.Object,
             _merge.Object,
+            _signInManager.Object,
+            [_loginFormEvent.Object],
+            NullLogger<GuestOrderClaims>.Instance);
+
+        // Asking for a link and sending it, which runs after the response in a scope of its own.
+        _links = new GuestOrderClaimLinks(
+            claims,
             _customers.Object,
             _limiter.Object,
             _emails.Object,
             SignedLinkDoubles.Urls(siteService.Object, links.Object),
-            _signInManager.Object,
-            [_loginFormEvent.Object],
             new HttpContextAccessor { HttpContext = new DefaultHttpContext(features) },
             shellHost.Object,
             shellContext.Settings,
-            NullLogger<GuestOrderClaims>.Instance,
+            NullLogger<GuestOrderClaimLinks>.Instance,
             localizer.Object);
+
+        return claims;
     }
 
     // The response is sent: what was scheduled to run after it runs now.

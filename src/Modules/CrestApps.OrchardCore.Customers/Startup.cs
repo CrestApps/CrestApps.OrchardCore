@@ -103,6 +103,7 @@ public sealed class Startup : StartupBase
         services.AddAttemptPolicy(GuestOrderClaimConstants.NetworkAttemptPolicy, 10, TimeSpan.FromMinutes(10))
             .AddAttemptPolicy(GuestOrderClaimConstants.UserAttemptPolicy, 3, TimeSpan.FromHours(1));
         services.AddScoped<GuestOrderClaims>();
+        services.AddScoped<GuestOrderClaimLinks>();
         services.AddShapeTableProvider<GuestOrderClaimShapeTableProvider>();
 
         services.AddScoped<CustomerAddressBook>();
