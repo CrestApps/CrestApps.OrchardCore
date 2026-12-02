@@ -269,8 +269,13 @@ public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
         => RecordAsync(account, passwordShown, shownLogin: null, cancellationToken);
 
     /// <inheritdoc/>
-    Task<IActionResult> IEmailOwnershipRecorder.ValidateLoginAsProvedAsync(User account, IEnumerable<ILoginFormEvent> loginFormEvents)
-        => ValidateLoginAsProvedAsync(account, loginFormEvents);
+    Task<IActionResult> IEmailOwnershipRecorder.ValidateLoginAsProvedAsync(User account, IEnumerable<ILoginFormEvent> loginFormEvents, CancellationToken cancellationToken)
+    {
+        // The login policies take no token, so a request that was canceled stops before they are asked.
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return ValidateLoginAsProvedAsync(account, loginFormEvents);
+    }
 
     /// <summary>
     /// Confirms the account's address and records it as proved, keeping only the credential the request showed.
