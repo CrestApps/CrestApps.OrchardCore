@@ -1349,8 +1349,9 @@ public sealed class DefaultInstallmentPlanServiceTests
         await service.ProcessAsync("plan-1", cancellationToken: TestContext.Current.CancellationToken);
         await context.SqlSession.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        // Act: the handler recovers; the sweep runs twice.
+        // Act: the handler recovers; the sweep runs twice once the wait after the failure is over.
         handler.Fails = false;
+        context.Clock.UtcNow = _now.Add(InstallmentPlanCompletionAnnouncer.FirstRetryDelay);
         await RunSweepAsync(context, service);
         await RunSweepAsync(context, service);
 
@@ -1390,6 +1391,241 @@ public sealed class DefaultInstallmentPlanServiceTests
         Assert.Equal((InstallmentPlanStatus.Completed, true), (a.Status, a.CompletionAnnouncementPending));
         Assert.Equal((InstallmentPlanStatus.Completed, false), (b.Status, b.CompletionAnnouncementPending));
         Assert.Equal(1, handler.Released);
+    }
+
+    /// <summary>
+    /// Round 6 final review: an announcement that kept failing re-ran the order's handlers on every sweep, repeating what
+    /// they do outside a unit of work (workflows, e-mails, deferred tasks). Each failure is counted on the plan now, and
+    /// the plan waits longer before each try.
+    /// </summary>
+    [Fact]
+    public async Task AFailingAnnouncement_WaitsLongerBeforeEachTry()
+    {
+        await using var database = await PlanDatabase.CreateAsync();
+        var context = new TestContextBuilder { SqlStore = database.Store };
+        var handler = new SwitchableOrderRelease { Fails = true };
+
+        context.PlanEvents.Add(handler);
+
+        var service = context.Build();
+        await SeedPaidOffPlanAsync(context, "plan-1", firstDueUtc: _now.AddDays(-30));
+
+        // Act: completes and fails once; the sweeps before the first wait is over try nothing.
+        await service.ProcessAsync("plan-1", cancellationToken: TestContext.Current.CancellationToken);
+        await context.SqlSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await RunSweepAsync(context, service);
+        context.Clock.UtcNow = _now.AddMinutes(14);
+        await RunSweepAsync(context, service);
+
+        var triesBeforeTheWait = handler.Tries;
+
+        context.Clock.UtcNow = _now.AddMinutes(15);
+        await RunSweepAsync(context, service);
+
+        // Assert: tried again once the 15 minutes passed, then told to wait 30.
+        var stored = await ReadPlanAsync(database, context, "plan-1");
+
+        Assert.Equal((1, 2), (triesBeforeTheWait, handler.Tries));
+        Assert.Equal((2, _now.AddMinutes(15 + 30)), (stored.CompletionAnnouncementAttempts, stored.NextCompletionAnnouncementUtc));
+        Assert.True(stored.CompletionAnnouncementPending);
+        Assert.Equal("The order could not be saved.", stored.CompletionAnnouncementError);
+    }
+
+    [Fact]
+    public async Task AnAnnouncementThatKeepsFailing_StopsAfterItsLastTry_AndStaffAreToldOnce()
+    {
+        await using var database = await PlanDatabase.CreateAsync();
+        var context = new TestContextBuilder { SqlStore = database.Store };
+        var handler = new SwitchableOrderRelease { Fails = true };
+
+        context.PlanEvents.Add(handler);
+
+        var service = context.Build();
+        await SeedPaidOffPlanAsync(context, "plan-1", firstDueUtc: _now.AddDays(-30));
+
+        await service.ProcessAsync("plan-1", cancellationToken: TestContext.Current.CancellationToken);
+        await context.SqlSession.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act: a sweep a day for longer than the plan is tried.
+        for (var day = 1; day <= InstallmentPlanCompletionAnnouncer.MaximumAttempts + 3; day++)
+        {
+            context.Clock.UtcNow = _now.AddDays(day);
+            await RunSweepAsync(context, service);
+        }
+
+        // Assert
+        var stored = await ReadPlanAsync(database, context, "plan-1");
+        var issue = Assert.Single(context.Issues.Recorded);
+
+        Assert.Equal(InstallmentPlanCompletionAnnouncer.MaximumAttempts, handler.Tries);
+        Assert.Equal((InstallmentPlanStatus.Completed, false, InstallmentPlanCompletionAnnouncer.MaximumAttempts), (stored.Status, stored.CompletionAnnouncementPending, stored.CompletionAnnouncementAttempts));
+        Assert.Equal((PaymentIssueKinds.CompletionNotAnnounced, SubscriptionConstants.InstallmentPlans.ReferenceType, "plan-1"), (issue.Kind, issue.ReferenceType, issue.ReferenceId));
+    }
+
+    [Theory]
+    [InlineData(1, InstallmentPlanCompletionAnnouncerDelays.FifteenMinutes)]
+    [InlineData(2, InstallmentPlanCompletionAnnouncerDelays.ThirtyMinutes)]
+    [InlineData(4, InstallmentPlanCompletionAnnouncerDelays.TwoHours)]
+    [InlineData(7, InstallmentPlanCompletionAnnouncerDelays.SixteenHours)]
+    [InlineData(8, InstallmentPlanCompletionAnnouncerDelays.OneDay)]
+    [InlineData(30, InstallmentPlanCompletionAnnouncerDelays.OneDay)]
+    public void TheWaitBeforeATry_DoublesUpToADay(int failures, int minutes)
+        => Assert.Equal(TimeSpan.FromMinutes(minutes), InstallmentPlanCompletionAnnouncer.GetRetryDelay(failures));
+
+    /// <summary>
+    /// Round 6 final review: only the announcer's branch outside a shell was tested. In a shell (as the sweep and the
+    /// checkout run), the handlers run in a child shell scope whose session Orchard Core commits when the scope ends and
+    /// cancels when it fails: a successful announcement is committed with the mark's clearing.
+    /// </summary>
+    [Fact]
+    public async Task InAShell_TheAnnouncementRunsInAChildScope_AndCommitsWithTheMarksClearing()
+    {
+        await using var database = await PlanDatabase.CreateAsync();
+        var handler = new SwitchableOrderRelease();
+        await SeedMarkedCompletePlanAsync(database, "plan-1");
+
+        // Act
+        var announced = await AnnounceInShellAsync(database, handler, writesBeforeTheHandler: true);
+
+        // Assert
+        await using var reader = database.Store.CreateSession();
+        var stored = await new InstallmentPlanStore(reader, new TestClock(_now)).FindByIdAsync("plan-1", TestContext.Current.CancellationToken);
+
+        Assert.True(announced);
+        Assert.Equal(1, handler.Released);
+        Assert.False(stored.CompletionAnnouncementPending);
+        Assert.NotNull(await new TransactionStore(reader, new TestClock(_now)).FindByIdAsync("tx-written-by-handlers", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task InAShell_AFailingAnnouncement_KeepsNothingTheHandlersWrote_AndCountsTheFailure()
+    {
+        await using var database = await PlanDatabase.CreateAsync();
+        var handler = new SwitchableOrderRelease { Fails = true };
+        await SeedMarkedCompletePlanAsync(database, "plan-1");
+
+        // Act
+        var announced = await AnnounceInShellAsync(database, handler, writesBeforeTheHandler: true);
+
+        // Assert
+        await using var reader = database.Store.CreateSession();
+        var stored = await new InstallmentPlanStore(reader, new TestClock(_now)).FindByIdAsync("plan-1", TestContext.Current.CancellationToken);
+
+        Assert.False(announced);
+        Assert.Equal((true, 1, _now.AddMinutes(15)), (stored.CompletionAnnouncementPending, stored.CompletionAnnouncementAttempts, stored.NextCompletionAnnouncementUtc));
+        Assert.Null(await new TransactionStore(reader, new TestClock(_now)).FindByIdAsync("tx-written-by-handlers", TestContext.Current.CancellationToken));
+    }
+
+    private static async Task<InstallmentPlan> ReadPlanAsync(PlanDatabase database, TestContextBuilder context, string planId)
+    {
+        await using var reader = database.Store.CreateSession();
+
+        return await new InstallmentPlanStore(reader, context.Clock).FindByIdAsync(planId, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task SeedMarkedCompletePlanAsync(PlanDatabase database, string planId)
+    {
+        await using var seed = database.Store.CreateSession();
+        await new InstallmentPlanStore(seed, new TestClock(_now)).CreateAsync(new InstallmentPlan
+        {
+            ItemId = planId,
+            Title = "Kitchen remodel",
+            Currency = "USD",
+            TotalAmount = 200m,
+            Status = InstallmentPlanStatus.Completed,
+            CompletionAnnouncementPending = true,
+            ReferenceType = "Order",
+            ReferenceId = "order-1",
+            CreatedUtc = _now,
+        }, TestContext.Current.CancellationToken);
+        await seed.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    // Announces a plan from inside a shell scope, as production does, over services whose session Orchard Core's way:
+    // committed when its scope ends, canceled when the scope fails. Optionally, a first handler writes a document in the
+    // child scope's unit of work before the switchable one runs.
+    private static async Task<bool> AnnounceInShellAsync(PlanDatabase database, SwitchableOrderRelease handler, bool writesBeforeTheHandler)
+    {
+        var clock = new TestClock(_now);
+        var shellSettings = new global::OrchardCore.Environment.Shell.ShellSettings { Name = "Default" };
+        var shellHost = new Mock<global::OrchardCore.Environment.Shell.IShellHost>();
+        var services = new ServiceCollection()
+            .AddSingleton(database.Store)
+            .AddSingleton<global::OrchardCore.Modules.IClock>(clock)
+            .AddSingleton(shellSettings)
+            .AddSingleton(shellHost.Object)
+            .AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(NullLogger<>))
+            .AddSingleton(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>), typeof(PassThroughStringLocalizer<>))
+            .AddSingleton<IPaymentIssueRecorder>(new RecordingPaymentIssues())
+            .AddScoped<IInstallmentPlanStore>(provider => new InstallmentPlanStore(provider.GetRequiredService<ISession>(), clock))
+            .AddScoped(provider =>
+            {
+                var session = provider.GetRequiredService<IStore>().CreateSession();
+
+                if (global::OrchardCore.Environment.Shell.Scope.ShellScope.Current is { } scope && provider == scope.ServiceProvider)
+                {
+                    global::OrchardCore.Environment.Shell.Scope.ShellScope.RegisterBeforeDispose(_ => session.SaveChangesAsync());
+                    global::OrchardCore.Environment.Shell.Scope.ShellScope.AddExceptionHandler((_, _) => session.CancelAsync());
+                }
+
+                return session;
+            });
+
+        if (writesBeforeTheHandler)
+        {
+            services.AddScoped<IInstallmentPlanEventHandler, WritesInItsUnitOfWork>();
+        }
+
+        services.AddSingleton<IInstallmentPlanEventHandler>(handler);
+
+        var provider = services.BuildServiceProvider();
+        var shellContext = new global::OrchardCore.Environment.Shell.Builders.ShellContext { Settings = shellSettings, ServiceProvider = provider, IsActivated = true };
+
+        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<global::OrchardCore.Environment.Shell.ShellSettings>())).ReturnsAsync(() => new global::OrchardCore.Environment.Shell.Scope.ShellScope(shellContext));
+
+        var announcer = new InstallmentPlanCompletionAnnouncer(provider.GetRequiredService<IServiceScopeFactory>(), clock, NullLogger<InstallmentPlanCompletionAnnouncer>.Instance, new PassThroughStringLocalizer<InstallmentPlanCompletionAnnouncer>());
+        var announced = false;
+
+        await new global::OrchardCore.Environment.Shell.Scope.ShellScope(shellContext).UsingAsync(async _ => announced = await announcer.AnnounceAsync("plan-1", TestContext.Current.CancellationToken));
+
+        return announced;
+    }
+
+    // Writes a document in the unit of work the announcement runs in, as the order's release does.
+    private sealed class WritesInItsUnitOfWork : IInstallmentPlanEventHandler
+    {
+        private readonly ISession _session;
+
+        public WritesInItsUnitOfWork(ISession session)
+        {
+            _session = session;
+        }
+
+        public async Task CompletedAsync(InstallmentPlanCompletedContext context, CancellationToken cancellationToken = default)
+            => await new TransactionStore(_session, new TestClock(_now)).CreateAsync(new Transaction { ItemId = "tx-written-by-handlers", Title = "Written", Currency = "USD", CreatedUtc = _now, UpdatedUtc = _now }, cancellationToken);
+    }
+
+    // The payment issues the announcer records, kept for the test to read.
+    private sealed class RecordingPaymentIssues : IPaymentIssueRecorder
+    {
+        public List<PaymentIssue> Recorded { get; } = [];
+
+        public Task<bool> RecordAsync(PaymentIssue issue, CancellationToken cancellationToken = default)
+        {
+            Recorded.Add(issue);
+
+            return Task.FromResult(true);
+        }
+    }
+
+    // The waits between tries, in minutes.
+    private static class InstallmentPlanCompletionAnnouncerDelays
+    {
+        public const int FifteenMinutes = 15;
+        public const int ThirtyMinutes = 30;
+        public const int TwoHours = 120;
+        public const int SixteenHours = 960;
+        public const int OneDay = 1440;
     }
 
     // A plan whose every payment's transaction is paid, as the ledger knows it, and which the plan doesn't know yet.
@@ -1457,8 +1693,12 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public int Released { get; private set; }
 
+        public int Tries { get; private set; }
+
         public Task CompletedAsync(InstallmentPlanCompletedContext context, CancellationToken cancellationToken = default)
         {
+            Tries++;
+
             if (Fails || string.Equals(FailsFor, context.Plan.ItemId, StringComparison.Ordinal))
             {
                 throw new InvalidOperationException("The order could not be saved.");
@@ -1783,6 +2023,8 @@ public sealed class DefaultInstallmentPlanServiceTests
 
         public IInstallmentPlanStore PlanStore { get; private set; }
 
+        public RecordingPaymentIssues Issues { get; } = new();
+
         public InMemoryPaymentAttemptStore Attempts { get; } = new();
 
         public InMemoryInstallmentPlanStore Plans { get; } = new();
@@ -1911,6 +2153,8 @@ public sealed class DefaultInstallmentPlanServiceTests
                 announcementServices.AddSingleton(handler);
             }
 
+            announcementServices.AddSingleton<IPaymentIssueRecorder>(Issues);
+
             Service = new DefaultInstallmentPlanService(
                 PlanStore,
                 transactionManager,
@@ -1930,7 +2174,7 @@ public sealed class DefaultInstallmentPlanServiceTests
                     new DefaultCheckoutDiscountService([], NullLogger<DefaultCheckoutDiscountService>.Instance),
                     new NullCheckoutTaxService()),
                 new InstallmentPlanCustomerResolver(UserManager.Object, userService.Object, new PassThroughStringLocalizer<InstallmentPlanCustomerResolver>()),
-                new InstallmentPlanCompletionAnnouncer(announcementServices.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), NullLogger<InstallmentPlanCompletionAnnouncer>.Instance),
+                new InstallmentPlanCompletionAnnouncer(announcementServices.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(), Clock, NullLogger<InstallmentPlanCompletionAnnouncer>.Instance, new PassThroughStringLocalizer<InstallmentPlanCompletionAnnouncer>()),
                 new LocalLock(NullLogger<LocalLock>.Instance),
                 SiteServiceFactory.Create(Settings),
                 new HttpContextAccessor(),
