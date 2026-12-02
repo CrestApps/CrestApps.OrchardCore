@@ -12,9 +12,9 @@ public static class MailchimpPushPlanner
     /// Returns what a push of the member sends:
     /// <list type="bullet">
     /// <item><description>Erase: a permanent delete. Unsubscribe, or an upsert of an unsubscribed member: the status
-    /// <c>unsubscribed</c> on an existing member only. A queued unsubscribe goes out only while the member is still
-    /// unsubscribed when the push runs: one retried after the person signed up again sends nothing, since the sign-up
-    /// queued its own change.</description></item>
+    /// <c>unsubscribed</c> on an existing member only. A queued unsubscribe that runs after the person signed up again and
+    /// confirmed sends nothing, since the confirmed sign-up queued its own change. A pending sign-up is not consent yet,
+    /// so the unsubscribe still goes out. One for a cleaned member sends nothing either.</description></item>
     /// <item><description>A pending member, when the list's confirmation is the provider's: a new address is added as
     /// <c>pending</c> (Mailchimp sends its own confirmation e-mail). When the site sends the confirmation, nothing, so the
     /// person never gets two.</description></item>
@@ -40,12 +40,13 @@ public static class MailchimpPushPlanner
         }
 
         // The member is read when the push runs, which may be hours after the change was queued (a retry backs off). An
-        // old unsubscribe must not undo a later sign-up, which queued its own change.
+        // old unsubscribe must not undo a later sign-up the person confirmed, which queued its own change. A pending
+        // sign-up is not consent yet, so Mailchimp must stop mailing the address until it is confirmed.
         if (kind == MailingListPushKind.Unsubscribe)
         {
-            return member.Status == MailingListMemberStatus.Unsubscribed
-                ? new MailchimpPushPlan { Action = MailchimpPushAction.Unsubscribe }
-                : MailchimpPushPlan.Skip;
+            return member.Status is MailingListMemberStatus.Subscribed or MailingListMemberStatus.Cleaned
+                ? MailchimpPushPlan.Skip
+                : new MailchimpPushPlan { Action = MailchimpPushAction.Unsubscribe };
         }
 
         return member.Status switch
