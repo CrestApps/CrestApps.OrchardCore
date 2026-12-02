@@ -35,6 +35,9 @@ public sealed class GuestOrderClaimLinks
     private readonly ShellSettings _shellSettings;
     private readonly ILogger _logger;
 
+    // Nothing retries the send, so the log says so instead of leaving it to the after-response work's generic message.
+    internal const string NotSentMessage = "A guest-order claim link could not be e-mailed and is not sent again; the user can ask for a new one from their orders.";
+
     internal readonly IStringLocalizer S;
 
     public GuestOrderClaimLinks(
@@ -108,19 +111,40 @@ public sealed class GuestOrderClaimLinks
 
     /// <summary>
     /// E-mails a built link to <paramref name="email"/> when guest customers bought with it. It runs after the response
-    /// to the request that asked for it.
+    /// to the request that asked for it. Nothing retries a link that couldn't be sent: the failure is logged, and the
+    /// user asks for a new one, within the request limits.
     /// </summary>
     /// <param name="email">The account's address.</param>
     /// <param name="url">The link.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     internal async Task SendLinkAsync(string email, string url, CancellationToken cancellationToken = default)
     {
-        if ((await _customerStore.ListGuestsByEmailAsync(email, cancellationToken)).Count == 0)
+        bool sent;
+
+        try
         {
+            if ((await _customerStore.ListGuestsByEmailAsync(email, cancellationToken)).Count == 0)
+            {
+                return;
+            }
+
+            sent = await SendAsync(email, url, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger.LogError(exception, NotSentMessage);
+
             return;
         }
 
-        await _emailSender.SendAsync(new CommerceEmail
+        if (!sent)
+        {
+            _logger.LogWarning(NotSentMessage);
+        }
+    }
+
+    private Task<bool> SendAsync(string email, string url, CancellationToken cancellationToken)
+        => _emailSender.SendAsync(new CommerceEmail
         {
             Kind = GuestOrderClaimConstants.EmailKind,
             To = email,
@@ -139,7 +163,6 @@ public sealed class GuestOrderClaimLinks
                 Values = new Dictionary<string, string> { ["Url"] = url },
             });
         }, cancellationToken);
-    }
 
     // In a request whose response hasn't started, the work runs once the response is sent, in a fresh scope; otherwise,
     // as a deferred task of the current scope.
