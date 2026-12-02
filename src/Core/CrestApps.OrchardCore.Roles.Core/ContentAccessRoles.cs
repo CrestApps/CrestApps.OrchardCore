@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.Roles.Core.Indexes;
 using OrchardCore;
 
 namespace CrestApps.OrchardCore.Roles.Core;
@@ -37,6 +38,14 @@ public static class ContentAccessRoles
 
         return roles;
     }
+
+    /// <summary>
+    /// The reader's roles in the form <see cref="ContentAccessRoleIndex"/> keeps them, to query the index with.
+    /// </summary>
+    /// <param name="user">The reader, or <see langword="null"/> for a visitor.</param>
+    /// <returns>The indexed role names.</returns>
+    public static string[] GetIndexedReaderRoles(ClaimsPrincipal user)
+        => [.. GetReaderRoles(user).Select(ContentAccessRoleIndex.ToIndexedRoleName)];
 
     /// <summary>
     /// Whether a reader holds any of the given roles, <c>Authenticated</c> and <c>Anonymous</c> included.

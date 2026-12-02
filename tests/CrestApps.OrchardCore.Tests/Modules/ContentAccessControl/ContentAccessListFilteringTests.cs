@@ -473,6 +473,82 @@ public sealed class ContentAccessListFilteringTests
     }
 
     [Fact]
+    public async Task TheLiquidContentHandleAndLatestMembers_ReturnNothingForARestrictedItemAVisitorMayNotOpen()
+    {
+        // Arrange: Orchard Core's own members, which load by handle with no check, then the feature's.
+        await using var site = await ListSite.CreateAsync();
+        var builder = new TemplateOptionsBuilder();
+
+        builder.ConfigureMemberAccess(strategy =>
+        {
+            strategy.Register<LiquidContentAccessor, LiquidPropertyAccessor>("Latest", (_, context) => new LiquidPropertyAccessor((LiquidTemplateContext)context, (handle, ctx) => Task.FromResult(FluidValue.Create(ListSite.Find(handle["alias:".Length..]), ctx.Options))));
+            strategy.Register<LiquidContentAccessor, FluidValue>((_, handle, context) => Task.FromResult(FluidValue.Create(ListSite.Find(handle["alias:".Length..]), context.Options)));
+        });
+        builder.ConfigureMemberAccess(ContentAccessLiquidAccessors.Register);
+        var options = builder.Build();
+
+        async Task<(bool Restricted, bool RestrictedLatest, bool Open, bool OpenLatest)> ReadAsync(ClaimsPrincipal reader)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var context = new LiquidTemplateContext(services, options);
+
+                async Task<bool> ByHandleAsync(string handle)
+                {
+                    var accessor = options.MemberAccessStrategy.GetAccessor(typeof(LiquidContentAccessor), handle, StringComparer.Ordinal);
+
+                    return (await accessor.GetAsync(new LiquidContentAccessor(), handle, context)).ToObjectValue(context) is ContentItem;
+                }
+
+                async Task<bool> LatestAsync(string handle)
+                {
+                    var accessor = options.MemberAccessStrategy.GetAccessor(typeof(LiquidContentAccessor), "Latest", StringComparer.Ordinal);
+                    var property = (LiquidPropertyAccessor)(await accessor.GetAsync(new LiquidContentAccessor(), "Latest", context)).ToObjectValue(context);
+
+                    return (await property.GetValueAsync(handle)).ToObjectValue(context) is ContentItem;
+                }
+
+                return (await ByHandleAsync("alias:r1"), await LatestAsync("alias:r1"), await ByHandleAsync("alias:o0"), await LatestAsync("alias:o0"));
+            }, commit: false);
+
+        // Act
+        var visitor = await ReadAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor());
+        var member = await ReadAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+
+        // Assert
+        Assert.Equal((false, false, true, true), visitor);
+        Assert.Equal((true, true, true, true), member);
+    }
+
+    [Fact]
+    public async Task AnItemRestrictedToARoleNameLongerThanTheColumn_IsOpenToTheRolesMembers_AndHiddenFromOthers()
+    {
+        // Arrange: a role name longer than the index's column.
+        await using var site = await ListSite.CreateAsync();
+        var longRole = "Members of the " + new string('x', 300);
+        await site.Harness.RunAsync(async services => await services.GetRequiredService<ISession>().SaveAsync(ListSite.Item("long", Restricted, [longRole], order: 30)));
+
+        async Task<(bool Hidden, bool Listed)> ReadAsync(ClaimsPrincipal reader)
+            => await site.Harness.RunAsync(async services =>
+            {
+                var filter = services.GetRequiredService<IContentAccessQueryFilter>();
+                var hidden = await filter.GetHiddenAsync(["long"], reader, TestContext.Current.CancellationToken);
+                var readable = await filter.GetReadablePredicateAsync(reader, TestContext.Current.CancellationToken);
+                var listed = await services.GetRequiredService<ISession>().QueryIndex<ContentItemIndex>(readable).Where(index => index.ContentItemId == "long").CountAsync(TestContext.Current.CancellationToken);
+
+                return (hidden.Contains("long"), listed > 0);
+            }, commit: false);
+
+        // Act
+        var member = await ReadAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn(longRole));
+        var other = await ReadAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+
+        // Assert
+        Assert.Equal((false, true), member);
+        Assert.Equal((true, false), other);
+    }
+
+    [Fact]
     public async Task TheRoleIndex_TellsWhichHitsAReaderMayNotOpen_WithoutLoadingThem()
     {
         // Arrange
@@ -625,6 +701,7 @@ public sealed class ContentAccessListFilteringTests
                     .AddSingleton(contents.Object)
                     .AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>()
                     .AddScoped<ContentAccessReadableItems>()
+                    .AddSingleton(Handles())
                     .AddSingleton(provider => ContentAccessSurfacesTests.Authorization(provider.GetRequiredService<IContentDefinitionManager>()))
                     .AddScoped<IContainerService>(provider => new ContentAccessContainerService(
                         new ContainerService(provider.GetRequiredService<ISession>(), contents.Object, accessor),
@@ -673,6 +750,16 @@ public sealed class ContentAccessListFilteringTests
             });
 
             return new ListSite(harness, accessor);
+        }
+
+        private static IContentHandleManager Handles()
+        {
+            var handles = new Mock<IContentHandleManager>();
+
+            handles.Setup(manager => manager.GetContentItemIdAsync(It.IsAny<string>()))
+                .ReturnsAsync((string handle) => handle.StartsWith("alias:", StringComparison.Ordinal) ? handle["alias:".Length..] : null);
+
+            return handles.Object;
         }
 
         // The published item of the list with this id, as the content manager loads it.

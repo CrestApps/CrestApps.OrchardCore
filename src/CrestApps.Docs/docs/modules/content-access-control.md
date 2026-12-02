@@ -77,7 +77,7 @@ so a page of a list is still a full page and its pager and item count only count
 | GraphQL `listPart { contentItems }` | `ContentAccessListItemsResolver` replaces the field's resolver with the same query of the list's published items, kept to what the reader may open, so `first` and `skip` page through what the reader can see; each item is still checked. | Lists and GraphQL |
 | Content picker fields (displayed) | Orchard Core's template loads the picked items by their ids with no check. `RestrictedContentPickerShapeEvents` (an `IShapeDisplayEvents`) checks the field's ids against `ContentAccessRoleIndex` in one query before the field renders (a published item of a restricted type whose roles aren't indexed yet is left out for everyone but administrators) and hands the template a copy of the field holding only the allowed ids, in the order picked. The item itself isn't changed, and the editor still shows every pick. | Content Fields (`OrchardCore.ContentFields`) |
 | `content_item_id` Liquid filter (how templates load a picker's items, or an item by its id) | Replaced by a filter with Orchard Core's name that checks the ids against the role index before loading and checks each item against its roles: a restricted item the reader may not open is left out of a list, in the order given, and a single one comes back empty. Other items come back as Orchard Core returns them. | Contents (`OrchardCore.Contents`) |
-| Liquid `Content.ContentItemId[id]` and `Content.ContentItemVersionId[versionId]` | The two members of Orchard Core's `Content` object are registered again over Orchard Core's with the same checks: a restricted item, or a version (a draft included) of one, that the reader may not open comes back empty. A version must be open to the reader both by its own roles and by those of the item's published version. | Contents (`OrchardCore.Contents`) |
+| Liquid `Content` object: `Content.ContentItemId[id]`, `Content.ContentItemVersionId[versionId]`, `Content.Latest[handle]` and handles (`Content["alias:about"]`, `Content["slug:blog/post"]`) | Every member of Orchard Core's `Content` object that loads an item is registered again over Orchard Core's with the same checks: a restricted item, or a version of one (a draft included, as `ContentItemVersionId` and `Latest` return), that the reader may not open comes back empty. A version must be open to the reader both by its own roles and by those of the item's published version. | Contents (`OrchardCore.Contents`) |
 | GraphQL content picker fields (`contentItems`, `contentItemIds`) | The fields' resolvers are wrapped: the picked ids are checked against the role index first, so their paging arguments page through what the reader can open. | Content Fields and GraphQL |
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
@@ -173,7 +173,7 @@ columns or aggregates must select `ContentItemId` too, or be run only by roles t
 Authorizing each item is fine for one page, but a list or a search of a restricted type would have to load every
 item to drop the ones its reader can't open. The feature keeps `ContentAccessRoleIndex` (in
 `CrestApps.OrchardCore.Roles.Core.Indexes`) for that: a row for each role allowed to read each published item of a
-restricted type (`ContentItemId`, `ContentType`, `RoleName`). An item with no role picked is open to everyone, so it
+restricted type (`ContentItemId`, `ContentType`, `RoleName`). A role name longer than the column (255 characters) is kept as its first characters, a `~` and a hash of the whole name (`ContentAccessRoleIndex.ToIndexedRoleName`), so query with the reader's roles in that form (`ContentAccessRoles.GetIndexedReaderRoles`). An item with no role picked is open to everyone, so it
 gets two rows, `Anonymous` and `Authenticated`. Drafts and items of types that are not restricted get no row. When
 the feature is first enabled, a deferred task indexes the published items that were restricted before. The list
 parts, taxonomy term pages, list Liquid filters, GraphQL lists and the search page above all filter with it.
@@ -182,7 +182,7 @@ Keep a query of published items to what its reader may open with a subquery on t
 item id against the reader's roles:
 
 ```csharp
-var roles = ContentAccessRoles.GetReaderRoles(User).ToArray();
+var roles = ContentAccessRoles.GetIndexedReaderRoles(User);
 var query = session.QueryIndex<MyArticleIndex>();
 
 if (!ContentAccessRoles.SeesEverything(User))
