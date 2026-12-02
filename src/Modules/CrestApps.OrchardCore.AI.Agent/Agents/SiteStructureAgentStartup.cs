@@ -11,10 +11,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the Site Structure Agent while the Menu feature is on. The tools for taxonomies, the home page, admin menus and
-/// content lookups join when their features are on.
+/// Adds the Site Structure Agent. It carries the tools for menus, taxonomies, the home page and admin menus, each while
+/// its feature is on, and is listed when any of them is; the content lookups only support it.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Menu)]
 public sealed class SiteStructureAgentStartup : StartupBase
 {
     /// <summary>
@@ -58,7 +57,9 @@ public sealed class SiteStructureAgentStartup : StartupBase
                 DeleteTaxonomyTermTool.TheName,
                 SetHomepageTool.TheName,
                 ListAdminMenusTool.TheName,
-                SaveAdminMenuTool.TheName,
+                SaveAdminMenuTool.TheName);
+
+            agent.AddSupportingTools(
                 SearchForContentsTool.TheName,
                 GetContentItemLinkTool.TheName);
         });

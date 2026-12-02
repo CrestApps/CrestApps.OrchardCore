@@ -133,12 +133,12 @@ Each of these agents looks after one part of the site and carries at most 20 too
 
 | Area | Agents |
 | --- | --- |
-| **Orchard Core** | Content, Content Type, Site Structure, Media, SEO, Search, User Access, Security, Site Configuration, Tenant, Deployment and Workflow |
+| **Orchard Core** | Content, Content Type, Site Structure, Media, SEO, Search, User Access, Security, Site Configuration, Tenant, Deployment, Workflow and Admin Design (the admin color schemes) |
 | **AI** | AI Profiles, AI Models, AI Integrations, AI Operations and AI Knowledge |
 | **Commerce** | Catalog, Inventory, Orders, Fulfillment, Payments, Transactions, Invoicing, Subscriptions, Bookings, Marketing and Shop |
 | **CRM and contact center** | CRM, Omnichannel Setup, Customer Service, Contact Center Setup, Contact Center Supervisor, Contact Center Workspace and Visitor Help |
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
-| **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor and Admin Inbox |
+| **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
 
 The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Agent** and **Calendar Agent** in the **New AI Profile** picker still work, but the agents above replace them.
 

@@ -11,10 +11,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the Security Agent while the OpenID Management feature is on. The tools for secrets, rate limits, shared links
-/// and site settings join when their features are on.
+/// Adds the Security Agent. It carries the tools for OpenID Connect, secrets, rate limits and shared links, each while
+/// its feature is on, and is listed when any of them is; the site settings tools only support it.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.OpenIdManagement)]
 public sealed class SecurityAgentStartup : StartupBase
 {
     /// <summary>
@@ -58,7 +57,9 @@ public sealed class SecurityAgentStartup : StartupBase
                 SetRateLimitPolicyEnabledTool.TheName,
                 ListSharedLinksTool.TheName,
                 RevokeSharedLinkTool.TheName,
-                DeleteSharedLinkTool.TheName,
+                DeleteSharedLinkTool.TheName);
+
+            agent.AddSupportingTools(
                 ListSiteSettingsGroupsTool.TheName,
                 GetSiteSettingsTool.TheName,
                 UpdateSiteSettingsTool.TheName);

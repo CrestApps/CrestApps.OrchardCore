@@ -10,10 +10,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the SEO Agent while the Sitemaps feature is on. The tools for robots.txt, URL rewriting, schema.org structured
-/// data and content lookups join when their features are on.
+/// Adds the SEO Agent. It carries the tools for sitemaps, robots.txt, URL rewriting and schema.org structured data,
+/// each while its feature is on, and is listed when any of them is; the content search only supports it.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Sitemaps)]
 public sealed class SeoAgentStartup : StartupBase
 {
     /// <summary>
@@ -59,8 +58,9 @@ public sealed class SeoAgentStartup : StartupBase
                 "getSchemaOrgOptions",
                 "configureSiteStructuredData",
                 "configureContentTypeSchemaOrg",
-                "getContentItemStructuredData",
-                SearchForContentsTool.TheName);
+                "getContentItemStructuredData");
+
+            agent.AddSupportingTools(SearchForContentsTool.TheName);
         });
     }
 }

@@ -190,6 +190,11 @@ public static class OrchardCoreFeatureIds
 
     public const string Themes = "OrchardCore.Themes";
 
+    /// <summary>
+    /// The admin theme of Orchard Core 4, whose color schemes the admin can add and pick.
+    /// </summary>
+    public const string TheAdmin = "TheAdmin";
+
     public const string Title = "OrchardCore.Title";
 
     public const string Twitter = "OrchardCore.Twitter";

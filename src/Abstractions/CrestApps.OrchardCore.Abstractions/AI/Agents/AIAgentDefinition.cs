@@ -52,6 +52,13 @@ public sealed class AIAgentDefinition
     public IList<string> ToolNames { get; } = [];
 
     /// <summary>
+    /// Gets the names of the tools, among <see cref="ToolNames"/>, that only support the agent's own tools, such as a
+    /// content search other agents also carry. They don't list the agent by themselves: an agent whose own tools are all
+    /// off is not listed even when a supporting tool is on.
+    /// </summary>
+    public IList<string> SupportingToolNames { get; } = [];
+
+    /// <summary>
     /// Adds tools to the agent, in the order given.
     /// </summary>
     /// <param name="toolNames">The names of the tools.</param>
@@ -65,6 +72,29 @@ public sealed class AIAgentDefinition
             if (!string.IsNullOrWhiteSpace(toolName) && !ToolNames.Contains(toolName, StringComparer.OrdinalIgnoreCase))
             {
                 ToolNames.Add(toolName);
+            }
+        }
+
+        return this;
+    }
+
+    /// <summary>
+    /// Adds supporting tools to the agent: tools it carries that don't list it by themselves (see
+    /// <see cref="SupportingToolNames"/>).
+    /// </summary>
+    /// <param name="toolNames">The names of the tools.</param>
+    /// <returns>This definition.</returns>
+    public AIAgentDefinition AddSupportingTools(params string[] toolNames)
+    {
+        ArgumentNullException.ThrowIfNull(toolNames);
+
+        AddTools(toolNames);
+
+        foreach (var toolName in toolNames)
+        {
+            if (!string.IsNullOrWhiteSpace(toolName) && !SupportingToolNames.Contains(toolName, StringComparer.OrdinalIgnoreCase))
+            {
+                SupportingToolNames.Add(toolName);
             }
         }
 

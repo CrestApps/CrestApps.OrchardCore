@@ -8,9 +8,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the Media Agent while the Media feature is on. The shortcodes tool joins when Shortcodes is on.
+/// Adds the Media Agent. It carries the media library tools while Media is on and the shortcodes tool while Shortcodes
+/// is on, and is listed when any of them is.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Media)]
 public sealed class MediaAgentStartup : StartupBase
 {
     /// <summary>

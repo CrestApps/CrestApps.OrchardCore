@@ -10,10 +10,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the Search Agent while the Indexing feature is on. The tools for site search, saved queries and data pipeline
-/// step types join when their features are on.
+/// Adds the Search Agent. It carries the tools for search indexes, site search, saved queries and data pipeline step
+/// types, each while its feature is on, and is listed when any of them is.
 /// </summary>
-[RequireFeatures(OrchardCoreFeatureIds.Indexing)]
 public sealed class SearchAgentStartup : StartupBase
 {
     /// <summary>

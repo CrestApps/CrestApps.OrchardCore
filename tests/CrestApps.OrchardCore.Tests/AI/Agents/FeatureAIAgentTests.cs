@@ -83,6 +83,40 @@ public sealed class FeatureAIAgentTests
     }
 
     [Fact]
+    public async Task AnAgentWithOnlyItsSupportingToolsOn_IsNotListed()
+    {
+        // Arrange: the only tool that is on is one the agent marks as supporting.
+        var services = new ServiceCollection();
+        new InventoryAIToolsStartup(new PassThroughStringLocalizer<InventoryAIToolsStartup>()).ConfigureServices(services);
+        services.AddAIAgent("lookup-agent", agent =>
+        {
+            agent.DisplayText = "Lookup Agent";
+            agent.Description = "Looks things up.";
+            agent.AddTools("listPurchaseOrders");
+            agent.AddSupportingTools("listStockItems");
+        });
+        services.AddAIAgent("stock-agent", agent =>
+        {
+            agent.DisplayText = "Stock Agent";
+            agent.Description = "Works with stock.";
+            agent.AddTools("adjustStock");
+            agent.AddSupportingTools("listStockItems");
+        });
+        var serviceProvider = services.BuildServiceProvider();
+        var provider = new FeatureAIAgentProvider(
+            serviceProvider.GetRequiredService<IOptions<AIAgentOptions>>(),
+            serviceProvider.GetRequiredService<IOptions<AIToolDefinitionOptions>>());
+
+        // Act
+        var agents = await provider.GetProfilesAsync(AIProfileType.Agent, TestContext.Current.CancellationToken);
+
+        // Assert: the stock agent has its own tool on and keeps the supporting one; the lookup agent's own tool is off.
+        var agent = Assert.Single(agents);
+        Assert.Equal("stock-agent", agent.Name);
+        Assert.Equal(["adjustStock", "listStockItems"], agent.GetOrCreate<FunctionInvocationMetadata>().Names);
+    }
+
+    [Fact]
     public async Task Agents_AreListedOnlyAsAgents()
     {
         // Arrange

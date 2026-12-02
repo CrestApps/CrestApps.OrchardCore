@@ -87,6 +87,20 @@ internal sealed class FeatureAIAgentProvider : IAIProfileProvider
     }
 
     /// <summary>
+    /// Whether a registered tool is one of the agent's supporting tools, by its name or one of its aliases.
+    /// </summary>
+    /// <param name="definition">The agent.</param>
+    /// <param name="toolName">The registered name of the tool.</param>
+    /// <param name="toolDefinitions">The registered tools.</param>
+    /// <returns><see langword="true"/> when the tool only supports the agent.</returns>
+    internal static bool IsSupportingTool(AIAgentDefinition definition, string toolName, AIToolDefinitionOptions toolDefinitions)
+    {
+        return definition.SupportingToolNames.Any(supporting =>
+            string.Equals(supporting, toolName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(toolDefinitions.ResolveToolName(supporting), toolName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Builds the agent's system message: its own instructions and the rules every feature agent follows.
     /// </summary>
     /// <param name="definition">The agent.</param>
@@ -122,7 +136,9 @@ internal sealed class FeatureAIAgentProvider : IAIProfileProvider
 
             var toolNames = GetRegisteredToolNames(definition, _toolDefinitions);
 
-            if (toolNames.Length == 0)
+            // An agent is listed for its own tools: supporting tools alone, such as a content search other agents also
+            // carry, don't make an agent whose features are off appear.
+            if (!toolNames.Any(toolName => !IsSupportingTool(definition, toolName, _toolDefinitions)))
             {
                 continue;
             }

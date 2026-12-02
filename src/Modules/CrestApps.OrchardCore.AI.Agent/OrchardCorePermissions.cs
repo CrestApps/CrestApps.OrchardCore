@@ -113,6 +113,12 @@ internal static class OrchardCorePermissions
     public static readonly Permission ManageAdminMenu = new("ManageAdminMenu", LocalizationSource.Create("Manage the admin menu", typeof(OrchardCorePermissions)));
 
     /// <summary>
+    /// Gets the permission to apply a theme, which also manages the admin color schemes. Orchard Core declares it in the
+    /// OrchardCore.Themes module, a package this repository does not reference.
+    /// </summary>
+    public static readonly Permission ApplyTheme = new("ApplyTheme", LocalizationSource.Create("Apply a Theme", typeof(OrchardCorePermissions)));
+
+    /// <summary>
     /// Gets the permission to manage the tenant feature profiles. The Tenants module declares it in its module assembly.
     /// </summary>
     public static readonly Permission ManageTenantFeatureProfiles = new("ManageTenantFeatureProfiles", LocalizationSource.Create("Manage tenant feature profiles", typeof(OrchardCorePermissions)));

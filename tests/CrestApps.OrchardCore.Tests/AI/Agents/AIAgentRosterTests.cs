@@ -22,7 +22,7 @@ public sealed partial class AIAgentRosterTests
     public void TheFeatures_AddEveryAgentOfTheRoster()
     {
         // Every module that adds an agent is loaded here, so a missing agent means a module was left out of the check.
-        Assert.Equal(57, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(59, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [Fact]
@@ -78,6 +78,28 @@ public sealed partial class AIAgentRosterTests
         }
 
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [Fact]
+    public void EveryTool_SitsBehindAnAgent_ExceptTheOnesLeftOutOnPurpose()
+    {
+        // The tools an AI call adds while it runs, the older look-alikes of tools the agents carry, and CrestApps.Core's
+        // general helper that belongs on the assistant itself.
+        string[] leftOut = ["endCall", "pressKeys", "collectSecureDigits", "transferToLiveAgent", "getContentItemById", "getUserInfo", "getRole", "current_date_time"];
+
+        var inAgents = _roster.Value.Agents
+            .SelectMany(agent => agent.Definition.ToolNames)
+            .Select(toolName => _roster.Value.Tools.ResolveToolName(toolName) ?? toolName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var orphans = _roster.Value.Tools.Tools
+            .Where(tool => tool.Value.IsSelectable())
+            .Select(tool => tool.Key)
+            .Where(toolName => !inAgents.Contains(toolName) && !leftOut.Contains(toolName, StringComparer.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(orphans.Length == 0, "Tools no agent carries; add them to the agent of their area: " + string.Join(", ", orphans));
     }
 
     [Fact]
