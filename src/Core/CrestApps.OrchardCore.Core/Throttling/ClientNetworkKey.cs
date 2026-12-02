@@ -92,16 +92,17 @@ public static class ClientNetworkKey
     }
 
     /// <summary>
-    /// Whether the request came through a proxy whose forwarded address no one applied, so its network key is the proxy's
-    /// own and every buyer behind it shares it: the request still carries <c>X-Forwarded-For</c> (the forwarded-headers
-    /// middleware takes the header off once it applied it) and the connection's own address, not a forwarded one, is
-    /// loopback or private. A remote client can't make this true by sending the header itself, since its connection comes
-    /// from a public address; behind a proxy that applied the header, the connection's address is the client's.
+    /// Whether the request's network key is one every buyer behind it shares: the connection's own address, which is the
+    /// network key (<see cref="NetworkOnly(HttpContext)"/>), is loopback or private. That is a proxy or load balancer
+    /// whose forwarded address no one applied, whether or not it adds <c>X-Forwarded-For</c> (an L4 load balancer or SNAT
+    /// adds none), or a client on a private network. Behind a proxy that applied the forwarded address, the connection's
+    /// address is the client's. It is decided from the connection alone, never from a header: a client that sent
+    /// <c>X-Forwarded-For</c> itself could otherwise switch the per-network card-testing block off behind a load balancer
+    /// that adds none, and a remote client can't make its own connection private.
     /// </summary>
     /// <param name="httpContext">The request.</param>
     public static bool IsUnappliedPrivateProxy(HttpContext httpContext)
-        => httpContext?.Request.Headers.ContainsKey("X-Forwarded-For") == true &&
-            IsPrivateOrLoopback(httpContext.Connection.RemoteIpAddress);
+        => IsPrivateOrLoopback(httpContext?.Connection.RemoteIpAddress);
 
     /// <summary>
     /// Whether an address is loopback or in a private range: IPv4 10/8, 172.16/12, 192.168/16 and 127/8, IPv6 ::1,

@@ -34,12 +34,13 @@ card online (Stripe, and the Test payments provider); a card reader, cash, a che
 A stopped buyer reads *We can't take another payment attempt right now. Please try again later or use another way to pay.*
 The provider is never asked to charge the card.
 
-A payment begun through a proxy whose forwarded address no one applied is never counted or blocked per network: the
-request still carried `X-Forwarded-For` and came from a loopback or private address (IPv4 10/8, 172.16/12, 192.168/16,
-127/8; IPv6 ::1, fc00::/7, fe80::/10), so its network is the proxy's and every buyer shares it. The checkout remembers
-this from the begin, so a decline reported later is judged the same way. The customer, per-payment, agent platform and
-store-wide limits still apply, and so does `payment-begin-network`. A request from a public address that sends the header
-itself is counted as usual, so a card tester can't switch the per-network block off with one header.
+A payment begun from a loopback or private address (IPv4 10/8, 172.16/12, 192.168/16, 127/8; IPv6 ::1, fc00::/7,
+fe80::/10) is never counted or blocked per network: that address is a proxy or load balancer whose forwarded address no
+one applied, whether or not it adds `X-Forwarded-For`, so every buyer behind it shares it. The checkout remembers this
+from the begin, so a decline reported later is judged the same way. The customer, per-payment, agent platform and
+store-wide limits still apply, and so does `payment-begin-network`. It is decided from the connection's own address
+alone: a request from a public address is counted as usual whatever headers it sends, and no header can switch the
+per-network block on or off.
 
 The first decline that stops a network or a customer records a **Suspected card testing** payment issue, and the store-wide
 limit records **Card declines across the store**. With Orchard Core's **Audit Trail** feature on, each first block is also

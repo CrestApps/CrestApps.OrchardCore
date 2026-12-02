@@ -5,9 +5,9 @@ using Microsoft.AspNetCore.Http;
 namespace CrestApps.OrchardCore.Tests.Throttling;
 
 /// <summary>
-/// RL-2 owner decision (b): a request is taken as coming through a proxy no one applied only when it still carries
-/// X-Forwarded-For and its connection, not a forwarded value, comes from a loopback or private address, so a remote
-/// client can't make itself one by sending the header.
+/// RL-2 owner decision (b): a request whose network every buyer behind it shares (a proxy no one applied) isn't counted
+/// or blocked per network. It is decided from the connection's own address alone, loopback or private, so neither a
+/// remote client nor one behind a load balancer that adds no X-Forwarded-For can switch it on or off with a header.
 /// </summary>
 public sealed class ClientNetworkKeyProxyTests
 {
@@ -26,7 +26,12 @@ public sealed class ClientNetworkKeyProxyTests
     [InlineData("172.32.0.1", true, false)]
     [InlineData("2001:db8::1", true, false)]
     [InlineData("::ffff:203.0.113.7", true, false)]
-    [InlineData("10.1.2.3", false, false)]
+    [InlineData("203.0.113.7", false, false)]
+
+    // A load balancer that adds no X-Forwarded-For (L4, SNAT): every buyer shares its address whether or not a client
+    // sends the header, so the header no longer decides it.
+    [InlineData("10.1.2.3", false, true)]
+    [InlineData("::1", false, true)]
     public void IsUnappliedPrivateProxy(string remoteAddress, bool forwardedHeader, bool expected)
     {
         var httpContext = new DefaultHttpContext();

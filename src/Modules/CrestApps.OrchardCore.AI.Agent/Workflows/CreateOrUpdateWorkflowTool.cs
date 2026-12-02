@@ -4,6 +4,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.Workflows;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,11 +59,11 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
             return MissingArgument();
         }
 
-        // SEC-A3: the workflow editor lets a user give an AI completion task only the tools they may use. This tool needs
-        // ManageWorkflows, not ManageRecipes, so the recipe it imports is held to the same rule.
+        // SEC-A3: the workflow editor lets a user give an AI completion task only the tools and tool instances they may use.
+        // This tool needs ManageWorkflows, not ManageRecipes, so the recipe it imports is held to the same rule.
         if (await GetRefusedTaskToolsAsync(arguments.Services, recipe) is { Count: > 0 } refused)
         {
-            logger.LogWarning("AI tool '{ToolName}' refused a workflow whose AI completion task names tools the caller may not use.", Name);
+            logger.LogWarning("AI tool '{ToolName}' refused a workflow whose AI completion task names tools or tool instances the caller may not use.", Name);
 
             return $"You may not give an AI completion task these tools: {string.Join(", ", refused)}.";
         }
@@ -75,9 +76,9 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
         return await ProcessRecipeAsync(arguments.Services, recipe, logger, _allowedSteps, cancellationToken);
     }
 
-    // The tools an AI completion task of the recipe names (its interaction's ToolNames, wherever the activity sits) that
-    // the caller may not use. The recipe is read as the import reads it; one that can't be read is left to the import,
-    // which refuses it the same way.
+    // The tools and tool instances an AI completion task of the recipe names (its interaction's ToolNames and
+    // Properties.AIToolInstanceMetadata.ToolInstanceNames, wherever the activity sits) that the caller may not use. The
+    // recipe is read as the import reads it; one that can't be read is left to the import, which refuses it the same way.
     private static async Task<IReadOnlyList<string>> GetRefusedTaskToolsAsync(IServiceProvider services, string recipe)
     {
         JsonNode data;
@@ -92,9 +93,10 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
         }
 
         var toolNames = new List<string>();
-        CollectInteractionToolNames(data, toolNames);
+        var instanceNames = new List<string>();
+        CollectInteractionToolNames(data, toolNames, instanceNames);
 
-        if (toolNames.Count == 0)
+        if (toolNames.Count == 0 && instanceNames.Count == 0)
         {
             return [];
         }
@@ -111,10 +113,21 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
             }
         }
 
+        if (instanceNames.Count > 0)
+        {
+            // As the editor offers them: the stored instances whose function the caller may use. A name that isn't one of
+            // them, a missing instance included, is refused rather than left for the task to drop at run time.
+            var accessible = caller is not null && services.GetService<IAIToolInstanceAccessor>() is { } instanceAccessor
+                ? (await instanceAccessor.GetAccessibleInstancesAsync(caller)).Select(instance => instance.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                : [];
+
+            refused.AddRange(instanceNames.Distinct(StringComparer.OrdinalIgnoreCase).Where(name => !accessible.Contains(name)));
+        }
+
         return refused;
     }
 
-    private static void CollectInteractionToolNames(JsonNode node, List<string> toolNames)
+    private static void CollectInteractionToolNames(JsonNode node, List<string> toolNames, List<string> instanceNames)
     {
         switch (node)
         {
@@ -125,14 +138,30 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
                     {
                         foreach (var (member, names) in interaction)
                         {
-                            if (string.Equals(member, nameof(ChatInteraction.ToolNames), StringComparison.OrdinalIgnoreCase) && names is JsonArray array)
+                            if (string.Equals(member, nameof(ChatInteraction.ToolNames), StringComparison.OrdinalIgnoreCase))
                             {
-                                toolNames.AddRange(array.Select(name => name is JsonValue text && text.TryGetValue<string>(out var toolName) ? toolName : null).Where(name => !string.IsNullOrWhiteSpace(name)));
+                                toolNames.AddRange(Strings(names));
+                            }
+                            else if (string.Equals(member, nameof(ChatInteraction.Properties), StringComparison.OrdinalIgnoreCase) && names is JsonObject properties)
+                            {
+                                foreach (var (metadataName, metadata) in properties)
+                                {
+                                    if (string.Equals(metadataName, nameof(AIToolInstanceMetadata), StringComparison.OrdinalIgnoreCase) && metadata is JsonObject instances)
+                                    {
+                                        foreach (var (instancesMember, instanceList) in instances)
+                                        {
+                                            if (string.Equals(instancesMember, nameof(AIToolInstanceMetadata.ToolInstanceNames), StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                instanceNames.AddRange(Strings(instanceList));
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
 
-                    CollectInteractionToolNames(value, toolNames);
+                    CollectInteractionToolNames(value, toolNames, instanceNames);
                 }
 
                 break;
@@ -140,10 +169,15 @@ public sealed class CreateOrUpdateWorkflowTool : ImportRecipeBaseTool
             case JsonArray array:
                 foreach (var item in array)
                 {
-                    CollectInteractionToolNames(item, toolNames);
+                    CollectInteractionToolNames(item, toolNames, instanceNames);
                 }
 
                 break;
         }
     }
+
+    private static IEnumerable<string> Strings(JsonNode node)
+        => node is JsonArray array
+            ? array.Select(name => name is JsonValue text && text.TryGetValue<string>(out var value) ? value : null).Where(name => !string.IsNullOrWhiteSpace(name))
+            : [];
 }

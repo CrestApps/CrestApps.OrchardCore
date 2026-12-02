@@ -39,13 +39,16 @@ public sealed class InstallmentDownPaymentNetworkKeyTests
     /// <summary>
     /// RL-2 owner decision (b), round 5: the down-payment begin kept no proxy flag, so behind a private proxy that no one
     /// applied, its declines still blocked the proxy's network for every buyer. It is set as on the other begins; a staff
-    /// member's own key is never a shared proxy.
+    /// member's own key is never a shared proxy. Round 8: it is decided from the connection alone, so a private connection
+    /// with no X-Forwarded-For (a load balancer that adds none) is one too.
     /// </summary>
     [Theory]
     [InlineData(null, "10.0.0.2", true, true)]
     [InlineData(null, "203.0.113.7", true, false)]
-    [InlineData(null, "10.0.0.2", false, false)]
+    [InlineData(null, "10.0.0.2", false, true)]
+    [InlineData(null, "203.0.113.7", false, false)]
     [InlineData("staff-1", "10.0.0.2", true, false)]
+    [InlineData("staff-1", "10.0.0.2", false, false)]
     public async Task BeginningADownPayment_ThroughAPrivateProxyNoOneApplied_SaysTheNetworkIsAProxy(string staffUserId, string remoteAddress, bool forwardedHeader, bool expected)
     {
         var begun = await BeginAsync(staffUserId, remoteAddress, forwardedHeader);

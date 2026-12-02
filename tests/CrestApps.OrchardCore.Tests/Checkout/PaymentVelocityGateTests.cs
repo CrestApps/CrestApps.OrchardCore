@@ -304,16 +304,18 @@ public sealed class PaymentVelocityGateTests
 
     /// <summary>
     /// RL-2 owner decision (b): behind a proxy whose forwarded address no one applied, every buyer has the proxy's network
-    /// key, and five bad cards blocked card payments for the whole store. A begin that still carried X-Forwarded-For from a
-    /// loopback or private connection is no longer counted or blocked per network. A public connection that sends the
-    /// header itself is counted as before, so a card tester can't switch the block off with one header.
+    /// key, and five bad cards blocked card payments for the whole store. A begin from a loopback or private connection is
+    /// no longer counted or blocked per network. A public connection is counted as before, whatever headers it sends.
+    /// Round 8: the header no longer decides it, so behind a load balancer that adds no X-Forwarded-For, a card tester who
+    /// sends one gets nothing the other buyers don't.
     /// </summary>
     [Theory]
     [InlineData("10.0.0.2", true, false)]
     [InlineData("::ffff:192.168.1.4", true, false)]
     [InlineData("fd00::1", true, false)]
     [InlineData("203.0.113.7", true, true)]
-    [InlineData("10.0.0.2", false, true)]
+    [InlineData("203.0.113.7", false, true)]
+    [InlineData("10.0.0.2", false, false)]
     public async Task DeclinesThroughAPrivateProxyThatNoOneApplied_AreNotBlockedPerNetwork(string remoteAddress, bool forwardedHeader, bool blocked)
     {
         // Arrange: what the begin endpoint keeps on the checkout.

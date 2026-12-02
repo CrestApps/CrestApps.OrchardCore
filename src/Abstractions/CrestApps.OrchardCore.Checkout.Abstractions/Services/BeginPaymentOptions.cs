@@ -40,9 +40,10 @@ public sealed class BeginPaymentOptions
     public string ClientNetworkKey { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether <see cref="ClientNetworkKey"/> is the private address of a proxy that every
-    /// buyer shares, because the request still carried <c>X-Forwarded-For</c> and came from a loopback or private address
-    /// (<c>ClientNetworkKey.IsUnappliedPrivateProxy</c>). It is kept on the checkout with the key, and the card-testing
+    /// Gets or sets a value indicating whether <see cref="ClientNetworkKey"/> is a network every buyer behind it shares,
+    /// because the request's connection came from a loopback or private address, such as a proxy or load balancer whose
+    /// forwarded address no one applied (<c>ClientNetworkKey.IsUnappliedPrivateProxy</c>). It is decided from the
+    /// connection, never from a header the client sends. It is kept on the checkout with the key, and the card-testing
     /// protection then doesn't count or block declines per network.
     /// </summary>
     public bool ClientNetworkIsProxy { get; set; }
