@@ -99,6 +99,13 @@ public sealed class MessagingDirectSendRequest
     /// carries it, so a message the channel holds back is counted on the broadcast when it is sent, or fails, later.
     /// </summary>
     public string BroadcastId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the identifier of the campaign the message is sent for, such as the campaign of the dialer call a
+    /// workflow follows up. The contact's conversation is moved to it, so the routing rules that name the campaign take
+    /// the contact's reply and the inbox lists the conversation under it.
+    /// </summary>
+    public string CampaignId { get; set; }
 }
 
 /// <summary>
