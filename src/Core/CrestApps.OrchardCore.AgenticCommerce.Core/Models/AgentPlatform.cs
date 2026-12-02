@@ -13,7 +13,7 @@ public sealed class AgentPlatform : CatalogItem, INameAwareModel, IModifiedUtcAw
     /// The start of the id an unregistered UCP platform's checkouts are kept under. A registered platform's id never has
     /// it, and every unregistered platform shares one allowance of open checkouts.
     /// </summary>
-    public const string UnregisteredIdPrefix = "ucp-";
+    public const string UnregisteredIdPrefix = global::CrestApps.OrchardCore.Core.Throttling.ClientNetworkKey.UnregisteredAgentPlatformsId;
 
     /// <summary>
     /// How many characters at the start of an unregistered platform's id are the prefix and a short hash of its profile's
