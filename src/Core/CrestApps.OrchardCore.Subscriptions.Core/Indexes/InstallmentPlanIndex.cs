@@ -68,6 +68,8 @@ public sealed class InstallmentPlanIndex : CatalogItemIndex
     /// Gets or sets the outstanding transaction the plan replaces.
     /// </summary>
     public string SourceTransactionId { get; set; }
+
+    public bool CompletionAnnouncementPending { get; set; }
 }
 
 /// <summary>
@@ -109,6 +111,7 @@ public sealed class InstallmentPlanIndexProvider : IndexProvider<InstallmentPlan
                 ReferenceType = Truncate(plan.ReferenceType, ReferenceMaxLength),
                 ReferenceId = Truncate(plan.ReferenceId, ReferenceMaxLength),
                 SourceTransactionId = plan.SourceTransactionId,
+                CompletionAnnouncementPending = plan.CompletionAnnouncementPending,
             });
     }
 

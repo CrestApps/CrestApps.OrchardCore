@@ -19,7 +19,8 @@ public interface IInstallmentPlanStore : ICatalog<InstallmentPlan>
     Task<PageResult<InstallmentPlan>> PageAsync(int page, int pageSize, InstallmentPlanQuery query, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Returns the plans that still have work to do: waiting for their down payment, or collecting payments.
+    /// Returns the plans that still have work to do: waiting for their down payment, collecting payments, or complete
+    /// with their completion not announced yet (<see cref="InstallmentPlan.CompletionAnnouncementPending"/>).
     /// </summary>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<IReadOnlyList<InstallmentPlan>> GetOpenAsync(CancellationToken cancellationToken = default);

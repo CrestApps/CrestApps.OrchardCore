@@ -70,7 +70,8 @@ public sealed class InstallmentPlanStore : DocumentCatalog<InstallmentPlan, Inst
     public async Task<IReadOnlyList<InstallmentPlan>> GetOpenAsync(CancellationToken cancellationToken = default)
     {
         var records = await Session.Query<InstallmentPlan, InstallmentPlanIndex>(
-            x => x.Status == InstallmentPlanStatus.Draft || x.Status == InstallmentPlanStatus.Active || x.Status == InstallmentPlanStatus.PastDue,
+            x => x.Status == InstallmentPlanStatus.Draft || x.Status == InstallmentPlanStatus.Active || x.Status == InstallmentPlanStatus.PastDue ||
+                (x.Status == InstallmentPlanStatus.Completed && x.CompletionAnnouncementPending),
             collection: CollectionName)
             .OrderBy(x => x.NextDueUtc)
             .ListAsync(cancellationToken);

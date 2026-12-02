@@ -31,7 +31,8 @@ internal sealed class InstallmentPlanMigrations : DataMigration
             .Column<DateTime>("CreatedUtc")
             .Column<string>("ReferenceType", column => column.Nullable().WithLength(InstallmentPlanIndexProvider.ReferenceMaxLength))
             .Column<string>("ReferenceId", column => column.Nullable().WithLength(InstallmentPlanIndexProvider.ReferenceMaxLength))
-            .Column<string>("SourceTransactionId", column => column.Nullable().WithLength(26)),
+            .Column<string>("SourceTransactionId", column => column.Nullable().WithLength(26))
+            .Column<bool>("CompletionAnnouncementPending", column => column.WithDefault(false)),
             collection: SubscriptionConstants.InstallmentPlanCollectionName
         );
 
@@ -48,7 +49,7 @@ internal sealed class InstallmentPlanMigrations : DataMigration
 
         await CreateReportIndexAsync();
 
-        return 2;
+        return 3;
     }
 
     /// <summary>
@@ -61,6 +62,19 @@ internal sealed class InstallmentPlanMigrations : DataMigration
         await CreateReportIndexAsync();
 
         return 2;
+    }
+
+    /// <summary>
+    /// Adds the mark of a completed plan whose completion is not announced yet, which the sweep retries.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<InstallmentPlanIndex>(
+            table => table.AddColumn<bool>("CompletionAnnouncementPending", column => column.WithDefault(false)),
+            collection: SubscriptionConstants.InstallmentPlanCollectionName);
+
+        return 3;
     }
 
     private Task<bool> CreateReportIndexAsync()
