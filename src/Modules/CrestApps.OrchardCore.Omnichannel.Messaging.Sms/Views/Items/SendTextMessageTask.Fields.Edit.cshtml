@@ -37,3 +37,12 @@
         <span class="hint">@T["Optional. A Liquid expression resolving the user name or identifier of the agent a new conversation belongs to, so the customer's reply reaches them. Leave it empty for a system text."]</span>
     </div>
 </div>
+
+<div class="ocat-wrapper" asp-validation-class-for="Campaign">
+    <label class="ocat-label" asp-for="Campaign">@T["Campaign"]</label>
+    <div class="ocat-end">
+        <input class="form-control" asp-for="Campaign" placeholder="{{ Workflow.Input.Data.CampaignId }}" />
+        <span asp-validation-for="Campaign"></span>
+        <span class="hint">@T["Optional. A Liquid expression resolving the identifier of the campaign the text is sent for. The conversation is moved to it, so routing rules that name the campaign take the customer's reply. Leave it empty to use the campaign of the activity that started the workflow, such as the dialer call a disposition was applied to."]</span>
+    </div>
+</div>

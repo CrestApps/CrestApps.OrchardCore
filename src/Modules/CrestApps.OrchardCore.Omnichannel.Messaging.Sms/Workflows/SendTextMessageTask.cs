@@ -1,6 +1,7 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.ContactCenter.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
@@ -95,6 +96,16 @@ public sealed class SendTextMessageTask : TaskActivity<SendTextMessageTask>
         set => SetProperty(value);
     }
 
+    /// <summary>
+    /// Gets or sets the optional Liquid expression that resolves the identifier of the campaign the text is sent for.
+    /// Empty uses the campaign of the activity that started the workflow, when its event carries one.
+    /// </summary>
+    public string Campaign
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
     {
@@ -120,7 +131,23 @@ public sealed class SendTextMessageTask : TaskActivity<SendTextMessageTask>
         }
 
         var agentId = await ResolveAgentIdAsync(await EvaluateAsync(UserName, workflowContext));
-        var result = await _conversationService.SendDirectAsync(OmnichannelConstants.Channels.Sms, from, to, body, agentId);
+
+        // A Contact Center event, such as a disposition applied to a dialer's call, carries the activity's campaign, so a
+        // follow-up text is the campaign's without being told, and the routing rules that name it take the reply.
+        var campaignId = await EvaluateAsync(string.IsNullOrWhiteSpace(Campaign) ? DefaultCampaign : Campaign, workflowContext);
+
+        var result = await _conversationService.SendDirectAsync(new MessagingDirectSendRequest
+        {
+            Channel = OmnichannelConstants.Channels.Sms,
+            ServiceAddress = from,
+            ContactAddress = to,
+            Body = body,
+            ActingAgentId = agentId,
+            Purpose = string.IsNullOrEmpty(agentId)
+                ? MessagingOutboundPurpose.Automation
+                : MessagingOutboundPurpose.Reply,
+            CampaignId = string.IsNullOrEmpty(campaignId) ? null : campaignId,
+        });
 
         if (!result.Succeeded)
         {
@@ -137,6 +164,11 @@ public sealed class SendTextMessageTask : TaskActivity<SendTextMessageTask>
 
         return Outcome("Done");
     }
+
+    /// <summary>
+    /// The expression used when <see cref="Campaign"/> is empty: the campaign of the activity a Contact Center event names.
+    /// </summary>
+    internal const string DefaultCampaign = "{{ Workflow.Input.Data.CampaignId }}";
 
     private async Task<string> EvaluateAsync(string expression, WorkflowExecutionContext workflowContext)
         => string.IsNullOrWhiteSpace(expression)
