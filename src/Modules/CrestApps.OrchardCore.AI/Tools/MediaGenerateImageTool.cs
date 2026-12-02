@@ -105,10 +105,9 @@ public sealed class MediaGenerateImageTool : AIFunction
         var options = arguments.Services.GetService<IOptions<GeneratedImageMediaOptions>>()?.Value ?? new GeneratedImageMediaOptions();
 
         // Every image is stored, so each caller may generate only so many, and the tenant as a whole only so many more;
-        // a refused call costs no model call. The tenant's count is taken only for a call the caller's count allows.
+        // a refused call costs no model call.
         if (arguments.Services.GetService<IAttemptLimiter>() is { } attemptLimiter &&
-            (!(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, GetCallerKey(arguments.Services, AIInvocationScope.Current), cancellationToken)).Allowed ||
-            !(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, "tenant", cancellationToken)).Allowed))
+            !await TryCountAsync(attemptLimiter, GetCallerKey(arguments.Services, AIInvocationScope.Current), cancellationToken))
         {
             return "The image generation limit has been reached. Try again later.";
         }
@@ -168,6 +167,25 @@ public sealed class MediaGenerateImageTool : AIFunction
 
             return "An error occurred while generating the image.";
         }
+    }
+
+    // A refusal never costs the caller one of their images. The caller's count is looked at without taking it, then the
+    // tenant's is taken (it is the one that must never let more through), and only then the caller's. Two calls racing for
+    // a caller's last image can each take a tenant count while one of them is refused, which over-counts the tenant by one:
+    // the tenant is never under-protected.
+    private static async Task<bool> TryCountAsync(IAttemptLimiter attemptLimiter, string callerKey, CancellationToken cancellationToken)
+    {
+        if (!(await attemptLimiter.PeekAsync(GeneratedImageMediaOptions.AttemptPolicyName, callerKey, cancellationToken)).Allowed)
+        {
+            return false;
+        }
+
+        if (!(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, "tenant", cancellationToken)).Allowed)
+        {
+            return false;
+        }
+
+        return (await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, callerKey, cancellationToken)).Allowed;
     }
 
     // A signed-in user is counted by the user, anyone else by the network the request came from. Work with no request (a
