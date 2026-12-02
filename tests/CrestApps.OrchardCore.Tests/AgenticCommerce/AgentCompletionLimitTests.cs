@@ -115,27 +115,30 @@ public sealed class AgentCompletionLimitTests
         => Assert.False(AgentCompletionLimit.IsLimitedByRoute(On(rateLimitsOn: false, new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete))));
 
     /// <summary>
-    /// Round 6 review (S2): an unregistered UCP platform's id hashes its profile's address, which the caller chooses, so
-    /// each new path got a fresh completion budget. The unregistered platforms of one origin share one.
+    /// Round 6 review (S2, and its follow-up): an unregistered UCP platform's id hashes its profile's address, and a new
+    /// origin (a wildcard subdomain, another port) costs a caller nothing, so counting by path or origin still gave a fresh
+    /// completion budget per address. Every unregistered platform now shares one.
     /// </summary>
     [Fact]
-    public async Task TwoUnregisteredPlatformsOfOneOrigin_ShareOneCompletionBudget()
+    public async Task UnregisteredPlatformsOfAnyOrigin_ShareOneCompletionBudget()
     {
         // Arrange
         var operations = CreateUcpOperations(out _);
 
         for (var i = 0; i < 30; i++)
         {
-            await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://agent.example/p1"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+            await operations.CompleteCheckoutAsync(CreateUnregisteredRequest($"https://s{i}.agent.example/p"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
         }
 
         // Act
-        var samePlace = await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://agent.example/p2"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
-        var otherOrigin = await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://other.example/p1"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+        var otherPort = await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://agent.example:8443/p"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+        var otherHost = await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://other.example/p1"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+        var registered = await operations.CompleteCheckoutAsync(CreateRequest(AgenticCommerceConstants.Protocols.Ucp), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(StatusCodes.Status429TooManyRequests, samePlace.StatusCode);
-        Assert.NotEqual(StatusCodes.Status429TooManyRequests, otherOrigin.StatusCode);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, otherPort.StatusCode);
+        Assert.Equal(StatusCodes.Status429TooManyRequests, otherHost.StatusCode);
+        Assert.NotEqual(StatusCodes.Status429TooManyRequests, registered.StatusCode);
     }
 
     private static AgentRequest CreateUnregisteredRequest(string profileUrl)

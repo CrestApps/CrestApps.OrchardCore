@@ -112,6 +112,59 @@ public sealed class AgentClientKeyTests
         Assert.True(refused);
     }
 
+    /// <summary>
+    /// Round 6 review (S2 follow-up): wrong discount codes from unregistered UCP platforms counted per origin, and an origin
+    /// costs nothing, so each new subdomain or port got a fresh platform budget. Every unregistered platform shares one.
+    /// </summary>
+    [Fact]
+    public async Task WrongCodesFromUnregisteredPlatformsOfManyOrigins_StopThemAll_AtOneSharedLimit()
+    {
+        // Arrange
+        var options = new AttemptLimitOptions();
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.CouponCode, 10, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
+        options.AddPolicy(CheckoutConstants.AttemptPolicies.CouponCodeAgentPlatform, 30, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
+
+        var limiter = new DistributedAttemptLimiter(
+            new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())),
+            new LocalLock(NullLogger<LocalLock>.Instance),
+            new ShellSettings { Name = "Default" },
+            Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow),
+            Options.Create(options),
+            NullLogger<DistributedAttemptLimiter>.Instance);
+
+        var coupons = new CheckoutCouponService(
+            Mock.Of<ICouponStore>(),
+            null,
+            Mock.Of<ICouponRedemptionService>(),
+            limiter,
+            null,
+            Mock.Of<IClock>(clock => clock.UtcNow == DateTime.UtcNow),
+            new LocalLock(NullLogger<LocalLock>.Instance),
+            new PassThroughStringLocalizer<CheckoutCouponService>());
+
+        static string Buyer(string profileUrl, string checkout)
+        {
+            var context = new AgentCheckoutContext { PlatformId = global::CrestApps.OrchardCore.AgenticCommerce.Ucp.UcpProfileClient.GetUnregisteredPlatformId(profileUrl) };
+            context.Properties[global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentCheckout.ProfileUrlProperty] = profileUrl;
+
+            return context.GetClientKey(checkout);
+        }
+
+        // Thirty wrong codes, each from a new subdomain or port and a new checkout.
+        for (var i = 0; i < 30; i++)
+        {
+            await coupons.FindCodeAsync("WRONG" + i, Buyer(i % 2 == 0 ? $"https://s{i}.agent.example/p" : $"https://agent.example:{8000 + i}/p", "checkout-" + i));
+        }
+
+        // Act
+        var (_, refused) = await coupons.FindCodeAsync("SAVE10", Buyer("https://fresh.example:9443/p", "checkout-new"));
+        var (_, registeredRefused) = await coupons.FindCodeAsync("SAVE10", new AgentCheckoutContext { PlatformId = "platform-1" }.GetClientKey("checkout-new"));
+
+        // Assert
+        Assert.True(refused);
+        Assert.False(registeredRefused);
+    }
+
     [Fact]
     public void TwoIpv6NetworksOfOneSite_ShareTheSitesKey()
     {
