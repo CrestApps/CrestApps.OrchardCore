@@ -282,6 +282,11 @@ public sealed class EmbeddedCheckoutService
                 TestMode = platform.TestMode,
                 AllowedPaymentHandlers = platform.AllowedPaymentHandlers ?? [],
                 UserId = checkout.UserId,
+
+                // The embedded checkout's state request does nothing else with its unit of work, so a store checkout this
+                // starts commits its stock hold at once, and a buyer who just took the last units elsewhere gets the
+                // "someone else is buying" answer instead of a failed save at the end of the request.
+                OwnsUnitOfWork = true,
             },
         };
 

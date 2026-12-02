@@ -135,17 +135,14 @@ public sealed class CheckoutController : Controller
             return await ShowEndedAsync(model?.SessionId);
         }
 
-        // The checkout's lock, the one a payment is begun under, is held from before the checkout is read until the edit
-        // is committed: a payment begun between setting the old one aside and saving the edit would be for the old total.
-        await using var edit = await _paymentReleaser.BeginEditAsync(model.SessionId, HttpContext.RequestAborted);
+        // The checkout's lock, the one a payment is begun under, is held from the release until the edit is committed: a
+        // payment begun between setting the old one aside and saving the edit would be for the old total. A checkout that
+        // isn't the caller's, or is over, is refused from a read without the lock, so it is never taken for a stranger; the
+        // caller's is read again under it.
+        await using var edit = await _paymentReleaser.BeginOwnedEditAsync(model.SessionId, _ => GetLiveSessionAsync(model.SessionId), HttpContext.RequestAborted);
 
-        var session = await GetLiveSessionAsync(model.SessionId);
-
-        // A checkout that isn't the caller's, or is over, lets go of the lock at once: it is never held for a stranger.
-        if (session is null)
+        if (edit?.Session is not { } session)
         {
-            await edit.DisposeAsync();
-
             return await ShowEndedAsync(model.SessionId);
         }
 

@@ -26,4 +26,18 @@ public interface ICheckoutPaymentReleaseService
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The edit. Check <see cref="ICheckoutPaymentEdit.Result"/> before applying it.</returns>
     Task<ICheckoutPaymentEdit> BeginEditAsync(string sessionId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Starts an edit of the caller's own checkout. <paramref name="findOwned"/>, the caller's ownership-checked lookup, is
+    /// asked first without the lock, so a checkout that isn't the caller's (or is over) never touches it: a stranger who
+    /// knows a checkout's id can't keep its lock busy and make the owner's payment wait. Then the lock is taken, as by
+    /// <see cref="BeginEditAsync(string, CancellationToken)"/>, and the checkout is read again, afresh, into
+    /// <see cref="ICheckoutPaymentEdit.Session"/>: what a payment begun meanwhile left on it is what the edit sees.
+    /// </summary>
+    /// <param name="sessionId">The checkout session.</param>
+    /// <param name="findOwned">Finds the checkout when it is the caller's and can still be changed, or returns
+    /// <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The edit, or <see langword="null"/> when the checkout isn't the caller's, before or after the lock.</returns>
+    Task<ICheckoutPaymentEdit> BeginOwnedEditAsync(string sessionId, Func<CancellationToken, Task<CheckoutSession>> findOwned, CancellationToken cancellationToken = default);
 }

@@ -1314,6 +1314,45 @@ public sealed class DefaultInstallmentPlanServiceTests
         handler.Verify(value => value.CompletedAsync(It.IsAny<InstallmentPlanCompletedContext>(), It.IsAny<CancellationToken>()), Times.Once());
     }
 
+    /// <summary>
+    /// Round 6: when a handler failed, the plan's own save was skipped but the run still reported success, and what the
+    /// run and the handlers before it wrote was committed at the end of the request, outside the plan's lock. The unit of
+    /// work is canceled now, so nothing of the failed completion is kept, and the run reports the failure.
+    /// </summary>
+    [Fact]
+    public async Task WhenAHandlerOfThePlansCompletionFails_NothingOfTheRunIsCommitted_AndTheRunFails()
+    {
+        // Arrange: a first handler writes its part; the second fails.
+        var context = new TestContextBuilder();
+        var log = new List<string>();
+
+        context.Session.Setup(session => session.SaveChangesAsync(It.IsAny<CancellationToken>())).Callback(() => log.Add("commit")).Returns(Task.CompletedTask);
+        context.Session.Setup(session => session.CancelAsync()).Callback(() => log.Add("cancel")).Returns(Task.CompletedTask);
+
+        var writes = new Mock<IInstallmentPlanEventHandler>();
+        writes.Setup(value => value.CompletedAsync(It.IsAny<InstallmentPlanCompletedContext>(), It.IsAny<CancellationToken>()))
+            .Callback(() => log.Add("first handler wrote"))
+            .Returns(Task.CompletedTask);
+
+        var fails = new Mock<IInstallmentPlanEventHandler>();
+        fails.Setup(value => value.CompletedAsync(It.IsAny<InstallmentPlanCompletedContext>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The order could not be saved."));
+
+        context.PlanEvents.Add(writes.Object);
+        context.PlanEvents.Add(fails.Object);
+
+        var service = context.Build();
+        var plan = await CreateActivePlanAsync(context, service, InstallmentCollectionMethod.Invoice);
+        PayEveryTransaction(context);
+
+        // Act
+        var result = await service.ProcessAsync(plan.ItemId, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert: after the first handler wrote, the unit of work was canceled and never committed.
+        Assert.False(result.Succeeded);
+        Assert.Equal(["first handler wrote", "cancel"], log.SkipWhile(entry => entry != "first handler wrote"));
+    }
+
     private static void PayEveryTransaction(TestContextBuilder context)
     {
         foreach (var transaction in context.Transactions.Transactions)

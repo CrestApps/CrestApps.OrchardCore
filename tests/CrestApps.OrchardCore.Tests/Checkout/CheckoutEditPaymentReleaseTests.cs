@@ -166,30 +166,46 @@ public sealed class CheckoutEditPaymentReleaseTests
     }
 
     /// <summary>
-    /// Round 5 review: the page took the checkout's lock before it knew the checkout was the caller's, and held it while
-    /// the "ended" page was shown, so anyone with a checkout's id could keep its lock busy. It lets go at once now.
+    /// Round 6: the page took the checkout's lock before it knew the checkout was the caller's, so anyone who knew a
+    /// checkout's id could keep its lock busy and make the owner's payment wait, then fail. A checkout that isn't the
+    /// caller's is refused from a read without the lock now: the lock is never asked for.
     /// </summary>
     [Fact]
-    public async Task APostForACheckoutThatIsNotTheCallers_LetsGoOfTheLock_BeforeAnythingIsShown()
+    public async Task APostForACheckoutThatIsNotTheCallers_NeverAsksForTheLock()
     {
-        // Arrange
-        var edit = new FakePaymentEdit(CheckoutPaymentReleaseResult.Released);
-        bool? disposedBeforeTheEndedPage = null;
-
-        var sessions = new Mock<ICheckoutSessionStore>();
-        sessions.Setup(store => store.GetAsync(SessionId, CheckoutSessionStatus.Completed, It.IsAny<CancellationToken>()))
-            .Callback(() => disposedBeforeTheEndedPage = edit.Disposed)
-            .ReturnsAsync((CheckoutSession)null);
-
-        var controller = OnePageCheckoutPaymentReleaseTests.CreateController(sessions.Object, FakePaymentEdit.Releaser(edit), new Mock<IDisplayManager<CheckoutFlow>>().Object, CheckoutLayout.Steps);
+        // Arrange: the caller owns no such checkout.
+        var locks = new Mock<IDistributedLock>();
+        var (releaser, _, _) = CreateReleaserCore(new InMemoryCheckoutSessionStore(), locks.Object, cancelSucceeds: true);
+        var controller = OnePageCheckoutPaymentReleaseTests.CreateController(new InMemoryCheckoutSessionStore(), releaser, new Mock<IDisplayManager<CheckoutFlow>>().Object, CheckoutLayout.Steps);
 
         // Act
         var result = await controller.DisplayPost(new CheckoutViewModel { SessionId = SessionId, Step = "details" });
 
         // Assert
         Assert.IsType<NotFoundResult>(result);
-        Assert.True(disposedBeforeTheEndedPage);
-        Assert.Equal(0, edit.ReleaseCalls);
+        locks.Verify(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task AnApiChangeForACheckoutThatIsNotTheCallers_NeverAsksForTheLock()
+    {
+        // Arrange
+        var locks = new Mock<IDistributedLock>();
+        var sessions = new InMemoryCheckoutSessionStore();
+        var (releaser, _, _) = CreateReleaserCore(sessions, locks.Object, cancelSucceeds: true);
+        var edited = false;
+
+        // Act
+        await InvokeFilterAsync(sessions, releaser, () =>
+        {
+            edited = true;
+
+            return Task.FromResult<IResult>(Results.NotFound());
+        });
+
+        // Assert
+        Assert.True(edited);
+        locks.Verify(value => value.TryAcquireLockAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<TimeSpan?>()), Times.Never());
     }
 
     /// <summary>
@@ -333,6 +349,7 @@ public sealed class CheckoutEditPaymentReleaseTests
             RequestServices = new ServiceCollection()
                 .AddSingleton<ICheckoutSessionStore>(sessions)
                 .AddSingleton(releaser)
+                .AddSingleton(Mock.Of<ISession>())
                 .BuildServiceProvider(),
         };
         httpContext.Request.RouteValues[ReleaseLivePaymentEndpointFilter.RouteValueName] = SessionId;
@@ -343,6 +360,9 @@ public sealed class CheckoutEditPaymentReleaseTests
     }
 
     private static (CheckoutPaymentReleaseService Releaser, InMemoryPaymentAttemptStore Attempts, Mock<ISession> Session) CreateReleaser(InMemoryCheckoutSessionStore sessions, LocalLock locks, bool cancelSucceeds)
+        => CreateReleaserCore(sessions, locks, cancelSucceeds);
+
+    private static (CheckoutPaymentReleaseService Releaser, InMemoryPaymentAttemptStore Attempts, Mock<ISession> Session) CreateReleaserCore(InMemoryCheckoutSessionStore sessions, IDistributedLock locks, bool cancelSucceeds)
     {
         var attempts = new InMemoryPaymentAttemptStore();
 

@@ -84,6 +84,33 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
             : new Edit(this, sessionId, locker: null, CheckoutPaymentReleaseResult.PaymentInProgress);
     }
 
+    /// <inheritdoc/>
+    public async Task<ICheckoutPaymentEdit> BeginOwnedEditAsync(string sessionId, Func<CancellationToken, Task<CheckoutSession>> findOwned, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(sessionId);
+        ArgumentNullException.ThrowIfNull(findOwned);
+
+        if (await findOwned(cancellationToken) is not { } unlocked)
+        {
+            return null;
+        }
+
+        var edit = (Edit)await BeginEditAsync(sessionId, cancellationToken);
+
+        // The copy read before the lock is forgotten, so the read under it loads what is stored now.
+        _session.Detach(unlocked);
+        edit.Session = await findOwned(cancellationToken);
+
+        if (edit.Session is null)
+        {
+            await edit.DisposeAsync();
+
+            return null;
+        }
+
+        return edit;
+    }
+
     // Sets aside the live payments while the caller holds the session's lock. What was set aside is committed with the
     // edit; when a payment stands, the edit saves nothing, so what was canceled before it is committed now. Nothing is
     // committed between the caller loading the checkout and saving it: YesSql forgets what it loaded when it commits, and
@@ -170,6 +197,8 @@ public sealed class CheckoutPaymentReleaseService : ICheckoutPaymentReleaseServi
         }
 
         public CheckoutPaymentReleaseResult Result { get; private set; }
+
+        public CheckoutSession Session { get; set; }
 
         public async Task<CheckoutPaymentReleaseResult> ReleaseAsync(CancellationToken cancellationToken = default)
         {
