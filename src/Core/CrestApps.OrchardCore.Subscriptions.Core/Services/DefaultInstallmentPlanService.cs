@@ -1107,11 +1107,13 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         var result = await mutate(plan);
 
         // What the plan pays for (an order paid later) hears of its completion before the plan is saved, so what the
-        // handlers change is committed with it. When one fails, nothing of the plan is saved: it completes again, and is
-        // announced again, on its next run.
+        // handlers change is committed with it. When one fails, the unit of work is canceled, so nothing of this run is
+        // kept, and the plan completes and is announced again on its next run.
         if (!wasCompleted && plan.Status == InstallmentPlanStatus.Completed && !await AnnounceCompletedAsync(plan, cancellationToken))
         {
-            return result;
+            await _session.CancelAsync();
+
+            return new InstallmentPlanResult().Fail(string.Empty, S["The plan's completion could not be recorded. It is tried again on the plan's next run."]);
         }
 
         await _planStore.UpdateAsync(plan, cancellationToken);
@@ -1124,13 +1126,11 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
 
     private async Task<bool> AnnounceCompletedAsync(InstallmentPlan plan, CancellationToken cancellationToken)
     {
-        var context = new InstallmentPlanCompletedContext(plan);
-
         foreach (var handler in _eventHandlers)
         {
             try
             {
-                await handler.CompletedAsync(context, cancellationToken);
+                await handler.CompletedAsync(new InstallmentPlanCompletedContext(plan), cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {

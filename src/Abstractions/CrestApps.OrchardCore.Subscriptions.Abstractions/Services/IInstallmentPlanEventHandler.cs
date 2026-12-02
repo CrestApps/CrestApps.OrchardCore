@@ -11,8 +11,9 @@ public interface IInstallmentPlanEventHandler
     /// <summary>
     /// Called when every payment of the plan was received or canceled and the plan is marked complete, under the plan's
     /// lock and before the plan is saved: what the handler changes is committed with the plan's completion. When a handler
-    /// throws, or the commit fails, the plan isn't saved as complete; it completes again on its next run (the schedule
-    /// sweep runs every open plan) and the handlers are called again, so a handler must be idempotent.
+    /// throws, the unit of work it runs in is canceled, so nothing the run or the other handlers wrote is kept. When a
+    /// handler throws, or the commit fails, the plan isn't saved as complete; it completes again on its next run (the
+    /// schedule sweep runs every open plan) and the handlers are called again, so a handler must be idempotent.
     /// </summary>
     /// <param name="context">The plan that completed.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
