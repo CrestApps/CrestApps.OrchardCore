@@ -43,8 +43,8 @@ Model output is rendered as Markdown, so a poisoned page or document can have th
 **Generated images.** By default the `generate_image` tool is CrestApps.Core's: the answer carries the provider's image address, which the renderer shows as a link (and the opt-in policy blocks) unless its host is listed under `ImageSources`, and which usually expires within hours. A host can instead keep generated images in the tenant's media, with Orchard Core Media on and `CrestApps_AI:GeneratedImages:StoreInMedia: true` (a tenant restart applies it). The tool then asks the image model for the bytes and stores them under `ai-generated-images/{year}/{month}/` with a random file name, so the answer shows the image from the site or its media CDN, which both the renderer and the policy allow without listing anything. Media files are public to anyone with the address, so this publishes the images of every conversation, private ones included, until they expire. The limits that come with it:
 
 - `MaxImageBytes` (10 MB by default): a larger image is not kept.
-- The `ai-generated-images` attempt policy: 20 images an hour per signed-in user, or per network for an anonymous visitor; a refused call doesn't reach the model. Change it under `CrestApps_Throttling:AttemptPolicies:ai-generated-images`.
-- `RetentionDays` (30 by default): the daily **AI Generated Image Retention** background task deletes kept images older than that; 0 keeps them.
+- The `ai-generated-images` attempt policy: 20 images an hour per signed-in user, or per network for an anonymous visitor; work with no request (a workflow or a background chat) is counted per chat session, interaction or profile, and shares one count only when nothing identifies it. A refused call doesn't reach the model. Change it under `CrestApps_Throttling:AttemptPolicies:ai-generated-images`.
+- `RetentionDays` (30 by default): the daily **AI Generated Image Retention** background task deletes kept images older than that, then the month and year folders it left empty (never the current month's or year's); 0 keeps them.
 
 ## Documentation
 

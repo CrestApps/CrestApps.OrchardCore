@@ -95,12 +95,78 @@ public sealed class MediaGenerateImageToolTests
             Entry("ai-generated-images/2026/10/old.png", now.AddDays(-40)),
             Entry("ai-generated-images/2026/11/recent.png", now.AddDays(-2))));
         store.Setup(s => s.TryDeleteFileAsync(It.IsAny<string>())).ReturnsAsync(true);
+        store.Setup(s => s.GetDirectoryContentAsync(It.IsAny<string>(), false)).Returns(() => Entries());
+        store.Setup(s => s.GetDirectoryContentAsync("ai-generated-images/2026/11", false)).Returns(() => Entries(Entry("ai-generated-images/2026/11/recent.png", now.AddDays(-2))));
 
-        var deleted = await GeneratedImageRetentionBackgroundTask.DeleteExpiredAsync(store.Object, now.AddDays(-30), TestContext.Current.CancellationToken);
+        var (files, _) = await GeneratedImageRetentionBackgroundTask.DeleteExpiredAsync(store.Object, now.AddDays(-30), now, TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, deleted);
+        Assert.Equal(1, files);
         store.Verify(s => s.TryDeleteFileAsync("ai-generated-images/2026/10/old.png"), Times.Once);
         store.Verify(s => s.TryDeleteFileAsync(It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RetentionSweep_DeletesTheMonthAndYearFoldersItEmptied_ButNotTheCurrentOnes()
+    {
+        var now = new DateTime(2026, 12, 1, 3, 40, 0, DateTimeKind.Utc);
+        var store = new Mock<IMediaFileStore>();
+        store.Setup(s => s.GetDirectoryInfoAsync(MediaGenerateImageTool.MediaFolder)).ReturnsAsync(Entry(MediaGenerateImageTool.MediaFolder, now, isDirectory: true));
+        store.Setup(s => s.GetDirectoryContentAsync(MediaGenerateImageTool.MediaFolder, true)).Returns(() => Entries(
+            Entry("ai-generated-images/2025", now.AddDays(-60), isDirectory: true),
+            Entry("ai-generated-images/2025/11", now.AddDays(-60), isDirectory: true),
+            Entry("ai-generated-images/2025/11/old.png", now.AddDays(-60)),
+            Entry("ai-generated-images/2026", now, isDirectory: true),
+            Entry("ai-generated-images/2026/10", now.AddDays(-40), isDirectory: true),
+            Entry("ai-generated-images/2026/10/old.png", now.AddDays(-40)),
+            Entry("ai-generated-images/2026/11", now.AddDays(-2), isDirectory: true),
+            Entry("ai-generated-images/2026/11/recent.png", now.AddDays(-2)),
+            Entry("ai-generated-images/2026/12", now, isDirectory: true),
+            Entry("ai-generated-images/notes", now.AddDays(-90), isDirectory: true)));
+        store.Setup(s => s.TryDeleteFileAsync(It.IsAny<string>())).ReturnsAsync(true);
+        store.Setup(s => s.TryDeleteDirectoryAsync(It.IsAny<string>())).ReturnsAsync(true);
+
+        // After the sweep's file deletions only November 2026 still holds an image.
+        store.Setup(s => s.GetDirectoryContentAsync(It.IsAny<string>(), false)).Returns(() => Entries());
+        store.Setup(s => s.GetDirectoryContentAsync("ai-generated-images/2026/11", false)).Returns(() => Entries(Entry("ai-generated-images/2026/11/recent.png", now.AddDays(-2))));
+
+        var (files, folders) = await GeneratedImageRetentionBackgroundTask.DeleteExpiredAsync(store.Object, now.AddDays(-30), now, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, files);
+        Assert.Equal(3, folders);
+        store.Verify(s => s.TryDeleteDirectoryAsync("ai-generated-images/2026/10"), Times.Once);
+        store.Verify(s => s.TryDeleteDirectoryAsync("ai-generated-images/2025/11"), Times.Once);
+        store.Verify(s => s.TryDeleteDirectoryAsync("ai-generated-images/2025"), Times.Once);
+
+        // Not the folder that still holds an image, not the current month or year, nothing that isn't a month or year.
+        store.Verify(s => s.TryDeleteDirectoryAsync("ai-generated-images/2026/11"), Times.Never);
+        store.Verify(s => s.TryDeleteDirectoryAsync("ai-generated-images/2026/12"), Times.Never);
+        store.Verify(s => s.TryDeleteDirectoryAsync("ai-generated-images/2026"), Times.Never);
+        store.Verify(s => s.TryDeleteDirectoryAsync("ai-generated-images/notes"), Times.Never);
+        store.Verify(s => s.TryDeleteDirectoryAsync(MediaGenerateImageTool.MediaFolder), Times.Never);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithoutARequest_GivesEachChatSessionItsOwnBudget()
+    {
+        var keys = new List<string>();
+        var limiter = new Mock<IAttemptLimiter>();
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((string policy, string key, CancellationToken token) => keys.Add(key))
+            .ReturnsAsync(new AttemptLimitResult(true, 10, TimeSpan.Zero));
+        var mediaFileStore = new Mock<IMediaFileStore>();
+        mediaFileStore.Setup(store => store.CreateFileFromStreamAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<bool>())).ReturnsAsync((string path, Stream stream, bool overwrite) => path);
+        mediaFileStore.Setup(store => store.MapPathToPublicUrl(It.IsAny<string>())).Returns((string path) => "/media/" + path);
+
+        await InvokeAsync(new FakeImageGenerator(new DataContent(_png, "image/png")), mediaFileStore.Object, limiter: limiter.Object, session: new AIChatSession { SessionId = "session-a", ProfileId = "profile-1" });
+        await InvokeAsync(new FakeImageGenerator(new DataContent(_png, "image/png")), mediaFileStore.Object, limiter: limiter.Object, session: new AIChatSession { SessionId = "session-b", ProfileId = "profile-1" });
+        await InvokeAsync(new FakeImageGenerator(new DataContent(_png, "image/png")), mediaFileStore.Object, limiter: limiter.Object);
+
+        Assert.Equal(3, keys.Count);
+        Assert.Equal(3, keys.Distinct(StringComparer.Ordinal).Count());
+        Assert.Contains("session-a", keys[0], StringComparison.Ordinal);
+        Assert.Contains("session-b", keys[1], StringComparison.Ordinal);
+        Assert.Equal("background", keys[2]);
     }
 
     [Fact]
@@ -190,7 +256,7 @@ public sealed class MediaGenerateImageToolTests
     }
 #pragma warning restore CS1998
 
-    private static async Task<string> InvokeAsync(IImageGenerator generator, IMediaFileStore mediaFileStore, GeneratedImageMediaOptions options = null, IAttemptLimiter limiter = null)
+    private static async Task<string> InvokeAsync(IImageGenerator generator, IMediaFileStore mediaFileStore, GeneratedImageMediaOptions options = null, IAttemptLimiter limiter = null, AIChatSession session = null)
     {
         var deployment = new AIDeployment { Name = "image-model", ClientName = "OpenAI" };
         var deploymentManager = new Mock<IAIDeploymentManager>();
@@ -221,6 +287,7 @@ public sealed class MediaGenerateImageToolTests
         using var scope = AIInvocationScope.Begin(new AIInvocationContext
         {
             ToolExecutionContext = new AIToolExecutionContext(new object()) { ClientName = "OpenAI" },
+            ChatSession = session,
         });
 
         var result = await new MediaGenerateImageTool().InvokeAsync(

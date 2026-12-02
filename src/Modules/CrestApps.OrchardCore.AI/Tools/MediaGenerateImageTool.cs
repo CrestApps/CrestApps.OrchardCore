@@ -11,6 +11,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Orchestration;
 using CrestApps.Core.AI.Tools;
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
@@ -105,7 +106,7 @@ public sealed class MediaGenerateImageTool : AIFunction
 
         // Every image is stored, so each caller may generate only so many; a refused call costs no model call.
         if (arguments.Services.GetService<IAttemptLimiter>() is { } attemptLimiter &&
-            !(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, GetCallerKey(arguments.Services), cancellationToken)).Allowed)
+            !(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, GetCallerKey(arguments.Services, AIInvocationScope.Current), cancellationToken)).Allowed)
         {
             return "The image generation limit has been reached. Try again later.";
         }
@@ -167,12 +168,33 @@ public sealed class MediaGenerateImageTool : AIFunction
         }
     }
 
-    // A signed-in user is counted by the user, anyone else by the network the request came from, and work with no request
-    // (a workflow or a background run) shares one count.
-    private static string GetCallerKey(IServiceProvider services)
+    // A signed-in user is counted by the user, anyone else by the network the request came from. Work with no request (a
+    // workflow, a background or relayed chat) is counted by the run it belongs to: its chat session, its interaction, or
+    // its profile. Only a run that names none of them shares the tenant's one background count.
+    private static string GetCallerKey(IServiceProvider services, AIInvocationContext invocation)
     {
         if (services.GetService<IHttpContextAccessor>()?.HttpContext is not { } httpContext)
         {
+            if (invocation?.ChatSession?.SessionId is { Length: > 0 } sessionId)
+            {
+                return "session:" + sessionId;
+            }
+
+            if (invocation?.ChatInteraction?.ItemId is { Length: > 0 } interactionId)
+            {
+                return "interaction:" + interactionId;
+            }
+
+            if (invocation?.ChatSession?.ProfileId is { Length: > 0 } profileId)
+            {
+                return "profile:" + profileId;
+            }
+
+            if (invocation?.ToolExecutionContext?.Resource is CatalogItem { ItemId: { Length: > 0 } resourceId } resource)
+            {
+                return resource.GetType().Name + ":" + resourceId;
+            }
+
             return "background";
         }
 
