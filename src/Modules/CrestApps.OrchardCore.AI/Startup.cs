@@ -148,6 +148,14 @@ public sealed class Startup : StartupBase
             .AddScoped<IAIToolAccessEvaluator, OrchardCoreAIToolAccessEvaluator>()
             .AddPermissionProvider<AIToolPermissionProvider>();
 
+        // Agents the enabled features add: listed unchecked on the Capabilities tab, used only by roles with the
+        // agent's permission, and given every one of their tools when they run.
+        services
+            .AddPermissionProvider<AIAgentPermissionProvider>()
+            .AddScoped<IAICompletionContextBuilderHandler, AIAgentAccessCompletionContextBuilderHandler>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIProfileProvider, FeatureAIAgentProvider>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOrchestrationContextBuilderHandler, FeatureAIAgentToolScopeHandler>());
+
         // Conversations: the system message rendered with the conversation's values, and tool parameters filled
         // from the conversation, on every channel.
         services.AddScoped<IAICompletionContextBuilderHandler, AIConversationLiquidCompletionContextBuilderHandler>();

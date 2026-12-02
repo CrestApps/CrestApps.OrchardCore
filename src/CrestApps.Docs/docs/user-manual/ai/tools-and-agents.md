@@ -19,7 +19,7 @@ Out of the box an assistant can only talk. **Tools** let it act: look up an orde
 | | |
 | --- | --- |
 | **Menu** | **Artificial Intelligence** → **Tool Instances**; **Artificial Intelligence** → **Model Context Protocol** → **MCP Hosts**; **Artificial Intelligence** → **Agent to Agent Hosts** |
-| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool |
+| **Permission** | Manage AI tool instances; Manage MCP Connections; Manage Agent-to-Agent Connections; Access any AI tool, or Access AI tool - *tool name*, to use a tool; Access any AI agent, or Access AI agent - *agent name*, to use an agent |
 | **Feature** | Orchard Core AI Agent (built-in tools), AI Tool Instances, Model Context Protocol (MCP) Client, Agent-to-Agent (A2A) Client |
 
 <AskYourAdmin />
@@ -125,18 +125,36 @@ An agent is a profile of type **Agent**: a specialist with its own instructions 
 
 To try an agent on its own, use **Invoke Profile** from its **Actions** menu (see [Chat with an AI assistant](chat.md#try-out-a-utility-or-agent-profile)).
 
-### Ready-made agents for running the site
+### Agents that come with the site's features
 
-The **New AI Profile** picker has agents that each look after one part of the site. Each already has its tools ticked, **Let this agent use its tools** on, and **Availability** set to **On demand**.
+Each feature brings its own agents. While a feature is on, its agents are listed under **Agents** on the **Capabilities** tab of every AI profile, profile template and chat interaction. They start unticked, and an assistant only uses the ones you tick. Turn the feature off and its agents disappear.
 
-| Agent | What it does | Needs |
-| --- | --- | --- |
-| **Content Agent** | Finds, creates, edits, clones, publishes, unpublishes and deletes content items, and adds, changes and removes content types and parts. Saves changes as drafts unless asked to publish. | Orchard Core AI Agent, Contents, Content Types |
-| **Workflow Agent** | Lists and explains workflows, and creates or changes them. New workflows start turned off unless asked otherwise. | Orchard Core AI Agent, Workflows |
-| **AI Operations Agent** | Answers questions about AI profiles, conversations, what the AI remembers about a contact, quality scores, tests, alerts and chat usage. It can run AI tests when asked, but cannot change profiles. | Orchard Core AI Agent |
-| **Calendar Agent** | Finds events and free time, adds, moves and cancels events, and finds, books and changes appointments. | Calendars (appointments also need Scheduling) |
+Each of these agents looks after one part of the site and carries at most 20 tools, so it always sees all of them. An agent only has the tools whose features are on: for example, the **Content Agent** gets the tools for widgets in a Flow or Bag only when Flows is on. You cannot change their instructions or tools; for an agent of your own, create an **Agent** profile as described above.
 
-There is no ready-made agent for tenants, features, recipes or settings, because those tools can change the whole site and do not check who is asking. Tick them only on profiles that just administrators can reach.
+| Area | Agents |
+| --- | --- |
+| **Orchard Core** | Content, Content Type, Site Structure, Media, SEO, Search, User Access, Security, Site Configuration, Tenant, Deployment and Workflow |
+| **AI** | AI Profiles, AI Models, AI Integrations, AI Operations and AI Knowledge |
+| **Commerce** | Catalog, Inventory, Orders, Fulfillment, Payments, Transactions, Invoicing, Subscriptions, Bookings, Marketing and Shop |
+| **CRM and contact center** | CRM, Omnichannel Setup, Customer Service, Contact Center Setup, Contact Center Supervisor, Contact Center Workspace and Visitor Help |
+| **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
+| **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor and Admin Inbox |
+
+The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Agent** and **Calendar Agent** in the **New AI Profile** picker still work, but the agents above replace them.
+
+### Who can use agents
+
+Being allowed to chat with an assistant does not give a person its agents. Each agent has its own permission, **Access AI agent - *agent name***, under **Access Control** → **Roles**, and **Access any AI agent** gives all of them.
+
+- When someone chats, the assistant only offers the agents ticked on it that the person's role may use. A role that may only ask the assistant questions, for example about knowledge base articles, gets no agent until you grant its permission.
+- Visitors who are not signed in get the agents allowed for the **Anonymous** role, such as **Visitor Help** or **Shop**. So do callers and texters who reach an assistant by phone or SMS: grant those agents to **Anonymous** too.
+- On the **Capabilities** tab, people only see the agents they may use. An agent someone else ticked stays ticked when they save.
+- A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile.
+- An agent set to **Always available** is not ticked anywhere, so it has no permission of its own and runs for everyone.
+
+You set permissions per agent, not per tool. The tools inside an agent still check that the person may change the item they work on, so there is nothing else to set up.
+
+**Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 
 ### Choose between tools and agents
 
@@ -145,7 +163,7 @@ For each part of the site, give an assistant either the tools or the agent, not 
 - **Tick the tools** when the assistant needs only a few of them, or does that kind of work in most conversations. It is faster and cheaper, because nothing is handed off.
 - **Tick the agent** when the assistant does many kinds of work and the area needs many tools, such as content. The agent brings its own instructions for that area, and its tools only come into play when the job needs them.
 
-If an assistant has both the Content Agent and the content tools, it has two ways to do the same thing. It picks between them unpredictably, and you pay for both on every request.
+If an assistant has both the **Content Agent** and the content tools, it has two ways to do the same thing. It picks between them unpredictably, and you pay for both on every request.
 
 ## MCP connections
 

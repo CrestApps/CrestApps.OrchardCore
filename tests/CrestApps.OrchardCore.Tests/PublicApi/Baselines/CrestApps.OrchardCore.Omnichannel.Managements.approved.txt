@@ -172,6 +172,16 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements
         public AIActivityWorkflowsStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Managements")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI"})]
+    public sealed class AIAgentStartup : OrchardCore.Modules.StartupBase
+    {
+        public const string CrmAgentName = "crm-agent";
+        public const string OmnichannelSetupAgentName = "omnichannel-setup-agent";
+        public AIAgentStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Managements.AIAgentStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "CrestApps.OrchardCore.AI"})]
     public sealed class AISubjectFlowStartup : OrchardCore.Modules.StartupBase

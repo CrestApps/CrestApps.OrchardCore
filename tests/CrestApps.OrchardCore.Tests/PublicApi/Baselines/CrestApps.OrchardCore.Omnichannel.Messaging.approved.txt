@@ -20,6 +20,15 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging")]
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "CrestApps.OrchardCore.AI"})]
+    public sealed class AIAgentStartup : OrchardCore.Modules.StartupBase
+    {
+        public const string AgentName = "customer-service-agent";
+        public AIAgentStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.AIAgentStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI"})]
     public sealed class AIToolsStartup : OrchardCore.Modules.StartupBase
     {
         public AIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.AIToolsStartup> stringLocalizer) { }

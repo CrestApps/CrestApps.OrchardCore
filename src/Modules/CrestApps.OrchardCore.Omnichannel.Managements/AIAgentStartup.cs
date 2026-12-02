@@ -1,0 +1,110 @@
+using CrestApps.OrchardCore.AI.Agents;
+using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Omnichannel.Managements.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.Omnichannel.Managements;
+
+/// <summary>
+/// Adds the CRM Agent and the Omnichannel Setup Agent while the Omnichannel Management and AI features are on. The lead,
+/// Telnyx, do-not-call list, phone number verification and record tools join when their features are on.
+/// </summary>
+[Feature(OmnichannelConstants.Features.Managements)]
+[RequireFeatures(AIFeatureIds.Area)]
+public sealed class AIAgentStartup : StartupBase
+{
+    /// <summary>
+    /// The name of the CRM Agent.
+    /// </summary>
+    public const string CrmAgentName = "crm-agent";
+
+    /// <summary>
+    /// The name of the Omnichannel Setup Agent.
+    /// </summary>
+    public const string OmnichannelSetupAgentName = "omnichannel-setup-agent";
+
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AIAgentStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AIAgentStartup(IStringLocalizer<AIAgentStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddAIAgent(CrmAgentName, agent =>
+        {
+            agent.DisplayText = S["CRM Agent"];
+            agent.Description = S["Works with the omnichannel CRM's day-to-day work: lists, reads, completes and purges activities, copies, previews, loads and deletes activity loads (batches), converts leads into contacts, queues and cancels automated AI calls and texts, checks and records a person's opt-out from calls, texts or e-mail, marks phone numbers as not in service, and lists and retries phone number verifications. Hand it any job about CRM activities, call lists, leads, AI calls or texts to customers, consent and do-not-contact requests, or bad phone numbers. Pass the activity, load, lead or contact ids or names, the phone numbers with their country code, the disposition, the AI profile, the dates and the notes the user gave."];
+            agent.Instructions = """
+                You work with the omnichannel CRM's activities, activity loads, leads, automated AI calls and texts, consent and phone numbers.
+                - Find activities with listOmnichannelActivities and read one with getOmnichannelActivity before you complete or purge it. completeOmnichannelActivity runs the subject actions of the disposition it is given (follow-ups, retries, do-not-contact flags), so use the disposition the job names.
+                - Run previewActivityBatch and report how many activities a load would create before loadActivityBatch: a load runs only once and can lead to real calls and texts. saveActivityBatch only copies an existing load.
+                - Check the number with checkContactConsent before startAIActivity, and give it in E.164 form. cancelAIActivity stops only a call or text that has not started yet.
+                - When a person asks not to be contacted, use recordContactOptOut; it never opts anyone back in. Run convertLead with preview first to see the matching contacts and accounts, then convert.
+                - setNumberNotInService marks or clears numbers that campaigns skip. Find failed or stuck verifications with listPhoneNumberVerifications; retryPhoneNumberVerifications runs billable lookups.
+                """;
+
+            agent.AddTools(
+                ListOmnichannelActivitiesTool.TheName,
+                GetOmnichannelActivityTool.TheName,
+                CompleteOmnichannelActivityTool.TheName,
+                PurgeOmnichannelActivitiesTool.TheName,
+                ListActivityBatchesTool.TheName,
+                SaveActivityBatchTool.TheName,
+                PreviewActivityBatchTool.TheName,
+                LoadActivityBatchTool.TheName,
+                DeleteActivityBatchTool.TheName,
+                ConvertLeadTool.TheName,
+                StartAIActivityTool.TheName,
+                CancelAIActivityTool.TheName,
+                CheckContactConsentTool.TheName,
+                RecordContactOptOutTool.TheName,
+                ListNotInServiceNumbersTool.TheName,
+                SetNumberNotInServiceTool.TheName,
+                "listPhoneNumberVerifications",
+                "retryPhoneNumberVerifications");
+        });
+
+        services.AddAIAgent(OmnichannelSetupAgentName, agent =>
+        {
+            agent.DisplayText = S["Omnichannel Setup Agent"];
+            agent.Description = S["Works with how the omnichannel CRM is set up: lists subject flows and saves the action a disposition triggers, saves follow-up cadences and the business's own numbers and addresses, deletes cadences and subject actions, checks the Telnyx connection, lists the Telnyx numbers, searches available numbers and sets a number's caller name, imports, pauses, resumes and deletes local do-not-call lists, and reads and changes campaigns, campaign groups, dispositions, lead statuses and opportunity stages. Hand it any job about subject flows, dispositions, cadences, campaigns, the business's phone numbers and addresses, Telnyx or do-not-call lists. Pass the names and ids, the subject type, the disposition, the cadence steps, the phone numbers with their country code and the settings the user gave."];
+            agent.Instructions = """
+                You work with the omnichannel CRM's setup: subject flows, cadences, addresses, Telnyx numbers and do-not-call lists.
+                - Read a subject's flow with listSubjectFlows before saveSubjectAction. An action's type cannot be changed once it is created, and an action can't clear a contact's do-not-contact flags.
+                - Read a cadence with getRecord (kind omnichannelCadence) before saveOmnichannelCadence, and an address with getRecord (kind omnichannelAddress) before saveOmnichannelAddress. Changing an address re-routes its live calls and messages at once.
+                - Delete cadences and subject actions with deleteOmnichannelRecord, and dispositions, lead statuses and opportunity stages with deleteRecord. Campaigns, campaign groups and addresses are never deleted.
+                - For campaigns, campaign groups, dispositions, lead statuses and opportunity stages, which have no tool of their own, use listRecords and getRecord (and saveRecord / deleteRecord) with the record kind; listRecords with no kind lists the kinds.
+                - Check getTelnyxConnectionStatus first when Telnyx numbers or caller names misbehave. searchTelnyxAvailableNumbers only finds numbers; it does not buy them.
+                - Read the lists with listLocalDncLists first. To stop an import, pause it with setLocalDncListImportState; deleteLocalDncList lets every number on the list be dialed again.
+                """;
+
+            agent.AddTools(
+                ListSubjectFlowsTool.TheName,
+                SaveSubjectActionTool.TheName,
+                SaveOmnichannelCadenceTool.TheName,
+                SaveOmnichannelAddressTool.TheName,
+                DeleteOmnichannelRecordTool.TheName,
+                "getTelnyxConnectionStatus",
+                "listTelnyxNumbers",
+                "searchTelnyxAvailableNumbers",
+                "setTelnyxNumberCallerName",
+                "listLocalDncLists",
+                "importLocalDncList",
+                "setLocalDncListImportState",
+                "deleteLocalDncList",
+                "listRecords",
+                "getRecord",
+                "saveRecord",
+                "deleteRecord");
+        });
+    }
+}

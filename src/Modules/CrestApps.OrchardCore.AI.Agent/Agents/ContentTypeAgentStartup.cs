@@ -1,0 +1,64 @@
+using CrestApps.OrchardCore.AI.Agent.ContentTypes;
+using CrestApps.OrchardCore.AI.Agents;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Modules;
+
+namespace CrestApps.OrchardCore.AI.Agent.Agents;
+
+/// <summary>
+/// Adds the Content Type Agent while the Content Types feature is on. The tools that apply a recipe and remove whole
+/// definitions join when Recipes is on as well.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.ContentTypes)]
+public sealed class ContentTypeAgentStartup : StartupBase
+{
+    /// <summary>
+    /// The name of the agent.
+    /// </summary>
+    public const string AgentName = "content-type-agent";
+
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ContentTypeAgentStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ContentTypeAgentStartup(IStringLocalizer<ContentTypeAgentStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddAIAgent(AgentName, agent =>
+        {
+            agent.DisplayText = S["Content Type Agent"];
+            agent.Description = S["Works with the site's content definitions: lists and reads content types, content parts and the available field types, adds, changes and removes the parts of a content type and the fields of a part, creates or updates types and parts from a recipe, deletes content types and parts, and lists the template names used to show a type. Hand it any job about content types, content parts, fields or how a type is built. Pass the type, part and field names, the field types and the settings the user gave."];
+            agent.Instructions = """
+                You work with the site's content types, content parts and fields.
+                - Read a type with getContentTypeDefinition, or a part with getContentPartDefinition, before you change it. listContentFieldDefinitions gives the field types you can add.
+                - For one part or one field, use saveContentTypePart, saveContentPartField, removeContentTypePart or removeContentPartField. Use applyContentTypeDefinitionFromRecipe only for a whole new type or part, or for many changes at once.
+                - A field's type can't be changed once the field exists. When a job asks for that, say so.
+                - Removing a part or a field keeps the stored values in existing items, but they are no longer edited or shown. removeContentTypeDefinition and removeContentPartDefinition remove the whole definition.
+                - Before you name a template for a type, call listShapeAlternates so the name is one Orchard Core really uses.
+                """;
+
+            agent.AddTools(
+                ListContentTypesDefinitionsTool.TheName,
+                GetContentTypeDefinitionsTool.TheName,
+                ListContentPartsDefinitionsTool.TheName,
+                GetContentPartDefinitionsTool.TheName,
+                ListContentFieldsTool.TheName,
+                ListShapeAlternatesTool.TheName,
+                SaveContentTypePartTool.TheName,
+                SaveContentPartFieldTool.TheName,
+                CreateOrUpdateContentTypeDefinitionsTool.TheName,
+                RemoveContentTypePartTool.TheName,
+                RemoveContentPartFieldTool.TheName,
+                RemoveContentTypeDefinitionsTool.TheName,
+                RemoveContentPartDefinitionsTool.TheName);
+        });
+    }
+}

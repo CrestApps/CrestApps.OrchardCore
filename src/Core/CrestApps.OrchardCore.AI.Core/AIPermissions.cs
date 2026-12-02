@@ -140,6 +140,20 @@ public static class AIPermissions
     private static readonly Permission _accessAIToolTemplate = new("AccessAITool_{0}", LocalizationSource.Create("Access AI tool - {0}", typeof(AIPermissions)), [AccessAnyAITool]);
 
     /// <summary>
+    /// Gets the security-critical permission to use every AI agent. Agents change the site with their tools, so a role
+    /// that may chat with an assistant gets none of its agents without this or the agent's own permission.
+    /// </summary>
+    public static readonly Permission AccessAnyAIAgent = new("AccessAnyAIAgent", LocalizationSource.Create("Access any AI agent", typeof(AIPermissions)), [], isSecurityCritical: true);
+
+    /// <summary>
+    /// Gets the permission to use an AI agent, checked with the agent's name as the resource. It maps to the agent's own
+    /// permission from <see cref="CreateAIAgentPermission(string, string)"/>.
+    /// </summary>
+    public static readonly Permission AccessAIAgent = new("AccessAIAgent", LocalizationSource.Create("Access AI agent", typeof(AIPermissions)), [AccessAnyAIAgent]);
+
+    private static readonly Permission _accessAIAgentTemplate = new("AccessAIAgent_{0}", LocalizationSource.Create("Access AI agent - {0}", typeof(AIPermissions)), [AccessAnyAIAgent]);
+
+    /// <summary>
     /// Generates a permission dynamically for a content type.
     /// </summary>
     public static Permission CreateProfilePermission(string profileName)
@@ -152,6 +166,24 @@ public static class AIPermissions
             string.Format(_queryAIProfileTemplate.Name, profileName),
             LocalizationSource.Create(string.Format(_queryAIProfileTemplate.Description?.Value, profileName), typeof(AIPermissions)),
             _queryAIProfileTemplate.ImpliedBy ?? []);
+#pragma warning restore OCLOC103
+    }
+
+    /// <summary>
+    /// Generates the permission to use one AI agent.
+    /// </summary>
+    /// <param name="agentName">The technical name of the agent, which names the permission.</param>
+    /// <param name="displayText">The name people see, used in the permission's description; the technical name when empty.</param>
+    public static Permission CreateAIAgentPermission(string agentName, string displayText = null)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(agentName);
+
+        // The description is the template's text with a name filled in at run time, so it cannot be extracted.
+#pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
+        return new Permission(
+            string.Format(_accessAIAgentTemplate.Name, agentName),
+            LocalizationSource.Create(string.Format(_accessAIAgentTemplate.Description?.Value, string.IsNullOrWhiteSpace(displayText) ? agentName : displayText), typeof(AIPermissions)),
+            _accessAIAgentTemplate.ImpliedBy ?? []);
 #pragma warning restore OCLOC103
     }
 
