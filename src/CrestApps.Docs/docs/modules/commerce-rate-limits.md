@@ -96,7 +96,9 @@ declines or wrong codes don't stop the platform's other buyers. The platform as 
 `payment-decline-agent-platform` and `coupon-code-agent-platform` limits. Every unregistered UCP platform counts as one
 platform for these limits and for completing, whatever its profile's address: its id changes with that address, and a
 new origin (a wildcard subdomain, another port) costs a caller nothing. Its buyers still count one by one, so one buyer's
-block doesn't stop the others; together they share one platform budget, as they share the open checkouts they may keep. An installment plan's down payment counts against the
+block doesn't stop the others; together they share one platform budget, as they share the open checkouts they may keep.
+The cost of that: one unregistered caller can use up the shared decline or discount code limit and so stop card payments,
+or discount codes, for every unregistered platform for a while. Register a platform you trust to give it its own budget. An installment plan's down payment counts against the
 network of the person who types the card.
 
 ```json
