@@ -93,9 +93,10 @@ The Orders and Customers modules add their own for gift card codes, order lookup
 An agent checkout (ACP or UCP) has no buyer address of its own, so its declined cards and wrong discount codes count against
 the agent platform and the agent checkout together as the network: one platform's misuse never stops another, and one buyer's
 declines or wrong codes don't stop the platform's other buyers. The platform as a whole also counts against the much higher
-`payment-decline-agent-platform` and `coupon-code-agent-platform` limits. Every unregistered UCP platform of one origin
-(scheme, host and port of its profile's address) counts as one platform for these limits and for completing, since its
-id changes with the profile's path, which the caller chooses. An installment plan's down payment counts against the
+`payment-decline-agent-platform` and `coupon-code-agent-platform` limits. Every unregistered UCP platform counts as one
+platform for these limits and for completing, whatever its profile's address: its id changes with that address, and a
+new origin (a wildcard subdomain, another port) costs a caller nothing. Its buyers still count one by one, so one buyer's
+block doesn't stop the others; together they share one platform budget, as they share the open checkouts they may keep. An installment plan's down payment counts against the
 network of the person who types the card.
 
 ```json

@@ -425,46 +425,58 @@ public sealed class PaymentVelocityGateTests
     }
 
     /// <summary>
-    /// Round 6 review (S2): an unregistered UCP platform's id hashes its profile's address, which the caller chooses, so
-    /// each new path was a new platform with a fresh 50-decline budget and fresh buyer keys. The unregistered platforms of
-    /// one origin now count as one.
+    /// Round 6 review (S2, and its follow-up): an unregistered UCP platform's id hashes its profile's address, and an
+    /// origin costs a caller nothing (a wildcard subdomain, another port), so counting by path or by origin still gave a
+    /// fresh 50-decline platform budget per address. Every unregistered platform now shares one platform budget, while its
+    /// buyers still count one by one.
     /// </summary>
     [Fact]
-    public async Task TwoUnregisteredPlatformsOfOneOrigin_ShareOnePlatformAndBuyerDeclineBudget()
+    public async Task UnregisteredPlatformsOfAnyOrigin_ShareOnePlatformDeclineBudget_AndTheirBuyersCountOneByOne()
     {
         // Arrange
         var (gate, recorder) = Create();
 
-        static string Buyer(string profileUrl, string checkout)
+        // One buyer blocked on one origin doesn't stop another buyer.
+        for (var i = 0; i < 5; i++)
         {
-            var context = new global::CrestApps.OrchardCore.AgenticCommerce.Core.Services.AgentCheckoutContext { PlatformId = global::CrestApps.OrchardCore.AgenticCommerce.Ucp.UcpProfileClient.GetUnregisteredPlatformId(profileUrl) };
-            context.Properties[global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentCheckout.ProfileUrlProperty] = profileUrl;
-
-            return context.GetClientKey(checkout);
+            await recorder.RecordAsync(AgentSession($"b-{i}", UnregisteredBuyer("https://a.agent.example/p", "chk-blocked")), Attempt(CardProvider), TestContext.Current.CancellationToken);
         }
 
-        // One buyer's declines through two profile paths of one origin are one buyer's.
-        Assert.Equal(Buyer("https://agent.example/p1", "chk-1"), Buyer("https://agent.example/p2", "chk-1"));
+        var blockedBuyer = Context(AgentSession("b-next", UnregisteredBuyer("https://b.agent.example/p", "chk-blocked")), CardProvider);
+        var anotherBuyer = Context(AgentSession("c-next", UnregisteredBuyer("https://a.agent.example/p", "chk-other")), CardProvider);
 
-        // Fifty declines spread over ten paths of one origin.
-        for (var path = 1; path <= 10; path++)
+        await gate.BeginningAsync(blockedBuyer, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(anotherBuyer, TestContext.Current.CancellationToken);
+
+        Assert.True(blockedBuyer.IsRefused);
+        Assert.False(anotherBuyer.IsRefused);
+
+        // Forty-five more declines, each from a new subdomain or port and a new checkout: fifty in all.
+        for (var i = 0; i < 45; i++)
         {
-            for (var i = 0; i < 5; i++)
-            {
-                await recorder.RecordAsync(AgentSession($"p{path}-{i}", Buyer($"https://agent.example/p{path}", $"chk-{path}-{i}")), Attempt(CardProvider), TestContext.Current.CancellationToken);
-            }
+            var profileUrl = i % 2 == 0 ? $"https://s{i}.agent.example/p" : $"https://agent.example:{8000 + i}/p";
+
+            await recorder.RecordAsync(AgentSession($"r-{i}", UnregisteredBuyer(profileUrl, $"chk-{i}")), Attempt(CardProvider), TestContext.Current.CancellationToken);
         }
 
-        var newPath = Context(AgentSession("new-path", Buyer("https://agent.example/p99", "chk-new")), CardProvider);
-        var otherOrigin = Context(AgentSession("other-origin", Buyer("https://other.example/p1", "chk-new")), CardProvider);
+        var newOrigin = Context(AgentSession("new-origin", UnregisteredBuyer("https://fresh.example:9443/p", "chk-new")), CardProvider);
+        var registered = Context(AgentSession("registered", new global::CrestApps.OrchardCore.AgenticCommerce.Core.Services.AgentCheckoutContext { PlatformId = "platform-1" }.GetClientKey("chk-new")), CardProvider);
 
         // Act
-        await gate.BeginningAsync(newPath, TestContext.Current.CancellationToken);
-        await gate.BeginningAsync(otherOrigin, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(newOrigin, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(registered, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.True(newPath.IsRefused);
-        Assert.False(otherOrigin.IsRefused);
+        Assert.True(newOrigin.IsRefused);
+        Assert.False(registered.IsRefused);
+    }
+
+    private static string UnregisteredBuyer(string profileUrl, string checkout)
+    {
+        var context = new global::CrestApps.OrchardCore.AgenticCommerce.Core.Services.AgentCheckoutContext { PlatformId = global::CrestApps.OrchardCore.AgenticCommerce.Ucp.UcpProfileClient.GetUnregisteredPlatformId(profileUrl) };
+        context.Properties[global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentCheckout.ProfileUrlProperty] = profileUrl;
+
+        return context.GetClientKey(checkout);
     }
 
     private static CheckoutSession AgentSession(string sessionId, string clientKey)

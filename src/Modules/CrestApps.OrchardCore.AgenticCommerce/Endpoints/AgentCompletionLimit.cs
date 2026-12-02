@@ -48,7 +48,7 @@ internal static class AgentCompletionLimit
                 .Any(limit => string.Equals(limit.GroupName, AgenticCommerceConstants.RateLimitGroups.CheckoutComplete, StringComparison.OrdinalIgnoreCase)) == true;
 
     // Per platform, and per network within it when the address is known: the address is the platform's server, so a
-    // platform's buyers never use up another platform's completions. The unregistered platforms of one origin are one.
+    // platform's buyers never use up another platform's completions. Every unregistered platform is one.
     internal static string GetKey(AgentRequest request)
     {
         var platform = ClientNetworkKey.ForAgentPlatform(request.Context?.GetLimitPlatformId() ?? request.Platform?.ItemId);
