@@ -115,6 +115,24 @@ public sealed class ContentAccessRoleIndexTests
         Assert.Equal(["Authenticated"], rows.Select(row => row.RoleName));
     }
 
+    [Fact]
+    public void ARoleNameLongerThanTheColumn_IsIndexedInAShortStableForm_ThatTellsLongNamesApart()
+    {
+        // Arrange
+        var prefix = new string('a', 300);
+        var name = prefix + "1";
+
+        // Act
+        var indexed = ContentAccessRoleIndex.ToIndexedRoleName(name);
+
+        // Assert
+        Assert.Equal(ContentAccessRoleIndex.MaxRoleNameLength, indexed.Length);
+        Assert.Equal(indexed, ContentAccessRoleIndex.ToIndexedRoleName(name));
+        Assert.Equal(indexed, ContentAccessRoleIndex.ToIndexedRoleName(name.ToUpperInvariant()), StringComparer.OrdinalIgnoreCase);
+        Assert.NotEqual(indexed, ContentAccessRoleIndex.ToIndexedRoleName(prefix + "2"));
+        Assert.Equal("Member", ContentAccessRoleIndex.ToIndexedRoleName("Member"));
+    }
+
     internal static IServiceProvider DefinitionServices(params string[] restrictedTypes)
     {
         var definitions = new Mock<IContentDefinitionManager>();

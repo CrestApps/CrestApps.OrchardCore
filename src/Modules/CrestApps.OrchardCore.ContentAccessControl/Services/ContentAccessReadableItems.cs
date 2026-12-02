@@ -70,7 +70,34 @@ internal sealed class ContentAccessReadableItems
     /// <returns>The version, or <see langword="null"/>.</returns>
     public async Task<ContentItem> GetVersionAsync(string contentItemVersionId)
     {
-        if (string.IsNullOrEmpty(contentItemVersionId) || await _contentManager.GetVersionAsync(contentItemVersionId) is not { } version)
+        if (string.IsNullOrEmpty(contentItemVersionId))
+        {
+            return null;
+        }
+
+        return await CheckVersionAsync(await _contentManager.GetVersionAsync(contentItemVersionId));
+    }
+
+    /// <summary>
+    /// The latest version of the item with this id (a draft included), or <see langword="null"/> when there is none or
+    /// the reader may not open it, by the rule of <see cref="GetVersionAsync"/>.
+    /// </summary>
+    /// <param name="contentItemId">The content item id.</param>
+    /// <returns>The latest version, or <see langword="null"/>.</returns>
+    public async Task<ContentItem> GetLatestAsync(string contentItemId)
+    {
+        if (string.IsNullOrEmpty(contentItemId))
+        {
+            return null;
+        }
+
+        return await CheckVersionAsync(await _contentManager.GetAsync(contentItemId, VersionOptions.Latest));
+    }
+
+    // A version, a draft included, when both its own roles and those of the item's published version let the reader in.
+    private async Task<ContentItem> CheckVersionAsync(ContentItem version)
+    {
+        if (version is null)
         {
             return null;
         }

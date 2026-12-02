@@ -28,7 +28,20 @@ internal sealed class ContentAccessControlMigrations : DataMigration
         // Items restricted before the index existed are indexed again once the feature is running, a batch at a time.
         ShellScope.AddDeferredTask(IndexRestrictedItemsAsync);
 
-        return 1;
+        return 2;
+    }
+
+    /// <summary>
+    /// Indexes the restricted items again: a role name longer than the column used to get no row, and now gets one in
+    /// its short form.
+    /// </summary>
+    /// <returns>The new version.</returns>
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Orchard Core calls migration steps on the migration instance.")]
+    public int UpdateFrom1()
+    {
+        ShellScope.AddDeferredTask(IndexRestrictedItemsAsync);
+
+        return 2;
     }
 
     /// <summary>

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.Roles.Core.Indexes;
@@ -12,15 +14,39 @@ namespace CrestApps.OrchardCore.Roles.Core.Indexes;
 /// <remarks>
 /// A list or a search of a restricted type keeps to what its reader may open in SQL rather than authorizing each item:
 /// <c>index.ContentItemId.IsIn&lt;ContentAccessRoleIndex&gt;(row =&gt; row.ContentItemId, row =&gt; row.RoleName.IsIn(roles))</c>
-/// against an index of published items,
-/// skipped for a reader who <see cref="ContentAccessRoles.SeesEverything"/>.
+/// against an index of published items, with the reader's roles from
+/// <see cref="ContentAccessRoles.GetIndexedReaderRoles"/>, skipped for a reader who
+/// <see cref="ContentAccessRoles.SeesEverything"/>. A role name is kept in the form <see cref="ToIndexedRoleName"/>
+/// gives, so a name longer than the column still gets its row and is matched.
 /// </remarks>
 public sealed class ContentAccessRoleIndex : MapIndex
 {
     /// <summary>
-    /// The longest role name kept.
+    /// The longest value of <see cref="RoleName"/>, the column's length.
     /// </summary>
     public const int MaxRoleNameLength = 255;
+
+    // The hex characters of the hash that ends the indexed form of a long role name.
+    private const int HashLength = 32;
+
+    /// <summary>
+    /// The form a role name is kept in <see cref="RoleName"/>: the name itself when it fits the column; otherwise its
+    /// first characters, a <c>~</c> and a hash of the whole name (ignoring case), which still fits and still tells long
+    /// names apart. Apply it to the reader's roles too when querying the index.
+    /// </summary>
+    /// <param name="roleName">The role name.</param>
+    /// <returns>The indexed form.</returns>
+    public static string ToIndexedRoleName(string roleName)
+    {
+        if (roleName is null || roleName.Length <= MaxRoleNameLength)
+        {
+            return roleName;
+        }
+
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(roleName.ToUpperInvariant())))[..HashLength];
+
+        return string.Concat(roleName.AsSpan(0, MaxRoleNameLength - HashLength - 1), "~", hash);
+    }
 
     /// <summary>
     /// Gets or sets the item.

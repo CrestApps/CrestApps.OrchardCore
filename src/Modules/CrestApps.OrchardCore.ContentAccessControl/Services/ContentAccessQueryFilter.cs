@@ -50,7 +50,7 @@ internal sealed class ContentAccessQueryFilter : IContentAccessQueryFilter
             return null;
         }
 
-        return Readable(restrictedTypes, [.. ContentAccessRoles.GetReaderRoles(reader)]);
+        return Readable(restrictedTypes, ContentAccessRoles.GetIndexedReaderRoles(reader));
     }
 
     public async Task<IReadOnlySet<string>> GetHiddenAsync(IReadOnlyCollection<string> contentItemIds, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
@@ -69,7 +69,7 @@ internal sealed class ContentAccessQueryFilter : IContentAccessQueryFilter
             return hidden;
         }
 
-        var held = ContentAccessRoles.GetReaderRoles(reader);
+        var held = ContentAccessRoles.GetIndexedReaderRoles(reader);
 
         foreach (var chunk in contentItemIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).Chunk(MaxIdsPerQuery))
         {
@@ -111,7 +111,7 @@ internal sealed class ContentAccessQueryFilter : IContentAccessQueryFilter
     /// yet, so it fails closed.
     /// </summary>
     /// <param name="restrictedTypes">The restricted content types.</param>
-    /// <param name="roles">The reader's roles, from <see cref="ContentAccessRoles.GetReaderRoles"/>.</param>
+    /// <param name="roles">The reader's roles, from <see cref="ContentAccessRoles.GetIndexedReaderRoles"/>.</param>
     /// <returns>The predicate.</returns>
     internal static Expression<Func<ContentItemIndex, bool>> Readable(string[] restrictedTypes, string[] roles)
         => index => index.ContentType.IsNotIn(restrictedTypes)
