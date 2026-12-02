@@ -39,7 +39,7 @@ public sealed class SiteConfigurationAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Site Configuration Agent"];
-            agent.Description = S["Works with the site's setup: reads and changes site settings, finds, enables and disables features, lists and saves translations of the site's dynamic strings, lists background tasks and runs one now, and sends a test email or text message to check the email and SMS settings. Hand it any job about site settings, features or modules, translations of the site's strings, background tasks, or checking email and SMS. Pass the setting, feature or task names, the culture, and the values the user gave."];
+            agent.Description = S["Works with the site's setup and its background tasks: reads and changes site settings, finds, enables and disables features, lists and saves translations of the site's dynamic strings, lists background tasks and runs one now, and sends a test email or text message to check the email and SMS settings. Hand it any job about site settings, features or modules, translations of the site's strings, background tasks, or checking email and SMS. Pass the setting, feature or task names, the culture, and the values the user gave."];
             agent.Instructions = """
                 You work with the site's settings, features, translations and background tasks.
                 - Find the settings group with listSiteSettingsGroups and read it with getSiteSettings before updateSiteSettings. Send only the fields to change, in the shape getSiteSettings returned.

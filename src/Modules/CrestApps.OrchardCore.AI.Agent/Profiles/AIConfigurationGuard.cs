@@ -355,7 +355,7 @@ internal static class AIConfigurationGuard
 
             foreach (var agentName in added.AgentNames.Order(StringComparer.OrdinalIgnoreCase))
             {
-                var agent = await profileManager.FindByNameAsync(agentName, cancellationToken);
+                var agent = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken);
                 var agentCapabilities = AIProfileCapabilities.Read(agent);
 
                 // An agent that is not found, or that runs tools of its own, could do on the caller's behalf what the
@@ -398,7 +398,7 @@ internal static class AIConfigurationGuard
 
             foreach (var agentName in interaction.AgentNames ?? [])
             {
-                Enqueue(await profileManager.FindByNameAsync(agentName, cancellationToken), 1);
+                Enqueue(await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken), 1);
             }
         }
         else if (resource is ExtensibleEntity entity)
@@ -437,7 +437,7 @@ internal static class AIConfigurationGuard
 
             foreach (var agentName in AIProfileCapabilities.Read(item.Profile).AgentNames)
             {
-                Enqueue(await profileManager.FindByNameAsync(agentName, cancellationToken), item.Depth + 1);
+                Enqueue(await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken), item.Depth + 1);
             }
         }
 

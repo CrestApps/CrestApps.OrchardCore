@@ -241,7 +241,7 @@ internal sealed class DiagnoseAIProfileTool : AIFunction
 
         foreach (var agentName in capabilities.AgentNames.Order(StringComparer.OrdinalIgnoreCase))
         {
-            var agent = await profileManager.FindByNameAsync(agentName, cancellationToken);
+            var agent = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken);
 
             if (agent is null)
             {

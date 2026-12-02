@@ -214,7 +214,7 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
 
             foreach (var agentName in agentNames)
             {
-                var agent = await profileManager.FindByNameAsync(agentName, cancellationToken);
+                var agent = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, agentName, cancellationToken);
 
                 if (agent is null || agent.Type != AIProfileType.Agent)
                 {

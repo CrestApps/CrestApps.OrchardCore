@@ -71,7 +71,7 @@ public sealed class ViewAIProfileTool : AIFunction
         }
         else if (arguments.TryGetFirstString("profileName", out var profileName) && !string.IsNullOrWhiteSpace(profileName))
         {
-            profile = await profileManager.FindByNameAsync(profileName, cancellationToken);
+            profile = await AIProfileToolSupport.FindProfileOrAgentByNameAsync(profileManager, profileName, cancellationToken);
         }
 
         if (profile == null)

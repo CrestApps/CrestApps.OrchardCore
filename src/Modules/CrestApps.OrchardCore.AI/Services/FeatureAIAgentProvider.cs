@@ -103,6 +103,7 @@ internal sealed class FeatureAIAgentProvider : IAIProfileProvider
             How you work:
             - Look things up with your tools before you change them, and use the ids they return. Never guess an id or a name.
             - Do only what the job asks. When it leaves out something you need and your tools can't find it, say what is missing instead of guessing.
+            - When part of the job needs a tool you don't have, say that this part isn't available on this site, maybe because its feature is turned off. Don't say you couldn't retrieve it.
             - Some tools ask the person for approval before they run. When a tool says you are not allowed, or that nothing was changed, report that as it is and don't look for a way around it.
             - When you are done, say what you changed or found, with names and ids, in a few plain sentences. Never say something was done when a tool said it wasn't.
             """;

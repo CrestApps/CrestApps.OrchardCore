@@ -36,6 +36,33 @@ internal static class AIProfileToolSupport
     }
 
     /// <summary>
+    /// Finds a profile by its technical name, including the agents that enabled features add in code. Those agents are not
+    /// stored, so the profile manager's name lookup doesn't find them; only its list of agents has them.
+    /// </summary>
+    /// <param name="profileManager">The profile manager.</param>
+    /// <param name="name">The technical name.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The profile, or <see langword="null"/> when none matches.</returns>
+    public static async Task<AIProfile> FindProfileOrAgentByNameAsync(IAIProfileManager profileManager, string name, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return null;
+        }
+
+        var profile = await profileManager.FindByNameAsync(name.Trim(), cancellationToken);
+
+        if (profile is not null)
+        {
+            return profile;
+        }
+
+        var agents = await profileManager.GetAsync(AIProfileType.Agent, cancellationToken) ?? [];
+
+        return agents.FirstOrDefault(agent => string.Equals(agent.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
     /// Gets the address of a profile's editor.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
