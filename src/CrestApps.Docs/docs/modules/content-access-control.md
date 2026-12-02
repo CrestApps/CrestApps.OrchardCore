@@ -78,6 +78,7 @@ so a page of a list is still a full page and its pager and item count only count
 | Content picker fields (displayed) | Orchard Core's template loads the picked items by their ids with no check. `RestrictedContentPickerShapeEvents` (an `IShapeDisplayEvents`) checks the field's ids against `ContentAccessRoleIndex` in one query before the field renders (a published item of a restricted type whose roles aren't indexed yet is left out for everyone but administrators) and hands the template a copy of the field holding only the allowed ids, in the order picked. The item itself isn't changed, and the editor still shows every pick. | Content Fields (`OrchardCore.ContentFields`) |
 | `content_item_id` Liquid filter (how templates load a picker's items, or an item by its id) | Replaced by a filter with Orchard Core's name that checks the ids against the role index before loading and checks each item against its roles: a restricted item the reader may not open is left out of a list, in the order given, and a single one comes back empty. Other items come back as Orchard Core returns them. | Contents (`OrchardCore.Contents`) |
 | Liquid `Content` object: `Content.ContentItemId[id]`, `Content.ContentItemVersionId[versionId]`, `Content.Latest[handle]` and handles (`Content["alias:about"]`, `Content["slug:blog/post"]`) | Every member of Orchard Core's `Content` object that loads an item is registered again over Orchard Core's with the same checks: a restricted item, or a version of one (a draft included, as `ContentItemVersionId` and `Latest` return), that the reader may not open comes back empty. A version must be open to the reader both by its own roles and by those of the item's published version. | Contents (`OrchardCore.Contents`) |
+| `ContentItem` shape by handle (`{% shape "ContentItem", handle: "alias:members-area" %}`, `<shape type="ContentItem" handle="..." />`) | Orchard Core's shape loads and renders the item its `Handle` or `Alias` names. `RestrictedContentItemShapeEvents` resolves the handle before the shape is processed and clears it when the reader may not open the item, so the shape renders nothing. | Contents (`OrchardCore.Contents`) |
 | GraphQL content picker fields (`contentItems`, `contentItemIds`) | The fields' resolvers are wrapped: the picked ids are checked against the role index first, so their paging arguments page through what the reader can open. | Content Fields and GraphQL |
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
@@ -100,6 +101,14 @@ visitor's: only restricted items are left out, others come back as Orchard Core 
   removed) the type's published items are indexed again once the definition is saved, however the type was changed:
   the type editor, a recipe or deployment's content definition step, or code in a migration. While that runs, a
   published item of a type just restricted is left out of lists for everyone but administrators (it fails closed).
+  Each item is saved with a concurrency check (a batch an editor changed meanwhile is read again, and an item that
+  keeps changing is indexed when next saved), and each item indexed again is queued for the search indexes, so the AI
+  knowledge bases built from them copy it again with its new visibility.
+- **Upgrading to role names longer than 255 characters:** such a role name used to get no row, so an item restricted
+  only to such roles counted as open to everyone (in an AI knowledge base copy too). On upgrade, the items that have
+  a role name that long are indexed again and queued for the search indexes as above; nothing is done on a tenant
+  with no role that long. The work runs once, after the upgrade: if the site stops before it ends, re-save those
+  items or rebuild the AI knowledge bases built from content.
 
 ### Known gaps
 

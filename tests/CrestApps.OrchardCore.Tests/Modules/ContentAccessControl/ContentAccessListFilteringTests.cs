@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.ContentAccessControl.Liquid;
 using CrestApps.OrchardCore.ContentAccessControl.Lists;
 using CrestApps.OrchardCore.ContentAccessControl.Migrations;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
+using CrestApps.OrchardCore.ContentAccessControl.Shapes;
 using CrestApps.OrchardCore.ContentAccessControl.Taxonomies;
 using CrestApps.OrchardCore.Roles.Core.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -546,6 +547,113 @@ public sealed class ContentAccessListFilteringTests
         // Assert
         Assert.Equal((false, true), member);
         Assert.Equal((true, false), other);
+    }
+
+    [Fact]
+    public async Task TheContentItemShape_RendersNothingByTheHandleOfARestrictedItemAVisitorMayNotOpen()
+    {
+        // Arrange: {% shape "ContentItem", handle: "alias:..." %}, as Orchard Core's shape is built.
+        await using var site = await ListSite.CreateAsync();
+
+        async Task<string> HandleAfterDisplayingAsync(ClaimsPrincipal reader, string handle)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var shape = new global::OrchardCore.DisplayManagement.Shapes.Shape();
+                shape.Metadata.Type = RestrictedContentItemShapeEvents.ShapeType;
+                shape.Properties["Handle"] = handle;
+
+                await new RestrictedContentItemShapeEvents().DisplayingAsync(new ShapeDisplayContext { Shape = shape, ServiceProvider = services });
+
+                return shape.Properties["Handle"] as string;
+            }, commit: false);
+
+        // Act
+        var visitorRestricted = await HandleAfterDisplayingAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor(), "alias:r1");
+        var visitorOpen = await HandleAfterDisplayingAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor(), "alias:o0");
+        var memberRestricted = await HandleAfterDisplayingAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"), "alias:r1");
+
+        // Assert
+        Assert.Null(visitorRestricted);
+        Assert.Equal("alias:o0", visitorOpen);
+        Assert.Equal("alias:r1", memberRestricted);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheLongRoleNameUpgrade_IndexesOnlyItemsWithALongRole_AndQueuesThemForTheSearchIndexes_WhenTheTenantHasSuchARole(bool tenantHasLongRole)
+    {
+        // Arrange: items saved before long role names were indexed: no role rows yet.
+        var longRole = "Members of the " + new string('x', 300);
+        var tasks = new List<string>();
+        var indexingTasks = new Mock<global::OrchardCore.Indexing.IIndexingTaskManager>();
+        indexingTasks.Setup(manager => manager.CreateTaskAsync(It.IsAny<global::OrchardCore.Indexing.Models.CreateIndexingTaskContext>()))
+            .Callback((global::OrchardCore.Indexing.Models.CreateIndexingTaskContext task) => tasks.Add(task.RecordId))
+            .Returns(Task.CompletedTask);
+        var roles = new Mock<global::OrchardCore.Security.Services.IRoleService>();
+        roles.Setup(service => service.GetRolesAsync())
+            .ReturnsAsync(() => [Mock.Of<global::OrchardCore.Security.IRole>(role => role.RoleName == (tenantHasLongRole ? longRole : "Member"))]);
+        await using var harness = await CalendarTestHarness.CreateAsync(
+            services => services
+                .AddSingleton(Definitions(new HashSet<string>(StringComparer.Ordinal) { Restricted }))
+                .AddSingleton(indexingTasks.Object)
+                .AddSingleton(roles.Object)
+                .AddScoped<IScopedIndexProvider>(provider => new ContentAccessRoleIndexProvider(provider)),
+            async schema =>
+            {
+                await ContentAccessControlMigrations.CreateRoleIndexTableAsync(schema);
+                await CreateContentItemIndexAsync(schema);
+            },
+            [new ContentItemIndexProvider()]);
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            await session.SaveAsync(ListSite.Item("long", Restricted, [longRole], order: 1));
+            await session.SaveAsync(ListSite.Item("short", Restricted, ["Member"], order: 2));
+        });
+        var before = await harness.RunAsync(VersionsAsync, commit: false);
+
+        // Act
+        await harness.RunAsync(ContentAccessControlMigrations.IndexItemsWithLongRoleNamesAsync, commit: false);
+        var after = await harness.RunAsync(VersionsAsync, commit: false);
+        var rows = await harness.RunAsync(
+            async services => (await services.GetRequiredService<ISession>().QueryIndex<global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex>().ListAsync(TestContext.Current.CancellationToken)).Select(row => row.ContentItemId).ToList(),
+            commit: false);
+
+        // Assert: the item with a short role isn't written again.
+        Assert.Equal(before["short"], after["short"]);
+
+        if (tenantHasLongRole)
+        {
+            Assert.True(after["long"] > before["long"]);
+            Assert.Equal(["long"], rows);
+            Assert.Equal(["long"], tasks);
+        }
+        else
+        {
+            Assert.Equal(before["long"], after["long"]);
+            Assert.Empty(rows);
+            Assert.Empty(tasks);
+        }
+
+        static async Task<Dictionary<string, long>> VersionsAsync(IServiceProvider services)
+        {
+            var session = services.GetRequiredService<ISession>();
+            var items = await session.Query<ContentItem, ContentItemIndex>().ListAsync(TestContext.Current.CancellationToken);
+            var transaction = await session.BeginTransactionAsync(TestContext.Current.CancellationToken);
+            var versions = new Dictionary<string, long>(StringComparer.Ordinal);
+
+            foreach (var item in items)
+            {
+                await using var command = transaction.Connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = $"SELECT Version FROM Document WHERE Id = {item.Id}";
+                versions[item.ContentItemId] = Convert.ToInt64(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken), System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return versions;
+        }
     }
 
     [Fact]

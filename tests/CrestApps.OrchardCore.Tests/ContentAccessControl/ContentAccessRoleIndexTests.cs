@@ -133,6 +133,22 @@ public sealed class ContentAccessRoleIndexTests
         Assert.Equal("Member", ContentAccessRoleIndex.ToIndexedRoleName("Member"));
     }
 
+    [Fact]
+    public void ALongRoleNameIsNeverCutInsideASurrogatePair()
+    {
+        // Arrange: an emoji (two UTF-16 characters) right where the short form cuts the name.
+        var cut = ContentAccessRoleIndex.MaxRoleNameLength - 33;
+        var name = new string('a', cut - 1) + "\U0001F600" + new string('b', 100);
+
+        // Act
+        var indexed = ContentAccessRoleIndex.ToIndexedRoleName(name);
+
+        // Assert: strict UTF-8 (as PostgreSQL's driver uses) encodes it.
+        _ = new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetBytes(indexed);
+        Assert.InRange(indexed.Length, 1, ContentAccessRoleIndex.MaxRoleNameLength);
+        Assert.Equal(new string('a', cut - 1) + "~", indexed[..cut]);
+    }
+
     internal static IServiceProvider DefinitionServices(params string[] restrictedTypes)
     {
         var definitions = new Mock<IContentDefinitionManager>();

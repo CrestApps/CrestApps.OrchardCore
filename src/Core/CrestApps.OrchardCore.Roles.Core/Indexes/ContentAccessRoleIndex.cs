@@ -45,7 +45,15 @@ public sealed class ContentAccessRoleIndex : MapIndex
 
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(roleName.ToUpperInvariant())))[..HashLength];
 
-        return string.Concat(roleName.AsSpan(0, MaxRoleNameLength - HashLength - 1), "~", hash);
+        // Cut between characters, never inside a surrogate pair, so the value stays valid text for every database.
+        var length = MaxRoleNameLength - HashLength - 1;
+
+        if (char.IsHighSurrogate(roleName[length - 1]))
+        {
+            length--;
+        }
+
+        return string.Concat(roleName.AsSpan(0, length), "~", hash);
     }
 
     /// <summary>
