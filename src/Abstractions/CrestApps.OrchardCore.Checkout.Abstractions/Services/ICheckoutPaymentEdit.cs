@@ -14,6 +14,12 @@ public interface ICheckoutPaymentEdit : IAsyncDisposable
     CheckoutPaymentReleaseResult Result { get; }
 
     /// <summary>
+    /// Gets the checkout as read under the lock, for an edit started by
+    /// <see cref="ICheckoutPaymentReleaseService.BeginOwnedEditAsync"/>; otherwise <see langword="null"/>.
+    /// </summary>
+    CheckoutSession Session { get; }
+
+    /// <summary>
     /// Cancels and supersedes every live payment of the checkout at its provider, under the lock the edit holds. What was
     /// set aside is committed with <see cref="CommitAsync"/>. When a payment stands (the provider took it, or won't cancel
     /// it), the edit is over: what was set aside before it is committed, the lock is let go, and the edit must not be

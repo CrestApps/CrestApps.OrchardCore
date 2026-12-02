@@ -1029,6 +1029,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     public interface ICheckoutPaymentEdit : System.IAsyncDisposable
     {
         CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult Result { get; }
+        CrestApps.OrchardCore.Checkout.CheckoutSession Session { get; }
         System.Threading.Tasks.Task CommitAsync(System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult> ReleaseAsync(System.Threading.CancellationToken cancellationToken = default);
     }
@@ -1076,6 +1077,7 @@ namespace CrestApps.OrchardCore.Checkout.Services
     public interface ICheckoutPaymentReleaseService
     {
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentEdit> BeginEditAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.ICheckoutPaymentEdit> BeginOwnedEditAsync(string sessionId, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.CheckoutSession>> findOwned, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.OrchardCore.Checkout.Services.CheckoutPaymentReleaseResult> ReleaseAsync(string sessionId, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface ICheckoutReconciliationService

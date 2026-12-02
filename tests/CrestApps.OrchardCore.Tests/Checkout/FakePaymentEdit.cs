@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using Moq;
 
@@ -17,6 +18,8 @@ internal sealed class FakePaymentEdit : ICheckoutPaymentEdit
     }
 
     public CheckoutPaymentReleaseResult Result { get; private set; }
+
+    public CheckoutSession Session { get; set; }
 
     public int ReleaseCalls { get; private set; }
 
@@ -50,6 +53,21 @@ internal sealed class FakePaymentEdit : ICheckoutPaymentEdit
     {
         var releaser = new Mock<ICheckoutPaymentReleaseService>();
         releaser.Setup(service => service.BeginEditAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(edit);
+        releaser.Setup(service => service.BeginOwnedEditAsync(It.IsAny<string>(), It.IsAny<Func<CancellationToken, Task<CheckoutSession>>>(), It.IsAny<CancellationToken>()))
+            .Returns(async (string _, Func<CancellationToken, Task<CheckoutSession>> findOwned, CancellationToken cancellationToken) =>
+            {
+                if (await findOwned(cancellationToken) is not { } session)
+                {
+                    return null;
+                }
+
+                if (edit is FakePaymentEdit fake)
+                {
+                    fake.Session = session;
+                }
+
+                return edit;
+            });
 
         return releaser.Object;
     }

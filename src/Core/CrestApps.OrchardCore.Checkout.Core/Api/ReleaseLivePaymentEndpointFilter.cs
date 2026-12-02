@@ -32,17 +32,17 @@ public sealed class ReleaseLivePaymentEndpointFilter : IEndpointFilter
         }
 
         var services = httpContext.RequestServices;
+        var sessions = services.GetRequiredService<ICheckoutSessionStore>();
 
-        await using var edit = await services.GetRequiredService<ICheckoutPaymentReleaseService>().BeginEditAsync(sessionId, httpContext.RequestAborted);
+        // Only a checkout the caller owns is touched: the lookup is the same ownership-checked one the handlers use, and
+        // it runs before the lock is taken, so a stranger who knows a checkout id can neither cancel its payment nor keep
+        // its lock busy. Anything else is left to the handler, which answers 404. The checkout is read again under the
+        // lock, so what a payment begun just before left on it is what the edit sees.
+        await using var edit = await services.GetRequiredService<ICheckoutPaymentReleaseService>()
+            .BeginOwnedEditAsync(sessionId, cancellationToken => CheckoutApi.FindOpenAsync(sessions, sessionId, cancellationToken), httpContext.RequestAborted);
 
-        // Only a checkout the caller owns is touched: the lookup is the same ownership-checked one the handlers use, so a
-        // stranger who knows a checkout id can't cancel its payment, nor learn that one is being made. Anything else is left
-        // to the handler, which answers 404. It runs once the lock is taken, so it reads what a payment begun just before
-        // left on the checkout.
-        if (await CheckoutApi.FindOpenAsync(services.GetRequiredService<ICheckoutSessionStore>(), sessionId, httpContext.RequestAborted) is null)
+        if (edit is null)
         {
-            await edit.DisposeAsync();
-
             return await next(context);
         }
 
