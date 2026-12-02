@@ -324,15 +324,9 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
         await PostCodeAsync(await RequestCodeAsync());
         Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(await FindAsync()));
 
-        // Act: Orchard Core reset the password from the link it e-mailed to the address, then raised PasswordResetAsync.
-        await _harness.InRequestAsync(async services =>
-        {
-            var account = (User)await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync("user-1");
-            var events = new EmailOwnershipPasswordResetEvents(_harness.CreateProof(services), new HttpContextAccessor(), NullLogger<EmailOwnershipPasswordResetEvents>.Instance);
-            await events.PasswordResetAsync(new PasswordRecoveryContext(account));
-
-            return true;
-        });
+        // Act: Orchard Core's reset page, opened from the link it e-mailed to the address, raised ResettingPasswordAsync,
+        // reset the password and raised PasswordResetAsync.
+        await ResetPasswordAsync(fromEmailedLink: true);
 
         // Assert: the address is proved, the hold is over, the password stays and the login nobody proved is gone.
         var reset = await FindAsync();
@@ -342,6 +336,40 @@ public sealed class EmailSignInGuessingTests : IAsyncLifetime
         Assert.Empty(reset.LoginInfos);
         Assert.Null(await ValidateLoginAsync(reset, new DefaultHttpContext()));
     }
+
+    [Fact]
+    public async Task APasswordResetByAnAdministrator_KeepsTheHold_AndProvesNothing()
+    {
+        // Arrange: the owner signed in with a code, so the unproved password and GitHub login are held.
+        await CreateUserAsync();
+        await PostCodeAsync(await RequestCodeAsync());
+        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(await FindAsync()));
+
+        // Act: the admin's Edit Password page reset it, which raises PasswordResetAsync but never ResettingPasswordAsync.
+        await ResetPasswordAsync(fromEmailedLink: false);
+
+        // Assert: the hold stays and the address is not proved; the unproved login is kept for the owner's own proof.
+        var reset = await FindAsync();
+        Assert.True(UserCredentialsProof.AreUnprovedCredentialsHeld(reset));
+        Assert.False(UserEmailOwnership.IsVerified(reset.Properties, reset.Email));
+        Assert.NotEmpty(reset.LoginInfos);
+    }
+
+    private Task<bool> ResetPasswordAsync(bool fromEmailedLink)
+        => _harness.InRequestAsync(async services =>
+        {
+            var account = (User)await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync("user-1");
+            var events = new EmailOwnershipPasswordResetEvents(_harness.CreateProof(services), new HttpContextAccessor { HttpContext = new DefaultHttpContext() }, NullLogger<EmailOwnershipPasswordResetEvents>.Instance);
+
+            if (fromEmailedLink)
+            {
+                await events.ResettingPasswordAsync((_, _) => { });
+            }
+
+            await events.PasswordResetAsync(new PasswordRecoveryContext(account));
+
+            return true;
+        });
 
     private Task<IActionResult> ValidateLoginAsync(User account, HttpContext httpContext, bool localLoginOff = false, IRoleGrantPolicy roleGrantPolicy = null)
         => _harness.InRequestAsync(services => CreateOwnershipLoginEvent(services, httpContext, localLoginOff, roleGrantPolicy).ValidatingLoginAsync(account));

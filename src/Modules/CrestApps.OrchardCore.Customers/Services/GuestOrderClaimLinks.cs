@@ -92,12 +92,14 @@ public sealed class GuestOrderClaimLinks
         }
 
         // The link is built whether or not guest orders were placed with the address, and the rest runs after the
-        // response, so the answer takes the same time either way.
-        var url = await _siteUrls.GetUrlAsync(GuestOrderClaimConstants.ConfirmRouteName, new { token = _claims.CreateToken(account) });
+        // response, so the answer takes the same time either way. It is built from the site's base URL only, never the
+        // request's Host: the account holder sends this request, and a Host they chose would send the token in the
+        // address owner's mail to their own server.
+        var url = await _siteUrls.GetSiteUrlAsync(GuestOrderClaimConstants.ConfirmRouteName, new { token = _claims.CreateToken(account) });
 
         if (string.IsNullOrEmpty(url))
         {
-            _logger.LogWarning("The guest-order claim link could not be built, so it was not sent.");
+            _logger.LogWarning("The guest-order claim link could not be built (the site's base URL is not set), so it was not sent.");
 
             return GuestOrderClaimRequestResult.Requested;
         }

@@ -41,7 +41,7 @@
                 <form asp-action="CancelAutoCharge" method="post" class="mt-2 no-multisubmit">
                     <input type="hidden" name="itemId" value="@transaction.ItemId" />
                     <button type="submit" class="btn btn-outline-danger"
-                            data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Cancel the Charge"]" data-message="@T["The card is not charged, and the owner pays the balance themselves."]" data-ok-text="@T["Cancel the Charge"]" data-cancel-text="@T["Keep It"]">
+                            data-url-af="RemoveUrl" data-title="@T["Cancel the Charge"]" data-message="@T["The card is not charged, and the owner pays the balance themselves."]" data-ok-text="@T["Cancel the Charge"]" data-cancel-text="@T["Keep It"]">
                         @T["Cancel the Charge"]
                     </button>
                 </form>

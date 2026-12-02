@@ -286,6 +286,24 @@ public sealed class GuestOrderClaimTests
         Assert.Empty(_sent);
     }
 
+    [Fact]
+    public async Task Requesting_WithNoBaseUrl_SendsNoLinkBuiltFromTheRequestsHost()
+    {
+        // Arrange: guest orders exist, but the site has no base URL. The account holder sends this request, so a link
+        // built from its Host would carry the address owner's token to a server they chose.
+        _customers.Setup(store => store.ListGuestsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Customer { ItemId = "guest-1", Email = "pat@example.com" }]);
+        CreateClaims(baseUrl: null);
+
+        // Act
+        var result = await _links.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken);
+
+        // Assert: the answer doesn't change, and nothing is scheduled or sent.
+        Assert.Equal(GuestOrderClaimRequestResult.Requested, result);
+        Assert.Empty(_response.Completed);
+        Assert.Empty(_sent);
+    }
+
     /// <summary>
     /// Nothing retries a claim link that couldn't be sent, so the log says it isn't sent again and the user can ask for a
     /// new one, rather than the after-response work's message that a background task retries it.
@@ -354,10 +372,10 @@ public sealed class GuestOrderClaimTests
         _merge.Verify(merge => merge.MergeVerifiedGuestsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
-    private GuestOrderClaims CreateClaims()
+    private GuestOrderClaims CreateClaims(string baseUrl = "https://store.test")
     {
         var site = new Mock<ISite>();
-        site.Setup(value => value.BaseUrl).Returns("https://store.test");
+        site.Setup(value => value.BaseUrl).Returns(baseUrl);
 
         var siteService = new Mock<ISiteService>();
         siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Throttling;
 using System.Text.Encodings.Web;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
@@ -47,6 +48,7 @@ public sealed class OrderAccountController : Controller
     private readonly ICommerceEmailSender _emailSender;
     private readonly IClock _clock;
     private readonly IShapeFactory _shapeFactory;
+    private readonly SiteUrlGenerator _siteUrls;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -61,6 +63,7 @@ public sealed class OrderAccountController : Controller
         ICommerceEmailSender emailSender,
         IClock clock,
         IShapeFactory shapeFactory,
+        SiteUrlGenerator siteUrls,
         ILogger<OrderAccountController> logger,
         IStringLocalizer<OrderAccountController> stringLocalizer,
         IHtmlLocalizer<OrderAccountController> htmlLocalizer)
@@ -73,6 +76,7 @@ public sealed class OrderAccountController : Controller
         _emailSender = emailSender;
         _clock = clock;
         _shapeFactory = shapeFactory;
+        _siteUrls = siteUrls;
         _logger = logger;
         S = stringLocalizer;
         H = htmlLocalizer;
@@ -320,11 +324,13 @@ public sealed class OrderAccountController : Controller
     private async Task<bool> SendActivationAsync(User user)
     {
         var code = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        var url = Url.RouteUrl(ActivateRouteName, new { userId = user.UserId, code }, Request.Scheme);
+        // From the site's base URL only, never the request's Host: whoever posts this request chooses the Host, and the
+        // link carries the code that sets the account's password and proves its address.
+        var url = await _siteUrls.GetSiteUrlAsync(ActivateRouteName, new { userId = user.UserId, code });
 
         if (string.IsNullOrEmpty(url))
         {
-            _logger.LogWarning("The account page couldn't be linked, so no email was sent to finish the new account.");
+            _logger.LogWarning("The account page couldn't be linked (the site's base URL is not set), so no email was sent to finish the new account.");
 
             return false;
         }

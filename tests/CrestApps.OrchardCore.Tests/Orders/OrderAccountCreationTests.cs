@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Orders.Controllers;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
@@ -19,6 +21,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
@@ -49,6 +52,20 @@ public sealed class OrderAccountCreationTests
         harness.Users.Verify(manager => manager.CreateAsync(It.IsAny<IUser>(), It.IsAny<string>()), Times.Never());
         Assert.Null(harness.Order.UserId);
         Assert.Equal(1, harness.EmailsSent);
+    }
+
+    [Fact]
+    public async Task Create_WithNoBaseUrl_SendsNoLinkBuiltFromTheRequestsHost_AndRemovesTheAccount()
+    {
+        // Arrange: no base URL, and a request whose Host whoever posts it chose.
+        var harness = new OrderAccountHarness(baseUrl: null);
+
+        // Act
+        await harness.CreateController(host: "attacker.example").Create(new OrderCreateAccountViewModel { Token = harness.Token }, returnUrl: null);
+
+        // Assert: the activation link, which sets the password and proves the address, is never built from that Host.
+        Assert.Equal(0, harness.EmailsSent);
+        harness.Users.Verify(manager => manager.DeleteAsync(It.IsAny<IUser>()), Times.Once());
     }
 
     [Fact]
@@ -119,7 +136,7 @@ internal sealed class OrderAccountHarness
 {
     private readonly ServiceProvider _services;
 
-    public OrderAccountHarness(bool canSend = true, bool sendSucceeds = true, IUser existing = null)
+    public OrderAccountHarness(bool canSend = true, bool sendSucceeds = true, IUser existing = null, string baseUrl = "https://shop.example.test")
     {
         Order = new Order { ItemId = "order-1", OrderNumber = "261112-ABC123", CustomerEmail = "pat@example.test", Status = OrderStatus.Paid, Currency = "USD" };
 
@@ -160,7 +177,17 @@ internal sealed class OrderAccountHarness
         notifier.Setup(value => value.AddAsync(It.IsAny<NotifyType>(), It.IsAny<LocalizedHtmlString>())).Returns(ValueTask.CompletedTask);
         notifier.Setup(value => value.AddAsync(It.IsAny<NotifyType>(), It.IsAny<LocalizedHtmlString>(), It.IsAny<NotifyContext>())).Returns(ValueTask.CompletedTask);
 
+        // The activation link is built from the site's base URL only.
+        var site = new Mock<ISite>();
+        site.SetupGet(value => value.BaseUrl).Returns(baseUrl);
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
+        var links = new Mock<LinkGenerator>();
+        links.Setup(value => value.GetPathByAddress(It.IsAny<RouteValuesAddress>(), It.IsAny<RouteValueDictionary>(), It.IsAny<PathString>(), It.IsAny<FragmentString>(), It.IsAny<LinkOptions>()))
+            .Returns("/orders/account/activate?userId=u1&code=code-1");
+
         _services = new ServiceCollection()
+            .AddSingleton(new SiteUrlGenerator(siteService.Object, new HttpContextAccessor(), links.Object))
             .AddSingleton(orders.Object)
             .AddSingleton(claims)
             .AddSingleton(Users.Object)
@@ -185,7 +212,7 @@ internal sealed class OrderAccountHarness
 
     public int EmailsSent { get; private set; }
 
-    public OrderAccountController CreateController()
+    public OrderAccountController CreateController(string host = "shop.example.test")
     {
         var controller = ActivatorUtilities.CreateInstance<OrderAccountController>(_services);
         var url = new Mock<IUrlHelper>();
@@ -197,6 +224,7 @@ internal sealed class OrderAccountHarness
 
         var httpContext = new DefaultHttpContext { RequestServices = _services };
         httpContext.Request.Scheme = "https";
+        httpContext.Request.Host = new HostString(host);
 
         controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
         controller.Url = url.Object;
