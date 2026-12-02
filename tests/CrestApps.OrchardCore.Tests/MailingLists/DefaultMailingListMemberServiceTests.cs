@@ -157,6 +157,112 @@ public sealed class DefaultMailingListMemberServiceTests
     }
 
     [Fact]
+    public async Task SubscribeAsync_AnAdminAdditionOfAnAddressThatUnsubscribed_IsRefused_AndChangesNothing()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Email);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+        await harness.Service.UnsubscribeAsync(list.ItemId, "ada@example.com", MailingListMemberSources.UnsubscribeLink, cancellationToken: TestContext.Current.CancellationToken);
+        harness.Sync.Invocations.Clear();
+
+        // Act
+        var result = await harness.Service.SubscribeAsync(AdminAddition(list), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(MailingListSubscribeOutcome.Refused, result.Outcome);
+        Assert.Equal(MailingListMemberStatus.Unsubscribed, Assert.Single(harness.Members.All).Status);
+        harness.Sync.Verify(queue => queue.QueueAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_AnAdminAdditionWhileANewSignUpAfterLeavingWaits_IsRefused_AndThePersonCanStillConfirm()
+    {
+        // Arrange: the person left, then the address was signed up again and waits for its confirmation.
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Email);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+        await harness.Service.UnsubscribeAsync(list.ItemId, "ada@example.com", MailingListMemberSources.UnsubscribeLink, cancellationToken: TestContext.Current.CancellationToken);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+        var token = harness.LinkFor(Assert.Single(harness.Members.All), list);
+
+        // Act
+        var added = await harness.Service.SubscribeAsync(AdminAddition(list), TestContext.Current.CancellationToken);
+        var confirmed = await harness.Service.VerifyAsync(token, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(MailingListSubscribeOutcome.Refused, added.Outcome);
+        Assert.Equal(MailingListVerifyOutcome.Verified, confirmed.Outcome);
+        Assert.Equal(MailingListMemberStatus.Subscribed, Assert.Single(harness.Members.All).Status);
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_AnAdminAdditionOfAPendingAddressThatNeverLeft_Subscribes()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Email);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await harness.Service.SubscribeAsync(AdminAddition(list), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(MailingListSubscribeOutcome.Subscribed, result.Outcome);
+        Assert.Equal(MailingListMemberStatus.Subscribed, Assert.Single(harness.Members.All).Status);
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_ASingleOptInListAndAnAddressThatUnsubscribed_SendsAConfirmation_AndOnlyTheLinkSubscribes()
+    {
+        // Arrange: the person left a list without confirmation.
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.None);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+        await harness.Service.UnsubscribeAsync(list.ItemId, "ada@example.com", MailingListMemberSources.UnsubscribeLink, cancellationToken: TestContext.Current.CancellationToken);
+        harness.Emails.Sent.Clear();
+
+        // Act: anyone types the address into the form again.
+        var result = await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(MailingListSubscribeOutcome.ConfirmationSent, result.Outcome);
+        var member = Assert.Single(harness.Members.All);
+        Assert.Equal(MailingListMemberStatus.Pending, member.Status);
+        Assert.Equal("confirm", Assert.Single(harness.Emails.Sent).Kind);
+
+        var confirmed = await harness.Service.VerifyAsync(harness.LinkFor(member, list), TestContext.Current.CancellationToken);
+
+        Assert.Equal(MailingListVerifyOutcome.Verified, confirmed.Outcome);
+        Assert.Equal(MailingListMemberStatus.Subscribed, member.Status);
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_AnAddressThatUnsubscribedAndTheSignedInPersonsAccountProves_SubscribesAtOnce()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.None);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+        await harness.Service.UnsubscribeAsync(list.ItemId, "ada@example.com", MailingListMemberSources.UnsubscribeLink, cancellationToken: TestContext.Current.CancellationToken);
+        var request = new MailingListSubscribeRequest
+        {
+            ListId = list.ItemId,
+            Email = "ada@example.com",
+            Source = MailingListMemberSources.Widget,
+            UserId = "user1",
+            EmailVerifiedByAccount = true,
+        };
+
+        // Act
+        var result = await harness.Service.SubscribeAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(MailingListSubscribeOutcome.Subscribed, result.Outcome);
+        Assert.Equal(MailingListMemberStatus.Subscribed, Assert.Single(harness.Members.All).Status);
+    }
+
+    [Fact]
     public async Task SubscribeAsync_MoreConfirmationsThanTheCap_IsRefused()
     {
         // Arrange
@@ -542,6 +648,17 @@ public sealed class DefaultMailingListMemberServiceTests
             return Task.CompletedTask;
         }
     }
+
+    // What the admin's Add Member asks for.
+    private static MailingListSubscribeRequest AdminAddition(MailingList list)
+        => new()
+        {
+            ListId = list.ItemId,
+            Email = "ada@example.com",
+            Source = MailingListMemberSources.Admin,
+            Silent = true,
+            Status = MailingListMemberStatus.Subscribed,
+        };
 
     private sealed class RequestsProviderPushObserver : MailingListMemberObserverBase
     {

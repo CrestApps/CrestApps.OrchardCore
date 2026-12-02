@@ -12,7 +12,8 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Sync;
 /// Reads, once a day, the changes of each list whose provider reports them, and applies them through
 /// <see cref="IMailingListMemberService.ApplyProviderChangeAsync"/>, because providers drop or turn off webhooks that fail
 /// for long. Each list is reconciled in a scope of its own, and the time it started is kept on the list as the cursor of
-/// the next run.
+/// the next run. A run that stops at <see cref="MaxPagesPerList"/> pages with changes left keeps its place, and the next
+/// run goes on from there with the same window.
 /// </summary>
 public sealed class MailingListReconciliation
 {
@@ -100,13 +101,15 @@ public sealed class MailingListReconciliation
         var state = list.TryGet<MailingListReconciliationState>(out var kept) && kept is not null ? kept : new MailingListReconciliationState();
         var started = _clock.UtcNow;
         var since = state.LastRunUtc ?? started - _firstWindow;
+
+        // A pass that stopped at the page cap goes on where it stopped; once done, the next one reads since it began.
+        var passStarted = state.PassStartedUtc ?? started;
+        var cursor = state.Cursor;
         var applied = 0;
         string error = null;
 
         try
         {
-            string cursor = null;
-
             for (var page = 0; page < MaxPagesPerList; page++)
             {
                 var changes = await provider.GetChangesAsync(list, since, cursor, cancellationToken) ?? MailingListProviderChangePage.Empty;
@@ -133,14 +136,32 @@ public sealed class MailingListReconciliation
             _logger.LogWarning(exception, "The reconciliation of mailing list {ListId} with its provider failed.", listId.SanitizeLogValue());
         }
 
+        var unfinished = error is null && !string.IsNullOrEmpty(cursor);
+
+        if (unfinished)
+        {
+            _logger.LogWarning("The reconciliation of mailing list {ListId} read {Pages} pages of changes and stopped with changes left; the next run goes on from there.", listId.SanitizeLogValue(), MaxPagesPerList);
+        }
+
         // A failed run keeps the old cursor, so the next run reads the same changes again.
         list = await manager.FindByIdAsync(listId, cancellationToken) ?? list;
-        list.Put(new MailingListReconciliationState
-        {
-            LastRunUtc = error is null ? started : state.LastRunUtc,
-            LastApplied = applied,
-            LastError = error,
-        });
+        list.Put(error is not null
+            ? new MailingListReconciliationState
+            {
+                LastRunUtc = state.LastRunUtc,
+                Cursor = state.Cursor,
+                PassStartedUtc = state.PassStartedUtc,
+                LastApplied = applied,
+                LastError = error,
+            }
+            : new MailingListReconciliationState
+            {
+                LastRunUtc = unfinished ? since : passStarted,
+                Cursor = unfinished ? cursor : null,
+                PassStartedUtc = unfinished ? passStarted : null,
+                LastApplied = applied,
+                LastError = unfinished ? $"The run read {MaxPagesPerList} pages of changes and stopped with changes left; the next run goes on from there." : null,
+            });
 
         await manager.UpdateAsync(list, cancellationToken: cancellationToken);
         await services.GetRequiredService<ISession>().SaveChangesAsync(cancellationToken);

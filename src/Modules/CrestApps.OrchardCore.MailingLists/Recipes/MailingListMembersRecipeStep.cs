@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Recipes.Models;
 
 namespace CrestApps.OrchardCore.MailingLists.Recipes;
@@ -15,7 +16,8 @@ namespace CrestApps.OrchardCore.MailingLists.Recipes;
 /// <summary>
 /// Creates or updates mailing list members, matched by <c>ItemId</c>, then by list and address, with the evidence of
 /// their consent. It moves records between sites: no e-mail is sent, no welcome coupon is given and nothing is pushed to
-/// a provider.
+/// a provider. It never brings back an address that left the list on this site: such a member, which the recipe would
+/// make pending or subscribed, is kept as it is.
 /// </summary>
 internal sealed class MailingListMembersRecipeStep : CatalogRecipeStepBase<MailingListMember>
 {
@@ -31,17 +33,23 @@ internal sealed class MailingListMembersRecipeStep : CatalogRecipeStepBase<Maili
 
     private readonly IMailingListMemberStore _members;
     private readonly IMailingListManager _lists;
+    private readonly ILogger _logger;
+
+    // The stored members this run keeps as they are, so preparing and committing them changes nothing.
+    private readonly HashSet<MailingListMember> _kept = new(ReferenceEqualityComparer.Instance);
 
     internal readonly IStringLocalizer S;
 
     public MailingListMembersRecipeStep(
         IMailingListMemberStore members,
         IMailingListManager lists,
+        ILogger<MailingListMembersRecipeStep> logger,
         IStringLocalizer<MailingListMembersRecipeStep> stringLocalizer)
         : base(RecipeName, EntriesName)
     {
         _members = members;
         _lists = lists;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -73,8 +81,34 @@ internal sealed class MailingListMembersRecipeStep : CatalogRecipeStepBase<Maili
         return ValueTask.CompletedTask;
     }
 
+    protected override async ValueTask<MailingListMember> PrepareUpdateAsync(MailingListMember entry, JsonObject token)
+    {
+        // An address that unsubscribed, bounced, or waits to confirm a new sign-up after it left: a recipe (an export of
+        // another site) must not make it pending or subscribed, or overwrite when it left.
+        if (MailingListMemberChanges.LeftTheList(entry) || entry.Status == MailingListMemberStatus.Cleaned)
+        {
+            var incoming = new MailingListMember { Status = entry.Status };
+
+            CatalogDeploymentSerializer.Populate(incoming, token);
+
+            if (incoming.Status is MailingListMemberStatus.Pending or MailingListMemberStatus.Subscribed)
+            {
+                _kept.Add(entry);
+
+                return entry;
+            }
+        }
+
+        return await base.PrepareUpdateAsync(entry, token);
+    }
+
     protected override void Preparing(MailingListMember entry, JsonObject token)
     {
+        if (_kept.Contains(entry))
+        {
+            return;
+        }
+
         entry.NormalizedEmail = EmailAddresses.Normalize(entry.Contact?.Email) ?? entry.NormalizedEmail;
         entry.SyncState = MailingListSyncState.Synced;
         entry.SyncError = null;
@@ -106,5 +140,17 @@ internal sealed class MailingListMembersRecipeStep : CatalogRecipeStepBase<Maili
         => await _members.CreateAsync(entry);
 
     protected override async ValueTask CommitUpdateAsync(MailingListMember entry, JsonObject token)
-        => await _members.UpdateAsync(entry);
+    {
+        if (_kept.Remove(entry))
+        {
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("The recipe kept mailing list member {MemberId} as it is: the address left the list on this site, and only a new sign-up brings it back.", entry.ItemId);
+            }
+
+            return;
+        }
+
+        await _members.UpdateAsync(entry);
+    }
 }

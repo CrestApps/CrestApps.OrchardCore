@@ -18,8 +18,8 @@ public static class MailingListMemberTransitions
 
     /// <summary>
     /// Gets the table: Pending to Subscribed or Unsubscribed; Subscribed to Unsubscribed or Cleaned; Unsubscribed to
-    /// Pending (a new sign-up with confirmation) or Subscribed (a list without confirmation); Cleaned to Pending only, so
-    /// an address that bounced must confirm again.
+    /// Pending (a new sign-up) or Subscribed (a sign-up the person's account proved, or the provider's change); Cleaned to
+    /// Pending only, so an address that bounced must confirm again.
     /// </summary>
     public static TransitionTable<MailingListMemberStatus> Table
         => _table;

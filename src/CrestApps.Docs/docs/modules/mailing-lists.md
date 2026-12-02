@@ -95,7 +95,7 @@ The status moves through a transition table (`MailingListMemberTransitions`):
 | --- | --- |
 | Pending | Subscribed, Unsubscribed |
 | Subscribed | Unsubscribed, Cleaned |
-| Unsubscribed | Pending (a new sign-up with confirmation), Subscribed (a list without confirmation) |
+| Unsubscribed | Pending (a new sign-up), Subscribed (a sign-up the person's account proved, or the provider's change) |
 | Cleaned | Pending only, so an address that bounced must confirm again |
 
 ## Signing up
@@ -105,12 +105,12 @@ Every path goes through `IMailingListMemberService`, so the observers, consent, 
 1. Refuses a missing list, a list that is off (except for a silent request), and an address that is not valid (`EmailAddresses.IsValid`: syntax and 254 characters at most).
 2. Asks `IConsentService` about the address on the `Email` channel with an **empty** purpose. A source that reports an opt-out of every purpose refuses the sign-up, and no e-mail is sent. See [Consent](#consent).
 3. Chooses the next state:
-   - A request with a `Status` (an admin addition) gets that state, without any e-mail.
+   - A request with a `Status` (an admin addition, an import) gets that state, without any e-mail.
    - A signed-in user whose confirmed account e-mail is the address, on a list with `SkipConfirmationForVerifiedUsers`: `Subscribed` and verified now.
    - `None`: `Subscribed`. But when the address has a `Marketing` opt-out on file, it is `Pending` and gets a confirmation link, so a stranger can't undo another person's opt-out.
    - `Provider`, when the provider has the `ConfirmsAddresses` capability: `Pending`, and the provider sends its own confirmation e-mail. A provider without that capability falls back to `Email`.
    - `Email`: `Pending`, with a new nonce and the confirmation e-mail.
-4. Locks the list and address. An address already `Subscribed` stays as it is (`AlreadySubscribed`). A `Cleaned` address must confirm again, whatever the list says.
+4. Locks the list and address, and reads the member again under the lock. An address already `Subscribed` stays as it is (`AlreadySubscribed`). A request with a `Status` is refused for an address that left the list: one that is `Unsubscribed`, or `Pending` again after it left (it has an `UnsubscribedUtc`). Only a new sign-up brings it back. A `Cleaned` address must confirm again, whatever the list says. So must a new sign-up of an address that left the list, also on a `None` list, unless it is verified now by the signed-in person's account (`SkipConfirmationForVerifiedUsers`).
 5. Caps the confirmation and claim e-mails: at most `ConfirmationCap` per list and address within `ConfirmationCapMinutes` (3 in 15 minutes by default), counted in the distributed cache under a hash of the list and the address's abuse key (plus tags and Gmail dots folded), so aliases share the cap. A sign-up past the cap is refused.
 6. Saves the member with the evidence of consent, queues the change in the [provider outbox](#providers-and-the-provider-outbox), runs the observers, and commits. The e-mail leaves only after the commit.
 
@@ -206,7 +206,7 @@ A list's provider decides where the list lives. The site keeps every member and 
 
 `IMailingListProviderResolver.Resolve(list)` returns the list's provider, or Local when the named provider is not registered (its feature is off). It serves the callers that only read what the provider can do: the sign-up's choice of confirmation and the welcome coupon's delivery. Sign-ups keep working then, and the lists page shows **Provider not available**. The provider outbox never uses the fallback.
 
-**The outbox.** Each member change on a list whose provider is not Local is queued as a `MailingListSyncItem` (list, member, `Upsert`, `Unsubscribe` or `Erase`) on the leased work queue, in the same unit of work as the change, so a crash can't lose it. This holds also while the list's provider is not registered. The member is `SyncState.Pending`. Only a list kept on the site (`MailingListExtensions.IsLocal`: the `Local` provider, or no provider named) is marked synced without a push. After the request commits, the change is sent at once; the **Send mailing list changes to providers** background task (every minute, up to 10 batches of `SyncBatchSize` a run, through the background work pacer) sends what is still due. Each change is sent in a scope of its own. What the push did (synced, waiting, failed) is recorded on the member under the member's lock, in a scope of its own, and changes only the sync fields, so a change committed while the provider answered (an unsubscribe, a confirmation) is never saved over. A queued `Unsubscribe` that runs after the person signed up again and confirmed sends nothing, since the confirmed sign-up queued its own change. A pending sign-up is not consent yet, so the unsubscribe still goes out; so does one for a member who is still unsubscribed.
+**The outbox.** Each member change on a list whose provider is not Local is queued as a `MailingListSyncItem` (list, member, `Upsert`, `Unsubscribe` or `Erase`) on the leased work queue, in the same unit of work as the change, so a crash can't lose it. This holds also while the list's provider is not registered. The member is `SyncState.Pending`. Only a list kept on the site (`MailingListExtensions.IsLocal`: the `Local` provider, or no provider named) is marked synced without a push. After the request commits, the change is sent at once; the **Send mailing list changes to providers** background task (every minute, up to 10 batches of `SyncBatchSize` a run, through the background work pacer) sends what is still due. Each change is sent in a scope of its own. What the push did (synced, waiting, failed) is recorded on the member under the member's lock, in a scope of its own, and changes only the sync fields, so a change committed while the provider answered (an unsubscribe, a confirmation) is never saved over. A queued `Unsubscribe` that runs after the person signed up again and confirmed sends nothing, since the confirmed sign-up queued its own change. A pending sign-up is not consent yet, so the unsubscribe still goes out; so does one for a member who is still unsubscribed. The nightly reconciliation then reads that unsubscribe as a change newer than the pending sign-up and moves the member to `Unsubscribed`, so a person who hasn't confirmed by then signs up again.
 
 - A change whose provider is not registered (its feature is off) or not set up (`IsConfiguredAsync` is false) waits. It uses up no attempt and never ends **Not synced**: the outbox looks at it again every 5 minutes (`RetryAsync` with `countAttempt: false`), and sends it once the provider is back. The member stays `Pending`, with the reason in `SyncError`, shown as the **Waiting for the provider** badge. An `Erase` waits too, and keeps the address on the queued change until the provider takes it.
 - A failure the provider says can pass (a time-out, a rate limit) is tried again with a back-off from 1 minute, doubling, to at most 6 hours between tries.
@@ -217,13 +217,13 @@ A list's provider decides where the list lives. The site keeps every member and 
 
 A list whose confirmation is **The provider sends its own confirmation e-mail** falls back to the site's confirmation e-mail while its provider's feature is off. When the provider is back, the queued upsert of a person who has not confirmed yet adds them as pending there, so that person can get the provider's confirmation e-mail too.
 
-**Reconciliation.** Providers drop or turn off webhooks that fail for long. The **Reconcile mailing lists with providers** background task (once a day, default schedule `40 3 * * *`) reads, for each list whose provider has the `ReportsChanges` capability and is set up, the changes since the last run (`GetChangesAsync`, up to 200 pages a list), and applies them through `ApplyProviderChangeAsync`. The run's start time is kept on the list (`MailingListReconciliationState`) as the next run's cursor; a failed run keeps the old one, so the next run reads the same changes again. The first run reads the changes of the last day.
+**Reconciliation.** Providers drop or turn off webhooks that fail for long. The **Reconcile mailing lists with providers** background task (once a day, default schedule `40 3 * * *`) reads, for each list whose provider has the `ReportsChanges` capability and is set up, the changes since the last run (`GetChangesAsync`, up to 200 pages a list), and applies them through `ApplyProviderChangeAsync`. The run's start time is kept on the list (`MailingListReconciliationState`) as the next run's cursor; a failed run keeps the old one, so the next run reads the same changes again. A run that reads 200 pages with changes left logs a warning, records it in `LastError` and keeps the provider's cursor: the next run goes on from there with the same window, and once the pass is done the run after it reads the changes since the pass began. The first run reads the changes of the last day.
 
 **Provider changes.** `ApplyProviderChangeAsync(MailingListProviderChange)` applies a webhook or a reconciled change: a change older than the member's `StatusChangedUtc` is ignored, so a late webhook never subscribes someone again; a move the transition table refuses is not made (a cleaned address must confirm on the site); a new address is created only as `Subscribed` or `Pending`; `Verified` verifies a pending member and records the marketing opt-in; `NewEmail` changes the address when the list has no member with the new one. A change that creates a member the site did not have, or changes a member that never signed up on the site, is silent (see [Welcome coupon](#welcome-coupon)). Nothing is pushed back, because the provider already holds the change, unless an observer asks for it (`MailingListMemberContext.RequestsProviderPush`). The welcome coupon observer asks when the list's provider delivers the code it just issued: the member service then queues an `Upsert` after the code is stored, in the same unit of work as the member change, and the push writes the code to the member's profile (Mailchimp's `COUPON` merge field, read from the member's `MailingListMemberCoupon`). When the change issued a welcome code that the site delivers, the site sends the welcome e-mail with it.
 
 ## Retention and privacy
 
-- **Unconfirmed sign-ups.** `PendingMembersRetentionPolicy` (`MailingListPendingMembers`) deletes members still `Pending` `PendingRetentionDays` days (30 by default) after their status last changed. It runs in the daily **Data retention** task.
+- **Unconfirmed sign-ups.** `PendingMembersRetentionPolicy` (`MailingListPendingMembers`) deletes members still `Pending` `PendingRetentionDays` days (30 by default) after their status last changed. A member that left the list before that sign-up (it has an `UnsubscribedUtc`) is not deleted: it goes back to `Unsubscribed`, so an import or an admin still can't add the address again. It runs in the daily **Data retention** task.
 - **Export.** `MailingListPersonalDataContributor` exports each membership found by the person's e-mail addresses or user id, with its status, source, times and the evidence of consent.
 - **Erasure.** `EraseAsync(address)` deletes every membership of the address on every list, deletes the member's stored e-mails, and queues `Erase` to each list's provider. Erasing an address at Mailchimp is permanent, and the address can never be imported into the audience again. The erase confirmations say so: on a member's page when one of the address's lists is kept at an outside provider, and for the members list's row action and **Erase (privacy request)** bulk action when the list, or another list of the tenant, is. An erasure for a provider whose feature is off waits in the outbox until the provider is back. The address's [opt-outs](consent.md#privacy) are kept, and the welcome codes issued to it lose the address (see [Personal data](personal-data.md)).
 
@@ -249,7 +249,7 @@ The lists and members render through Orchard Core's `AdminList` (rows from displ
 
 The Administrator role holds all four. The `mailing-lists` settings group registers `ManageMailingListSettings` with `AddSiteSettingsPermission`.
 
-**Add Member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent, and keeps the admin's note (or a default text) as the evidence. It sends no e-mail and gives no welcome coupon.
+**Add Member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent, and keeps the admin's note (or a default text) as the evidence. It sends no e-mail and gives no welcome coupon. It refuses an address that left the list (unsubscribed, or waiting to confirm a new sign-up after it left): only a new sign-up brings it back.
 
 ## Sign-up widget
 
@@ -284,7 +284,7 @@ The events start after the request commits, with the input `ListId`, `ListName`,
 | Step | Matched by | What it does |
 | --- | --- | --- |
 | `MailingLists` | `ItemId` | Creates or updates lists through the list manager, so the list rules run. |
-| `MailingListMembers` | `ItemId`, then list and address | Creates or updates members with their evidence of consent. It sends no e-mail, gives no welcome coupon and pushes nothing to a provider. |
+| `MailingListMembers` | `ItemId`, then list and address | Creates or updates members with their evidence of consent. It sends no e-mail, gives no welcome coupon and pushes nothing to a provider. A member that left the list on the site (`Unsubscribed`, `Cleaned`, or `Pending` again after it left) is kept as it is when the step would make it `Pending` or `Subscribed`. |
 
 ```json
 {
@@ -433,7 +433,7 @@ With [Content Transfer](content-transfer.md) on, **Mailing list members** is an 
 | `Name` | `FullName` | The person's name, optional. |
 | `Status` | | `Subscribed` (the default when empty) or `Pending`. |
 
-Each row goes through `SubscribeAsync` as a silent import (`Source = Import`), so it sends no e-mail and gives no welcome coupon. An import never subscribes an address that is `Unsubscribed` or `Cleaned` on the list, or that asked to stop all marketing e-mail (an `Email` opt-out with the `Marketing` purpose): its row is refused with the reason. A pending member gets a confirmation e-mail only when an admin sends one from the members page, and is deleted when it is not confirmed in time. To export members, use the Reports data set above.
+Each row goes through `SubscribeAsync` as a silent import (`Source = Import`), so it sends no e-mail and gives no welcome coupon. An import never subscribes an address that is `Unsubscribed` or `Cleaned` on the list, or `Pending` again after it left, or that asked to stop all marketing e-mail (an `Email` opt-out with the `Marketing` purpose): its row is refused with the reason. A pending member gets a confirmation e-mail only when an admin sends one from the members page, and is deleted when it is not confirmed in time. To export members, use the Reports data set above.
 
 ## Extension points
 

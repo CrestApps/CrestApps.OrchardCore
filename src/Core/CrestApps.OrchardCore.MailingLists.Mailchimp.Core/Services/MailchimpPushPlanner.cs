@@ -41,7 +41,9 @@ public static class MailchimpPushPlanner
 
         // The member is read when the push runs, which may be hours after the change was queued (a retry backs off). An
         // old unsubscribe must not undo a later sign-up the person confirmed, which queued its own change. A pending
-        // sign-up is not consent yet, so Mailchimp must stop mailing the address until it is confirmed.
+        // sign-up is not consent yet, so Mailchimp must stop mailing the address until it is confirmed. The nightly
+        // reconciliation then reads the unsubscribe as a change newer than the pending sign-up and moves the member to
+        // Unsubscribed, so a person who hasn't confirmed by then signs up again.
         if (kind == MailingListPushKind.Unsubscribe)
         {
             return member.Status is MailingListMemberStatus.Subscribed or MailingListMemberStatus.Cleaned

@@ -531,11 +531,25 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         await using var locker = await LockAsync(list.ItemId, normalized);
 
+        // Read again under the lock: a caller may have read the member before it (an import checks it first), and the
+        // session would give back that copy, so a change committed in between (an unsubscribe) would be saved over.
         var member = await _members.FindAsync(list.ItemId, normalized, cancellationToken);
+
+        if (member is not null)
+        {
+            member = await _members.FindCommittedAsync(member, cancellationToken);
+        }
 
         if (member?.Status == MailingListMemberStatus.Subscribed)
         {
             return new MailingListSubscribeResult { Outcome = MailingListSubscribeOutcome.AlreadySubscribed, Member = member };
+        }
+
+        // A request that sets the state (an admin addition, an import) never brings back an address that left the list,
+        // also while a new sign-up of the address waits for its confirmation: only a new sign-up does.
+        if (request.Status is not null && MailingListMemberChanges.LeftTheList(member))
+        {
+            return Refused("The address left the list. Only a new sign-up can bring it back.");
         }
 
         // A bounced address confirms again, whatever the list says.
@@ -546,6 +560,14 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
                 return Refused("A cleaned address must confirm its sign-up again.");
             }
 
+            plan = new SignUpPlan(MailingListMemberStatus.Pending, SendsLink: true, VerifiedNow: false);
+        }
+
+        // An address that left the list confirms its new sign-up by e-mail, also on a list without confirmation: anyone
+        // can type the address into a form. A sign-up verified now (the list lets the signed-in person's proven account
+        // skip the confirmation) needs no e-mail.
+        if (MailingListMemberChanges.LeftTheList(member) && plan.Status == MailingListMemberStatus.Subscribed && !plan.VerifiedNow)
+        {
             plan = new SignUpPlan(MailingListMemberStatus.Pending, SendsLink: true, VerifiedNow: false);
         }
 

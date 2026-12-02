@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.MailingLists.Core;
 using CrestApps.OrchardCore.MailingLists.Core.Indexes;
@@ -8,6 +9,8 @@ using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.WorkQueues;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -145,6 +148,73 @@ public sealed class MailingListMemberLostUpdateTests : IAsyncLifetime
         Assert.Equal(MailingListMemberStatus.Unsubscribed, member.Status);
         Assert.Equal(MailingListSyncState.Synced, member.SyncState);
         Assert.Equal("mc-1", member.ProviderMemberId);
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_ReadsTheMemberAgainUnderItsLock_SoAnImportNeverUndoesAnUnsubscribe()
+    {
+        // Arrange: the member waits for its confirmation. An import reads it, then the person unsubscribes before the
+        // import's sign-up takes the member's lock.
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        await using (var other = _store.CreateSession())
+        {
+            var pending = await Store(other).FindByIdAsync(MemberId, cancellationToken);
+
+            pending.Status = MailingListMemberStatus.Pending;
+
+            await Store(other).UpdateAsync(pending, cancellationToken);
+            await other.SaveChangesAsync(cancellationToken);
+        }
+
+        await using var session = _store.CreateSession();
+        var members = Store(session);
+        var service = MemberService(members);
+
+        Assert.Equal(MailingListMemberStatus.Pending, (await members.FindAsync("list1", "ada@example.com", cancellationToken)).Status);
+
+        await UnsubscribeElsewhereAsync();
+
+        // Act
+        var result = await service.SubscribeAsync(new MailingListSubscribeRequest
+        {
+            ListId = "list1",
+            Email = "ada@example.com",
+            Source = MailingListMemberSources.Import,
+            Silent = true,
+            Status = MailingListMemberStatus.Subscribed,
+        }, cancellationToken);
+
+        // Assert: the sign-up sees the unsubscribe and refuses, and the unsubscribe stays.
+        Assert.Equal(MailingListSubscribeOutcome.Refused, result.Outcome);
+
+        await using var check = _store.CreateSession();
+        Assert.Equal(MailingListMemberStatus.Unsubscribed, (await Store(check).FindByIdAsync(MemberId, cancellationToken)).Status);
+    }
+
+    private static DefaultMailingListMemberService MemberService(IMailingListMemberStore members)
+    {
+        var clock = new MailingListTestClock { UtcNow = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc) };
+        var list = new MailingList { ItemId = "list1", Name = "news", DisplayText = "News", Confirmation = MailingListConfirmation.Email };
+        var lists = new Mock<IMailingListManager>();
+        var consent = new Mock<IConsentService>();
+
+        lists.Setup(manager => manager.FindByIdAsync("list1", It.IsAny<CancellationToken>())).ReturnsAsync(list);
+        consent.Setup(service => service.GetAsync(It.IsAny<ConsentQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync(ConsentStatus.NotOptedOut);
+
+        return new DefaultMailingListMemberService(
+            lists.Object,
+            members,
+            Mock.Of<IMailingListProviderResolver>(),
+            Mock.Of<IMailingListSyncQueue>(),
+            new RecordingMailingListEmails(),
+            new MailingListConfirmationThrottle(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), Options.Create(new MailingListsOptions())),
+            new MailingListMemberObserverRunner([], NullLogger<MailingListMemberObserverRunner>.Instance),
+            consent.Object,
+            new KeyedDistributedLock(),
+            SignedLinkDoubles.Tokens(clock: clock),
+            clock,
+            NullLogger<DefaultMailingListMemberService>.Instance);
     }
 
     private async Task UnsubscribeElsewhereAsync()

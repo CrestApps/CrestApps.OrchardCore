@@ -105,6 +105,12 @@ internal static class MailingListMemberChanges
     internal static bool IsActive(MailingListMember member)
         => member?.Status is MailingListMemberStatus.Pending or MailingListMemberStatus.Subscribed;
 
+    // A member who unsubscribed, or one who left and whose new sign-up still waits for its confirmation (Move keeps when
+    // they left). A cleaned member has its own rule.
+    internal static bool LeftTheList(MailingListMember member)
+        => member?.Status == MailingListMemberStatus.Unsubscribed
+            || (member?.Status == MailingListMemberStatus.Pending && member.UnsubscribedUtc is not null);
+
     internal static string SourceTag(string source)
         => source switch
         {
