@@ -20,7 +20,7 @@ public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
     }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, string agentPlatformKey, int limit, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, int limit, CancellationToken cancellationToken = default)
     {
         var ids = new List<string>();
 
@@ -49,17 +49,6 @@ public sealed class LiveCheckoutLookup : ILiveCheckoutLookup
                 .ListAsync(cancellationToken);
 
             ids.AddRange(ofCustomer.Select(index => index.SessionId));
-        }
-
-        if (CheckoutSessionIndexProvider.HashNetwork(agentPlatformKey) is { } platformHash && ids.Count < limit)
-        {
-            var ofPlatform = await _session.QueryIndex<CheckoutSessionIndex>(index => index.ClientPlatformHash == platformHash &&
-                    (index.Status == CheckoutSessionStatus.Pending || index.Status == CheckoutSessionStatus.AwaitingProvider || index.Status == CheckoutSessionStatus.PaymentPending))
-                .OrderByDescending(index => index.ModifiedUtc)
-                .Take(limit)
-                .ListAsync(cancellationToken);
-
-            ids.AddRange(ofPlatform.Select(index => index.SessionId));
         }
 
         return [.. ids.Distinct(StringComparer.Ordinal).Take(limit)];

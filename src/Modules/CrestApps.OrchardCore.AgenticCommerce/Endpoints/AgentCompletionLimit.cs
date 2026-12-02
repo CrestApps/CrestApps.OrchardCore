@@ -1,6 +1,9 @@
+using CrestApps.OrchardCore.AgenticCommerce.Core.Services;
 using CrestApps.OrchardCore.Core.Throttling;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AgenticCommerce.Endpoints;
@@ -11,7 +14,8 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Endpoints;
 /// MCP and A2A carry every operation on one route in the far looser <c>agent-checkout</c> group, so a completion over them
 /// counts against the <see cref="AgenticCommerceAttemptPolicies.CheckoutComplete"/> attempt policy instead (30 per 5
 /// minutes per platform and network by default, tuned under <c>CrestApps_Throttling:AttemptPolicies:agent-checkout-complete</c>).
-/// A REST completion is never counted here, so it is limited once.
+/// A REST completion is counted here only when nothing enforces its route's group (Orchard Core's Rate Limits feature is
+/// off), so every completion is limited once, by one or the other.
 /// </summary>
 internal static class AgentCompletionLimit
 {
@@ -32,18 +36,22 @@ internal static class AgentCompletionLimit
     }
 
     /// <summary>
-    /// Whether the request's route is in the <c>agent-checkout-complete</c> request group.
+    /// Whether the request's route is in the <c>agent-checkout-complete</c> request group and the group's limit is
+    /// enforced. The route is tagged whatever the features, but the limit is registered only when Orchard Core's Rate
+    /// Limits feature is on (<see cref="RateLimitsOptions.GroupRateLimits"/>).
     /// </summary>
     /// <param name="httpContext">The request.</param>
     public static bool IsLimitedByRoute(HttpContext httpContext)
         => httpContext?.GetEndpoint()?.Metadata.GetOrderedMetadata<IRateLimitGroupMetadata>()
-            .Any(metadata => metadata.GroupNames?.Contains(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete, StringComparer.OrdinalIgnoreCase) == true) == true;
+            .Any(metadata => metadata.GroupNames?.Contains(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete, StringComparer.OrdinalIgnoreCase) == true) == true &&
+            httpContext.RequestServices?.GetService<IOptions<RateLimitsOptions>>()?.Value.GroupRateLimits
+                .Any(limit => string.Equals(limit.GroupName, AgenticCommerceConstants.RateLimitGroups.CheckoutComplete, StringComparison.OrdinalIgnoreCase)) == true;
 
     // Per platform, and per network within it when the address is known: the address is the platform's server, so a
-    // platform's buyers never use up another platform's completions.
+    // platform's buyers never use up another platform's completions. The unregistered platforms of one origin are one.
     internal static string GetKey(AgentRequest request)
     {
-        var platform = ClientNetworkKey.ForAgentPlatform(request.Context?.PlatformId ?? request.Platform?.ItemId);
+        var platform = ClientNetworkKey.ForAgentPlatform(request.Context?.GetLimitPlatformId() ?? request.Platform?.ItemId);
         var network = ClientNetworkKey.FromAddress(request.Context?.ClientAddress);
 
         return string.Equals(network, ClientNetworkKey.Unknown, StringComparison.Ordinal)

@@ -6,7 +6,6 @@ using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 using OrchardCore.Locking.Distributed;
@@ -20,11 +19,10 @@ namespace CrestApps.OrchardCore.Checkout.Core.Handlers;
 /// reconciliation sweep sees it: the buyer can try card after card against one secret. Each failure counts for the
 /// card-testing protection. After a few on one payment, or once the network or customer it was begun from is blocked, the
 /// payment is canceled at the provider and the attempt failed, so the buyer must begin a new payment, which the gate can
-/// refuse. Once the network, customer or agent platform is blocked, its other live payments are canceled too, so client
-/// secrets opened before the block take no more cards. A subscription's first payment counts the same way, through the failed first
-/// invoice. A decline against a payment set aside when the checkout changed, whose provider reference it names, counts
-/// too, and cancels that payment while it is unpaid: its client secret should be dead, and one that isn't must not take
-/// cards uncounted.
+/// refuse. When one payer is first blocked, <see cref="BlockedPayerPaymentsBlockHandler"/> cancels that payer's other live
+/// payments. A subscription's first payment counts the same way, through the failed first invoice. A decline against a
+/// payment set aside when the checkout changed, whose provider reference it names, counts too, and cancels that payment
+/// while it is unpaid: its client secret should be dead, and one that isn't must not take cards uncounted.
 /// </summary>
 public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
 {
@@ -40,10 +38,6 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
 
     private const string Reason = "Too many cards were declined for this payment.";
 
-    // The most other checkouts of a blocked network, customer or agent platform whose payments one decline cancels, each
-    // after the webhook was answered. A payment left over is canceled at its own first decline.
-    private const int MaxOtherCheckoutsCanceled = 20;
-
     private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan _lockExpiration = TimeSpan.FromMinutes(2);
 
@@ -53,8 +47,6 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
     private readonly IAttemptLimiter _limiter;
     private readonly ICheckoutPaymentProviderResolver _providerResolver;
     private readonly IDistributedLock _distributedLock;
-    private readonly ILiveCheckoutLookup _liveCheckouts;
-    private readonly IPaymentFollowUpScheduler _followUps;
     private readonly ISession _session;
     private readonly ILogger _logger;
 
@@ -68,8 +60,6 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         IAttemptLimiter limiter,
         ICheckoutPaymentProviderResolver providerResolver,
         IDistributedLock distributedLock,
-        ILiveCheckoutLookup liveCheckouts,
-        IPaymentFollowUpScheduler followUps,
         ILogger<CardDeclinePaymentEventHandler> logger,
         ISession session = null)
     {
@@ -79,8 +69,6 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         _limiter = limiter;
         _providerResolver = providerResolver;
         _distributedLock = distributedLock;
-        _liveCheckouts = liveCheckouts;
-        _followUps = followUps;
         _session = session;
         _logger = logger;
     }
@@ -148,14 +136,6 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         }
 
         await CancelAsync(session, attempt, providerReference, Reason, cancellationToken);
-
-        // The network, customer or platform is stopped at begin from now on, but the client secrets opened before still take
-        // cards at the provider: each of those payments is canceled as soon as the webhook is answered, not at its own first
-        // decline.
-        if (state.BlockedNetwork is not null || state.BlockedCustomer is not null || state.BlockedPlatform is not null)
-        {
-            await CancelOtherLivePaymentsAsync(session, attempt.ItemId, state, cancellationToken);
-        }
     }
 
     // The attempt says so from its begin; the provider's metadata says so too, for an event that arrives before the begin
@@ -181,7 +161,7 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         => string.IsNullOrEmpty(eventId) ||
             (await _limiter.AcquireAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineEvent, eventId, cancellationToken)).Allowed;
 
-    // Whether the payment may stay open for another card, and which network or customer is blocked. The counters are read,
+    // Whether the payment may stay open for another card. The counters are read,
     // not counted: a counter whose lock could not be taken answers "refused" when counting, and that is no reason to cancel
     // a buyer's payment after one decline. Each block is checked here as well as at begin, so a network or customer that is
     // blocked can't keep trying cards against the client secrets of payments it began before. A proxy every buyer shares is
@@ -197,7 +177,7 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         {
             if (!(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineNetwork, client.NetworkKey, cancellationToken)).Allowed)
             {
-                state.BlockedNetwork = client.NetworkKey;
+                state.OtherBlock = true;
             }
 
             if (ClientNetworkKey.SiteOf(client.NetworkKey) is { } site &&
@@ -210,35 +190,17 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
             if (ClientNetworkKey.GetAgentPlatform(client.NetworkKey) is { } platform &&
                 !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, platform, cancellationToken)).Allowed)
             {
-                state.BlockedPlatform = platform;
+                state.OtherBlock = true;
             }
         }
 
         if (!string.IsNullOrEmpty(session.OwnerId) &&
             !(await _limiter.PeekAsync(CheckoutConstants.AttemptPolicies.PaymentDeclineCustomer, session.OwnerId, cancellationToken)).Allowed)
         {
-            state.BlockedCustomer = session.OwnerId;
+            state.OtherBlock = true;
         }
 
         return state;
-    }
-
-    // Cancels the other live payments of a blocked network, customer or agent platform: those of its other live checkouts,
-    // found by the network's or the platform's hash or the owner, and any other of this checkout. Each checkout is canceled
-    // after the webhook was answered, in a scope of its own that commits under its lock and skips a busy checkout, so the
-    // webhook waits on no other checkout's lock and no provider call.
-    private async Task CancelOtherLivePaymentsAsync(CheckoutSession session, string declinedAttemptId, BlockState state, CancellationToken cancellationToken)
-    {
-        var ids = new List<string> { session.SessionId };
-
-        ids.AddRange(await _liveCheckouts.ListLiveSessionIdsAsync(state.BlockedNetwork, state.BlockedCustomer, state.BlockedPlatform, MaxOtherCheckoutsCanceled, cancellationToken));
-
-        var work = ids.Distinct(StringComparer.Ordinal)
-            .Take(MaxOtherCheckoutsCanceled + 1)
-            .Select(sessionId => (Func<IServiceProvider, Task>)(services => services.GetRequiredService<BlockedPaymentCanceler>().CancelLivePaymentsAsync(sessionId, declinedAttemptId)))
-            .ToArray();
-
-        await _followUps.ScheduleAsync(work, cancellationToken);
     }
 
     // Under the checkout's lock, the one the engine takes to complete a payment, so a payment being completed is not failed
@@ -310,19 +272,10 @@ public sealed class CardDeclinePaymentEventHandler : PaymentEventBase
         // The payment's own limit of failed confirmations is used up.
         public bool AttemptSpent { get; init; }
 
-        // The network that began the payment, when it is blocked.
-        public string BlockedNetwork { get; set; }
-
-        // The customer the checkout belongs to, when they are blocked.
-        public string BlockedCustomer { get; set; }
-
-        // The agent platform whose buyer began the payment, when it is blocked.
-        public string BlockedPlatform { get; set; }
-
-        // The IPv6 site is blocked.
+        // The network, the IPv6 site, the agent platform or the customer that began the payment is blocked.
         public bool OtherBlock { get; set; }
 
         public bool MayTakeAnotherCard
-            => !AttemptSpent && BlockedNetwork is null && BlockedCustomer is null && BlockedPlatform is null && !OtherBlock;
+            => !AttemptSpent && !OtherBlock;
     }
 }

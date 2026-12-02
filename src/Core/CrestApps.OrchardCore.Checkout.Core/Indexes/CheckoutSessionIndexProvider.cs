@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Models;
-using CrestApps.OrchardCore.Core.Throttling;
 using OrchardCore.Entities;
 using YesSql.Indexes;
 
@@ -33,7 +32,6 @@ public sealed class CheckoutSessionIndexProvider : IndexProvider<CheckoutSession
                 ClientNetworkHash = session.TryGet<CheckoutClientInfo>(out var client) && !client.NetworkIsProxy
                     ? HashNetwork(client.NetworkKey)
                     : null,
-                ClientPlatformHash = HashNetwork(ClientNetworkKey.GetAgentPlatform(client?.NetworkKey)),
             });
     }
 
@@ -43,11 +41,10 @@ public sealed class CheckoutSessionIndexProvider : IndexProvider<CheckoutSession
     public const int NetworkHashLength = 64;
 
     /// <summary>
-    /// The value <see cref="CheckoutSessionIndex.ClientNetworkHash"/> holds for a network key, and
-    /// <see cref="CheckoutSessionIndex.ClientPlatformHash"/> for an agent platform's key: its SHA-256, so the index never
-    /// lists an address next to a checkout. It only keeps addresses out of sight: an IPv4 key's hash can be guessed.
+    /// The value <see cref="CheckoutSessionIndex.ClientNetworkHash"/> holds for a network key: its SHA-256, so the index
+    /// never lists an address next to a checkout. It only keeps addresses out of sight: an IPv4 key's hash can be guessed.
     /// </summary>
-    /// <param name="networkKey">The network key, as <c>CheckoutClientInfo.NetworkKey</c> holds it, or a platform's key.</param>
+    /// <param name="networkKey">The network key, as <c>CheckoutClientInfo.NetworkKey</c> holds it.</param>
     /// <returns>The hash, or <see langword="null"/> for an empty key.</returns>
     public static string HashNetwork(string networkKey)
         => string.IsNullOrEmpty(networkKey)

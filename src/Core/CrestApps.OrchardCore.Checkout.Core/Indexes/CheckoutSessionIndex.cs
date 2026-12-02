@@ -59,11 +59,4 @@ public sealed class CheckoutSessionIndex : MapIndex
     /// began no payment, and for one begun through a proxy every buyer shares, which is never blocked as a network.
     /// </summary>
     public string ClientNetworkHash { get; set; }
-
-    /// <summary>
-    /// A hash of the agent platform whose buyer began the checkout's payment (<see cref="CheckoutSessionIndexProvider.HashNetwork(string)"/>
-    /// of the platform's key), so the card-testing protection can find the live checkouts of every buyer of a platform it
-    /// just blocked. Empty for a checkout no agent platform began.
-    /// </summary>
-    public string ClientPlatformHash { get; set; }
 }

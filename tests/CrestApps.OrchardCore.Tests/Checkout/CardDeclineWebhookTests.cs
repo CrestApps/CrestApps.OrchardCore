@@ -189,42 +189,33 @@ public sealed class CardDeclineWebhookTests
     }
 
     /// <summary>
-    /// SEC-C7 / RL-4 (review round 4): once a network was blocked, the payments it began before kept their client secrets
-    /// until a card was declined on each, so a network that opened many could still try one card per secret. The decline
-    /// that blocks the network now cancels every other live payment it began.
+    /// Round 6 review (S1): once a network was blocked, every later decline from it canceled up to 20 other live payments
+    /// sharing its address, those of other buyers behind carrier-grade NAT or a company gateway included. A network block
+    /// now only refuses new payments: each later decline cancels the declining payment itself, and no other.
     /// </summary>
     [Fact]
-    public async Task OnceANetworkIsBlocked_ItsOtherLivePayments_AreCanceledAtOnce()
+    public async Task ANetworkBlock_CancelsOnlyTheDecliningPayments_NeverOtherPayersPayments()
     {
         var (handler, _) = Create();
 
-        // One network began eight checkouts and holds eight client secrets; another network has one of its own, and the
-        // first network's customer has a saved-card charge in progress, which no card tester started.
+        // Eight buyers behind one address hold a client secret each.
         for (var i = 1; i <= 8; i++)
         {
             await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", Seed($"session-{i}"));
         }
 
-        await SeedAttemptAsync("attempt-other", "pi_other", SeedFrom("session-other", "198.51.100.9"));
-        await SeedAttemptAsync("attempt-renewal", "pi_renewal", Seed("session-renewal"));
-        (await _attempts.FindByIdAsync("attempt-renewal", TestContext.Current.CancellationToken)).IsOffSession = true;
-
-        // One card on each of the first five: the fifth decline blocks the network.
-        for (var i = 1; i <= 5; i++)
+        // One card on each of the first six: the fifth decline blocks the network, and the sixth comes after the block.
+        for (var i = 1; i <= 6; i++)
         {
             await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal(["pi_1", "pi_2", "pi_3", "pi_4", "pi_5", "pi_6", "pi_7", "pi_8"], _canceledIntents.Order(StringComparer.Ordinal));
-        Assert.Equal("pi_5", _canceledIntents[0]);
+        Assert.Equal(["pi_5", "pi_6"], _canceledIntents.Order(StringComparer.Ordinal));
 
-        for (var i = 1; i <= 8; i++)
+        foreach (var pending in new[] { "attempt-1", "attempt-4", "attempt-7", "attempt-8" })
         {
-            Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync($"attempt-{i}", TestContext.Current.CancellationToken)).State);
+            Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync(pending, TestContext.Current.CancellationToken)).State);
         }
-
-        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-other", TestContext.Current.CancellationToken)).State);
-        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-renewal", TestContext.Current.CancellationToken)).State);
     }
 
     [Fact]
@@ -232,19 +223,52 @@ public sealed class CardDeclineWebhookTests
     {
         var (handler, _) = Create();
 
-        // A signed-in customer pays from six networks, one checkout each, plus one more checkout still open.
+        // A signed-in customer pays from six networks, one checkout each, plus one more checkout still open; a renewal of
+        // theirs, which no card tester started, is in progress too.
         for (var i = 1; i <= 6; i++)
         {
             await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedFrom($"session-{i}", $"203.0.113.{i + 10}", ownerId: "customer-1"));
         }
+
+        await SeedAttemptAsync("attempt-renewal", "pi_renewal", SeedFrom("session-renewal", "203.0.113.30", ownerId: "customer-1"));
+        (await _attempts.FindByIdAsync("attempt-renewal", TestContext.Current.CancellationToken)).IsOffSession = true;
 
         for (var i = 1; i <= 5; i++)
         {
             await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
         }
 
-        Assert.Contains("pi_6", _canceledIntents);
+        Assert.Equal(["pi_1", "pi_2", "pi_3", "pi_4", "pi_5", "pi_6"], _canceledIntents.Order(StringComparer.Ordinal));
         Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-renewal", TestContext.Current.CancellationToken)).State);
+    }
+
+    /// <summary>
+    /// Round 6 review (S1): the other payments were canceled on every decline after the block, not once. They are canceled
+    /// once, by the decline that reaches the limit; a later decline cancels only its own payment.
+    /// </summary>
+    [Fact]
+    public async Task ABlockedCustomersOtherPayments_AreCanceledOnce_ByTheDeclineThatReachesTheLimit()
+    {
+        var (handler, _) = Create();
+
+        for (var i = 1; i <= 5; i++)
+        {
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedFrom($"session-{i}", $"203.0.113.{i + 10}", ownerId: "customer-1"));
+            await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
+        }
+
+        // Two payments of the customer that were begun after the block (by a path the gate doesn't see).
+        await SeedAttemptAsync("attempt-7", "pi_7", SeedFrom("session-7", "203.0.113.20", ownerId: "customer-1"));
+        await SeedAttemptAsync("attempt-8", "pi_8", SeedFrom("session-8", "203.0.113.21", ownerId: "customer-1"));
+
+        // Act: a decline after the block.
+        await handler.PaymentFailedAsync(Failed("attempt-7", "pi_7"), TestContext.Current.CancellationToken);
+
+        // Assert: the declining payment is canceled; the other is left to its own first decline.
+        Assert.Contains("pi_7", _canceledIntents);
+        Assert.DoesNotContain("pi_8", _canceledIntents);
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-8", TestContext.Current.CancellationToken)).State);
     }
 
     /// <summary>
@@ -260,7 +284,7 @@ public sealed class CardDeclineWebhookTests
 
         for (var i = 1; i <= 6; i++)
         {
-            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", Seed($"session-{i}"));
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedFrom($"session-{i}", $"203.0.113.{i + 10}", ownerId: "customer-1"));
         }
 
         for (var i = 1; i <= 5; i++)
@@ -287,10 +311,10 @@ public sealed class CardDeclineWebhookTests
 
         for (var i = 1; i <= 6; i++)
         {
-            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", Seed($"session-{i}"));
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedFrom($"session-{i}", $"203.0.113.{i + 10}", ownerId: "customer-1"));
         }
 
-        // Act: the fifth decline blocks the network.
+        // Act: the fifth decline blocks the customer.
         for (var i = 1; i <= 5; i++)
         {
             await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
@@ -316,24 +340,19 @@ public sealed class CardDeclineWebhookTests
     }
 
     /// <summary>
-    /// Round 5: buyers' keys are indexed per buyer, so once an agent platform was blocked, its other buyers' payments kept
-    /// their client secrets. The decline that finds the platform blocked now cancels every live payment of its buyers.
+    /// Round 6 review (S1): once an agent platform was blocked, its other buyers' live payments were canceled, so one buyer
+    /// on a public agent could cancel every other buyer's payment. A platform block now only refuses new payments.
     /// </summary>
     [Fact]
-    public async Task OnceAnAgentPlatformIsBlocked_ItsOtherBuyersLivePayments_AreCanceled()
+    public async Task AnAgentPlatformBlock_NeverCancelsItsOtherBuyersPayments()
     {
-        var (handler, _) = Create(platformLimit: 5);
+        var (handler, gate) = Create(platformLimit: 5);
 
-        static string Buyer(string platform, string checkout)
-            => ClientNetworkKey.ForAgentBuyer(platform, checkout);
-
-        // Six buyers of one platform hold a client secret each; a buyer of another platform holds one too.
+        // Six buyers of one platform hold a client secret each.
         for (var i = 1; i <= 6; i++)
         {
-            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedKey($"session-{i}", Buyer("platform-1", "chk-" + i)));
+            await SeedAttemptAsync($"attempt-{i}", $"pi_{i}", SeedKey($"session-{i}", ClientNetworkKey.ForAgentBuyer("platform-1", "chk-" + i)));
         }
-
-        await SeedAttemptAsync("attempt-other", "pi_other", SeedKey("session-other", Buyer("platform-2", "chk-1")));
 
         // One card on each of the first five buyers: the fifth decline blocks the platform, not any one buyer.
         for (var i = 1; i <= 5; i++)
@@ -341,8 +360,40 @@ public sealed class CardDeclineWebhookTests
             await handler.PaymentFailedAsync(Failed($"attempt-{i}", $"pi_{i}"), TestContext.Current.CancellationToken);
         }
 
-        Assert.Equal(["pi_1", "pi_2", "pi_3", "pi_4", "pi_5", "pi_6"], _canceledIntents.Order(StringComparer.Ordinal));
-        Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+        var next = new CheckoutPaymentBeginningContext(new CheckoutFlow(SeedKey("session-next", ClientNetworkKey.ForAgentBuyer("platform-1", "chk-new"))), CardProvider);
+        await gate.BeginningAsync(next, TestContext.Current.CancellationToken);
+
+        Assert.True(next.IsRefused);
+        Assert.Equal(["pi_5"], _canceledIntents);
+        Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-6", TestContext.Current.CancellationToken)).State);
+    }
+
+    /// <summary>
+    /// Round 6 review (S1): an agent buyer's key names one buyer, so once that buyer is blocked their other live payments,
+    /// such as a new store checkout of the same agent checkout, are canceled; another buyer of the platform's are not.
+    /// </summary>
+    [Fact]
+    public async Task OnceAnAgentBuyerIsBlocked_TheirOtherLivePayments_AreCanceled_AndNoOtherBuyers()
+    {
+        var (handler, _) = Create();
+        var buyer = ClientNetworkKey.ForAgentBuyer("platform-1", "chk-1");
+
+        await SeedAttemptAsync("attempt-1", "pi_1", SeedKey("session-1", buyer));
+        await SeedAttemptAsync("attempt-2", "pi_2", SeedKey("session-2", buyer));
+        await SeedAttemptAsync("attempt-3", "pi_3", SeedKey("session-3", buyer));
+        await SeedAttemptAsync("attempt-other", "pi_other", SeedKey("session-other", ClientNetworkKey.ForAgentBuyer("platform-1", "chk-2")));
+
+        // Three cards on the first payment (which cancels it) and two on the second: the fifth decline blocks the buyer.
+        for (var i = 0; i < 3; i++)
+        {
+            await handler.PaymentFailedAsync(Failed("attempt-1", "pi_1"), TestContext.Current.CancellationToken);
+        }
+
+        await handler.PaymentFailedAsync(Failed("attempt-2", "pi_2"), TestContext.Current.CancellationToken);
+        await handler.PaymentFailedAsync(Failed("attempt-2", "pi_2"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(PaymentAttemptState.Failed, (await _attempts.FindByIdAsync("attempt-3", TestContext.Current.CancellationToken)).State);
+        Assert.Contains("pi_3", _canceledIntents);
         Assert.Equal(PaymentAttemptState.Pending, (await _attempts.FindByIdAsync("attempt-other", TestContext.Current.CancellationToken)).State);
     }
 
@@ -590,6 +641,7 @@ public sealed class CardDeclineWebhookTests
             .AddSingleton(CreateYesSqlSession())
             .AddSingleton<IPaymentFollowUpScheduler>(_followUps)
             .AddSingleton(provider => ActivatorUtilities.CreateInstance<BlockedPaymentCanceler>(provider))
+            .AddSingleton<IPaymentDeclineBlockHandler>(provider => ActivatorUtilities.CreateInstance<BlockedPayerPaymentsBlockHandler>(provider))
             .AddSingleton<IStringLocalizer<PaymentVelocityGate>>(new PassThroughStringLocalizer<PaymentVelocityGate>())
             .AddSingleton(typeof(ILogger<>), typeof(NullLogger<>))
             .AddSingleton<IPaymentDeclineRecorder>(provider => ActivatorUtilities.CreateInstance<PaymentDeclineRecorder>(provider))
@@ -678,7 +730,7 @@ public sealed class CardDeclineWebhookTests
     }
 
     // Answers as LiveCheckoutLookup does over CheckoutSessionIndex (LiveCheckoutLookupTests runs the real query): the live
-    // checkouts whose indexed network hash, platform hash or owner matches, the network hash being empty for a shared proxy.
+    // checkouts whose indexed network hash or owner matches, the network hash being empty for a shared proxy.
     private sealed class SeededLiveCheckoutLookup : ILiveCheckoutLookup
     {
         private readonly List<CheckoutSession> _sessions;
@@ -686,10 +738,9 @@ public sealed class CardDeclineWebhookTests
         public SeededLiveCheckoutLookup(List<CheckoutSession> sessions)
             => _sessions = sessions;
 
-        public Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, string agentPlatformKey, int limit, CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<string>> ListLiveSessionIdsAsync(string networkKey, string ownerId, int limit, CancellationToken cancellationToken = default)
         {
             var hash = CheckoutSessionIndexProvider.HashNetwork(networkKey);
-            var platformHash = CheckoutSessionIndexProvider.HashNetwork(agentPlatformKey);
 
             IReadOnlyList<string> ids = [.. _sessions
                 .Where(session => session.Status is CheckoutSessionStatus.Pending or CheckoutSessionStatus.AwaitingProvider or CheckoutSessionStatus.PaymentPending)
@@ -697,10 +748,7 @@ public sealed class CardDeclineWebhookTests
                 {
                     var indexed = session.TryGet<CheckoutClientInfo>(out var client) && !client.NetworkIsProxy ? CheckoutSessionIndexProvider.HashNetwork(client.NetworkKey) : null;
 
-                    var indexedPlatform = CheckoutSessionIndexProvider.HashNetwork(ClientNetworkKey.GetAgentPlatform(client?.NetworkKey));
-
                     return (hash is not null && string.Equals(indexed, hash, StringComparison.Ordinal)) ||
-                        (platformHash is not null && string.Equals(indexedPlatform, platformHash, StringComparison.Ordinal)) ||
                         (!string.IsNullOrEmpty(ownerId) && string.Equals(session.OwnerId, ownerId, StringComparison.Ordinal));
                 })
                 .Select(session => session.SessionId)

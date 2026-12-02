@@ -78,8 +78,36 @@ public sealed class AgentCheckoutContext
     /// <param name="buyerKey">What names the buyer, such as the agent checkout's id.</param>
     public string GetClientKey(string buyerKey)
         => !string.IsNullOrEmpty(PlatformId)
-            ? global::CrestApps.OrchardCore.Core.Throttling.ClientNetworkKey.ForAgentBuyer(PlatformId, buyerKey)
+            ? global::CrestApps.OrchardCore.Core.Throttling.ClientNetworkKey.ForAgentBuyer(GetLimitPlatformId(), buyerKey)
             : ClientAddress;
+
+    /// <summary>
+    /// Returns the platform the per-platform limits count by: a registered platform's id. An unregistered UCP platform's
+    /// id hashes its profile's address, which the caller chooses, so a new path would be a new platform with fresh budgets.
+    /// Every unregistered platform of one origin counts as one (<see cref="AgentPlatformAddress.GetOriginKey"/>), and one
+    /// whose profile address isn't known counts with every other unregistered platform.
+    /// </summary>
+    public string GetLimitPlatformId()
+        => GetLimitPlatformId(PlatformId, GetProperty(global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentCheckout.ProfileUrlProperty));
+
+    /// <summary>
+    /// Returns the platform the per-platform limits count by (<see cref="GetLimitPlatformId()"/>).
+    /// </summary>
+    /// <param name="platformId">The platform's id.</param>
+    /// <param name="profileUrl">The address of the profile an unregistered platform signed in with.</param>
+    public static string GetLimitPlatformId(string platformId, string profileUrl)
+    {
+        const string prefix = global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentPlatform.UnregisteredIdPrefix;
+
+        if (string.IsNullOrEmpty(platformId) || !platformId.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return platformId;
+        }
+
+        return AgentPlatformAddress.GetOriginKey(profileUrl) is { } origin
+            ? prefix + "origin:" + origin
+            : prefix;
+    }
 
     /// <summary>
     /// Gets or sets the platform's published profile, when its protocol has one (UCP): the keys its signatures and
