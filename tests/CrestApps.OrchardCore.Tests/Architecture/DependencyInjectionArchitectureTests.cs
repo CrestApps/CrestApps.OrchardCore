@@ -54,6 +54,10 @@ public sealed class DependencyInjectionArchitectureTests
     private static readonly DependencyInjectionException[] _serviceProviderExceptions =
     [
         // Existing debt from main's #1389 (Report Builder), baselined when PR #1319 merged main; remove as it is paid down.
+        // Existing debt from main's #1397 (Payroll tax registrations), baselined when PR #1319 merged main; remove as it is paid down.
+        new DependencyInjectionException(
+            "EmployerHandler",
+            "It reads the income tax rules only when the Income Tax feature registers IIncomeTaxRuleManager; a null-object default is the fix."),
         new DependencyInjectionException(
             "ReportExecutionContextFactory",
             "It reads the site's default culture only when the Localization feature registers ILocalizationService; a null-object default is the fix."),

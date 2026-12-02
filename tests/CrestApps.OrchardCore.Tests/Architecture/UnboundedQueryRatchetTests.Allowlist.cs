@@ -197,6 +197,7 @@ public sealed partial class UnboundedQueryRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Payroll/Controllers/PayItemsController.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Controllers/PayRunsController.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Controllers/PayrollFilingsController.cs"] = 3,
+        ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/EmployerDisplayDriver.cs"] = 2, // added for main's #1397 when PR #1319 merged main; remove as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/GarnishmentOrderDisplayDriver.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/PayItemDisplayDriver.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Drivers/PayProfileDisplayDriver.cs"] = 1,

@@ -888,7 +888,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Banking.Abstractions/Checks/ChecksConstants.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.Banking.Abstractions/Disbursements/DisbursementsConstants.cs"] = 4,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/EmployeePayProfile.cs"] = 9,
-        ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/Employer.cs"] = 7, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+        ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/Employer.cs"] = 8, // raised for main's #1379-#1390 and #1397 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/GarnishmentOrder.cs"] = 5,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/PayCode.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Models/PayFrequency.cs"] = 3,
@@ -914,7 +914,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/PayCalculation.cs"] = 9,
         ["src/Abstractions/CrestApps.OrchardCore.Payroll.Abstractions/Services/PayrollFormBoxOptions.cs"] = 2,
         ["src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Models/IncomeTaxModels.cs"] = 5, // raised for main's #1356 when PR #1319 merged main; lower as it is paid down
-        ["src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Services/IIncomeTaxProvider.cs"] = 7,
+        ["src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Services/IIncomeTaxProvider.cs"] = 8, // raised for main's #1397 when PR #1319 merged main; lower as it is paid down
         ["src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Services/IIncomeTaxWithholdingMethod.cs"] = 3,
         ["src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Services/IncomeTaxCategoryOptions.cs"] = 6,
         ["src/Abstractions/CrestApps.OrchardCore.Taxation.Abstractions/Services/IncomeTaxRuleSourceOptions.cs"] = 2,
@@ -998,7 +998,7 @@ public sealed partial class OneTypePerFileRatchetTests
         ["src/Modules/CrestApps.OrchardCore.Payroll/ViewModels/GarnishmentViewModels.cs"] = 3,
         ["src/Modules/CrestApps.OrchardCore.Payroll/ViewModels/PaySetupViewModels.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Payroll/ViewModels/PayrollFilingViewModels.cs"] = 8,
-        ["src/Modules/CrestApps.OrchardCore.Payroll/ViewModels/PayrollViewModels.cs"] = 36, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Payroll/ViewModels/PayrollViewModels.cs"] = 40, // raised for main's #1379-#1390 and #1397 when PR #1319 merged main; lower as it is paid down
         ["src/Modules/CrestApps.OrchardCore.Payroll/WebhooksStartup.cs"] = 2,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Workflows/PayrollEvents.cs"] = 24,
         ["src/Modules/CrestApps.OrchardCore.Payroll/Workflows/PayrollTaskDisplayDriver.cs"] = 2,

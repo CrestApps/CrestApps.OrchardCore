@@ -153,6 +153,7 @@
         "src/Modules/CrestApps.OrchardCore.Orders/Views/OrderSettingsEmails.Edit.cshtml": 10,
         "src/Modules/CrestApps.OrchardCore.Payroll/Views/MyPay/Statement.cshtml": 1,
         "src/Modules/CrestApps.OrchardCore.Payroll/Views/PayRunFields.Edit.cshtml": 6,
+        "src/Modules/CrestApps.OrchardCore.Payroll/Views/Shared/_PayrollRowRepeater.cshtml": 42,
         "src/Modules/CrestApps.OrchardCore.PhoneNumbers.Verifications/Views/TwilioPhoneNumberVerificationSettings.Edit.cshtml": 21,
         "src/Modules/CrestApps.OrchardCore.Plaid/Views/BankAccountLink_Plaid.cshtml": 59,
         "src/Modules/CrestApps.OrchardCore.PointOfSale/Views/PosDepartmentsAdmin/Edit.cshtml": 10,
