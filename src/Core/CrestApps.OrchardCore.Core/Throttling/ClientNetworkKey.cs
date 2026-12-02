@@ -17,6 +17,12 @@ public static class ClientNetworkKey
     /// </summary>
     public const string Unknown = "unknown";
 
+    /// <summary>
+    /// The platform id every agent platform the store doesn't know (an unregistered UCP platform) counts under for the
+    /// platform-wide limits: an origin costs such a caller nothing, so they share one budget.
+    /// </summary>
+    public const string UnregisteredAgentPlatformsId = "ucp-";
+
     private const string AgentPlatformPrefix = "agent-platform:";
 
     private const string AgentBuyerSeparator = "#buyer:";
@@ -42,6 +48,14 @@ public static class ClientNetworkKey
         => string.IsNullOrWhiteSpace(buyerKey) || string.IsNullOrWhiteSpace(platformId)
             ? ForAgentPlatform(platformId)
             : AgentPlatformPrefix + platformId + AgentBuyerSeparator + buyerKey;
+
+    /// <summary>
+    /// Whether a platform's key (<see cref="GetAgentPlatform(string)"/>) is the one every unregistered agent platform
+    /// shares (<see cref="UnregisteredAgentPlatformsId"/>).
+    /// </summary>
+    /// <param name="platformKey">A platform's key.</param>
+    public static bool IsUnregisteredAgentPlatforms(string platformKey)
+        => string.Equals(platformKey, ForAgentPlatform(UnregisteredAgentPlatformsId), StringComparison.Ordinal);
 
     /// <summary>
     /// The platform's key of an agent buyer's key (<see cref="ForAgentBuyer(string, string)"/>), or <see langword="null"/>

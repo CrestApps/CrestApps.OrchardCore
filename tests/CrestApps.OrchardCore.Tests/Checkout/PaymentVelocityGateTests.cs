@@ -469,6 +469,12 @@ public sealed class PaymentVelocityGateTests
         // Assert
         Assert.True(newOrigin.IsRefused);
         Assert.False(registered.IsRefused);
+
+        // The notice says every unregistered platform was stopped, not one platform.
+        var issue = Assert.Single(_issues, issue => issue.Error?.StartsWith("every unregistered agent platform", StringComparison.Ordinal) == true);
+        Assert.Contains("every unregistered agent platform", issue.Message, StringComparison.Ordinal);
+        Assert.Contains("register a platform", issue.Message, StringComparison.Ordinal);
+        Assert.Contains(_blocks, block => block.Policy == CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform && block.Blocked == "every unregistered agent platform");
     }
 
     private static string UnregisteredBuyer(string profileUrl, string checkout)

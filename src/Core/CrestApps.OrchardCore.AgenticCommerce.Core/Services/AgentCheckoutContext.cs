@@ -97,10 +97,8 @@ public sealed class AgentCheckoutContext
     /// <param name="platformId">The platform's id.</param>
     public static string GetLimitPlatformId(string platformId)
     {
-        const string prefix = global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentPlatform.UnregisteredIdPrefix;
-
-        return !string.IsNullOrEmpty(platformId) && platformId.StartsWith(prefix, StringComparison.Ordinal)
-            ? prefix
+        return !string.IsNullOrEmpty(platformId) && platformId.StartsWith(global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentPlatform.UnregisteredIdPrefix, StringComparison.Ordinal)
+            ? global::CrestApps.OrchardCore.Core.Throttling.ClientNetworkKey.UnregisteredAgentPlatformsId
             : platformId;
     }
 

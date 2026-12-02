@@ -105,7 +105,9 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
                         session,
                         attempt,
                         PaymentIssueKinds.SuspectedCardTesting,
-                        "Card payments from one agent platform's buyers were declined so often that the store stopped taking card payments from that platform for a while. Someone may be testing stolen cards through it.",
+                        ClientNetworkKey.IsUnregisteredAgentPlatforms(platform)
+                            ? "Card payments from the buyers of agent platforms the store doesn't know were declined so often that the store stopped taking card payments from every unregistered agent platform for a while. They share one limit, so one caller may have caused it; register a platform to give it its own. Someone may be testing stolen cards."
+                            : "Card payments from one agent platform's buyers were declined so often that the store stopped taking card payments from that platform for a while. Someone may be testing stolen cards through it.",
                         cancellationToken));
                 }
             }
@@ -225,7 +227,7 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
 
         if (string.Equals(policy, CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform, StringComparison.Ordinal))
         {
-            return "agent platform " + key;
+            return ClientNetworkKey.IsUnregisteredAgentPlatforms(key) ? "every unregistered agent platform" : "agent platform " + key;
         }
 
         return string.Equals(policy, CheckoutConstants.AttemptPolicies.PaymentDeclineCustomer, StringComparison.Ordinal)
