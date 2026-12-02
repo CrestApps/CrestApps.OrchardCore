@@ -170,6 +170,13 @@ public sealed class InstallmentPlan : CatalogItem, ITimestampedModel
     public DateTime? CompletedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether the plan is complete and what it pays for (an order paid later) has not
+    /// been told yet: the <c>IInstallmentPlanEventHandler</c> implementations run after the plan is saved, in a unit of
+    /// work of their own, and clear it; the schedule sweep retries a plan that still has it.
+    /// </summary>
+    public bool CompletionAnnouncementPending { get; set; }
+
+    /// <summary>
     /// Gets or sets when the plan was canceled.
     /// </summary>
     public DateTime? CanceledUtc { get; set; }

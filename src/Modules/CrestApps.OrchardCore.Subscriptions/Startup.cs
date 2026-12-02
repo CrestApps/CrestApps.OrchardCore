@@ -346,6 +346,7 @@ public sealed class InstallmentPlansStartup : StartupBase
         services.AddScoped<IInstallmentPlanStore, InstallmentPlanStore>();
         services.AddScoped<IInstallmentPlanService, DefaultInstallmentPlanService>();
         services.AddScoped<InstallmentPlanCustomerResolver>();
+        services.AddScoped<InstallmentPlanCompletionAnnouncer>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(InstallmentPlanEmailKinds.Notice, LocalizationSource.Create<InstallmentPlansStartup>("Installment plan notice"), LocalizationSource.Create<InstallmentPlansStartup>("{{ InstallmentPlan }}: the plan."));
         services.AddScoped<ITransactionPaymentHandler, InstallmentPlanTransactionPaymentHandler>();

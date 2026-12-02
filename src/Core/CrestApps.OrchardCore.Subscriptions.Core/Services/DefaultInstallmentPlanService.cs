@@ -57,7 +57,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
     private readonly ITransactionSettlementService _settlementService;
     private readonly CheckoutInvoiceBuilder _invoiceBuilder;
     private readonly InstallmentPlanCustomerResolver _customerResolver;
-    private readonly IEnumerable<IInstallmentPlanEventHandler> _eventHandlers;
+    private readonly InstallmentPlanCompletionAnnouncer _completionAnnouncer;
     private readonly IDistributedLock _distributedLock;
     private readonly ISiteService _siteService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -88,7 +88,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         ITransactionSettlementService settlementService,
         CheckoutInvoiceBuilder invoiceBuilder,
         InstallmentPlanCustomerResolver customerResolver,
-        IEnumerable<IInstallmentPlanEventHandler> eventHandlers,
+        InstallmentPlanCompletionAnnouncer completionAnnouncer,
         IDistributedLock distributedLock,
         ISiteService siteService,
         IHttpContextAccessor httpContextAccessor,
@@ -114,7 +114,7 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         _settlementService = settlementService;
         _invoiceBuilder = invoiceBuilder;
         _customerResolver = customerResolver;
-        _eventHandlers = eventHandlers;
+        _completionAnnouncer = completionAnnouncer;
         _distributedLock = distributedLock;
         _siteService = siteService;
         _httpContextAccessor = httpContextAccessor;
@@ -1106,41 +1106,22 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         var wasCompleted = plan.Status == InstallmentPlanStatus.Completed;
         var result = await mutate(plan);
 
-        // What the plan pays for (an order paid later) hears of its completion before the plan is saved, so what the
-        // handlers change is committed with it. When one fails, the unit of work is canceled, so nothing of this run is
-        // kept, and the plan completes and is announced again on its next run.
-        if (!wasCompleted && plan.Status == InstallmentPlanStatus.Completed && !await AnnounceCompletedAsync(plan, cancellationToken))
-        {
-            await _session.CancelAsync();
-
-            return new InstallmentPlanResult().Fail(string.Empty, S["The plan's completion could not be recorded. It is tried again on the plan's next run."]);
-        }
+        // A plan that completes is saved marked until what it pays for (an order paid later) is told, with what completed
+        // it (a settlement, a card's charge), whatever the telling does. It is told after the save, still under the lock,
+        // in a unit of work of its own; a plan the telling failed for stays marked, and the sweep tells it again.
+        plan.CompletionAnnouncementPending |= !wasCompleted && plan.Status == InstallmentPlanStatus.Completed;
 
         await _planStore.UpdateAsync(plan, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
 
+        if (plan is { Status: InstallmentPlanStatus.Completed, CompletionAnnouncementPending: true } && await _completionAnnouncer.AnnounceAsync(plan.ItemId, cancellationToken))
+        {
+            plan.CompletionAnnouncementPending = false;
+        }
+
         result.Plan ??= plan;
 
         return result;
-    }
-
-    private async Task<bool> AnnounceCompletedAsync(InstallmentPlan plan, CancellationToken cancellationToken)
-    {
-        foreach (var handler in _eventHandlers)
-        {
-            try
-            {
-                await handler.CompletedAsync(new InstallmentPlanCompletedContext(plan), cancellationToken);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                _logger.LogError(exception, "The completion of installment plan '{PlanId}' could not be handled; it is tried again on the plan's next run.", plan.ItemId);
-
-                return false;
-            }
-        }
-
-        return true;
     }
 
     // Starts the schedule once the first payment is in. Returns whether the plan is active afterwards.
