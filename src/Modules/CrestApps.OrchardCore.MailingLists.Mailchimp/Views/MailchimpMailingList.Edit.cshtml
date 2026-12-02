@@ -49,21 +49,12 @@
     </div>
 </div>
 
-<div class="ocat-limited-wrapper" asp-validation-class-for="CouponMergeTag">
-    <label asp-for="CouponMergeTag" class="ocat-label">@T["Coupon merge tag"]</label>
+<div class="ocat-limited-wrapper" asp-validation-class-for="OfferMergeTag">
+    <label asp-for="OfferMergeTag" class="ocat-label">@T["Welcome offer merge tag"]</label>
     <div class="ocat-limited">
-        <input asp-for="CouponMergeTag" class="form-control" maxlength="10" autocomplete="off" />
-        <span asp-validation-for="CouponMergeTag" class="text-danger"></span>
-        <span class="hint">
-            @if (Model.CouponDeliveredByProvider)
-            {
-                @T["The list's welcome coupon is delivered by the provider: each member's code is written to this text merge field, for your Mailchimp welcome automation to send. The audience must have the field."]
-            }
-            else
-            {
-                @T["Used only when the list's welcome coupon is delivered by the provider: each member's code is written to this text merge field."]
-            }
-        </span>
+        <input asp-for="OfferMergeTag" class="form-control" maxlength="10" autocomplete="off" />
+        <span asp-validation-for="OfferMergeTag" class="text-danger"></span>
+        <span class="hint">@T["Used when a feature gives members a welcome offer and leaves its delivery to the provider: each member's code is written to this text merge field, for your Mailchimp welcome automation to send. The audience must have the field."]</span>
         @if (canAct)
         {
             <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("CreateMergeField", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, returnUrl })">@T["Create the Merge Field in Mailchimp"]</button>

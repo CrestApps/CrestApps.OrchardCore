@@ -12,9 +12,13 @@ If you send your newsletters with Mailchimp, a mailing list can live in a Mailch
 | --- | --- |
 | **Menu** | **Settings** → **Mailing Lists** (the connection), **Mailing Lists** → **Lists** (a list's **Mailchimp** card) |
 | **Permission** | Manage the mailing lists settings (the connection), Manage mailing lists (the lists) |
-| **Feature** | Mailing Lists Mailchimp |
+| **Feature** | Mailing Lists Mailchimp (Preview) |
 
 <AskYourAdmin />
+
+:::caution Preview
+This feature is a preview and hasn't been tried with a real Mailchimp account yet. Try it with a test audience before you use it for real subscribers.
+:::
 
 ## Connect your site to Mailchimp
 
@@ -41,7 +45,7 @@ To turn Mailchimp off, empty **API key secret** and save.
 | **Audience** | The Mailchimp audience the list's people are kept in. Changing it forgets the list's webhook: register it again, and delete the old one in Mailchimp (**Audience** → **Settings** → **Webhooks**). |
 | **Tags** | Tags added to each person sent to Mailchimp, separated by commas, such as *website-signup*. Mailchimp creates a tag that doesn't exist yet. |
 | **Send the name in the FNAME and LNAME merge fields** | The first word of the name goes in FNAME and the rest in LNAME. Name changes made in Mailchimp come back to the site. |
-| **Coupon merge tag** | Used only when the list's [welcome coupon](welcome-coupon.md) is sent by Mailchimp: each person's code is written to this merge field, such as *COUPON*. **Create the Merge Field in Mailchimp** adds it to the audience. |
+| **Welcome offer merge tag** | Used when a welcome offer, such as the list's [welcome coupon](welcome-coupon.md), is sent by Mailchimp: each person's code is written to this merge field, *OFFER* unless you change it. **Create the Merge Field in Mailchimp** adds it to the audience. |
 | **Confirmation e-mail** | Says who sends the confirmation e-mail. To let Mailchimp send it, set **Confirm sign-ups** in the **Confirmation** card to **The provider sends its own confirmation e-mail**. |
 | **Webhook** | Whether the webhook is registered. **Register the Webhook** (or **Register the Webhook Again**) sets it up. Mailchimp must reach your site from the internet over HTTPS, at your site's base URL (**Settings** → **General**). |
 
@@ -73,7 +77,7 @@ Once a day, the site also reads the changes made in Mailchimp since the last tim
 ## Things to know
 
 - **People already on the list aren't copied.** When you move an existing list to Mailchimp, only the changes made after the move go to Mailchimp. People Mailchimp already has come to your site only when they change in Mailchimp.
-- **People added in Mailchimp get no welcome coupon from your site.** A person who joins with a Mailchimp form, or whom a Mailchimp admin adds, is added to your list, but your site sends them no welcome e-mail and no welcome code, as for an import. A person who signs up on your site and confirms in Mailchimp gets the code.
+- **People added in Mailchimp get no welcome offer from your site.** A person who joins with a Mailchimp form, or whom a Mailchimp admin adds, is added to your list, but your site sends them no welcome e-mail and no welcome code, as for an import. A person who signs up on your site and confirms in Mailchimp gets the code.
 - **A code sent by Mailchimp on a list Mailchimp confirms** is written to the merge field as soon as the person confirms.
 - **While the Mailchimp feature is off,** sign-ups still work, and every change waits on your site until the feature is on again, then goes to Mailchimp. On a list Mailchimp confirms, the site sends its own confirmation e-mail meanwhile, so a person who has not confirmed yet may also get Mailchimp's once it is back.
 - **Erasing is permanent.** The **Erase** confirmation reminds you that Mailchimp deletes the address for good and that it can never be imported into the audience again.

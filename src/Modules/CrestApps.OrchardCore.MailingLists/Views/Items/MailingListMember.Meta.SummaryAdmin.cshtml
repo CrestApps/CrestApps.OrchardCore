@@ -5,3 +5,7 @@
 {
     <span class="badge ta-badge fw-normal" title="@T["How the member joined"]"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> @Model.Value.Source</span>
 }
+@if (!string.IsNullOrEmpty(Model.Value.SourceName))
+{
+    <span class="badge ta-badge fw-normal" title="@T["Signed up at"]"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> @Model.Value.SourceName</span>
+}

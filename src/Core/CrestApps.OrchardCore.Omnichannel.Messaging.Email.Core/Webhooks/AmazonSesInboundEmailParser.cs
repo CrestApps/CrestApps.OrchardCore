@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Webhooks;
 
@@ -164,7 +165,7 @@ public sealed class AmazonSesInboundEmailParser : IInboundEmailWebhookParser
     // Whether the From domain SES evaluated (mail.commonHeaders.from) is the domain of the From address parsed here.
     internal static bool IsSameFromDomain(JsonElement notification, string parsedFrom)
     {
-        if (!OmnichannelEmailAddress.IsValid(parsedFrom) ||
+        if (!EmailAddresses.IsUsable(parsedFrom) ||
             !notification.TryGetProperty("mail", out var mail) ||
             !mail.TryGetProperty("commonHeaders", out var headers) ||
             !headers.TryGetProperty("from", out var from) ||

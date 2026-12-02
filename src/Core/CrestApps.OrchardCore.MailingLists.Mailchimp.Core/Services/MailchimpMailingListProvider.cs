@@ -200,7 +200,7 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
             ["status_if_new"] = plan.StatusIfNew,
         };
 
-        var mergeFields = BuildMergeFields(list, member, settings);
+        var mergeFields = BuildMergeFields(member, settings);
 
         if (mergeFields.Count > 0)
         {
@@ -234,7 +234,6 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
     }
 
     private static JsonObject BuildMergeFields(
-        MailingList list,
         MailingListMember member,
         MailchimpListSettings settings)
     {
@@ -255,16 +254,13 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
             }
         }
 
-        if (!string.IsNullOrEmpty(member.CouponCodeId)
-            && MailchimpListSettingsExtensions.IsValidMergeTag(settings.CouponMergeTag)
-            && list.TryGet<MailingListWelcomeCoupon>(out var coupon)
-            && coupon is { IsEnabled: true, Delivery: MailingListCouponDelivery.Provider })
+        // The feature that gave a welcome offer keeps it on the member, and says whether the provider delivers it.
+        if (MailchimpListSettingsExtensions.IsValidMergeTag(settings.OfferMergeTag)
+            && member.TryGet<MailingListMemberIncentive>(out var incentive)
+            && incentive is { ForProvider: true }
+            && !string.IsNullOrWhiteSpace(incentive.Code))
         {
-            // The welcome coupon feature keeps the issued code on the member, so the provider reads it there.
-            if (member.TryGet<MailingListMemberCoupon>(out var issued) && !string.IsNullOrWhiteSpace(issued?.Code))
-            {
-                mergeFields[settings.CouponMergeTag] = issued.Code.Trim();
-            }
+            mergeFields[settings.OfferMergeTag] = incentive.Code.Trim();
         }
 
         return mergeFields;

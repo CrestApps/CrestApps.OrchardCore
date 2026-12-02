@@ -54,6 +54,14 @@
                 </div>
             </div>
         </div>
+        <div class="ocat-limited-wrapper" asp-validation-class-for="SourceName">
+            <label asp-for="SourceName" class="ocat-label">@T["Sign-up place"]</label>
+            <div class="ocat-limited">
+                <input asp-for="SourceName" class="form-control" maxlength="@MailingListSignupPart.MaxSourceNameLength" />
+                <span asp-validation-for="SourceName"></span>
+                <span class="hint">@T["Optional. A name for where the form is, such as footer or blog, kept on the people it signs up so you can compare sign-ups by where they came from."]</span>
+            </div>
+        </div>
         <div class="ocat-wrapper">
             <label asp-for="SuccessMessage" class="ocat-label">@T["After signing up"]</label>
             <div class="ocat-end">

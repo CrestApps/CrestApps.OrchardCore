@@ -17,3 +17,8 @@
     <input asp-for="PersonName" class="form-control code" />
     <span class="hint">@T["Optional. Liquid is allowed."]</span>
 </div>
+<div class="mb-3">
+    <label asp-for="SourceName" class="form-label">@T["Sign-up place"]</label>
+    <input asp-for="SourceName" class="form-control code" />
+    <span class="hint">@T["Optional. A name for where the person signed up, such as contact-form, kept on a new member. Liquid is allowed."]</span>
+</div>

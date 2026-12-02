@@ -34,6 +34,11 @@ public class MailingListSignupPartViewModel
     public bool AskForName { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of where the form is, such as <c>footer</c>.
+    /// </summary>
+    public string SourceName { get; set; }
+
+    /// <summary>
     /// Gets or sets what the visitor reads after signing up.
     /// </summary>
     public string SuccessMessage { get; set; }

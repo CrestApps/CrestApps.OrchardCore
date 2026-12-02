@@ -7,13 +7,14 @@ namespace CrestApps.OrchardCore.MailingLists.Models;
 
 /// <summary>
 /// A mailing list people sign up to, such as "Weekly news". Its provider decides where the list lives; provider
-/// settings and the welcome coupon are kept in <see cref="CatalogItem.Properties"/> by their own display drivers.
+/// settings and the settings of other features (such as a welcome offer) are kept in <see cref="CatalogItem.Properties"/>
+/// by their own display drivers.
 /// </summary>
 public sealed class MailingList : CatalogItem, INameAwareModel, IAuditedModel
 {
     /// <summary>
     /// Gets or sets the YesSql document id. YesSql sets it, so a record saved again after a commit earlier in the same
-    /// request (issuing a welcome coupon commits) updates its document instead of adding a second one. It belongs to the
+    /// request (an observer that commits, such as an incentive issuer) updates its document instead of adding a second one. It belongs to the
     /// database it is stored in, so it is never written to the record's JSON or to an export.
     /// </summary>
     [JsonIgnore]
@@ -58,6 +59,12 @@ public sealed class MailingList : CatalogItem, INameAwareModel, IAuditedModel
     /// Gets or sets the consent text shown on the sign-up form and kept on each member as evidence of what they agreed to.
     /// </summary>
     public string ConsentText { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version of <see cref="ConsentText"/>: 1 for the first text, one more each time the text changes,
+    /// so each member's evidence says which version they agreed to.
+    /// </summary>
+    public int ConsentTextVersion { get; set; }
 
     /// <summary>
     /// Gets or sets whether a welcome e-mail is sent when a person is subscribed.

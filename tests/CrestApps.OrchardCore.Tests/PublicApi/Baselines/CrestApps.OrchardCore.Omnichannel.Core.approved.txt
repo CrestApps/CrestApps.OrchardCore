@@ -153,12 +153,6 @@ namespace CrestApps.OrchardCore.Omnichannel.Core
             public const string SmsReceived = "sms-inbound";
         }
     }
-    public static class OmnichannelEmailAddress
-    {
-        public static bool IsValid(string address) { }
-        public static string Normalize(string address) { }
-        public static string[] WithCanonicalForms(System.Collections.Generic.IEnumerable<string> addresses) { }
-    }
     public static class StringExtensions
     {
         public static string GetCleanedPhoneNumber(this string phoneNumber) { }

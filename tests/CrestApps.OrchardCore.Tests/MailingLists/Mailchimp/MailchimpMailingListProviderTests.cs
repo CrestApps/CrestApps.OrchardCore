@@ -222,24 +222,17 @@ public sealed class MailchimpMailingListProviderTests
     }
 
     [Fact]
-    public async Task Push_WelcomeCouponDeliveredByTheProvider_WritesTheCodeToTheCouponMergeField()
+    public async Task Push_AWelcomeOfferForTheProvider_WritesTheCodeToTheOfferMergeField()
     {
         // Arrange
         using var context = new MailchimpTestContext();
         var path = MailchimpTestContext.MemberPath(Email);
         context.Handler.Answer(HttpMethod.Put, path, """{"id":"x","status":"subscribed"}""");
 
-        var list = MailchimpTestContext.List(configure: settings => settings.CouponMergeTag = "OFFER");
-        list.Put(new MailingListWelcomeCoupon
-        {
-            IsEnabled = true,
-            CouponId = "coupon-1",
-            Delivery = MailingListCouponDelivery.Provider,
-        });
+        var list = MailchimpTestContext.List(configure: settings => settings.OfferMergeTag = "WELCOME");
 
         var member = MailchimpTestContext.Member(Email, MailingListMemberStatus.Subscribed);
-        member.CouponCodeId = "code-1";
-        member.Put(new MailingListMemberCoupon { Code = "WELCOME-ABC123" });
+        member.Put(new MailingListMemberIncentive { Code = "WELCOME-ABC123", ForProvider = true });
 
         // Act
         var result = await context.Provider.PushAsync(list, member, MailingListPushKind.Upsert, TestContext.Current.CancellationToken);
@@ -247,11 +240,30 @@ public sealed class MailchimpMailingListProviderTests
         // Assert
         Assert.True(result.Succeeded);
         var (_, _, _, body) = Assert.Single(context.Handler.Calls);
+        Assert.Equal("WELCOME-ABC123", body["merge_fields"]!["WELCOME"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Push_AWelcomeOfferForTheProvider_UsesTheOfferMergeTagByDefault()
+    {
+        // Arrange
+        using var context = new MailchimpTestContext();
+        var path = MailchimpTestContext.MemberPath(Email);
+        context.Handler.Answer(HttpMethod.Put, path, """{"id":"x","status":"subscribed"}""");
+
+        var member = MailchimpTestContext.Member(Email, MailingListMemberStatus.Subscribed);
+        member.Put(new MailingListMemberIncentive { Code = "WELCOME-ABC123", ForProvider = true });
+
+        // Act
+        await context.Provider.PushAsync(MailchimpTestContext.List(), member, MailingListPushKind.Upsert, TestContext.Current.CancellationToken);
+
+        // Assert
+        var (_, _, _, body) = Assert.Single(context.Handler.Calls);
         Assert.Equal("WELCOME-ABC123", body["merge_fields"]!["OFFER"]!.GetValue<string>());
     }
 
     [Fact]
-    public async Task Push_WelcomeCouponDeliveredByEmail_SendsNoCouponMergeField()
+    public async Task Push_AWelcomeOfferTheSiteDelivers_SendsNoOfferMergeField()
     {
         // Arrange
         using var context = new MailchimpTestContext();
@@ -259,16 +271,9 @@ public sealed class MailchimpMailingListProviderTests
         context.Handler.Answer(HttpMethod.Put, path, """{"id":"x","status":"subscribed"}""");
 
         var list = MailchimpTestContext.List(configure: settings => settings.SendNameMergeFields = false);
-        list.Put(new MailingListWelcomeCoupon
-        {
-            IsEnabled = true,
-            CouponId = "coupon-1",
-            Delivery = MailingListCouponDelivery.Email,
-        });
 
         var member = MailchimpTestContext.Member(Email, MailingListMemberStatus.Subscribed, "Ada");
-        member.CouponCodeId = "code-1";
-        member.Put(new MailingListMemberCoupon { Code = "WELCOME-ABC123" });
+        member.Put(new MailingListMemberIncentive { Code = "WELCOME-ABC123", ForProvider = false });
 
         // Act
         await context.Provider.PushAsync(list, member, MailingListPushKind.Upsert, TestContext.Current.CancellationToken);

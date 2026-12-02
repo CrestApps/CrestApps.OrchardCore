@@ -31,6 +31,7 @@ internal sealed class MailingListWorkflowObserver : MailingListMemberObserverBas
             ["Name"] = member.Contact?.Name,
             ["Status"] = member.Status.ToString(),
             ["Source"] = context.Source,
+            ["SourceName"] = member.SourceName,
         };
 
         ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<IWorkflowManager>().TriggerEventAsync(name, input, member.ItemId));

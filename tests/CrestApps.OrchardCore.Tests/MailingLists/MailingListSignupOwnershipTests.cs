@@ -60,10 +60,36 @@ public sealed class MailingListSignupOwnershipTests
         Assert.True(request.EmailVerifiedByAccount);
     }
 
-    private MailingListSignupController Controller(string accountEmail)
+    [Fact]
+    public async Task TheWidgetsSignUpPlace_GoesWithTheSignUp_AndWinsOverAPostedOne()
+    {
+        // Arrange
+        var controller = Controller(accountEmail: "sam@example.com", widgetSourceName: "footer");
+
+        // Act
+        await controller.Subscribe("widget-1", "ann@example.com", name: null, listIds: null, returnUrl: null, source: "blog");
+
+        // Assert
+        Assert.Equal("footer", Assert.Single(_requests).SourceName);
+    }
+
+    [Fact]
+    public async Task APostedSignUpPlace_GoesWithTheSignUp_WhenTheWidgetNamesNone()
+    {
+        // Arrange
+        var controller = Controller(accountEmail: "sam@example.com");
+
+        // Act
+        await controller.Subscribe("widget-1", "ann@example.com", name: null, listIds: null, returnUrl: null, source: "blog");
+
+        // Assert
+        Assert.Equal("blog", Assert.Single(_requests).SourceName);
+    }
+
+    private MailingListSignupController Controller(string accountEmail, string widgetSourceName = null)
     {
         var widget = new ContentItem { ContentItemId = "widget-1", ContentType = "MailingListSignup" };
-        widget.Apply(new MailingListSignupPart { ListIds = ["list-1"] });
+        widget.Apply(new MailingListSignupPart { ListIds = ["list-1"], SourceName = widgetSourceName });
 
         var contentManager = new Mock<IContentManager>();
         contentManager

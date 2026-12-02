@@ -6,11 +6,11 @@
     <Description>
       $(OCCMSDescription)
 
-      Mailing lists and newsletter sign-up: a sign-up widget, double opt-in by e-mail, a one-time welcome coupon,
-      unsubscribe links on the one e-mail preferences page, and a provider seam that keeps a list at an outside e-mail
-      marketing service.
+      Mailing lists and newsletter sign-up: a sign-up widget, double opt-in by e-mail, the evidence of each person's
+      consent, unsubscribe links on the one e-mail preferences page, and a provider seam that keeps a list at an outside
+      e-mail marketing service.
     </Description>
-    <PackageTags>$(PackageTags) CrestApps OrchardCoreCMS MailingLists Newsletter Subscribers DoubleOptIn Coupons</PackageTags>
+    <PackageTags>$(PackageTags) CrestApps OrchardCoreCMS MailingLists Newsletter Subscribers DoubleOptIn</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -46,7 +46,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Abstractions\CrestApps.OrchardCore.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Checkout.Abstractions\CrestApps.OrchardCore.Checkout.Abstractions.csproj" />
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Consent.Abstractions\CrestApps.OrchardCore.Consent.Abstractions.csproj" />
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.MailingLists.Abstractions\CrestApps.OrchardCore.MailingLists.Abstractions.csproj" />
     <ProjectReference Include="..\..\Abstractions\CrestApps.OrchardCore.Outreach.Abstractions\CrestApps.OrchardCore.Outreach.Abstractions.csproj" />
@@ -58,7 +57,6 @@
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Recipes.Core\CrestApps.OrchardCore.Recipes.Core.csproj" />
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Reports.Core\CrestApps.OrchardCore.Reports.Core.csproj" />
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.YesSql.Core\CrestApps.OrchardCore.YesSql.Core.csproj" />
-    <ProjectReference Include="..\CrestApps.OrchardCore.Checkout\CrestApps.OrchardCore.Checkout.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Consent\CrestApps.OrchardCore.Consent.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
   </ItemGroup>

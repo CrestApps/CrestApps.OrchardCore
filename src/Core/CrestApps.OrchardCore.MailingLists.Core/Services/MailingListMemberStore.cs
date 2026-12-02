@@ -101,6 +101,13 @@ public sealed class MailingListMemberStore : DocumentCatalog<MailingListMember, 
             members = members.Where(index => index.Source == source);
         }
 
+        if (!string.IsNullOrWhiteSpace(query.SourceName))
+        {
+            var sourceName = query.SourceName.Trim();
+
+            members = members.Where(index => index.SourceName == sourceName);
+        }
+
         if (query.NotSyncedOnly)
         {
             members = members.Where(index => index.SyncState != MailingListSyncState.Synced);
@@ -120,6 +127,47 @@ public sealed class MailingListMemberStore : DocumentCatalog<MailingListMember, 
             .ListAsync(cancellationToken);
 
         return (count, [.. page]);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> ListSourceNamesAsync(string listId, int max, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(listId) || max <= 0)
+        {
+            return [];
+        }
+
+        var configuration = Session.Store.Configuration;
+        var dialect = configuration.SqlDialect;
+        var table = dialect.QuoteForTableName(configuration.TablePrefix + configuration.TableNameConvention.GetIndexTable(typeof(MailingListMemberIndex), CollectionName), configuration.Schema);
+        var sourceName = dialect.QuoteForColumnName(nameof(MailingListMemberIndex.SourceName));
+        var listIdColumn = dialect.QuoteForColumnName(nameof(MailingListMemberIndex.ListId));
+
+        // The names are few next to the members: the database reads them distinct off the list's index.
+        var transaction = await Session.BeginTransactionAsync(cancellationToken);
+        await using var command = transaction.Connection.CreateCommand();
+
+        command.Transaction = transaction;
+        command.CommandText = $"SELECT DISTINCT {sourceName} FROM {table} WHERE {listIdColumn} = @ListId AND {sourceName} IS NOT NULL";
+
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "@ListId";
+        parameter.Value = listId;
+        command.Parameters.Add(parameter);
+
+        var names = new List<string>();
+
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            while (names.Count < max && await reader.ReadAsync(cancellationToken))
+            {
+                names.Add(reader.GetString(0));
+            }
+        }
+
+        names.Sort(StringComparer.OrdinalIgnoreCase);
+
+        return names;
     }
 
     /// <inheritdoc/>

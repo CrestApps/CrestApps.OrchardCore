@@ -12,9 +12,11 @@ A mailing list can thank each new subscriber with a discount code, such as *15% 
 | --- | --- |
 | **Menu** | **Mailing Lists** → **Lists**, then **Edit** on a list |
 | **Permission** | Manage mailing lists |
-| **Feature** | Mailing List Welcome Coupon (it needs Checkout) |
+| **Feature** | Mailing List Welcome Coupon, in the **Checkout for Mailing Lists** module. It needs Checkout and Mailing Lists, and turning it on turns them on too. |
 
 <AskYourAdmin />
+
+The welcome coupon belongs to Checkout, where your coupons live. With only Mailing Lists on, or only Checkout, no coupon option shows anywhere: turn on **Mailing List Welcome Coupon** under **Tools** â†’ **Features** to get the **Welcome Coupon** card on each list.
 
 ## Before you start: the coupon
 
@@ -45,7 +47,7 @@ It depends on the list's **Confirm sign-ups** setting and on **Issue the code**:
 | Confirm sign-ups | Issue the code | What the person gets |
 | --- | --- | --- |
 | Single opt-in | At sign-up | The welcome e-mail with the code, at once. |
-| Single opt-in | Once the address is verified | The **Claim the welcome coupon** e-mail. Its button opens a page with **Confirm**. Once they click it, the code shows on the page and comes in the welcome e-mail. |
+| Single opt-in | Once the address is verified | The **Confirm to Get a Welcome Offer** e-mail. Its button opens a page with **Confirm**. Once they click it, the code shows on the page and comes in the welcome e-mail. |
 | Double opt-in | At sign-up | The code is already in the confirmation e-mail. Once they click **Confirm**, it also shows on the page and comes in the welcome e-mail. |
 | Double opt-in | Once the address is verified | Once they click **Confirm**, the code shows on the page and comes in the welcome e-mail. |
 | The provider confirms | Either | The code is made when the outside service says the person confirmed. The site e-mails it, unless you chose **The list's provider sends it from the member's profile**: then the code is written to the person's profile at the service right away. |
@@ -67,4 +69,4 @@ People you add yourself with **Add Member**, or that a recipe brings in, never g
 
 On the coupon's page, **Download them (CSV)** gives every code made from it. A welcome code shows the e-mail address it is for, when it ends, and the person it was given to.
 
-A person's page under the list's [members](members.md) shows **Welcome coupon: Issued** when they got one.
+A person's page under the list's [members](members.md) shows **Welcome offer** with their code when they got one.

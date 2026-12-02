@@ -31,6 +31,7 @@ public sealed class MailingListMemberIndexProvider : IndexProvider<MailingListMe
                 SubscribedUtc = member.SubscribedUtc,
                 StatusChangedUtc = member.StatusChangedUtc,
                 Source = MailingListsIndexSchema.Cut(member.Source, MailingListsIndexSchema.SourceLength),
+                SourceName = MailingListsIndexSchema.Cut(member.SourceName, MailingListsIndexSchema.SourceLength),
                 SyncState = member.SyncState,
             });
 }

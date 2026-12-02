@@ -7,7 +7,7 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Emails;
 public sealed class MailingListEmailLinks
 {
     /// <summary>
-    /// Gets or sets the link that confirms the sign-up or claims the welcome coupon.
+    /// Gets or sets the link that confirms the sign-up or claims what waits for the verification.
     /// </summary>
     public string Verify { get; set; }
 

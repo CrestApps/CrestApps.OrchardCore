@@ -21,8 +21,18 @@ public interface IMailingListMemberService
     /// </summary>
     /// <param name="token">The token from the link.</param>
     /// <param name="cancellationToken">The token that cancels the operation.</param>
-    /// <returns>What happened, with the member and any coupon to show.</returns>
+    /// <returns>What happened, with the member and any incentive to show.</returns>
     Task<MailingListVerifyResult> VerifyAsync(string token, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Verifies the address a confirmation or claim link was sent to, subscribes a pending member, and keeps the request
+    /// the person confirmed from as consent evidence.
+    /// </summary>
+    /// <param name="token">The token from the link.</param>
+    /// <param name="client">The confirming request's address and user agent, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>What happened, with the member and any incentive to show.</returns>
+    Task<MailingListVerifyResult> VerifyAsync(string token, MailingListClientInfo client, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Returns the member a verification token points at, without changing anything, so a page can show what the link

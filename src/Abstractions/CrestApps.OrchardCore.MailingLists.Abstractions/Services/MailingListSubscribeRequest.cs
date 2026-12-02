@@ -33,6 +33,12 @@ public sealed class MailingListSubscribeRequest
     public string SourceId { get; init; }
 
     /// <summary>
+    /// Gets the optional readable name of where the person signed up, such as <c>footer</c> or <c>blog</c>. A member
+    /// keeps the first one it was given.
+    /// </summary>
+    public string SourceName { get; init; }
+
+    /// <summary>
     /// Gets the id of the signed-in user, when there is one.
     /// </summary>
     public string UserId { get; init; }
@@ -48,12 +54,23 @@ public sealed class MailingListSubscribeRequest
     public string ClientAddress { get; init; }
 
     /// <summary>
+    /// Gets the user agent of the request, kept as consent evidence.
+    /// </summary>
+    public string UserAgent { get; init; }
+
+    /// <summary>
+    /// Gets the id of the admin who adds the person, having confirmed that they hold the person's consent; kept as
+    /// consent evidence and as the author of the member's history.
+    /// </summary>
+    public string AddedByUserId { get; init; }
+
+    /// <summary>
     /// Gets where the person agreed, kept as consent evidence (a page URL or a form id).
     /// </summary>
     public string ConsentForm { get; init; }
 
     /// <summary>
-    /// Gets whether to skip every e-mail and the welcome coupon (imports and admin additions).
+    /// Gets whether to skip every e-mail and every welcome offer (imports and admin additions).
     /// </summary>
     public bool Silent { get; init; }
 

@@ -15,7 +15,7 @@ public sealed class MailchimpMailingListSettingsValidatorTests
     public async Task ValidateAsync_ValidSettings_ReturnsNoErrors()
     {
         // Arrange
-        var list = MailchimpList(new MailchimpListSettings { AudienceId = "a1b2c3d4e5", CouponMergeTag = "WELCOME_1" });
+        var list = MailchimpList(new MailchimpListSettings { AudienceId = "a1b2c3d4e5", OfferMergeTag = "WELCOME_1" });
 
         // Act
         var errors = await CreateValidator().ValidateAsync(list, TestContext.Current.CancellationToken);
@@ -28,7 +28,7 @@ public sealed class MailchimpMailingListSettingsValidatorTests
     public async Task ValidateAsync_NoAudienceAndNoMergeTag_ReturnsNoErrors()
     {
         // Arrange
-        var list = MailchimpList(new MailchimpListSettings { AudienceId = null, CouponMergeTag = null });
+        var list = MailchimpList(new MailchimpListSettings { AudienceId = null, OfferMergeTag = null });
 
         // Act
         var errors = await CreateValidator().ValidateAsync(list, TestContext.Current.CancellationToken);
@@ -41,7 +41,7 @@ public sealed class MailchimpMailingListSettingsValidatorTests
     public async Task ValidateAsync_BadAudienceIdAndMergeTag_ReturnsAnErrorForEach()
     {
         // Arrange
-        var list = MailchimpList(new MailchimpListSettings { AudienceId = "not an id!", CouponMergeTag = "coupon-code-too-long" });
+        var list = MailchimpList(new MailchimpListSettings { AudienceId = "not an id!", OfferMergeTag = "offer-code-too-long" });
 
         // Act
         var errors = await CreateValidator().ValidateAsync(list, TestContext.Current.CancellationToken);
@@ -50,7 +50,7 @@ public sealed class MailchimpMailingListSettingsValidatorTests
         Assert.Collection(
             errors,
             error => Assert.Equal(nameof(MailchimpListSettings.AudienceId), Assert.Single(error.MemberNames)),
-            error => Assert.Equal(nameof(MailchimpListSettings.CouponMergeTag), Assert.Single(error.MemberNames)));
+            error => Assert.Equal(nameof(MailchimpListSettings.OfferMergeTag), Assert.Single(error.MemberNames)));
     }
 
     [Fact]

@@ -76,12 +76,13 @@ public sealed class MailingListSignupController : Controller
     /// <param name="name">The person's name, when the form asks for it.</param>
     /// <param name="listIds">The lists the visitor chose, when the widget offers several.</param>
     /// <param name="returnUrl">The page to go back to.</param>
+    /// <param name="source">The name of where the form is, such as <c>footer</c>, when the widget doesn't set one.</param>
     /// <returns>JSON for the widget's script, or a redirect back to the page.</returns>
     [AllowAnonymous]
     [HttpPost("mailing-lists/subscribe/{widgetId}", Name = MailingListsConstants.RouteNames.Subscribe)]
     [RequestSizeLimit(MaxRequestBytes)]
     [RateLimitGroup(MailingListsConstants.RateLimitGroups.Signup)]
-    public async Task<IActionResult> Subscribe(string widgetId, string email, string name, string[] listIds, string returnUrl)
+    public async Task<IActionResult> Subscribe(string widgetId, string email, string name, string[] listIds, string returnUrl, string source = null)
     {
         var back = Url.IsLocalUrl(returnUrl) ? returnUrl : "~/";
 
@@ -97,20 +98,20 @@ public sealed class MailingListSignupController : Controller
         // A filled trap is answered as if it worked, so a robot learns nothing.
         if (PublicFormTrap.IsTrapped(Request.Form[PublicFormTrap.FieldName]))
         {
-            return Answer(part, back, widgetId, SucceededCode, coupon: null);
+            return Answer(part, back, widgetId, SucceededCode, incentive: null);
         }
 
         foreach (var challenge in _challenges.Where(challenge => challenge.IsConfigured))
         {
             if (!await challenge.VerifyAsync())
             {
-                return Answer(part, back, widgetId, ChallengeCode, coupon: null);
+                return Answer(part, back, widgetId, ChallengeCode, incentive: null);
             }
         }
 
         if (!EmailAddresses.IsValid(email))
         {
-            return Answer(part, back, widgetId, InvalidCode, coupon: null);
+            return Answer(part, back, widgetId, InvalidCode, incentive: null);
         }
 
         var offered = part.ListIds ?? [];
@@ -120,7 +121,7 @@ public sealed class MailingListSignupController : Controller
 
         if (chosen.Length == 0)
         {
-            return Answer(part, back, widgetId, ChooseCode, coupon: null);
+            return Answer(part, back, widgetId, ChooseCode, incentive: null);
         }
 
         var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
@@ -132,7 +133,7 @@ public sealed class MailingListSignupController : Controller
             trimmedName = trimmedName[..MaxNameLength];
         }
 
-        MailingListIssuedCoupon coupon = null;
+        MailingListIncentive incentive = null;
 
         foreach (var listId in chosen)
         {
@@ -151,16 +152,20 @@ public sealed class MailingListSignupController : Controller
                     Source = MailingListMemberSources.Widget,
                     SourceId = widgetId,
 
+                    // The widget's own name wins; the member service trims it and cuts it to the index column.
+                    SourceName = string.IsNullOrWhiteSpace(part.SourceName) ? source : part.SourceName,
+
                     // The member belongs to the account only when the account proves the address: a signed-in visitor
                     // who signs up someone else's address must not take that person's membership into their own
                     // personal-data export or erasure.
                     UserId = verifiedByAccount ? userId : null,
                     EmailVerifiedByAccount = verifiedByAccount,
                     ClientAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                    UserAgent = Request.Headers.UserAgent.ToString(),
                     ConsentForm = Url.Content(back),
                 }, HttpContext.RequestAborted);
 
-                coupon ??= result.Coupon;
+                incentive ??= result.Incentive;
 
                 if (!result.Succeeded && _logger.IsEnabled(LogLevel.Information))
                 {
@@ -174,7 +179,7 @@ public sealed class MailingListSignupController : Controller
             }
         }
 
-        return Answer(part, back, widgetId, SucceededCode, coupon);
+        return Answer(part, back, widgetId, SucceededCode, incentive);
     }
 
     /// <summary>
@@ -203,7 +208,7 @@ public sealed class MailingListSignupController : Controller
             _ => null,
         };
 
-    private IActionResult Answer(MailingListSignupPart part, string back, string widgetId, string code, MailingListIssuedCoupon coupon)
+    private IActionResult Answer(MailingListSignupPart part, string back, string widgetId, string code, MailingListIncentive incentive)
     {
         var succeeded = string.Equals(code, SucceededCode, StringComparison.Ordinal);
         var message = succeeded ? SuccessMessage(part, S) : Describe(code, S);
@@ -214,7 +219,7 @@ public sealed class MailingListSignupController : Controller
             {
                 succeeded,
                 message,
-                coupon = coupon is null ? null : new { code = coupon.Code, url = coupon.Url, description = coupon.Description },
+                incentive = incentive is null ? null : new { code = incentive.Code, url = incentive.Url, description = incentive.Description },
             });
         }
 

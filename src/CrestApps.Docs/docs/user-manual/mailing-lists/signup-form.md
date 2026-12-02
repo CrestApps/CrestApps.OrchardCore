@@ -30,6 +30,7 @@ A **Mailing List Sign-up** widget puts a newsletter sign-up form on a page of yo
 | **Text** | A short text under the heading. Optional. |
 | **Button label** | The button's text. Leave it empty for **Sign up**. |
 | **Ask for the person's name** | Adds a **Your name** field. |
+| **Sign-up place** | Optional. A name for where the form is, such as *footer* or *blog*. The people it signs up keep it, so you can compare sign-ups by where they came from on the members page and in reports. A person keeps the first place they signed up at. |
 | **After signing up** | What the visitor reads once they sign up. Leave it empty for the default: *Thank you! If your address needs to be confirmed, we sent you an e-mail with a link.* |
 
 ## What visitors see

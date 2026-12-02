@@ -22,8 +22,9 @@ Each mailing list has a list of its members: the people who signed up, with thei
 2. To find a person, type their address in **Search by e-mail address** and press Enter.
 3. To see only some members, choose in **Show**: **All members**, **Subscribed**, **Pending**, **Unsubscribed**, **Cleaned** or **Not synced**.
 4. To see only the people who joined one way, choose in **Joined through**: **All sources**, **Sign-up widget**, **Workflow**, **Added by an admin**, **Import** or **The provider**.
+5. When some people of the list came through a named sign-up place (such as *footer* or *blog*), choose one in **Signed up at** to see only them.
 
-Each row shows the address and name, the status, when the status last changed, and how the person joined (such as *Widget*, *Admin*, *Workflow* or *Provider*). Click **View** to open the person's page.
+Each row shows the address and name, the status, when the status last changed, how the person joined (such as *Widget*, *Admin*, *Workflow* or *Provider*), and where they first signed up, when the form named it. Click **View** to open the person's page.
 
 | Status | What it means |
 | --- | --- |
@@ -47,8 +48,8 @@ The person's page has these cards:
 
 | Card | What it shows |
 | --- | --- |
-| **Membership** | **E-mail**, **Name**, **Status**, **Status since**, **Address verified**, **Joined through**, **Last subscribed**, **Last unsubscribed** (with the reason, when there is one), **Welcome Coupon** (when a code was given) and **Provider** (where the list lives, whether the last change reached it, and why it waits or failed). |
-| **Evidence of consent** | **Agreed** (when), **Where** (the page or form), **From address** (the internet address the sign-up came from) and **Text agreed to**. A person the outside service told the site about may have no evidence. |
+| **Membership** | **E-mail**, **Name**, **Status**, **Status since**, **Address verified**, **Joined through**, **Signed up at** (where the person first signed up, such as *footer*), **Last subscribed**, **Last unsubscribed** (with the reason, when there is one), **Welcome offer** (the code, when one was given) and **Provider** (where the list lives, whether the last change reached it, and why it waits or failed). |
+| **Evidence of consent** | **Agreed** (when), **Where** (the page or form), **Added by** (the admin who added the person), **From address** and **Browser** (the internet address and browser the sign-up came from, kept as your settings say), **Text agreed to** and its **Text version**, **Confirmation e-mail sent**, and **Confirmed**, **Confirmed from address** and **Confirmed with browser** (the click on **Confirm**). A hashed address shows *Hashed*: it can confirm an address but not show it. |
 | **History** | Every change of the person on this list, when the Timeline feature is on. |
 
 At the bottom of the page:
@@ -58,6 +59,7 @@ At the bottom of the page:
 | **Send a New Link** | Sends a new confirmation link to a pending person, or a new claim link to a person who still has to confirm their address. Older links stop working. |
 | **Unsubscribe** | Removes the person from this list. |
 | **Erase** | Erases the address from every list. See [Erase an address](#erase-an-address). |
+| **Download Proof of Consent** | Downloads one file with the person's membership, the proof of their consent and its history, to give a mail provider or a regulator who asks. An address shows as it is kept: the address itself, or only its hash. |
 | **Back** | Goes back to the members. |
 
 ## Add a person yourself
@@ -66,11 +68,11 @@ Add a person only when you hold their consent, for example a sign-up on paper at
 
 1. On the list's members, click **Add Member**.
 2. Enter the **E-mail** and, if you like, the **Name**.
-3. In **Where the person agreed**, write where they gave their consent, such as *Signed up on paper at the trade fair*. It is kept as the proof of consent.
+3. In **Where the person agreed**, write where they gave their consent, such as *Signed up on paper at the trade fair*. It is required, and it is kept as the proof of consent with your name.
 4. Tick **I hold this person's consent to receive** the list.
 5. Click **Add**. The message *The member has been added.* confirms it.
 
-The person is subscribed at once. They get no e-mail and no welcome coupon. If the address is already subscribed, the site tells you and changes nothing. An address that asked never to be e-mailed can't be added.
+The person is subscribed at once. They get no e-mail and no welcome offer, such as a welcome coupon. If the address is already subscribed, the site tells you and changes nothing. An address that asked never to be e-mailed can't be added.
 
 ## Change many members at once
 
@@ -91,10 +93,10 @@ The site tells you how many memberships changed.
 With bulk import on, you can add many people who gave their consent elsewhere, such as the sign-ups of another system.
 
 1. On **Content** → **Import**, choose **Mailing list members**. You need **Manage the members of mailing lists**.
-2. Upload a spreadsheet with the columns **List** (the list's technical name or ID), **Email**, **Name** (optional) and **Status** (**Subscribed**, the default, or **Pending**).
+2. Upload a spreadsheet with the columns **List** (the list's technical name or ID), **Email**, **Name** (optional), **Status** (**Subscribed**, the default, or **Pending**) and **Source** (optional: where the person signed up, such as *trade-fair*).
 3. Start the import. See [Bulk Import and Export](../administration/import-and-export.md).
 
-The import sends no e-mail and gives no welcome coupon. A person already on the list stays as they are. A person who unsubscribed from the list, whose mail bounced, or who asked to stop all marketing e-mail is never subscribed by an import: their row fails with the reason. A pending person gets a confirmation e-mail only when you send one with **Send a new confirmation link**.
+The import sends no e-mail and gives no welcome offer. A person already on the list stays as they are. A person who unsubscribed from the list, whose mail bounced, or who asked to stop all marketing e-mail is never subscribed by an import: their row fails with the reason. A pending person gets a confirmation e-mail only when you send one with **Send a new confirmation link**.
 
 To download the members to a spreadsheet, build a report on the **Mailing lists** data source in the [Report Builder](../report-builder/index.md). It needs **View the members of mailing lists**.
 

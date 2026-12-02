@@ -19,4 +19,9 @@ public class SubscribeToMailingListTaskViewModel
     /// Gets or sets the person's name.
     /// </summary>
     public string PersonName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of where the person signed up.
+    /// </summary>
+    public string SourceName { get; set; }
 }

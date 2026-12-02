@@ -10,29 +10,29 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Emails;
 public interface IMailingListEmails
 {
     /// <summary>
-    /// Sends the e-mail with the link that confirms a sign-up (double opt-in), with the welcome coupon when one was
-    /// issued at sign-up.
+    /// Sends the e-mail with the link that confirms a sign-up (double opt-in), with the welcome offer when an observer
+    /// gave one at sign-up.
     /// </summary>
     /// <param name="list">The list.</param>
     /// <param name="member">The member, with its current verification nonce.</param>
-    /// <param name="coupon">The welcome coupon, or <see langword="null"/>.</param>
+    /// <param name="incentive">The welcome offer, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns><see langword="true"/> when the e-mail left or waits for a retry.</returns>
-    Task<bool> SendConfirmAsync(MailingList list, MailingListMember member, MailingListIssuedCoupon coupon, CancellationToken cancellationToken = default);
+    Task<bool> SendConfirmAsync(MailingList list, MailingListMember member, MailingListIncentive incentive, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Sends the welcome e-mail, with the welcome coupon when one was issued.
+    /// Sends the welcome e-mail, with the welcome offer when an observer gave one.
     /// </summary>
     /// <param name="list">The list.</param>
     /// <param name="member">The member.</param>
-    /// <param name="coupon">The welcome coupon, or <see langword="null"/>.</param>
+    /// <param name="incentive">The welcome offer, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns><see langword="true"/> when the e-mail left or waits for a retry.</returns>
-    Task<bool> SendWelcomeAsync(MailingList list, MailingListMember member, MailingListIssuedCoupon coupon, CancellationToken cancellationToken = default);
+    Task<bool> SendWelcomeAsync(MailingList list, MailingListMember member, MailingListIncentive incentive, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Sends a subscribed member the welcome e-mail with a link that verifies the address and claims what waits for
-    /// the verification (the welcome coupon).
+    /// the verification (such as a welcome offer).
     /// </summary>
     /// <param name="list">The list.</param>
     /// <param name="member">The member, with its current verification nonce.</param>

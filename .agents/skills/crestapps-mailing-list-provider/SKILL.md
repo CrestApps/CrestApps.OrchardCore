@@ -24,11 +24,11 @@ metadata:
 
 # Adding a mailing list provider
 
-The **Mailing Lists** feature (`CrestApps.OrchardCore.MailingLists`) owns lists, members, sign-ups, verification, the welcome coupon, consent and unsubscribing. A **provider** decides where a list lives. The built-in **Local** provider keeps the list on the site. An outside provider (Mailchimp is the first) receives every member change and reports its own changes back. The site always keeps every member record and the evidence of consent, whatever the provider is.
+The **Mailing Lists** feature (`CrestApps.OrchardCore.MailingLists`) owns lists, members, sign-ups, verification, consent and unsubscribing, and the neutral seams other features give welcome offers through (the welcome coupon is the Checkout bridge module `CrestApps.OrchardCore.Checkout.MailingLists`; Mailing Lists never references Checkout). A **provider** decides where a list lives. The built-in **Local** provider keeps the list on the site. An outside provider (Mailchimp is the first) receives every member change and reports its own changes back. The site always keeps every member record and the evidence of consent, whatever the provider is.
 
 Read first; they are authoritative:
 
-- Contracts: `src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListProvider.cs` (the provider, `MailingListProviderCapabilities`, `MailingListPushKind`, `MailingListPushResult`, `MailingListProviderChangePage`), `MailingListProviderChange.cs`, `IMailingListMemberService.cs` (`ApplyProviderChangeAsync`), `IMailingListProviderResolver.cs`, `MailingListsServiceCollectionExtensions.cs`, `MailingListsConstants.cs`, `Models/` (`MailingList`, `MailingListMember`, `MailingListMemberCoupon`, `MailingListWelcomeCoupon`).
+- Contracts: `src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/Services/IMailingListProvider.cs` (the provider, `MailingListProviderCapabilities`, `MailingListPushKind`, `MailingListPushResult`, `MailingListProviderChangePage`), `MailingListProviderChange.cs`, `IMailingListMemberService.cs` (`ApplyProviderChangeAsync`), `IMailingListProviderResolver.cs`, `MailingListsServiceCollectionExtensions.cs`, `MailingListsConstants.cs`, `Models/` (`MailingList`, `MailingListMember`, `MailingListMemberIncentive`).
 - What the feature does around you: `src/Core/CrestApps.OrchardCore.MailingLists.Core/Sync/` (`MailingListSyncQueue`, `MailingListSyncProcessor`, `MailingListReconciliation`) and `Services/DefaultMailingListMemberService.cs` (`ApplyProviderChangeAsync`), `Services/MailingListProviderChanges.cs` (the ordering rule), `Services/MailingListMemberTransitions.cs`.
 - The reference provider: `src/Core/CrestApps.OrchardCore.MailingLists.Mailchimp.Core/` (client, provider, push planner, change mapper, webhook parser, signature, inbox handler, credentials) and `src/Modules/CrestApps.OrchardCore.MailingLists.Mailchimp/` (manifest, startup, settings and list drivers, admin controller, webhook endpoint, recipe schema).
 - Tests to copy: `tests/CrestApps.OrchardCore.Tests/MailingLists/Mailchimp/` and `tests/CrestApps.OrchardCore.Tests/MailingLists/MailingListProviderChangesTests.cs`.
@@ -42,7 +42,7 @@ The feature, for you:
 2. **Sends it.** After the request commits, the change is sent at once; the **Send mailing list changes to providers** background task (every minute) sends what is still due. Each change is sent in a scope of its own: the processor loads the list and the member **fresh from the store** and calls your `PushAsync`.
 3. **Retries.** `Failure(error, canRetry: true)` is tried again with a back-off (1 minute, doubling, up to 6 hours between tries) until `SyncMaxAttempts` (8 by default); `canRetry: false` gives up at once. A given-up change marks the member `SyncState.Failed` (**Not synced**) with your error text, shown in the admin.
 4. **Reconciles.** Once a day, for every list whose provider has `ReportsChanges` and `IsConfiguredAsync`, it pages your `GetChangesAsync` (up to 200 pages) and applies each change through `ApplyProviderChangeAsync`. The run's start is the next `sinceUtc`; a run that throws keeps the old one.
-5. **Applies changes.** `ApplyProviderChangeAsync` locks the list and address, ignores stale changes, follows the transition table, creates new members, verifies, records the marketing opt-in, runs the observers (the welcome coupon, workflows, the timeline) and never pushes back to you.
+5. **Applies changes.** `ApplyProviderChangeAsync` locks the list and address, ignores stale changes, follows the transition table, creates new members, verifies, records the marketing opt-in, runs the observers (workflows, the timeline, a welcome offer such as the Checkout bridge's welcome coupon) and never pushes back to you, unless an observer sets `RequestsProviderPush`.
 
 The provider only: talks to the outside API, maps a member to the service and back, keeps its own connection and list settings, and receives the service's webhooks. It never writes member records itself; every change goes through `IMailingListMemberService`.
 
@@ -60,7 +60,7 @@ The provider only: talks to the outside API, maps a member to the service and ba
 | Capability | What the feature does with it |
 | --- | --- |
 | `ConfirmsAddresses` | The list's **The provider sends its own confirmation e-mail** works: a sign-up is pushed as pending and the service sends its double opt-in, then reports the confirmation (`Verified = true`). Without it, such a list falls back to the site's double opt-in. |
-| `DeliversWelcomeOffer` | The welcome coupon's **Delivered by** the provider: the site issues the code, stores it on the member as `MailingListMemberCoupon` (in `member.Properties`), sends no coupon e-mail, and your push writes the code to a profile field. Without it, the site e-mails the code. |
+| `DeliversWelcomeOffer` | You can hold a welcome offer's code on the member's profile. The feature that gave the offer (such as the welcome coupon **Delivered by** the provider) stores it on the member as `MailingListMemberIncentive` with `ForProvider = true` (in `member.Properties`), the site sends no e-mail of it, and your push writes the code to a profile field. Without it, the site e-mails the code. |
 | `ReportsChanges` | The daily reconciliation calls `GetChangesAsync`. |
 | `SendsCampaigns` | Informational: the service sends campaigns from its own tools. Nothing reads it today. |
 
@@ -114,7 +114,7 @@ The outbox may call `PushAsync` twice for the same change (a crash after the cal
 | `Cleaned` | Nothing: the service cleaned it, or will. |
 | kind `Erase` | Permanent delete. |
 
-- With `DeliversWelcomeOffer`, write the code when `list.TryGet<MailingListWelcomeCoupon>(out var c) && c is { IsEnabled: true, Delivery: MailingListCouponDelivery.Provider }` and `member.TryGet<MailingListMemberCoupon>(out var issued)`.
+- With `DeliversWelcomeOffer`, write the code when `member.TryGet<MailingListMemberIncentive>(out var offer) && offer is { ForProvider: true }` and its `Code` is not empty. Never read another feature's list settings (such as the welcome coupon's): the member's offer says all you need.
 - Return `MailingListPushResult.Success(providerMemberId)`; the processor stores the id on the member.
 - Return `Failure(error, canRetry)` for every expected failure; don't throw. `canRetry: true` for time-outs, 408, 429, 5xx, a broken circuit, a missing connection; `false` for refusals (validation, a deleted remote list). The error text is shown to admins: make it say what to fix, and never include the key.
 
@@ -165,7 +165,7 @@ The handler (`IProviderWebhookInboxHandler`, `ReplaySafety => WebhookHandlerRepl
 - A bounce is `Status = Cleaned` with the reason. Don't record a consent opt-out for it: an opt-out with no purpose would be kept as an every-purpose opt-out of the address (which refuses new sign-ups) and would mark the address's other lists unsubscribed instead of cleaned.
 - An address change is `Email` (old) plus `NewEmail`.
 - Set `ProviderMemberId` to the same id your pushes return.
-- A new address is created only as `Subscribed` or `Pending`; it runs the observers like any sign-up, so a list with a welcome coupon issues a code for it.
+- A new address is created only as `Subscribed` or `Pending`; it runs the observers silently (the person never signed up on the site, see `MailingListProviderChanges.IsSilent`), so no welcome offer is given for it.
 
 ## 8. Reconciliation
 
@@ -177,7 +177,7 @@ The Mailchimp module documents these; check whether your provider needs to do be
 
 - Moving an existing list to the provider pushes only later changes; nothing copies the existing members (an `IResumableStep` with paced upserts, or the service's batch API, would).
 - Changes made while the provider's feature is off wait in the outbox and go out when the feature is back on.
-- When the provider confirms an address and the welcome coupon is delivered by the provider, the member service queues an `Upsert` so the code reaches the profile field.
+- When the provider confirms an address and an observer gives a welcome offer the provider delivers (it sets `RequestsProviderPush`), the member service queues an `Upsert` so the code reaches the profile field.
 
 ## 10. Tests
 

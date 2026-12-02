@@ -31,7 +31,8 @@ public static class MailingListsConstants
     public const string UnsubscribeScopeKind = "MailingList";
 
     /// <summary>
-    /// The record kind of a mailing list member, for record links, timelines and coupon sources.
+    /// The record kind of a mailing list member, for record links, timelines and the sources of
+    /// records other features make for a member.
     /// </summary>
     public const string MemberRecordKind = "MailingListMember";
 
@@ -91,11 +92,6 @@ public static class MailingListsConstants
         /// The newsletter sign-up widget.
         /// </summary>
         public const string SignupWidget = "CrestApps.OrchardCore.MailingLists.SignupWidget";
-
-        /// <summary>
-        /// The welcome coupon a list can give its new members (needs Checkout).
-        /// </summary>
-        public const string WelcomeCoupon = "CrestApps.OrchardCore.MailingLists.WelcomeCoupon";
     }
 
     /// <summary>
@@ -109,15 +105,15 @@ public static class MailingListsConstants
         public const string Confirm = "mailing-list-confirm";
 
         /// <summary>
-        /// The e-mail sent when a person is subscribed; carries the welcome coupon when one was issued.
+        /// The e-mail sent when a person is subscribed; carries the welcome offer when an observer gave one.
         /// </summary>
         public const string Welcome = "mailing-list-welcome";
 
         /// <summary>
-        /// The e-mail with the link that verifies the address and claims the welcome coupon, for lists without
-        /// confirmation whose coupon waits for verification.
+        /// The e-mail with the link that verifies the address and claims what waits for the verification (such as a
+        /// welcome offer), for lists without confirmation.
         /// </summary>
-        public const string CouponClaim = "mailing-list-coupon-claim";
+        public const string Claim = "mailing-list-claim";
     }
 
     /// <summary>

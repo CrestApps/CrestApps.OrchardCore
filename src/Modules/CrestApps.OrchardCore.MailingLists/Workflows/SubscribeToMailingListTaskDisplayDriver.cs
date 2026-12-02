@@ -12,6 +12,7 @@ internal sealed class SubscribeToMailingListTaskDisplayDriver : ActivityDisplayD
         model.List = activity.List;
         model.Email = activity.Email;
         model.PersonName = activity.PersonName;
+        model.SourceName = activity.SourceName;
     }
 
     protected override void UpdateActivity(SubscribeToMailingListTaskViewModel model, SubscribeToMailingListTask activity)
@@ -19,5 +20,6 @@ internal sealed class SubscribeToMailingListTaskDisplayDriver : ActivityDisplayD
         activity.List = model.List?.Trim();
         activity.Email = model.Email?.Trim();
         activity.PersonName = model.PersonName?.Trim();
+        activity.SourceName = model.SourceName?.Trim();
     }
 }

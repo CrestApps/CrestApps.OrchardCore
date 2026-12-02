@@ -1,8 +1,8 @@
-using CrestApps.OrchardCore.MailingLists.Models;
+using CrestApps.OrchardCore.Checkout.MailingLists.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace CrestApps.OrchardCore.MailingLists.WelcomeCoupon;
+namespace CrestApps.OrchardCore.Checkout.MailingLists.ViewModels;
 
 /// <summary>
 /// The Welcome coupon card of the mailing list editor.

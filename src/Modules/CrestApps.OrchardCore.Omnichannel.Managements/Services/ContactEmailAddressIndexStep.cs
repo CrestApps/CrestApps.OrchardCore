@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using YesSql;
 using YesSql.Services;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 
@@ -15,7 +16,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.Services;
 /// Saves again, a batch at a time, every contact and lead with an email address that has no row in
 /// <see cref="OmnichannelContactEmailAddressIndex"/> yet, so a record saved before that index existed is found by any of
 /// its addresses. Saving the record also rewrites its <see cref="OmnichannelContactIndex"/> row, so its canonical
-/// primary email is the one <see cref="OmnichannelEmailAddress.Normalize"/> gives.
+/// primary email is the one <see cref="EmailAddresses.Normalize"/> gives.
 /// </summary>
 /// <remarks>
 /// The contacts migration asks for it when it adds the index. It runs outside the tenant's activation, up to 2,000
@@ -100,7 +101,7 @@ internal sealed class ContactEmailAddressIndexStep : IResumableStep
     }
 
     private static bool HasValidEmailAddress(IContactMethodsAccessor contactMethods, ContentItem item)
-        => contactMethods.Get(item).EmailAddresses.Any(emailAddress => OmnichannelEmailAddress.IsValid(emailAddress?.Email));
+        => contactMethods.Get(item).EmailAddresses.Any(emailAddress => EmailAddresses.IsUsable(emailAddress?.Email));
 
     private static async Task<IEnumerable<long>> ReadIndexedDocumentIdsAsync(ISession session, long[] documentIds, CancellationToken cancellationToken)
         => (await session

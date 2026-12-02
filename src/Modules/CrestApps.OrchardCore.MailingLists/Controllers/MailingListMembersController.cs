@@ -1,22 +1,33 @@
+using System.Security.Claims;
+using System.Text;
+using System.Text.Json;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.MailingLists.ViewModels;
+using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Timeline.Models;
+using CrestApps.OrchardCore.Timeline.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Environment.Shell;
+using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
+using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.MailingLists.Controllers;
 
@@ -30,6 +41,11 @@ public sealed class MailingListMembersController : Controller
 {
     private const string NotSyncedFilter = "NotSynced";
 
+    // The most sign-up places the filter offers; a list rarely has more than a few.
+    private const int MaxSourceNames = 200;
+
+    private static readonly JsonSerializerOptions _exportOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
     private readonly IMailingListManager _lists;
     private readonly IMailingListMemberStore _members;
     private readonly IMailingListMemberService _memberService;
@@ -38,6 +54,9 @@ public sealed class MailingListMembersController : Controller
     private readonly IShapeFactory _shapeFactory;
     private readonly IShellFeaturesManager _shellFeaturesManager;
     private readonly INotifier _notifier;
+    private readonly MailingListConsentAddresses _consentAddresses;
+    private readonly MailingListConsentProof _consentProof;
+    private readonly IClock _clock;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -54,6 +73,9 @@ public sealed class MailingListMembersController : Controller
         IShapeFactory shapeFactory,
         IShellFeaturesManager shellFeaturesManager,
         INotifier notifier,
+        MailingListConsentAddresses consentAddresses,
+        MailingListConsentProof consentProof,
+        IClock clock,
         IHtmlLocalizer<MailingListMembersController> htmlLocalizer,
         IStringLocalizer<MailingListMembersController> stringLocalizer)
     {
@@ -65,6 +87,9 @@ public sealed class MailingListMembersController : Controller
         _shapeFactory = shapeFactory;
         _shellFeaturesManager = shellFeaturesManager;
         _notifier = notifier;
+        _consentAddresses = consentAddresses;
+        _consentProof = consentProof;
+        _clock = clock;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -94,6 +119,7 @@ public sealed class MailingListMembersController : Controller
             Status = Enum.TryParse<MailingListMemberStatus>(options.Status, out var status) ? status : null,
             NotSyncedOnly = string.Equals(options.Status, NotSyncedFilter, StringComparison.Ordinal),
             Source = options.Source,
+            SourceName = options.SourceName,
             Search = options.Search,
         }, pager.GetStartIndex(), pager.PageSize);
 
@@ -116,7 +142,13 @@ public sealed class MailingListMembersController : Controller
             routeData.Values.TryAdd("Options.Source", options.Source);
         }
 
+        if (!string.IsNullOrEmpty(options.SourceName))
+        {
+            routeData.Values.TryAdd("Options.SourceName", options.SourceName);
+        }
+
         var pagerShape = await _shapeFactory.PagerAsync(pager, count, routeData);
+        var sourceNames = await _members.ListSourceNamesAsync(list.ItemId, MaxSourceNames);
         var canManage = await _authorizationService.AuthorizeAsync(User, MailingListsPermissions.ManageMailingListMembers);
 
         options.BulkActions = [];
@@ -149,6 +181,7 @@ public sealed class MailingListMembersController : Controller
                 {
                     model.Statuses = Statuses(options.Status);
                     model.Sources = Sources(options.Source);
+                    model.SourceNames = SourceNames(sourceNames, options.SourceName);
                 }),
             },
         });
@@ -174,6 +207,7 @@ public sealed class MailingListMembersController : Controller
             { "Options.Search", model.Options?.Search },
             { "Options.Status", model.Options?.Status },
             { "Options.Source", model.Options?.Source },
+            { "Options.SourceName", model.Options?.SourceName },
             { "pageSize", pagerParameters.PageSize },
         });
     }
@@ -257,7 +291,39 @@ public sealed class MailingListMembersController : Controller
             CanManage = canManage,
             EraseConfirmation = canManage ? await EraseConfirmationAsync(member) : null,
             ShowTimeline = (await _shellFeaturesManager.GetEnabledFeaturesAsync()).Any(feature => feature.Id == TimelineConstants.Features.Timeline),
+            SignUpAddress = _consentAddresses.Reveal(member.Consent?.SignUpAddress),
+            ConfirmedAddress = _consentAddresses.Reveal(member.Consent?.ConfirmedAddress),
+            AddedByName = await UserNameAsync(member.Consent?.AddedByUserId),
         });
+    }
+
+    /// <summary>
+    /// Downloads a member's proof of consent: the membership, the evidence of consent and the history, in one JSON file.
+    /// </summary>
+    [Admin("mailing-lists/{listId}/members/{id}/proof-of-consent", "MailingListMembersProofOfConsent")]
+    public async Task<IActionResult> ProofOfConsent(string listId, string id)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, MailingListsPermissions.ViewMailingListMembers))
+        {
+            return Forbid();
+        }
+
+        var (list, member) = await FindAsync(listId, id);
+
+        if (member is null)
+        {
+            return NotFound();
+        }
+
+        var proof = await _consentProof.BuildAsync(
+            list,
+            member,
+            await UserNameAsync(member.Consent?.AddedByUserId),
+            await HistoryAsync(member),
+            _clock.UtcNow,
+            User.Identity?.Name);
+
+        return File(Encoding.UTF8.GetBytes(proof.ToJsonString(_exportOptions)), "application/json", $"proof-of-consent-{member.ItemId}.json");
     }
 
     /// <summary>
@@ -364,7 +430,7 @@ public sealed class MailingListMembersController : Controller
     }
 
     /// <summary>
-    /// Adds a member by hand: subscribed at once, without any e-mail or welcome coupon, with the admin's word for the
+    /// Adds a member by hand: subscribed at once, without any e-mail or welcome offer, with the admin's word for the
     /// person's consent kept as evidence.
     /// </summary>
     [HttpPost]
@@ -394,10 +460,18 @@ public sealed class MailingListMembersController : Controller
             ModelState.AddModelError(nameof(model.ConsentConfirmed), S["Confirm that you hold the person's consent to receive this list."]);
         }
 
+        if (string.IsNullOrWhiteSpace(model.ConsentNote))
+        {
+            ModelState.AddModelError(nameof(model.ConsentNote), S["Say where the person gave their consent, such as signed up on paper at the trade fair."]);
+        }
+
         if (!ModelState.IsValid)
         {
             return View(model);
         }
+
+        // The admin who vouches for the person's consent is kept with the evidence and as the author of the history.
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         var result = await _memberService.SubscribeAsync(new MailingListSubscribeRequest
         {
@@ -405,8 +479,9 @@ public sealed class MailingListMembersController : Controller
             Email = model.Email,
             Name = model.Name,
             Source = MailingListMemberSources.Admin,
-            SourceId = User.Identity?.Name,
-            ConsentForm = string.IsNullOrWhiteSpace(model.ConsentNote) ? S["Added by an administrator who confirmed the person's consent."] : model.ConsentNote.Trim(),
+            SourceId = userId,
+            AddedByUserId = userId,
+            ConsentForm = model.ConsentNote.Trim(),
             Silent = true,
             Status = MailingListMemberStatus.Subscribed,
         });
@@ -505,6 +580,79 @@ public sealed class MailingListMembersController : Controller
             new(S["Import"], MailingListMemberSources.Import),
             new(S["The provider"], MailingListMemberSources.Provider),
         };
+
+        foreach (var item in items)
+        {
+            item.Selected = string.Equals(item.Value, selected ?? string.Empty, StringComparison.Ordinal);
+        }
+
+        return items;
+    }
+
+    private async Task<string> UserNameAsync(string userId)
+    {
+        if (string.IsNullOrEmpty(userId) || HttpContext.RequestServices.GetService<UserManager<IUser>>() is not { } users)
+        {
+            return null;
+        }
+
+        return (await users.FindByIdAsync(userId))?.UserName;
+    }
+
+    // The member's history, oldest first, when the Timeline feature keeps one; a long history is cut at its first 1,000
+    // entries.
+    private async Task<List<MailingListConsentHistoryEntry>> HistoryAsync(MailingListMember member)
+    {
+        var entries = new List<MailingListConsentHistoryEntry>();
+
+        if (HttpContext.RequestServices.GetService<ITimelineService>() is not { } timeline)
+        {
+            return entries;
+        }
+
+        var parties = HttpContext.RequestServices.GetService<IPartyDirectory>();
+        var skip = 0;
+
+        while (skip < 1_000)
+        {
+            var page = await timeline.ListAsync(new TimelineQuery
+            {
+                Subject = new RecordRef(MailingListsConstants.MemberRecordKind, member.ItemId),
+                IncludeInternal = true,
+                Skip = skip,
+                Take = 100,
+            }, HttpContext.RequestAborted);
+
+            foreach (var entry in page.Entries)
+            {
+                var author = !string.IsNullOrWhiteSpace(entry.AuthorName)
+                    ? entry.AuthorName
+                    : !entry.Author.IsEmpty && parties is not null ? await parties.GetNameAsync(entry.Author, HttpContext.RequestAborted) : null;
+
+                entries.Add(new MailingListConsentHistoryEntry(entry.CreatedUtc, author ?? S["The site"], entry.Body));
+            }
+
+            skip += page.Entries.Count;
+
+            if (page.Entries.Count == 0 || skip >= page.Total)
+            {
+                break;
+            }
+        }
+
+        return [.. entries.OrderBy(entry => entry.CreatedUtc)];
+    }
+
+    private List<SelectListItem> SourceNames(IReadOnlyList<string> names, string selected)
+    {
+        if (names.Count == 0)
+        {
+            return [];
+        }
+
+        var items = new List<SelectListItem> { new(S["All sign-up places"], string.Empty) };
+
+        items.AddRange(names.Select(name => new SelectListItem(name, name)));
 
         foreach (var item in items)
         {

@@ -6,7 +6,7 @@ technical_manual:
   - modules/mailing-lists
 ---
 
-A mailing list collects the e-mail addresses of people who want your news, such as a weekly newsletter. People join from a sign-up form on your site. You decide, for each list, whether people must confirm their address first, and you can give each new address a welcome coupon.
+A mailing list collects the e-mail addresses of people who want your news, such as a weekly newsletter. People join from a sign-up form on your site. You decide, for each list, whether people must confirm their address first. With Checkout on, you can also give each new address a welcome coupon.
 
 | | |
 | --- | --- |
@@ -34,7 +34,7 @@ The site keeps every list and every person on it, with the proof of what they ag
 2. Fill in the **General** card. Give the list a **Name** people see, such as *Weekly news*, and a **Technical name**, such as *weekly-news*.
 3. In the **Confirmation** card, choose how a sign-up is confirmed (see [How a sign-up is confirmed](#how-a-sign-up-is-confirmed)).
 4. In the **Provider** card, choose **Where the list lives**. Keep **This site** unless you use an outside service.
-5. Fill in the **Welcome Coupon** card if you want to give new people a discount code. The card shows only when the welcome coupon feature is on. See [Welcome Coupon](welcome-coupon.md).
+5. Fill in the **Welcome Coupon** card if you want to give new people a discount code. The card shows only when the **Mailing List Welcome Coupon** feature (in the **Checkout for Mailing Lists** module, which needs Checkout) is on. See [Welcome Coupon](welcome-coupon.md).
 6. Click **Save**. The message *The mailing list has been created.* confirms it.
 
 To put the list on a page, add a [sign-up form](signup-form.md).
@@ -48,7 +48,7 @@ To put the list on a page, add a [sign-up form](signup-form.md).
 | **Description** | What the list sends and how often, such as *Our news and offers, every Friday*. It shows under the name. |
 | **Consent text** | What people agree to when they sign up, shown on the sign-up form. Each person keeps the text they agreed to as proof of consent. |
 | **Offer the list to people** | When this is off, the sign-up form doesn't offer the list, the sign-up form and workflows can't add people to it, and it can't be chosen for a Marketing campaign. You can still add and import people yourself, and people can still unsubscribe. |
-| **Send a welcome e-mail** | Sends a welcome e-mail when a person is subscribed. A welcome coupon is always e-mailed, even when this is off. |
+| **Send a welcome e-mail** | Sends a welcome e-mail when a person is subscribed. A welcome offer, such as a welcome coupon, is always e-mailed, even when this is off. |
 
 ### Confirmation
 
@@ -88,9 +88,9 @@ More things to know:
 
 | E-mail | When |
 | --- | --- |
-| **Confirm a sign-up** | A sign-up must be confirmed. It has a **Confirm my subscription** button. If the welcome coupon is given at sign-up, the code is in it. |
-| **Welcome** | A person is subscribed and the list sends a welcome e-mail, or a welcome coupon was given. |
-| **Claim the welcome coupon** | A person is subscribed on a list without confirmation, and the welcome coupon waits until they confirm their address. It has a **Confirm and get my gift** button. |
+| **Confirm a Sign-Up** | A sign-up must be confirmed. It has a **Confirm my subscription** button. If a welcome offer, such as the welcome coupon, is given at sign-up, it is in it. |
+| **Welcome** | A person is subscribed and the list sends a welcome e-mail, or a welcome offer was given. |
+| **Confirm to Get a Welcome Offer** | A person is subscribed on a list without confirmation, and a welcome offer, such as the welcome coupon, waits until they confirm their address. It has a **Confirm and get my gift** button. |
 
 Every e-mail ends with a link to unsubscribe or change their e-mail preferences.
 
@@ -120,9 +120,30 @@ In a template you can write these values:
 | `{{ Member.Name }}` and `{{ Member.Email }}` | The person's name, when they gave it, and their address. |
 | `{{ Links.Verify }}` | The confirmation or claim link. |
 | `{{ Links.Unsubscribe }}` | The unsubscribe link. Keep it in every template. |
-| `{{ Coupon.Code }}`, `{{ Coupon.Url }}`, `{{ Coupon.Description }}` and `{{ Coupon.Expires }}` | The welcome code, the link that applies it at checkout, the discount in words (such as *15% off*), and when it ends, in your site's time zone. Only when the e-mail carries a code. |
+| `{{ Incentive.Code }}`, `{{ Incentive.Url }}`, `{{ Incentive.Description }}` and `{{ Incentive.Expires }}` | The welcome offer, such as a welcome coupon: its code, the link that uses it (for a coupon, the link that applies it at checkout), the offer in words (such as *15% off*), and when it ends, in your site's time zone. Only when the e-mail carries an offer. |
 
 If a template can't be used, the site says why when you save. An e-mail whose template fails is sent as the site built it.
+
+## Choose how the proof of consent keeps addresses
+
+| | |
+| --- | --- |
+| **Menu** | **Settings** → **Mailing Lists** |
+| **Permission** | Manage the mailing lists settings |
+| **Feature** | Mailing Lists |
+
+<AskYourAdmin />
+
+On **Settings** → **Mailing Lists**, the **Proof of Consent** card says how the site keeps the internet address a person signed up and confirmed from:
+
+| Choice | What it keeps |
+| --- | --- |
+| **Hashed (recommended)** | Only a hash made with a random key of your site. It can confirm that a given address is the one recorded, but can't show the address. |
+| **Encrypted** | The address, encrypted with your site's keys. It shows on the person's page and in the proof of consent. |
+| **Plain text** | The address as it is. |
+| **Disabled** | No address. |
+
+Encrypted and Plain text are stronger proof if a mail provider asks for it. A change applies to new sign-ups at once, and to the people already on your lists within a few minutes; an address already hashed stays hashed.
 
 ## When people unsubscribe
 

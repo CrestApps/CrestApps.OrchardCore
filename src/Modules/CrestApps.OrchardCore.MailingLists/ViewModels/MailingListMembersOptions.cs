@@ -25,6 +25,11 @@ public class MailingListMembersOptions
     public string Source { get; set; }
 
     /// <summary>
+    /// Gets or sets the name of where the members first signed up, such as <c>footer</c>, or empty for every one.
+    /// </summary>
+    public string SourceName { get; set; }
+
+    /// <summary>
     /// Gets or sets the bulk action to run on the checked members.
     /// </summary>
     public MailingListMemberBulkAction BulkAction { get; set; }

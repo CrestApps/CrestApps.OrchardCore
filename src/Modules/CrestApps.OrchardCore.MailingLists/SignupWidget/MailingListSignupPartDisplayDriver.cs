@@ -84,6 +84,7 @@ internal sealed class MailingListSignupPartDisplayDriver : ContentPartDisplayDri
             model.Text = part.Text;
             model.ButtonLabel = part.ButtonLabel;
             model.AskForName = part.AskForName;
+            model.SourceName = part.SourceName;
             model.SuccessMessage = part.SuccessMessage;
             model.ChallengeConfigured = _challenges.Any(challenge => challenge.IsConfigured);
             model.AvailableLists = [.. (await _lists.GetAllAsync())
@@ -109,7 +110,13 @@ internal sealed class MailingListSignupPartDisplayDriver : ContentPartDisplayDri
         part.Text = Clean(model.Text);
         part.ButtonLabel = Clean(model.ButtonLabel);
         part.AskForName = model.AskForName;
+        part.SourceName = Clean(model.SourceName);
         part.SuccessMessage = Clean(model.SuccessMessage);
+
+        if (part.SourceName?.Length > MailingListSignupPart.MaxSourceNameLength)
+        {
+            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.SourceName), S["The sign-up place can be {0} characters at most.", MailingListSignupPart.MaxSourceNameLength]);
+        }
 
         return Edit(part, context);
     }

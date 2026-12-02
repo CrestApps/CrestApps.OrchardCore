@@ -49,6 +49,11 @@ public sealed class MailingListMemberIndex : CatalogItemIndex
     public string Source { get; set; }
 
     /// <summary>
+    /// Gets or sets the readable name of where the member first signed up, such as <c>footer</c>.
+    /// </summary>
+    public string SourceName { get; set; }
+
+    /// <summary>
     /// Gets or sets whether the member's last change reached the list's provider.
     /// </summary>
     public MailingListSyncState SyncState { get; set; }

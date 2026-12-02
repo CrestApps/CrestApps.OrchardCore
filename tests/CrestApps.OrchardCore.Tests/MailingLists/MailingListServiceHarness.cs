@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Core.Sync;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
+using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -22,7 +23,14 @@ internal sealed class MailingListServiceHarness
     private readonly Dictionary<string, MailingList> _lists = new(StringComparer.Ordinal);
 
     public MailingListServiceHarness(params IMailingListMemberObserver[] observers)
+        : this(RemoteAddressStorageMode.PlainText, observers)
     {
+    }
+
+    public MailingListServiceHarness(RemoteAddressStorageMode addressMode, params IMailingListMemberObserver[] observers)
+    {
+        ConsentAddresses = ConsentAddressesDoubles.Create(addressMode);
+
         // The data protection keys check a token's end against the real time, so the test clock starts at it.
         Clock = new MailingListTestClock { UtcNow = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc) };
         Tokens = SignedLinkDoubles.Tokens(clock: Clock);
@@ -60,11 +68,14 @@ internal sealed class MailingListServiceHarness
             Consent.Object,
             Locks,
             Tokens,
+            ConsentAddresses,
             Clock,
             NullLogger<DefaultMailingListMemberService>.Instance);
     }
 
     public MailingListTestClock Clock { get; }
+
+    public MailingListConsentAddresses ConsentAddresses { get; }
 
     public SignedTokenService Tokens { get; }
 

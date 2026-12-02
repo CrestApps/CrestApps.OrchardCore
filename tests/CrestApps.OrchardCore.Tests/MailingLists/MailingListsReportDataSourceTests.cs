@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.MailingLists.Core.Indexes;
+using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Reports;
 using CrestApps.OrchardCore.MailingLists.Services;
@@ -62,10 +63,10 @@ public sealed class MailingListsReportDataSourceTests : IAsyncLifetime
                 NormalizedEmail = "ada@example.com",
                 Status = MailingListMemberStatus.Subscribed,
                 Source = MailingListMemberSources.Widget,
+                SourceName = "footer",
                 EmailVerifiedUtc = _start.AddMinutes(5),
                 SubscribedUtc = _start.AddMinutes(5),
                 StatusChangedUtc = _start.AddMinutes(5),
-                CouponCodeId = "code-1",
                 Consent = new MailingListConsentEvidence { ClientAddress = "203.0.113.5" },
                 VerificationNonce = "secret-nonce",
                 CreatedUtc = _start,
@@ -79,6 +80,7 @@ public sealed class MailingListsReportDataSourceTests : IAsyncLifetime
                 NormalizedEmail = "grace@example.com",
                 Status = MailingListMemberStatus.Unsubscribed,
                 Source = MailingListMemberSources.Import,
+                SourceName = "blog",
                 SubscribedUtc = _start.AddDays(1),
                 UnsubscribedUtc = _start.AddDays(2),
                 StatusChangedUtc = _start.AddDays(2),
@@ -177,7 +179,6 @@ public sealed class MailingListsReportDataSourceTests : IAsyncLifetime
         Assert.Equal("Subscribed", ada["Status"]);
         Assert.Equal("Widget", ada["Source"]);
         Assert.Equal(true, ada["IsVerified"]);
-        Assert.Equal(true, ada["HasCoupon"]);
         Assert.Equal("Synced", ada["SyncState"]);
         Assert.Equal(_start, ada[MailingListMembersReportDataSet.SignedUpUtcField]);
 
@@ -242,6 +243,50 @@ public sealed class MailingListsReportDataSourceTests : IAsyncLifetime
         Assert.NotNull(groups);
         Assert.Equal(3, groups.Count);
         Assert.All(groups, group => Assert.Equal(1L, Convert.ToInt64(group[^1], System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
+    public async Task Aggregate_CountsSignUpsByWhereTheyCameFromInTheDatabase()
+    {
+        // Arrange
+        await using var session = _store.CreateSession();
+        var source = Source(session);
+        var query = new DataAggregateQuery
+        {
+            DataSet = MailingListMembersReportDataSet.DataSetName,
+            Groups = [new DataAggregateGroup { Field = nameof(MailingListMember.SourceName) }],
+            Measures = [new DataAggregateMeasure { Function = DataAggregate.Count }],
+            Context = new DataSourceContext { User = _user },
+        };
+
+        // Act
+        var groups = await ((IDataAggregateSource)source).AggregateAsync(query, TestContext.Current.CancellationToken);
+
+        // Assert: footer, blog, and the member without one.
+        Assert.NotNull(groups);
+        Assert.Equal(3, groups.Count);
+        Assert.Contains(groups, group => Equals(group[0], "footer"));
+        Assert.Contains(groups, group => Equals(group[0], "blog"));
+    }
+
+    [Fact]
+    public async Task TheMembersStore_FiltersByWhereMembersSignedUp_AndListsThoseNamesOfAList()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var session = _store.CreateSession();
+        var members = new MailingListMemberStore(session, Mock.Of<global::OrchardCore.Modules.IClock>());
+
+        // Act
+        var names = await members.ListSourceNamesAsync(NewsId, 10, cancellationToken);
+        var (count, page) = await members.PageAsync(new MailingListMemberQuery { ListId = NewsId, SourceName = "footer" }, 0, 10, cancellationToken);
+        var offers = await members.ListSourceNamesAsync(OffersId, 10, cancellationToken);
+
+        // Assert
+        Assert.Equal(["blog", "footer"], names);
+        Assert.Equal(1, count);
+        Assert.Equal("member-1", Assert.Single(page).ItemId);
+        Assert.Empty(offers);
     }
 
     private static MailingListsReportDataSource Source(ISession session, string[] grants = null)

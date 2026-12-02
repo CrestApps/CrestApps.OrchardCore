@@ -13,15 +13,19 @@ user_manual:
 | **Category** | Communication |
 | **Provider name** | `Mailchimp` (a list's `ProviderName`) |
 
-The Mailchimp module keeps a [mailing list](mailing-lists.md) in a Mailchimp audience. The site keeps every member and the evidence of consent; each member change is pushed to Mailchimp through the provider outbox, and Mailchimp's webhooks and a daily reconciliation bring its changes back. Mailchimp's own double opt-in can confirm sign-ups, and the welcome coupon code can be written to a merge field for a Mailchimp welcome automation.
+The Mailchimp module keeps a [mailing list](mailing-lists.md) in a Mailchimp audience. The site keeps every member and the evidence of consent; each member change is pushed to Mailchimp through the provider outbox, and Mailchimp's webhooks and a daily reconciliation bring its changes back. Mailchimp's own double opt-in can confirm sign-ups, and the code of a welcome offer (such as the welcome coupon of the Checkout bridge) can be written to a merge field for a Mailchimp welcome automation.
 
 The screens are described in the User Manual: [Mailchimp](../user-manual/mailing-lists/mailchimp.md).
+
+:::caution Preview
+The feature is a preview: its Mailchimp client is tested against a mocked API only and hasn't been run against a real Mailchimp account yet. Try it on a test audience first.
+:::
 
 ## Feature
 
 | Feature | ID | Depends on |
 | --- | --- | --- |
-| Mailing Lists Mailchimp | `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists (`CrestApps.OrchardCore.MailingLists`), Provider Webhook Inbox (`CrestApps.OrchardCore.ContactCenter.ProviderInbox`, see [Webhooks](webhooks.md#provider-webhook-inbox)), Orchard Core Secrets (`OrchardCore.Secrets`) |
+| Mailing Lists Mailchimp (Preview) | `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists (`CrestApps.OrchardCore.MailingLists`), Provider Webhook Inbox (`CrestApps.OrchardCore.ContactCenter.ProviderInbox`, see [Webhooks](webhooks.md#provider-webhook-inbox)), Orchard Core Secrets (`OrchardCore.Secrets`) |
 
 The provider has the capabilities `ConfirmsAddresses`, `DeliversWelcomeOffer`, `ReportsChanges` and `SendsCampaigns`.
 
@@ -64,7 +68,7 @@ The **Mailchimp** card of the list editor (`MailchimpMailingListDisplayDriver`) 
 | `AudienceId` | | The Mailchimp audience (list) id. The card lists the account's audiences (`GET /lists`), or takes the id typed in when Mailchimp can't be reached. Changing it forgets the list's webhook. |
 | `Tags` | | Tags added to every member pushed, such as `website-signup`. |
 | `SendNameMergeFields` | `true` | Sends the member's name in `FNAME` (the first word) and `LNAME` (the rest), and reads name changes back. |
-| `CouponMergeTag` | `COUPON` | The text merge field the welcome code is written to, when the list's welcome coupon is delivered by the provider. Up to 10 capital letters, digits and underscores. **Create the Merge Field in Mailchimp** adds it (`POST /lists/{id}/merge-fields`, named *Welcome coupon*). |
+| `OfferMergeTag` | `OFFER` | The text merge field a welcome offer's code is written to, when the feature that gave the offer leaves its delivery to the provider (the member's `MailingListMemberIncentive` has `ForProvider`). Up to 10 capital letters, digits and underscores. **Create the Merge Field in Mailchimp** adds it (`POST /lists/{id}/merge-fields`, named *Welcome offer*). |
 | `WebhookId`, `WebhookUrlSecret`, `WebhookSigningSecret`, `WebhookRegisteredUtc` | | The registered webhook. The secrets are protected with the tenant's Data Protection keys (purpose `CrestApps.OrchardCore.MailingLists.Mailchimp.Webhook`). |
 
 Whether Mailchimp sends the confirmation e-mail is the list's own **Confirm sign-ups** setting (`MailingListConfirmation.Provider`), not a Mailchimp setting.
@@ -86,7 +90,7 @@ A list imported from another site keeps its webhook settings, but the secrets ca
           "AudienceId": "a1b2c3d4e5",
           "Tags": [ "website-signup" ],
           "SendNameMergeFields": true,
-          "CouponMergeTag": "COUPON"
+          "OfferMergeTag": "OFFER"
         }
       }
     }
@@ -150,9 +154,11 @@ The endpoint (`MailchimpWebhookEndpoint`, anonymous):
 
 Mailchimp drops or turns off webhooks that fail for long. The daily reconciliation of Mailing Lists calls `GetChangesAsync`, which reads `GET /lists/{id}/members?since_last_changed=...` 500 members a page, and maps each member's status (`archived` reads as unsubscribed) and name. A subscribed member counts as verified only on a list whose confirmation is the provider's, because the site's own pushes also make members subscribed there. A Mailchimp that is not set up fails the run, so the next run reads the same changes again.
 
-## Welcome coupon by Mailchimp
+## Welcome offers by Mailchimp
 
-With the list's welcome coupon **Delivered by** the provider, the code is written to the `CouponMergeTag` merge field when the member is pushed, and the site sends no coupon e-mail; the Mailchimp welcome automation of the audience sends it. The audience must have the field. On a list whose confirmation is Mailchimp's, the code is issued when Mailchimp's webhook (or the reconciliation) reports the confirmation; the member service then queues an upsert of the member in the same unit of work, so the merge field gets the code at once.
+Mailchimp has the `DeliversWelcomeOffer` capability. When a feature gives a member a welcome offer and leaves its delivery to the provider (see [Mailing Lists: welcome offers](mailing-lists.md#welcome-offers)), the member keeps the code in `MailingListMemberIncentive` with `ForProvider` set, and the code is written to the `OfferMergeTag` merge field when the member is pushed. The site sends no e-mail of it; the Mailchimp welcome automation of the audience sends it. The audience must have the field. Mailchimp reads only the member's offer, never a feature's own settings.
+
+The welcome coupon of the Checkout bridge does this when the list's **Welcome Coupon** card says **Delivered by** the provider (see [Mailing Lists: welcome coupon](mailing-lists.md#welcome-coupon)). On a list whose confirmation is Mailchimp's, the code is issued when Mailchimp's webhook (or the reconciliation) reports the confirmation; the member service then queues an upsert of the member in the same unit of work, so the merge field gets the code at once.
 
 ## Telemetry
 
@@ -162,7 +168,7 @@ The meter `CrestApps.OrchardCore.MailingLists.Mailchimp` counts `crestapps.maili
 
 - **Existing members are not copied.** Switching a list to Mailchimp pushes only the changes made after the switch; there is no step that copies the list's members to the audience, and no batch push. Members Mailchimp already holds reach the site only when they change there.
 - **Changes made while the feature is off, or while Mailchimp is not set up,** wait in the provider outbox without using up an attempt, and go out once the feature is on and the connection is set up (see [Mailing Lists: providers](mailing-lists.md#providers-and-the-provider-outbox)).
-- **Members added in Mailchimp.** A `subscribe` webhook for an address the site doesn't have adds it to the list as verified. The site sends it no welcome e-mail and gives it no welcome coupon, also when Mailchimp confirms it later: only a person who signed up on the site gets the code.
+- **Members added in Mailchimp.** A `subscribe` webhook for an address the site doesn't have adds it to the list as verified. The site sends it no welcome e-mail and gives it no welcome offer, also when Mailchimp confirms it later: only a person who signed up on the site gets one.
 - **Erasing is permanent.** `delete-permanent` removes the address from the audience for good, and Mailchimp never lets it be imported again. The erase confirmations of Mailing Lists say so.
 - **Facts to confirm with Mailchimp.** The behavior below follows Mailchimp's documentation and has not been checked against a live account: that calls work on the key's data-center host; that adding a member as `pending` makes Mailchimp send its own confirmation e-mail; that the API re-subscribes an address it holds as unsubscribed through `pending`; and whether the batch endpoint can copy a list's existing members.
 

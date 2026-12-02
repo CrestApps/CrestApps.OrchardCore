@@ -1,7 +1,7 @@
 ---
 sidebar_label: Mailing Lists
 title: Mailing Lists
-description: "Mailing lists people sign up to: double opt-in by e-mail, the evidence of each person's consent, a sign-up widget, a one-time welcome coupon, unsubscribe links on the shared e-mail preferences page, and a provider seam that keeps a list at an outside service such as Mailchimp."
+description: "Mailing lists people sign up to: double opt-in by e-mail, the evidence of each person's consent, a sign-up widget, welcome offers such as a one-time welcome coupon, unsubscribe links on the shared e-mail preferences page, and a provider seam that keeps a list at an outside service such as Mailchimp."
 user_manual:
   - user-manual/mailing-lists/index
   - user-manual/mailing-lists/members
@@ -17,7 +17,7 @@ user_manual:
 | **Category** | Communication |
 | **Providers** | Local (built in), [Mailchimp](mailing-lists-mailchimp.md) |
 
-The Mailing Lists module keeps mailing lists and their members. A visitor, signed in or not, enters an e-mail address and joins one or more lists. Each list says whether the address must be confirmed first (double opt-in) or is subscribed at once (single opt-in), and can give each new address a one-time welcome coupon. Every e-mail the module sends carries an unsubscribe link to the site's [e-mail preferences page](consent.md).
+The Mailing Lists module keeps mailing lists and their members. A visitor, signed in or not, enters an e-mail address and joins one or more lists. Each list says whether the address must be confirmed first (double opt-in) or is subscribed at once (single opt-in). Other features can give each new address a welcome offer, such as the one-time welcome coupon of the Checkout bridge. Every e-mail the module sends carries an unsubscribe link to the site's [e-mail preferences page](consent.md).
 
 The module manages lists and members. It does not write or send newsletters. A list kept at an outside provider is sent from the provider's own tools. A local list can be sent through the [outreach engine](outreach.md) (see [Sending to a list](#sending-to-a-list)).
 
@@ -29,10 +29,10 @@ The admin screens are described in the User Manual: [Mailing Lists](../user-manu
 | --- | --- | --- |
 | Mailing Lists | `CrestApps.OrchardCore.MailingLists` | E-mail Preferences (`CrestApps.OrchardCore.Consent`, see [E-mail Preferences and Consent](consent.md)), CrestApps Resources (`CrestApps.OrchardCore.Resources`), Orchard Core Email (`OrchardCore.Email`) |
 | Mailing List Sign-up Widget | `CrestApps.OrchardCore.MailingLists.SignupWidget` | Mailing Lists, Orchard Core Widgets (`OrchardCore.Widgets`), Orchard Core Rate Limits (`OrchardCore.RateLimits`) |
-| Mailing List Welcome Coupon | `CrestApps.OrchardCore.MailingLists.WelcomeCoupon` | Mailing Lists, Checkout (`CrestApps.OrchardCore.Checkout`) |
-| Mailing Lists Mailchimp | `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists, Provider Webhook Inbox, Orchard Core Secrets. See [Mailchimp](mailing-lists-mailchimp.md) |
+| Mailing List Welcome Coupon (in the Checkout bridge module **Checkout for Mailing Lists**) | `CrestApps.OrchardCore.Checkout.MailingLists` | Checkout (`CrestApps.OrchardCore.Checkout`), Mailing Lists. See [Welcome coupon](#welcome-coupon) |
+| Mailing Lists Mailchimp (Preview) | `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists, Provider Webhook Inbox, Orchard Core Secrets. See [Mailchimp](mailing-lists-mailchimp.md) |
 
-Mailing Lists works without commerce. Only the welcome coupon needs Checkout.
+Mailing Lists works without commerce: none of its projects references Checkout or knows what a coupon is. The welcome coupon is the **Mailing List Welcome Coupon** feature of the Checkout bridge module (`CrestApps.OrchardCore.Checkout.MailingLists`), which depends on Checkout and Mailing Lists. With only one of them on, no coupon option shows anywhere. See [Welcome coupon](#welcome-coupon).
 
 With other features on, the module adds more:
 
@@ -45,6 +45,7 @@ With other features on, the module adds more:
 | Orchard Core Data Pipelines Core | The **Mailing lists** data source for the Report Builder (see [Reports](#reports)) |
 | Content Transfer | The **Mailing list members** import target (see [Importing members](#importing-members)) |
 | Marketing | Campaigns to a mailing list (see [Marketing campaigns](#marketing-campaigns)) |
+| Checkout, with the bridge's **Mailing List Welcome Coupon** feature | A **Welcome Coupon** card on the list editor and a one-time code for each new address (see [Welcome coupon](#welcome-coupon)) |
 
 ## The records
 
@@ -64,9 +65,9 @@ The site always keeps every list and every member, whatever the list's provider 
 | `SkipConfirmationForVerifiedUsers` | `true` | A signed-in user who signs up with the confirmed e-mail of their account is subscribed and verified at once. |
 | `ConfirmationLinkLifetime` | 7 days | How long a confirmation link works, from one hour to 30 days. The editor sets whole days from 1 to 30. |
 | `ConsentText` | | The text shown on the sign-up form. Each member keeps the text they agreed to. |
-| `SendWelcomeEmail` | `true` | Whether a welcome e-mail is sent when a person is subscribed. A welcome coupon is always e-mailed, even when this is off. |
+| `SendWelcomeEmail` | `true` | Whether a welcome e-mail is sent when a person is subscribed. A welcome offer is always e-mailed, even when this is off. |
 | `IsEnabled` | `true` | A list that is off is not offered in sign-up widgets, takes no sign-ups from the widget, the workflow task or another module (a `SubscribeAsync` that is not silent is refused), and can't be picked as a Marketing campaign's audience. An admin can still add and import members, and members can still unsubscribe. |
-| `Properties` | | The settings other features keep on the list: `MailingListWelcomeCoupon` (welcome coupon), `MailchimpListSettings` (Mailchimp) and `MailingListReconciliationState` (the last reconciliation). |
+| `Properties` | | The settings other features keep on the list: `MailingListWelcomeCoupon` (the Checkout bridge's welcome coupon), `MailchimpListSettings` (Mailchimp) and `MailingListReconciliationState` (the last reconciliation). |
 
 Deleting a list keeps its members until they are erased, so a list deleted by mistake can be made again from a recipe with the same id without losing the evidence of consent.
 
@@ -82,12 +83,13 @@ Deleting a list keeps its members until they are erased, so a list deleted by mi
 | `EmailVerifiedUtc` | When the person proved they own the address: a confirmation or claim link, a confirmed account e-mail, or the provider's confirmation. |
 | `VerificationNonce` | The value the current verification link carries. A new value is made for each link, so older links stop working. |
 | `Source`, `SourceId` | How the member was added (`MailingListMemberSources`: `Widget`, `Admin`, `Import`, `Api`, `Workflow`, `Provider`, or a module's own string) and through what, such as the widget's content item id. |
+| `SourceName` | The readable name of where the person first signed up, such as `footer` or `blog`, when the widget, the post, the workflow task or the import gave one. A later sign-up never changes it, so sign-ups can be compared by where they came from. It is trimmed and cut to 64 characters, and indexed with the list. |
 | `UserId` | The user who signed up while signed in. |
-| `Consent` | The evidence of consent (`MailingListConsentEvidence`): the text agreed to, where (the page or the form), when, and the client address. |
+| `Consent` | The evidence of consent (`MailingListConsentEvidence`): the text agreed to and its version (`TextVersion`, the list's `ConsentTextVersion`), where (the page or the form), when, the sign-up's address and user agent, the admin who added the person (`AddedByUserId`), when the last confirmation e-mail was sent or queued (`ConfirmationSentUtc`), and when, from which address and with which user agent the person confirmed (`ConfirmedUtc`, `ConfirmedAddress`, `ConfirmedUserAgent`). See [Proof of consent](#proof-of-consent). |
 | `SubscribedUtc`, `UnsubscribedUtc`, `UnsubscribeReason` | When the member last joined and left, and why. |
 | `StatusChangedUtc` | When the status last changed. A provider change older than this is ignored. |
 | `ProviderMemberId`, `SyncState`, `SyncError` | The member's id at the provider, whether the last change reached it (`Synced`, `Pending`, `Failed`), and the provider's last error, or why the change waits (the provider's feature is off, or it is not set up). |
-| `CouponCodeId` | The welcome coupon code issued to the member. |
+| `Properties` | What other features keep on the member: `MailingListMemberIncentive` (the welcome offer a feature gave: its code, its end, and `ForProvider` when the list's provider delivers it) and the Checkout bridge's `MailingListMemberWelcomeCoupon` (the id of the issued code). |
 
 The status moves through a transition table (`MailingListMemberTransitions`):
 
@@ -116,7 +118,7 @@ Every path goes through `IMailingListMemberService`, so the observers, consent, 
 
 The result is `Subscribed`, `ConfirmationSent`, `AlreadySubscribed` or `Refused` with a reason for the log. A caller shows the same message in every case, so a form can't tell who is on a list.
 
-A request with `Silent = true` (admin additions) sends no e-mail and gives no welcome coupon. The recipe step writes members directly and sends nothing either.
+A request with `Silent = true` (admin additions) sends no e-mail and gives no welcome offer. The recipe step writes members directly and sends nothing either.
 
 ## Verification links
 
@@ -124,7 +126,7 @@ A confirmation or claim link opens `mailing-lists/verify?token=…` (route `Mail
 
 Opening the link changes nothing: the themed page (`MailingListVerify` shape) shows what will be confirmed, with a **Confirm** button. Only the button's `POST` verifies the address, and no script submits it, so a mail scanner that opens every link never subscribes anyone. The signed token is the authorization; the endpoints are anonymous.
 
-`VerifyAsync` refuses a link whose nonce changed (a newer link was sent), whose time is over, or whose member left the list: the page then offers **Send Me a New Link** (`POST mailing-lists/verify/resend?token=…`, route `MailingListVerifyResend`), which says the same whether or not a link left. Otherwise it sets `EmailVerifiedUtc`, moves `Pending` to `Subscribed`, records a `Marketing` opt-in for the address (see [Consent](#consent)), sends the welcome e-mail when the list asks for it or a coupon was issued, and shows the confirmation page with the welcome code when one was issued. A second click shows "already confirmed" and changes nothing.
+`VerifyAsync` refuses a link whose nonce changed (a newer link was sent), whose time is over, or whose member left the list: the page then offers **Send Me a New Link** (`POST mailing-lists/verify/resend?token=…`, route `MailingListVerifyResend`), which says the same whether or not a link left. Otherwise it sets `EmailVerifiedUtc`, moves `Pending` to `Subscribed`, records a `Marketing` opt-in for the address (see [Consent](#consent)), sends the welcome e-mail when the list asks for it or an observer gave a welcome offer, and shows the confirmation page with the offer when there is one. A second click shows "already confirmed" and changes nothing.
 
 ## The e-mails
 
@@ -132,9 +134,9 @@ The module sends three [templated e-mail](templated-emails.md) kinds in the `Mai
 
 | Kind | Name in the editor | Sent when |
 | --- | --- | --- |
-| `mailing-list-confirm` | Confirm a sign-up | A sign-up needs confirmation. It carries the welcome code when the code is issued at sign-up. |
-| `mailing-list-welcome` | Welcome | A person is subscribed and the list sends a welcome e-mail, or a welcome coupon was issued. |
-| `mailing-list-coupon-claim` | Claim the welcome coupon | A person is subscribed on a list without confirmation whose coupon waits for verification. Its link verifies the address and gives the code. |
+| `mailing-list-confirm` | Confirm a Sign-Up | A sign-up needs confirmation. It carries the welcome offer when one is given at sign-up. |
+| `mailing-list-welcome` | Welcome | A person is subscribed and the list sends a welcome e-mail, or an observer gave a welcome offer. |
+| `mailing-list-claim` | Confirm to Get a Welcome Offer | A person is subscribed on a list without confirmation, and an observer holds something back until the address is verified (`RequestsVerification`), such as a welcome coupon given after verification. Its link verifies the address and gives the offer. |
 
 The site rewrites them under **Settings** → **Mailing Lists** (**E-mail templates**, the shared `TemplatedEmailTemplatesEditor`), kept in `MailingListEmailSettings` and served by `MailingListEmailTemplateSource`. A template reads:
 
@@ -144,14 +146,24 @@ The site rewrites them under **Settings** → **Mailing Lists** (**E-mail templa
 | `{{ List.Name }}`, `{{ List.Description }}` | The list (`MailingListEmailList`) |
 | `{{ Member.Name }}`, `{{ Member.Email }}` | The person (`MailingListEmailMember`) |
 | `{{ Links.Verify }}`, `{{ Links.Unsubscribe }}` | The confirmation or claim link (empty in the welcome e-mail) and the unsubscribe link (`MailingListEmailLinks`) |
-| `{{ Coupon.Code }}`, `{{ Coupon.Url }}`, `{{ Coupon.Description }}`, `{{ Coupon.Expires }}` | The welcome coupon, when the e-mail carries one (`MailingListEmailCoupon`): the code, the `discount/{code}` link that applies it at checkout, the discount in words, and when it ends, written in the site's time zone |
-| `{{ VerifyUrl }}`, `{{ UnsubscribeUrl }}`, `{{ CouponCode }}`, `{{ CouponUrl }}` | The same links and code as plain values |
+| `{{ Incentive.Code }}`, `{{ Incentive.Url }}`, `{{ Incentive.Description }}`, `{{ Incentive.Expires }}` | The welcome offer, when the e-mail carries one (`MailingListEmailIncentive`): the code, the link that redeems it (for the welcome coupon, the `discount/{code}` link that applies it at checkout), the offer in words, and when it ends, written in the site's time zone |
+| `{{ VerifyUrl }}`, `{{ UnsubscribeUrl }}`, `{{ IncentiveCode }}`, `{{ IncentiveUrl }}` | The same links and code as plain values |
 
 The unsubscribe link needs the site's base URL. Without it, no mailing list e-mail is sent, and the Mailing Lists pages say so. The welcome coupon's `discount/{code}` link is built on the base URL too. Keep `{{ Links.Unsubscribe }}` in every template.
 
-## Welcome coupon
+## Welcome offers
 
-The **Mailing List Welcome Coupon** feature adds a **Welcome Coupon** card to the list editor (`MailingListWelcomeCouponDisplayDriver`), kept in the list's properties as `MailingListWelcomeCoupon`:
+Mailing Lists does not give offers itself. It has neutral seams that let another feature thank a new subscriber, such as with a discount code:
+
+- A member observer (`IMailingListMemberObserver`) gives the offer in `SignedUpAsync` or `VerifiedAsync` by setting `MailingListMemberContext.Incentive` (`MailingListIncentive`: `Code`, `Url`, `Description`, `ExpiresUtc`). The member service sends it in the confirmation e-mail (an offer given at sign-up) or the welcome e-mail, also when the list sends no welcome e-mail, and returns it in `MailingListSubscribeResult.Incentive` and `MailingListVerifyResult.Incentive`. The confirmation page shows it, and the sign-up post's JSON answer carries it as `incentive`, only once the address is verified.
+- An observer that holds its offer back until the address is verified sets `RequestsVerification`. On a list without confirmation, the member service then sends the claim e-mail (`mailing-list-claim`) instead of the plain welcome e-mail: its link verifies the address, and the observer gives the offer in `VerifiedAsync`.
+- An observer whose offer the list's provider delivers (a provider with `DeliversWelcomeOffer`) keeps the code on the member as `MailingListMemberIncentive` with `ForProvider = true`, sets no `Incentive`, and sets `RequestsProviderPush` after a change the provider reported, so the member service queues an upsert and the provider writes the code to the member's profile. The site then sends no e-mail of it.
+- The e-mails read the offer as `{{ Incentive.Code }}`, `{{ Incentive.Url }}`, `{{ Incentive.Description }}` and `{{ Incentive.Expires }}` (see [The e-mails](#the-e-mails)). The member's page shows **Welcome offer** with the code of the member's `MailingListMemberIncentive`.
+- A silent change (admin additions, imports, the recipe step, and members the provider reported who never signed up on the site) gives no offer: an observer reads `MailingListMemberContext.Silent`.
+
+### Welcome coupon
+
+The welcome coupon is the **Mailing List Welcome Coupon** feature (`CrestApps.OrchardCore.Checkout.MailingLists`) of the Checkout bridge module, **Checkout for Mailing Lists**. It depends on Checkout (`CrestApps.OrchardCore.Checkout`), where coupons live, and on Mailing Lists, and it uses only the seams above. It adds a **Welcome Coupon** card to the list editor (`MailingListWelcomeCouponDisplayDriver`), kept in the list's properties as `MailingListWelcomeCoupon`:
 
 | Property | Default | What it is |
 | --- | --- | --- |
@@ -162,14 +174,14 @@ The **Mailing List Welcome Coupon** feature adds a **Welcome Coupon** card to th
 | `Timing` | `AfterVerification` | `AtSignup` or `AfterVerification`. |
 | `Delivery` | `Email` | `Email` (the site e-mails the code) or `Provider` (the code is written to the member's profile at the provider, whose own automation sends it). A provider without the `DeliversWelcomeOffer` capability falls back to e-mail. |
 
-`MailingListWelcomeCouponObserver` issues the code through Checkout's `ICouponIssuer.IssueAsync`, with the subscriber's address as the code's `CustomerEmail`, the end, the source `RecordRef("MailingListMember", memberId)`, and the idempotency key `mailing-list:{listId}:{HMAC-SHA256 of the address's abuse key}`. The HMAC key is a random 256-bit value made once per tenant (by the feature's migration) and kept in the module's keys document, never a Data Protection key, because those rotate. The key never uses the member id, so unsubscribing and signing up again, or an alias of the same mailbox, gets the code issued before and no second code. A repeated key is shown again only to the member it was issued to, once verified; it is never e-mailed twice.
+`MailingListWelcomeCouponObserver` issues the code through Checkout's `ICouponIssuer.IssueAsync`, with the subscriber's address as the code's `CustomerEmail`, the end, the source `RecordRef("MailingListMember", memberId)`, and the idempotency key `mailing-list:{listId}:{keyed hash of the list and the address's abuse key}`. The hash is the shared `IKeyedHasher` (purpose `MailingLists.WelcomeCoupon`): an HMAC-SHA256 with a random 256-bit key made once per tenant (the feature's migration makes it) and kept protected by the tenant's data protection keys. The key never uses the member id, so unsubscribing and signing up again, or an alias of the same mailbox, gets the code issued before and no second code. A repeated key is shown again only to the member it was issued to, once verified; it is never e-mailed twice. The observer gives the code through the seams above: `MailingListMemberContext.Incentive` (with the `discount/{code}` link and the discount in words), or, when the provider delivers it, `MailingListMemberIncentive` with `ForProvider` and a provider push. It keeps the id of the issued code on the member as `MailingListMemberWelcomeCoupon`.
 
 What a person gets:
 
 | List confirmation | Issue the code | What the person gets |
 | --- | --- | --- |
 | None | At sign-up | The welcome e-mail with the code, even when the list sends no welcome e-mail. |
-| None | After verification | The claim e-mail (`mailing-list-coupon-claim`). Its link opens the verify page; after **Confirm**, the code is on the page and in the welcome e-mail. |
+| None | After verification | The claim e-mail (`mailing-list-claim`). Its link opens the verify page; after **Confirm**, the code is on the page and in the welcome e-mail. |
 | Email | At sign-up | The confirmation e-mail already holds the code. After **Confirm**, the code is also on the page and in the welcome e-mail. |
 | Email | After verification | After **Confirm**, the code on the page and in the welcome e-mail. |
 | Provider | Either | The code is issued when the provider reports the confirmation of a person who signed up on the site. The site e-mails it in the welcome e-mail, unless the list's provider delivers it: then the member is queued for the provider again, so the code reaches the member's profile there. |
@@ -180,7 +192,7 @@ More rules:
 - A code is shown on a web page only once the address is verified.
 - A single opt-in list where the address has a `Marketing` opt-out on file works like `Email`, because that address confirms first.
 - Members added by an admin (`Silent`), by an import or by the `MailingListMembers` recipe step never get a code, also when the provider confirms them later. Members the workflow task signs up do, as with the widget.
-- A member the provider reports that the site did not have (a sign-up through the provider's own form, or one added by the provider's admin) is silent, like an import: the site sends it no welcome e-mail and gives it no welcome coupon, also when the provider confirms it later. `MailingListProviderChanges.IsSilent` decides it from the member's `Source` (`Provider`, `Admin` or `Import`). When such a person signs up on the site while they are not subscribed (pending, unsubscribed or cleaned), the sign-up becomes the member's source, and a later confirmation issues the code. A sign-up of an address that is already subscribed changes nothing, so its source stays.
+- A member the provider reports that the site did not have (a sign-up through the provider's own form, or one added by the provider's admin) is silent, like an import: the site sends it no welcome e-mail and gives it no welcome offer, also when the provider confirms it later. `MailingListProviderChanges.IsSilent` decides it from the member's `Source` (`Provider`, `Admin` or `Import`). When such a person signs up on the site while they are not subscribed (pending, unsubscribed or cleaned), the sign-up becomes the member's source, and a later confirmation issues the code. A sign-up of an address that is already subscribed changes nothing, so its source stays.
 
 Checkout's generated-codes CSV (**Download them (CSV)** on the coupon's page) lists each issued code with its e-mail, end and source.
 
@@ -204,7 +216,7 @@ A list's provider decides where the list lives. The site keeps every member and 
 - **Local** (`LocalMailingListProvider`, shown as **This site**) keeps the list on the site. A push does nothing, and it has no capabilities.
 - An outside provider is registered with `AddMailingListProvider<T>()`. [Mailchimp](mailing-lists-mailchimp.md) is the first.
 
-`IMailingListProviderResolver.Resolve(list)` returns the list's provider, or Local when the named provider is not registered (its feature is off). It serves the callers that only read what the provider can do: the sign-up's choice of confirmation and the welcome coupon's delivery. Sign-ups keep working then, and the lists page shows **Provider not available**. The provider outbox never uses the fallback.
+`IMailingListProviderResolver.Resolve(list)` returns the list's provider, or Local when the named provider is not registered (its feature is off). It serves the callers that only read what the provider can do: the sign-up's choice of confirmation and a welcome offer's delivery. Sign-ups keep working then, and the lists page shows **Provider not available**. The provider outbox never uses the fallback.
 
 **The outbox.** Each member change on a list whose provider is not Local is queued as a `MailingListSyncItem` (list, member, `Upsert`, `Unsubscribe` or `Erase`) on the leased work queue, in the same unit of work as the change, so a crash can't lose it. This holds also while the list's provider is not registered. The member is `SyncState.Pending`. Only a list kept on the site (`MailingListExtensions.IsLocal`: the `Local` provider, or no provider named) is marked synced without a push. After the request commits, the change is sent at once; the **Send mailing list changes to providers** background task (every minute, up to 10 batches of `SyncBatchSize` a run, through the background work pacer) sends what is still due. Each change is sent in a scope of its own. What the push did (synced, waiting, failed) is recorded on the member under the member's lock, in a scope of its own, and changes only the sync fields, so a change committed while the provider answered (an unsubscribe, a confirmation) is never saved over. A queued `Unsubscribe` that runs after the person signed up again and confirmed sends nothing, since the confirmed sign-up queued its own change. A pending sign-up is not consent yet, so the unsubscribe still goes out; so does one for a member who is still unsubscribed. The nightly reconciliation then reads that unsubscribe as a change newer than the pending sign-up and moves the member to `Unsubscribed`, so a person who hasn't confirmed by then signs up again.
 
@@ -219,12 +231,24 @@ A list whose confirmation is **The provider sends its own confirmation e-mail** 
 
 **Reconciliation.** Providers drop or turn off webhooks that fail for long. The **Reconcile mailing lists with providers** background task (once a day, default schedule `40 3 * * *`) reads, for each list whose provider has the `ReportsChanges` capability and is set up, the changes since the last run (`GetChangesAsync`, up to 200 pages a list), and applies them through `ApplyProviderChangeAsync`. The run's start time is kept on the list (`MailingListReconciliationState`) as the next run's cursor; a failed run keeps the old one, so the next run reads the same changes again. A run that reads 200 pages with changes left logs a warning, records it in `LastError` and keeps the provider's cursor: the next run goes on from there with the same window, and once the pass is done the run after it reads the changes since the pass began. The first run reads the changes of the last day.
 
-**Provider changes.** `ApplyProviderChangeAsync(MailingListProviderChange)` applies a webhook or a reconciled change: a change older than the member's `StatusChangedUtc` is ignored, so a late webhook never subscribes someone again; a move the transition table refuses is not made (a cleaned address must confirm on the site); a new address is created only as `Subscribed` or `Pending`; `Verified` verifies a pending member and records the marketing opt-in; `NewEmail` changes the address when the list has no member with the new one. A change that creates a member the site did not have, or changes a member that never signed up on the site, is silent (see [Welcome coupon](#welcome-coupon)). Nothing is pushed back, because the provider already holds the change, unless an observer asks for it (`MailingListMemberContext.RequestsProviderPush`). The welcome coupon observer asks when the list's provider delivers the code it just issued: the member service then queues an `Upsert` after the code is stored, in the same unit of work as the member change, and the push writes the code to the member's profile (Mailchimp's `COUPON` merge field, read from the member's `MailingListMemberCoupon`). When the change issued a welcome code that the site delivers, the site sends the welcome e-mail with it.
+**Provider changes.** `ApplyProviderChangeAsync(MailingListProviderChange)` applies a webhook or a reconciled change: a change older than the member's `StatusChangedUtc` is ignored, so a late webhook never subscribes someone again; a move the transition table refuses is not made (a cleaned address must confirm on the site); a new address is created only as `Subscribed` or `Pending`; `Verified` verifies a pending member and records the marketing opt-in; `NewEmail` changes the address when the list has no member with the new one. A change that creates a member the site did not have, or changes a member that never signed up on the site, is silent (see [Welcome offers](#welcome-offers)). Nothing is pushed back, because the provider already holds the change, unless an observer asks for it (`MailingListMemberContext.RequestsProviderPush`). The welcome coupon observer asks when the list's provider delivers the code it just issued: the member service then queues an `Upsert` after the code is stored, in the same unit of work as the member change, and the push writes the code to the member's profile (Mailchimp's `OFFER` merge field, read from the member's `MailingListMemberIncentive` when its `ForProvider` is set). When the change gave a welcome offer that the site delivers, the site sends the welcome e-mail with it.
+
+## Proof of consent
+
+The evidence of consent keeps what a mail provider or a regulator asks for:
+
+- **The sign-up**: the consent text the form showed and its version (a list's `ConsentTextVersion` is 1 for the first text and one more each time the editor changes the text), where (the page of the widget, the workflow, the import file or the admin's note), when, the request's address and its user agent.
+- **The confirmation**: when the last confirmation or claim e-mail was sent (or queued in the durable outbox), and only the click on **Confirm** (a `POST`, never the page a mail scanner opens) as the confirming request: when, its address and its user agent. A sign-up the person's own confirmed account proved is confirmed by that request.
+- **An admin's addition**: **Where the person agreed** is required, and the admin's user id is kept (`AddedByUserId`) and is the author of the member's history entries for the addition (`MailingListMemberContext.ActorUserId`), instead of "The site".
+
+The addresses are kept the way **Settings** → **Mailing Lists** → **Proof of Consent** says (`MailingListConsentSettings.RemoteAddressMode`), through the shared `IRemoteAddressProtector` (`AddRemoteAddressProtector()`): **Hashed** (the default; a keyed HMAC with a random key made once per tenant, `IKeyedHasher`), **Encrypted** (the tenant's data protection keys), **Plain text** or **Disabled**. A hash can confirm that a given address is the one recorded (`MailingListConsentAddresses.MatchesAsync`) but can't show the address, so Encrypted or Plain text are the stronger evidence. A change of the setting applies to new sign-ups at once, and the resumable step `MailingLists.ConsentAddresses` keeps the addresses members already have the new way, as far as a hash allows: a hashed address stays hashed, and **Disabled** clears them. The upgrade from an earlier version runs the same step, which moves the address an earlier version kept in clear (`ClientAddress`) into `SignUpAddress` the chosen way. A hash or a cipher is of the tenant that made it, so it doesn't match on another tenant after a recipe or a deployment.
+
+A member's page shows the evidence, and **Download Proof of Consent** (`Admin/mailing-lists/{listId}/members/{id}/proof-of-consent`, View the members of mailing lists) downloads one JSON file with the membership, the evidence (each address as it is kept: the address when kept as it is or encrypted, the hash when hashed), and the member's history when the Timeline feature is on.
 
 ## Retention and privacy
 
 - **Unconfirmed sign-ups.** `PendingMembersRetentionPolicy` (`MailingListPendingMembers`) deletes members still `Pending` `PendingRetentionDays` days (30 by default) after their status last changed. A member that left the list before that sign-up (it has an `UnsubscribedUtc`) is not deleted: it goes back to `Unsubscribed`, so an import or an admin still can't add the address again. It runs in the daily **Data retention** task.
-- **Export.** `MailingListPersonalDataContributor` exports each membership found by the person's e-mail addresses or user id, with its status, source, times and the evidence of consent.
+- **Export.** `MailingListPersonalDataContributor` exports each membership found by the person's e-mail addresses or user id, with its status, source, times and the evidence of consent (an address as it is kept: the address when kept as it is or encrypted, `Hashed` when hashed).
 - **Erasure.** `EraseAsync(address)` deletes every membership of the address on every list, deletes the member's stored e-mails, and queues `Erase` to each list's provider. Erasing an address at Mailchimp is permanent, and the address can never be imported into the audience again. The erase confirmations say so: on a member's page when one of the address's lists is kept at an outside provider, and for the members list's row action and **Erase (privacy request)** bulk action when the list, or another list of the tenant, is. An erasure for a provider whose feature is off waits in the outbox until the provider is back. The address's [opt-outs](consent.md#privacy) are kept, and the welcome codes issued to it lose the address (see [Personal data](personal-data.md)).
 
 ## Admin screens and permissions
@@ -236,9 +260,10 @@ A list whose confirmation is **The provider sends its own confirmation e-mail** 
 | A list's members | `Admin/mailing-lists/{listId}/members` | View the members of mailing lists; bulk actions need Manage the members of mailing lists |
 | A member's page | `Admin/mailing-lists/{listId}/members/{id}` | View the members of mailing lists; **Send a New Link**, **Unsubscribe** and **Erase** need Manage the members of mailing lists |
 | **Add Member** | `Admin/mailing-lists/{listId}/add-member` | Manage the members of mailing lists |
-| **Settings** → **Mailing Lists** | `Admin/Settings/mailing-lists` | Manage the mailing lists settings |
+| **Settings** → **Mailing Lists** (**Proof of Consent**, e-mail templates) | `Admin/Settings/mailing-lists` | Manage the mailing lists settings |
+| **Download Proof of Consent** | `Admin/mailing-lists/{listId}/members/{id}/proof-of-consent` | View the members of mailing lists |
 
-The lists and members render through Orchard Core's `AdminList` (rows from display drivers with `SummaryAdmin` and `SummaryAdminGrid` locations). The members list searches by e-mail address in the action bar, and filters in the toolbar by status (all, Subscribed, Pending, Unsubscribed, Cleaned, Not synced) and by how members joined (all sources, Sign-up widget, Workflow, Added by an admin, Import, The provider). Its bulk actions are **Unsubscribe**, **Send a new confirmation link**, **Retry sync** (on a list kept at an outside provider) and **Erase (privacy request)**. The editor is `IDisplayManager<MailingList>`, so other features add their own cards.
+The lists and members render through Orchard Core's `AdminList` (rows from display drivers with `SummaryAdmin` and `SummaryAdminGrid` locations). The members list searches by e-mail address in the action bar, and filters in the toolbar by status (all, Subscribed, Pending, Unsubscribed, Cleaned, Not synced) and by how members joined (all sources, Sign-up widget, Workflow, Added by an admin, Import, The provider). When members of the list have a sign-up place, a third filter (**Signed up at**) lists them (`IMailingListMemberStore.ListSourceNamesAsync`). A member's page shows the place under **Signed up at**, and the list rows show it as a badge. Its bulk actions are **Unsubscribe**, **Send a new confirmation link**, **Retry sync** (on a list kept at an outside provider) and **Erase (privacy request)**. The editor is `IDisplayManager<MailingList>`, so other features add their own cards.
 
 | Permission key | Name | Implied by |
 | --- | --- | --- |
@@ -249,11 +274,11 @@ The lists and members render through Orchard Core's `AdminList` (rows from displ
 
 The Administrator role holds all four. The `mailing-lists` settings group registers `ManageMailingListSettings` with `AddSiteSettingsPermission`.
 
-**Add Member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent, and keeps the admin's note (or a default text) as the evidence. It sends no e-mail and gives no welcome coupon. It refuses an address that left the list (unsubscribed, or waiting to confirm a new sign-up after it left): only a new sign-up brings it back.
+**Add Member** subscribes the address at once (`Source = Admin`, `Silent`), asks the admin to confirm that they hold the person's consent and to say where the person agreed (required), and keeps the note and the admin's user id as the evidence; the admin is the author of the history entry. It sends no e-mail and gives no welcome offer. It refuses an address that left the list (unsubscribed, or waiting to confirm a new sign-up after it left): only a new sign-up brings it back.
 
 ## Sign-up widget
 
-The **Mailing List Sign-up Widget** feature creates the `MailingListSignup` widget type with `MailingListSignupPart` (**Mailing List Sign-up**): `ListIds` (one list is joined at once; several are offered as checkboxes), `Heading`, `Text`, `ButtonLabel` (default **Sign up**), `AskForName` and `SuccessMessage`. The form shows each list's consent text, and fills in a signed-in visitor's e-mail.
+The **Mailing List Sign-up Widget** feature creates the `MailingListSignup` widget type with `MailingListSignupPart` (**Mailing List Sign-up**): `ListIds` (one list is joined at once; several are offered as checkboxes), `Heading`, `Text`, `ButtonLabel` (default **Sign up**), `AskForName`, `SourceName` (**Sign-up place**, optional, such as `footer`: kept on the members the form signs up) and `SuccessMessage`. The form shows each list's consent text, and fills in a signed-in visitor's e-mail.
 
 The form posts to `POST mailing-lists/subscribe/{widgetId}` (route `MailingListSubscribe`, `MailingListSignupController`):
 
@@ -263,7 +288,8 @@ The form posts to `POST mailing-lists/subscribe/{widgetId}` (route `MailingListS
 - With Orchard Core's **ReCaptcha** configured, every visitor must pass the challenge (`IPublicFormChallenge`, shown by the `PublicFormChallenge` shape). The widget's editor warns while no challenge is set up.
 - Orchard Core's Rate Limits holds each visitor to 10 sign-ups in 10 minutes (group `MailingListSignup`, per signed-in user, otherwise per client address; behind a proxy, set up Reverse Proxy so the address is the visitor's).
 - The answer is the same whether the address was new, already on the list or refused. The widget's script reads a JSON answer (`succeeded`, `message`); a visitor without script goes back to the page with the outcome in the query string.
-- The evidence of consent is the page the form was on and the client address.
+- The evidence of consent is the page the form was on, the client address (kept the way the settings say) and the user agent.
+- The post may carry `source`, a sign-up place for a widget that names none (a form placed in several spots). The widget's own **Sign-up place** wins.
 
 ## Workflows
 
@@ -274,17 +300,17 @@ With Orchard Core Workflows on, the category **Mailing Lists** adds:
 | **Mailing List Member Subscribed** (`MailingListMemberSubscribedEvent`) | Event | A member became subscribed. |
 | **Mailing List Member Verified** (`MailingListMemberVerifiedEvent`) | Event | A member's address was verified. |
 | **Mailing List Member Unsubscribed** (`MailingListMemberUnsubscribedEvent`) | Event | A member was unsubscribed or cleaned. |
-| **Subscribe to Mailing List** (`SubscribeToMailingListTask`) | Task | Signs an address up as the list says (a confirmation e-mail on a double opt-in list). **Mailing list** (id or technical name), **E-mail** and **Name** take Liquid. Outcomes `Done` and `Failed`. |
+| **Subscribe to Mailing List** (`SubscribeToMailingListTask`) | Task | Signs an address up as the list says (a confirmation e-mail on a double opt-in list). **Mailing list** (id or technical name), **E-mail**, **Name** and **Sign-up place** (`SourceName`, kept on a new member) take Liquid. Outcomes `Done` and `Failed`. |
 | **Unsubscribe from Mailing List** (`UnsubscribeFromMailingListTask`) | Task | Unsubscribes an address from one list, or every list when **Mailing list** is empty. Outcomes `Done` and `Failed`. |
 
-The events start after the request commits, with the input `ListId`, `ListName`, `MemberId`, `Email`, `Name`, `Status` and `Source`. With the Subscribe task, any Orchard Core Forms form can sign people up, for example with `{{ Request.Form.email }}`.
+The events start after the request commits, with the input `ListId`, `ListName`, `MemberId`, `Email`, `Name`, `Status`, `Source` and `SourceName`. With the Subscribe task, any Orchard Core Forms form can sign people up, for example with `{{ Request.Form.email }}`.
 
 ## Recipes and deployment
 
 | Step | Matched by | What it does |
 | --- | --- | --- |
 | `MailingLists` | `ItemId` | Creates or updates lists through the list manager, so the list rules run. |
-| `MailingListMembers` | `ItemId`, then list and address | Creates or updates members with their evidence of consent. It sends no e-mail, gives no welcome coupon and pushes nothing to a provider. A member that left the list on the site (`Unsubscribed`, `Cleaned`, or `Pending` again after it left) is kept as it is when the step would make it `Pending` or `Subscribed`. |
+| `MailingListMembers` | `ItemId`, then list and address | Creates or updates members with their evidence of consent. It sends no e-mail, gives no welcome offer and pushes nothing to a provider. A member that left the list on the site (`Unsubscribed`, `Cleaned`, or `Pending` again after it left) is kept as it is when the step would make it `Pending` or `Subscribed`. |
 
 ```json
 {
@@ -324,6 +350,7 @@ The events start after the request commits, with the input `ListId`, `ListName`,
           "Contact": { "Email": "john.smith@contoso.com", "Name": "John Smith" },
           "Status": "Subscribed",
           "Source": "Import",
+          "SourceName": "trade-fair",
           "SubscribedUtc": "2026-11-02T09:30:00Z",
           "EmailVerifiedUtc": "2026-11-02T09:30:00Z",
           "Consent": {
@@ -337,6 +364,8 @@ The events start after the request commits, with the input `ListId`, `ListName`,
   ]
 }
 ```
+
+A list's `Properties` carry the settings other features keep on it; the `MailingListWelcomeCoupon` above is read only when the Checkout bridge's **Mailing List Welcome Coupon** feature is on.
 
 The deployment steps are **Mailing lists** (every list with its settings, without its members) and **Mailing list members** (category Mailing Lists). Members are personal data: the members step is part of a plan only when someone adds it. The e-mail templates are site settings (`MailingListEmailSettings`) and travel with the `Settings` step.
 
@@ -417,7 +446,7 @@ With Orchard Core's Data Pipelines Core (`OrchardCore.DataPipelines.Core`) on, t
 
 | Group | Fields |
 | --- | --- |
-| Member | `ItemId`, `ListId`, `List` (the list's name), `Email`, `Name`, `Status`, `Source`, `IsVerified`, `SyncState`, `HasCoupon` (got a welcome coupon), `UserId` |
+| Member | `ItemId`, `ListId`, `List` (the list's name), `Email`, `Name`, `Status`, `Source`, `SourceName` (where the person first signed up; grouped in the database, to compare sign-ups by place), `IsVerified`, `SyncState`, `UserId` |
 | Dates | `SignedUpUtc` (the data set's main date), `SubscribedUtc`, `UnsubscribedUtc`, `EmailVerifiedUtc`, `StatusChangedUtc` |
 
 The client address of the evidence of consent, the verification nonce and the provider's errors are never exposed.
@@ -432,15 +461,16 @@ With [Content Transfer](content-transfer.md) on, **Mailing list members** is an 
 | `Email` | `EmailAddress`, `E-mail` | The address. An address already on the list stays as it is. |
 | `Name` | `FullName` | The person's name, optional. |
 | `Status` | | `Subscribed` (the default when empty) or `Pending`. |
+| `Source` | `SourceName`, `SignUpPlace` | Where the person signed up, such as `trade-fair`, optional. A member keeps the first one it was given. |
 
-Each row goes through `SubscribeAsync` as a silent import (`Source = Import`), so it sends no e-mail and gives no welcome coupon. An import never subscribes an address that is `Unsubscribed` or `Cleaned` on the list, or `Pending` again after it left, or that asked to stop all marketing e-mail (an `Email` opt-out with the `Marketing` purpose): its row is refused with the reason. A pending member gets a confirmation e-mail only when an admin sends one from the members page, and is deleted when it is not confirmed in time. To export members, use the Reports data set above.
+Each row goes through `SubscribeAsync` as a silent import (`Source = Import`), so it sends no e-mail and gives no welcome offer. An import never subscribes an address that is `Unsubscribed` or `Cleaned` on the list, or `Pending` again after it left, or that asked to stop all marketing e-mail (an `Email` opt-out with the `Marketing` purpose): its row is refused with the reason. A pending member gets a confirmation e-mail only when an admin sends one from the members page, and is deleted when it is not confirmed in time. To export members, use the Reports data set above.
 
 ## Extension points
 
 | Contract | Register with | What it is for |
 | --- | --- | --- |
 | `IMailingListProvider` | `services.AddMailingListProvider<T>()` | A place a list lives (Mailchimp, Klaviyo, Brevo...). `Name`, `DisplayName`, `Capabilities`, `IsConfiguredAsync`, an idempotent `PushAsync(list, member, kind)` and `GetChangesAsync(list, sinceUtc, cursor)`. See the `crestapps-mailing-list-provider` skill in `.agents/skills`. |
-| `IMailingListMemberObserver` (or `MailingListMemberObserverBase`) | `services.AddMailingListMemberObserver<T>()` | Reacts to `SignedUpAsync`, `SubscribedAsync`, `VerifiedAsync`, `UnsubscribedAsync` and `ErasedAsync`. Observers run inside the member service's unit of work, after the member is saved and before the commit, and must not commit. The context gives the member, the list, the previous status, the source and `Silent`; an observer can set `IssuedCoupon` (shown and e-mailed), `RequestsVerification` (sends a claim link instead of the plain welcome) and `RequestsProviderPush` (queues an upsert for the provider after a change the provider reported, such as a welcome code the provider sends). The welcome coupon, workflows and timeline are observers. |
+| `IMailingListMemberObserver` (or `MailingListMemberObserverBase`) | `services.AddMailingListMemberObserver<T>()` | Reacts to `SignedUpAsync`, `SubscribedAsync`, `VerifiedAsync`, `UnsubscribedAsync` and `ErasedAsync`. Observers run inside the member service's unit of work, after the member is saved and before the commit, and must not commit. The context gives the member, the list, the previous status, the source and `Silent`; an observer can set `Incentive` (a welcome offer, `MailingListIncentive`: e-mailed, and shown on the page once the address is verified), `RequestsVerification` (sends a claim link instead of the plain welcome) and `RequestsProviderPush` (queues an upsert for the provider after a change the provider reported, such as a welcome offer the provider sends). See [Welcome offers](#welcome-offers). Workflows and the timeline are observers, and so is the Checkout bridge's welcome coupon. |
 | `IMailingListSettingsValidator` | `services.TryAddEnumerable(ServiceDescriptor.Scoped<IMailingListSettingsValidator, T>())` | Checks the settings your module keeps on a list (in its `Properties`), such as a provider's audience. The list's own handler calls every validator, so the editor and recipes check the same rules. Mailchimp checks its audience id and merge tag this way. |
 | `IMailingListMemberService` | (provided) | Signs people up from your own module (a checkout box, a registration form), unsubscribes, erases, applies provider changes, and queues a not synced member again (`RetrySyncAsync`). |
 | `IMailingListProviderResolver` | (provided) | Every provider, a provider by name, and a list's provider with the Local fallback (`Resolve`). `MailingList.IsLocal()` and `GetProviderName()` (`MailingListExtensions`) tell whether a list is kept on the site. |
@@ -451,7 +481,7 @@ Each row goes through `SubscribeAsync` as a silent import (`Source = Import`), s
 | Capability | Used for |
 | --- | --- |
 | `ConfirmsAddresses` | The list's **The provider sends its own confirmation e-mail** option. Without it, such a list falls back to double opt-in by the site. |
-| `DeliversWelcomeOffer` | **Delivered by** the provider. Without it, the site e-mails the code. |
+| `DeliversWelcomeOffer` | The provider can hold a welcome offer's code on the member's profile (`MailingListMemberIncentive.ForProvider`), such as the welcome coupon **Delivered by** the provider. Without it, the site e-mails the code. |
 | `ReportsChanges` | The daily reconciliation reads the provider's changes. |
 | `SendsCampaigns` | Says the provider sends campaigns from its own tools. The module does not read it. |
 

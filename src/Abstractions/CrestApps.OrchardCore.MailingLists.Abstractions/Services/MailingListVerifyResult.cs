@@ -23,9 +23,9 @@ public sealed class MailingListVerifyResult
     public MailingList List { get; init; }
 
     /// <summary>
-    /// Gets the welcome coupon to show, when one was issued.
+    /// Gets the incentive to show, when an observer gave one.
     /// </summary>
-    public MailingListIssuedCoupon Coupon { get; init; }
+    public MailingListIncentive Incentive { get; init; }
 }
 
 /// <summary>

@@ -2,12 +2,12 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.MailingLists;
-using CrestApps.OrchardCore.MailingLists.Core.Coupons;
 using CrestApps.OrchardCore.MailingLists.Core.Emails;
 using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Core.Sync;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -19,8 +19,8 @@ public static class MailingListsCoreServiceCollectionExtensions
 {
     /// <summary>
     /// Adds the list and member stores, the list manager, the member service, the Local provider and the resolver, the
-    /// provider outbox and reconciliation, the e-mails, the consent source, the unsubscribe scope, the retention of
-    /// unconfirmed sign-ups and the coupon key. The feature that imports lists registers their rules
+    /// provider outbox and reconciliation, the e-mails, the consent source, the unsubscribe scope, and the retention
+    /// of unconfirmed sign-ups. The feature that imports lists registers their rules
     /// (<see cref="MailingListHandler"/>), so a recipe and the editor check the same set.
     /// </summary>
     /// <param name="services">The services.</param>
@@ -31,6 +31,10 @@ public static class MailingListsCoreServiceCollectionExtensions
 
         services.AddSignedLinks();
         services.AddTemplatedEmailOutbox();
+        services.AddRemoteAddressProtector();
+        services.TryAddScoped<MailingListConsentAddresses>();
+        services.TryAddScoped<MailingListConsentProof>();
+        services.AddResumableStep<MailingListConsentAddressesStep>();
 
         services.TryAddScoped<MailingListStore>();
         services.TryAddScoped<ICatalog<MailingList>>(provider => provider.GetRequiredService<MailingListStore>());
@@ -44,7 +48,6 @@ public static class MailingListsCoreServiceCollectionExtensions
         services.TryAddScoped<MailingListMemberObserverRunner>();
         services.TryAddScoped<IMailingListEmails, MailingListEmails>();
         services.TryAddScoped<IMailingListMemberService, DefaultMailingListMemberService>();
-        services.TryAddScoped<MailingListCouponKeyStore>();
 
         services.AddMailingListProvider<LocalMailingListProvider>();
         services.TryAddScoped<IMailingListProviderResolver, DefaultMailingListProviderResolver>();

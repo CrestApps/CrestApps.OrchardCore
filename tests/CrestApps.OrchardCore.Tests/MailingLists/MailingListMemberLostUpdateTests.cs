@@ -213,6 +213,7 @@ public sealed class MailingListMemberLostUpdateTests : IAsyncLifetime
             consent.Object,
             new KeyedDistributedLock(),
             SignedLinkDoubles.Tokens(clock: clock),
+            ConsentAddressesDoubles.Create(),
             clock,
             NullLogger<DefaultMailingListMemberService>.Instance);
     }

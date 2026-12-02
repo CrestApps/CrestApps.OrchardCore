@@ -64,6 +64,15 @@ public interface IMailingListMemberStore
     Task<(int Count, IReadOnlyList<MailingListMember> Members)> PageAsync(MailingListMemberQuery query, int skip, int take, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns the names of where a list's members first signed up, for the members list filter.
+    /// </summary>
+    /// <param name="listId">The list's id.</param>
+    /// <param name="max">The most names to return.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>The names, sorted.</returns>
+    Task<IReadOnlyList<string>> ListSourceNamesAsync(string listId, int max, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Returns a page of the subscribed members of a list in the order they were stored, for paging through a whole list
     /// without counting it.
     /// </summary>

@@ -70,7 +70,7 @@ public enum MailingListProviderCapabilities
     ConfirmsAddresses = 1,
 
     /// <summary>
-    /// Can hold the welcome coupon code on the member's profile, for the provider's own welcome e-mail.
+    /// Can hold a welcome offer's code on the member's profile, for the provider's own welcome e-mail.
     /// </summary>
     DeliversWelcomeOffer = 2,
 

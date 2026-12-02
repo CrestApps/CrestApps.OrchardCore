@@ -44,7 +44,7 @@ public sealed class MailingListEmailLinksTests
         var emails = Emails(baseUrl: "https://shop.example.com/");
 
         // Act
-        var sent = await emails.SendConfirmAsync(List(), Member(), coupon: null, TestContext.Current.CancellationToken);
+        var sent = await emails.SendConfirmAsync(List(), Member(), incentive: null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(sent);
@@ -62,7 +62,7 @@ public sealed class MailingListEmailLinksTests
         var emails = Emails(baseUrl: null);
 
         // Act
-        var sent = await emails.SendConfirmAsync(List(), Member(), coupon: null, TestContext.Current.CancellationToken);
+        var sent = await emails.SendConfirmAsync(List(), Member(), incentive: null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(sent);
@@ -76,7 +76,7 @@ public sealed class MailingListEmailLinksTests
         var emails = Emails(baseUrl: null);
 
         // Act
-        var sent = await emails.SendWelcomeAsync(List(), Member(), coupon: null, TestContext.Current.CancellationToken);
+        var sent = await emails.SendWelcomeAsync(List(), Member(), incentive: null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.False(sent);
@@ -90,7 +90,7 @@ public sealed class MailingListEmailLinksTests
         var emails = Emails(baseUrl: "https://shop.example.com");
 
         // Act
-        var sent = await emails.SendWelcomeAsync(List(), Member(), coupon: null, TestContext.Current.CancellationToken);
+        var sent = await emails.SendWelcomeAsync(List(), Member(), incentive: null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.True(sent);

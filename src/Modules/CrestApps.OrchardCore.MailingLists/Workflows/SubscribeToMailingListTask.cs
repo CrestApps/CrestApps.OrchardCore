@@ -74,6 +74,15 @@ public sealed class SubscribeToMailingListTask : TaskActivity<SubscribeToMailing
         set => SetProperty(value);
     }
 
+    /// <summary>
+    /// Gets or sets the name of where the person signed up, such as <c>contact-form</c>.
+    /// </summary>
+    public string SourceName
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
     /// <inheritdoc/>
     public override IEnumerable<Outcome> GetPossibleOutcomes(WorkflowExecutionContext workflowContext, ActivityContext activityContext)
         => [new Outcome(S["Done"]), new Outcome(S["Failed"])];
@@ -98,6 +107,7 @@ public sealed class SubscribeToMailingListTask : TaskActivity<SubscribeToMailing
             Name = await WorkflowValues.EvaluateAsync(_expressionEvaluator, PersonName, workflowContext),
             Source = MailingListMemberSources.Workflow,
             SourceId = workflowContext.WorkflowId,
+            SourceName = await WorkflowValues.EvaluateAsync(_expressionEvaluator, SourceName, workflowContext),
             ConsentForm = workflowContext.WorkflowType?.Name,
         });
 

@@ -2,6 +2,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.PhoneNumbers;
 using Microsoft.Extensions.Logging;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Core.Services;
 
@@ -48,7 +49,7 @@ public sealed class OmnichannelChannelEndpointManager : CatalogManager<Omnichann
         else if (string.Equals(channel, OmnichannelConstants.Channels.Email, StringComparison.OrdinalIgnoreCase))
         {
             // An email address is stored in its canonical lower-case form, and mail names it however the sender typed.
-            serviceAddress = OmnichannelEmailAddress.Normalize(serviceAddress) ?? serviceAddress;
+            serviceAddress = EmailAddresses.Normalize(serviceAddress) ?? serviceAddress;
         }
 
         return _store.GetByServiceAddressAsync(channel, serviceAddress, cancellationToken);

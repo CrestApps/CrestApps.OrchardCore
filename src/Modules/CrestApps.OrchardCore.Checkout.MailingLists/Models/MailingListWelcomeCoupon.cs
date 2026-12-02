@@ -1,4 +1,4 @@
-namespace CrestApps.OrchardCore.MailingLists.Models;
+namespace CrestApps.OrchardCore.Checkout.MailingLists.Models;
 
 /// <summary>
 /// The welcome coupon a mailing list gives each new address once, kept in the list's properties by the welcome coupon

@@ -1,17 +1,19 @@
 using System.Globalization;
 using CrestApps.Core;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Checkout.MailingLists.Models;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.MailingLists.Core.Coupons;
+using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.SensitiveData;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
 
-namespace CrestApps.OrchardCore.MailingLists.WelcomeCoupon;
+namespace CrestApps.OrchardCore.Checkout.MailingLists.Services;
 
 /// <summary>
 /// Issues a list's welcome coupon, once per list and address, ever: at sign-up, or once the address is verified, as the
@@ -19,12 +21,14 @@ namespace CrestApps.OrchardCore.MailingLists.WelcomeCoupon;
 /// (never the member id), so unsubscribing and signing up again, or an alias of the same mailbox, returns the code issued
 /// before and no second code. A coupon is never given to members added by an admin or an import, or to members the
 /// provider reported who never signed up on the site. On a list without confirmation whose coupon waits for
-/// verification, it asks the member service to send a claim link instead.
+/// verification, it asks the member service to send a claim link instead. The code reaches the person through the
+/// neutral seams of mailing lists: <see cref="MailingListMemberContext.Incentive"/> for the page and the e-mails, or
+/// <see cref="MailingListMemberIncentive"/> on the member with a provider push when the list's provider sends it.
 /// </summary>
 internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserverBase
 {
     private readonly ICouponIssuer _issuer;
-    private readonly MailingListCouponKeyStore _keys;
+    private readonly IKeyedHasher _hasher;
     private readonly IMailingListProviderResolver _providers;
     private readonly ISiteService _siteService;
     private readonly ILogger _logger;
@@ -33,14 +37,14 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
 
     public MailingListWelcomeCouponObserver(
         ICouponIssuer issuer,
-        MailingListCouponKeyStore keys,
+        IKeyedHasher hasher,
         IMailingListProviderResolver providers,
         ISiteService siteService,
         ILogger<MailingListWelcomeCouponObserver> logger,
         IStringLocalizer<MailingListWelcomeCouponObserver> stringLocalizer)
     {
         _issuer = issuer;
-        _keys = keys;
+        _hasher = hasher;
         _providers = providers;
         _siteService = siteService;
         _logger = logger;
@@ -96,7 +100,7 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
     private async Task IssueAsync(MailingListMemberContext context, MailingListWelcomeCoupon settings, bool showIssuedBefore)
     {
         var member = context.Member;
-        var key = MailingListCouponKeys.Build(context.List.ItemId, member.NormalizedEmail, await _keys.GetKeyAsync());
+        var key = await WelcomeCouponKeys.BuildAsync(_hasher, context.List.ItemId, member.NormalizedEmail);
 
         if (key is null)
         {
@@ -122,7 +126,8 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
         }
 
         var codeId = string.IsNullOrEmpty(result.Code.ItemId) ? result.Code.Code : result.Code.ItemId;
-        var mine = string.Equals(member.CouponCodeId, codeId, StringComparison.Ordinal);
+        var mine = member.TryGet<MailingListMemberWelcomeCoupon>(out var issued)
+            && string.Equals(issued?.CodeId, codeId, StringComparison.Ordinal);
 
         // A repeated key is a code issued before: to this member it is shown again once verified; to anyone else (an
         // alias, or the address signing up again) it is never sent a second time.
@@ -131,25 +136,31 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
             return;
         }
 
-        member.CouponCodeId = codeId;
-        member.Put(new MailingListMemberCoupon
+        // The list's provider sends the code itself (its own welcome automation) when the list asks for it and it can.
+        var forProvider = settings.Delivery == MailingListCouponDelivery.Provider
+            && _providers.Resolve(context.List) is { } provider
+            && provider.Capabilities.HasFlag(MailingListProviderCapabilities.DeliversWelcomeOffer);
+
+        member.Put(new MailingListMemberWelcomeCoupon
+        {
+            CodeId = codeId,
+        });
+        member.Put(new MailingListMemberIncentive
         {
             Code = result.Code.Code,
             ExpiresUtc = result.Code.ExpiresUtc,
+            ForProvider = forProvider,
         });
 
-        // The list's provider sends the code itself (its own welcome automation) when the list asks for it and it can. The
-        // code reaches the provider with the member's next push, which the member service queues when asked to.
-        if (settings.Delivery == MailingListCouponDelivery.Provider
-            && _providers.Resolve(context.List) is { } provider
-            && provider.Capabilities.HasFlag(MailingListProviderCapabilities.DeliversWelcomeOffer))
+        // The code reaches the provider with the member's next push, which the member service queues when asked to.
+        if (forProvider)
         {
             context.RequestsProviderPush = true;
 
             return;
         }
 
-        context.IssuedCoupon = new MailingListIssuedCoupon
+        context.Incentive = new MailingListIncentive
         {
             Code = result.Code.Code,
             Url = await DiscountUrlAsync(result.Code.Code),

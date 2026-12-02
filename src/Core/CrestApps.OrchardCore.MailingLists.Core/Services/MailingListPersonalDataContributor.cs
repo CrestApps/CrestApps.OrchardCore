@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.PersonalData;
+using CrestApps.OrchardCore.SensitiveData;
 
 namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 
@@ -15,6 +16,7 @@ public sealed class MailingListPersonalDataContributor : IPersonalDataContributo
     private readonly IMailingListMemberStore _members;
     private readonly IMailingListManager _lists;
     private readonly IMailingListMemberService _memberService;
+    private readonly MailingListConsentAddresses _addresses;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MailingListPersonalDataContributor"/> class.
@@ -25,11 +27,13 @@ public sealed class MailingListPersonalDataContributor : IPersonalDataContributo
     public MailingListPersonalDataContributor(
         IMailingListMemberStore members,
         IMailingListManager lists,
-        IMailingListMemberService memberService)
+        IMailingListMemberService memberService,
+        MailingListConsentAddresses addresses)
     {
         _members = members;
         _lists = lists;
         _memberService = memberService;
+        _addresses = addresses;
     }
 
     /// <inheritdoc/>
@@ -53,13 +57,20 @@ public sealed class MailingListPersonalDataContributor : IPersonalDataContributo
             record.Fields["Name"] = member.Contact?.Name;
             record.Fields["Status"] = member.Status.ToString();
             record.Fields["Source"] = member.Source;
+            record.Fields["SourceName"] = member.SourceName;
             record.Fields["SubscribedUtc"] = Format(member.SubscribedUtc);
             record.Fields["UnsubscribedUtc"] = Format(member.UnsubscribedUtc);
             record.Fields["EmailVerifiedUtc"] = Format(member.EmailVerifiedUtc);
             record.Fields["ConsentText"] = member.Consent?.Text;
             record.Fields["ConsentForm"] = member.Consent?.Form;
             record.Fields["ConsentAgreedUtc"] = Format(member.Consent?.AgreedUtc);
-            record.Fields["ConsentClientAddress"] = member.Consent?.ClientAddress;
+            record.Fields["ConsentTextVersion"] = member.Consent?.TextVersion.ToString(CultureInfo.InvariantCulture);
+            record.Fields["ConsentClientAddress"] = Address(member.Consent?.SignUpAddress) ?? member.Consent?.ClientAddress;
+            record.Fields["ConsentUserAgent"] = member.Consent?.SignUpUserAgent;
+            record.Fields["ConfirmationSentUtc"] = Format(member.Consent?.ConfirmationSentUtc);
+            record.Fields["ConfirmedUtc"] = Format(member.Consent?.ConfirmedUtc);
+            record.Fields["ConfirmedClientAddress"] = Address(member.Consent?.ConfirmedAddress);
+            record.Fields["ConfirmedUserAgent"] = member.Consent?.ConfirmedUserAgent;
         }
     }
 
@@ -104,4 +115,8 @@ public sealed class MailingListPersonalDataContributor : IPersonalDataContributo
 
     private static string Format(DateTime? utc)
         => utc is { } value ? DateTime.SpecifyKind(value, DateTimeKind.Utc).ToString("o", CultureInfo.InvariantCulture) : null;
+
+    // The person's own address, the way it is kept: a hash can't show it.
+    private string Address(StoredRemoteAddress stored)
+        => stored is null ? null : stored.Mode == RemoteAddressStorageMode.Hashed ? "Hashed" : _addresses.Reveal(stored);
 }

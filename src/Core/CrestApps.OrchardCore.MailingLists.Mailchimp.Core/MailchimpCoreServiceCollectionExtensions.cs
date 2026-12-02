@@ -15,7 +15,7 @@ public static class MailchimpCoreServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the Mailchimp client with its HTTP client, resilience and per-tenant call limit, the mailing list
-    /// provider, the default welcome coupon code reader and the webhook inbox handler.
+    /// provider and the webhook inbox handler.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>

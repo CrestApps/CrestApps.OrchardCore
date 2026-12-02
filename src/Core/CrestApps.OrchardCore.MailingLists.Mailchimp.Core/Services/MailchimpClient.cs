@@ -306,7 +306,7 @@ public sealed class MailchimpClient
     /// </summary>
     /// <param name="credentials">The credentials.</param>
     /// <param name="audienceId">The audience's id.</param>
-    /// <param name="tag">The merge tag, such as <c>COUPON</c>.</param>
+    /// <param name="tag">The merge tag, such as <c>OFFER</c>.</param>
     /// <param name="name">The field's name in Mailchimp.</param>
     /// <param name="cancellationToken">The token that cancels the call.</param>
     public async Task CreateTextMergeFieldAsync(

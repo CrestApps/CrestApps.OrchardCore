@@ -19,8 +19,8 @@ namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Drivers;
 
 /// <summary>
 /// The Mailchimp card of the mailing list editor, shown when the list's provider is Mailchimp: the audience, the tags,
-/// the merge fields, and the state of the list's webhook. The card's actions (create the coupon merge field, register
-/// the webhook) post to <c>MailchimpAdminController</c>.
+/// the merge fields, and the state of the list's webhook. The card's actions (create the welcome offer merge field,
+/// register the webhook) post to <c>MailchimpAdminController</c>.
 /// </summary>
 internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingList>
 {
@@ -80,10 +80,8 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
             model.AudienceId = settings.AudienceId;
             model.Tags = string.Join(", ", settings.Tags ?? []);
             model.SendNameMergeFields = settings.SendNameMergeFields;
-            model.CouponMergeTag = string.IsNullOrWhiteSpace(settings.CouponMergeTag) ? MailchimpConstants.DefaultCouponMergeTag : settings.CouponMergeTag;
+            model.OfferMergeTag = string.IsNullOrWhiteSpace(settings.OfferMergeTag) ? MailchimpConstants.DefaultOfferMergeTag : settings.OfferMergeTag;
             model.ProviderConfirms = list.Confirmation == MailingListConfirmation.Provider;
-            model.CouponDeliveredByProvider = list.TryGet<MailingListWelcomeCoupon>(out var coupon)
-                && coupon is { IsEnabled: true, Delivery: MailingListCouponDelivery.Provider };
             model.WebhookRegistered = settings.HasWebhook();
             model.WebhookSigned = !string.IsNullOrEmpty(settings.WebhookSigningSecret);
 
@@ -115,7 +113,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
 
         var settings = list.GetMailchimpSettings();
         var audienceId = string.IsNullOrWhiteSpace(model.AudienceId) ? null : model.AudienceId.Trim();
-        var couponMergeTag = string.IsNullOrWhiteSpace(model.CouponMergeTag) ? MailchimpConstants.DefaultCouponMergeTag : model.CouponMergeTag.Trim().ToUpperInvariant();
+        var offerMergeTag = string.IsNullOrWhiteSpace(model.OfferMergeTag) ? MailchimpConstants.DefaultOfferMergeTag : model.OfferMergeTag.Trim().ToUpperInvariant();
 
         if (!string.Equals(audienceId, settings.AudienceId, StringComparison.Ordinal))
         {
@@ -130,7 +128,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
 
         settings.Tags = ParseTags(model.Tags);
         settings.SendNameMergeFields = model.SendNameMergeFields;
-        settings.CouponMergeTag = couponMergeTag;
+        settings.OfferMergeTag = offerMergeTag;
 
         list.Put(settings);
 

@@ -6,7 +6,7 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 
 /// <summary>
 /// Tells every member observer about a change, one after the other. An observer that fails is logged and the others
-/// still run, so a failing integration (a workflow, the welcome coupon) never loses a sign-up.
+/// still run, so a failing integration (a workflow, a welcome offer) never loses a sign-up.
 /// </summary>
 public sealed class MailingListMemberObserverRunner
 {

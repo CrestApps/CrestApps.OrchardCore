@@ -3,7 +3,8 @@ using CrestApps.OrchardCore.MailingLists.Models;
 namespace CrestApps.OrchardCore.MailingLists.Services;
 
 /// <summary>
-/// Reacts to the life of a mailing list member (the welcome coupon, workflows and provider sync are observers).
+/// Reacts to the life of a mailing list member (workflows, the timeline and the welcome offers other features give are
+/// observers).
 /// Observers run inside the member service's unit of work, after the member is saved and before it is committed.
 /// Register one with <c>services.AddMailingListMemberObserver&lt;T&gt;()</c>.
 /// </summary>
@@ -92,25 +93,32 @@ public sealed class MailingListMemberContext
     public string Source { get; init; }
 
     /// <summary>
-    /// Gets whether e-mails and the welcome coupon are skipped (imports and admin additions).
+    /// Gets whether e-mails and welcome offers are skipped (imports and admin additions).
     /// </summary>
     public bool Silent { get; init; }
 
     /// <summary>
-    /// Gets or sets the welcome coupon an observer issued, so the page and the e-mails can show it.
+    /// Gets the id of the signed-in admin who made the change, such as adding the member, or <see langword="null"/> when
+    /// the person, a provider or the site made it.
     /// </summary>
-    public MailingListIssuedCoupon IssuedCoupon { get; set; }
+    public string ActorUserId { get; init; }
 
     /// <summary>
-    /// Gets or sets whether an observer holds something back until the address is verified (such as a welcome coupon
+    /// Gets or sets the incentive an observer gave for signing up (such as a welcome offer), so the confirmation page and
+    /// the e-mails can show it.
+    /// </summary>
+    public MailingListIncentive Incentive { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether an observer holds something back until the address is verified (such as a welcome offer
     /// given after verification on a list without confirmation). The member service then sends the subscribed member
     /// a link that verifies the address instead of the plain welcome e-mail.
     /// </summary>
     public bool RequestsVerification { get; set; }
 
     /// <summary>
-    /// Gets or sets whether an observer changed something the list's provider must receive, such as a welcome coupon
-    /// code that the provider's own welcome e-mail sends. A change the provider reported is otherwise not pushed back to
+    /// Gets or sets whether an observer changed something the list's provider must receive, such as the code of a
+    /// welcome offer that the provider's own welcome e-mail sends. A change the provider reported is otherwise not pushed back to
     /// it, so the member service then queues an upsert for the provider in the same unit of work. A sign-up or a
     /// verification on the site queues its upsert anyway, and the push sends the member as it is once committed.
     /// </summary>

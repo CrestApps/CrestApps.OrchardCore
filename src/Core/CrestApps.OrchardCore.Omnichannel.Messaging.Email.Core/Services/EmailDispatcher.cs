@@ -18,6 +18,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 using YesSql;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 
@@ -71,10 +72,10 @@ public sealed class EmailDispatcher : IEmailDispatcher
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var serviceAddress = OmnichannelEmailAddress.Normalize(message.ServiceAddress);
-        var contactAddress = OmnichannelEmailAddress.Normalize(message.ContactAddress);
+        var serviceAddress = EmailAddresses.Normalize(message.ServiceAddress);
+        var contactAddress = EmailAddresses.Normalize(message.ContactAddress);
 
-        if (!OmnichannelEmailAddress.IsValid(serviceAddress) || !OmnichannelEmailAddress.IsValid(contactAddress))
+        if (!EmailAddresses.IsUsable(serviceAddress) || !EmailAddresses.IsUsable(contactAddress))
         {
             return MessageDispatchResult.Failed(S["An email needs a valid sending address and a valid recipient."]);
         }

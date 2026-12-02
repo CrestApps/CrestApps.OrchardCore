@@ -1,12 +1,12 @@
 # Mailing Lists Mailchimp
 
-The Mailchimp provider of mailing lists. A list whose provider is Mailchimp keeps its members in a Mailchimp audience: each member change is pushed to Mailchimp through the provider outbox (idempotently, on the member's subscriber hash), Mailchimp's own double opt-in can confirm sign-ups, the welcome coupon code can be written to a merge field for a Mailchimp welcome automation, and Mailchimp's webhooks and a daily reconciliation bring unsubscribes, bounces and confirmations back. The API key stays in Orchard Core Secrets.
+The Mailchimp provider of mailing lists. A list whose provider is Mailchimp keeps its members in a Mailchimp audience: each member change is pushed to Mailchimp through the provider outbox (idempotently, on the member's subscriber hash), Mailchimp's own double opt-in can confirm sign-ups, a welcome offer's code can be written to a merge field (`OFFER` by default) for a Mailchimp welcome automation, and Mailchimp's webhooks and a daily reconciliation bring unsubscribes, bounces and confirmations back. The API key stays in Orchard Core Secrets.
 
 ## Features
 
 | Feature | Id | Description |
 | --- | --- | --- |
-| Mailing Lists Mailchimp | `CrestApps.OrchardCore.MailingLists.Mailchimp` | The `Mailchimp` provider, the **Mailchimp** card on **Settings** → **Mailing Lists** and on the list editor, and the webhook endpoint `mailing-lists/mailchimp/webhooks/{listId}/{secret}`. |
+| Mailing Lists Mailchimp (Preview) | `CrestApps.OrchardCore.MailingLists.Mailchimp` | The `Mailchimp` provider, the **Mailchimp** card on **Settings** → **Mailing Lists** and on the list editor, and the webhook endpoint `mailing-lists/mailchimp/webhooks/{listId}/{secret}`. |
 
 ## Dependencies
 
@@ -16,7 +16,7 @@ The Mailchimp provider of mailing lists. A list whose provider is Mailchimp keep
 
 ## Installation
 
-Reference the `CrestApps.OrchardCore.MailingLists.Mailchimp` package (or `CrestApps.OrchardCore.Cms.Core.Targets`) and turn on **Mailing Lists Mailchimp** under **Tools** → **Features**. The site needs a base URL that Mailchimp can reach over HTTPS for the webhooks.
+Reference the `CrestApps.OrchardCore.MailingLists.Mailchimp` package (or `CrestApps.OrchardCore.Cms.Core.Targets`) and turn on **Mailing Lists Mailchimp (Preview)** under **Tools** → **Features**. The site needs a base URL that Mailchimp can reach over HTTPS for the webhooks.
 
 ## Configuration
 

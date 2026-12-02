@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 
 /// <summary>
 /// Names mailing list members (record kind <see cref="MailingListsConstants.MemberRecordKind"/>) for record links,
-/// timelines and the source of a welcome coupon. Members are not searched here: they are found on their list's page.
+/// timelines and the source of a record another feature makes for a member, such as a welcome offer. Members are not searched here: they are found on their list's page.
 /// </summary>
 public sealed class MailingListMemberRecordSource : IRecordSource
 {

@@ -5,7 +5,7 @@ namespace CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 /// <summary>
 /// Schema for the "MailingListMembers" recipe step of the Mailing Lists module: creates or updates the members of
 /// mailing lists, matched by <c>ItemId</c>, then by list and address, with the evidence of their consent. Members are
-/// personal data. Importing them sends no e-mail and gives no welcome coupon.
+/// personal data. Importing them sends no e-mail and gives no welcome offer.
 /// </summary>
 public sealed class MailingListMembersRecipeStepSchema : RecipeStepSchemaBase
 {
@@ -52,6 +52,7 @@ public sealed class MailingListMembersRecipeStepSchema : RecipeStepSchemaBase
                             ("Contact", contact),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Subscribed", "Unsubscribed", "Cleaned").Description("The member's state.")),
                             ("Source", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("How the member joined, such as Widget, Admin, Import or Provider.")),
+                            ("SourceName", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).MaxLength(64).Description("The name of where the member first signed up, such as footer or blog.")),
                             ("EmailVerifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When the person proved they own the address, in UTC.")),
                             ("SubscribedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When the member was last subscribed, in UTC.")),
                             ("UnsubscribedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.DateTime).Description("When the member was last unsubscribed or cleaned, in UTC.")),

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Timeline.Models;
@@ -48,7 +49,7 @@ public sealed class MailingListTimelineObserver : MailingListMemberObserverBase
 
     /// <inheritdoc/>
     public override Task VerifiedAsync(MailingListMemberContext context)
-        => AddAsync(context, context.IssuedCoupon is null ? S["The address was verified."] : S["The address was verified; the welcome code {0} was given.", context.IssuedCoupon.Code]);
+        => AddAsync(context, context.Incentive is null ? S["The address was verified."] : S["The address was verified; the welcome offer {0} was given.", context.Incentive.Code]);
 
     /// <inheritdoc/>
     public override Task UnsubscribedAsync(MailingListMemberContext context)
@@ -68,6 +69,9 @@ public sealed class MailingListTimelineObserver : MailingListMemberObserverBase
             Visibility = TimelineVisibility.Internal,
             Body = body,
             CreatedUtc = _clock.UtcNow,
+
+            // An admin's change is theirs; the person's, a provider's or the site's own is the site's.
+            Author = context.ActorUserId is null ? default : new PartyRef(PartyKinds.User, context.ActorUserId),
         });
 
     private static RecordRef Subject(MailingListMember member)

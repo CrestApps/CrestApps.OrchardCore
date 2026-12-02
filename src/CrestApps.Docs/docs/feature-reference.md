@@ -338,6 +338,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Commerce.Foundation` | Commerce Foundation (dependency only) | [Commerce](./modules/commerce#the-commerce-foundation-and-commerce-features) |
 | `CrestApps.OrchardCore.Commerce` | Commerce (dependency only) | [Commerce](./modules/commerce#the-commerce-foundation-and-commerce-features) |
 | `CrestApps.OrchardCore.Checkout` | Checkout | [Checkout](./modules/checkout) |
+| `CrestApps.OrchardCore.Checkout.MailingLists` | Mailing List Welcome Coupon (needs Checkout and Mailing Lists) | [Mailing Lists](./modules/mailing-lists#welcome-coupon) |
 | `CrestApps.OrchardCore.Markets` | Markets | [Markets](./modules/markets) |
 | `CrestApps.OrchardCore.Accounts.B2B` | Accounts B2B | [Accounts B2B](./modules/accounts-b2b) |
 | `CrestApps.OrchardCore.Marketing` | Marketing | [Marketing](./modules/marketing) |
@@ -413,8 +414,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Consent` | E-mail Preferences (dependency only) | [E-mail Preferences and Consent](./modules/consent) |
 | `CrestApps.OrchardCore.MailingLists` | Mailing Lists | [Mailing Lists](./modules/mailing-lists) |
 | `CrestApps.OrchardCore.MailingLists.SignupWidget` | Mailing List Sign-up Widget | [Mailing Lists](./modules/mailing-lists#sign-up-widget) |
-| `CrestApps.OrchardCore.MailingLists.WelcomeCoupon` | Mailing List Welcome Coupon | [Mailing Lists](./modules/mailing-lists#welcome-coupon) |
-| `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists Mailchimp | [Mailchimp](./modules/mailing-lists-mailchimp) |
+| `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists Mailchimp (Preview) | [Mailchimp](./modules/mailing-lists-mailchimp) |
 
 ## Users
 

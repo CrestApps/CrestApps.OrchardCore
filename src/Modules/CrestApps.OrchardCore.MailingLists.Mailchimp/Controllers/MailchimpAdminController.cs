@@ -20,8 +20,8 @@ using Polly.Timeout;
 namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Controllers;
 
 /// <summary>
-/// The Mailchimp actions of the settings page and of a list's Mailchimp card: test the connection, create the coupon
-/// merge field, and register the list's webhook. Each runs on the saved settings and comes back to its page.
+/// The Mailchimp actions of the settings page and of a list's Mailchimp card: test the connection, create the welcome
+/// offer merge field, and register the list's webhook. Each runs on the saved settings and comes back to its page.
 /// </summary>
 [Admin]
 public sealed class MailchimpAdminController : Controller
@@ -116,7 +116,7 @@ public sealed class MailchimpAdminController : Controller
     }
 
     /// <summary>
-    /// Adds the list's coupon merge field (a text field) to its audience, unless the audience has it already.
+    /// Adds the list's welcome offer merge field (a text field) to its audience, unless the audience has it already.
     /// </summary>
     /// <param name="listId">The list's id.</param>
     /// <param name="returnUrl">The page to come back to.</param>
@@ -136,11 +136,11 @@ public sealed class MailchimpAdminController : Controller
             return RedirectBack(listId, returnUrl);
         }
 
-        var tag = string.IsNullOrWhiteSpace(settings.CouponMergeTag) ? MailchimpConstants.DefaultCouponMergeTag : settings.CouponMergeTag;
+        var tag = string.IsNullOrWhiteSpace(settings.OfferMergeTag) ? MailchimpConstants.DefaultOfferMergeTag : settings.OfferMergeTag;
 
         if (!MailchimpListSettingsExtensions.IsValidMergeTag(tag))
         {
-            await _notifier.ErrorAsync(H["The coupon merge tag {0} is not a valid Mailchimp merge tag. Correct it and save the list first.", tag]);
+            await _notifier.ErrorAsync(H["The welcome offer merge tag {0} is not a valid Mailchimp merge tag. Correct it and save the list first.", tag]);
 
             return RedirectBack(listId, returnUrl);
         }
@@ -155,7 +155,7 @@ public sealed class MailchimpAdminController : Controller
             }
             else
             {
-                await _client.CreateTextMergeFieldAsync(credentials, settings.AudienceId, tag, "Welcome coupon", HttpContext.RequestAborted);
+                await _client.CreateTextMergeFieldAsync(credentials, settings.AudienceId, tag, "Welcome offer", HttpContext.RequestAborted);
                 await _notifier.SuccessAsync(H["The {0} merge field was added to the audience.", tag]);
             }
         }

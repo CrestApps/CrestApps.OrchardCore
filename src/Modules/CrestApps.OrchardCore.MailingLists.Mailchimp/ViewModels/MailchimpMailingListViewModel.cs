@@ -29,9 +29,9 @@ public class MailchimpMailingListViewModel
     public bool SendNameMergeFields { get; set; }
 
     /// <summary>
-    /// Gets or sets the tag of the merge field the welcome coupon code is written to.
+    /// Gets or sets the tag of the merge field a welcome offer's code is written to.
     /// </summary>
-    public string CouponMergeTag { get; set; }
+    public string OfferMergeTag { get; set; }
 
     /// <summary>
     /// Gets or sets the list's id, for the card's actions.
@@ -62,12 +62,6 @@ public class MailchimpMailingListViewModel
     /// </summary>
     [BindNever]
     public bool ProviderConfirms { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether the list's welcome coupon is delivered by the provider, through the coupon merge field.
-    /// </summary>
-    [BindNever]
-    public bool CouponDeliveredByProvider { get; set; }
 
     /// <summary>
     /// Gets or sets whether a webhook is registered.

@@ -23,6 +23,11 @@ public sealed class MailingListMemberQuery
     public string Source { get; init; }
 
     /// <summary>
+    /// Gets the name of where the members first signed up, or <see langword="null"/> for every one.
+    /// </summary>
+    public string SourceName { get; init; }
+
+    /// <summary>
     /// Gets a part of the address to look for, or <see langword="null"/>.
     /// </summary>
     public string Search { get; init; }

@@ -3,7 +3,7 @@ using CrestApps.OrchardCore.Emails;
 namespace CrestApps.OrchardCore.MailingLists.Models;
 
 /// <summary>
-/// The site's own templates of the mailing lists e-mails (confirm, welcome, coupon claim) and a layout around them.
+/// The site's own templates of the mailing lists e-mails (confirm, welcome, claim) and a layout around them.
 /// Kept in the site settings; edited under <b>Settings &gt; Mailing lists</b>.
 /// </summary>
 public sealed class MailingListEmailSettings

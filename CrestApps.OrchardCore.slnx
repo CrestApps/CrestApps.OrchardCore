@@ -283,6 +283,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.AgenticCommerce/CrestApps.OrchardCore.AgenticCommerce.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Carts/CrestApps.OrchardCore.Carts.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Checkout/CrestApps.OrchardCore.Checkout.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.Checkout.MailingLists/CrestApps.OrchardCore.Checkout.MailingLists.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Commerce/CrestApps.OrchardCore.Commerce.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Commerce.StoreProfile/CrestApps.OrchardCore.Commerce.StoreProfile.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Commerce.Webhooks/CrestApps.OrchardCore.Commerce.Webhooks.csproj" />

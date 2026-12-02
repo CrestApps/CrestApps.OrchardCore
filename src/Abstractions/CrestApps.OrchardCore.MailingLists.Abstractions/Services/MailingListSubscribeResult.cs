@@ -23,9 +23,9 @@ public sealed class MailingListSubscribeResult
     public string Error { get; init; }
 
     /// <summary>
-    /// Gets the coupon to show on the page, when the list shows its welcome coupon right away.
+    /// Gets the incentive to show on the page, when an observer gave one that is shown right away.
     /// </summary>
-    public MailingListIssuedCoupon Coupon { get; init; }
+    public MailingListIncentive Incentive { get; init; }
 
     /// <summary>
     /// Gets whether the sign-up was accepted (subscribed, waiting for confirmation, or already on the list).

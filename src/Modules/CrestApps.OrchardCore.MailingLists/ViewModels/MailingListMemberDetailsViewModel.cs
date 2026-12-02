@@ -37,4 +37,19 @@ public class MailingListMemberDetailsViewModel
     /// Gets or sets whether the Timeline feature is on, so the member's timeline is shown.
     /// </summary>
     public bool ShowTimeline { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address of the sign-up as it is, when it was kept as it is or encrypted.
+    /// </summary>
+    public string SignUpAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets the address of the confirming request as it is, when it was kept as it is or encrypted.
+    /// </summary>
+    public string ConfirmedAddress { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the admin who added the member, when one did.
+    /// </summary>
+    public string AddedByName { get; set; }
 }

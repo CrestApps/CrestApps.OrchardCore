@@ -32,6 +32,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
     private readonly IConsentService _consent;
     private readonly IDistributedLock _locks;
     private readonly SignedTokenService _tokens;
+    private readonly MailingListConsentAddresses _consentAddresses;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -48,6 +49,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
     /// <param name="consent">The consent service.</param>
     /// <param name="locks">The distributed lock.</param>
     /// <param name="tokens">The signed token service, for verification links.</param>
+    /// <param name="consentAddresses">Keeps the addresses of the consent evidence the way the settings say.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public DefaultMailingListMemberService(
@@ -61,6 +63,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         IConsentService consent,
         IDistributedLock locks,
         SignedTokenService tokens,
+        MailingListConsentAddresses consentAddresses,
         IClock clock,
         ILogger<DefaultMailingListMemberService> logger)
     {
@@ -74,6 +77,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         _consent = consent;
         _locks = locks;
         _tokens = tokens;
+        _consentAddresses = consentAddresses;
         _clock = clock;
         _logger = logger;
     }
@@ -109,7 +113,11 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
     }
 
     /// <inheritdoc/>
-    public async Task<MailingListVerifyResult> VerifyAsync(string token, CancellationToken cancellationToken = default)
+    public Task<MailingListVerifyResult> VerifyAsync(string token, CancellationToken cancellationToken = default)
+        => VerifyAsync(token, client: null, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<MailingListVerifyResult> VerifyAsync(string token, MailingListClientInfo client, CancellationToken cancellationToken = default)
     {
         var (found, list, ticket) = await ReadTokenAsync(token, cancellationToken);
 
@@ -141,6 +149,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         member.EmailVerifiedUtc = now;
         member.VerificationNonce = null;
+        MailingListMemberChanges.RecordConfirmation(member, now, await _consentAddresses.StoreAsync(client?.Address, cancellationToken), client?.UserAgent);
 
         if (previous == MailingListMemberStatus.Pending)
         {
@@ -165,9 +174,9 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         // Sent once the change is committed. A member subscribed by the claim link of a list without confirmation got
         // its welcome e-mail already.
-        if (context.IssuedCoupon is not null || (previous == MailingListMemberStatus.Pending && list.SendWelcomeEmail))
+        if (context.Incentive is not null || (previous == MailingListMemberStatus.Pending && list.SendWelcomeEmail))
         {
-            await _emails.SendWelcomeAsync(list, member, context.IssuedCoupon, cancellationToken);
+            await _emails.SendWelcomeAsync(list, member, context.Incentive, cancellationToken);
             await _members.SaveChangesAsync(cancellationToken);
         }
 
@@ -178,7 +187,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             Outcome = MailingListVerifyOutcome.Verified,
             Member = member,
             List = list,
-            Coupon = context.IssuedCoupon,
+            Incentive = context.Incentive,
         };
     }
 
@@ -206,12 +215,14 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         await _members.SaveChangesAsync(cancellationToken);
 
         var sent = member.Status == MailingListMemberStatus.Pending
-            ? await _emails.SendConfirmAsync(list, member, coupon: null, cancellationToken)
+            ? await _emails.SendConfirmAsync(list, member, incentive: null, cancellationToken)
             : await _emails.SendClaimAsync(list, member, cancellationToken);
 
         if (sent)
         {
             await _throttle.RecordAsync(list.ItemId, member.NormalizedEmail, cancellationToken);
+            RecordConfirmationSent(member);
+            await _members.UpdateAsync(member, cancellationToken);
         }
 
         await _members.SaveChangesAsync(cancellationToken);
@@ -378,7 +389,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         }
 
         // A member who never signed up on the site (the provider reported it, an admin or an import added it) gets no
-        // welcome e-mail or welcome coupon from the site, as an import doesn't.
+        // welcome e-mail or welcome offer from the site, as an import doesn't.
         var context = MailingListMemberChanges.Context(member, list, previous, MailingListMemberSources.Provider, silent: MailingListProviderChanges.IsSilent(member));
 
         if (isNew)
@@ -415,10 +426,11 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         await _members.UpdateAsync(member, cancellationToken);
         await _members.SaveChangesAsync(cancellationToken);
 
-        // The provider sends its own welcome; the site sends only the welcome coupon it issued and delivers, once committed.
-        if (context.IssuedCoupon is not null)
+        // The provider sends its own welcome; the site sends only a welcome offer an observer gave for the site to deliver,
+        // once committed.
+        if (context.Incentive is not null)
         {
-            await _emails.SendWelcomeAsync(list, member, context.IssuedCoupon, cancellationToken);
+            await _emails.SendWelcomeAsync(list, member, context.Incentive, cancellationToken);
             await _members.SaveChangesAsync(cancellationToken);
         }
 
@@ -528,6 +540,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         }
 
         var plan = await PlanAsync(list, request, normalized, cancellationToken);
+        var signUpAddress = await _consentAddresses.StoreAsync(request.ClientAddress, cancellationToken);
 
         await using var locker = await LockAsync(list.ItemId, normalized);
 
@@ -583,7 +596,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         MailingListMemberStatus? previous = member?.Status;
 
         member ??= NewMember(list, normalized, request.Email, request.Name, request.Source, request.SourceId, request.UserId);
-        MailingListMemberChanges.ApplySignUp(member, list, request, now);
+        MailingListMemberChanges.ApplySignUp(member, list, request, now, signUpAddress);
 
         if (previous != plan.Status)
         {
@@ -593,6 +606,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         if (plan.VerifiedNow)
         {
             member.EmailVerifiedUtc = now;
+            MailingListMemberChanges.RecordConfirmation(member, now, signUpAddress, request.UserAgent);
         }
 
         if (sendsLink)
@@ -611,7 +625,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             await _members.UpdateAsync(member, cancellationToken);
         }
 
-        var context = MailingListMemberChanges.Context(member, list, previous, request.Source, request.Silent);
+        var context = MailingListMemberChanges.Context(member, list, previous, request.Source, request.Silent, request.AddedByUserId);
 
         await _observers.SignedUpAsync(context);
 
@@ -649,8 +663,8 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             Outcome = member.Status == MailingListMemberStatus.Pending ? MailingListSubscribeOutcome.ConfirmationSent : MailingListSubscribeOutcome.Subscribed,
             Member = member,
 
-            // A coupon is shown on the page only once the address is proven.
-            Coupon = plan.VerifiedNow ? context.IssuedCoupon : null,
+            // An incentive is shown on the page only once the address is proven.
+            Incentive = plan.VerifiedNow ? context.Incentive : null,
         };
     }
 
@@ -697,13 +711,13 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             return SignUpEmail.None;
         }
 
-        // Something waits for the address to be proven (the welcome coupon): the welcome e-mail carries a claim link.
+        // Something waits for the address to be proven (such as a welcome offer): the welcome e-mail carries a claim link.
         if (context.RequestsVerification && member.EmailVerifiedUtc is null && await _throttle.CanSendAsync(list.ItemId, member.NormalizedEmail, cancellationToken))
         {
             return SignUpEmail.Claim;
         }
 
-        return list.SendWelcomeEmail || context.IssuedCoupon is not null ? SignUpEmail.Welcome : SignUpEmail.None;
+        return list.SendWelcomeEmail || context.Incentive is not null ? SignUpEmail.Welcome : SignUpEmail.None;
     }
 
     private async Task SendSignUpEmailAsync(MailingList list, MailingListMember member, MailingListMemberContext context, SignUpEmail email, CancellationToken cancellationToken)
@@ -711,9 +725,11 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         switch (email)
         {
             case SignUpEmail.Confirm:
-                if (await _emails.SendConfirmAsync(list, member, context.IssuedCoupon, cancellationToken))
+                if (await _emails.SendConfirmAsync(list, member, context.Incentive, cancellationToken))
                 {
                     await _throttle.RecordAsync(list.ItemId, member.NormalizedEmail, cancellationToken);
+                    RecordConfirmationSent(member);
+                    await _members.UpdateAsync(member, cancellationToken);
                 }
 
                 break;
@@ -722,14 +738,23 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
                 if (await _emails.SendClaimAsync(list, member, cancellationToken))
                 {
                     await _throttle.RecordAsync(list.ItemId, member.NormalizedEmail, cancellationToken);
+                    RecordConfirmationSent(member);
+                    await _members.UpdateAsync(member, cancellationToken);
                 }
 
                 break;
 
             case SignUpEmail.Welcome:
-                await _emails.SendWelcomeAsync(list, member, context.IssuedCoupon, cancellationToken);
+                await _emails.SendWelcomeAsync(list, member, context.Incentive, cancellationToken);
                 break;
         }
+    }
+
+    // The e-mail went out, or waits in the durable outbox, which sends it as soon as it can.
+    private void RecordConfirmationSent(MailingListMember member)
+    {
+        member.Consent ??= new MailingListConsentEvidence { AgreedUtc = _clock.UtcNow };
+        member.Consent.ConfirmationSentUtc = _clock.UtcNow;
     }
 
     private MailingListMember NewMember(MailingList list, string normalized, string email, string name, string source, string sourceId, string userId)

@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore;
-using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.Resources;
@@ -35,17 +34,5 @@ using OrchardCore.Modules.Manifest;
         MailingListsConstants.Features.MailingLists,
         OrchardCoreFeatureIds.Widgets,
         OrchardCoreFeatureIds.RateLimits,
-    ]
-)]
-
-[assembly: Feature(
-    Id = MailingListsConstants.Features.WelcomeCoupon,
-    Name = "Mailing List Welcome Coupon",
-    Description = "Gives each new address of a mailing list a one-time code of a coupon, at sign-up or once the address is verified, delivered by e-mail.",
-    Category = "Communication",
-    Dependencies =
-    [
-        MailingListsConstants.Features.MailingLists,
-        CheckoutConstants.Features.Area,
     ]
 )]

@@ -38,25 +38,25 @@ else if (Model.Outcome == MailingListVerifyOutcome.Verified || Model.Outcome == 
         <p>@T["You will receive {0} at {1}.", Model.ListName, Model.Email]</p>
     }
 
-    @if (Model.Coupon is not null)
+    @if (Model.Incentive is not null)
     {
         <div class="card my-4">
             <div class="card-body text-center">
-                <p class="mb-2">@T["Your welcome code"]</p>
-                <p class="h3 font-monospace mb-2">@Model.Coupon.Code</p>
-                @if (!string.IsNullOrWhiteSpace(Model.Coupon.Description))
+                <p class="mb-2">@T["Your welcome offer"]</p>
+                <p class="h3 font-monospace mb-2">@Model.Incentive.Code</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Incentive.Description))
                 {
-                    <p class="mb-2">@Model.Coupon.Description</p>
+                    <p class="mb-2">@Model.Incentive.Description</p>
                 }
-                @if (Model.Coupon.ExpiresUtc is { } expires)
+                @if (Model.Incentive.ExpiresUtc is { } expires)
                 {
-                    <p class="text-body-secondary small mb-3">@T["The code works until {0}.", await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "g"))]</p>
+                    <p class="text-body-secondary small mb-3">@T["The offer works until {0}.", await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "g"))]</p>
                 }
-                @if (!string.IsNullOrEmpty(Model.Coupon.Url))
+                @if (!string.IsNullOrEmpty(Model.Incentive.Url))
                 {
-                    <a href="@Model.Coupon.Url" class="btn btn-primary">@T["Use My Code"]</a>
+                    <a href="@Model.Incentive.Url" class="btn btn-primary">@T["Use My Offer"]</a>
                 }
-                <p class="text-body-secondary small mt-3 mb-0">@T["We also sent the code to your e-mail address."]</p>
+                <p class="text-body-secondary small mt-3 mb-0">@T["We also sent it to your e-mail address."]</p>
             </div>
         </div>
     }

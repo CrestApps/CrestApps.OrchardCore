@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
+using CrestApps.OrchardCore.SensitiveData;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.MailingLists;
@@ -31,10 +32,96 @@ public sealed class DefaultMailingListMemberServiceTests
         Assert.Equal(MailingListMemberStatus.Pending, member.Status);
         Assert.Equal("ada@example.com", member.NormalizedEmail);
         Assert.Equal("Send me the news.", member.Consent.Text);
-        Assert.Equal("203.0.113.5", member.Consent.ClientAddress);
+        Assert.Equal("203.0.113.5", member.Consent.SignUpAddress.Value);
+        Assert.Equal(harness.Clock.UtcNow, member.Consent.ConfirmationSentUtc);
         var sent = Assert.Single(harness.Emails.Sent);
         Assert.Equal("confirm", sent.Kind);
         Assert.False(string.IsNullOrEmpty(sent.Nonce));
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_KeepsOnlyAHashOfTheAddress_WhenTheSettingsSaySo_AndTheHashMatchesTheAddress()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness(RemoteAddressStorageMode.Hashed);
+        var list = harness.AddList(MailingListConfirmation.Email);
+        list.ConsentTextVersion = 3;
+        var request = new MailingListSubscribeRequest
+        {
+            ListId = list.ItemId,
+            Email = "ada@example.com",
+            Source = MailingListMemberSources.Widget,
+            ClientAddress = "::ffff:203.0.113.5",
+            UserAgent = "Mozilla/5.0 (test)",
+        };
+
+        // Act
+        await harness.Service.SubscribeAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert: no address in clear, but the hash confirms the IPv4 address the request came from.
+        var evidence = Assert.Single(harness.Members.All).Consent;
+        Assert.Equal(RemoteAddressStorageMode.Hashed, evidence.SignUpAddress.Mode);
+        Assert.DoesNotContain("203.0.113.5", evidence.SignUpAddress.Value, StringComparison.Ordinal);
+        Assert.True(await harness.ConsentAddresses.MatchesAsync(evidence.SignUpAddress, "203.0.113.5", TestContext.Current.CancellationToken));
+        Assert.False(await harness.ConsentAddresses.MatchesAsync(evidence.SignUpAddress, "203.0.113.6", TestContext.Current.CancellationToken));
+        Assert.Null(harness.ConsentAddresses.Reveal(evidence.SignUpAddress));
+        Assert.Equal("Mozilla/5.0 (test)", evidence.SignUpUserAgent);
+        Assert.Equal(3, evidence.TextVersion);
+        Assert.Null(evidence.ClientAddress);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_KeepsTheConfirmingClicksTimeAddressAndBrowser()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness(RemoteAddressStorageMode.Encrypted);
+        var list = harness.AddList(MailingListConfirmation.Email);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+        var member = Assert.Single(harness.Members.All);
+        var token = harness.LinkFor(member, list);
+        harness.Clock.UtcNow = harness.Clock.UtcNow.AddMinutes(10);
+
+        // Act
+        var result = await harness.Service.VerifyAsync(token, new MailingListClientInfo { Address = "198.51.100.7", UserAgent = "Phone mail app" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(MailingListVerifyOutcome.Verified, result.Outcome);
+        var evidence = member.Consent;
+        Assert.Equal(harness.Clock.UtcNow, evidence.ConfirmedUtc);
+        Assert.Equal(RemoteAddressStorageMode.Encrypted, evidence.ConfirmedAddress.Mode);
+        Assert.NotEqual("198.51.100.7", evidence.ConfirmedAddress.Value);
+        Assert.Equal("198.51.100.7", harness.ConsentAddresses.Reveal(evidence.ConfirmedAddress));
+        Assert.Equal("Phone mail app", evidence.ConfirmedUserAgent);
+        Assert.Equal("203.0.113.5", harness.ConsentAddresses.Reveal(evidence.SignUpAddress));
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_AnAdminAddition_KeepsTheAdminWithTheEvidence_AndAsTheAuthorOfTheChange()
+    {
+        // Arrange
+        var recorder = new ContextRecordingObserver();
+        var harness = new MailingListServiceHarness(recorder);
+        var list = harness.AddList(MailingListConfirmation.Email);
+        var request = new MailingListSubscribeRequest
+        {
+            ListId = list.ItemId,
+            Email = "ada@example.com",
+            Source = MailingListMemberSources.Admin,
+            AddedByUserId = "admin-1",
+            ConsentForm = "Signed up on paper at the trade fair",
+            Silent = true,
+            Status = MailingListMemberStatus.Subscribed,
+        };
+
+        // Act
+        await harness.Service.SubscribeAsync(request, TestContext.Current.CancellationToken);
+
+        // Assert
+        var evidence = Assert.Single(harness.Members.All).Consent;
+        Assert.Equal("admin-1", evidence.AddedByUserId);
+        Assert.Equal("Signed up on paper at the trade fair", evidence.Form);
+        Assert.All(recorder.Contexts, context => Assert.Equal("admin-1", context.ActorUserId));
+        Assert.NotEmpty(recorder.Contexts);
     }
 
     [Fact]
@@ -263,6 +350,38 @@ public sealed class DefaultMailingListMemberServiceTests
     }
 
     [Fact]
+    public async Task SubscribeAsync_KeepsWhereTheMemberFirstSignedUp_WhenTheySignUpAgainElsewhere()
+    {
+        // Arrange: the first sign-up named no place, the second one the footer.
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Email);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+        await harness.Service.SubscribeAsync(SignUpAt(list, "  footer  "), TestContext.Current.CancellationToken);
+
+        // Act
+        await harness.Service.SubscribeAsync(SignUpAt(list, "blog"), TestContext.Current.CancellationToken);
+
+        // Assert: the first place given stays, trimmed, while the system source follows the latest sign-up.
+        var member = Assert.Single(harness.Members.All);
+        Assert.Equal("footer", member.SourceName);
+        Assert.Equal(MailingListMemberSources.Widget, member.Source);
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_CutsALongSignUpPlace_ToWhatTheListFiltersOn()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.None);
+
+        // Act
+        await harness.Service.SubscribeAsync(SignUpAt(list, new string('x', 100)), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(64, Assert.Single(harness.Members.All).SourceName.Length);
+    }
+
+    [Fact]
     public async Task SubscribeAsync_MoreConfirmationsThanTheCap_IsRefused()
     {
         // Arrange
@@ -382,6 +501,24 @@ public sealed class DefaultMailingListMemberServiceTests
         var sent = Assert.Single(harness.Emails.Sent);
         Assert.Equal("claim", sent.Kind);
         Assert.False(string.IsNullOrEmpty(sent.Nonce));
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_AnObserverThatGivesAnIncentive_SendsItInTheWelcome_ButShowsItOnlyOnceVerified()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness(new IncentiveObserver());
+        var list = harness.AddList(MailingListConfirmation.None, sendWelcome: false);
+
+        // Act
+        var result = await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(list), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(MailingListSubscribeOutcome.Subscribed, result.Outcome);
+        Assert.Null(result.Incentive);
+        var sent = Assert.Single(harness.Emails.Sent);
+        Assert.Equal("welcome", sent.Kind);
+        Assert.Equal("WELCOME-1", sent.Incentive?.Code);
     }
 
     [Fact]
@@ -650,6 +787,16 @@ public sealed class DefaultMailingListMemberServiceTests
     }
 
     // What the admin's Add Member asks for.
+    private static MailingListSubscribeRequest SignUpAt(MailingList list, string sourceName)
+        => new()
+        {
+            ListId = list.ItemId,
+            Email = "ada@example.com",
+            Source = MailingListMemberSources.Widget,
+            SourceId = "widget1",
+            SourceName = sourceName,
+        };
+
     private static MailingListSubscribeRequest AdminAddition(MailingList list)
         => new()
         {
@@ -670,11 +817,40 @@ public sealed class DefaultMailingListMemberServiceTests
         }
     }
 
+    private sealed class IncentiveObserver : MailingListMemberObserverBase
+    {
+        public override Task SignedUpAsync(MailingListMemberContext context)
+        {
+            context.Incentive = new MailingListIncentive { Code = "WELCOME-1", Description = "A gift" };
+
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class RequestsVerificationObserver : MailingListMemberObserverBase
     {
         public override Task SignedUpAsync(MailingListMemberContext context)
         {
             context.RequestsVerification = true;
+
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class ContextRecordingObserver : MailingListMemberObserverBase
+    {
+        public List<MailingListMemberContext> Contexts { get; } = [];
+
+        public override Task SignedUpAsync(MailingListMemberContext context)
+        {
+            Contexts.Add(context);
+
+            return Task.CompletedTask;
+        }
+
+        public override Task SubscribedAsync(MailingListMemberContext context)
+        {
+            Contexts.Add(context);
 
             return Task.CompletedTask;
         }

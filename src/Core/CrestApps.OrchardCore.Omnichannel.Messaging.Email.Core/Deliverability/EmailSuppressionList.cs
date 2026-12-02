@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 using YesSql;
 using YesSql.Services;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability;
 
@@ -173,9 +174,9 @@ public sealed class EmailSuppressionList : IEmailSuppressionList
 
     private static string ToKey(string address)
     {
-        var normalized = OmnichannelEmailAddress.Normalize(address);
+        var normalized = EmailAddresses.Normalize(address);
 
-        return OmnichannelEmailAddress.IsValid(normalized)
+        return EmailAddresses.IsUsable(normalized)
             ? EmailDeliveryLogIndexProvider.Truncate(normalized, EmailDeliveryLogIndex.RecipientLength)
             : null;
     }

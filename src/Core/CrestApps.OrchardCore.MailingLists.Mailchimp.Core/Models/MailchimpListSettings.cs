@@ -23,10 +23,10 @@ public sealed class MailchimpListSettings
     public bool SendNameMergeFields { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the tag of the text merge field the welcome coupon code is written to, when the list's welcome
-    /// coupon is delivered by the provider.
+    /// Gets or sets the tag of the text merge field a welcome offer's code is written to, when the feature that gave the
+    /// offer leaves its delivery to the provider (<see cref="MailingLists.Models.MailingListMemberIncentive.ForProvider"/>).
     /// </summary>
-    public string CouponMergeTag { get; set; } = MailchimpConstants.DefaultCouponMergeTag;
+    public string OfferMergeTag { get; set; } = MailchimpConstants.DefaultOfferMergeTag;
 
     /// <summary>
     /// Gets or sets the id of the webhook registered on the audience, when one is registered.

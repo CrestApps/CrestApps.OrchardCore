@@ -1,25 +1,25 @@
 # Mailing Lists
 
-Mailing lists people sign up to, with or without commerce: double opt-in by e-mail (or single opt-in, or the provider's own confirmation), the evidence of each person's consent, a newsletter sign-up widget, a one-time welcome coupon, unsubscribe links on the shared e-mail preferences page, and a provider seam that keeps a list at an outside e-mail marketing service such as Mailchimp. The module manages lists and members; it does not write or send newsletters.
+Mailing lists people sign up to, with or without commerce: double opt-in by e-mail (or single opt-in, or the provider's own confirmation), the evidence of each person's consent, a newsletter sign-up widget, unsubscribe links on the shared e-mail preferences page, and a provider seam that keeps a list at an outside e-mail marketing service such as Mailchimp. The module manages lists and members; it does not write or send newsletters.
+
+The module knows nothing of commerce. Other features give new subscribers a welcome offer through its neutral seams: a member observer sets `MailingListMemberContext.Incentive` (shown on the confirmation page and in the e-mails as `{{ Incentive.* }}`), `RequestsVerification` (the claim e-mail) and `RequestsProviderPush` with the member's `MailingListMemberIncentive` (an offer the list's provider delivers). The one-time welcome discount of Checkout is the **Checkout for Mailing Lists** bridge module (`CrestApps.OrchardCore.Checkout.MailingLists`).
 
 ## Features
 
 | Feature | Id | Description |
 | --- | --- | --- |
-| Mailing Lists | `CrestApps.OrchardCore.MailingLists` | Lists and members, verification links, the confirmation, welcome and coupon claim e-mails, the members admin, the provider outbox and daily reconciliation, retention of unconfirmed sign-ups, personal data, recipes and deployment, workflows. |
+| Mailing Lists | `CrestApps.OrchardCore.MailingLists` | Lists and members, verification links, the confirmation, welcome and claim e-mails, the members admin, the provider outbox and daily reconciliation, retention of unconfirmed sign-ups, personal data, recipes and deployment, workflows. |
 | Mailing List Sign-up Widget | `CrestApps.OrchardCore.MailingLists.SignupWidget` | The `MailingListSignup` widget, protected by a trap field, the site's ReCaptcha and a rate limit. |
-| Mailing List Welcome Coupon | `CrestApps.OrchardCore.MailingLists.WelcomeCoupon` | A one-time code of a Checkout coupon for each new address, once per list and address, ever. |
 
 ## Dependencies
 
 - Mailing Lists: E-mail Preferences (`CrestApps.OrchardCore.Consent`), CrestApps Resources (`CrestApps.OrchardCore.Resources`), Orchard Core Email (`OrchardCore.Email`).
 - Mailing List Sign-up Widget: Mailing Lists, Orchard Core Widgets, Orchard Core Rate Limits.
-- Mailing List Welcome Coupon: Mailing Lists, Checkout (`CrestApps.OrchardCore.Checkout`).
 - Optional: Timeline (member history), Orchard Core Workflows (events and tasks), Orchard Core Recipes and Deployment, CrestApps Recipes (schemas).
 
 ## Installation
 
-Reference the `CrestApps.OrchardCore.MailingLists` package (or `CrestApps.OrchardCore.Cms.Core.Targets`), then turn on **Mailing Lists** under **Tools** → **Features**, and the sign-up widget and welcome coupon features when you need them. Set up the site's e-mail and its base URL (**Settings** → **General**): every mailing list e-mail's links are built on it, and none is sent without it.
+Reference the `CrestApps.OrchardCore.MailingLists` package (or `CrestApps.OrchardCore.Cms.Core.Targets`), then turn on **Mailing Lists** under **Tools** → **Features**, and the sign-up widget feature when you need it. Set up the site's e-mail and its base URL (**Settings** → **General**): every mailing list e-mail's links are built on it, and none is sent without it.
 
 ## Configuration
 
@@ -57,6 +57,7 @@ var result = await memberService.SubscribeAsync(new MailingListSubscribeRequest
     ListId = list.ItemId,
     Email = email,
     Source = "Checkout",
+    SourceName = "checkout-page",
     ClientAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
     ConsentForm = "/checkout",
 });

@@ -48,7 +48,7 @@ public class MailingListVerifyViewModel
     public bool Busy { get; set; }
 
     /// <summary>
-    /// Gets or sets the welcome coupon issued with the verification.
+    /// Gets or sets the welcome offer an observer gave with the verification.
     /// </summary>
-    public MailingListIssuedCoupon Coupon { get; set; }
+    public MailingListIncentive Incentive { get; set; }
 }

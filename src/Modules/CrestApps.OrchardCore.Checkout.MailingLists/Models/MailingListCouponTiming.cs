@@ -1,4 +1,4 @@
-namespace CrestApps.OrchardCore.MailingLists.Models;
+namespace CrestApps.OrchardCore.Checkout.MailingLists.Models;
 
 /// <summary>
 /// When a mailing list issues its welcome coupon.

@@ -26,11 +26,12 @@
                     <input asp-for="Name" class="form-control" maxlength="200" autocomplete="off" />
                 </div>
             </div>
-            <div class="ocat-wrapper">
-                <label asp-for="ConsentNote" class="ocat-label">@T["Where the person agreed"]</label>
+            <div class="ocat-wrapper" asp-validation-class-for="ConsentNote">
+                <label asp-for="ConsentNote" class="ocat-label" aria-required="true">@T["Where the person agreed"]</label>
                 <div class="ocat-end">
-                    <input asp-for="ConsentNote" class="form-control" maxlength="500" />
-                    <span class="hint">@T["Kept as evidence of consent, such as Signed up on paper at the trade fair."]</span>
+                    <input asp-for="ConsentNote" class="form-control" maxlength="500" required />
+                    <span asp-validation-for="ConsentNote"></span>
+                    <span class="hint">@T["Required. Kept as evidence of consent with your name, such as Signed up on paper at the trade fair."]</span>
                 </div>
             </div>
             <div class="ocat-wrapper" asp-validation-class-for="ConsentConfirmed">
@@ -39,7 +40,7 @@
                         <input asp-for="ConsentConfirmed" type="checkbox" class="form-check-input" />
                         <label asp-for="ConsentConfirmed" class="form-check-label">@T["I hold this person's consent to receive {0}", Model.MailingList.DisplayText]</label>
                         <span asp-validation-for="ConsentConfirmed" class="text-danger"></span>
-                        <span class="hint dashed">@T["The member is subscribed at once. No e-mail is sent and no welcome coupon is given."]</span>
+                        <span class="hint dashed">@T["The member is subscribed at once. No e-mail is sent and no welcome offer is given."]</span>
                     </div>
                 </div>
             </div>

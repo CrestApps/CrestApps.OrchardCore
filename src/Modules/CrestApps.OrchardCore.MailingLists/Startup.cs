@@ -64,11 +64,12 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<MailingListMember, MailingListMemberDisplayDriver>();
 
         services
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Confirm, LocalizationSource.Create<Startup>("Confirm a sign-up"), LocalizationSource.Create<Startup>("{{ Links.Verify }}, {{ Coupon.Code }} when the code is given at sign-up"))
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Welcome, LocalizationSource.Create<Startup>("Welcome"), LocalizationSource.Create<Startup>("{{ Coupon.Code }}, {{ Coupon.Url }}, {{ Coupon.Description }}, {{ Coupon.Expires }} when a welcome coupon was given"))
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.CouponClaim, LocalizationSource.Create<Startup>("Claim the welcome coupon"), LocalizationSource.Create<Startup>("{{ Links.Verify }}"));
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Confirm, LocalizationSource.Create<Startup>("Confirm a Sign-Up"), LocalizationSource.Create<Startup>("{{ Links.Verify }}, {{ Incentive.Code }} when a welcome offer is given at sign-up"))
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Welcome, LocalizationSource.Create<Startup>("Welcome"), LocalizationSource.Create<Startup>("{{ Incentive.Code }}, {{ Incentive.Url }}, {{ Incentive.Description }}, {{ Incentive.Expires }} when a welcome offer was given"))
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Claim, LocalizationSource.Create<Startup>("Confirm to Get a Welcome Offer"), LocalizationSource.Create<Startup>("{{ Links.Verify }}"));
         services.AddTemplatedEmailTemplateSource<MailingListEmailTemplateSource>();
         services.AddSiteDisplayDriver<MailingListEmailSettingsDisplayDriver>();
+        services.AddSiteDisplayDriver<MailingListConsentSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(MailingListsConstants.SettingsGroupId, MailingListsPermissions.ManageMailingListSettings);
 
         services.AddRecordSource<MailingListMemberRecordSource>();

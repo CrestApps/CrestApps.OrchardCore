@@ -13,7 +13,7 @@ public sealed class MailingListMember : CatalogItem, ITimestampedModel
 {
     /// <summary>
     /// Gets or sets the YesSql document id. YesSql sets it, so a record saved again after a commit earlier in the same
-    /// request (issuing a welcome coupon commits) updates its document instead of adding a second one. It belongs to the
+    /// request (an observer that commits, such as an incentive issuer) updates its document instead of adding a second one. It belongs to the
     /// database it is stored in, so it is never written to the record's JSON or to an export.
     /// </summary>
     [JsonIgnore]
@@ -61,6 +61,13 @@ public sealed class MailingListMember : CatalogItem, ITimestampedModel
     public string SourceId { get; set; }
 
     /// <summary>
+    /// Gets or sets the readable name of where the person first signed up, such as <c>footer</c> or <c>blog</c>, when
+    /// the sign-up gave one. Unlike <see cref="Source"/>, a later sign-up never changes it, so sign-ups can be compared by
+    /// where they came from.
+    /// </summary>
+    public string SourceName { get; set; }
+
+    /// <summary>
     /// Gets or sets the id of the user who signed up while signed in, when there was one.
     /// </summary>
     public string UserId { get; set; }
@@ -105,11 +112,6 @@ public sealed class MailingListMember : CatalogItem, ITimestampedModel
     /// (the provider's feature is off, or the provider is not set up).
     /// </summary>
     public string SyncError { get; set; }
-
-    /// <summary>
-    /// Gets or sets the id of the welcome coupon code issued to the member, when one was issued.
-    /// </summary>
-    public string CouponCodeId { get; set; }
 
     /// <inheritdoc/>
     public DateTime CreatedUtc { get; set; }

@@ -86,11 +86,12 @@ public sealed class MailingListMembersReportDataSet : IndexedReportDataSet<Maili
             .Description = S["Pending (waiting for confirmation), Subscribed, Unsubscribed or Cleaned (mail bounced)."].Value;
         AddField(nameof(MailingListMember.Source), S["Source"], DataFieldType.Text, record => record.Source, member)
             .Description = S["How the person joined, such as Widget, Admin, Import or Provider."].Value;
+        AddField(nameof(MailingListMember.SourceName), S["Signed up at"], DataFieldType.Text, record => record.SourceName, member)
+            .Description = S["Where the person first signed up, such as footer or blog, when the form, the workflow or the import named it. Group by it to compare sign-ups by where they came from."].Value;
         AddField("IsVerified", S["Verified"], DataFieldType.Boolean, record => record.EmailVerifiedUtc.HasValue, member)
             .Description = S["Whether the person proved they own the address, by a confirmation link or a confirmed account."].Value;
         AddField(nameof(MailingListMember.SyncState), S["Sync state"], DataFieldType.Text, record => record.SyncState, member)
             .Description = S["Whether the list's provider has the latest change: Synced, Pending or Failed."].Value;
-        AddField("HasCoupon", S["Got a welcome coupon"], DataFieldType.Boolean, record => !string.IsNullOrEmpty(record.CouponCodeId), member);
         AddField(nameof(MailingListMember.UserId), S["User ID"], DataFieldType.Text, record => record.UserId, member).Identifier(ReportDataReferences.User());
 
         AddField(SignedUpUtcField, S["Signed up"], DataFieldType.DateTime, record => record.CreatedUtc, dates);
@@ -119,6 +120,7 @@ public sealed class MailingListMembersReportDataSet : IndexedReportDataSet<Maili
     {
         columns
             .Text(ListIdField, nameof(MailingListMemberIndex.ListId))
+            .Text(nameof(MailingListMember.SourceName), nameof(MailingListMemberIndex.SourceName))
             .Enum(nameof(MailingListMember.Status), index => index.Status)
             .Enum(nameof(MailingListMember.SyncState), index => index.SyncState);
     }
@@ -126,7 +128,8 @@ public sealed class MailingListMembersReportDataSet : IndexedReportDataSet<Maili
     /// <inheritdoc/>
     protected override IReadOnlyDictionary<string, string> GetAggregateColumns()
     {
-        // The index keeps the source cut to its column's length, so it is grouped from the members themselves.
+        // The index keeps the source cut to its column's length, so it is grouped from the members themselves. The name of
+        // where a member signed up is cut to that length before it is stored, so it groups in the database.
         return base.GetAggregateColumns()
             .Where(column => !string.Equals(column.Key, nameof(MailingListMember.Source), StringComparison.Ordinal))
             .ToDictionary(column => column.Key, column => column.Value, StringComparer.Ordinal);

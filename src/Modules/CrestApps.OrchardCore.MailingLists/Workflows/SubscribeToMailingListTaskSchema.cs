@@ -25,5 +25,6 @@ internal sealed class SubscribeToMailingListTaskSchema : WorkflowActivitySchemaD
         yield return ("List", WorkflowActivitySchemaBuilders.String("The mailing list's id or technical name. A plain string that supports Liquid."));
         yield return ("Email", WorkflowActivitySchemaBuilders.String("The e-mail address. A plain string that supports Liquid."));
         yield return ("PersonName", WorkflowActivitySchemaBuilders.String("The person's name, optional. A plain string that supports Liquid."));
+        yield return ("SourceName", WorkflowActivitySchemaBuilders.String("The name of where the person signed up, such as contact-form, optional. A new member keeps it. A plain string that supports Liquid."));
     }
 }

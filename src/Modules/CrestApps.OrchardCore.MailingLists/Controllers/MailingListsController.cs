@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.MailingLists.Controllers;
 
 /// <summary>
 /// The admin pages of mailing lists: the list of lists, which anyone who may see members reads, and the editor, which
-/// other features extend with their own cards (the welcome coupon, a provider's settings).
+/// other features extend with their own cards (a welcome offer, a provider's settings).
 /// </summary>
 [Admin]
 public sealed class MailingListsController : CatalogAdminController<MailingList>

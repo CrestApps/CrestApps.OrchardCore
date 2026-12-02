@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.DeliveryEvents;
 
@@ -96,15 +97,15 @@ public sealed class EmailDeliveryEventProcessor : IEmailDeliveryEventProcessor
     private async Task<bool> ProcessAsync(EmailDeliveryEvent deliveryEvent, CancellationToken cancellationToken)
     {
         var messageId = EmailSendingGovernor.TrimMessageId(deliveryEvent.MessageId);
-        var recipient = OmnichannelEmailAddress.Normalize(deliveryEvent.Recipient);
+        var recipient = EmailAddresses.Normalize(deliveryEvent.Recipient);
 
         // A bounce report that does not name the recipient still names the email, and the email names its recipient.
-        if (!OmnichannelEmailAddress.IsValid(recipient) && messageId is not null)
+        if (!EmailAddresses.IsUsable(recipient) && messageId is not null)
         {
-            recipient = OmnichannelEmailAddress.Normalize((await FindOriginalAsync(messageId, cancellationToken))?.CustomerAddress);
+            recipient = EmailAddresses.Normalize((await FindOriginalAsync(messageId, cancellationToken))?.CustomerAddress);
         }
 
-        if (!OmnichannelEmailAddress.IsValid(recipient))
+        if (!EmailAddresses.IsUsable(recipient))
         {
             return false;
         }

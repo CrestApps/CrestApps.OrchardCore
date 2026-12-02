@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.MailingLists.Recipes;
 
 /// <summary>
 /// Creates or updates mailing list members, matched by <c>ItemId</c>, then by list and address, with the evidence of
-/// their consent. It moves records between sites: no e-mail is sent, no welcome coupon is given and nothing is pushed to
+/// their consent. It moves records between sites: no e-mail is sent, no welcome offer is given and nothing is pushed to
 /// a provider. It never brings back an address that left the list on this site: such a member, which the recipe would
 /// make pending or subscribed, is kept as it is.
 /// </summary>
@@ -110,6 +110,7 @@ internal sealed class MailingListMembersRecipeStep : CatalogRecipeStepBase<Maili
         }
 
         entry.NormalizedEmail = EmailAddresses.Normalize(entry.Contact?.Email) ?? entry.NormalizedEmail;
+        entry.SourceName = MailingListMemberChanges.CleanSourceName(entry.SourceName);
         entry.SyncState = MailingListSyncState.Synced;
         entry.SyncError = null;
 

@@ -30,6 +30,14 @@ internal sealed class InMemoryMailingListMemberStore : IMailingListMemberStore
     public Task<IReadOnlyList<MailingListMember>> ListByUserAsync(string userId, CancellationToken cancellationToken = default)
         => Task.FromResult<IReadOnlyList<MailingListMember>>([.. _members.Values.Where(member => member.UserId == userId)]);
 
+    public Task<IReadOnlyList<string>> ListSourceNamesAsync(string listId, int max, CancellationToken cancellationToken = default)
+        => Task.FromResult<IReadOnlyList<string>>([.. _members.Values
+            .Where(member => member.ListId == listId && member.SourceName is not null)
+            .Select(member => member.SourceName)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .Take(max)]);
+
     public Task<(int Count, IReadOnlyList<MailingListMember> Members)> PageAsync(MailingListMemberQuery query, int skip, int take, CancellationToken cancellationToken = default)
     {
         var matches = _members.Values.Where(member => member.ListId == query.ListId).ToList();

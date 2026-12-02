@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using CrestApps.Core;
-using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.MailingLists.Models;
+using CrestApps.OrchardCore.Checkout.MailingLists.ViewModels;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -8,7 +9,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 
-namespace CrestApps.OrchardCore.MailingLists.WelcomeCoupon;
+namespace CrestApps.OrchardCore.Checkout.MailingLists.Drivers;
 
 /// <summary>
 /// The Welcome coupon card of the mailing list editor: the template coupon, the code prefix, how long a code works,

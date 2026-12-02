@@ -54,6 +54,32 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Adds the <see cref="IKeyedHasher"/>, which hashes personal values with a random key made once per tenant.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddKeyedHasher(this IServiceCollection services)
+    {
+        services.TryAddScoped<IKeyedHasher, KeyedHasher>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the <see cref="IRemoteAddressProtector"/>, which keeps the network address of a request not at all, hashed
+    /// with the tenant's key, as it is, or encrypted (<see cref="RemoteAddressStorageMode"/>), with the keyed hasher and
+    /// the sensitive value protector it needs.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddRemoteAddressProtector(this IServiceCollection services)
+    {
+        services.AddSensitiveValueProtector();
+        services.AddKeyedHasher();
+        services.TryAddScoped<IRemoteAddressProtector, RemoteAddressProtector>();
+
+        return services;
+    }
+
+    /// <summary>
     /// Adds the <see cref="ISourceAccessService"/>, which applies every <see cref="ISourceAccess"/> to the records a
     /// building block keeps for other modules' sources.
     /// </summary>

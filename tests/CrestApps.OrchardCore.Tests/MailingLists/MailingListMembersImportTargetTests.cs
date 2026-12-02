@@ -164,8 +164,30 @@ public sealed class MailingListMembersImportTargetTests
         Assert.False(denied);
         Assert.False(target.IsContentType);
         Assert.Equal(MailingListMembersImportTarget.TargetName, target.Name);
-        Assert.Equal(["List", "Email", "Name", "Status"], columns.Select(column => column.Name));
+        Assert.Equal(["List", "Email", "Name", "Status", "Source"], columns.Select(column => column.Name));
         Assert.Equal(["List", "Email"], columns.Where(column => column.IsRequired).Select(column => column.Name));
+    }
+
+    [Fact]
+    public async Task ARowsSourceColumn_IsKeptAsWhereTheMemberSignedUp()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Email);
+        var target = Target(harness, list);
+        var batch = Batch(new ContentTransferImportRow(1, new Dictionary<string, string>
+        {
+            ["List"] = list.Name,
+            ["Email"] = "ada@example.com",
+            ["SourceName"] = "trade-fair",
+        }));
+
+        // Act
+        await target.ImportAsync(batch, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(Assert.Single(batch.Rows).Failed);
+        Assert.Equal("trade-fair", Assert.Single(harness.Members.All).SourceName);
     }
 
     private static MailingListMembersImportTarget Target(MailingListServiceHarness harness, params MailingList[] lists)

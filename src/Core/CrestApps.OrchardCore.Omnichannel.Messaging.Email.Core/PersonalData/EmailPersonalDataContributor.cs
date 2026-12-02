@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.PersonalData;
 using OrchardCore.Entities;
 using YesSql;
 using YesSql.Services;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.PersonalData;
 
@@ -65,7 +66,7 @@ internal sealed class EmailPersonalDataContributor : IPersonalDataContributor
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var addresses = OmnichannelEmailAddress.WithCanonicalForms(context.Subject.Emails);
+        var addresses = EmailAddresses.WithCanonicalForms(context.Subject.Emails);
 
         if (addresses.Length == 0)
         {
@@ -123,7 +124,7 @@ internal sealed class EmailPersonalDataContributor : IPersonalDataContributor
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var addresses = OmnichannelEmailAddress.WithCanonicalForms(context.Subject.Emails);
+        var addresses = EmailAddresses.WithCanonicalForms(context.Subject.Emails);
 
         if (addresses.Length == 0)
         {

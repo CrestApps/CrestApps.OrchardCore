@@ -43,7 +43,7 @@ public static class MailingListProviderChanges
     }
 
     /// <summary>
-    /// Returns whether a reported change of the member runs silently, with no welcome e-mail and no welcome coupon from
+    /// Returns whether a reported change of the member runs silently, with no welcome e-mail and no welcome offer from
     /// the site: the member never signed up on the site. The provider reported it (a sign-up through the provider's own
     /// form, or an address its admins added), now or in an earlier change, or an admin or an import added it. A member
     /// who signed up on the site and is then confirmed by the provider is not silent. A site sign-up of an address the

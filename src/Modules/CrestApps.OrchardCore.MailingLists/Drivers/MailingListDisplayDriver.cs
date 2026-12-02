@@ -92,7 +92,15 @@ internal sealed class MailingListDisplayDriver : DisplayDriver<MailingList>
         list.Name = general.Name?.Trim();
         list.DisplayText = general.DisplayText?.Trim();
         list.Description = string.IsNullOrWhiteSpace(general.Description) ? null : general.Description.Trim();
-        list.ConsentText = string.IsNullOrWhiteSpace(general.ConsentText) ? null : general.ConsentText.Trim();
+        var consentText = string.IsNullOrWhiteSpace(general.ConsentText) ? null : general.ConsentText.Trim();
+
+        // A new wording is a new version, so the evidence of each member says which one they agreed to.
+        if (!string.Equals(consentText, list.ConsentText, StringComparison.Ordinal) || (consentText is not null && list.ConsentTextVersion == 0))
+        {
+            list.ConsentTextVersion++;
+        }
+
+        list.ConsentText = consentText;
         list.IsEnabled = general.IsEnabled;
         list.SendWelcomeEmail = general.SendWelcomeEmail;
 

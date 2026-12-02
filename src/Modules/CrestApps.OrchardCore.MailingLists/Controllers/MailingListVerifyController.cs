@@ -51,7 +51,7 @@ public sealed class MailingListVerifyController : Controller
     }
 
     /// <summary>
-    /// Verifies the address after the person's click, and shows the result with the welcome coupon when one was issued.
+    /// Verifies the address after the person's click, and shows the result with the welcome offer when an observer gave one.
     /// </summary>
     /// <param name="token">The token from the link.</param>
     /// <returns>The page.</returns>
@@ -63,7 +63,12 @@ public sealed class MailingListVerifyController : Controller
     {
         try
         {
-            var result = await _members.VerifyAsync(token, HttpContext.RequestAborted);
+            // Only the click on Confirm is the person's: its address and browser are kept as evidence.
+            var result = await _members.VerifyAsync(token, new MailingListClientInfo
+            {
+                Address = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                UserAgent = Request.Headers.UserAgent.ToString(),
+            }, HttpContext.RequestAborted);
 
             return await PageAsync(token, result, resent: false, busy: false);
         }
@@ -111,6 +116,6 @@ public sealed class MailingListVerifyController : Controller
             model.CanResend = result.Outcome == MailingListVerifyOutcome.Expired && MailingListVerification.CanResend(result.Member);
             model.Resent = resent;
             model.Busy = busy;
-            model.Coupon = result.Coupon;
+            model.Incentive = result.Incentive;
         }));
 }

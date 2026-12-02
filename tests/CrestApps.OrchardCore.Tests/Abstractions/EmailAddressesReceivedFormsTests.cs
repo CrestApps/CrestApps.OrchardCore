@@ -1,8 +1,12 @@
-using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Emails;
 
-namespace CrestApps.OrchardCore.Tests.Omnichannel.Messaging.Email;
+namespace CrestApps.OrchardCore.Tests.Abstractions;
 
-public sealed class OmnichannelEmailAddressTests
+/// <summary>
+/// The forms an address arrives in from a message, a provider or a CRM field: a display name, a <c>mailto:</c> link,
+/// stray angle brackets, and the quoted forms a sender could use to pose as another address.
+/// </summary>
+public sealed class EmailAddressesReceivedFormsTests
 {
     [Theory]
     [InlineData("ann@example.com", "ann@example.com")]
@@ -18,7 +22,7 @@ public sealed class OmnichannelEmailAddressTests
     public void Normalize_EverySpellingOfOneAddress_MeetsInTheSameCanonicalForm(string address, string expected)
     {
         // Act
-        var normalized = OmnichannelEmailAddress.Normalize(address);
+        var normalized = EmailAddresses.Normalize(address);
 
         // Assert
         Assert.Equal(expected, normalized);
@@ -30,7 +34,7 @@ public sealed class OmnichannelEmailAddressTests
     public void Normalize_AngleBracketsInAQuotedLocalPart_AreNotTakenForTheAddress(string address)
     {
         // Act
-        var normalized = OmnichannelEmailAddress.Normalize(address);
+        var normalized = EmailAddresses.Normalize(address);
 
         // Assert: the address is the attacker's own, never the one dressed up inside it.
         Assert.NotEqual("jane@bigcorp.com", normalized);
@@ -44,7 +48,7 @@ public sealed class OmnichannelEmailAddressTests
     public void Normalize_QuotesAroundTheAddress_AreKept(string address, string expected)
     {
         // Act
-        var normalized = OmnichannelEmailAddress.Normalize(address);
+        var normalized = EmailAddresses.Normalize(address);
 
         // Assert: a quoted address is not the bare one to any mail system, so it never turns into it here.
         Assert.Equal(expected, normalized);
@@ -58,17 +62,17 @@ public sealed class OmnichannelEmailAddressTests
     public void Normalize_WhenTheAddressIsEmpty_ReturnsNull(string address)
     {
         // Act & Assert
-        Assert.Null(OmnichannelEmailAddress.Normalize(address));
+        Assert.Null(EmailAddresses.Normalize(address));
     }
 
     [Fact]
     public void Normalize_IsIdempotent()
     {
         // Arrange
-        var once = OmnichannelEmailAddress.Normalize("\"Ann\" <Ann@Example.com>");
+        var once = EmailAddresses.Normalize("\"Ann\" <Ann@Example.com>");
 
         // Act
-        var twice = OmnichannelEmailAddress.Normalize(once);
+        var twice = EmailAddresses.Normalize(once);
 
         // Assert
         Assert.Equal(once, twice);
@@ -98,6 +102,6 @@ public sealed class OmnichannelEmailAddressTests
     public void IsValid_AcceptsAddressesAndRefusesEverythingElse(string address, bool expected)
     {
         // Act & Assert
-        Assert.Equal(expected, OmnichannelEmailAddress.IsValid(address));
+        Assert.Equal(expected, EmailAddresses.IsUsable(address));
     }
 }

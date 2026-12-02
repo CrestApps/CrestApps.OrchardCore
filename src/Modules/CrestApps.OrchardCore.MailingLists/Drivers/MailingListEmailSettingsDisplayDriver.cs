@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.MailingLists.Drivers;
 
 /// <summary>
 /// The e-mail template cards of <b>Settings &gt; Mailing Lists</b>: the layout and the site's own template of the
-/// confirmation, welcome and coupon claim e-mails (a card each), through the shared templated e-mail editor.
+/// confirmation, welcome and claim e-mails (a card each), through the shared templated e-mail editor.
 /// </summary>
 internal sealed class MailingListEmailSettingsDisplayDriver : SiteDisplayDriver<MailingListEmailSettings>
 {
@@ -60,7 +60,7 @@ internal sealed class MailingListEmailSettingsDisplayDriver : SiteDisplayDriver<
             Initialize<TemplatedEmailTemplatesEditorViewModel>(TemplatedEmailTemplatesEditor.LayoutShapeType, model =>
             {
                 Fill(model, 0);
-                model.Introduction =S["Write the e-mails people get when they sign up to a mailing list. In each, {{ Content }} is the e-mail as the site would send it and {{ Subject }} its subject; {{ List.Name }}, {{ List.Description }}, {{ Member.Name }}, {{ Member.Email }}, {{ Links.Verify }} and {{ Links.Unsubscribe }} describe the sign-up, and {{ Coupon.Code }}, {{ Coupon.Url }}, {{ Coupon.Description }} and {{ Coupon.Expires }} the welcome coupon when there is one. Dates show in the site's time zone. Keep the unsubscribe link in every template. An e-mail whose template can't render is sent as built."];
+                model.Introduction =S["Write the e-mails people get when they sign up to a mailing list. In each, {{ Content }} is the e-mail as the site would send it and {{ Subject }} its subject; {{ List.Name }}, {{ List.Description }}, {{ Member.Name }}, {{ Member.Email }}, {{ Links.Verify }} and {{ Links.Unsubscribe }} describe the sign-up, and {{ Incentive.Code }}, {{ Incentive.Url }}, {{ Incentive.Description }} and {{ Incentive.Expires }} the welcome offer when there is one. Dates show in the site's time zone. Keep the unsubscribe link in every template. An e-mail whose template can't render is sent as built."];
             }).Location(l => l.Zone("Content", "5").Card(S["E-mail Layout"], "10"))
             .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, MailingListsPermissions.ManageMailingListSettings))
             .OnGroup(SettingsGroupId),

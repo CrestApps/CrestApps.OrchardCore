@@ -25,7 +25,7 @@ public static class MailingListsIndexSchema
     public const int EmailLength = 254;
 
     /// <summary>
-    /// The longest member source kept in the index.
+    /// The longest member source, and the longest name of where a member signed up, kept in the index.
     /// </summary>
     public const int SourceLength = 64;
 
@@ -76,7 +76,26 @@ public static class MailingListsIndexSchema
             table.CreateIndex("IDX_MailingListMember_User", nameof(MailingListMemberIndex.UserId), "DocumentId");
         }, collection: collection);
 
+        await AddSourceNameAsync(schemaBuilder);
         await LeasedWorkItemIndexSchema.CreateAsync(schemaBuilder, collection);
+    }
+
+    /// <summary>
+    /// Adds the column of where members first signed up, with the index the members list filters it through.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task that completes when the column exists.</returns>
+    public static async Task AddSourceNameAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        await schemaBuilder.AlterIndexTableAsync<MailingListMemberIndex>(table => table
+            .AddColumn<string>(nameof(MailingListMemberIndex.SourceName), column => column.Nullable().WithLength(SourceLength)),
+            collection: MailingListsConstants.CollectionName);
+
+        await schemaBuilder.AlterIndexTableAsync<MailingListMemberIndex>(table => table
+            .CreateIndex("IDX_MailingListMember_SourceName", nameof(MailingListMemberIndex.ListId), nameof(MailingListMemberIndex.SourceName), "DocumentId"),
+            collection: MailingListsConstants.CollectionName);
     }
 
     /// <summary>

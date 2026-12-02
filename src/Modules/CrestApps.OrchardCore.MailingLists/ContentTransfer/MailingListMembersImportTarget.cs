@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.MailingLists.ContentTransfer;
 /// <summary>
 /// Imports the members of mailing lists from a file through ContentTransfer, one row per list and address. Every row is
 /// signed up through <see cref="IMailingListMemberService.SubscribeAsync"/> as an import: silently, so no e-mail and no
-/// welcome coupon goes out, with the row's status. An address that unsubscribed from the list, bounced, or asked to stop
+/// welcome offer goes out, with the row's status. An address that unsubscribed from the list, bounced, or asked to stop
 /// all marketing e-mail is never subscribed by an import; its row is refused with the reason.
 /// </summary>
 internal sealed class MailingListMembersImportTarget : IContentTransferRecordImporter
@@ -27,10 +27,12 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
     private const string EmailColumn = "Email";
     private const string NameColumn = "Name";
     private const string StatusColumn = "Status";
+    private const string SourceColumn = "Source";
 
     private static readonly string[] _listNames = ["ListId", "ListName", "MailingList"];
     private static readonly string[] _emailNames = ["EmailAddress", "E-mail"];
     private static readonly string[] _nameNames = ["FullName"];
+    private static readonly string[] _sourceNames = ["SourceName", "SignUpPlace"];
 
     private readonly IMailingListManager _lists;
     private readonly IMailingListMemberStore _members;
@@ -107,6 +109,12 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
                 Name = StatusColumn,
                 Description = S["Subscribed (the default when empty) or Pending. The import sends no e-mail: a pending member gets a confirmation e-mail only when you send one from the list's members page, and is removed when it is not confirmed in time."],
                 ValidValues = [nameof(MailingListMemberStatus.Subscribed), nameof(MailingListMemberStatus.Pending)],
+            },
+            new ImportColumn
+            {
+                Name = SourceColumn,
+                AdditionalNames = _sourceNames,
+                Description = S["Where the person signed up, such as trade-fair, optional. A member keeps the first one it was given."],
             },
         ]);
 
@@ -200,6 +208,7 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
                 Name = row.Get(NameColumn, _nameNames),
                 Source = MailingListMemberSources.Import,
                 SourceId = batch.Entry.EntryId,
+                SourceName = row.Get(SourceColumn, _sourceNames),
                 ConsentForm = S["Imported from the file {0}.", batch.Entry.UploadedFileName ?? string.Empty],
                 Silent = true,
                 Status = status,

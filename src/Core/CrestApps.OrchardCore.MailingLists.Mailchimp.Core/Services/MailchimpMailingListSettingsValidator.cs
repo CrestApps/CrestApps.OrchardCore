@@ -38,9 +38,9 @@ internal sealed class MailchimpMailingListSettingsValidator : IMailingListSettin
             errors.Add(new ValidationResult(S["Enter the audience id as Mailchimp shows it (Audience > Settings > Audience name and defaults), letters and digits only."], [nameof(MailchimpListSettings.AudienceId)]));
         }
 
-        if (!string.IsNullOrEmpty(settings.CouponMergeTag) && !MailchimpListSettingsExtensions.IsValidMergeTag(settings.CouponMergeTag))
+        if (!string.IsNullOrEmpty(settings.OfferMergeTag) && !MailchimpListSettingsExtensions.IsValidMergeTag(settings.OfferMergeTag))
         {
-            errors.Add(new ValidationResult(S["A merge tag has up to 10 capital letters, digits and underscores, such as COUPON."], [nameof(MailchimpListSettings.CouponMergeTag)]));
+            errors.Add(new ValidationResult(S["A merge tag has up to 10 capital letters, digits and underscores, such as OFFER."], [nameof(MailchimpListSettings.OfferMergeTag)]));
         }
 
         return Task.FromResult<IReadOnlyList<ValidationResult>>(errors);

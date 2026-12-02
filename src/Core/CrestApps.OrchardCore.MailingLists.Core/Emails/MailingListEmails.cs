@@ -41,7 +41,7 @@ public sealed class MailingListEmails : IMailingListEmails
     /// <param name="unsubscribeLinks">The unsubscribe links of the e-mail preferences page.</param>
     /// <param name="urls">The site URL generator, for the verification links.</param>
     /// <param name="tokens">The signed token service, for the verification links.</param>
-    /// <param name="localClock">The local clock, for the coupon's end date.</param>
+    /// <param name="localClock">The local clock, for the end date of a welcome offer.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The localizer.</param>
@@ -68,7 +68,7 @@ public sealed class MailingListEmails : IMailingListEmails
     }
 
     /// <inheritdoc/>
-    public async Task<bool> SendConfirmAsync(MailingList list, MailingListMember member, MailingListIssuedCoupon coupon, CancellationToken cancellationToken = default)
+    public async Task<bool> SendConfirmAsync(MailingList list, MailingListMember member, MailingListIncentive incentive, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(member);
@@ -80,7 +80,7 @@ public sealed class MailingListEmails : IMailingListEmails
             return false;
         }
 
-        return await SendAsync(MailingListsConstants.EmailKinds.Confirm, list, member, coupon, verifyUrl, (links, couponModel) =>
+        return await SendAsync(MailingListsConstants.EmailKinds.Confirm, list, member, incentive, verifyUrl, (links, incentiveModel) =>
         {
             var html = new StringBuilder();
 
@@ -88,9 +88,9 @@ public sealed class MailingListEmails : IMailingListEmails
             Paragraph(html, S["Please confirm that you want to receive {0} at this address.", list.DisplayText]);
             Button(html, links.Verify, S["Confirm my subscription"]);
 
-            if (couponModel is not null)
+            if (incentiveModel is not null)
             {
-                CouponBlock(html, couponModel, S["Your welcome code is below. Confirm your subscription to stay on the list."]);
+                IncentiveBlock(html, incentiveModel, S["Your welcome offer is below. Confirm your subscription to stay on the list."]);
             }
 
             Paragraph(html, S["If you did not ask for this, ignore this e-mail; you will not be subscribed."]);
@@ -100,18 +100,18 @@ public sealed class MailingListEmails : IMailingListEmails
             {
                 Subject = S["Confirm your subscription to {0}", list.DisplayText],
                 Html = html.ToString(),
-                Values = Values(links, couponModel),
+                Values = Values(links, incentiveModel),
             };
         }, cancellationToken);
     }
 
     /// <inheritdoc/>
-    public Task<bool> SendWelcomeAsync(MailingList list, MailingListMember member, MailingListIssuedCoupon coupon, CancellationToken cancellationToken = default)
+    public Task<bool> SendWelcomeAsync(MailingList list, MailingListMember member, MailingListIncentive incentive, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(member);
 
-        return SendAsync(MailingListsConstants.EmailKinds.Welcome, list, member, coupon, verifyUrl: null, (links, couponModel) =>
+        return SendAsync(MailingListsConstants.EmailKinds.Welcome, list, member, incentive, verifyUrl: null, (links, incentiveModel) =>
         {
             var html = new StringBuilder();
 
@@ -123,18 +123,18 @@ public sealed class MailingListEmails : IMailingListEmails
                 Paragraph(html, list.Description);
             }
 
-            if (couponModel is not null)
+            if (incentiveModel is not null)
             {
-                CouponBlock(html, couponModel, S["Here is your welcome code."]);
+                IncentiveBlock(html, incentiveModel, S["Here is your welcome offer."]);
             }
 
             Footer(html, links);
 
             return new TemplatedEmailContent
             {
-                Subject = couponModel is null ? S["Welcome to {0}", list.DisplayText] : S["Welcome to {0}: your code is inside", list.DisplayText],
+                Subject = incentiveModel is null ? S["Welcome to {0}", list.DisplayText] : S["Welcome to {0}: a gift is inside", list.DisplayText],
                 Html = html.ToString(),
-                Values = Values(links, couponModel),
+                Values = Values(links, incentiveModel),
             };
         }, cancellationToken);
     }
@@ -152,7 +152,7 @@ public sealed class MailingListEmails : IMailingListEmails
             return false;
         }
 
-        return await SendAsync(MailingListsConstants.EmailKinds.CouponClaim, list, member, coupon: null, verifyUrl, (links, couponModel) =>
+        return await SendAsync(MailingListsConstants.EmailKinds.Claim, list, member, incentive: null, verifyUrl, (links, incentiveModel) =>
         {
             var html = new StringBuilder();
 
@@ -166,7 +166,7 @@ public sealed class MailingListEmails : IMailingListEmails
             {
                 Subject = S["Welcome to {0}: claim your gift", list.DisplayText],
                 Html = html.ToString(),
-                Values = Values(links, couponModel),
+                Values = Values(links, incentiveModel),
             };
         }, cancellationToken);
     }
@@ -185,9 +185,9 @@ public sealed class MailingListEmails : IMailingListEmails
         string kind,
         MailingList list,
         MailingListMember member,
-        MailingListIssuedCoupon coupon,
+        MailingListIncentive incentive,
         string verifyUrl,
-        Func<MailingListEmailLinks, MailingListEmailCoupon, TemplatedEmailContent> build,
+        Func<MailingListEmailLinks, MailingListEmailIncentive, TemplatedEmailContent> build,
         CancellationToken cancellationToken)
     {
         var to = member.Contact?.Email?.Trim();
@@ -212,7 +212,7 @@ public sealed class MailingListEmails : IMailingListEmails
             return false;
         }
 
-        var couponModel = await CouponAsync(coupon);
+        var incentiveModel = await IncentiveAsync(incentive);
         var models = new Dictionary<string, object>(StringComparer.Ordinal)
         {
             ["List"] = new MailingListEmailList { Name = list.DisplayText, Description = list.Description },
@@ -220,9 +220,9 @@ public sealed class MailingListEmails : IMailingListEmails
             ["Links"] = links,
         };
 
-        if (couponModel is not null)
+        if (incentiveModel is not null)
         {
-            models["Coupon"] = couponModel;
+            models["Incentive"] = incentiveModel;
         }
 
         try
@@ -237,7 +237,7 @@ public sealed class MailingListEmails : IMailingListEmails
                     Reference = $"{MailingListsConstants.MemberRecordKind}:{member.ItemId}",
                     Source = new RecordRef(MailingListsConstants.MemberRecordKind, member.ItemId),
                 },
-                _ => Task.FromResult(build(links, couponModel)),
+                _ => Task.FromResult(build(links, incentiveModel)),
                 cancellationToken);
 
             return result?.Status is TemplatedEmailOutboxStatus.Sent or TemplatedEmailOutboxStatus.Queued;
@@ -271,32 +271,32 @@ public sealed class MailingListEmails : IMailingListEmails
         return url;
     }
 
-    private async Task<MailingListEmailCoupon> CouponAsync(MailingListIssuedCoupon coupon)
+    private async Task<MailingListEmailIncentive> IncentiveAsync(MailingListIncentive incentive)
     {
-        if (coupon is null || string.IsNullOrEmpty(coupon.Code))
+        if (incentive is null || string.IsNullOrEmpty(incentive.Code))
         {
             return null;
         }
 
         string expires = null;
 
-        if (coupon.ExpiresUtc is { } expiresUtc)
+        if (incentive.ExpiresUtc is { } expiresUtc)
         {
             var local = await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(expiresUtc, DateTimeKind.Utc));
 
             expires = local.ToString("g", CultureInfo.CurrentCulture);
         }
 
-        return new MailingListEmailCoupon
+        return new MailingListEmailIncentive
         {
-            Code = coupon.Code,
-            Url = coupon.Url,
-            Description = coupon.Description,
+            Code = incentive.Code,
+            Url = incentive.Url,
+            Description = incentive.Description,
             Expires = expires,
         };
     }
 
-    private static Dictionary<string, string> Values(MailingListEmailLinks links, MailingListEmailCoupon coupon)
+    private static Dictionary<string, string> Values(MailingListEmailLinks links, MailingListEmailIncentive incentive)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -304,10 +304,10 @@ public sealed class MailingListEmails : IMailingListEmails
             ["UnsubscribeUrl"] = links.Unsubscribe,
         };
 
-        if (coupon is not null)
+        if (incentive is not null)
         {
-            values["CouponCode"] = coupon.Code;
-            values["CouponUrl"] = coupon.Url;
+            values["IncentiveCode"] = incentive.Code;
+            values["IncentiveUrl"] = incentive.Url;
         }
 
         return values;
@@ -316,24 +316,24 @@ public sealed class MailingListEmails : IMailingListEmails
     private void Greeting(StringBuilder html, MailingListMember member)
         => Paragraph(html, string.IsNullOrWhiteSpace(member.Contact?.Name) ? S["Hello,"] : S["Hello {0},", member.Contact.Name.Trim()]);
 
-    private void CouponBlock(StringBuilder html, MailingListEmailCoupon coupon, string introduction)
+    private void IncentiveBlock(StringBuilder html, MailingListEmailIncentive incentive, string introduction)
     {
         Paragraph(html, introduction);
-        html.Append("<p style=\"font-size:1.25em\"><strong>").Append(HtmlEncoder.Default.Encode(coupon.Code)).Append("</strong></p>");
+        html.Append("<p style=\"font-size:1.25em\"><strong>").Append(HtmlEncoder.Default.Encode(incentive.Code)).Append("</strong></p>");
 
-        if (!string.IsNullOrWhiteSpace(coupon.Description))
+        if (!string.IsNullOrWhiteSpace(incentive.Description))
         {
-            Paragraph(html, coupon.Description);
+            Paragraph(html, incentive.Description);
         }
 
-        if (!string.IsNullOrEmpty(coupon.Expires))
+        if (!string.IsNullOrEmpty(incentive.Expires))
         {
-            Paragraph(html, S["The code works until {0}.", coupon.Expires]);
+            Paragraph(html, S["The offer works until {0}.", incentive.Expires]);
         }
 
-        if (!string.IsNullOrEmpty(coupon.Url))
+        if (!string.IsNullOrEmpty(incentive.Url))
         {
-            Button(html, coupon.Url, S["Use My Code"]);
+            Button(html, incentive.Url, S["Use My Offer"]);
         }
     }
 
