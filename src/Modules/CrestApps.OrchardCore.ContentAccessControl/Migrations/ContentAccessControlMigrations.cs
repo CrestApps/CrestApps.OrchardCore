@@ -11,7 +11,6 @@ using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Indexing;
 using OrchardCore.Indexing.Models;
-using OrchardCore.Security.Services;
 using YesSql;
 using YesSql.Services;
 using YesSql.Sql;
@@ -30,7 +29,7 @@ internal sealed class ContentAccessControlMigrations : DataMigration
 
     private const int BatchSize = 100;
 
-    // The tries of a batch whose items editors change meanwhile.
+    // The tries of a batch whose items editors change meanwhile; the last one saves the items one by one.
     private const int MaxAttempts = 3;
 
     public async Task<int> CreateAsync()
@@ -45,7 +44,7 @@ internal sealed class ContentAccessControlMigrations : DataMigration
 
     /// <summary>
     /// Indexes again the restricted items that have a role name longer than the column, which used to get no row and
-    /// now gets one in its short form. Nothing is done on a tenant that has no role that long.
+    /// now gets one in its short form. The items are read once; only those with such a role are written.
     /// </summary>
     /// <returns>The new version.</returns>
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Orchard Core calls migration steps on the migration instance.")]
@@ -79,20 +78,13 @@ internal sealed class ContentAccessControlMigrations : DataMigration
         => IndexItemsAsync(scope.ServiceProvider);
 
     /// <summary>
-    /// Indexes again the restricted items that have a role name longer than the column, when the tenant has such a role.
+    /// Indexes again the restricted items that have a role name longer than the column, whether or not the role is
+    /// still defined: an item keeps the names it was restricted to even after a role is renamed or deleted.
     /// </summary>
     /// <param name="services">The services of a shell scope.</param>
     /// <returns>A task that completes when the items are indexed.</returns>
-    internal static async Task IndexItemsWithLongRoleNamesAsync(IServiceProvider services)
-    {
-        if (services.GetService<IRoleService>() is { } roleService &&
-            !(await roleService.GetRolesAsync()).Any(role => role.RoleName?.Length > ContentAccessRoleIndex.MaxRoleNameLength))
-        {
-            return;
-        }
-
-        await IndexItemsAsync(services, include: HasLongRoleName);
-    }
+    internal static Task IndexItemsWithLongRoleNamesAsync(IServiceProvider services)
+        => IndexItemsAsync(services, include: (definition, contentItem) => Task.FromResult(HasLongRoleName(definition, contentItem)));
 
     /// <summary>
     /// Whether an item is restricted to a role name longer than the column of <see cref="ContentAccessRoleIndex"/>.
@@ -106,15 +98,22 @@ internal sealed class ContentAccessControlMigrations : DataMigration
     /// <summary>
     /// Indexes again the roles of the published items of the given content types, or of every restricted type, a batch
     /// at a time: a type whose restriction was turned on gets its rows, one whose restriction was turned off loses them.
-    /// Each item is saved with a concurrency check, so a batch an editor changed meanwhile is read again rather than
-    /// overwritten, and each item saved is queued for the search indexes, which copy it again into the AI knowledge
-    /// bases built from them, with its new visibility.
+    /// Each item saved is queued for the search indexes, which copy it again into the AI knowledge bases built from
+    /// them, with its new visibility.
     /// </summary>
+    /// <remarks>
+    /// An item is saved as it was read. Just before the batch is written, the items still published and latest as they
+    /// were read are kept and the others left alone (deleted, unpublished, a draft discarded meanwhile), and each one is
+    /// saved with a concurrency check, which catches an editor's save that checks concurrency too: such a batch is read
+    /// again, and on the last try each item is saved on its own, skipping the ones that still conflict. A change made in
+    /// the instant between that last check and the write, by a save that doesn't check concurrency, can still be
+    /// overwritten.
+    /// </remarks>
     /// <param name="services">The services of a shell scope.</param>
     /// <param name="contentTypes">The content types, or <see langword="null"/> for every restricted type.</param>
     /// <param name="include">Which items to index again, or <see langword="null"/> for all of them.</param>
     /// <returns>A task that completes when the items are indexed.</returns>
-    internal static async Task IndexItemsAsync(IServiceProvider services, IReadOnlyCollection<string> contentTypes = null, Func<ContentTypeDefinition, ContentItem, bool> include = null)
+    internal static async Task IndexItemsAsync(IServiceProvider services, IReadOnlyCollection<string> contentTypes = null, Func<ContentTypeDefinition, ContentItem, Task<bool>> include = null)
     {
         var logger = services.GetRequiredService<ILogger<ContentAccessControlMigrations>>();
         var definitions = services.GetRequiredService<IContentDefinitionManager>();
@@ -155,15 +154,14 @@ internal sealed class ContentAccessControlMigrations : DataMigration
     }
 
     // One batch after the given document, in its own session so a large site never holds every item at once; the session
-    // gets the scoped index providers as Orchard's own does. A batch an editor changed meanwhile is read again.
-    private static async Task<(long LastId, List<string> Saved)?> IndexBatchAsync(IServiceProvider services, IContentDefinitionManager definitions, string[] types, long afterId, Func<ContentTypeDefinition, ContentItem, bool> include, ILogger logger)
+    // gets the scoped index providers as Orchard's own does.
+    private static async Task<(long LastId, List<string> Saved)?> IndexBatchAsync(IServiceProvider services, IContentDefinitionManager definitions, string[] types, long afterId, Func<ContentTypeDefinition, ContentItem, Task<bool>> include, ILogger logger)
     {
         var store = services.GetRequiredService<IStore>();
 
         for (var attempt = 1; ; attempt++)
         {
-            await using var session = store.CreateSession();
-            session.RegisterIndexes([.. services.GetServices<IScopedIndexProvider>()]);
+            await using var session = CreateSession(store, services);
             var items = (await session.Query<ContentItem, ContentItemIndex>(index => index.Published && index.ContentType.IsIn(types) && index.DocumentId > afterId)
                 .OrderBy(index => index.DocumentId)
                 .Take(BatchSize)
@@ -174,36 +172,100 @@ internal sealed class ContentAccessControlMigrations : DataMigration
                 return null;
             }
 
-            var saved = new List<string>();
+            var candidates = new List<ContentItem>();
 
             foreach (var item in items)
             {
-                if (include is null || include(await definitions.GetTypeDefinitionAsync(item.ContentType), item))
+                if (include is null || await include(await definitions.GetTypeDefinitionAsync(item.ContentType), item))
                 {
-                    await session.SaveAsync(item, checkConcurrency: true);
-                    saved.Add(item.ContentItemId);
+                    candidates.Add(item);
                 }
+            }
+
+            var current = await KeepCurrentAsync(store, candidates);
+
+            if (attempt == MaxAttempts)
+            {
+                return (items[^1].Id, await SaveOneByOneAsync(store, services, current, logger));
+            }
+
+            foreach (var item in current)
+            {
+                await session.SaveAsync(item, checkConcurrency: true);
             }
 
             try
             {
                 await session.SaveChangesAsync();
 
-                return (items[^1].Id, saved);
+                return (items[^1].Id, [.. current.Select(item => item.ContentItemId)]);
             }
-            catch (ConcurrencyException) when (attempt < MaxAttempts)
+            catch (ConcurrencyException)
             {
                 // An item of the batch was saved meanwhile: read the batch again.
             }
-            catch (ConcurrencyException ex)
-            {
-                if (logger.IsEnabled(LogLevel.Warning))
-                {
-                    logger.LogWarning(ex, "Content Access Control could not index the roles of {Count} content items that kept changing; they are indexed when next saved.", saved.Count);
-                }
+        }
+    }
 
-                return (items[^1].Id, []);
+    // The items whose version is still published and latest as it was read: not deleted, unpublished or replaced since.
+    private static async Task<List<ContentItem>> KeepCurrentAsync(IStore store, List<ContentItem> items)
+    {
+        if (items.Count == 0)
+        {
+            return items;
+        }
+
+        var ids = items.Select(item => item.Id).ToArray();
+
+        await using var session = store.CreateSession();
+        var rows = (await session.QueryIndex<ContentItemIndex>(index => index.DocumentId.IsIn(ids)).ListAsync())
+            .ToDictionary(row => row.DocumentId);
+
+        return [.. items.Where(item => rows.TryGetValue(item.Id, out var row) && row.Published == item.Published && row.Latest == item.Latest)];
+    }
+
+    // Each item read again and saved in its own session, so an item that keeps changing doesn't hold back the others.
+    private static async Task<List<string>> SaveOneByOneAsync(IStore store, IServiceProvider services, List<ContentItem> items, ILogger logger)
+    {
+        var saved = new List<string>();
+        var skipped = 0;
+
+        foreach (var read in items)
+        {
+            await using var session = CreateSession(store, services);
+            var item = await session.GetAsync<ContentItem>(read.Id);
+
+            if (item is null || item.Published != read.Published || item.Latest != read.Latest)
+            {
+                continue;
+            }
+
+            await session.SaveAsync(item, checkConcurrency: true);
+
+            try
+            {
+                await session.SaveChangesAsync();
+                saved.Add(item.ContentItemId);
+            }
+            catch (ConcurrencyException)
+            {
+                skipped++;
             }
         }
+
+        if (skipped > 0 && logger.IsEnabled(LogLevel.Warning))
+        {
+            logger.LogWarning("Content Access Control could not index the roles of {Count} content items that kept changing; they are indexed when next saved.", skipped);
+        }
+
+        return saved;
+    }
+
+    private static ISession CreateSession(IStore store, IServiceProvider services)
+    {
+        var session = store.CreateSession();
+        session.RegisterIndexes([.. services.GetServices<IScopedIndexProvider>()]);
+
+        return session;
     }
 }
