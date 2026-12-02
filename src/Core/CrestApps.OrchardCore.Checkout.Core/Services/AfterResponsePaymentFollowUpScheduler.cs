@@ -7,9 +7,11 @@ using OrchardCore.Environment.Shell.Scope;
 namespace CrestApps.OrchardCore.Checkout.Core.Services;
 
 /// <summary>
-/// The default <see cref="IPaymentFollowUpScheduler"/>: in a request, each piece of work runs after the response was
-/// sent (<see cref="AfterResponseWork"/>), so a provider's webhook is answered at once; outside one, as a deferred task of
-/// the current scope. Either way it runs in a fresh scope of its own, after the current scope committed.
+/// The default <see cref="IPaymentFollowUpScheduler"/>: in a request whose response hasn't started, each piece of work
+/// runs after the response was sent (<see cref="AfterResponseWork"/>), so a provider's webhook is answered at once.
+/// Otherwise, such as inside another after-response callback (a Stripe webhook's inbox runs its events there, and a
+/// callback added that late may never run), it runs as a deferred task of the current scope. Either way it runs in a fresh
+/// scope of its own, after the current scope committed.
 /// </summary>
 public sealed class AfterResponsePaymentFollowUpScheduler : IPaymentFollowUpScheduler
 {
@@ -40,7 +42,7 @@ public sealed class AfterResponsePaymentFollowUpScheduler : IPaymentFollowUpSche
 
         foreach (var item in work)
         {
-            if (_httpContextAccessor.HttpContext is { } httpContext)
+            if (_httpContextAccessor.HttpContext is { Response.HasStarted: false } httpContext)
             {
                 AfterResponseWork.Schedule(httpContext, _shellHost, _shellSettings, scope => item(scope.ServiceProvider), _logger);
             }

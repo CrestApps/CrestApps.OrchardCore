@@ -191,6 +191,7 @@ public sealed class PaymentDeclineRecorder : IPaymentDeclineRecorder
             BlockDuration = limit?.BlockDuration,
             CheckoutSessionId = session.SessionId,
             ProviderKey = attempt.ProviderKey,
+            AttemptId = attempt.ItemId,
         };
 
         foreach (var handler in _blockHandlers)

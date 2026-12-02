@@ -150,6 +150,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IPaymentEvent, CardDeclinePaymentEventHandler>();
         services.AddScoped<ILiveCheckoutLookup, LiveCheckoutLookup>();
         services.AddScoped<BlockedPaymentCanceler>();
+        services.AddScoped<IPaymentDeclineBlockHandler, BlockedPayerPaymentsBlockHandler>();
         services.AddScoped<IPaymentFollowUpScheduler, AfterResponsePaymentFollowUpScheduler>();
         // The attempt policies are always on and need no middleware: card testing and code guessing are stopped whether
         // or not Orchard Core's Rate Limits feature is enabled. Each can be overridden by name in configuration.

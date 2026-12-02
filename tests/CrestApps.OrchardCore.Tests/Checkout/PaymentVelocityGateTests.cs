@@ -424,6 +424,49 @@ public sealed class PaymentVelocityGateTests
         Assert.Contains(_blocks, block => block.Policy == CheckoutConstants.AttemptPolicies.PaymentDeclineAgentPlatform && block.Blocked == "agent platform agent-platform:platform-1");
     }
 
+    /// <summary>
+    /// Round 6 review (S2): an unregistered UCP platform's id hashes its profile's address, which the caller chooses, so
+    /// each new path was a new platform with a fresh 50-decline budget and fresh buyer keys. The unregistered platforms of
+    /// one origin now count as one.
+    /// </summary>
+    [Fact]
+    public async Task TwoUnregisteredPlatformsOfOneOrigin_ShareOnePlatformAndBuyerDeclineBudget()
+    {
+        // Arrange
+        var (gate, recorder) = Create();
+
+        static string Buyer(string profileUrl, string checkout)
+        {
+            var context = new global::CrestApps.OrchardCore.AgenticCommerce.Core.Services.AgentCheckoutContext { PlatformId = global::CrestApps.OrchardCore.AgenticCommerce.Ucp.UcpProfileClient.GetUnregisteredPlatformId(profileUrl) };
+            context.Properties[global::CrestApps.OrchardCore.AgenticCommerce.Core.Models.AgentCheckout.ProfileUrlProperty] = profileUrl;
+
+            return context.GetClientKey(checkout);
+        }
+
+        // One buyer's declines through two profile paths of one origin are one buyer's.
+        Assert.Equal(Buyer("https://agent.example/p1", "chk-1"), Buyer("https://agent.example/p2", "chk-1"));
+
+        // Fifty declines spread over ten paths of one origin.
+        for (var path = 1; path <= 10; path++)
+        {
+            for (var i = 0; i < 5; i++)
+            {
+                await recorder.RecordAsync(AgentSession($"p{path}-{i}", Buyer($"https://agent.example/p{path}", $"chk-{path}-{i}")), Attempt(CardProvider), TestContext.Current.CancellationToken);
+            }
+        }
+
+        var newPath = Context(AgentSession("new-path", Buyer("https://agent.example/p99", "chk-new")), CardProvider);
+        var otherOrigin = Context(AgentSession("other-origin", Buyer("https://other.example/p1", "chk-new")), CardProvider);
+
+        // Act
+        await gate.BeginningAsync(newPath, TestContext.Current.CancellationToken);
+        await gate.BeginningAsync(otherOrigin, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(newPath.IsRefused);
+        Assert.False(otherOrigin.IsRefused);
+    }
+
     private static CheckoutSession AgentSession(string sessionId, string clientKey)
     {
         var session = new CheckoutSession { SessionId = sessionId, Currency = "USD" };

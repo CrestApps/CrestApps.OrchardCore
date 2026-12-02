@@ -53,9 +53,11 @@ reconciliation sweep asked, and, for a provider that confirms the card in the br
 reports a failed confirmation, including the declined first invoice of a subscription. An event Stripe delivers again is
 not counted again. A buyer can try several cards against one Stripe payment, so the payment is canceled at Stripe and the
 buyer must begin a new one, which the card-testing gate can refuse, after three failed confirmations, or at the first
-failed confirmation once the network or the customer is blocked. The failed confirmation that finds the network, the
-customer or an agent platform blocked also cancels their other live payments (every buyer's, for a platform; up to 20
-checkouts at a time), so client secrets opened before the block take no more cards. Only a payment that is still waiting for a card is
+failed confirmation once the network or the customer is blocked. When one payer is first blocked, a signed-in customer
+or one agent platform's buyer, the decline that blocks them also cancels their other live payments (up to 20 checkouts,
+after the request was answered), so client secrets they opened before the block take no more cards. A blocked network
+or agent platform only refuses new payments: many buyers can share an address or a platform, and one buyer's declines
+never cancel another buyer's payment. Only a payment that is still waiting for a card is
 canceled: one the buyer has paid, or is authenticating, is left alone and never refunded by this protection. A
 subscription's open first invoice is voided with it. A saved card charged without the buyer (a renewal, a staff charge)
 is never counted.
@@ -84,15 +86,17 @@ policy off.
 | `checkout-start-network` | 60 per hour | Checkouts started from one network by an order's or a transaction's pay link, the subscribe page, a cart checkout (page or API), a quote or a booking request |
 | `coupon-code` | 10 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes from one network |
 | `coupon-code-agent-platform` | 100 wrong codes per 10 minutes, then blocked 10 minutes | Wrong discount codes of all the buyers of one agent platform |
-| `agent-checkout-complete` | 30 per 5 minutes | Agent checkouts completed over MCP and A2A, per agent platform and network (Agentic Commerce); REST completions count against the request group of the same name instead |
+| `agent-checkout-complete` | 30 per 5 minutes | Agent checkouts completed over MCP and A2A, per agent platform and network (Agentic Commerce); REST completions count against the request group of the same name instead, and here when the Rate Limits feature is off |
 
 The Orders and Customers modules add their own for gift card codes, order lookups, guest accounts and referral links.
 
 An agent checkout (ACP or UCP) has no buyer address of its own, so its declined cards and wrong discount codes count against
 the agent platform and the agent checkout together as the network: one platform's misuse never stops another, and one buyer's
 declines or wrong codes don't stop the platform's other buyers. The platform as a whole also counts against the much higher
-`payment-decline-agent-platform` and `coupon-code-agent-platform` limits. An installment plan's down payment counts
-against the network of the person who types the card.
+`payment-decline-agent-platform` and `coupon-code-agent-platform` limits. Every unregistered UCP platform of one origin
+(scheme, host and port of its profile's address) counts as one platform for these limits and for completing, since its
+id changes with the profile's path, which the caller chooses. An installment plan's down payment counts against the
+network of the person who types the card.
 
 ```json
 {
@@ -125,7 +129,7 @@ policy for the same group. A refused API call gets a `429` problem+json body wit
 | `Cart` | The cart forms and API (Carts) | 120 a minute per client |
 | `find-order` | Find my order and Track your order (Orders) | 10 per 10 minutes per network |
 | `installment-payment` | An installment plan's down payment (Subscriptions) | 60 a minute per user |
-| `agent-checkout`, `agent-checkout-complete` | The ACP and UCP routes, MCP and A2A (Agentic Commerce) | 120 a minute; completing over REST 30 per 5 minutes; per network. MCP and A2A complete on their one route, so their completions count against the `agent-checkout-complete` attempt policy instead; raise both together |
+| `agent-checkout`, `agent-checkout-complete` | The ACP and UCP routes, MCP and A2A (Agentic Commerce) | 120 a minute; completing over REST 30 per 5 minutes; per network. MCP and A2A complete on their one route, so their completions count against the `agent-checkout-complete` attempt policy instead, as REST ones do while this feature is off; raise both together |
 | `payment-webhook` | The Stripe and EasyPost webhooks | 600 a minute per network |
 | `download` | Download links (Downloads) | 60 a minute per client |
 | `pos-payment` | Paying, refunding and moving cash in or out of the drawer at the till (Point of Sale) | 60 a minute per user |

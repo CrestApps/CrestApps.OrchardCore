@@ -40,4 +40,9 @@ public sealed class PaymentDeclineBlock
     /// Gets the payment provider of the declined payment.
     /// </summary>
     public string ProviderKey { get; init; }
+
+    /// <summary>
+    /// Gets the declined payment attempt whose decline reached the limit.
+    /// </summary>
+    public string AttemptId { get; init; }
 }

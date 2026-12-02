@@ -11,6 +11,8 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Throttling;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.DependencyInjection;
+using CrestApps.OrchardCore.Core.Throttling;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.AgenticCommerce;
@@ -98,17 +100,67 @@ public sealed class AgentCompletionLimitTests
     [Fact]
     public void OnlyARouteInTheCompleteGroup_IsLimitedByItsRoute()
     {
-        static DefaultHttpContext On(params object[] metadata)
-        {
-            var httpContext = new DefaultHttpContext();
-            httpContext.SetEndpoint(new Endpoint(_ => Task.CompletedTask, new EndpointMetadataCollection(metadata), "test"));
+        Assert.True(AgentCompletionLimit.IsLimitedByRoute(On(rateLimitsOn: true, new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete))));
+        Assert.False(AgentCompletionLimit.IsLimitedByRoute(On(rateLimitsOn: true, new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.Checkout))));
+        Assert.False(AgentCompletionLimit.IsLimitedByRoute(new DefaultHttpContext()));
+    }
 
-            return httpContext;
+    /// <summary>
+    /// Round 6 review (S3): the REST complete routes are tagged with the group whatever the features, but its limit is
+    /// registered only with Orchard Core's Rate Limits feature on. With it off, a REST completion skipped the attempt policy
+    /// and nothing limited it. Such a completion is counted against the attempt policy now.
+    /// </summary>
+    [Fact]
+    public void ATaggedRoute_WhoseGroupHasNoLimit_IsNotLimitedByItsRoute()
+        => Assert.False(AgentCompletionLimit.IsLimitedByRoute(On(rateLimitsOn: false, new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete))));
+
+    /// <summary>
+    /// Round 6 review (S2): an unregistered UCP platform's id hashes its profile's address, which the caller chooses, so
+    /// each new path got a fresh completion budget. The unregistered platforms of one origin share one.
+    /// </summary>
+    [Fact]
+    public async Task TwoUnregisteredPlatformsOfOneOrigin_ShareOneCompletionBudget()
+    {
+        // Arrange
+        var operations = CreateUcpOperations(out _);
+
+        for (var i = 0; i < 30; i++)
+        {
+            await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://agent.example/p1"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
         }
 
-        Assert.True(AgentCompletionLimit.IsLimitedByRoute(On(new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete))));
-        Assert.False(AgentCompletionLimit.IsLimitedByRoute(On(new global::OrchardCore.RateLimits.RateLimitGroupAttribute(AgenticCommerceConstants.RateLimitGroups.Checkout))));
-        Assert.False(AgentCompletionLimit.IsLimitedByRoute(new DefaultHttpContext()));
+        // Act
+        var samePlace = await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://agent.example/p2"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+        var otherOrigin = await operations.CompleteCheckoutAsync(CreateUnregisteredRequest("https://other.example/p1"), "chk_1", JsonNode.Parse(UcpCheckoutWithPayment), TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(StatusCodes.Status429TooManyRequests, samePlace.StatusCode);
+        Assert.NotEqual(StatusCodes.Status429TooManyRequests, otherOrigin.StatusCode);
+    }
+
+    private static AgentRequest CreateUnregisteredRequest(string profileUrl)
+    {
+        var request = CreateRequest(AgenticCommerceConstants.Protocols.Ucp, platformId: UcpProfileClient.GetUnregisteredPlatformId(profileUrl));
+        request.Context.Properties[UcpProfileClient.ProfileUrlProperty] = profileUrl;
+
+        return request;
+    }
+
+    // A request on a route with the metadata, with or without the Rate Limits feature's group limits registered.
+    private static DefaultHttpContext On(bool rateLimitsOn, params object[] metadata)
+    {
+        var services = new ServiceCollection();
+
+        if (rateLimitsOn)
+        {
+            services.Configure<global::OrchardCore.RateLimits.RateLimitsOptions>(options =>
+                options.AddClientGroupRateLimit(AgenticCommerceConstants.RateLimitGroups.CheckoutComplete, 30, TimeSpan.FromMinutes(5), networkOnly: true));
+        }
+
+        var httpContext = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };
+        httpContext.SetEndpoint(new Endpoint(_ => Task.CompletedTask, new EndpointMetadataCollection(metadata), "test"));
+
+        return httpContext;
     }
 
     [Fact]
