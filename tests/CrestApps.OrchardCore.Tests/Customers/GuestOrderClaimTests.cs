@@ -10,13 +10,20 @@ using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Builders;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Settings;
 using OrchardCore.Users;
+using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Customers;
@@ -39,9 +46,24 @@ public sealed class GuestOrderClaimTests
     private readonly Mock<IAttemptLimiter> _limiter = new();
     private readonly Mock<ICommerceEmailSender> _emails = new();
     private readonly List<(CommerceEmail Email, CommerceEmailContent Content)> _sent = [];
+    private readonly Mock<SignInManager<IUser>> _signInManager;
+    private readonly Mock<ILoginFormEvent> _loginFormEvent = new();
+    private readonly DeferredResponseFeature _response = new();
+    private GuestOrderClaims _claims;
 
     public GuestOrderClaimTests()
     {
+        _signInManager = new Mock<SignInManager<IUser>>(
+            _userManager.Object,
+            Mock.Of<IHttpContextAccessor>(),
+            Mock.Of<IUserClaimsPrincipalFactory<IUser>>(),
+            null,
+            null,
+            null,
+            null);
+        _signInManager.Setup(manager => manager.SignInAsync(It.IsAny<IUser>(), It.IsAny<bool>(), It.IsAny<string>())).Returns(Task.CompletedTask);
+        _loginFormEvent.Setup(handler => handler.LoggedInAsync(It.IsAny<IUser>())).Returns(Task.CompletedTask);
+
         _userManager.Setup(manager => manager.CheckPasswordAsync(It.IsAny<IUser>(), It.IsAny<string>()))
             .ReturnsAsync((IUser _, string password) => password == Password);
 
@@ -55,6 +77,9 @@ public sealed class GuestOrderClaimTests
 
                 return EmailProofResult.SignInsEnded;
             });
+
+        _recorder.Setup(recorder => recorder.ValidateLoginAsProvedAsync(It.IsAny<User>(), It.IsAny<IEnumerable<ILoginFormEvent>>()))
+            .ReturnsAsync((IActionResult)null);
 
         _limiter.Setup(limiter => limiter.AcquireAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AttemptLimitResult(true, 1, TimeSpan.Zero));
@@ -78,10 +103,35 @@ public sealed class GuestOrderClaimTests
 
         var result = await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken);
 
-        Assert.Equal(GuestOrderClaimResult.Claimed, result);
+        Assert.Equal(GuestOrderClaimResult.Claimed, result.Result);
         Assert.True(UserEmailOwnership.IsVerified(account.Properties, account.Email));
         _recorder.Verify(recorder => recorder.RecordAsync(account, true, It.IsAny<CancellationToken>()), Times.Once);
         _merge.Verify(merge => merge.MergeVerifiedGuestsAsync("user-1", It.IsAny<CancellationToken>()), Times.Once);
+
+        // S6: the browser is signed in again and the sign-in is raised, as in every other proof flow.
+        _signInManager.Verify(manager => manager.SignInAsync(account, false, null), Times.Once);
+        _loginFormEvent.Verify(handler => handler.LoggedInAsync(account), Times.Once);
+    }
+
+    /// <summary>
+    /// S6: the login policies are asked before the proof, as every proof flow does. An account a policy refuses now
+    /// (a linked user, or one disabled after it signed in) gets the policy's answer, no proof and no new sign-in.
+    /// </summary>
+    [Fact]
+    public async Task AnAccountALoginPolicyRefuses_GetsNoProof_AndNoNewSignIn()
+    {
+        var account = User("user-1", "pat@example.com");
+        var refusal = new ForbidResult();
+        _recorder.Setup(recorder => recorder.ValidateLoginAsProvedAsync(account, It.IsAny<IEnumerable<ILoginFormEvent>>())).ReturnsAsync(refusal);
+        var claims = CreateClaims();
+
+        var outcome = await claims.ClaimAsync(account, claims.CreateToken(account), Password, TestContext.Current.CancellationToken);
+
+        Assert.Equal(GuestOrderClaimResult.LoginRefused, outcome.Result);
+        Assert.Same(refusal, outcome.LoginRefusal);
+        AssertNothingRecorded(account);
+        _signInManager.Verify(manager => manager.SignInAsync(It.IsAny<IUser>(), It.IsAny<bool>(), It.IsAny<string>()), Times.Never);
+        _loginFormEvent.Verify(handler => handler.LoggedInAsync(It.IsAny<IUser>()), Times.Never);
     }
 
     [Fact]
@@ -91,7 +141,7 @@ public sealed class GuestOrderClaimTests
         var token = claims.CreateToken(User("user-1", "pat@example.com"));
         var other = User("user-2", "pat@example.com");
 
-        Assert.Equal(GuestOrderClaimResult.InvalidLink, await claims.ClaimAsync(other, token, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.InvalidLink, (await claims.ClaimAsync(other, token, Password, TestContext.Current.CancellationToken)).Result);
         AssertNothingRecorded(other);
     }
 
@@ -105,7 +155,7 @@ public sealed class GuestOrderClaimTests
         // Orchard Core's profile editor changes the address without rotating the security stamp.
         account.Email = "someone.else@example.com";
 
-        Assert.Equal(GuestOrderClaimResult.InvalidLink, await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.InvalidLink, (await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken)).Result);
         AssertNothingRecorded(account);
     }
 
@@ -118,7 +168,7 @@ public sealed class GuestOrderClaimTests
 
         _clock.UtcNow += GuestOrderClaims.LinkLifetime + TimeSpan.FromMinutes(1);
 
-        Assert.Equal(GuestOrderClaimResult.InvalidLink, await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.InvalidLink, (await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken)).Result);
         AssertNothingRecorded(account);
     }
 
@@ -129,14 +179,14 @@ public sealed class GuestOrderClaimTests
         var claims = CreateClaims();
         var token = claims.CreateToken(account);
 
-        Assert.Equal(GuestOrderClaimResult.Claimed, await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.Claimed, (await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken)).Result);
 
         // Proved: nothing more to do.
-        Assert.Equal(GuestOrderClaimResult.AlreadyConfirmed, await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.AlreadyConfirmed, (await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken)).Result);
 
         // Even were the proof lost (the address changed and changed back), the rotated stamp ends the link.
         account.Properties.Remove(UserEmailOwnership.PropertyName);
-        Assert.Equal(GuestOrderClaimResult.InvalidLink, await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.InvalidLink, (await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken)).Result);
 
         _recorder.Verify(recorder => recorder.RecordAsync(It.IsAny<User>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Once);
         _merge.Verify(merge => merge.MergeVerifiedGuestsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
@@ -149,7 +199,7 @@ public sealed class GuestOrderClaimTests
         var claims = CreateClaims();
         var forged = SignedLinkDoubles.Tokens(_protection, _clock).Protect("Orders.View", "{\"UserId\":\"user-1\"}", TimeSpan.FromDays(1));
 
-        Assert.Equal(GuestOrderClaimResult.InvalidLink, await claims.ClaimAsync(account, forged, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.InvalidLink, (await claims.ClaimAsync(account, forged, Password, TestContext.Current.CancellationToken)).Result);
         AssertNothingRecorded(account);
     }
 
@@ -160,8 +210,8 @@ public sealed class GuestOrderClaimTests
         var claims = CreateClaims();
         var token = claims.CreateToken(account);
 
-        Assert.Equal(GuestOrderClaimResult.PasswordRequired, await claims.ClaimAsync(account, token, null, TestContext.Current.CancellationToken));
-        Assert.Equal(GuestOrderClaimResult.WrongPassword, await claims.ClaimAsync(account, token, "not it", TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.PasswordRequired, (await claims.ClaimAsync(account, token, null, TestContext.Current.CancellationToken)).Result);
+        Assert.Equal(GuestOrderClaimResult.WrongPassword, (await claims.ClaimAsync(account, token, "not it", TestContext.Current.CancellationToken)).Result);
 
         _userManager.Verify(manager => manager.AccessFailedAsync(account), Times.Once);
         AssertNothingRecorded(account);
@@ -174,7 +224,7 @@ public sealed class GuestOrderClaimTests
         account.LoginInfos.Add(new UserLoginInfo("Google", "google-key", "Google"));
         var claims = CreateClaims();
 
-        Assert.Equal(GuestOrderClaimResult.UseConfirmationPage, await claims.ClaimAsync(account, claims.CreateToken(account), null, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.UseConfirmationPage, (await claims.ClaimAsync(account, claims.CreateToken(account), null, TestContext.Current.CancellationToken)).Result);
         AssertNothingRecorded(account);
     }
 
@@ -184,7 +234,7 @@ public sealed class GuestOrderClaimTests
         var account = User("user-1", "pat@example.com", password: false);
         var claims = CreateClaims();
 
-        Assert.Equal(GuestOrderClaimResult.Claimed, await claims.ClaimAsync(account, claims.CreateToken(account), null, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.Claimed, (await claims.ClaimAsync(account, claims.CreateToken(account), null, TestContext.Current.CancellationToken)).Result);
         _recorder.Verify(recorder => recorder.RecordAsync(account, false, It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -198,6 +248,12 @@ public sealed class GuestOrderClaimTests
 
         Assert.Equal(GuestOrderClaimRequestResult.Requested, await claims.RequestAsync(account, "network", TestContext.Current.CancellationToken));
 
+        // S7: the request returns before anything is looked up or sent; the e-mail goes after the response.
+        Assert.Empty(_sent);
+        _customers.Verify(store => store.ListGuestsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        await CompleteResponseAsync();
+
         var (email, content) = Assert.Single(_sent);
         Assert.Equal("pat@example.com", email.To);
         Assert.Equal(GuestOrderClaimConstants.EmailKind, email.Kind);
@@ -207,7 +263,7 @@ public sealed class GuestOrderClaimTests
         Assert.Contains(url, content.Text, StringComparison.Ordinal);
 
         var token = Uri.UnescapeDataString(url[(url.IndexOf('=') + 1)..]);
-        Assert.Equal(GuestOrderClaimResult.Claimed, await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken));
+        Assert.Equal(GuestOrderClaimResult.Claimed, (await claims.ClaimAsync(account, token, Password, TestContext.Current.CancellationToken)).Result);
     }
 
     [Fact]
@@ -217,6 +273,14 @@ public sealed class GuestOrderClaimTests
         var claims = CreateClaims();
 
         Assert.Equal(GuestOrderClaimRequestResult.Requested, await claims.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken));
+
+        // S7: the request does the same work as when guest orders exist (the link is built, the rest waits for the
+        // response), so its timing doesn't tell; after the response nothing is sent.
+        Assert.Single(_response.Completed);
+        _customers.Verify(store => store.ListGuestsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+
+        await CompleteResponseAsync();
+
         Assert.Empty(_sent);
     }
 
@@ -266,7 +330,24 @@ public sealed class GuestOrderClaimTests
         var localizer = new Mock<IStringLocalizer<GuestOrderClaims>>();
         localizer.Setup(value => value[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
 
-        return new GuestOrderClaims(
+        var services = new ServiceCollection();
+        services.AddSingleton(_ => _claims);
+
+        var shellContext = new ShellContext
+        {
+            Settings = new ShellSettings { Name = "Default" },
+            ServiceProvider = services.BuildServiceProvider(),
+            IsActivated = true,
+        };
+
+        var shellHost = new Mock<IShellHost>();
+        shellHost.Setup(host => host.GetScopeAsync(It.IsAny<ShellSettings>())).ReturnsAsync(() => new ShellScope(shellContext));
+
+        var features = new FeatureCollection();
+        features.Set<IHttpRequestFeature>(new HttpRequestFeature());
+        features.Set<IHttpResponseFeature>(_response);
+
+        return _claims = new GuestOrderClaims(
             SignedLinkDoubles.Tokens(_protection, _clock),
             _userManager.Object,
             _recorder.Object,
@@ -275,8 +356,22 @@ public sealed class GuestOrderClaimTests
             _limiter.Object,
             _emails.Object,
             SignedLinkDoubles.Urls(siteService.Object, links.Object),
+            _signInManager.Object,
+            [_loginFormEvent.Object],
+            new HttpContextAccessor { HttpContext = new DefaultHttpContext(features) },
+            shellHost.Object,
+            shellContext.Settings,
             NullLogger<GuestOrderClaims>.Instance,
             localizer.Object);
+    }
+
+    // The response is sent: what was scheduled to run after it runs now.
+    private async Task CompleteResponseAsync()
+    {
+        foreach (var (callback, state) in _response.Completed)
+        {
+            await callback(state);
+        }
     }
 
     private static User User(string userId, string email, bool password = true)
@@ -289,4 +384,17 @@ public sealed class GuestOrderClaimTests
             SecurityStamp = "stamp-" + userId,
             PasswordHash = password ? "hash" : null,
         };
+
+    /// <summary>
+    /// A response that hasn't started and keeps what is to run once it is sent.
+    /// </summary>
+    private sealed class DeferredResponseFeature : HttpResponseFeature
+    {
+        public List<(Func<object, Task> Callback, object State)> Completed { get; } = [];
+
+        public override bool HasStarted => false;
+
+        public override void OnCompleted(Func<object, Task> callback, object state)
+            => Completed.Add((callback, state));
+    }
 }

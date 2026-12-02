@@ -1,15 +1,22 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using CrestApps.OrchardCore.Commerce.Emails;
+using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Throttling;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.Core.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Environment.Shell;
+using OrchardCore.Environment.Shell.Scope;
+using OrchardCore.Modules;
 using OrchardCore.Users;
+using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Customers.Services;
@@ -31,8 +38,15 @@ namespace CrestApps.OrchardCore.Customers.Services;
 /// The link proves who reads the mail, not whose the account's other credentials are: someone may have registered with
 /// the address and linked a login of their own. So the proof goes through <see cref="IEmailOwnershipRecorder"/>, by the
 /// same rules as the "Confirm it's you" pages: the password typed on the claim page is kept, the external logins and
-/// passkeys nobody proved are removed, and every earlier sign-in ends. An account without a password that signs in
+/// passkeys nobody proved are removed, and every earlier sign-in ends. As in every proof flow, the login policies are
+/// asked first, so an account they refuse now is told so and nothing changes; and once the browser is signed in again,
+/// the sign-in is raised (<see cref="ILoginFormEvent.LoggedInAsync"/>). An account without a password that signs in
 /// through an external login is sent to the "Confirm it's you" page, where it can keep that login.
+/// </para>
+/// <para>
+/// Asking for a link answers the same whether or not guest orders were placed with the address, and takes the same
+/// time: the request builds the link either way, and looking for guest customers and sending the e-mail run after the
+/// response, so a slow mail server can't tell anyone the address bought here.
 /// </para>
 /// </remarks>
 public sealed class GuestOrderClaims
@@ -50,6 +64,11 @@ public sealed class GuestOrderClaims
     private readonly IAttemptLimiter _limiter;
     private readonly ICommerceEmailSender _emailSender;
     private readonly SiteUrlGenerator _siteUrls;
+    private readonly SignInManager<IUser> _signInManager;
+    private readonly IEnumerable<ILoginFormEvent> _loginFormEvents;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IShellHost _shellHost;
+    private readonly ShellSettings _shellSettings;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -63,6 +82,11 @@ public sealed class GuestOrderClaims
         IAttemptLimiter limiter,
         ICommerceEmailSender emailSender,
         SiteUrlGenerator siteUrls,
+        SignInManager<IUser> signInManager,
+        IEnumerable<ILoginFormEvent> loginFormEvents,
+        IHttpContextAccessor httpContextAccessor,
+        IShellHost shellHost,
+        ShellSettings shellSettings,
         ILogger<GuestOrderClaims> logger,
         IStringLocalizer<GuestOrderClaims> stringLocalizer)
     {
@@ -74,6 +98,11 @@ public sealed class GuestOrderClaims
         _limiter = limiter;
         _emailSender = emailSender;
         _siteUrls = siteUrls;
+        _signInManager = signInManager;
+        _loginFormEvents = loginFormEvents;
+        _httpContextAccessor = httpContextAccessor;
+        _shellHost = shellHost;
+        _shellSettings = shellSettings;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -167,11 +196,8 @@ public sealed class GuestOrderClaims
             return GuestOrderClaimRequestResult.TooManyRequests;
         }
 
-        if ((await _customerStore.ListGuestsByEmailAsync(account.Email, cancellationToken)).Count == 0)
-        {
-            return GuestOrderClaimRequestResult.Requested;
-        }
-
+        // The link is built whether or not guest orders were placed with the address, and the rest runs after the
+        // response, so the answer takes the same time either way.
         var url = await _siteUrls.GetUrlAsync(GuestOrderClaimConstants.ConfirmRouteName, new { token = CreateToken(account) });
 
         if (string.IsNullOrEmpty(url))
@@ -181,10 +207,31 @@ public sealed class GuestOrderClaims
             return GuestOrderClaimRequestResult.Requested;
         }
 
+        var email = account.Email;
+
+        RunAfterResponse(serviceProvider => serviceProvider.GetRequiredService<GuestOrderClaims>().SendLinkAsync(email, url));
+
+        return GuestOrderClaimRequestResult.Requested;
+    }
+
+    /// <summary>
+    /// E-mails a built link to <paramref name="email"/> when guest customers bought with it. It runs after the response
+    /// to the request that asked for it.
+    /// </summary>
+    /// <param name="email">The account's address.</param>
+    /// <param name="url">The link.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    internal async Task SendLinkAsync(string email, string url, CancellationToken cancellationToken = default)
+    {
+        if ((await _customerStore.ListGuestsByEmailAsync(email, cancellationToken)).Count == 0)
+        {
+            return;
+        }
+
         await _emailSender.SendAsync(new CommerceEmail
         {
             Kind = GuestOrderClaimConstants.EmailKind,
-            To = account.Email,
+            To = email,
             Reference = "Guest order claim",
         }, _ =>
         {
@@ -200,38 +247,51 @@ public sealed class GuestOrderClaims
                 Values = new Dictionary<string, string> { ["Url"] = url },
             });
         }, cancellationToken);
+    }
 
-        return GuestOrderClaimRequestResult.Requested;
+    // In a request whose response hasn't started, the work runs once the response is sent, in a fresh scope; otherwise,
+    // as a deferred task of the current scope.
+    private void RunAfterResponse(Func<IServiceProvider, Task> work)
+    {
+        if (_httpContextAccessor.HttpContext is { Response.HasStarted: false } httpContext)
+        {
+            AfterResponseWork.Schedule(httpContext, _shellHost, _shellSettings, scope => work(scope.ServiceProvider), _logger);
+
+            return;
+        }
+
+        ShellScope.AddDeferredTask(scope => work(scope.ServiceProvider));
     }
 
     /// <summary>
     /// Follows a link: when it is for the signed-in user as they are now and the password typed is theirs (for an
-    /// account that has one), records the address as proved and merges the guest customers that bought with it.
+    /// account that has one), and the login policies let the account sign in, records the address as proved, merges the
+    /// guest customers that bought with it, signs the browser in again and raises the sign-in.
     /// </summary>
     /// <param name="account">The signed-in user.</param>
     /// <param name="token">The token, as the link carried it.</param>
     /// <param name="password">The password typed on the claim page, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<GuestOrderClaimResult> ClaimAsync(User account, string token, string password, CancellationToken cancellationToken = default)
+    public async Task<GuestOrderClaimOutcome> ClaimAsync(User account, string token, string password, CancellationToken cancellationToken = default)
     {
         if (account is null || string.IsNullOrWhiteSpace(account.Email))
         {
-            return GuestOrderClaimResult.InvalidLink;
+            return new(GuestOrderClaimResult.InvalidLink);
         }
 
         if (UserEmailOwnership.IsVerified(account.Properties, account.Email))
         {
-            return GuestOrderClaimResult.AlreadyConfirmed;
+            return new(GuestOrderClaimResult.AlreadyConfirmed);
         }
 
         if (!IsFor(token, account))
         {
-            return GuestOrderClaimResult.InvalidLink;
+            return new(GuestOrderClaimResult.InvalidLink);
         }
 
         if (NeedsConfirmationPage(account))
         {
-            return GuestOrderClaimResult.UseConfirmationPage;
+            return new(GuestOrderClaimResult.UseConfirmationPage);
         }
 
         var passwordShown = AsksPassword(account);
@@ -240,7 +300,7 @@ public sealed class GuestOrderClaims
         {
             if (string.IsNullOrEmpty(password))
             {
-                return GuestOrderClaimResult.PasswordRequired;
+                return new(GuestOrderClaimResult.PasswordRequired);
             }
 
             // A locked-out account is refused like a wrong password, and a wrong one counts toward the lockout.
@@ -248,13 +308,20 @@ public sealed class GuestOrderClaims
             {
                 await _userManager.AccessFailedAsync(account);
 
-                return GuestOrderClaimResult.WrongPassword;
+                return new(GuestOrderClaimResult.WrongPassword);
             }
+        }
+
+        // A5, as in every proof flow: the login policies are asked first, for the account as it will be once proved, so a
+        // refusal changes nothing.
+        if (await _recorder.ValidateLoginAsProvedAsync(account, _loginFormEvents) is { } refusal)
+        {
+            return new(GuestOrderClaimResult.LoginRefused, refusal);
         }
 
         if (await _recorder.RecordAsync(account, passwordShown, cancellationToken) == EmailProofResult.Failed)
         {
-            return GuestOrderClaimResult.Failed;
+            return new(GuestOrderClaimResult.Failed);
         }
 
         try
@@ -272,7 +339,11 @@ public sealed class GuestOrderClaims
             _logger.LogError(exception, "The guest customers of a user who followed a claim link could not be merged; they merge on the next sign-in.");
         }
 
-        return GuestOrderClaimResult.Claimed;
+        // The proof ended every earlier sign-in, this browser's too, so it is signed in again and the sign-in raised.
+        await _signInManager.SignInAsync(account, isPersistent: false);
+        await _loginFormEvents.InvokeAsync((handler, signedIn) => handler.LoggedInAsync(signedIn), account, _logger);
+
+        return new(GuestOrderClaimResult.Claimed);
     }
 
     // Compared as Orchard Core normalizes an address for its lookup, but exactly.
