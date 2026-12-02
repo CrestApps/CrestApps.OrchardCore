@@ -24,12 +24,24 @@ A business that runs payroll for more than one employer, such as a group with se
 2. Enter the **Name**, and the **Legal name** printed on statements, checks and forms when it differs.
 3. Enter the **Employer tax id**, the **Country pack** (such as US) and the **Currency**.
 4. Under **Signatory and contact**, enter who signs checks and who to contact about payroll.
-5. Under **Tax registrations**, add a row for each tax agency account: the jurisdiction (such as US or US-CA), the agency, the account id, how often taxes are deposited, and a rate the agency assigned with the day it starts. When the agency changes the rate, add a row with the same jurisdiction, agency and account and the new rate's first day. When you have two accounts in one jurisdiction, such as a state's income tax withholding account and its unemployment insurance account, enter under **Taxes** what each covers (IncomeTax, Unemployment), so the unemployment rate is read from the right account and the W-2 shows the withholding account. Leave a row empty to remove it.
-6. Under **Where people work**, enter the tax jurisdictions of your place of business, separated with commas, such as US-MI, US-MI-DETROIT. People whose pay profile names no work site, or a work site with no jurisdictions, are taxed as working there. A business with one location doesn't need teams for this.
+5. Under **Tax registrations**, select **Add Registration** for each tax agency account and choose its jurisdiction, then enter the agency, the account id and how often taxes are deposited. The jurisdictions to choose from are the ones under **Commerce > Taxation > Jurisdictions** (add a jurisdiction there with a code such as US-MI or US-MI-DETROIT) and the ones your income tax rules are for, such as CA and CA-QC. When you have two accounts in one jurisdiction, such as a state's income tax withholding account and its unemployment insurance account, choose under **Taxes** what each covers, so the W-2 shows the withholding account. Select the trash button to remove a row.
+6. Under **Where people work**, choose the tax jurisdictions of your place of business, such as US-MI and US-MI-DETROIT. People whose pay profile names no work site, or a work site with no jurisdictions, are taxed as working there. A business with one location doesn't need teams for this.
 7. Enter the **Address** printed on statements and checks, and choose **Save**.
-8. With Banking on, choose the bank account pay leaves from under **Funding account** → **Pay from**: one of the business's own accounts, added under **Banking** → **Bank Accounts** with no owner (an employer with its own bank and company id gets its own account, with its own bank file settings).
+8. Under **Assigned rates**, enter the rates the agencies gave your company (see below).
+9. With Banking on, choose the bank account pay leaves from under **Funding account** → **Pay from**: one of the business's own accounts, added under **Banking** → **Bank Accounts** with no owner (an employer with its own bank and company id gets its own account, with its own bank file settings).
 
 Every new pay run and pay profile belongs to your company: you never choose an employer.
+
+## Assigned rates
+
+Some taxes are charged at a rate the agency sets for each employer, such as a state unemployment insurance rate, Quebec's health services fund rate, or a reduced Employment Insurance rate for a company with a qualified wage-loss plan. The **Assigned rates** card lists those taxes for the jurisdictions your company is registered in: save after adding a registration to see its taxes.
+
+1. Find the tax, such as **Texas unemployment (SUI)**. The text under it shows the rate used when you enter none.
+2. Select **Add Rate** (or **Add Multiplier** for a tax charged as a multiple of another, such as the employer's EI premium), and enter the day it starts and the rate, such as 2.7 for 2.7%.
+3. When the agency sends a new rate, add a row with the new rate and its first day. Pay runs use the rate in effect on the pay date, so keep the old row for pay dates before it.
+4. Choose **Save**.
+
+A tax appears here only when its income tax rule says each payer has its own rate (an administrator sets this under **Commerce** → **Taxation** → **Income Tax Rules**). A tax marked as no longer used by any rule keeps its rates until you remove them.
 
 ## Pay the people of more than one employer
 

@@ -29,7 +29,7 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         => Initialize<IncomeTaxFlatRateViewModel>("IncomeTaxFlatRate_Edit", model =>
         {
             model.Rate = Text(rule.Rate);
-            model.RateFromRegistration = rule.RateFromRegistration;
+            model.PayerRate = rule.PayerValue == IncomeTaxPayerValueKinds.Rate;
             model.WageBase = Text(rule.WageBase);
             model.WageThreshold = Text(rule.WageThreshold);
             model.YearlyExemption = Text(rule.YearlyExemption);
@@ -46,7 +46,7 @@ internal sealed class IncomeTaxFlatRateDisplayDriver : IncomeTaxRuleSourceDispla
         ClearAmounts(rule);
         rule.Method = TaxCalculationMethodNames.Percentage;
         rule.Rate = Number(model.Rate, nameof(model.Rate), context);
-        rule.RateFromRegistration = model.RateFromRegistration;
+        rule.PayerValue = model.PayerRate ? IncomeTaxPayerValueKinds.Rate : null;
         rule.WageBase = Number(model.WageBase, nameof(model.WageBase), context);
         rule.WageThreshold = Number(model.WageThreshold, nameof(model.WageThreshold), context);
         rule.YearlyExemption = Number(model.YearlyExemption, nameof(model.YearlyExemption), context);
@@ -75,6 +75,7 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
         {
             model.ShareOfTaxCode = rule.ShareOfTaxCode;
             model.ShareMultiplier = Text(rule.ShareMultiplier);
+            model.PayerMultiplier = rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier;
             model.YearlyMaximum = Text(rule.YearlyMaximum);
         }).Location(l => l.Zone("Content", "5").Card(S["Share of Another Tax"], "20"));
 
@@ -88,6 +89,7 @@ internal sealed class IncomeTaxShareOfTaxDisplayDriver : IncomeTaxRuleSourceDisp
         rule.Method = TaxCalculationMethodNames.Percentage;
         rule.ShareOfTaxCode = string.IsNullOrWhiteSpace(model.ShareOfTaxCode) ? null : model.ShareOfTaxCode;
         rule.ShareMultiplier = Number(model.ShareMultiplier, nameof(model.ShareMultiplier), context);
+        rule.PayerValue = model.PayerMultiplier ? IncomeTaxPayerValueKinds.Multiplier : null;
         rule.YearlyMaximum = Number(model.YearlyMaximum, nameof(model.YearlyMaximum), context);
 
         return Edit(rule, context);

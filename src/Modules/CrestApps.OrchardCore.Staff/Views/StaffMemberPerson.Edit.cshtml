@@ -43,9 +43,9 @@
     </div>
     <div class="ocat-wrapper"><label asp-for="Email" class="ocat-label">@T["Work email"]</label><div class="ocat-end"><input asp-for="Email" type="email" class="form-control" /></div></div>
 </div>
-<div class="ocat-wrapper"><label asp-for="Phone" class="ocat-label">@T["Work phone"]</label><div class="ocat-end"><input asp-for="Phone" type="tel" class="form-control" style="max-width: 18rem" /></div></div>
-<div class="ocat-wrapper"><label asp-for="EmployeeNumber" class="ocat-label">@T["Employee number"]</label><div class="ocat-end"><input asp-for="EmployeeNumber" class="form-control" style="max-width: 14rem" /><span class="hint">@T["Also their badge number at a kiosk or register."]</span></div></div>
-<div class="ocat-wrapper"><label asp-for="ExternalId" class="ocat-label">@T["HR or payroll id"]</label><div class="ocat-end"><input asp-for="ExternalId" class="form-control" style="max-width: 14rem" /></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="Phone" class="ocat-label">@T["Work phone"]</label><div class="ocat-limited"><input asp-for="Phone" type="tel" class="form-control" /></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="EmployeeNumber" class="ocat-label">@T["Employee number"]</label><div class="ocat-limited"><input asp-for="EmployeeNumber" class="form-control" /><span class="hint">@T["Also their badge number at a kiosk or register."]</span></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="ExternalId" class="ocat-label">@T["HR or payroll id"]</label><div class="ocat-limited"><input asp-for="ExternalId" class="form-control" /></div></div>
 
 <script at="Foot">
     (() => {

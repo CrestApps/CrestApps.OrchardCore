@@ -111,11 +111,33 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
     public decimal? Rate { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the payer's own rate replaces <see cref="Rate"/>: the rate its registration
-    /// with the jurisdiction (the collecting one, when another collects the tax) has on the pay date, such as an
-    /// unemployment insurance rate or Quebec's health services fund rate. <see cref="Rate"/> applies when it has none.
+    /// Gets or sets the kind of value each payer has for this tax, one of <see cref="IncomeTaxPayerValueKinds"/>, or
+    /// <see langword="null"/> when the rule's own amounts always apply. With <see cref="IncomeTaxPayerValueKinds.Rate"/>
+    /// the payer's rate on the pay date replaces <see cref="Rate"/> (an unemployment insurance rate); with
+    /// <see cref="IncomeTaxPayerValueKinds.Multiplier"/> the payer's multiplier replaces <see cref="ShareMultiplier"/>
+    /// (a reduced Employment Insurance employer rate). The request carries the payer's values by <see cref="TaxCode"/>,
+    /// and the rule's own amount applies to a payer without one.
     /// </summary>
-    public bool RateFromRegistration { get; set; }
+    public string PayerValue { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the payer's own rate replaces <see cref="Rate"/>. Kept so rules saved, exported or written in
+    /// recipes before <see cref="PayerValue"/> still read: <see langword="true"/> sets <see cref="PayerValue"/> to
+    /// <see cref="IncomeTaxPayerValueKinds.Rate"/>. It always reads <see langword="false"/> and is never written.
+    /// </summary>
+    [Obsolete("Use PayerValue with IncomeTaxPayerValueKinds.Rate.")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RateFromRegistration
+    {
+        get => false;
+        set
+        {
+            if (value && string.IsNullOrEmpty(PayerValue))
+            {
+                PayerValue = IncomeTaxPayerValueKinds.Rate;
+            }
+        }
+    }
 
     /// <summary>
     /// Gets or sets the fixed amount, for a method that takes one.
@@ -280,6 +302,35 @@ public sealed class IncomeTaxRule : CatalogItem, INameAwareModel, IModifiedUtcAw
         var copy = (IncomeTaxRule)MemberwiseClone();
 
         copy.Rate = rate;
+
+        return copy;
+    }
+
+    /// <summary>
+    /// Gets a copy of the rule with the payer's own value in place of the amount <see cref="PayerValue"/> names, for one
+    /// calculation: the rate of a rate rule or the multiplier of a share of another tax.
+    /// </summary>
+    /// <param name="value">The payer's value.</param>
+    /// <returns>The copy, or the rule itself when it takes no payer value.</returns>
+    public IncomeTaxRule WithPayerValue(decimal value)
+    {
+        var kind = IncomeTaxPayerValueKinds.Find(PayerValue);
+
+        if (kind is null)
+        {
+            return this;
+        }
+
+        var copy = (IncomeTaxRule)MemberwiseClone();
+
+        if (kind == IncomeTaxPayerValueKinds.Rate)
+        {
+            copy.Rate = value;
+        }
+        else
+        {
+            copy.ShareMultiplier = value;
+        }
 
         return copy;
     }

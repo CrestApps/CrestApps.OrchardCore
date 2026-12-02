@@ -67,7 +67,7 @@
                 {
                     <form asp-action="Switch" method="post" class="d-flex flex-wrap gap-2">
                         <label for="my-time-stage" class="visually-hidden">@(open is null ? T["Stage to clock in to"] : T["Stage to switch to"])</label>
-                        <select id="my-time-stage" name="stageId" class="form-select w-auto" style="min-width: 14rem">
+                        <select id="my-time-stage" name="stageId" class="form-select w-auto mw-100">
                             @foreach (var stage in choices)
                             {
                                 <option value="@stage.ItemId">@stage.Name</option>

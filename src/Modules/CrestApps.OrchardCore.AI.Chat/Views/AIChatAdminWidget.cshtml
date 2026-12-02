@@ -23,6 +23,8 @@
     var maxSessions = (int)Model.MaxSessions;
     var primaryColor = (string)Model.PrimaryColor;
     var sendPageContext = Model.SendPageContext is bool send ? send : true;
+    var isOffcanvas = Model.DisplayMode is CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode displayMode
+        && displayMode == CrestApps.OrchardCore.AI.Chat.Settings.AIChatAdminWidgetDisplayMode.Offcanvas;
     IEnumerable<CrestApps.Core.AI.Models.ChatClientContextEntry> pageContext = Model.PageContext ?? Array.Empty<CrestApps.Core.AI.Models.ChatClientContextEntry>();
 
     var hubLink = Html.SignalRHubUrl<AIChatHub>();
@@ -267,13 +269,29 @@
         bottom: calc(var(--oc-action-bar-bottom-height, 3.5rem) + 1.25rem);
     }
 
-    html:has(.action-bar-bottom) .ai-chat-admin-widget-shell .ai-chat-widget-container {
+    /* A side panel (offcanvas) is full height, so only the floating window moves up. */
+    html:has(.action-bar-bottom) .ai-chat-admin-widget-shell .ai-chat-widget-container:not(.ai-chat-widget-offcanvas) {
         bottom: calc(var(--oc-action-bar-bottom-height, 3.5rem) + 5rem);
     }
 
     /* While the bar's "more actions" menu is open, keep the assistant's button under it, so the menu stays clickable. */
     html:has(.action-bar-bottom .dropdown-menu.show) .ai-chat-admin-widget-shell .ai-chat-widget-toggle {
         z-index: calc(var(--oc-action-bar-bottom-zindex, 980) - 1);
+    }
+
+    /* An open side panel (offcanvas) docks beside the page instead of covering it: the page, the top bar and the bottom
+       action bar, whose Save and Publish buttons sit at the end edge, make room for its current width. The widget script
+       marks the page root while the panel is open, before the first paint, so a page load lays the page out right away.
+       On narrow screens the panel covers the page instead. */
+    @@media (min-width: 768px) {
+        html[data-ai-chat-widget-offcanvas="end"] body {
+            padding-inline-end: var(--ai-chat-widget-offcanvas-inset, 0px);
+        }
+
+        html[data-ai-chat-widget-offcanvas="end"] .ta-navbar-top,
+        html[data-ai-chat-widget-offcanvas="end"] .action-bar-bottom {
+            inset-inline-end: var(--ai-chat-widget-offcanvas-inset, 0px);
+        }
     }
 </style>
 
@@ -343,6 +361,10 @@
                 toggleButtonSelector = $"#{toggleBtnId}",
                 resetSizeButtonSelector = $"#{restoreSizeBtnId}",
                 dragHandleSelector = ".ai-chat-widget-header",
+                // "offcanvas" docks a full-height panel to the end edge of the screen (the left edge in a
+                // right-to-left page); the shared widget script turns dragging off and widens it from its inner edge.
+                displayMode = isOffcanvas ? "offcanvas" : "floating",
+                offcanvasPlacement = "end",
                 enableDragging = true,
                 enableResizing = true,
                 persistLayout = true,
@@ -352,7 +374,8 @@
         },
     });
 }
-<script asp-name="AIChatWidgetApp" at="Foot"></script>
+<script asp-name="AIChatApp" at="Foot"></script>
+<script asp-name="AIChatWidgetApp" at="Head"></script>
 @if (sendPageContext && pageContext.Any())
 {
     var pageContextJson = JsonSerializer.Serialize(pageContext.Select(entry => new { description = entry.Description, value = entry.Value }));

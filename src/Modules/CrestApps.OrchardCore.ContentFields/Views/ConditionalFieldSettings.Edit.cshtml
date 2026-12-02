@@ -34,8 +34,8 @@
         }
         else
         {
-            <div class="mt-2 mb-2" style="max-width: 20em;">
-                <select asp-for="Match" class="form-select form-select-sm">
+            <div class="mt-2 mb-2">
+                <select asp-for="Match" class="form-select w-auto mw-100">
                     <option value="@ConditionMatch.All">@T["All of these conditions are met"]</option>
                     <option value="@ConditionMatch.Any">@T["Any of these conditions is met"]</option>
                 </select>

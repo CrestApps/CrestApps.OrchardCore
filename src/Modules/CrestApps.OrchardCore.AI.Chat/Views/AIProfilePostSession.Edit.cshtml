@@ -148,93 +148,97 @@
             <div class="tab-pane fade" id="@capabilitiesPaneId" role="tabpanel" aria-labelledby="@capabilitiesTabId">
                 @if (hasTools)
                 {
-                <div class="mb-3">
-                    <span class="hint dashed d-block mb-3">@T["Select AI tools that should be available during post-session processing. When tools are configured, the AI model can invoke them to perform actions beyond text analysis."]</span>
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <span class="hint dashed d-block mb-3">@T["Select AI tools that should be available during post-session processing. When tools are configured, the AI model can invoke them to perform actions beyond text analysis."]</span>
 
-                    <div class="mb-3">
-                        <input type="text"
-                               class="form-control form-control-sm ps-tool-search-input"
-                               placeholder="@T["Search tools..."]"
-                               aria-label="@T["Search tools"]" />
-                    </div>
+                        <div class="mb-3">
+                            <input type="text"
+                                   class="form-control form-control-sm ps-tool-search-input"
+                                   placeholder="@T["Search tools..."]"
+                                   aria-label="@T["Search tools"]" />
+                        </div>
 
-                    <div class="form-check mb-2">
-                        <input class="form-check-input ps-global-tool-toggle"
-                               type="checkbox"
-                               id="@selectAllToolsId" />
-                        <label class="form-check-label fw-semibold" for="@selectAllToolsId">
-                            @T["Select All Tools"]
-                        </label>
-                    </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input ps-global-tool-toggle"
+                                   type="checkbox"
+                                   id="@selectAllToolsId" />
+                            <label class="form-check-label fw-semibold" for="@selectAllToolsId">
+                                @T["Select All Tools"]
+                            </label>
+                        </div>
 
-                    <div class="ps-tool-groups-container">
-                        @foreach (var tools in Model.PostSessionTools)
-                        {
-                            var groupKey = tools.Key;
-                            var groupId = Html.IdFor(m => m.PostSessionTools) + "_" + groupKey.Replace(" ", "-");
-                            var selectAllGroupId = groupId + "_selectAll";
+                        <div class="ps-tool-groups-container">
+                            @foreach (var tools in Model.PostSessionTools)
+                            {
+                                var groupKey = tools.Key;
+                                var groupId = Html.IdFor(m => m.PostSessionTools) + "_" + groupKey.Replace(" ", "-");
+                                var selectAllGroupId = groupId + "_selectAll";
 
-                            <div class="mb-3 ps-tool-group" data-group-name="@groupKey">
-                                <h5>@groupKey</h5>
+                                <div class="mb-3 ps-tool-group" data-group-name="@groupKey">
+                                    <h5>@groupKey</h5>
 
-                                <div class="form-check">
-                                    <input class="form-check-input ps-group-toggle"
-                                           type="checkbox"
-                                           id="@selectAllGroupId"
-                                           data-group="@groupId" />
-                                    <label class="form-check-label" for="@selectAllGroupId">
-                                        @T["Select All in {0}", groupKey]
-                                    </label>
+                                    <div class="form-check">
+                                        <input class="form-check-input ps-group-toggle"
+                                               type="checkbox"
+                                               id="@selectAllGroupId"
+                                               data-group="@groupId" />
+                                        <label class="form-check-label" for="@selectAllGroupId">
+                                            @T["Select All in {0}", groupKey]
+                                        </label>
+                                    </div>
+
+                                    <div class="ms-3">
+                                        @for (var i = 0; i < tools.Value.Length; i++)
+                                        {
+                                            <div class="form-check ps-tool-item" data-tool-name="@tools.Value[i].DisplayText" data-tool-description="@tools.Value[i].Description">
+                                                <input type="hidden" asp-for="@Model.PostSessionTools[groupKey][i].ItemId" />
+                                                <input asp-for="@Model.PostSessionTools[groupKey][i].IsSelected"
+                                                       type="checkbox"
+                                                       class="form-check-input ps-group-checkbox"
+                                                       data-group="@groupId"
+                                                       id="@(groupId)_@i" />
+
+                                                <label class="form-check-label"
+                                                       asp-for="@Model.PostSessionTools[groupKey][i].IsSelected">
+                                                    @tools.Value[i].DisplayText
+                                                </label>
+                                                <span class="hint dashed">@tools.Value[i].Description</span>
+                                            </div>
+                                        }
+                                    </div>
                                 </div>
+                            }
+                        </div>
 
-                                <div class="ms-3">
-                                    @for (var i = 0; i < tools.Value.Length; i++)
-                                    {
-                                        <div class="form-check ps-tool-item" data-tool-name="@tools.Value[i].DisplayText" data-tool-description="@tools.Value[i].Description">
-                                            <input type="hidden" asp-for="@Model.PostSessionTools[groupKey][i].ItemId" />
-                                            <input asp-for="@Model.PostSessionTools[groupKey][i].IsSelected"
-                                                   type="checkbox"
-                                                   class="form-check-input ps-group-checkbox"
-                                                   data-group="@groupId"
-                                                   id="@(groupId)_@i" />
-
-                                            <label class="form-check-label"
-                                                   asp-for="@Model.PostSessionTools[groupKey][i].IsSelected">
-                                                @tools.Value[i].DisplayText
-                                            </label>
-                                            <span class="hint dashed">@tools.Value[i].Description</span>
-                                        </div>
-                                    }
-                                </div>
-                            </div>
-                        }
+                        <div class="ps-tool-no-results text-muted small d-none">@T["No tools match your search."]</div>
                     </div>
-
-                    <div class="ps-tool-no-results text-muted small d-none">@T["No tools match your search."]</div>
                 </div>
                 }
 
                 @if (hasToolInstances)
                 {
-                <div class="mb-3">
-                    <h5>@T["Tool Instances"]</h5>
-                    <span class="hint dashed d-block mb-3">@T["Configured tool instances the AI model may call while post-session processing runs. Each selected instance is exposed as its own function."]</span>
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <h5>@T["Tool Instances"]</h5>
+                        <span class="hint dashed d-block mb-3">@T["Configured tool instances the AI model may call while post-session processing runs. Each selected instance is exposed as its own function."]</span>
 
-                    @for (var i = 0; i < Model.PostSessionToolInstances.Length; i++)
-                    {
-                        <div class="form-check">
-                            <input type="hidden" asp-for="@Model.PostSessionToolInstances[i].Name" />
-                            <input asp-for="@Model.PostSessionToolInstances[i].IsSelected"
-                                   type="checkbox"
-                                   class="form-check-input"
-                                   id="post-session-tool-instance-@i" />
+                        @for (var i = 0; i < Model.PostSessionToolInstances.Length; i++)
+                        {
+                            <div class="form-check">
+                                <input type="hidden" asp-for="@Model.PostSessionToolInstances[i].Name" />
+                                <input asp-for="@Model.PostSessionToolInstances[i].IsSelected"
+                                       type="checkbox"
+                                       class="form-check-input"
+                                       id="post-session-tool-instance-@i" />
 
-                            <label class="form-check-label" for="post-session-tool-instance-@i">
-                                @Model.PostSessionToolInstances[i].Name
-                            </label>
-                            <span class="hint dashed">@Model.PostSessionToolInstances[i].Description</span>
-                        </div>
-                    }
+                                <label class="form-check-label" for="post-session-tool-instance-@i">
+                                    @Model.PostSessionToolInstances[i].Name
+                                </label>
+                                <span class="hint dashed">@Model.PostSessionToolInstances[i].Description</span>
+                            </div>
+                        }
+                    </div>
                 </div>
                 }
             </div>

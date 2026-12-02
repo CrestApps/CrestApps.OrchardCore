@@ -1,9 +1,9 @@
 @model ReturnSettingsViewModel
 
-<div class="ocat-wrapper" asp-validation-class-for="WindowDays">
+<div class="ocat-limited-wrapper" asp-validation-class-for="WindowDays">
     <label asp-for="WindowDays" class="ocat-label ocat-label-required">@T["Return window (days)"]</label>
-    <div class="ocat-end">
-        <input asp-for="WindowDays" type="number" min="1" max="365" class="form-control w-auto" />
+    <div class="ocat-limited">
+        <input asp-for="WindowDays" type="number" min="1" max="365" class="form-control" />
         <span asp-validation-for="WindowDays"></span>
         <span class="hint">@T["Buyers can ask to return items for this many days after they pay. After that, the Return items button no longer shows."]</span>
     </div>

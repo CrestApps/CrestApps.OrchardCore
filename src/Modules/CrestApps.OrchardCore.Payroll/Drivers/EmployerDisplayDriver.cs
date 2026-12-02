@@ -1,7 +1,12 @@
 using System.Globalization;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Core.Editing;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.ViewModels;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore;
@@ -9,24 +14,31 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
+using OrchardCore.Modules;
 using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Payroll.Drivers;
 
 /// <summary>
-/// The rows of the employer list and the employer editor: details, contact, tax registrations and the address. The
+/// The rows of the employer list and the employer editor: details, contact, tax registrations, the rates agencies
+/// assigned for taxes and the address. The
 /// company's own payroll edits the company with it, as "Company" and with no "Runs payroll" switch; Multiple Employers
 /// edits every employer.
 /// </summary>
 internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
 {
-    private const int BlankRegistrationRows = 2;
-
     private readonly IAddressEditorService _addressEditor;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISiteService _siteService;
+    private readonly INamedCatalog<TaxJurisdiction> _jurisdictions;
+    private readonly IIncomeTaxRuleManager _incomeTaxRules;
+    private readonly IncomeTaxCategoryOptions _categories;
+    private readonly IStringLocalizerFactory _localizerFactory;
+    private readonly IClock _clock;
     private readonly bool _multipleEmployers;
+    private IReadOnlyList<IncomeTaxRule> _rules;
 
     internal readonly IStringLocalizer S;
 
@@ -34,6 +46,11 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         IAddressEditorService addressEditor,
         IShapeFactory shapeFactory,
         ISiteService siteService,
+        INamedCatalog<TaxJurisdiction> jurisdictions,
+        IIncomeTaxRuleManager incomeTaxRules,
+        IOptions<IncomeTaxCategoryOptions> categories,
+        IStringLocalizerFactory localizerFactory,
+        IClock clock,
         IOptions<PayrollEmployerOptions> employerOptions,
         IStringLocalizer<EmployerDisplayDriver> stringLocalizer)
     {
@@ -41,6 +58,11 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         _addressEditor = addressEditor;
         _shapeFactory = shapeFactory;
         _siteService = siteService;
+        _jurisdictions = jurisdictions;
+        _incomeTaxRules = incomeTaxRules;
+        _categories = categories?.Value ?? new IncomeTaxCategoryOptions();
+        _localizerFactory = localizerFactory;
+        _clock = clock;
         S = stringLocalizer;
     }
 
@@ -78,6 +100,9 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
             employer.CountryPack ??= settings.DefaultCountryPack;
         }
 
+        // An employer stored before rates were kept by tax code shows them on their taxes.
+        EmployerTaxValues.MoveLegacyRates(employer, await RulesAsync());
+
         return Combine(
             Details(employer),
             await AddressAsync(await _addressEditor.BuildAsync(employer.Address, AddressOptions(employer.Address?.Country))));
@@ -88,6 +113,9 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         var model = new EmployerViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
+
+        // The card shows an older employer's registration rates on their taxes, and posts them back as such.
+        EmployerTaxValues.MoveLegacyRates(employer, await RulesAsync());
 
         employer.Name = model.Name;
         employer.LegalName = model.LegalName;
@@ -105,8 +133,12 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
         {
             employer.Status = model.Active ? EmployerStatus.Active : EmployerStatus.Inactive;
         }
-        employer.Registrations = ReadRegistrations(model.Registrations, context);
-        employer.WorkJurisdictions = [.. (model.WorkJurisdictions ?? string.Empty).Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+        employer.Registrations = ReadRegistrations(model.Registrations);
+        employer.TaxValues = ReadTaxValues(model.TaxValueRows, context);
+        employer.WorkJurisdictions = [.. (model.WorkJurisdictions ?? [])
+            .Where(jurisdiction => !string.IsNullOrWhiteSpace(jurisdiction))
+            .Select(jurisdiction => jurisdiction.Trim().ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)];
 
         var address = new EmployerAddressViewModel();
 
@@ -134,19 +166,18 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
     }
 
     /// <summary>
-    /// Reads the registration rows: rows of the same jurisdiction, agency and account are one registration with several
-    /// dated rates. A rate is typed with a dot for decimals.
+    /// Reads the registration rows, one registration each; a row repeating another's jurisdiction, agency and account
+    /// is the same registration.
     /// </summary>
     /// <param name="rows">The rows.</param>
-    /// <param name="context">The editor context, for errors; or <see langword="null"/>.</param>
     /// <returns>The registrations.</returns>
-    internal IList<EmployerTaxRegistration> ReadRegistrations(IEnumerable<EmployerRegistrationRow> rows, UpdateEditorContext context)
+    internal static IList<EmployerTaxRegistration> ReadRegistrations(IEnumerable<EmployerRegistrationRow> rows)
     {
         var registrations = new List<EmployerTaxRegistration>();
 
         foreach (var row in rows ?? [])
         {
-            if (row is null || (string.IsNullOrWhiteSpace(row.Jurisdiction) && string.IsNullOrWhiteSpace(row.Agency) && string.IsNullOrWhiteSpace(row.AccountId) && string.IsNullOrWhiteSpace(row.Rate)))
+            if (row is null || (string.IsNullOrWhiteSpace(row.Jurisdiction) && string.IsNullOrWhiteSpace(row.Agency) && string.IsNullOrWhiteSpace(row.AccountId)))
             {
                 continue;
             }
@@ -166,24 +197,51 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 };
                 registrations.Add(registration);
             }
+        }
 
-            if (string.IsNullOrWhiteSpace(row.Rate))
+        return registrations;
+    }
+
+    /// <summary>
+    /// Reads the assigned rate rows into one entry per tax with its dated values; a tax whose rows were all removed has
+    /// none. A value is typed with a dot for decimals.
+    /// </summary>
+    /// <param name="rows">The rows.</param>
+    /// <param name="context">The editor context, for errors; or <see langword="null"/>.</param>
+    /// <returns>The values by tax code.</returns>
+    internal IList<EmployerTaxValue> ReadTaxValues(IEnumerable<EmployerTaxValueRow> rows, UpdateEditorContext context)
+    {
+        var values = new List<EmployerTaxValue>();
+
+        foreach (var row in rows ?? [])
+        {
+            var code = row?.TaxCode?.Trim().ToUpperInvariant();
+
+            if (string.IsNullOrEmpty(code) || (string.IsNullOrWhiteSpace(row.Rate) && row.From is null))
             {
                 continue;
             }
 
-            if (decimal.TryParse(row.Rate.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate))
+            if (!decimal.TryParse(row.Rate?.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate))
             {
-                // A rate without its first day is the handler's to refuse, as for a recipe.
-                registration.Rates.Add(new DatedRate { EffectiveFrom = row.RateFrom ?? default, Rate = rate });
+                context?.Updater.ModelState.AddModelError(Prefix, nameof(EmployerViewModel.TaxValueRows), S["Enter each rate of {0} as a number with a dot for decimals, such as 2.7, or remove the row.", code]);
+
+                continue;
             }
-            else
+
+            var value = values.FirstOrDefault(candidate => candidate.TaxCode == code);
+
+            if (value is null)
             {
-                context?.Updater.ModelState.AddModelError(Prefix, nameof(EmployerViewModel.Registrations), S["A registration's rate needs a number with a dot for decimals, such as 2.7."]);
+                value = new EmployerTaxValue { TaxCode = code };
+                values.Add(value);
             }
+
+            // A value without its first day is the handler's to refuse, as for a recipe.
+            value.Rates.Add(new DatedRate { EffectiveFrom = row.From ?? default, Rate = rate });
         }
 
-        return registrations;
+        return values;
     }
 
     private CombinedResult Details(Employer employer)
@@ -207,34 +265,169 @@ internal sealed class EmployerDisplayDriver : DisplayDriver<Employer>
                 model.ContactEmail = employer.ContactEmail;
                 model.ContactPhone = employer.ContactPhone;
             }).Location(l => l.Zone("Content", "1").Card(S["Signatory and Contact"], "20")),
-            Initialize<EmployerViewModel>("EmployerRegistrations_Edit", model =>
+            Initialize<EmployerViewModel>("EmployerRegistrations_Edit", async model =>
             {
-                model.WorkJurisdictions = string.Join(", ", employer.WorkJurisdictions ?? []);
+                model.WorkJurisdictions = [.. employer.WorkJurisdictions ?? []];
 
                 foreach (var registration in employer.Registrations)
                 {
-                    var rates = registration.Rates.Count == 0 ? [null] : registration.Rates.OrderBy(rate => rate.EffectiveFrom).Cast<DatedRate>().ToList();
-
-                    foreach (var rate in rates)
+                    model.Registrations.Add(new EmployerRegistrationRow
                     {
-                        model.Registrations.Add(new EmployerRegistrationRow
-                        {
-                            Jurisdiction = registration.Jurisdiction,
-                            Agency = registration.Agency,
-                            AccountId = registration.AccountId,
-                            DepositFrequency = registration.DepositFrequency,
-                            Categories = string.Join(", ", registration.Categories ?? []),
-                            Rate = rate?.Rate.ToString("0.####", CultureInfo.InvariantCulture),
-                            RateFrom = rate?.EffectiveFrom,
-                        });
-                    }
+                        Jurisdiction = registration.Jurisdiction,
+                        Agency = registration.Agency,
+                        AccountId = registration.AccountId,
+                        DepositFrequency = registration.DepositFrequency,
+                        Categories = string.Join(", ", registration.Categories ?? []),
+                    });
                 }
 
-                for (var i = 0; i < BlankRegistrationRows; i++)
+                model.JurisdictionOptions = await JurisdictionOptionsAsync(employer);
+                model.DepositOptions = DepositOptions(employer);
+                model.CategoryOptions = CategoryOptions(employer);
+            }).Location(l => l.Zone("Content", "1").Card(S["Tax Registrations"], "30")),
+            Initialize<EmployerViewModel>("EmployerTaxValues_Edit", async model =>
+            {
+                model.TaxEditors = await TaxValueEditorsAsync(employer);
+            }).Location(l => l.Zone("Content", "1").Card(S["Assigned Rates"], "35")));
+
+    /// <summary>
+    /// The taxes the Assigned Rates card shows: the income tax rules that take each payer's own value and are collected by
+    /// one of the employer's registered jurisdictions, in effect today or later, and every tax the employer has values for
+    /// (marked unused when no rule takes one any more). A tax code's latest rule names it and gives its default.
+    /// </summary>
+    internal async Task<IList<EmployerTaxValueEditor>> TaxValueEditorsAsync(Employer employer)
+    {
+        var today = DateOnly.FromDateTime(_clock.UtcNow);
+        var registered = (employer.Registrations ?? [])
+            .Select(registration => registration.Jurisdiction?.Trim().ToUpperInvariant())
+            .Where(jurisdiction => !string.IsNullOrEmpty(jurisdiction))
+            .ToHashSet(StringComparer.Ordinal);
+        var rules = (await RulesAsync())
+            .Where(rule => IncomeTaxPayerValueKinds.Find(rule.PayerValue) is not null && !string.IsNullOrWhiteSpace(rule.TaxCode))
+            .GroupBy(rule => rule.TaxCode.Trim().ToUpperInvariant())
+            .ToDictionary(group => group.Key, group => group.OrderByDescending(rule => rule.EffectiveFrom).ToList(), StringComparer.Ordinal);
+        var saved = (employer.TaxValues ?? [])
+            .Where(value => !string.IsNullOrWhiteSpace(value.TaxCode))
+            .GroupBy(value => value.TaxCode.Trim().ToUpperInvariant())
+            .ToDictionary(group => group.Key, group => group.SelectMany(value => value.Rates ?? []).OrderBy(rate => rate.EffectiveFrom).ToList(), StringComparer.Ordinal);
+        var codes = rules
+            .Where(pair => pair.Value.Any(rule => rule.Enabled
+                && (rule.EffectiveTo is null || rule.EffectiveTo >= today)
+                && registered.Contains((rule.CollectedBy ?? rule.Jurisdiction)?.Trim().ToUpperInvariant() ?? string.Empty)))
+            .Select(pair => pair.Key)
+            .Concat(saved.Keys)
+            .Distinct(StringComparer.Ordinal);
+        var editors = new List<EmployerTaxValueEditor>();
+
+        foreach (var code in codes)
+        {
+            var rule = rules.GetValueOrDefault(code)?.FirstOrDefault();
+            var kind = IncomeTaxPayerValueKinds.Find(rule?.PayerValue);
+            var rows = saved.GetValueOrDefault(code) ?? [];
+
+            editors.Add(new EmployerTaxValueEditor(
+                code,
+                string.IsNullOrWhiteSpace(rule?.Name) ? code : rule.Name,
+                kind,
+                kind == IncomeTaxPayerValueKinds.Multiplier ? rule.ShareMultiplier : rule?.Rate,
+                [.. rows.Select(rate => new EmployerTaxValueRow
                 {
-                    model.Registrations.Add(new EmployerRegistrationRow());
+                    TaxCode = code,
+                    Rate = rate.Rate.ToString("0.####", CultureInfo.InvariantCulture),
+                    From = rate.EffectiveFrom == default ? null : rate.EffectiveFrom,
+                })]));
+        }
+
+        return [.. editors.OrderBy(editor => editor.IsUnused).ThenBy(editor => editor.Name, StringComparer.CurrentCultureIgnoreCase)];
+    }
+
+    // Taxation's income tax rules, every version.
+    private async Task<IReadOnlyList<IncomeTaxRule>> RulesAsync()
+        => _rules ??= [.. await _incomeTaxRules.ListAsync()];
+
+    /// <summary>
+    /// The jurisdictions to choose from, by code: the tax jurisdictions set up under Taxation (named), the jurisdictions
+    /// the income tax rules are for (a country pack's, such as US-MI or CA-QC) and any the employer already has.
+    /// </summary>
+    private async Task<IList<SelectListItem>> JurisdictionOptionsAsync(Employer employer)
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var jurisdiction in await _jurisdictions.GetAllAsync())
+        {
+            if (!string.IsNullOrWhiteSpace(jurisdiction.Code))
+            {
+                names.TryAdd(jurisdiction.Code.Trim().ToUpperInvariant(), jurisdiction.Name);
+            }
+        }
+
+        foreach (var rule in await RulesAsync())
+        {
+            foreach (var code in new[] { rule.Jurisdiction, rule.CollectedBy })
+            {
+                if (!string.IsNullOrWhiteSpace(code))
+                {
+                    names.TryAdd(code.Trim().ToUpperInvariant(), null);
                 }
-            }).Location(l => l.Zone("Content", "1").Card(S["Tax Registrations"], "30")));
+            }
+        }
+
+        foreach (var code in employer.Registrations.Select(registration => registration.Jurisdiction).Concat(employer.WorkJurisdictions ?? []))
+        {
+            if (!string.IsNullOrWhiteSpace(code))
+            {
+                names.TryAdd(code.Trim().ToUpperInvariant(), null);
+            }
+        }
+
+        // By code, so a country is followed by its states and their cities (US, US-MI, US-MI-DETROIT).
+        return [.. names
+            .OrderBy(entry => entry.Key, StringComparer.Ordinal)
+            .Select(entry => new SelectListItem(string.IsNullOrWhiteSpace(entry.Value) || string.Equals(entry.Value, entry.Key, StringComparison.OrdinalIgnoreCase) ? entry.Key : $"{entry.Key} ({entry.Value})", entry.Key))];
+    }
+
+    private List<SelectListItem> DepositOptions(Employer employer)
+    {
+        List<SelectListItem> options =
+        [
+            new(S["Monthly"], DepositSchedules.Monthly),
+            new(S["Semi-weekly (US)"], DepositSchedules.SemiWeekly),
+            new(S["Quarterly"], DepositSchedules.Quarterly),
+            new(S["Quarterly, by the 15th (Canada)"], DepositSchedules.QuarterlyMidMonth),
+            new(S["Twice a month (Canada)"], DepositSchedules.TwiceMonthly),
+            new(S["Four times a month (Canada)"], DepositSchedules.FourTimesMonthly),
+            new(S["Once a year"], DepositSchedules.Annual),
+        ];
+
+        // A schedule saved by a recipe that isn't one of these stays choosable.
+        foreach (var frequency in employer.Registrations.Select(registration => registration.DepositFrequency))
+        {
+            if (!string.IsNullOrWhiteSpace(frequency) && !options.Any(option => string.Equals(option.Value, frequency, StringComparison.OrdinalIgnoreCase)))
+            {
+                options.Add(new SelectListItem(frequency, frequency));
+            }
+        }
+
+        return options;
+    }
+
+    private List<SelectListItem> CategoryOptions(Employer employer)
+    {
+        var options = _categories.Categories
+            .Select(category => new SelectListItem(_localizerFactory.Localize(category.DisplayName).Value, category.Name))
+            .ToList();
+
+        // A registration covering several categories keeps them as one choice.
+        foreach (var categories in employer.Registrations.Select(registration => string.Join(", ", registration.Categories ?? [])))
+        {
+            if (!string.IsNullOrEmpty(categories) && !options.Any(option => string.Equals(option.Value, categories, StringComparison.OrdinalIgnoreCase)))
+            {
+                options.Add(new SelectListItem(categories, categories));
+            }
+        }
+
+        return options;
+    }
 
     private async Task<ShapeResult> AddressAsync(AddressEditorViewModel address)
     {

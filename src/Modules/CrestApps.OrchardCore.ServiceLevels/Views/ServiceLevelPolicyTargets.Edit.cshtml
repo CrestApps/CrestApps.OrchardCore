@@ -41,7 +41,7 @@
                                     <td>
                                         <input type="hidden" asp-for="Cells[i].Metric" />
                                         <input type="hidden" asp-for="Cells[i].Priority" />
-                                        <input asp-for="Cells[i].Minutes" type="number" min="1" step="1" class="form-control form-control-sm" style="max-width: 8rem" aria-label="@T["{0} at {1} priority, in minutes", Model.Metrics[column].Name, priorityName]" />
+                                        <input asp-for="Cells[i].Minutes" type="number" min="1" step="1" class="form-control form-control-sm" aria-label="@T["{0} at {1} priority, in minutes", Model.Metrics[column].Name, priorityName]" />
                                     </td>
                                 }
                             </tr>

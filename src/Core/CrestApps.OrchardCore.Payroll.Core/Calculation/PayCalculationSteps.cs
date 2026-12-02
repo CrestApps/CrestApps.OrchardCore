@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Payments;
+using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Models;
@@ -623,9 +624,9 @@ public sealed class TaxesPayCalculationStep : IPayCalculationStep
                 {
                     Jurisdiction = registration.Jurisdiction,
                     AccountId = registration.AccountId,
-                    Rate = registration.RateOn(context.PayDate),
                     Categories = [.. registration.Categories ?? []],
                 })],
+            PayerValues = EmployerTaxValues.On(context.Employer, context.PayDate),
             EarnerId = context.Profile?.StaffMemberId,
             IncomeKind = context.Profile?.WorkerType == PayWorkerType.Contractor ? IncomeKind.Contractor : IncomeKind.Employment,
             ContractorWithholding = context.Profile is { WorkerType: PayWorkerType.Contractor } profile && WithholdsOnContractor(profile),

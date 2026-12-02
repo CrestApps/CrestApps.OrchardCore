@@ -6,9 +6,9 @@
     var charge = Model.UsageCharges[i];
     <div class="border rounded p-3 mb-3">
         <div class="fw-semibold mb-2">@(string.IsNullOrEmpty(charge.MeterId) ? T["Add a usage charge"] : T["Usage charge {0}", i + 1])</div>
-        <div class="row g-2 mb-2">
-            <div class="col-md-4">
-                <label class="form-label" for="usage-meter-@i">@T["Meter"]</label>
+        <div class="ocat-wrapper">
+            <label class="ocat-label" for="usage-meter-@i">@T["Meter"]</label>
+            <div class="ocat-end">
                 <select id="usage-meter-@i" name="UsageCharges[@i].MeterId" class="form-select">
                     <option value="">@T["None"]</option>
                     @foreach (var meter in Model.Meters)
@@ -17,19 +17,25 @@
                     }
                 </select>
             </div>
-            <div class="col-md-4">
-                <label class="form-label" for="usage-name-@i">@T["Line name"]</label>
+        </div>
+        <div class="ocat-wrapper">
+            <label class="ocat-label" for="usage-name-@i">@T["Line name"]</label>
+            <div class="ocat-end">
                 <input id="usage-name-@i" name="UsageCharges[@i].Name" value="@charge.Name" class="form-control" maxlength="255" placeholder="@T["The meter's name"]" />
             </div>
-            <div class="col-md-2">
-                <label class="form-label" for="usage-mode-@i">@T["Tiers"]</label>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label class="ocat-label" for="usage-mode-@i">@T["Tiers"]</label>
+            <div class="ocat-limited">
                 <select id="usage-mode-@i" name="UsageCharges[@i].TierMode" class="form-select">
                     <option value="@UsageTierMode.Graduated" selected="@(charge.TierMode == UsageTierMode.Graduated)">@T["Graduated"]</option>
                     <option value="@UsageTierMode.Volume" selected="@(charge.TierMode == UsageTierMode.Volume)">@T["Volume"]</option>
                 </select>
             </div>
-            <div class="col-md-2">
-                <label class="form-label" for="usage-tax-@i">@T["Tax category"]</label>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label class="ocat-label" for="usage-tax-@i">@T["Tax category"]</label>
+            <div class="ocat-limited">
                 <input id="usage-tax-@i" name="UsageCharges[@i].TaxCategoryCode" value="@charge.TaxCategoryCode" class="form-control" />
             </div>
         </div>

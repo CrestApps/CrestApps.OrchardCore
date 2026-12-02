@@ -3,33 +3,45 @@
 @model PayrollTaskViewModel
 
 <p class="hint">@T["Adds hours or an amount to an open pay run for one person, by employee number and pay code, as a file row would. The run is calculated again for that person when it was calculated."]</p>
-<div class="mb-3">
-    <label asp-for="PayRunId" class="form-label">@T["Pay run id"]</label>
-    <input asp-for="PayRunId" class="form-control code" />
-    <span class="hint">@T["The run's id or number. Liquid."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="PayRunId" class="ocat-label">@T["Pay run id"]</label>
+    <div class="ocat-end">
+        <input asp-for="PayRunId" class="form-control code" />
+        <span class="hint">@T["The run's id or number. Liquid."]</span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="EmployeeNumber" class="form-label">@T["Employee number"]</label>
-    <input asp-for="EmployeeNumber" class="form-control code" />
-    <span class="hint">@T["The person's employee number. Liquid."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="EmployeeNumber" class="ocat-label">@T["Employee number"]</label>
+    <div class="ocat-end">
+        <input asp-for="EmployeeNumber" class="form-control code" />
+        <span class="hint">@T["The person's employee number. Liquid."]</span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="PayCode" class="form-label">@T["Pay code"]</label>
-    <input asp-for="PayCode" class="form-control code" />
-    <span class="hint">@T["The pay code, such as BONUS. Liquid."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="PayCode" class="ocat-label">@T["Pay code"]</label>
+    <div class="ocat-end">
+        <input asp-for="PayCode" class="form-control code" />
+        <span class="hint">@T["The pay code, such as BONUS. Liquid."]</span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="Hours" class="form-label">@T["Hours"]</label>
-    <input asp-for="Hours" class="form-control code" />
-    <span class="hint">@T["Hours, with a dot for decimals. Liquid."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="Hours" class="ocat-label">@T["Hours"]</label>
+    <div class="ocat-end">
+        <input asp-for="Hours" class="form-control code" />
+        <span class="hint">@T["Hours, with a dot for decimals. Liquid."]</span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="Amount" class="form-label">@T["Amount"]</label>
-    <input asp-for="Amount" class="form-control code" />
-    <span class="hint">@T["An amount, with a dot for decimals. Liquid."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="Amount" class="ocat-label">@T["Amount"]</label>
+    <div class="ocat-end">
+        <input asp-for="Amount" class="form-control code" />
+        <span class="hint">@T["An amount, with a dot for decimals. Liquid."]</span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="Note" class="form-label">@T["Note"]</label>
-    <input asp-for="Note" class="form-control code" />
-    <span class="hint">@T["Why. Liquid."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <input asp-for="Note" class="form-control code" />
+        <span class="hint">@T["Why. Liquid."]</span>
+    </div>
 </div>

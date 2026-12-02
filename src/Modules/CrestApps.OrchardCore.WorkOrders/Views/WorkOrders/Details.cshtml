@@ -284,12 +284,12 @@
                             @if (Model.CanManage && open)
                             {
                                 <td>
-                                    <form asp-action="Use" asp-route-id="@workOrder.ItemId" method="post" class="d-flex gap-1">
+                                    <form asp-action="Use" asp-route-id="@workOrder.ItemId" method="post" class="d-flex gap-1 flex-wrap">
                                         <input type="hidden" name="lineId" value="@line.Id" />
-                                        <input name="quantity" type="number" min="0" step="@(counted ? "1" : "any")" class="form-control form-control-sm" style="max-width: 6rem" aria-label="@T["How many"]" required />
+                                        <input name="quantity" type="number" min="0" step="@(counted ? "1" : "any")" class="form-control form-control-sm w-auto" aria-label="@T["How many"]" required />
                                         @if (counted)
                                         {
-                                            <select name="locationId" class="form-select form-select-sm" style="max-width: 12rem" aria-label="@T["Taken from"]" required>
+                                            <select name="locationId" class="form-select form-select-sm w-auto mw-100" aria-label="@T["Taken from"]" required>
                                                 <option value="">@T["Taken from…"]</option>
                                                 @foreach (var location in Model.LocationOptions)
                                                 {
@@ -424,7 +424,7 @@
                     <a href="@FileUrl(path)" target="_blank" rel="noopener" class="d-inline-block small text-break" style="max-width: 10rem">
                         @if (IsImage(path))
                         {
-                            <img src="@FileUrl(path)" alt="@System.IO.Path.GetFileName(path)" class="img-thumbnail" style="width: 10rem; height: 7.5rem; object-fit: cover" />
+                            <img src="@FileUrl(path)" alt="@System.IO.Path.GetFileName(path)" class="img-thumbnail object-fit-cover" style="width: 10rem; height: 7.5rem" />
                         }
                         else
                         {

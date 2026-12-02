@@ -36,7 +36,7 @@
     <breadcrumb name="MessagingWorkspace" title="@T["Messaging"]" />
 </zone>
 
-<div class="messaging-workspace d-flex gap-3"
+<div class="ta-content-fluid messaging-workspace d-flex gap-3"
      data-messaging-workspace
      data-hub-url="@(Html.SignalRHubUrl<MessagingHub>())"
      data-inbox-url="@Url.Action("InboxList", new { show, channel = inbox.ChannelFilter, agent = inbox.AgentFilter, queue = inbox.QueueFilter, campaign = inbox.CampaignFilter, unread, page = inbox.Page, selected = inbox.SelectedCustomerKey })"
@@ -282,7 +282,7 @@
     }
 
     /* Leave room for the breadcrumb trail above the title when it is shown. */
-    .ta-content:has(> .oc-breadcrumb) .messaging-workspace {
+    :is(.ta-content, .ta-content-column):has(> .oc-breadcrumb) .messaging-workspace {
         height: calc(100vh - var(--oc-top-nav-height, 0px) - 7.75rem);
     }
 

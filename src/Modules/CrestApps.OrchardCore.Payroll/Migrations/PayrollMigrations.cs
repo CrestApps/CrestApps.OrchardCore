@@ -1,7 +1,13 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Taxation.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using OrchardCore.BackgroundJobs;
 using OrchardCore.Data.Migration;
+using OrchardCore.Environment.Shell;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Payroll.Migrations;
@@ -15,17 +21,20 @@ internal sealed class PayrollMigrations : DataMigration
     private readonly PayRunApprovalPolicySeeder _policySeeder;
     private readonly PayrollTaxIdHasher _taxIdHasher;
     private readonly IStore _store;
+    private readonly ShellSettings _shellSettings;
 
     public PayrollMigrations(
         PayrollPayCodeSeeder seeder,
         PayRunApprovalPolicySeeder policySeeder,
         PayrollTaxIdHasher taxIdHasher,
-        IStore store)
+        IStore store,
+        ShellSettings shellSettings)
     {
         _seeder = seeder;
         _policySeeder = policySeeder;
         _taxIdHasher = taxIdHasher;
         _store = store;
+        _shellSettings = shellSettings;
     }
 
     public async Task<int> CreateAsync()
@@ -36,7 +45,7 @@ internal sealed class PayrollMigrations : DataMigration
         await _policySeeder.SeedAsync();
         await _taxIdHasher.EnsureKeyAsync();
 
-        return 11;
+        return 12;
     }
 
     // Pay profiles and pay items.
@@ -162,5 +171,44 @@ internal sealed class PayrollMigrations : DataMigration
         await _taxIdHasher.EnsureKeyAsync();
 
         return 11;
+    }
+
+    // The rates an employer's registrations carried move to the taxes whose rules read them (Employer.TaxValues, by
+    // tax code). A tenant that starts runs no deferred tasks and may still be moving the employer index in this start,
+    // so the employers are read after the request ends.
+    public async Task<int> UpdateFrom11Async()
+    {
+        if (_shellSettings.IsInitializing())
+        {
+            return 12;
+        }
+
+        await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync("payroll-employer-tax-values", static async scope =>
+        {
+            var employers = scope.ServiceProvider.GetRequiredService<IEmployerManager>();
+            var rules = scope.ServiceProvider.GetService<IIncomeTaxRuleManager>() is { } manager ? [.. await manager.ListAsync()] : new List<Taxation.Models.IncomeTaxRule>();
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<PayrollMigrations>>();
+
+            foreach (var employer in await employers.GetAllAsync())
+            {
+                var move = EmployerTaxValues.MoveLegacyRates(employer, rules);
+
+                if (!move.Changed)
+                {
+                    continue;
+                }
+
+                if (move.Dropped.Count > 0)
+                {
+                    logger.LogWarning("The rates of the {Jurisdictions} registrations of employer {Employer} were dropped: no income tax rule takes each payer's rate from them.", string.Join(", ", move.Dropped).SanitizeLogValue(), employer.Name.SanitizeLogValue());
+                }
+
+                await employers.UpdateAsync(employer);
+            }
+
+            await scope.ServiceProvider.GetRequiredService<ISession>().SaveChangesAsync();
+        });
+
+        return 12;
     }
 }

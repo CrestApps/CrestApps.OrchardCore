@@ -13,16 +13,16 @@
         <span class="hint">@T["Shown on the dispatch board."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="DefaultDurationMinutes" class="ocat-label">@T["Usual duration (minutes)"]</label>
-    <div class="ocat-end">
-        <input asp-for="DefaultDurationMinutes" type="number" min="0" step="5" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="DefaultDurationMinutes" type="number" min="0" step="5" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="CrewSize" class="ocat-label">@T["People needed"]</label>
-    <div class="ocat-end">
-        <input asp-for="CrewSize" type="number" min="1" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="CrewSize" type="number" min="1" class="form-control" />
     </div>
 </div>
 <div class="ocat-wrapper">
