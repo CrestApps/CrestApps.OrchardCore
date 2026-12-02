@@ -549,8 +549,11 @@ public sealed class ContentAccessListFilteringTests
         Assert.Equal((true, false), other);
     }
 
-    [Fact]
-    public async Task TheContentItemShape_RendersNothingByTheHandleOfARestrictedItemAVisitorMayNotOpen()
+    [Theory]
+    [InlineData("ContentItem")]
+    [InlineData("contentitem")]
+    [InlineData("ContentItem__Teaser")]
+    public async Task TheContentItemShape_RendersNothingByTheHandleOfARestrictedItemAVisitorMayNotOpen(string shapeType)
     {
         // Arrange: {% shape "ContentItem", handle: "alias:..." %}, as Orchard Core's shape is built.
         await using var site = await ListSite.CreateAsync();
@@ -560,10 +563,10 @@ public sealed class ContentAccessListFilteringTests
             {
                 site.Reader = reader;
                 var shape = new global::OrchardCore.DisplayManagement.Shapes.Shape();
-                shape.Metadata.Type = RestrictedContentItemShapeEvents.ShapeType;
+                shape.Metadata.Type = shapeType;
                 shape.Properties["Handle"] = handle;
 
-                await new RestrictedContentItemShapeEvents().DisplayingAsync(new ShapeDisplayContext { Shape = shape, ServiceProvider = services });
+                await ActivatorUtilities.CreateInstance<RestrictedContentItemShapeEvents>(services).DisplayingAsync(new ShapeDisplayContext { Shape = shape, ServiceProvider = services });
 
                 return shape.Properties["Handle"] as string;
             }, commit: false);
@@ -579,10 +582,8 @@ public sealed class ContentAccessListFilteringTests
         Assert.Equal("alias:r1", memberRestricted);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task TheLongRoleNameUpgrade_IndexesOnlyItemsWithALongRole_AndQueuesThemForTheSearchIndexes_WhenTheTenantHasSuchARole(bool tenantHasLongRole)
+    [Fact]
+    public async Task TheLongRoleNameUpgrade_IndexesOnlyItemsWithALongRole_EvenOneNoLongerDefined_AndQueuesThemForTheSearchIndexes()
     {
         // Arrange: items saved before long role names were indexed: no role rows yet.
         var longRole = "Members of the " + new string('x', 300);
@@ -593,7 +594,7 @@ public sealed class ContentAccessListFilteringTests
             .Returns(Task.CompletedTask);
         var roles = new Mock<global::OrchardCore.Security.Services.IRoleService>();
         roles.Setup(service => service.GetRolesAsync())
-            .ReturnsAsync(() => [Mock.Of<global::OrchardCore.Security.IRole>(role => role.RoleName == (tenantHasLongRole ? longRole : "Member"))]);
+            .ReturnsAsync(() => [Mock.Of<global::OrchardCore.Security.IRole>(role => role.RoleName == "Member")]);
         await using var harness = await CalendarTestHarness.CreateAsync(
             services => services
                 .AddSingleton(Definitions(new HashSet<string>(StringComparer.Ordinal) { Restricted }))
@@ -621,21 +622,11 @@ public sealed class ContentAccessListFilteringTests
             async services => (await services.GetRequiredService<ISession>().QueryIndex<global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex>().ListAsync(TestContext.Current.CancellationToken)).Select(row => row.ContentItemId).ToList(),
             commit: false);
 
-        // Assert: the item with a short role isn't written again.
+        // Assert: the long role was renamed or deleted since; the item with a short role isn't written again.
         Assert.Equal(before["short"], after["short"]);
-
-        if (tenantHasLongRole)
-        {
-            Assert.True(after["long"] > before["long"]);
-            Assert.Equal(["long"], rows);
-            Assert.Equal(["long"], tasks);
-        }
-        else
-        {
-            Assert.Equal(before["long"], after["long"]);
-            Assert.Empty(rows);
-            Assert.Empty(tasks);
-        }
+        Assert.True(after["long"] > before["long"]);
+        Assert.Equal(["long"], rows);
+        Assert.Equal(["long"], tasks);
 
         static async Task<Dictionary<string, long>> VersionsAsync(IServiceProvider services)
         {
@@ -654,6 +645,152 @@ public sealed class ContentAccessListFilteringTests
 
             return versions;
         }
+    }
+
+    [Fact]
+    public async Task ReIndexing_LeavesAnItemDeletedBetweenReadingAndWriting_Deleted()
+    {
+        // Arrange: Orchard Core deletes an item (a save that doesn't check concurrency) after the batch was read.
+        await using var harness = await CreateReIndexHarnessAsync();
+        var deleted = false;
+
+        // Act
+        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Restricted], include: async (_, item) =>
+        {
+            if (item.ContentItemId == "a" && !deleted)
+            {
+                deleted = true;
+                await ChangeAsync(harness, "a", item => item.Published = item.Latest = false, checkConcurrency: false);
+            }
+
+            return true;
+        }), commit: false);
+
+        // Assert: the deleted item isn't published again, the other is indexed.
+        var (published, rows) = await harness.RunAsync(PublishedAndRowsAsync, commit: false);
+        Assert.Equal(["b"], published);
+        Assert.Equal(["b"], rows);
+    }
+
+    [Fact]
+    public async Task ReIndexing_ABatchAnEditorKeepsChanging_IndexesEachItemOnItsOwn_OnTheLastTry()
+    {
+        // Arrange: an editor saves "a" (checking concurrency) every time the batch is read, so the batch never commits.
+        await using var harness = await CreateReIndexHarnessAsync();
+        var edits = 0;
+
+        // Act
+        await harness.RunAsync(services => ContentAccessControlMigrations.IndexItemsAsync(services, [Restricted], include: async (_, item) =>
+        {
+            if (item.ContentItemId == "a")
+            {
+                edits++;
+                await ChangeAsync(harness, "a", item => item.DisplayText = "Edit " + edits, checkConcurrency: true);
+            }
+
+            return true;
+        }), commit: false);
+
+        // Assert: both items are indexed, the one that kept changing included.
+        var (published, rows) = await harness.RunAsync(PublishedAndRowsAsync, commit: false);
+        Assert.Equal(3, edits);
+        Assert.Equal(["a", "b"], published);
+        Assert.Equal(["a", "b"], rows);
+    }
+
+    private static Task<CalendarTestHarness> CreateReIndexHarnessAsync()
+        => CreateSavedItemsHarnessAsync(("a", ["Member"]), ("b", ["Member"]));
+
+    // Items of the restricted type saved before their roles were indexed: no role rows yet.
+    private static async Task<CalendarTestHarness> CreateSavedItemsHarnessAsync(params (string Id, string[] Roles)[] items)
+    {
+        var harness = await CalendarTestHarness.CreateAsync(
+            services => services
+                .AddSingleton(Definitions(new HashSet<string>(StringComparer.Ordinal) { Restricted }))
+                .AddScoped<IScopedIndexProvider>(provider => new ContentAccessRoleIndexProvider(provider)),
+            async schema =>
+            {
+                await ContentAccessControlMigrations.CreateRoleIndexTableAsync(schema);
+                await CreateContentItemIndexAsync(schema);
+            },
+            [new ContentItemIndexProvider()]);
+
+        await harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+
+            for (var order = 0; order < items.Length; order++)
+            {
+                await session.SaveAsync(ListSite.Item(items[order].Id, Restricted, items[order].Roles, order));
+            }
+        });
+
+        return harness;
+    }
+
+    // Another request changing the published item, as an editor or Orchard Core's delete does.
+    private static Task ChangeAsync(CalendarTestHarness harness, string contentItemId, Action<ContentItem> change, bool checkConcurrency)
+        => harness.RunAsync(async services =>
+        {
+            var session = services.GetRequiredService<ISession>();
+            var item = await session.Query<ContentItem, ContentItemIndex>(index => index.ContentItemId == contentItemId && index.Published).FirstOrDefaultAsync(TestContext.Current.CancellationToken);
+
+            change(item);
+            await session.SaveAsync(item, checkConcurrency, cancellationToken: TestContext.Current.CancellationToken);
+        });
+
+    private static async Task<(List<string> Published, List<string> Rows)> PublishedAndRowsAsync(IServiceProvider services)
+    {
+        var session = services.GetRequiredService<ISession>();
+        var published = (await session.QueryIndex<ContentItemIndex>(index => index.Published).ListAsync(TestContext.Current.CancellationToken)).Select(index => index.ContentItemId).Order(StringComparer.Ordinal).ToList();
+        var rows = (await session.QueryIndex<global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex>().ListAsync(TestContext.Current.CancellationToken)).Select(row => row.ContentItemId).Order(StringComparer.Ordinal).ToList();
+
+        return (published, rows);
+    }
+
+    [Fact]
+    public async Task AFailingCheck_RendersTheContentItemShapeAndThePickerFieldEmpty()
+    {
+        // Arrange: the role index can't be read (a timeout), so every check throws.
+        await using var site = await ListSite.CreateAsync();
+        var handles = new Mock<IContentHandleManager>();
+        handles.Setup(manager => manager.GetContentItemIdAsync(It.IsAny<string>())).ThrowsAsync(new TimeoutException());
+
+        // Act
+        var (handle, picked) = await site.Harness.RunAsync(async services =>
+        {
+            var failing = new ServiceCollection()
+                .AddSingleton(handles.Object)
+                .AddSingleton(services.GetRequiredService<ContentAccessReadableItems>())
+                .AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(NullLogger<>))
+                .AddSingleton<IContentAccessQueryFilter>(new FailingQueryFilter())
+                .BuildServiceProvider();
+            var shape = new global::OrchardCore.DisplayManagement.Shapes.Shape();
+            shape.Metadata.Type = RestrictedContentItemShapeEvents.ShapeType;
+            shape.Properties["Handle"] = "alias:o0";
+            var field = await new ModelShapeFactory().CreateAsync<DisplayContentPickerFieldViewModel>("ContentPickerField", model => model.Field = new ContentPickerField { ContentItemIds = ["o0", "r1"] });
+
+            await ActivatorUtilities.CreateInstance<RestrictedContentItemShapeEvents>(failing).DisplayingAsync(new ShapeDisplayContext { Shape = shape, ServiceProvider = failing });
+            await ActivatorUtilities.CreateInstance<RestrictedContentPickerShapeEvents>(failing).DisplayingAsync(new ShapeDisplayContext { Shape = field });
+
+            return (shape.Properties["Handle"] as string, ((DisplayContentPickerFieldViewModel)field).ContentItemIds);
+        }, commit: false);
+
+        // Assert
+        Assert.Null(handle);
+        Assert.Empty(picked);
+    }
+
+    private sealed class FailingQueryFilter : IContentAccessQueryFilter
+    {
+        public ClaimsPrincipal GetReader()
+            => new(new ClaimsIdentity());
+
+        public Task<System.Linq.Expressions.Expression<Func<ContentItemIndex, bool>>> GetReadablePredicateAsync(ClaimsPrincipal reader, CancellationToken cancellationToken = default)
+            => throw new TimeoutException();
+
+        public Task<IReadOnlySet<string>> GetHiddenAsync(IReadOnlyCollection<string> contentItemIds, ClaimsPrincipal reader, CancellationToken cancellationToken = default)
+            => throw new TimeoutException();
     }
 
     [Fact]
