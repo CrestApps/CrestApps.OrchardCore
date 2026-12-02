@@ -57,6 +57,42 @@ public sealed class MediaGenerateImageToolTests
         Assert.Equal(typeof(MediaGenerateImageTool), provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools[GenerateImageTool.TheName].ToolType);
         Assert.Contains(provider.GetServices<IBackgroundTask>(), task => task is GeneratedImageRetentionBackgroundTask);
         Assert.Equal(7, provider.GetRequiredService<IOptions<GeneratedImageMediaOptions>>().Value.RetentionDays);
+
+        var policies = provider.GetRequiredService<IOptions<AttemptLimitOptions>>().Value.Policies;
+        Assert.Equal(GeneratedImageMediaOptions.DefaultAttemptLimit, policies[GeneratedImageMediaOptions.AttemptPolicyName].PermitLimit);
+        Assert.Equal(GeneratedImageMediaOptions.DefaultTenantAttemptLimit, policies[GeneratedImageMediaOptions.TenantAttemptPolicyName].PermitLimit);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WhenTheTenantReachedItsLimit_GeneratesNothing_EvenForACallerWithinTheirs()
+    {
+        var generator = new FakeImageGenerator(new DataContent(_png, "image/png"));
+        var limiter = new Mock<IAttemptLimiter>();
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(true, 19, TimeSpan.Zero));
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(10)));
+
+        var result = await InvokeAsync(generator, new Mock<IMediaFileStore>(MockBehavior.Strict).Object, limiter: limiter.Object, session: new AIChatSession { SessionId = "voice-call-1" });
+
+        Assert.Contains("limit", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(generator.Options);
+        limiter.Verify(l => l.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, "tenant", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_ACallerOverTheirLimit_DoesNotUseTheTenantsBudget()
+    {
+        var limiter = new Mock<IAttemptLimiter>();
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(5)));
+
+        await InvokeAsync(new FakeImageGenerator(new DataContent(_png, "image/png")), new Mock<IMediaFileStore>(MockBehavior.Strict).Object, limiter: limiter.Object);
+
+        limiter.Verify(l => l.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -154,6 +190,9 @@ public sealed class MediaGenerateImageToolTests
             .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback((string policy, string key, CancellationToken token) => keys.Add(key))
             .ReturnsAsync(new AttemptLimitResult(true, 10, TimeSpan.Zero));
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(true, 100, TimeSpan.Zero));
         var mediaFileStore = new Mock<IMediaFileStore>();
         mediaFileStore.Setup(store => store.CreateFileFromStreamAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<bool>())).ReturnsAsync((string path, Stream stream, bool overwrite) => path);
         mediaFileStore.Setup(store => store.MapPathToPublicUrl(It.IsAny<string>())).Returns((string path) => "/media/" + path);
@@ -228,6 +267,7 @@ public sealed class MediaGenerateImageToolTests
         services.AddCoreAITool<GenerateImageTool>(GenerateImageTool.TheName);
 
         var configuration = new ShellConfiguration(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
+        services.AddSingleton<IShellConfiguration>(configuration);
         var startup = ActivatorUtilities.CreateInstance<GeneratedImagesMediaStartup>(
             new ServiceCollection().AddSingleton<IShellConfiguration>(configuration).BuildServiceProvider());
 

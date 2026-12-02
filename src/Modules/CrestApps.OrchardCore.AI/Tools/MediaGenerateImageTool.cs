@@ -104,9 +104,11 @@ public sealed class MediaGenerateImageTool : AIFunction
 
         var options = arguments.Services.GetService<IOptions<GeneratedImageMediaOptions>>()?.Value ?? new GeneratedImageMediaOptions();
 
-        // Every image is stored, so each caller may generate only so many; a refused call costs no model call.
+        // Every image is stored, so each caller may generate only so many, and the tenant as a whole only so many more;
+        // a refused call costs no model call. The tenant's count is taken only for a call the caller's count allows.
         if (arguments.Services.GetService<IAttemptLimiter>() is { } attemptLimiter &&
-            !(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, GetCallerKey(arguments.Services, AIInvocationScope.Current), cancellationToken)).Allowed)
+            (!(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, GetCallerKey(arguments.Services, AIInvocationScope.Current), cancellationToken)).Allowed ||
+            !(await attemptLimiter.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, "tenant", cancellationToken)).Allowed))
         {
             return "The image generation limit has been reached. Try again later.";
         }
