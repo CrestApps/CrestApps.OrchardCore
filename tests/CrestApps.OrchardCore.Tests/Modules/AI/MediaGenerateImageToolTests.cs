@@ -69,6 +69,9 @@ public sealed class MediaGenerateImageToolTests
         var generator = new FakeImageGenerator(new DataContent(_png, "image/png"));
         var limiter = new Mock<IAttemptLimiter>();
         limiter
+            .Setup(l => l.PeekAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(true, 19, TimeSpan.Zero));
+        limiter
             .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AttemptLimitResult(true, 19, TimeSpan.Zero));
         limiter
@@ -83,11 +86,35 @@ public sealed class MediaGenerateImageToolTests
     }
 
     [Fact]
+    public async Task InvokeAsync_WhenTheTenantRefuses_TheCallersCountIsNotTaken()
+    {
+        var limiter = new Mock<IAttemptLimiter>();
+        limiter
+            .Setup(l => l.PeekAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(true, 19, TimeSpan.Zero));
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(true, 18, TimeSpan.Zero));
+        limiter
+            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(10)));
+
+        // Retrying while the tenant is full must not use up the caller's own images.
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await InvokeAsync(new FakeImageGenerator(new DataContent(_png, "image/png")), new Mock<IMediaFileStore>(MockBehavior.Strict).Object, limiter: limiter.Object, session: new AIChatSession { SessionId = "session-a" });
+        }
+
+        limiter.Verify(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        limiter.Verify(l => l.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, "tenant", It.IsAny<CancellationToken>()), Times.Exactly(3));
+    }
+
+    [Fact]
     public async Task InvokeAsync_ACallerOverTheirLimit_DoesNotUseTheTenantsBudget()
     {
         var limiter = new Mock<IAttemptLimiter>();
         limiter
-            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(l => l.PeekAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(5)));
 
         await InvokeAsync(new FakeImageGenerator(new DataContent(_png, "image/png")), new Mock<IMediaFileStore>(MockBehavior.Strict).Object, limiter: limiter.Object);
@@ -101,7 +128,7 @@ public sealed class MediaGenerateImageToolTests
         var generator = new FakeImageGenerator(new DataContent(_png, "image/png"));
         var limiter = new Mock<IAttemptLimiter>();
         limiter
-            .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(l => l.PeekAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AttemptLimitResult(false, 0, TimeSpan.FromMinutes(5)));
 
         var result = await InvokeAsync(generator, new Mock<IMediaFileStore>(MockBehavior.Strict).Object, limiter: limiter.Object);
@@ -189,6 +216,9 @@ public sealed class MediaGenerateImageToolTests
         limiter
             .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Callback((string policy, string key, CancellationToken token) => keys.Add(key))
+            .ReturnsAsync(new AttemptLimitResult(true, 10, TimeSpan.Zero));
+        limiter
+            .Setup(l => l.PeekAsync(GeneratedImageMediaOptions.AttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AttemptLimitResult(true, 10, TimeSpan.Zero));
         limiter
             .Setup(l => l.AcquireAsync(GeneratedImageMediaOptions.TenantAttemptPolicyName, It.IsAny<string>(), It.IsAny<CancellationToken>()))
