@@ -74,13 +74,28 @@ internal sealed class ContentAccessQueryFilter : IContentAccessQueryFilter
         foreach (var chunk in contentItemIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).Chunk(MaxIdsPerQuery))
         {
             var rows = await _session.QueryIndex<ContentAccessRoleIndex>(row => row.ContentItemId.IsIn(chunk) && row.ContentType.IsIn(restrictedTypes)).ListAsync(cancellationToken);
+            var indexed = new HashSet<string>(StringComparer.Ordinal);
 
             // Compared the way the authorization handler compares role names, whatever the database's collation.
             foreach (var item in rows.GroupBy(row => row.ContentItemId, StringComparer.Ordinal))
             {
+                indexed.Add(item.Key);
+
                 if (!item.Any(row => held.Contains(row.RoleName, StringComparer.OrdinalIgnoreCase)))
                 {
                     hidden.Add(item.Key);
+                }
+            }
+
+            // A published item of a restricted type whose roles aren't indexed yet (while the type is indexed again after
+            // its restriction was turned on, or after that failed) fails closed, as the list filter does.
+            var published = await _session.QueryIndex<ContentItemIndex>(index => index.Published && index.ContentItemId.IsIn(chunk) && index.ContentType.IsIn(restrictedTypes)).ListAsync(cancellationToken);
+
+            foreach (var index in published)
+            {
+                if (!indexed.Contains(index.ContentItemId))
+                {
+                    hidden.Add(index.ContentItemId);
                 }
             }
         }

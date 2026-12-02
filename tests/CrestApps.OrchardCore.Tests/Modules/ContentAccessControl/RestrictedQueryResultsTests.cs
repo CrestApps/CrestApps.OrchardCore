@@ -64,16 +64,32 @@ public sealed class RestrictedQueryResultsTests
     }
 
     [Fact]
-    public async Task AQueryRunOutsideARequest_IsLeftAlone()
+    public async Task AQueryRunOutsideARequest_IsFilteredAsAnAnonymousVisitors()
     {
-        // Arrange: a background task or a workflow has no request and no reader.
+        // Arrange: a workflow e-mailing a query's results, or an AI tool in a background session, has no request.
         var manager = Manager(new HttpContextAccessor(), [ContentAccessSurfacesTests.Restricted(), ContentAccessSurfacesTests.Open()]);
 
         // Act
         var results = await manager.ExecuteQueryAsync(new Query(), new Dictionary<string, object>());
 
         // Assert
-        Assert.Equal(["restricted", "open"], results.Items.Cast<ContentItem>().Select(item => item.ContentItemId));
+        Assert.Equal(["open"], results.Items.Cast<ContentItem>().Select(item => item.ContentItemId));
+    }
+
+    [Fact]
+    public async Task AQuerysRawRows_LeaveOutTheRowsOfARestrictedItem_AndKeepRowsThatNameNoItem()
+    {
+        // Arrange: a SQL query returning columns, or a search query returning documents.
+        var restricted = new JsonObject { ["ContentItemId"] = "restricted", ["DisplayText"] = "Members only" };
+        var open = new JsonObject { ["contentItemId"] = "open", ["DisplayText"] = "For everyone" };
+        var count = new JsonObject { ["Count"] = 2 };
+        var manager = Manager(ContentAccessSurfacesTests.Accessor(_anonymous), [restricted, open, count]);
+
+        // Act
+        var results = await manager.ExecuteQueryAsync(new Query(), new Dictionary<string, object>());
+
+        // Assert
+        Assert.Equal([open, count], results.Items);
     }
 
     private static RestrictedContentQueryManager Manager(IHttpContextAccessor accessor, object[] items, IAuthorizationService authorizationService = null)
@@ -88,6 +104,7 @@ public sealed class RestrictedQueryResultsTests
             .AddSingleton(accessor)
             .AddSingleton(ContentAccessSurfacesTests.Definitions())
             .AddSingleton(authorizationService ?? ContentAccessSurfacesTests.Authorization())
+            .AddSingleton<global::CrestApps.OrchardCore.ContentAccessControl.Services.IContentAccessQueryFilter>(new HiddenHitsFilter(id => id == "restricted", accessor))
             .BuildServiceProvider();
 
         return ActivatorUtilities.CreateInstance<RestrictedContentQueryManager>(services, inner.Object);

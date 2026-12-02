@@ -71,12 +71,13 @@ so a page of a list is still a full page and its pager and item count only count
 | List parts (a blog's posts, any `ListPart`) | `ContentAccessContainerService` wraps Orchard Core's `IContainerService`: a list of published items keeps, in its query, to what the reader may open, for both the newer/older pager and the numbered pager with its item count. The admin's lists of latest, draft and own items go to Orchard Core's service unchanged. | Lists (`OrchardCore.Lists`) |
 | `list_items` and `list_count` Liquid filters | Replaced by filters with Orchard Core's names and queries, kept to what the reader may open. | Lists (`OrchardCore.Lists`) |
 | Taxonomy term pages | `ContentAccessTaxonomyListFilter` (`IContentsTaxonomyListFilter`) keeps a term's items to what the reader may open, in the query, so the term's pager counts only those. | Taxonomies (`OrchardCore.Taxonomies`) |
-| Queries (the Liquid `query` filter, the Razor `QueryAsync` and `ContentQueryAsync` helpers, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from the results of a query run in a request each restricted item whose roles leave the reader out. Items of types that aren't restricted, rows that aren't content items, and the results of a query run outside a request (a background task, a workflow, a deployment) come back as Orchard Core returns them. A query owns its paging, so a page can come back short: see [Queries and their own paging](#queries-and-their-own-paging). | Queries Core (`OrchardCore.Queries.Core`) |
+| Queries (the Liquid `query` filter, the Razor `QueryAsync` and `ContentQueryAsync` helpers, the queries API, GraphQL SQL queries, scripts) | `RestrictedContentQueryManager` wraps `IQueryManager` and removes from a query's results each restricted item whose roles leave the reader out, and each raw row (a SQL query returning columns, a search query returning documents) whose `ContentItemId` names such an item. A query run outside a request (a workflow, a background task, an AI tool in a background session) is filtered as an anonymous visitor's. Items of types that aren't restricted come back as Orchard Core returns them; see [Queries and their own paging](#queries-and-their-own-paging) for rows that name no item. A query owns its paging, so a page can come back short: see [Queries and their own paging](#queries-and-their-own-paging). | Queries Core (`OrchardCore.Queries.Core`) |
 | GraphQL content type list queries | `ContentAccessGraphQLFilter` (an `IGraphQLFilter<ContentItem>`) keeps the query to what the reader may open, so `first` and `skip` page through what the reader can see; Orchard Core still checks `ViewContent` on every item it returns. | GraphQL (`OrchardCore.Apis.GraphQL`) |
 | GraphQL `contentItem` | Orchard Core checks `ViewContent` on the item, so this handler refuses a restricted one. | GraphQL |
 | GraphQL `listPart { contentItems }` | `ContentAccessListItemsResolver` replaces the field's resolver with the same query of the list's published items, kept to what the reader may open, so `first` and `skip` page through what the reader can see; each item is still checked. | Lists and GraphQL |
-| Content picker fields (displayed) | Orchard Core's template loads the picked items by their ids with no check. `RestrictedContentPickerShapeEvents` (an `IShapeDisplayEvents`) checks the field's ids against `ContentAccessRoleIndex` in one query before the field renders and hands the template a copy of the field holding only the allowed ids, in the order picked. The item itself isn't changed, and the editor still shows every pick. | Content Fields (`OrchardCore.ContentFields`) |
-| `content_item_id` Liquid filter (how templates load a picker's items, or an item by its id) | Replaced by a filter with Orchard Core's name that checks the ids against the role index before loading and authorizes each item: an item the reader may not view is left out of a list, in the order given, and a single one comes back empty. | Contents (`OrchardCore.Contents`) |
+| Content picker fields (displayed) | Orchard Core's template loads the picked items by their ids with no check. `RestrictedContentPickerShapeEvents` (an `IShapeDisplayEvents`) checks the field's ids against `ContentAccessRoleIndex` in one query before the field renders (a published item of a restricted type whose roles aren't indexed yet is left out for everyone but administrators) and hands the template a copy of the field holding only the allowed ids, in the order picked. The item itself isn't changed, and the editor still shows every pick. | Content Fields (`OrchardCore.ContentFields`) |
+| `content_item_id` Liquid filter (how templates load a picker's items, or an item by its id) | Replaced by a filter with Orchard Core's name that checks the ids against the role index before loading and checks each item against its roles: a restricted item the reader may not open is left out of a list, in the order given, and a single one comes back empty. Other items come back as Orchard Core returns them. | Contents (`OrchardCore.Contents`) |
+| Liquid `Content.ContentItemId[id]` and `Content.ContentItemVersionId[versionId]` | The two members of Orchard Core's `Content` object are registered again over Orchard Core's with the same checks: a restricted item, or a version (a draft included) of one, that the reader may not open comes back empty. A version must be open to the reader both by its own roles and by those of the item's published version. | Contents (`OrchardCore.Contents`) |
 | GraphQL content picker fields (`contentItems`, `contentItemIds`) | The fields' resolvers are wrapped: the picked ids are checked against the role index first, so their paging arguments page through what the reader can open. | Content Fields and GraphQL |
 | Sitemaps | `RestrictedContentSitemapFilter` (`ISitemapContentItemExtendedMetadataProvider`) leaves every restricted item out. A sitemap is built once and cached for everyone, so the item is left out whoever asks. | Sitemaps (`OrchardCore.Sitemaps`) |
 | RSS feeds | `RestrictedContentFeedItemBuilder` wraps the feed item builder and removes each item the reader may not view. The feed of a list the reader may not view (a members-only blog) is emptied, its title and description included. | Feeds (`OrchardCore.Feeds`) |
@@ -86,8 +87,8 @@ so a page of a list is still a full page and its pager and item count only count
 | Edit, publish and delete | The handler refuses `EditContent`, `PublishContent` and `DeleteContent` (and their own and per-type forms) on a restricted item to whoever isn't in its roles. | |
 
 Members of an item's roles, users in the Administrator role and items of types that are not restricted are listed as
-before. A list or a search run with no request (a background task) is filtered as a visitor's; a query run with no
-request is left alone.
+before. A list, a search or a query run with no request (a background task, a workflow) is filtered as an anonymous
+visitor's: only restricted items are left out, others come back as Orchard Core returns them.
 
 ### Rebuild the indexes
 
@@ -118,6 +119,8 @@ request is left alone.
   is a static helper like the list helpers above, or `IContentManager.GetAsync`) gets them unchecked; it checks
   `ViewContent` before showing one. A taxonomy field holds terms, which live in the taxonomy and are not restricted.
   A localization set content picker shows the item of the reader's culture for each picked set, unchecked.
+- **Query rows without a `ContentItemId`:** a saved query that returns raw rows naming no item (columns, aggregates)
+  comes back unfiltered: see **Raw rows** in [Queries and their own paging](#queries-and-their-own-paging).
 - **Role names compare in SQL:** the list filters match role names in the database, so a role saved with a casing
   other than the role's own name matches only on a case-insensitive collation (SQL Server's default; not SQLite or
   PostgreSQL). The picker saves the roles' own names.
@@ -155,9 +158,15 @@ them, never a restricted item, and the same rows to members and administrators. 
 filter to a query's text: a SQL query is free-form (joins, unions, subqueries, raw columns), so a condition can't be
 added to it safely, and the search queries are each engine's own JSON. A template that must show a full page asks
 for more rows than it shows and takes the first ones, or lists the items with a filtered surface instead (a list
-part, a term page, the `list_items` Liquid filter, or the search page). Rows that aren't documents (a SQL query that
-returns columns) aren't filtered, so don't select a restricted type's columns in a query that readers outside its
-roles can run.
+part, a term page, the `list_items` Liquid filter, or the search page).
+
+**Raw rows.** A query that returns rows rather than content items (a SQL query returning columns such as
+`DisplayText`, a Lucene or Elasticsearch query with **Return content items** off) can't be checked like an item. A row
+that carries a `ContentItemId` column or field (SQL rows selecting it, search documents) is left out when that item is
+restricted from the reader, failing closed for a published item of a restricted type whose roles aren't indexed yet.
+**A row without a `ContentItemId` is returned as it is, whatever it holds:** a query that selects a restricted type's
+columns or aggregates must select `ContentItemId` too, or be run only by roles that may see every item (its
+`ExecuteApi_` permission, and templates shown only to them).
 
 ## Filtering lists and searches in SQL
 

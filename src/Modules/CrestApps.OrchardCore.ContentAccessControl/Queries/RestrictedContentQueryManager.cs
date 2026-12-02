@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.ContentAccessControl.Services;
 using CrestApps.OrchardCore.Roles.Core;
-using Microsoft.AspNetCore.Http;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Queries;
@@ -9,50 +8,66 @@ using OrchardCore.Queries;
 namespace CrestApps.OrchardCore.ContentAccessControl.Queries;
 
 /// <summary>
-/// Wraps the query manager and takes out of a query's results the restricted content items the reader is not in the
-/// roles of, wherever the query runs in a request: the Liquid <c>query</c> filter, the Razor helpers, the queries API,
-/// GraphQL and scripts. Everything else comes back as Orchard Core returns it: items of types that aren't restricted,
-/// items with no role picked, rows that aren't content items, and every result of a query run outside a request (a
-/// background task, a workflow, a deployment), which has no reader. A query's paging is in its own text (a SQL
-/// <c>LIMIT</c>, a search <c>size</c>), so a page can hold fewer items than it asked for.
+/// Wraps the query manager and takes out of a query's results the restricted content items the reader may not open,
+/// wherever the query runs: the Liquid <c>query</c> filter, the Razor helpers, the queries API, GraphQL, scripts,
+/// workflows and AI tools. A query run outside a request (a background task, a workflow, an AI tool in a background
+/// session) is filtered as an anonymous visitor's, since its results may reach anyone.
 /// </summary>
+/// <remarks>
+/// <para>
+/// A content item is kept when its type isn't restricted, no role is picked on it, or the reader is in one of its
+/// roles. A row that isn't a content item (a SQL query returning columns, a search query returning documents) is kept
+/// unless it carries a <c>ContentItemId</c> whose item is restricted from the reader (checked against
+/// <c>ContentAccessRoleIndex</c>, failing closed for a published item of a restricted type not indexed yet). A row with
+/// no <c>ContentItemId</c> can't be matched to an item and comes back as it is.
+/// </para>
+/// <para>
+/// A query's paging is in its own text (a SQL <c>LIMIT</c>, a search <c>size</c>), so a page can hold fewer items than
+/// it asked for.
+/// </para>
+/// </remarks>
 internal sealed class RestrictedContentQueryManager : IQueryManager
 {
+    /// <summary>
+    /// The column or field of a raw row that names the content item it comes from.
+    /// </summary>
+    public const string ContentItemIdColumn = "ContentItemId";
+
     private readonly IQueryManager _inner;
     private readonly IContentDefinitionManager _contentDefinitionManager;
-    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IContentAccessQueryFilter _filter;
 
-    public RestrictedContentQueryManager(IQueryManager inner, IContentDefinitionManager contentDefinitionManager, IHttpContextAccessor httpContextAccessor)
+    public RestrictedContentQueryManager(IQueryManager inner, IContentDefinitionManager contentDefinitionManager, IContentAccessQueryFilter filter)
     {
         _inner = inner;
         _contentDefinitionManager = contentDefinitionManager;
-        _httpContextAccessor = httpContextAccessor;
+        _filter = filter;
     }
 
     public async Task<IQueryResults> ExecuteQueryAsync(Query query, IDictionary<string, object> parameters)
     {
         var results = await _inner.ExecuteQueryAsync(query, parameters);
 
-        // No request, no reader: the results are the caller's own.
-        if (results?.Items is not { } items || _httpContextAccessor.HttpContext?.User is not { } reader || ContentAccessRoles.SeesEverything(reader))
+        // A request's user, or an anonymous visitor when there is no request.
+        var reader = _filter.GetReader();
+
+        if (results?.Items is not { } items || ContentAccessRoles.SeesEverything(reader))
         {
             return results;
         }
 
         var list = items as IList<object> ?? items.ToList();
-
-        if (!list.Any(item => item is ContentItem))
-        {
-            results.Items = list;
-
-            return results;
-        }
-
+        var rowIds = list.Where(item => item is not ContentItem).Select(RowContentItemId).Where(id => !string.IsNullOrEmpty(id)).ToList();
+        var hiddenRows = rowIds.Count > 0 ? await _filter.GetHiddenAsync(rowIds, reader) : new HashSet<string>();
         var allowed = new List<object>(list.Count);
 
         foreach (var item in list)
         {
-            if (item is not ContentItem contentItem || await IsReadableAsync(contentItem, reader))
+            var keep = item is ContentItem contentItem
+                ? await ContentAccessReadableItems.IsReadableAsync(contentItem, reader, _contentDefinitionManager)
+                : RowContentItemId(item) is not { Length: > 0 } id || !hiddenRows.Contains(id);
+
+            if (keep)
             {
                 allowed.Add(item);
             }
@@ -63,12 +78,34 @@ internal sealed class RestrictedContentQueryManager : IQueryManager
         return results;
     }
 
-    // The rule of every surface: kept when its type isn't restricted, no role is picked, or the reader is in one.
-    private async Task<bool> IsReadableAsync(ContentItem contentItem, System.Security.Claims.ClaimsPrincipal reader)
+    // The content item id a raw row carries: a column of a SQL row, a field of a search document.
+    internal static string RowContentItemId(object row)
     {
-        var roles = await ContentAccessRestriction.GetRoleNamesAsync(contentItem, _contentDefinitionManager);
+        switch (row)
+        {
+            case JsonObject json:
+                foreach (var (name, value) in json)
+                {
+                    if (string.Equals(name, ContentItemIdColumn, StringComparison.OrdinalIgnoreCase) && value is JsonValue jsonValue && jsonValue.TryGetValue<string>(out var id))
+                    {
+                        return id;
+                    }
+                }
 
-        return roles.Count == 0 || ContentAccessRoles.IsInAnyRole(reader, roles);
+                return null;
+            case IDictionary<string, object> dictionary:
+                foreach (var (name, value) in dictionary)
+                {
+                    if (string.Equals(name, ContentItemIdColumn, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return value?.ToString();
+                    }
+                }
+
+                return null;
+            default:
+                return null;
+        }
     }
 
     public Task<Query> NewAsync(string source, JsonNode data = null)
