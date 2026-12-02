@@ -203,6 +203,104 @@ public sealed class AgentCheckoutAllowanceTests : IAsyncLifetime
         Assert.Equal(1, await new AgentCheckoutStore(reader).CountOpenAsync(AgentCommerceToolBase.AssistantPlatformId, TestContext.Current.CancellationToken));
     }
 
+    /// <summary>
+    /// Round 6: the embedded checkout's state request built its context without owning its unit of work, so a store
+    /// checkout it started no longer committed its stock hold at once, and a buyer who had just taken the last units
+    /// elsewhere got a failed save at the end of the request instead of the out-of-stock answer. The request does nothing
+    /// else with its unit of work, so it owns it.
+    /// </summary>
+    [Fact]
+    public async Task TheEmbeddedCheckoutsStateRequest_OwnsItsUnitOfWork()
+    {
+        // Arrange
+        var site = new SiteSettings();
+        var siteService = new Mock<ISiteService>();
+
+        site.Put(new AgenticCommerceSettings { AllowEmbeddedCheckout = true });
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site);
+
+        var platforms = new Mock<IAgentPlatformStore>();
+        platforms.Setup(store => store.FindByIdAsync(PlatformId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AgentPlatform { ItemId = PlatformId, Protocols = [AgenticCommerceConstants.Protocols.Ucp], EmbeddedCheckoutOrigins = ["https://agent.example"] });
+
+        AgentCheckoutContext seen = null;
+        var checkouts = new Mock<IAgentCheckoutService>();
+        checkouts.Setup(service => service.GetAsync(It.IsAny<AgentCheckoutContext>(), "checkout-1", It.IsAny<CancellationToken>()))
+            .Callback((AgentCheckoutContext context, string _, CancellationToken _) => seen = context)
+            .ReturnsAsync(new AgentCheckoutResult());
+
+        var clock = Mock.Of<IClock>(value => value.UtcNow == _now);
+        var urls = new AgentSiteUrls(new HttpContextAccessor(), siteService.Object, new SignedTokenService(new EphemeralDataProtectionProvider(), clock));
+        var embedded = new EmbeddedCheckoutService(
+            new EmbeddedCheckoutPolicy(siteService.Object, platforms.Object, linkGenerator: null, clock),
+            siteService.Object,
+            platforms.Object,
+            Mock.Of<IAgentCheckoutStore>(),
+            checkouts.Object,
+            mapper: null,
+            new UcpProfileBuilder([], checkouts.Object, Mock.Of<IMerchantSigningKeyService>(), urls),
+            urls,
+            signedTokens: null,
+            cookie: null,
+            linkGenerator: null,
+            clock,
+            NullLogger<EmbeddedCheckoutService>.Instance);
+
+        // Act
+        await embedded.GetCheckoutJsonAsync(new AgentCheckout { ItemId = "checkout-1", PlatformId = PlatformId, ProtocolVersion = UcpConstants.Versions[0] }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(seen?.OwnsUnitOfWork);
+    }
+
+    /// <summary>
+    /// What owning the unit of work buys: when another buyer took the last units first, the store checkout's start is
+    /// refused at once with the out-of-stock answer. A caller that doesn't own its unit of work gets no such answer: its
+    /// hold is checked when its unit of work is saved, which fails then (on the embedded checkout's state request before
+    /// round 6, a server error).
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhenAnotherBuyerTookTheLastUnits_AnOwnerOfItsUnitOfWorkIsToldAtOnce(bool ownsUnitOfWork)
+    {
+        // Arrange: the first commit, the new order's stock hold, loses to another buyer's.
+        var session = new Mock<ISession>();
+        session.SetupSequence(value => value.SaveChangesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ConcurrencyException(new Document()))
+            .Returns(Task.CompletedTask)
+            .Returns(Task.CompletedTask);
+
+        var store = new Mock<IAgentCheckoutStore>();
+        store.Setup(value => value.FindByIdAsync("checkout-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AgentCheckout
+            {
+                ItemId = "checkout-1",
+                PlatformId = PlatformId,
+                Status = AgentCheckoutStatus.Incomplete,
+                Lines = [new AgentCheckoutLineInput { ItemId = "mug", Quantity = 1 }],
+                ExpiresUtc = _now.AddHours(1),
+            });
+
+        var services = CreateServices(store.Object, session.Object, new LocalLock(NullLogger<LocalLock>.Instance), SellsMugs(), StartsStoreCheckouts);
+
+        // Act
+        var get = services.GetRequiredService<AgentCheckoutService>().GetAsync(
+            new AgentCheckoutContext { PlatformId = PlatformId, Protocol = AgenticCommerceConstants.Protocols.Ucp, OwnsUnitOfWork = ownsUnitOfWork },
+            "checkout-1",
+            TestContext.Current.CancellationToken);
+
+        // Assert
+        if (ownsUnitOfWork)
+        {
+            Assert.Contains((await get).View.Messages, message => message.Code == AgentMessageCodes.OutOfStock && message.Content.Contains("Someone else is buying"));
+        }
+        else
+        {
+            await Assert.ThrowsAsync<ConcurrencyException>(() => get);
+        }
+    }
+
     private static IAgentItemResolver SellsMugs()
     {
         var items = new Mock<IAgentItemResolver>();
