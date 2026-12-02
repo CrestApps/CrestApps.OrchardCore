@@ -19,10 +19,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="NetTermDays">
+<div class="ocat-limited-wrapper" asp-validation-class-for="NetTermDays">
     <label asp-for="NetTermDays" class="ocat-label">@T["Due within (days)"]</label>
-    <div class="ocat-end">
-        <input asp-for="NetTermDays" type="number" min="0" max="365" class="form-control" style="max-width: 10rem" />
+    <div class="ocat-limited">
+        <input asp-for="NetTermDays" type="number" min="0" max="365" class="form-control" />
         <span class="hint">@T["When the transfer is due, which drives the reminders. Use 0 for no due date."]</span>
     </div>
 </div>

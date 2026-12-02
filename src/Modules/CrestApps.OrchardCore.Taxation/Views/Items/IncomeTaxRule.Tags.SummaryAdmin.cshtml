@@ -28,6 +28,14 @@
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Rate"]">@rate.ToString("0.####", CultureInfo.CurrentCulture) %</span>
 }
+@if (rule.PayerValue == IncomeTaxPayerValueKinds.Rate)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Each payer has its own rate"]"><i class="fa-solid fa-building text-secondary me-1" aria-hidden="true"></i>@T["Payer's rate"]</span>
+}
+else if (rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Each payer has its own multiplier"]"><i class="fa-solid fa-building text-secondary me-1" aria-hidden="true"></i>@T["Payer's multiplier"]</span>
+}
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Applies"]"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@rule.EffectiveFrom.ToString("d", CultureInfo.CurrentCulture)@(rule.EffectiveTo is { } to ? " – " + to.ToString("d", CultureInfo.CurrentCulture) : string.Empty)</span>
 @if (rule.IsVerified)
 {

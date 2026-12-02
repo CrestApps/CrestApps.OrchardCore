@@ -1,6 +1,6 @@
 @model BlackoutPeriodEditViewModel
 
-<div class="ocat-wrapper"><label asp-for="TeamId" class="ocat-label">@T["Team"]</label><div class="ocat-end"><select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select" style="max-width: 24rem"><option value="">@T["Every team"]</option></select><span class="hint">@T["The dates apply to this team and the teams under it."]</span></div></div>
+<div class="ocat-wrapper"><label asp-for="TeamId" class="ocat-label">@T["Team"]</label><div class="ocat-end"><select asp-for="TeamId" asp-items="Model.TeamOptions" class="form-select"><option value="">@T["Every team"]</option></select><span class="hint">@T["The dates apply to this team and the teams under it."]</span></div></div>
 <div class="ocat-wrapper">
     <label asp-for="TypeIds" class="ocat-label">@T["Time-off types"]</label>
     <div class="ocat-end">

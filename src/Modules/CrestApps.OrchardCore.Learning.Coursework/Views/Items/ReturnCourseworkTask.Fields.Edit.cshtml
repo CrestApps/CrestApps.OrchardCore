@@ -2,13 +2,17 @@
 
 @model ReturnCourseworkTaskViewModel
 
-<div class="mb-3">
-    <label asp-for="SubmissionId" class="form-label">@T["Submission id"]</label>
-    <input asp-for="SubmissionId" class="form-control code" />
-    <span class="hint">@T["The submission, such as {0}.", "{{ Workflow.Input.SubmissionId }}"]</span>
+<div class="ocat-wrapper">
+    <label asp-for="SubmissionId" class="ocat-label">@T["Submission id"]</label>
+    <div class="ocat-end">
+        <input asp-for="SubmissionId" class="form-control code" />
+        <span class="hint">@T["The submission, such as {0}.", "{{ Workflow.Input.SubmissionId }}"]</span>
+    </div>
 </div>
-<div class="mb-3">
-    <label asp-for="Feedback" class="form-label">@T["Feedback"]</label>
-    <textarea asp-for="Feedback" rows="3" class="form-control"></textarea>
-    <span class="hint">@T["What the learner should change. Supports Liquid."]</span>
+<div class="ocat-wrapper">
+    <label asp-for="Feedback" class="ocat-label">@T["Feedback"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Feedback" rows="3" class="form-control"></textarea>
+        <span class="hint">@T["What the learner should change. Supports Liquid."]</span>
+    </div>
 </div>

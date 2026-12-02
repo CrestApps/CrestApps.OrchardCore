@@ -55,19 +55,18 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="SaleEnds">
-    <label class="ocat-label" asp-for="SaleStarts">@T["Sale runs"]</label>
-    <div class="ocat-end">
-        <div class="row g-2">
-            <div class="col-sm-6">
-                <label asp-for="SaleStarts" class="form-label small text-body-secondary mb-1">@T["From"]</label>
-                <input type="datetime-local" asp-for="SaleStarts" class="form-control" />
-            </div>
-            <div class="col-sm-6">
-                <label asp-for="SaleEnds" class="form-label small text-body-secondary mb-1">@T["Until"]</label>
-                <input type="datetime-local" asp-for="SaleEnds" class="form-control" />
-            </div>
-        </div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="SaleStarts">
+    <label asp-for="SaleStarts" class="ocat-label">@T["Sale starts"]</label>
+    <div class="ocat-limited">
+        <input type="datetime-local" asp-for="SaleStarts" class="form-control" />
+        <span asp-validation-for="SaleStarts"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="SaleEnds">
+    <label asp-for="SaleEnds" class="ocat-label">@T["Sale ends"]</label>
+    <div class="ocat-limited">
+        <input type="datetime-local" asp-for="SaleEnds" class="form-control" />
         <span class="hint">@T["In the site's time zone. Listings switch to and from the sale price within a minute of these times."]</span>
         <span asp-validation-for="SaleEnds"></span>
     </div>
@@ -95,26 +94,28 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="MinQuantity">
-    <label class="ocat-label" asp-for="MinQuantity">@T["Quantity"]</label>
-    <div class="ocat-end">
-        <div class="row g-2">
-            <div class="col-sm-4">
-                <label asp-for="MinQuantity" class="form-label small text-body-secondary mb-1">@T["At least"]</label>
-                <input type="number" min="1" step="1" asp-for="MinQuantity" class="form-control" placeholder="1" />
-            </div>
-            <div class="col-sm-4">
-                <label asp-for="MaxQuantity" class="form-label small text-body-secondary mb-1">@T["At most"]</label>
-                <input type="number" min="1" step="1" asp-for="MaxQuantity" class="form-control" />
-            </div>
-            <div class="col-sm-4">
-                <label asp-for="QuantityStep" class="form-label small text-body-secondary mb-1">@T["In packs of"]</label>
-                <input type="number" min="1" step="1" asp-for="QuantityStep" class="form-control" placeholder="1" />
-            </div>
-        </div>
-        <span class="hint">@T["Optional. How many a buyer can put in their cart: at least so many, at most so many, and in packs, such as 6 for a six-pack."]</span>
+<div class="ocat-limited-wrapper" asp-validation-class-for="MinQuantity">
+    <label asp-for="MinQuantity" class="ocat-label">@T["Least quantity"]</label>
+    <div class="ocat-limited">
+        <input type="number" min="1" step="1" asp-for="MinQuantity" class="form-control" placeholder="1" />
         <span asp-validation-for="MinQuantity"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="MaxQuantity">
+    <label asp-for="MaxQuantity" class="ocat-label">@T["Most quantity"]</label>
+    <div class="ocat-limited">
+        <input type="number" min="1" step="1" asp-for="MaxQuantity" class="form-control" />
         <span asp-validation-for="MaxQuantity"></span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="QuantityStep">
+    <label asp-for="QuantityStep" class="ocat-label">@T["In packs of"]</label>
+    <div class="ocat-limited">
+        <input type="number" min="1" step="1" asp-for="QuantityStep" class="form-control" placeholder="1" />
+        <span class="hint">@T["Optional. How many a buyer can put in their cart: at least so many, at most so many, and in packs, such as 6 for a six-pack."]</span>
+        <span asp-validation-for="QuantityStep"></span>
     </div>
 </div>
 

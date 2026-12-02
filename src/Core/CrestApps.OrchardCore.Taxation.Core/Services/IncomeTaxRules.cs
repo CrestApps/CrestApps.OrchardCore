@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Data.YesSql.Indexes;
@@ -165,6 +166,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
     {
         // A recipe or a deployment plan hands the values in; a page sets them itself and passes none.
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+        ReadLegacyPayerRate(context.Model, context.Data);
         Normalize(context.Model);
         EnsureSource(context.Model);
         KeepVerificationOnlyFrom(context.Model, context.Data);
@@ -184,12 +186,25 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
     public override Task UpdatingAsync(UpdatingContext<IncomeTaxRule> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+        ReadLegacyPayerRate(context.Model, context.Data);
         Normalize(context.Model);
         EnsureSource(context.Model);
         KeepVerificationOnlyFrom(context.Model, context.Data);
         context.Model.ModifiedUtc = _clock.UtcNow;
 
         return Task.CompletedTask;
+    }
+
+    // A recipe or deployment plan written before rules had PayerValue says RateFromRegistration instead.
+    private static void ReadLegacyPayerRate(IncomeTaxRule rule, JsonNode data)
+    {
+        if (data is JsonObject values
+            && !values.ContainsKey(nameof(IncomeTaxRule.PayerValue))
+            && values.TryGetPropertyValue("RateFromRegistration", out var legacy)
+            && legacy?.GetValueKind() == JsonValueKind.True)
+        {
+            rule.PayerValue = IncomeTaxPayerValueKinds.Rate;
+        }
     }
 
     // A rule is checked as it is: any change clears the check, unless the values handed in carry one (the Verify action,
@@ -255,6 +270,9 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         rule.Jurisdiction = rule.Jurisdiction?.Trim().ToUpperInvariant();
         rule.CollectedBy = string.IsNullOrWhiteSpace(rule.CollectedBy) ? null : rule.CollectedBy.Trim().ToUpperInvariant();
         rule.ShareOfTaxCode = string.IsNullOrWhiteSpace(rule.ShareOfTaxCode) ? null : rule.ShareOfTaxCode.Trim().ToUpperInvariant();
+
+        // A kind Taxation doesn't know is kept as typed, for validation to refuse.
+        rule.PayerValue = string.IsNullOrWhiteSpace(rule.PayerValue) ? null : IncomeTaxPayerValueKinds.Find(rule.PayerValue) ?? rule.PayerValue.Trim();
         rule.ExceptJurisdictions = [.. (rule.ExceptJurisdictions ?? [])
             .Where(jurisdiction => !string.IsNullOrWhiteSpace(jurisdiction))
             .Select(jurisdiction => jurisdiction.Trim().ToUpperInvariant())
@@ -323,6 +341,8 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
             ValidateMethod(context, rule);
         }
 
+        ValidatePayerValue(context, rule);
+
         if (rule.Rate is < 0 or > 100 || rule.SupplementalRate is < 0 or > 100 || rule.SupplementalExcessRate is < 0 or > 100)
         {
             context.Result.Fail(new ValidationResult(S["A rate is a percent from 0 to 100."], [nameof(IncomeTaxRule.Rate)]));
@@ -358,6 +378,31 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
         }
     }
 
+    // Each payer's own value replaces one amount: the rate of a percentage rule or the multiplier of a share.
+    private void ValidatePayerValue(ValidatingContext<IncomeTaxRule> context, IncomeTaxRule rule)
+    {
+        if (rule.PayerValue is null)
+        {
+            return;
+        }
+
+        var isShare = string.Equals(rule.Source, IncomeTaxRuleSources.ShareOfTax, StringComparison.OrdinalIgnoreCase);
+
+        if (IncomeTaxPayerValueKinds.Find(rule.PayerValue) is not { } kind)
+        {
+            context.Result.Fail(new ValidationResult(S["Each payer's own value is a rate or a multiplier."], [nameof(IncomeTaxRule.PayerValue)]));
+        }
+        else if (kind == IncomeTaxPayerValueKinds.Multiplier && !isShare)
+        {
+            context.Result.Fail(new ValidationResult(S["Only a share of another tax takes each payer's own multiplier."], [nameof(IncomeTaxRule.PayerValue)]));
+        }
+        else if (kind == IncomeTaxPayerValueKinds.Rate
+            && (isShare || _services.GetService<ITaxCalculationMethodProvider>()?.GetMethod(rule.Method) is not { } method || !method.Inputs.HasFlag(TaxCalculationMethodInputs.Rate)))
+        {
+            context.Result.Fail(new ValidationResult(S["Only a rule worked out at a rate takes each payer's own rate."], [nameof(IncomeTaxRule.PayerValue)]));
+        }
+    }
+
     private void ValidateMethod(ValidatingContext<IncomeTaxRule> context, IncomeTaxRule rule)
     {
         var withholding = _services.GetServices<IIncomeTaxWithholdingMethod>().FirstOrDefault(candidate => string.Equals(candidate.Name, rule.Method, StringComparison.OrdinalIgnoreCase));
@@ -380,7 +425,7 @@ public sealed class IncomeTaxRuleHandler : CatalogEntryHandlerBase<IncomeTaxRule
             return;
         }
 
-        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.Rate) && rule.Rate is null && !rule.RateFromRegistration)
+        if (method.Inputs.HasFlag(TaxCalculationMethodInputs.Rate) && rule.Rate is null && rule.PayerValue != IncomeTaxPayerValueKinds.Rate)
         {
             context.Result.Fail(new ValidationResult(S["Enter the rate, or use the payer's own rate."], [nameof(IncomeTaxRule.Rate)]));
         }
@@ -648,8 +693,8 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
     }
 
     /// <summary>
-    /// Gets the payer's registration a rule takes its own rate from: of the registrations with the jurisdiction that
-    /// collects the tax, the one that covers the rule's tax category, else one that names no category, else the first.
+    /// Gets the payer's registration that covers a rule's tax: of the registrations with the jurisdiction that collects
+    /// the tax, the one that covers the rule's tax category, else one that names no category, else the first.
     /// </summary>
     /// <param name="rule">The rule.</param>
     /// <param name="registrations">The payer's registrations.</param>
@@ -668,6 +713,22 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             ?? candidates.FirstOrDefault();
     }
 
+    /// <summary>
+    /// Gets the value the payer has for a rule's tax on the pay date, by the rule's tax code, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="rule">The rule.</param>
+    /// <param name="request">The request, with the payer's values.</param>
+    /// <returns>The value, or <see langword="null"/>.</returns>
+    public static decimal? PayerValueFor(IncomeTaxRule rule, IncomeTaxRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        ArgumentNullException.ThrowIfNull(request);
+
+        return string.IsNullOrEmpty(rule.TaxCode)
+            ? null
+            : (request.PayerValues ?? []).FirstOrDefault(value => string.Equals(value?.TaxCode, rule.TaxCode, StringComparison.OrdinalIgnoreCase))?.Value;
+    }
+
     private IIncomeTaxWithholdingMethod WithholdingMethod(IncomeTaxRule rule)
         => _withholdingMethods.FirstOrDefault(method => string.Equals(method.Name, rule.Method, StringComparison.OrdinalIgnoreCase));
 
@@ -681,7 +742,11 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             return null;
         }
 
-        var tax = Math.Round(of.Sum(line => line.Amount), 2, MidpointRounding.AwayFromZero) * (rule.ShareMultiplier ?? 1m);
+        // The payer's own multiplier, such as a reduced Employment Insurance employer rate, replaces the rule's.
+        var multiplier = rule.PayerValue == IncomeTaxPayerValueKinds.Multiplier && PayerValueFor(rule, request) is { } payerMultiplier
+            ? payerMultiplier
+            : rule.ShareMultiplier ?? 1m;
+        var tax = Math.Round(of.Sum(line => line.Amount), 2, MidpointRounding.AwayFromZero) * multiplier;
 
         if (rule.YearlyMaximum is { } maximum)
         {
@@ -710,19 +775,16 @@ public sealed class IncomeTaxRulesProvider : IIncomeTaxProvider
             }
         }
 
-        // The payer's own rate, from its registration with the jurisdiction that collects the tax.
-        if (rule.RateFromRegistration)
+        // The payer's own rate, the value it has for the tax's code on the pay date.
+        if (rule.PayerValue == IncomeTaxPayerValueKinds.Rate)
         {
-            var collector = rule.CollectedBy ?? rule.Jurisdiction;
-            var payerRate = RegistrationFor(rule, request.Registrations)?.Rate;
-
-            if (payerRate is { } rate)
+            if (PayerValueFor(rule, request) is { } rate)
             {
-                rule = rule.WithRate(rate);
+                rule = rule.WithPayerValue(rate);
             }
             else if (rule.Rate is null)
             {
-                result.Warnings.Add(S["{0} was not worked out: the payer has no rate on its {1} registration.", rule.Name, collector]);
+                result.Warnings.Add(S["{0} was not worked out: the payer has no rate for {1}.", rule.Name, rule.TaxCode]);
 
                 return null;
             }

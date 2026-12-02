@@ -37,13 +37,13 @@
         <span class="hint">@T["Tick none to allow all. Managers can always add and correct punches."]</span>
     </div>
 </div>
-<div class="ocat-wrapper"><label asp-for="BlockEarlyPunchInMinutes" class="ocat-label">@T["Earliest clock-in"]</label><div class="ocat-end"><div class="input-group" style="max-width: 16rem"><input asp-for="BlockEarlyPunchInMinutes" type="number" step="1" min="0" max="720" class="form-control" style="max-width: 12rem" /><span class="input-group-text">@T["minutes before"]</span></div><span class="hint">@T["Optional. Clocking in more than this long before a shift is refused. Leave empty to allow it any time."]</span></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="BlockEarlyPunchInMinutes" class="ocat-label">@T["Earliest clock-in"]</label><div class="ocat-limited"><div class="input-group"><input asp-for="BlockEarlyPunchInMinutes" type="number" step="1" min="0" max="720" class="form-control" /><span class="input-group-text">@T["minutes before"]</span></div><span class="hint">@T["Optional. Clocking in more than this long before a shift is refused. Leave empty to allow it any time."]</span></div></div>
 <div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="RequireGeofence" class="form-check-input" /><label asp-for="RequireGeofence" class="form-check-label">@T["Workers clock in at the work site"]</label><span class="hint dashed">@T["Punches from the browser or the app must share a location. Punches farther from the team&#39;s site coordinates than the radius are recorded and flagged."]</span></div></div></div>
-<div class="ocat-wrapper"><label asp-for="GeofenceRadiusMeters" class="ocat-label">@T["Site radius"]</label><div class="ocat-end"><div class="input-group" style="max-width: 12rem"><input asp-for="GeofenceRadiusMeters" type="number" step="10" min="10" max="50000" class="form-control" style="max-width: 12rem" /><span class="input-group-text">@T["meters"]</span></div></div></div>
+<div class="ocat-limited-wrapper"><label asp-for="GeofenceRadiusMeters" class="ocat-label">@T["Site radius"]</label><div class="ocat-limited"><div class="input-group"><input asp-for="GeofenceRadiusMeters" type="number" step="10" min="10" max="50000" class="form-control" /><span class="input-group-text">@T["meters"]</span></div></div></div>
 <div class="ocat-wrapper">
     <label asp-for="MissedPunchHandling" class="ocat-label">@T["A forgotten clock-out"]</label>
     <div class="ocat-end">
-        <select asp-for="MissedPunchHandling" class="form-select" style="max-width: 26rem">
+        <select asp-for="MissedPunchHandling" class="form-select">
             <option value="Flag">@T["Isn't paid until a manager fixes it"]</option>
             <option value="CloseAtScheduledEnd">@T["Is paid to the end of the shift"]</option>
         </select>

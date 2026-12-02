@@ -3160,8 +3160,7 @@
 				id: "report-designer-limit",
 				type: "number",
 				min: "1",
-				className: "form-control form-control-sm",
-				style: { width: "6rem" },
+				className: "form-control form-control-sm w-auto",
 				value: query.limit == null ? "" : String(query.limit),
 				placeholder: app.t("All"),
 				onchange: function(event) {

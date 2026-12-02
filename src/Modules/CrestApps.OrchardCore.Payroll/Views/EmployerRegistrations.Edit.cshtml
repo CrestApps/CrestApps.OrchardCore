@@ -1,51 +1,66 @@
 @model EmployerViewModel
+@using CrestApps.OrchardCore.Taxation.Core
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
 
-<p class="hint">@T["The employer's accounts with tax agencies. For an agency rate that changes, add a row with the same jurisdiction, agency and account and the day the new rate starts. Leave a row empty to drop it."]</p>
-<p class="hint">@T["When the employer has several accounts in one jurisdiction (a state's income tax withholding and its unemployment insurance), name the tax categories each covers under Taxes, such as IncomeTax or Unemployment: a tax on the employer's own rate reads the account of its category."]</p>
-<p class="hint">@T["In Canada, add CA with the CRA business number and its payroll program account (such as 123456789RP0001) and your remitter type, and CA-QC with the Revenu Québec identification number (such as 1234567890TQ0001) for employees in Quebec."]</p>
-<span asp-validation-for="Registrations" class="text-danger"></span>
-<div class="table-responsive">
-    <table class="table table-sm align-middle">
-        <thead>
-            <tr>
-                <th scope="col">@T["Jurisdiction"]</th>
-                <th scope="col">@T["Agency"]</th>
-                <th scope="col">@T["Account id"]</th>
-                <th scope="col">@T["Deposits"]</th>
-                <th scope="col">@T["Taxes"]</th>
-                <th scope="col">@T["Rate %"]</th>
-                <th scope="col">@T["From"]</th>
-            </tr>
-        </thead>
-        <tbody>
-            @for (var i = 0; i < Model.Registrations.Count; i++)
-            {
+@{
+    var prefix = Html.NameFor(m => m.Registrations).ToString();
+    var canManageJurisdictions = await AuthorizationService.AuthorizeAsync(User, TaxationPermissions.ManageTaxation);
+    var templateRow = new EmployerRegistrationRowEditor(prefix, "__KEY__", new EmployerRegistrationRow(), Model);
+}
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div data-repeater>
+    <p class="hint">@T["The employer's accounts with tax agencies. Rates an agency assigns, such as an unemployment insurance rate, go under Assigned Rates."]</p>
+    <p class="hint">@T["With several accounts in one jurisdiction, such as a state's income tax withholding and its unemployment insurance, choose the tax each account covers. In Canada, add CA with the CRA payroll program account (such as 123456789RP0001), and CA-QC with the Revenu Québec number (such as 1234567890TQ0001) for employees in Quebec."]</p>
+    <span asp-validation-for="Registrations" class="text-danger"></span>
+
+    <div class="table-responsive position-relative" data-repeater-table @(Model.Registrations.Count == 0 ? "hidden" : null)>
+        <table class="table table-sm align-middle">
+            <thead>
                 <tr>
-                    <td><input asp-for="Registrations[i].Jurisdiction" class="form-control form-control-sm text-uppercase" placeholder="US-CA" aria-label="@T["Jurisdiction"]" /></td>
-                    <td><input asp-for="Registrations[i].Agency" class="form-control form-control-sm" aria-label="@T["Agency"]" /></td>
-                    <td><input asp-for="Registrations[i].AccountId" class="form-control form-control-sm" autocomplete="off" aria-label="@T["Account id"]" /></td>
-                    <td><input asp-for="Registrations[i].DepositFrequency" class="form-control form-control-sm" placeholder="@T["Monthly"]" list="payroll-deposit-schedules" aria-label="@T["Deposits"]" /></td>
-                    <td><input asp-for="Registrations[i].Categories" class="form-control form-control-sm" placeholder="Unemployment" aria-label="@T["Taxes"]" /></td>
-                    <td><input asp-for="Registrations[i].Rate" class="form-control form-control-sm" inputmode="decimal" style="max-width: 6rem" placeholder="2.7" aria-label="@T["Rate %"]" /></td>
-                    <td><input asp-for="Registrations[i].RateFrom" type="date" class="form-control form-control-sm" aria-label="@T["From"]" /></td>
+                    <th scope="col" style="min-width: 12rem">@T["Jurisdiction"]</th>
+                    <th scope="col" style="min-width: 8rem">@T["Agency"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["Account id"]</th>
+                    <th scope="col" style="min-width: 9rem">@T["Deposits"]</th>
+                    <th scope="col" style="min-width: 10rem">@T["Taxes"]</th>
+                    <th scope="col"><span class="visually-hidden">@T["Actions"]</span></th>
                 </tr>
+            </thead>
+            <tbody data-repeater-rows>
+                @for (var i = 0; i < Model.Registrations.Count; i++)
+                {
+                    <partial name="_EmployerRegistrationRow" model="new EmployerRegistrationRowEditor(prefix, i.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Registrations[i], Model)" />
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="text-muted" data-repeater-empty @(Model.Registrations.Count == 0 ? null : "hidden")>@T["No tax registrations yet."]</p>
+
+    <template data-repeater-template>
+        <partial name="_EmployerRegistrationRow" model="templateRow" />
+    </template>
+
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Registration"]</button>
+        <span class="hint m-0">
+            @T["The jurisdictions are Taxation's tax jurisdictions, by code (such as US-MI), and the ones the income tax rules are for."]
+            @if (canManageJurisdictions)
+            {
+                <a asp-action="Index" asp-controller="TaxJurisdictions" asp-area="CrestApps.OrchardCore.Taxation" target="_blank">@T["Manage tax jurisdictions"]</a>
             }
-        </tbody>
-    </table>
-    <datalist id="payroll-deposit-schedules">
-        <option value="Monthly">@T["Monthly, by the 15th of the next month"]</option>
-        <option value="SemiWeekly">@T["Semi-weekly (United States)"]</option>
-        <option value="Quarterly">@T["Quarterly, by the end of the next month"]</option>
-        <option value="QuarterlyMidMonth">@T["Quarterly, by the 15th of the next month (Canada)"]</option>
-        <option value="TwiceMonthly">@T["Twice a month (Canada, accelerated threshold 1)"]</option>
-        <option value="FourTimesMonthly">@T["Four times a month (Canada, accelerated threshold 2)"]</option>
-        <option value="Annual">@T["Once a year"]</option>
-    </datalist>
+        </span>
+    </div>
 </div>
+
 <div class="ocat-wrapper">
     <label asp-for="WorkJurisdictions" class="ocat-label">@T["Where people work"]</label>
     <div class="ocat-end">
-        <input asp-for="WorkJurisdictions" class="form-control text-uppercase" style="max-width: 24rem" placeholder="US-MI, US-MI-DETROIT" />
-        <span class="hint">@T["The tax jurisdictions, separated by commas, of the place people work when their pay profile names no work site team or the team has no jurisdictions, such as a business with one location. A work site team's jurisdictions come first."]</span>
+        <select asp-for="WorkJurisdictions" asp-items="Model.JurisdictionOptions" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" title="@T["No jurisdiction"]"></select>
+        <span class="hint">@T["The tax jurisdictions of the place people work when their pay profile names no work site team or the team has no jurisdictions, such as a business with one location. A work site team's jurisdictions come first."]</span>
     </div>
 </div>
+
+<partial name="_PayrollRowRepeater" />

@@ -11,10 +11,10 @@
         <span class="hint">@T["When Transactions is on, completing a billed work order makes its invoice."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="FixedPrice" class="ocat-label">@T["Fixed price"]</label>
-    <div class="ocat-end">
-        <input asp-for="FixedPrice" type="number" min="0" step="0.01" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="FixedPrice" type="number" min="0" step="0.01" class="form-control" />
     </div>
 </div>
 <div class="ocat-wrapper">

@@ -10,6 +10,8 @@ import {
     assignmentToastTitle,
     classifyAssignment,
     classifyInbound,
+    composerDraftKey,
+    createLeaveGuard,
     createRecentNotifications,
     isThreadInView,
     maxTicks,
@@ -359,6 +361,75 @@ import {
     var fileInput = composerForm ? composerForm.querySelector('[data-composer-files]') : null;
     var pending = [];
 
+    // ---- Leaving the page and the unsent reply -----------------------------------------------------------------
+
+    // Another part of the page can send the browser elsewhere while the agent is typing (the contact center bar opens
+    // the record of a call the dialer just connected). Until the next page arrives this one stays on screen and keeps
+    // taking keys, and an Enter then posted the half-written reply and cancelled the page that was opening. Nothing
+    // is sent from the moment the page starts to leave; the reply is kept for when the agent comes back.
+    var leaveGuard = createLeaveGuard(10000);
+
+    root.addEventListener('beforeunload', function () { leaveGuard.arm(); });
+    root.addEventListener('pageshow', function () { leaveGuard.reset(); });
+
+    // The reply is kept in this browser tab under the conversation's own id, so it only ever comes back into this
+    // conversation's composer. The browser's own form restore is off on the composer (autocomplete="off"): it put a
+    // half-written reply back into a page the agent returned to, ready to go out with the next Enter.
+    var draftKey = composerDraftKey(view.conversationId);
+
+    function readDraft() {
+        try {
+            return draftKey ? root.sessionStorage.getItem(draftKey) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function saveDraft() {
+        try {
+            if (!draftKey || !composerBody) { return; }
+
+            if (composerBody.value) {
+                root.sessionStorage.setItem(draftKey, composerBody.value);
+            } else {
+                root.sessionStorage.removeItem(draftKey);
+            }
+        } catch (e) {
+            // Storage blocked or full: the reply is simply not kept.
+        }
+    }
+
+    function clearDraft() {
+        try {
+            if (draftKey) { root.sessionStorage.removeItem(draftKey); }
+        } catch (e) {
+            // Nothing was kept.
+        }
+    }
+
+    if (composerForm) {
+        var keptDraft = readDraft();
+
+        if (keptDraft && !composerBody.value) {
+            composerBody.value = keptDraft;
+            updateCounter();
+        }
+
+        composerBody.addEventListener('input', saveDraft);
+
+        // Runs before the attachment handler below: a page on its way out sends nothing.
+        composerForm.addEventListener('submit', function (event) {
+            if (leaveGuard.isLeaving()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                return;
+            }
+
+            clearDraft();
+        }, true);
+    }
+
     function composerText(name) {
         return composerForm ? (composerForm.getAttribute(name) || '') : '';
     }
@@ -641,6 +712,15 @@ import {
                     return;
                 }
 
+                // Fitting pictures takes a moment, and the page may have started to leave meanwhile.
+                if (leaveGuard.isLeaving()) {
+                    sending = false;
+
+                    if (submitButton) { submitButton.disabled = false; }
+
+                    return;
+                }
+
                 var transfer = new DataTransfer();
 
                 results.forEach(function (result) { transfer.items.add(result.fitted); });
@@ -666,6 +746,10 @@ import {
 
             if (event.key === 'Enter' && sends && !event.isComposing) {
                 event.preventDefault();
+
+                if (leaveGuard.isLeaving()) {
+                    return;
+                }
 
                 if (composerBody.value.trim() || pending.length > 0) {
                     composerBody.form.requestSubmit();

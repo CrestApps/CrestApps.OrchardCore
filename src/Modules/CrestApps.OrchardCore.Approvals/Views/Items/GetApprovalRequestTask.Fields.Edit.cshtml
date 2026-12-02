@@ -3,8 +3,10 @@
 @model ApprovalTaskViewModel
 
 <p class="hint">@T["Reads where a request is; empty RequestId reads the workflow's correlation id."]</p>
-<div class="mb-3">
-    <label asp-for="RequestId" class="form-label">@T["Request id"]</label>
-    <input asp-for="RequestId" class="form-control code" />
-    <span class="hint">@T["Liquid. Example: {{ Workflow.Input.RequestId }}"]</span>
+<div class="ocat-wrapper">
+    <label asp-for="RequestId" class="ocat-label">@T["Request id"]</label>
+    <div class="ocat-end">
+        <input asp-for="RequestId" class="form-control code" />
+        <span class="hint">@T["Liquid. Example: {{ Workflow.Input.RequestId }}"]</span>
+    </div>
 </div>

@@ -69,7 +69,7 @@ else
                 <tr>
                     <th scope="col">@T["Date"]</th>
                     <th scope="col">@T["Booked"]</th>
-                    <th scope="col">@T["Capacity"]</th>
+                    <th scope="col" class="text-nowrap">@T["Capacity"]</th>
                     <th scope="col">@T["Price"]</th>
                     <th scope="col">@T["Closed"]</th>
                     <th scope="col"></th>
@@ -84,8 +84,8 @@ else
                     <tr>
                         <td>@(start is null ? slot.SlotKey : isTime ? start.Value.ToString("f", culture) : start.Value.ToString("D", culture))</td>
                         <td>@T["{0} paid, {1} held", slot.Sold, slot.Held]</td>
-                        <td><input form="@formId" name="capacity" type="number" min="@(slot.Held + slot.Sold)" value="@slot.Capacity" class="form-control form-control-sm" style="max-width: 7rem;" aria-label="@T["Capacity"]" /></td>
-                        <td><input form="@formId" name="price" type="number" step="@moneyStep" min="0" value="@slot.Price?.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" style="max-width: 8rem;" placeholder="@T["The product's"]" aria-label="@T["Price"]" /></td>
+                        <td><input form="@formId" name="capacity" type="number" min="@(slot.Held + slot.Sold)" value="@slot.Capacity" class="form-control form-control-sm" aria-label="@T["Capacity"]" /></td>
+                        <td><input form="@formId" name="price" type="number" step="@moneyStep" min="0" value="@slot.Price?.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" placeholder="@T["The product's"]" aria-label="@T["Price"]" /></td>
                         <td>
                             <div class="form-check">
                                 <input form="@formId" name="closed" type="checkbox" value="true" class="form-check-input" checked="@slot.Closed" id="@(formId)-closed" aria-label="@T["Closed"]" />

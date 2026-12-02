@@ -1,8 +1,8 @@
 @model RequiredLearningEditViewModel
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="DueRule" class="ocat-label">@T["Due"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="DueRule" class="form-select" data-due-rule>
             <option value="@RequiredLearningDueRule.None">@T["No due date"]</option>
             <option value="@RequiredLearningDueRule.FixedDate">@T["On a date"]</option>

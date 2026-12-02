@@ -17,9 +17,16 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
         var rate = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("EffectiveFrom", Text("The first day of the rate, yyyy-MM-dd.")),
-                ("Rate", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The rate, as a percent such as 2.7.")))
+                ("EffectiveFrom", Text("The first day of the value, yyyy-MM-dd.")),
+                ("Rate", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The value: a percent such as 2.7 for a tax that takes a rate, or a multiplier such as 1.2 for one that takes a multiplier.")))
             .Required("EffectiveFrom", "Rate");
+
+        var taxValue = new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Properties(
+                ("TaxCode", Text("The code of the income tax rule the value is for, such as US-TX-SUI, CA-QC-HSF or CA-EI-ER.")),
+                ("Rates", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(rate).Description("The values the agency assigned, each from a day on.")))
+            .Required("TaxCode");
 
         var registration = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
@@ -29,7 +36,7 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                 ("AccountId", Text("The employer's account id with the agency.")),
                 ("DepositFrequency", Text("How often taxes are deposited, such as Monthly or SemiWeekly.")),
                 ("Categories", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax categories the registration covers when the employer has several in one jurisdiction, such as IncomeTax or Unemployment; empty for any.")),
-                ("Rates", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(rate).Description("The rates the agency assigned, each from a day on.")))
+                ("Rates", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(rate).Description("Obsolete: rates are kept by tax code in TaxValues. A registration's rates move to the taxes whose rules take each payer's rate from that registration.")))
             .Required("Jurisdiction");
 
         _cached ??= new JsonSchemaBuilder()
@@ -56,6 +63,7 @@ internal sealed class EmployersRecipeStepSchema : IRecipeStep
                             ("ContactEmail", Text("The payroll contact's email.")),
                             ("ContactPhone", Text("The payroll contact's phone.")),
                             ("Registrations", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(registration).Description("The employer's tax registrations.")),
+                            ("TaxValues", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(taxValue).Description("The values the agencies assigned the employer for taxes whose rule takes each payer's own value, by tax code: an unemployment insurance rate or a reduced EI multiplier.")),
                             ("WorkJurisdictions", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The tax jurisdictions where the employer's people work when their pay profile names no work site team (or the team has none), such as US-MI and US-MI-DETROIT.")),
                             ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Active", "Inactive").Description("Whether the employer runs payroll.")))
                         .Required("Name")

@@ -136,6 +136,7 @@ public sealed class Startup : StartupBase
         // The suppression list travels between sites, so another site stops sending to the same addresses.
         services.AddRecipeExecutionStep<EmailSuppressionsStep>();
         services.AddScoped<IRecipeStep, EmailSuppressionsRecipeStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, EmailInboundSettingsSchema>();
         services.AddDeployment<EmailSuppressionsDeploymentSource, EmailSuppressionsDeploymentStep, SummaryDeploymentStepDisplayDriver<EmailSuppressionsDeploymentStep>>();
         services.AddDeploymentStepSchema<EmailSuppressionsDeploymentStepSchema>();
 

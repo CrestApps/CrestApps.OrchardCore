@@ -3,6 +3,7 @@ using System.Security.Claims;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
@@ -10,8 +11,11 @@ using CrestApps.OrchardCore.Payroll.Core.Canada;
 using CrestApps.OrchardCore.Payroll.Core.Indexes;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
+using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
@@ -102,6 +106,9 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
 {
     private readonly EmployerStore _store;
     private readonly IClock _clock;
+    private readonly IServiceProvider _services;
+    private readonly ILogger _logger;
+    private IReadOnlyList<IncomeTaxRule> _rules;
 
     internal readonly IStringLocalizer S;
 
@@ -110,22 +117,25 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
     /// </summary>
     /// <param name="store">The store.</param>
     /// <param name="clock">The clock.</param>
+    /// <param name="services">The services, for Taxation's income tax rules.</param>
+    /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public EmployerHandler(EmployerStore store, IClock clock, IStringLocalizer<EmployerHandler> stringLocalizer)
+    public EmployerHandler(EmployerStore store, IClock clock, IServiceProvider services, ILogger<EmployerHandler> logger, IStringLocalizer<EmployerHandler> stringLocalizer)
     {
         _store = store;
         _clock = clock;
+        _services = services;
+        _logger = logger;
         S = stringLocalizer;
     }
 
     /// <inheritdoc />
-    public override Task InitializingAsync(InitializingContext<Employer> context, CancellationToken cancellationToken = default)
+    public override async Task InitializingAsync(InitializingContext<Employer> context, CancellationToken cancellationToken = default)
     {
         // A recipe or a deployment plan hands the values in; a page sets them itself and passes none.
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+        await MoveLegacyRatesAsync(context.Model);
         Normalize(context.Model);
-
-        return Task.CompletedTask;
     }
 
     /// <inheritdoc />
@@ -137,14 +147,28 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
     }
 
     /// <inheritdoc />
-    public override Task UpdatingAsync(UpdatingContext<Employer> context, CancellationToken cancellationToken = default)
+    public override async Task UpdatingAsync(UpdatingContext<Employer> context, CancellationToken cancellationToken = default)
     {
         CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+        await MoveLegacyRatesAsync(context.Model);
         Normalize(context.Model);
         context.Model.ModifiedUtc = _clock.UtcNow;
-
-        return Task.CompletedTask;
     }
+
+    // A recipe or deployment plan written before rates were kept by tax code carries them on its registrations.
+    private async Task MoveLegacyRatesAsync(Employer employer)
+    {
+        var move = EmployerTaxValues.MoveLegacyRates(employer, await RulesAsync());
+
+        if (move.Dropped.Count > 0)
+        {
+            _logger.LogWarning("The rates of the {Jurisdictions} registrations of employer {Employer} were dropped: no income tax rule takes each payer's rate from them.", string.Join(", ", move.Dropped).SanitizeLogValue(), employer.Name.SanitizeLogValue());
+        }
+    }
+
+    // Taxation's income tax rules, every version, for the kind of value each tax code takes.
+    private async Task<IReadOnlyList<IncomeTaxRule>> RulesAsync()
+        => _rules ??= _services.GetService<IIncomeTaxRuleManager>() is { } manager ? [.. await manager.ListAsync()] : [];
 
     // Trims and upper-cases what a page, a recipe or a deployment plan typed.
     private static void Normalize(Employer item)
@@ -165,6 +189,12 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
                 .Where(category => !string.IsNullOrWhiteSpace(category))
                 .Select(category => category.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)];
+        }
+
+        foreach (var value in item.TaxValues ??= [])
+        {
+            value.TaxCode = value.TaxCode?.Trim().ToUpperInvariant();
+            value.Rates = [.. (value.Rates ?? []).Where(rate => rate is not null).OrderBy(rate => rate.EffectiveFrom)];
         }
     }
 
@@ -198,21 +228,61 @@ public sealed class EmployerHandler : CatalogEntryHandlerBase<Employer>
                 context.Result.Fail(new ValidationResult(S["Each tax registration needs a jurisdiction, such as US or US-CA."], [nameof(Employer.Registrations)]));
             }
 
-            if (registration.Rates.Any(rate => rate.Rate is < 0 or > 100))
-            {
-                context.Result.Fail(new ValidationResult(S["A registration's rate is a percent from 0 to 100."], [nameof(Employer.Registrations)]));
-            }
-
-            if (registration.Rates.Any(rate => rate.EffectiveFrom == default))
-            {
-                context.Result.Fail(new ValidationResult(S["A registration's rate needs the day it starts."], [nameof(Employer.Registrations)]));
-            }
         }
+
+        await ValidateTaxValuesAsync(context, item);
 
         // The T4's box 45 takes one of the CRA's five dental benefits codes.
         if (item.GetCanadaSettings().DentalBenefitsCode is { } dental && !CanadaEmployerSettings.IsDentalBenefitsCode(dental))
         {
             context.Result.Fail(new ValidationResult(S["Choose one of the five dental benefits codes."], [nameof(CanadaEmployerSettings.DentalBenefitsCode)]));
+        }
+    }
+
+    // One entry per tax, each value from a day on, within what the tax's rule takes: a percent from 0 to 100 for a rate,
+    // more than zero for a multiplier. A value for a code no rule takes one for is kept and shown as unused.
+    private async Task ValidateTaxValuesAsync(ValidatingContext<Employer> context, Employer item)
+    {
+        var rules = await RulesAsync();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var value in item.TaxValues ?? [])
+        {
+            if (string.IsNullOrEmpty(value.TaxCode))
+            {
+                context.Result.Fail(new ValidationResult(S["Each assigned rate needs the tax code it is for."], [nameof(Employer.TaxValues)]));
+
+                continue;
+            }
+
+            if (!seen.Add(value.TaxCode))
+            {
+                context.Result.Fail(new ValidationResult(S["The tax {0} has its rates twice. Keep one entry per tax.", value.TaxCode], [nameof(Employer.TaxValues)]));
+            }
+
+            if (value.Rates.Any(rate => rate.EffectiveFrom == default))
+            {
+                context.Result.Fail(new ValidationResult(S["Each rate of {0} needs the day it starts.", value.TaxCode], [nameof(Employer.TaxValues)]));
+            }
+
+            if (value.Rates.GroupBy(rate => rate.EffectiveFrom).Any(group => group.Count() > 1))
+            {
+                context.Result.Fail(new ValidationResult(S["{0} has two rates that start the same day.", value.TaxCode], [nameof(Employer.TaxValues)]));
+            }
+
+            var kind = EmployerTaxValues.KindOf(rules, value.TaxCode);
+
+            if (kind == IncomeTaxPayerValueKinds.Multiplier)
+            {
+                if (value.Rates.Any(rate => rate.Rate is <= 0))
+                {
+                    context.Result.Fail(new ValidationResult(S["The multiplier of {0} is more than zero.", value.TaxCode], [nameof(Employer.TaxValues)]));
+                }
+            }
+            else if (value.Rates.Any(rate => rate.Rate is < 0 or > 100))
+            {
+                context.Result.Fail(new ValidationResult(S["The rate of {0} is a percent from 0 to 100.", value.TaxCode], [nameof(Employer.TaxValues)]));
+            }
         }
     }
 }

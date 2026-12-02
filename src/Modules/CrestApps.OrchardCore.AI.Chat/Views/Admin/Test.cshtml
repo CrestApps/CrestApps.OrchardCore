@@ -30,13 +30,13 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="AIChatTest" title="@T["Test {0}", Model.Profile?.DisplayText ?? Model.Profile?.Name ?? Model.ProfileId]" heading="">
+    <breadcrumb name="AIChatTest" title="@T["Test {0}", Model.Profile?.DisplayText ?? Model.Profile?.Name ?? Model.ProfileId]">
         <breadcrumb-item id="AIProfiles" action="Index" controller="Profiles" area="CrestApps.OrchardCore.AI" permission="@AIPermissions.ManageAIProfiles.Name">@T["AI Profiles"]</breadcrumb-item>
     </breadcrumb>
 </zone>
 
-<div class="container-fluid d-flex flex-column flex-grow-1 mb-3" style="min-height: 0;">
-    <div class="flex-grow-1 overflow-y-auto p-3 mb-3 rounded-2 border bg-theme" id="@chatContainerHtmlId">
+<div class="ta-content-fluid container-fluid px-0 d-flex flex-column flex-grow-1 mb-3" style="min-height: 0;">
+    <div class="ai-chat-panel flex-grow-1 overflow-y-auto p-3 mb-3 border bg-theme" id="@chatContainerHtmlId">
         <div class="w-100 ai-chat-messages">
             <div id="@placeholderHtmlId" class="text-center p-3">
                 <h1 class="mb-3">@T["Invoke {0}", Model.Profile?.DisplayText ?? Model.Profile?.Name ?? "Profile"]</h1>
@@ -48,7 +48,7 @@
     </div>
 
     <div class="flex-shrink-0">
-        <div class="ai-chat-prompt-container bg-body text-body rounded border w-100">
+        <div class="ai-chat-prompt-container ai-chat-panel bg-body text-body border w-100">
             <textarea class="form-control bg-transparent border-0 chat-user-prompt-input px-4"
                       id="@userPromptHtmlId"
                       data-session-id=""
@@ -58,7 +58,7 @@
                       aria-describedby="@buttonHtmlId"></textarea>
 
             <div class="d-flex justify-content-end px-3 my-2">
-                <button class="btn btn-dark rounded" type="button" id="@buttonHtmlId" aria-label="@T["Send"]" title="@T["Send"]" disabled
+                <button class="btn btn-dark" type="button" id="@buttonHtmlId" aria-label="@T["Send"]" title="@T["Send"]" disabled
                         data-start-icon="<i class='fa-solid fa-arrow-up'></i>"
                         data-stop-icon="<i class='fa-solid fa-stop'></i>">
                     <i class="fa-solid fa-arrow-up"></i>
@@ -78,19 +78,24 @@
      data-coreai-chat-config="@chatConfigJson"></div>
 
 <style at="Head">
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
+    }
     /* The chat fills the rest of the screen below the breadcrumb, whether or not the trail is shown. */
     .ta-content {
         display: flex !important;
         flex-direction: column;
         height: 100% !important;
-        padding-left: 0 !important;
-        padding-right: 0 !important;
         padding-bottom: 0 !important;
     }
-    /* The page gutter is removed above, so the trail takes the same inset as the chat's container-fluid. */
-    .ta-content > .oc-breadcrumb {
-        padding-left: calc(var(--bs-gutter-x, 1.5rem) * .5);
-        padding-right: calc(var(--bs-gutter-x, 1.5rem) * .5);
+    /* TheAdmin wraps the page in a centered column; it grows to fill the content area instead of shrinking to the chat. */
+    .ta-content > .ta-content-column {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        width: 100%;
+        min-height: 0;
     }
     .chat-user-prompt-input:focus {
         border: none;

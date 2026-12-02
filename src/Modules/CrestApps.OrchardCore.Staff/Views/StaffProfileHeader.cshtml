@@ -22,7 +22,7 @@
     <div class="card-body d-flex flex-wrap align-items-center gap-3">
         @if (!string.IsNullOrEmpty(Model.AvatarUrl))
         {
-            <img src="@Url.Content(Model.AvatarUrl)" alt="" class="rounded-circle" width="72" height="72" style="object-fit: cover" />
+            <img src="@Url.Content(Model.AvatarUrl)" alt="" class="rounded-circle object-fit-cover" width="72" height="72" />
         }
         else
         {

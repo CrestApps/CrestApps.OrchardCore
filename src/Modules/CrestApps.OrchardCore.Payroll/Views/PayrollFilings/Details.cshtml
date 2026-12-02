@@ -96,14 +96,14 @@
         <div class="card mb-3">
             <div class="card-header">@T["Mark as Filed"]</div>
             <div class="card-body">
-                <div class="ocat-wrapper">
+                <div class="ocat-limited-wrapper">
                     <label for="filedOn" class="ocat-label">@T["Filed on"]</label>
-                    <div class="ocat-end"><input id="filedOn" name="filedOn" type="date" value="@Model.FiledOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" style="max-width: 12rem" /></div>
+                    <div class="ocat-limited"><input id="filedOn" name="filedOn" type="date" value="@Model.FiledOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" class="form-control" /></div>
                 </div>
-                <div class="ocat-wrapper">
+                <div class="ocat-limited-wrapper">
                     <label for="reference" class="ocat-label">@T["Confirmation number"]</label>
-                    <div class="ocat-end">
-                        <input id="reference" name="reference" class="form-control" style="max-width: 20rem" />
+                    <div class="ocat-limited">
+                        <input id="reference" name="reference" class="form-control" />
                         <span class="hint">@T["Once marked as filed, the filing never changes; people with a statement in it are told it is ready in My pay."]</span>
                     </div>
                 </div>

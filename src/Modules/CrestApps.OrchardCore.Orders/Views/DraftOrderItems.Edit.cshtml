@@ -13,8 +13,8 @@ else
             <thead>
                 <tr>
                     <th scope="col">@T["Product"]</th>
-                    <th scope="col" class="text-end">@T["Quantity"]</th>
-                    <th scope="col" class="text-end">@T["Price each"]</th>
+                    <th scope="col" class="text-end text-nowrap">@T["Quantity"]</th>
+                    <th scope="col" class="text-end text-nowrap">@T["Price each"]</th>
                     <th scope="col" class="text-end">@T["Amount"]</th>
                     <th scope="col" class="text-center">@T["Remove"]</th>
                 </tr>
@@ -49,10 +49,10 @@ else
                             }
                         </td>
                         <td class="text-end">
-                            <input type="number" name="Lines[@i].Quantity" value="@line.Quantity" min="1" class="form-control form-control-sm d-inline-block text-end" style="width: 6rem;" aria-label="@T["Quantity of {0}", line.Title]" />
+                            <input type="number" name="Lines[@i].Quantity" value="@line.Quantity" min="1" class="form-control form-control-sm text-end" aria-label="@T["Quantity of {0}", line.Title]" />
                         </td>
                         <td class="text-end">
-                            <input type="number" name="Lines[@i].UnitPrice" value="@Convert.ToString(line.UnitPrice, System.Globalization.CultureInfo.InvariantCulture)" min="0" step="0.01" class="form-control form-control-sm d-inline-block text-end" style="width: 8rem;" placeholder="@(line.CatalogUnitPrice?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" aria-label="@T["Price each of {0}", line.Title]" />
+                            <input type="number" name="Lines[@i].UnitPrice" value="@Convert.ToString(line.UnitPrice, System.Globalization.CultureInfo.InvariantCulture)" min="0" step="0.01" class="form-control form-control-sm text-end" placeholder="@(line.CatalogUnitPrice?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" aria-label="@T["Price each of {0}", line.Title]" />
                         </td>
                         <td class="text-end text-nowrap">@(line.LineTotal is { } total ? ProductPriceFormatter.Format(total, Model.Currency) : "—")</td>
                         <td class="text-center">

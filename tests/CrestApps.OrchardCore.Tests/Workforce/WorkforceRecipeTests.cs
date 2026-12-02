@@ -93,6 +93,80 @@ public sealed class WorkforceRecipeTests
         Assert.Single(errors);
     }
 
+    [Fact]
+    public async Task WorkforceStep_ReadsSchedulingValuesFromPropertiesAndTheOlderWorkerMembers()
+    {
+        // Arrange
+        await using var harness = await WorkforceTests.CreateAsync();
+        var step = JsonNode.Parse("""
+            {
+              "name": "Workforce",
+              "Workers": [
+                { "itemId": "lead0000000000000000000000", "displayName": "Lead", "employeeNumber": "E1",
+                  "properties": { "WorkforceStaffSettings": { "minHoursPerWeek": 10, "maxHoursPerDay": 9,
+                    "availability": [ { "day": "Monday", "start": "08:00:00", "end": "12:00:00", "preference": "Preferred" } ] } } },
+                { "displayName": "Older", "employeeNumber": "E2", "managerWorkerId": "lead0000000000000000000000",
+                  "minHoursPerWeek": 20, "maxHoursPerWeek": 30,
+                  "availability": [ { "day": "Friday", "start": "09:00:00", "end": "17:00:00", "preference": "Unavailable" } ] }
+              ]
+            }
+            """).AsObject();
+
+        // Act
+        var errors = await RunAsync(harness, step);
+
+        // Assert
+        Assert.Empty(errors);
+
+        await harness.RunAsync(async services =>
+        {
+            var manager = services.GetRequiredService<IStaffMemberManager>();
+            var lead = await manager.FindByEmployeeNumberAsync("E1");
+            var older = await manager.FindByEmployeeNumberAsync("E2");
+
+            Assert.Equal(10m, lead.MinHoursPerWeek);
+            Assert.Equal(9m, lead.MaxHoursPerDay);
+            var leadWindow = Assert.Single(lead.Availability);
+            Assert.Equal(DayOfWeek.Monday, leadWindow.Day);
+            Assert.Equal(AvailabilityPreference.Preferred, leadWindow.Preference);
+
+            Assert.Equal(lead.ItemId, older.ManagerId);
+            Assert.Equal(20m, older.MinHoursPerWeek);
+            Assert.Equal(30m, older.MaxHoursPerWeek);
+            var olderWindow = Assert.Single(older.Availability);
+            Assert.Equal(DayOfWeek.Friday, olderWindow.Day);
+            Assert.Equal(AvailabilityPreference.Unavailable, olderWindow.Preference);
+        }, commit: false);
+    }
+
+    [Theory]
+    [InlineData("location", "address")]
+    [InlineData("Location", "Address")]
+    public async Task WorkforceStep_MovesTheOlderLocationAddressToTheTeamAddress_InAnyCase(string locationName, string addressName)
+    {
+        // Arrange
+        await using var harness = await WorkforceTests.CreateAsync();
+        var step = JsonNode.Parse($$"""
+            {
+              "name": "Workforce",
+              "Teams": [ { "name": "Riverside", "kind": "Site", "{{locationName}}": { "{{addressName}}": " 100 River Road " } } ]
+            }
+            """).AsObject();
+
+        // Act
+        var errors = await RunAsync(harness, step);
+
+        // Assert
+        Assert.Empty(errors);
+
+        await harness.RunAsync(async services =>
+        {
+            var team = (await services.GetRequiredService<ITeamManager>().GetAllAsync()).Single(item => item.Name == "Riverside");
+
+            Assert.Equal("100 River Road", team.Address?.AddressLine1);
+        }, commit: false);
+    }
+
     private static Task<IList<string>> RunAsync(CalendarTestHarness harness, JsonObject step)
     {
         return harness.RunAsync(async services =>

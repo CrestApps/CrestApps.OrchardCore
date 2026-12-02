@@ -135,7 +135,7 @@
                 <form asp-action="ChangeStatus" asp-route-id="@enrollment.ItemId" method="post" class="mb-3">
                     <label class="form-label" for="status-reason">@T["Change the status, with a reason"]</label>
                     <div class="input-group">
-                        <select name="status" class="form-select" aria-label="@T["New status"]" style="max-width: 14rem">
+                        <select name="status" class="form-select w-auto mw-100 flex-grow-0" aria-label="@T["New status"]">
                             @if (enrollment.Status == EnrollmentStatus.Active)
                             {
                                 <option value="@EnrollmentStatus.Suspended">@T["Suspend"]</option>

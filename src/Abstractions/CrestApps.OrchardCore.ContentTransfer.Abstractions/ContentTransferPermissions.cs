@@ -6,8 +6,10 @@ namespace CrestApps.OrchardCore.ContentTransfer;
 
 public sealed class ContentTransferPermissions
 {
-    public static readonly Permission ListContentTransferEntries = new("ListContentTransferEntries", LocalizationSource.Create<ContentTransferPermissions>("List content transfer entries"));
-    public static readonly Permission DeleteContentTransferEntries = new("DeleteContentTransferEntries", LocalizationSource.Create<ContentTransferPermissions>("Delete content transfer entries"), new[] { ListContentTransferEntries });
+    // Deleting entries implies listing them, not the other way round: the third argument lists the permissions that
+    // grant this one. Delete is declared first so it is set when List refers to it.
+    public static readonly Permission DeleteContentTransferEntries = new("DeleteContentTransferEntries", LocalizationSource.Create<ContentTransferPermissions>("Delete content transfer entries"));
+    public static readonly Permission ListContentTransferEntries = new("ListContentTransferEntries", LocalizationSource.Create<ContentTransferPermissions>("List content transfer entries"), new[] { DeleteContentTransferEntries });
 
     public static readonly Permission ImportContentFromFile = new("ImportContentFromFile", LocalizationSource.Create<ContentTransferPermissions>("Import content items from file"));
     public static readonly Permission ImportContentFromFileOfType = new("ImportContentFromFile_{0}", LocalizationSource.Create<ContentTransferPermissions>("Import {0} content items from file"), new[] { ImportContentFromFile });

@@ -1,17 +1,17 @@
 @model CrestApps.OrchardCore.ContentFields.ViewModels.PhoneFieldSettingsViewModel
 
-<div class="ocat-wrapper" asp-validation-class-for="InitialCountryMode">
+<div class="ocat-limited-wrapper" asp-validation-class-for="InitialCountryMode">
     <label asp-for="InitialCountryMode" class="ocat-label">@T["Initial country"]</label>
-    <div class="ocat-end">
-        <select asp-for="InitialCountryMode" asp-items="Model.InitialCountryModeOptions" class="form-select" style="max-width:20em;"></select>
+    <div class="ocat-limited">
+        <select asp-for="InitialCountryMode" asp-items="Model.InitialCountryModeOptions" class="form-select"></select>
         <span class="hint">@T["Determines which country flag is pre-selected when the phone field is empty."]</span>
     </div>
 </div>
 
-<div class="ocat-wrapper" id="@Html.IdFor(m => m.SpecificCountryCode)_Container" style="display:none;" asp-validation-class-for="SpecificCountryCode">
+<div class="ocat-wrapper d-none" id="@Html.IdFor(m => m.SpecificCountryCode)_Container" asp-validation-class-for="SpecificCountryCode">
     <label asp-for="SpecificCountryCode" class="ocat-label">@T["Country"]</label>
     <div class="ocat-end">
-        <select asp-for="SpecificCountryCode" asp-items="Model.CountryOptions" class="form-select" style="max-width:30em;"></select>
+        <select asp-for="SpecificCountryCode" asp-items="Model.CountryOptions" class="form-select"></select>
         <span class="hint">@T["The country that will be pre-selected every time the phone field is empty."]</span>
     </div>
 </div>
@@ -22,7 +22,7 @@
         var countryContainer = document.getElementById('@Html.IdFor(m => m.SpecificCountryCode)_Container');
 
         function toggleCountry() {
-            countryContainer.style.display = modeSelect.value === 'Specific' ? '' : 'none';
+            countryContainer.classList.toggle('d-none', modeSelect.value !== 'Specific');
         }
 
         modeSelect.addEventListener('change', toggleCountry);

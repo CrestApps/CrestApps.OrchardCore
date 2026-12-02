@@ -6,7 +6,7 @@
     <div class="ocat-wrapper" asp-validation-class-for="ProfileId">
         <label asp-for="ProfileId" class="ocat-label ocat-label-required">@T["Person"]</label>
         <div class="ocat-end">
-            <select asp-for="ProfileId" asp-items="Model.Profiles" class="form-select" style="max-width: 28rem">
+            <select asp-for="ProfileId" asp-items="Model.Profiles" class="form-select">
                 <option value="">@T["Choose…"]</option>
             </select>
             <span asp-validation-for="ProfileId" class="text-danger"></span>
@@ -21,10 +21,10 @@ else
         <div class="ocat-end"><p class="form-control-plaintext mb-0">@Model.ProfileName</p></div>
     </div>
 }
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Type" class="ocat-label">@T["Kind"]</label>
-    <div class="ocat-end">
-        <select asp-for="Type" class="form-select" style="max-width: 20rem">
+    <div class="ocat-limited">
+        <select asp-for="Type" class="form-select">
             <option value="Support">@T["Child or spousal support"]</option>
             <option value="FederalTaxLevy">@T["Federal tax levy"]</option>
             <option value="StateTaxLevy">@T["State or local tax levy"]</option>
@@ -36,10 +36,10 @@ else
         <span class="hint">@T["The kind sets the limit and the order of withholding below when they are left empty."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="CaseNumber">
+<div class="ocat-limited-wrapper" asp-validation-class-for="CaseNumber">
     <label asp-for="CaseNumber" class="ocat-label">@T["Case number"]</label>
-    <div class="ocat-end">
-        <input asp-for="CaseNumber" class="form-control" style="max-width: 20rem" maxlength="100" />
+    <div class="ocat-limited">
+        <input asp-for="CaseNumber" class="form-control" maxlength="100" />
         <span class="hint">@T["Sent with each payment so the payee can credit it."]</span>
     </div>
 </div>
@@ -52,38 +52,38 @@ else
 <div class="ocat-wrapper" asp-validation-class-for="PayCodeId">
     <label asp-for="PayCodeId" class="ocat-label ocat-label-required">@T["Pay code"]</label>
     <div class="ocat-end">
-        <select asp-for="PayCodeId" asp-items="Model.PayCodes" class="form-select" style="max-width: 24rem">
+        <select asp-for="PayCodeId" asp-items="Model.PayCodes" class="form-select">
             <option value="">@T["Choose…"]</option>
         </select>
         <span asp-validation-for="PayCodeId" class="text-danger"></span>
         <span class="hint">@T["The deduction the withholding shows as on statements and adds up under."]</span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="ReceivedDate">
+<div class="ocat-limited-wrapper" asp-validation-class-for="ReceivedDate">
     <label asp-for="ReceivedDate" class="ocat-label">@T["Received"]</label>
-    <div class="ocat-end">
-        <input asp-for="ReceivedDate" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="ReceivedDate" type="date" class="form-control" />
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="StartDate">
+<div class="ocat-limited-wrapper" asp-validation-class-for="StartDate">
     <label asp-for="StartDate" class="ocat-label ocat-label-required">@T["From"]</label>
-    <div class="ocat-end">
-        <input asp-for="StartDate" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="StartDate" type="date" class="form-control" />
         <span asp-validation-for="StartDate" class="text-danger"></span>
     </div>
 </div>
-<div class="ocat-wrapper" asp-validation-class-for="EndDate">
+<div class="ocat-limited-wrapper" asp-validation-class-for="EndDate">
     <label asp-for="EndDate" class="ocat-label">@T["To"]</label>
-    <div class="ocat-end">
-        <input asp-for="EndDate" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="EndDate" type="date" class="form-control" />
         <span asp-validation-for="EndDate" class="text-danger"></span>
         <span class="hint">@T["By pay date; empty until the total owed is withheld or the order is released."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Status" class="ocat-label">@T["Status"]</label>
-    <div class="ocat-end">
-        <select asp-for="Status" class="form-select" style="max-width: 14rem">
+    <div class="ocat-limited">
+        <select asp-for="Status" class="form-select">
             <option value="Active">@T["Active"]</option>
             <option value="Suspended">@T["Suspended"]</option>
             <option value="Completed">@T["Completed"]</option>

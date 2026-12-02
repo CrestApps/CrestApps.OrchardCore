@@ -40,7 +40,7 @@ else if (!Model.IsNew)
     <div class="ocat-end">
         @if (Model.StaffMembers.Count > 0)
         {
-            <select asp-for="StaffMemberId" asp-items="Model.StaffMembers" class="form-select" style="max-width: 24rem">
+            <select asp-for="StaffMemberId" asp-items="Model.StaffMembers" class="form-select">
                 <option value="">@T["Choose…"]</option>
             </select>
         }
@@ -55,7 +55,7 @@ else if (!Model.IsNew)
 <div class="ocat-wrapper">
     <label asp-for="PayScheduleId" class="ocat-label">@T["Pay schedule"]</label>
     <div class="ocat-end">
-        <select asp-for="PayScheduleId" asp-items="Model.Schedules" class="form-select" style="max-width: 24rem">
+        <select asp-for="PayScheduleId" asp-items="Model.Schedules" class="form-select">
             <option value="">@T["Choose…"]</option>
         </select>
     </div>
@@ -63,16 +63,16 @@ else if (!Model.IsNew)
 <div class="ocat-wrapper">
     <label asp-for="WorkerType" class="ocat-label">@T["Worker type"]</label>
     <div class="ocat-end">
-        <select asp-for="WorkerType" class="form-select" style="max-width: 16rem">
+        <select asp-for="WorkerType" class="form-select">
             <option value="Employee">@T["Employee"]</option>
             <option value="Contractor">@T["Contractor (no withholding unless backup withholding applies)"]</option>
         </select>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="OvertimeStatus" class="ocat-label">@T["Overtime"]</label>
-    <div class="ocat-end">
-        <select asp-for="OvertimeStatus" class="form-select" style="max-width: 16rem">
+    <div class="ocat-limited">
+        <select asp-for="OvertimeStatus" class="form-select">
             <option value="NonExempt">@T["Paid overtime"]</option>
             <option value="Exempt">@T["Exempt from overtime"]</option>
         </select>
@@ -92,36 +92,36 @@ else if (!Model.IsNew)
         </div>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Status" class="ocat-label">@T["Status"]</label>
-    <div class="ocat-end">
-        <select asp-for="Status" class="form-select" style="max-width: 16rem">
+    <div class="ocat-limited">
+        <select asp-for="Status" class="form-select">
             <option value="Active">@T["Active"]</option>
             <option value="OnLeave">@T["On leave"]</option>
             <option value="Terminated">@T["Terminated"]</option>
         </select>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="LegalName" class="ocat-label">@T["Legal name"]</label>
-    <div class="ocat-end">
-        <input asp-for="LegalName" class="form-control" style="max-width: 24rem" />
+    <div class="ocat-limited">
+        <input asp-for="LegalName" class="form-control" />
         <span class="hint">@T["Printed on statements and forms, when it differs from the staff member's name."]</span>
     </div>
 </div>
 <div class="ocat-wrapper">
     <label asp-for="WorkSiteTeamId" class="ocat-label">@T["Work site"]</label>
     <div class="ocat-end">
-        <select asp-for="WorkSiteTeamId" asp-items="Model.Teams" class="form-select" style="max-width: 24rem">
+        <select asp-for="WorkSiteTeamId" asp-items="Model.Teams" class="form-select">
             <option value="">@T["None"]</option>
         </select>
         <span class="hint">@T["A site team whose tax jurisdictions apply to the work."]</span>
     </div>
 </div>
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="RetroPayFrom" class="ocat-label">@T["Retro pay from"]</label>
-    <div class="ocat-end">
-        <input asp-for="RetroPayFrom" type="date" class="form-control" style="max-width: 12rem" />
+    <div class="ocat-limited">
+        <input asp-for="RetroPayFrom" type="date" class="form-control" />
         <span class="hint">@T["The first day retro pay may reach back to. Empty for no limit."]</span>
     </div>
 </div>

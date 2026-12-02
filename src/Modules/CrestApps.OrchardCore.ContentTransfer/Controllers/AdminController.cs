@@ -162,7 +162,9 @@ public sealed partial class AdminController : Controller, IUpdateModel
     [FormValueRequired("submit.BulkAction")]
     public async Task<ActionResult> ListPOST(ListContentTransferEntryOptions options, IEnumerable<string> itemIds)
     {
-        if (!await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.ListContentTransferEntries))
+        // Remove is the only bulk action, so it needs the permission that removing a single entry needs.
+        if (!await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.ListContentTransferEntries)
+            || !await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.DeleteContentTransferEntries))
         {
             return Forbid();
         }
@@ -1173,10 +1175,11 @@ public sealed partial class AdminController : Controller, IUpdateModel
             new(S["Previously created"], nameof(ContentTransferEntryOrder.Oldest)),
         ];
 
-        options.BulkActions =
-        [
-            new(S["Remove"], nameof(ContentTransferEntryBulkAction.Remove)),
-        ];
+        // Removing an import entry needs the delete permission; an export entry is the user's own.
+        options.BulkActions = direction == ContentTransferDirection.Export
+            || await _authorizationService.AuthorizeAsync(HttpContext.User, ContentTransferPermissions.DeleteContentTransferEntries)
+            ? [new(S["Remove"], nameof(ContentTransferEntryBulkAction.Remove))]
+            : [];
 
         options.ImportableTypes = direction == ContentTransferDirection.Import
             ? await GetImportableTargetsAsync()

@@ -1,0 +1,46 @@
+@model EmployerRegistrationRowEditor
+
+@*
+    One tax registration row. The registrations editor draws the saved rows with it, and its template with the key
+    __KEY__, which the Add Registration button replaces.
+*@
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <select name="@(name)Jurisdiction" class="form-select form-select-sm" aria-label="@T["Jurisdiction"]">
+            <option value="">@T["Choose…"]</option>
+            @foreach (var item in Model.Editor.JurisdictionOptions)
+            {
+                <option value="@item.Value" selected="@string.Equals(item.Value, row.Jurisdiction, StringComparison.OrdinalIgnoreCase)">@item.Text</option>
+            }
+        </select>
+    </td>
+    <td><input name="@(name)Agency" value="@row.Agency" class="form-control form-control-sm" aria-label="@T["Agency"]" /></td>
+    <td><input name="@(name)AccountId" value="@row.AccountId" class="form-control form-control-sm" autocomplete="off" aria-label="@T["Account id"]" /></td>
+    <td>
+        <select name="@(name)DepositFrequency" class="form-select form-select-sm" aria-label="@T["Deposits"]">
+            <option value="">@T["Monthly (default)"]</option>
+            @foreach (var item in Model.Editor.DepositOptions)
+            {
+                <option value="@item.Value" selected="@string.Equals(item.Value, row.DepositFrequency, StringComparison.OrdinalIgnoreCase)">@item.Text</option>
+            }
+        </select>
+    </td>
+    <td>
+        <select name="@(name)Categories" class="form-select form-select-sm" aria-label="@T["Taxes"]">
+            <option value="">@T["All taxes"]</option>
+            @foreach (var item in Model.Editor.CategoryOptions)
+            {
+                <option value="@item.Value" selected="@string.Equals(item.Value, row.Categories, StringComparison.OrdinalIgnoreCase)">@item.Text</option>
+            }
+        </select>
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

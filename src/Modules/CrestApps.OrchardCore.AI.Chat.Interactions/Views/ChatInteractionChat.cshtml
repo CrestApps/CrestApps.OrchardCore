@@ -92,7 +92,7 @@
 }
 
 <div class="d-flex flex-column h-100">
-    <div class="flex-grow-1 overflow-y-auto rounded-2 border bg-theme p-3 mb-3" id="@chatContainerHtmlId">
+    <div class="ai-chat-panel flex-grow-1 overflow-y-auto border bg-theme p-3 mb-3" id="@chatContainerHtmlId">
         <div class="w-100 ai-chat-messages">
             <div id="@placeholderHtmlId" class="text-center p-3@(Model.Prompts.Count > 0 ? " d-none" : string.Empty)">
                 <h1>
@@ -108,7 +108,7 @@
         @* The conversation deployment and the realtime voice picker live in the settings panel, beside the
            chat deployment they are not. See ChatInteractionConversationDeployment.Edit.cshtml and
            ChatInteractionRealtimeVoice.Edit.cshtml. *@
-        <div class="ai-chat-prompt-container bg-body text-body rounded border w-100">
+        <div class="ai-chat-prompt-container ai-chat-panel bg-body text-body border w-100">
             @* Typing stays available whatever the voice toggle is doing: a typed message ends the voice
                session and is sent as an ordinary text turn into the same interaction. The client hides it
                only while a session is actually live, and gives it straight back when the session ends. *@
@@ -120,7 +120,7 @@
                (the prompt container), below the row — mirroring the CrestApps.Core layout. *@
             <div class="d-flex gap-2 align-items-center px-3 my-2">
                 <div class="d-flex gap-2 align-items-center ms-auto">
-                    <button class="btn btn-outline-secondary rounded stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice Input"]" style="display: none;">
+                    <button class="btn btn-outline-secondary stt-mic-btn" type="button" id="@micBtnHtmlId" title="@T["Voice Input"]" style="display: none;">
                         <i class="fa-solid fa-microphone"></i>
                     </button>
                     @* Send sits with the message box it belongs to. *@
@@ -138,7 +138,7 @@
                    keeps its words because stopping a live conversation should be unmistakable. *@
                 @if (conversationModeEnabled)
                 {
-                    <button class="btn btn-dark rounded" type="button" id="@conversationBtnHtmlId" title="@T["Start Conversation"]" aria-label="@T["Start Conversation"]" data-start-title="@T["Start Conversation"]" data-end-title="@T["End Conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
+                    <button class="btn btn-dark" type="button" id="@conversationBtnHtmlId" title="@T["Start Conversation"]" aria-label="@T["Start Conversation"]" data-start-title="@T["Start Conversation"]" data-end-title="@T["End Conversation"]" data-start-html="<i class='fa-solid fa-wave-square'></i>" data-end-html="<i class='fa-solid fa-stop me-1'></i> @T["End Conversation"]">
                         <i class="fa-solid fa-wave-square"></i>
                     </button>
                 }
@@ -227,6 +227,10 @@
 }
 
 <style at="Head">
+    /* The chat's panels take the admin theme's card corners, so they follow the scheme's Corners setting. */
+    .ai-chat-panel {
+        border-radius: var(--ta-radius, var(--bs-border-radius));
+    }
     .chat-user-prompt-input:focus {
         border: none;
         box-shadow: none;

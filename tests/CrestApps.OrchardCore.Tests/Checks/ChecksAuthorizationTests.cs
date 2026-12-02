@@ -99,6 +99,34 @@ public sealed class ChecksAuthorizationTests
     }
 
     [Fact]
+    public async Task Export_LeavesOutQueuedChecks_WhichTheRecipeStepRefuses()
+    {
+        // Arrange
+        var context = new ChecksTestContext();
+        var account = await context.BusinessAccountAsync();
+        var issued = await context.IssueAsync(account, 10m, "Issued payee");
+        var queued = await context.Service.IssueAsync(new CheckIssueRequest
+        {
+            BankAccountId = account.ItemId,
+            PayeeName = "Queued payee",
+            Amount = 20,
+            CheckDate = new DateOnly(2026, 11, 13),
+            Numbering = CheckNumbering.AtPrint,
+        }, TestContext.Current.CancellationToken);
+        var source = ExportSource(context, "pat", new RecordingNotifier(), ChecksPermissions.ViewCheckRegister);
+
+        // Act
+        var step = await RecipeRoundTrip.ExportAsync(source, new CheckRegisterDeploymentStep());
+
+        // Assert
+        Assert.True(queued.Succeeded, string.Join(" ", queued.Errors));
+        Assert.Equal(CheckStatus.Queued, queued.Check.Status);
+
+        var exported = step["Checks"]!.AsArray().Select(node => node!["number"]!.GetValue<long>()).ToList();
+        Assert.Equal([issued.Number], exported);
+    }
+
+    [Fact]
     public async Task Export_RunByAPersonWhoMayNotViewTheRegister_WritesNothing_AndSaysSo()
     {
         // Arrange

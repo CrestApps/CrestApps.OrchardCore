@@ -4,96 +4,80 @@
 @model EditCopilotProfileViewModel
 
 <div class="d-none orchestrator-dependent orchestrator-dependent-copilot">
-    <div class="ocat-wrapper">
-        <div class="ocat-end-offset">
-            @if (!Model.IsCopilotConfigured)
-            {
+    @if (!Model.IsCopilotConfigured)
+    {
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
                 <div class="alert alert-warning">
                     <i class="fas fa-exclamation-triangle"></i>
                     @T["Copilot is not configured and cannot be used until it has been configured in Settings → Artificial Intelligence → Copilot."]
                 </div>
-            }
+            </div>
+        </div>
+    }
 
-            @if (Model.AuthenticationType == CopilotAuthenticationType.GitHubOAuth)
-            {
-                @if (Model.IsCopilotConfigured)
-                {
-                    @* GitHub Authentication Section — toggled dynamically via JS *@
-                    <div class="mb-3">
-                        <label class="form-label">@T["GitHub Authentication"]</label>
-
-                        @* Connected state *@
-                        <div id="ap-github-connected" class="@(Model.IsAuthenticated ? "" : "d-none")">
-                            <div class="alert alert-success d-flex align-items-center justify-content-between py-2">
-                                <span>
-                                    <i class="fas fa-check-circle"></i>
-                                    @T["Connected as"] <strong id="ap-github-username">@Model.GitHubUsername</strong>
-                                </span>
-                                <a href="#" class="btn btn-sm btn-outline-danger ms-2" id="ap-disconnect-github" aria-label="@T["Disconnect from GitHub"]" title="@T["Disconnect from GitHub"]" data-confirm-message="@T["Are you sure you want to disconnect your GitHub account?"]">
-                                    <i class="fa-solid fa-power-off"></i>
-                                </a>
-                            </div>
-                            <div class="alert alert-warning py-2">
-                                <i class="fas fa-exclamation-triangle"></i>
-                                @T["Using the Copilot orchestrator will allow any user chatting with this AI Profile to utilize your GitHub credentials, not their own."]
-                            </div>
-                        </div>
-
-                        @* Disconnected state *@
-                        <div id="ap-github-disconnected" class="@(Model.IsAuthenticated ? "d-none" : "")">
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle"></i>
-                                @T["Copilot requires GitHub authentication. Sign in with your GitHub account to continue."]
-                            </div>
-                            <a href="#" class="btn btn-primary" id="ap-connect-github">
-                                <i class="fab fa-github"></i> @T["Sign In With GitHub"]
+    @if (Model.AuthenticationType == CopilotAuthenticationType.GitHubOAuth)
+    {
+        @if (Model.IsCopilotConfigured)
+        {
+            @* GitHub Authentication Section — toggled dynamically via JS *@
+            <div class="ocat-wrapper">
+                <label class="ocat-label">@T["GitHub Authentication"]</label>
+                <div class="ocat-end">
+                    @* Connected state *@
+                    <div id="ap-github-connected" class="@(Model.IsAuthenticated ? "" : "d-none")">
+                        <div class="alert alert-success d-flex align-items-center justify-content-between py-2">
+                            <span>
+                                <i class="fas fa-check-circle"></i>
+                                @T["Connected as"] <strong id="ap-github-username">@Model.GitHubUsername</strong>
+                            </span>
+                            <a href="#" class="btn btn-sm btn-outline-danger ms-2" id="ap-disconnect-github" aria-label="@T["Disconnect from GitHub"]" title="@T["Disconnect from GitHub"]" data-confirm-message="@T["Are you sure you want to disconnect your GitHub account?"]">
+                                <i class="fa-solid fa-power-off"></i>
                             </a>
                         </div>
-
-                        @* Loading state *@
-                        <div id="ap-github-loading" class="d-none">
-                            <div class="d-flex align-items-center text-muted py-2">
-                                <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                                @T["Checking GitHub connection..."]
-                            </div>
+                        <div class="alert alert-warning py-2">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            @T["Using the Copilot orchestrator will allow any user chatting with this AI Profile to utilize your GitHub credentials, not their own."]
                         </div>
-
-                        <span class="hint">@T["GitHub OAuth is required for Copilot. Your access token will be securely stored and reused across sessions."]</span>
                     </div>
 
-                    @* Copilot Model Selection — dropdown from GitHub API *@
-                    <div class="mb-3">
-                        <label asp-for="CopilotModel" class="form-label">@T["Copilot model"]</label>
-                        <select asp-for="CopilotModel" asp-items="Model.AvailableModels" class="form-select">
-                        </select>
-                        <span asp-validation-for="CopilotModel" class="text-danger"></span>
-                        <span class="hint">@T["Select the Copilot model to use for this profile."]</span>
+                    @* Disconnected state *@
+                    <div id="ap-github-disconnected" class="@(Model.IsAuthenticated ? "d-none" : "")">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            @T["Copilot requires GitHub authentication. Sign in with your GitHub account to continue."]
+                        </div>
+                        <a href="#" class="btn btn-primary" id="ap-connect-github">
+                            <i class="fab fa-github"></i> @T["Sign In With GitHub"]
+                        </a>
                     </div>
 
-                    <div class="mb-3">
-                        <label asp-for="CopilotReasoningEffort" class="form-label">@T["Effort level"]</label>
-                        <select asp-for="CopilotReasoningEffort" class="form-select">
-                            <option value="@CopilotReasoningEffort.None">@T["Default"]</option>
-                            <option value="@CopilotReasoningEffort.Low">@T["Low"]</option>
-                            <option value="@CopilotReasoningEffort.Medium">@T["Medium"]</option>
-                            <option value="@CopilotReasoningEffort.High">@T["High"]</option>
-                        </select>
-                        <span class="hint">@T["Select the reasoning effort level for the Copilot model."]</span>
+                    @* Loading state *@
+                    <div id="ap-github-loading" class="d-none">
+                        <div class="d-flex align-items-center text-muted py-2">
+                            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                            @T["Checking GitHub connection..."]
+                        </div>
                     </div>
-                }
-            }
-            else if (Model.AuthenticationType == CopilotAuthenticationType.ApiKey)
-            {
-                @* BYOK mode — model is a text input (user specifies model name manually) *@
-                <div class="mb-3">
-                    <label asp-for="CopilotModel" class="form-label">@T["Model Override"]</label>
-                    <input asp-for="CopilotModel" class="form-control" placeholder="@T["Leave empty to use the default model from settings"]" />
-                    <span asp-validation-for="CopilotModel" class="text-danger"></span>
-                    <span class="hint">@T["Optionally override the model name for this profile. Leave empty to use the default model configured in Copilot settings."]</span>
+
+                    <span class="hint">@T["GitHub OAuth is required for Copilot. Your access token will be securely stored and reused across sessions."]</span>
                 </div>
+            </div>
 
-                <div class="mb-3">
-                    <label asp-for="CopilotReasoningEffort" class="form-label">@T["Effort level"]</label>
+            @* Copilot Model Selection — dropdown from GitHub API *@
+            <div class="ocat-wrapper">
+                <label asp-for="CopilotModel" class="ocat-label">@T["Copilot model"]</label>
+                <div class="ocat-end">
+                    <select asp-for="CopilotModel" asp-items="Model.AvailableModels" class="form-select">
+                    </select>
+                    <span asp-validation-for="CopilotModel" class="text-danger"></span>
+                    <span class="hint">@T["Select the Copilot model to use for this profile."]</span>
+                </div>
+            </div>
+
+            <div class="ocat-limited-wrapper">
+                <label asp-for="CopilotReasoningEffort" class="ocat-label">@T["Effort level"]</label>
+                <div class="ocat-limited">
                     <select asp-for="CopilotReasoningEffort" class="form-select">
                         <option value="@CopilotReasoningEffort.None">@T["Default"]</option>
                         <option value="@CopilotReasoningEffort.Low">@T["Low"]</option>
@@ -102,15 +86,42 @@
                     </select>
                     <span class="hint">@T["Select the reasoning effort level for the Copilot model."]</span>
                 </div>
-            }
+            </div>
+        }
+    }
+    else if (Model.AuthenticationType == CopilotAuthenticationType.ApiKey)
+    {
+        @* BYOK mode — model is a text input (user specifies model name manually) *@
+        <div class="ocat-wrapper">
+            <label asp-for="CopilotModel" class="ocat-label">@T["Model Override"]</label>
+            <div class="ocat-end">
+                <input asp-for="CopilotModel" class="form-control" placeholder="@T["Leave empty to use the default model from settings"]" />
+                <span asp-validation-for="CopilotModel" class="text-danger"></span>
+                <span class="hint">@T["Optionally override the model name for this profile. Leave empty to use the default model configured in Copilot settings."]</span>
+            </div>
+        </div>
 
-            @* Allow All *@
-            <div class="mb-3">
-                <div class="form-check">
-                    <input asp-for="IsAllowAll" class="form-check-input" type="checkbox" />
-                    <label asp-for="IsAllowAll" class="form-check-label">@T["Allow all tool executions"]</label>
-                    <span class="hint dashed">@T["When checked, the Copilot CLI runs with the --allow-all flag, permitting all tool executions without confirmation."]</span>
-                </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="CopilotReasoningEffort" class="ocat-label">@T["Effort level"]</label>
+            <div class="ocat-limited">
+                <select asp-for="CopilotReasoningEffort" class="form-select">
+                    <option value="@CopilotReasoningEffort.None">@T["Default"]</option>
+                    <option value="@CopilotReasoningEffort.Low">@T["Low"]</option>
+                    <option value="@CopilotReasoningEffort.Medium">@T["Medium"]</option>
+                    <option value="@CopilotReasoningEffort.High">@T["High"]</option>
+                </select>
+                <span class="hint">@T["Select the reasoning effort level for the Copilot model."]</span>
+            </div>
+        </div>
+    }
+
+    @* Allow All *@
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <div class="form-check">
+                <input asp-for="IsAllowAll" class="form-check-input" type="checkbox" />
+                <label asp-for="IsAllowAll" class="form-check-label">@T["Allow all tool executions"]</label>
+                <span class="hint dashed">@T["When checked, the Copilot CLI runs with the --allow-all flag, permitting all tool executions without confirmation."]</span>
             </div>
         </div>
     </div>

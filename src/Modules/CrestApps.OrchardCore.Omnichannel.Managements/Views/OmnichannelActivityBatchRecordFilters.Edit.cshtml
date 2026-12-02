@@ -108,7 +108,7 @@
     <label asp-for="PhoneNumberMatchType" class="ocat-label">@T["Phone number filter"]</label>
     <div class="ocat-end">
         <div class="input-group">
-            <select asp-for="PhoneNumberMatchType" asp-items="Model.PhoneNumberMatchTypes" class="form-select" style="max-width: 160px;"></select>
+            <select asp-for="PhoneNumberMatchType" asp-items="Model.PhoneNumberMatchTypes" class="form-select w-auto mw-100 flex-grow-0"></select>
             <input asp-for="PhoneNumber" class="form-control" placeholder="@T["Phone number"]" />
         </div>
         <span asp-validation-for="PhoneNumber" class="text-danger"></span>

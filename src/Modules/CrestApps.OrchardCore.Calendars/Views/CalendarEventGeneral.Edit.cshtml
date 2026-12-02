@@ -22,7 +22,7 @@
 <div class="ocat-wrapper">
     <label asp-for="CategoryId" class="ocat-label">@T["Category"]</label>
     <div class="ocat-end">
-        <select asp-for="CategoryId" asp-items="Model.CategoryOptions" class="form-select" style="max-width: 20rem">
+        <select asp-for="CategoryId" asp-items="Model.CategoryOptions" class="form-select">
             <option value="">@T["None"]</option>
         </select>
         <span class="hint">@T["Colors the event on the calendar and lets you filter by it."] <a asp-controller="CalendarCategories" asp-action="Index" target="_blank">@T["Manage categories"]</a></span>
@@ -41,10 +41,10 @@
     </div>
 }
 
-<div class="ocat-wrapper" asp-validation-class-for="StartDate">
+<div class="ocat-limited-wrapper" asp-validation-class-for="StartDate">
     <label asp-for="StartDate" class="ocat-label ocat-label-required">@T["Starts"]</label>
-    <div class="ocat-end">
-        <div class="input-group" style="max-width: 24rem">
+    <div class="ocat-limited">
+        <div class="input-group">
             <input asp-for="StartDate" type="date" class="form-control" />
             <input asp-for="StartTime" type="time" class="form-control" data-calendar-time />
         </div>
@@ -53,10 +53,10 @@
     </div>
 </div>
 
-<div class="ocat-wrapper" asp-validation-class-for="EndDate">
+<div class="ocat-limited-wrapper" asp-validation-class-for="EndDate">
     <label asp-for="EndDate" class="ocat-label ocat-label-required">@T["Ends"]</label>
-    <div class="ocat-end">
-        <div class="input-group" style="max-width: 24rem">
+    <div class="ocat-limited">
+        <div class="input-group">
             <input asp-for="EndDate" type="date" class="form-control" />
             <input asp-for="EndTime" type="time" class="form-control" data-calendar-time />
         </div>
@@ -88,28 +88,28 @@
     </div>
 </div>
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Status" class="ocat-label">@T["Status"]</label>
-    <div class="ocat-end">
-        <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select" style="max-width: 16rem"></select>
+    <div class="ocat-limited">
+        <select asp-for="Status" asp-items="Model.StatusOptions" class="form-select"></select>
     </div>
 </div>
 
 @if (Model.RemindersEnabled)
 {
-    <div class="ocat-wrapper">
+    <div class="ocat-limited-wrapper">
         <label asp-for="ReminderMinutes" class="ocat-label">@T["Remind"]</label>
-        <div class="ocat-end">
-            <select asp-for="ReminderMinutes" asp-items="Model.ReminderOptions" class="form-select" style="max-width: 16rem"></select>
+        <div class="ocat-limited">
+            <select asp-for="ReminderMinutes" asp-items="Model.ReminderOptions" class="form-select"></select>
             <span class="hint">@T["Shows a reminder on the screen of the calendar's owner and the users invited, until they dismiss it."]</span>
         </div>
     </div>
 }
 
-<div class="ocat-wrapper">
+<div class="ocat-limited-wrapper">
     <label asp-for="Transparency" class="ocat-label">@T["Show as"]</label>
-    <div class="ocat-end">
-        <select asp-for="Transparency" asp-items="Model.TransparencyOptions" class="form-select" style="max-width: 16rem"></select>
+    <div class="ocat-limited">
+        <select asp-for="Transparency" asp-items="Model.TransparencyOptions" class="form-select"></select>
         <span class="hint">@T["A free event is shown but leaves the time free for other plans."]</span>
     </div>
 </div>

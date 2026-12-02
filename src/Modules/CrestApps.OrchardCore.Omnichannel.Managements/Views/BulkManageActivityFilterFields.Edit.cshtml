@@ -21,7 +21,7 @@
         <label asp-for="PhoneNumber" class="form-label form-label-sm mb-1">@T["Phone number"]</label>
         <div class="input-group input-group-sm">
             <label asp-for="PhoneNumberMatchType" class="visually-hidden">@T["Phone match type"]</label>
-            <select asp-for="PhoneNumberMatchType" asp-items="Model.PhoneNumberMatchTypes" class="form-select form-select-sm" style="max-width: 140px;"></select>
+            <select asp-for="PhoneNumberMatchType" asp-items="Model.PhoneNumberMatchTypes" class="form-select form-select-sm w-auto mw-100 flex-grow-0"></select>
             <input asp-for="PhoneNumber"
                    class="form-control form-control-sm"
                    placeholder="@T["Phone number"]" />
