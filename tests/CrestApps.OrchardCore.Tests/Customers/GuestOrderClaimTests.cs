@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.Environment.Shell;
@@ -50,6 +51,7 @@ public sealed class GuestOrderClaimTests
     private readonly Mock<ILoginFormEvent> _loginFormEvent = new();
     private readonly DeferredResponseFeature _response = new();
     private GuestOrderClaimLinks _links;
+    private readonly ListLogger<GuestOrderClaimLinks> _linkLogs = new();
 
     public GuestOrderClaimTests()
     {
@@ -284,6 +286,43 @@ public sealed class GuestOrderClaimTests
         Assert.Empty(_sent);
     }
 
+    /// <summary>
+    /// Nothing retries a claim link that couldn't be sent, so the log says it isn't sent again and the user can ask for a
+    /// new one, rather than the after-response work's message that a background task retries it.
+    /// </summary>
+    [Fact]
+    public async Task ALinkThatCantBeSent_IsLoggedAsNotSentAgain()
+    {
+        _customers.Setup(store => store.ListGuestsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Customer { ItemId = "guest-1", Email = "pat@example.com" }]);
+        _emails.Setup(sender => sender.SendAsync(It.IsAny<CommerceEmail>(), It.IsAny<Func<CancellationToken, Task<CommerceEmailContent>>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        CreateClaims();
+
+        await _links.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken);
+        await CompleteResponseAsync();
+
+        var (level, message) = Assert.Single(_linkLogs.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.Equal(GuestOrderClaimLinks.NotSentMessage, message);
+    }
+
+    [Fact]
+    public async Task ALookupThatFails_IsLoggedAsNotSentAgain_NotAsRetried()
+    {
+        _customers.Setup(store => store.ListGuestsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The store is down."));
+        CreateClaims();
+
+        await _links.RequestAsync(User("user-1", "pat@example.com"), "network", TestContext.Current.CancellationToken);
+        await CompleteResponseAsync();
+
+        var (level, message) = Assert.Single(_linkLogs.Entries);
+        Assert.Equal(LogLevel.Error, level);
+        Assert.Equal(GuestOrderClaimLinks.NotSentMessage, message);
+        Assert.Empty(_sent);
+    }
+
     [Fact]
     public async Task Requesting_IsLimited_AndSendsNothingPastTheLimit()
     {
@@ -366,7 +405,7 @@ public sealed class GuestOrderClaimTests
             new HttpContextAccessor { HttpContext = new DefaultHttpContext(features) },
             shellHost.Object,
             shellContext.Settings,
-            NullLogger<GuestOrderClaimLinks>.Instance,
+            _linkLogs,
             localizer.Object);
 
         return claims;
@@ -403,5 +442,22 @@ public sealed class GuestOrderClaimTests
 
         public override void OnCompleted(Func<object, Task> callback, object state)
             => Completed.Add((callback, state));
+    }
+
+    /// <summary>
+    /// Keeps what is logged, by level and message.
+    /// </summary>
+    private sealed class ListLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state)
+            where TState : notnull
+            => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception)));
     }
 }
