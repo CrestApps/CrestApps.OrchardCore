@@ -42,6 +42,7 @@ public sealed class Startup : StartupBase
 
         // Keeps lists and searches to what their reader may open, in SQL.
         services.AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>();
+        services.AddScoped<ContentAccessReadableItems>();
 
         // So an AI knowledge base, which answers anyone allowed to chat, leaves restricted items out.
         services.AddIndexedDocumentVisibility<ContentAccessIndexedDocumentVisibility>();

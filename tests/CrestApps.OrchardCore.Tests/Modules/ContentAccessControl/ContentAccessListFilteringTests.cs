@@ -397,6 +397,82 @@ public sealed class ContentAccessListFilteringTests
     }
 
     [Fact]
+    public async Task APublishedRestrictedItemWithNoRolesIndexedYet_IsHiddenFromEveryoneButAdministrators_InPickers()
+    {
+        // Arrange: r1's roles are not indexed yet, as while its type is indexed again after its restriction was turned on.
+        await using var site = await ListSite.CreateAsync();
+        await site.ForgetRolesAsync("r1");
+        string[] picked = ["r1", "o0", "r3"];
+        var administrator = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, OrchardCoreConstants.Roles.Administrator)], "Test"));
+
+        async Task<string[]> DisplayAsync(ClaimsPrincipal reader)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var shape = await new ModelShapeFactory().CreateAsync<DisplayContentPickerFieldViewModel>("ContentPickerField", model => model.Field = new ContentPickerField { ContentItemIds = picked });
+
+                await ActivatorUtilities.CreateInstance<RestrictedContentPickerShapeEvents>(services).DisplayingAsync(new ShapeDisplayContext { Shape = shape });
+
+                return ((DisplayContentPickerFieldViewModel)shape).ContentItemIds;
+            }, commit: false);
+
+        // Act
+        var member = await DisplayAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+        var visitor = await DisplayAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor());
+        var admin = await DisplayAsync(administrator);
+
+        // Assert
+        Assert.Equal(["o0", "r3"], member);
+        Assert.Equal(["o0"], visitor);
+        Assert.Equal(picked, admin);
+    }
+
+    [Fact]
+    public async Task TheLiquidContentAccessors_ReturnNothingForARestrictedItemOrVersionAVisitorMayNotOpen()
+    {
+        // Arrange: Orchard Core's own members, then the feature's, as the startups run.
+        await using var site = await ListSite.CreateAsync();
+        var builder = new TemplateOptionsBuilder();
+
+        builder.ConfigureMemberAccess(strategy =>
+        {
+            strategy.Register<LiquidContentAccessor, LiquidPropertyAccessor>(ContentAccessLiquidAccessors.ContentItemId, (_, context) => new LiquidPropertyAccessor((LiquidTemplateContext)context, (id, ctx) => Task.FromResult(FluidValue.Create(ListSite.Find(id), ctx.Options))));
+            strategy.Register<LiquidContentAccessor, LiquidPropertyAccessor>(ContentAccessLiquidAccessors.ContentItemVersionId, (_, context) => new LiquidPropertyAccessor((LiquidTemplateContext)context, (id, ctx) => Task.FromResult(FluidValue.Create(ListSite.Find(id[..^3]), ctx.Options))));
+        });
+        builder.ConfigureMemberAccess(ContentAccessLiquidAccessors.Register);
+        var options = builder.Build();
+
+        async Task<(bool Restricted, bool RestrictedVersion, bool Open, bool OpenVersion)> ReadAsync(ClaimsPrincipal reader)
+            => await site.Harness.RunAsync(async services =>
+            {
+                site.Reader = reader;
+                var context = new LiquidTemplateContext(services, options);
+
+                async Task<bool> FoundAsync(string member, string id)
+                {
+                    var accessor = options.MemberAccessStrategy.GetAccessor(typeof(LiquidContentAccessor), member, StringComparer.Ordinal);
+                    var property = (LiquidPropertyAccessor)(await accessor.GetAsync(new LiquidContentAccessor(), member, context)).ToObjectValue(context);
+
+                    return (await property.GetValueAsync(id)).ToObjectValue(context) is ContentItem;
+                }
+
+                return (
+                    await FoundAsync(ContentAccessLiquidAccessors.ContentItemId, "r1"),
+                    await FoundAsync(ContentAccessLiquidAccessors.ContentItemVersionId, "r1-v1"),
+                    await FoundAsync(ContentAccessLiquidAccessors.ContentItemId, "o0"),
+                    await FoundAsync(ContentAccessLiquidAccessors.ContentItemVersionId, "o0-v1"));
+            }, commit: false);
+
+        // Act
+        var visitor = await ReadAsync(RoleBasedContentItemAuthorizationHandlerTests.Visitor());
+        var member = await ReadAsync(RoleBasedContentItemAuthorizationHandlerTests.SignedIn("Member"));
+
+        // Assert
+        Assert.Equal((false, false, true, true), visitor);
+        Assert.Equal((true, true, true, true), member);
+    }
+
+    [Fact]
     public async Task TheRoleIndex_TellsWhichHitsAReaderMayNotOpen_WithoutLoadingThem()
     {
         // Arrange
@@ -539,6 +615,8 @@ public sealed class ContentAccessListFilteringTests
                 .ReturnsAsync((IEnumerable<string> ids, VersionOptions _) => ids.Select(Find).Where(item => item is not null).ToList());
             contents.Setup(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
                 .ReturnsAsync((string id, VersionOptions _) => Find(id));
+            contents.Setup(manager => manager.GetVersionAsync(It.IsAny<string>()))
+                .ReturnsAsync((string versionId) => versionId.EndsWith("-v1", StringComparison.Ordinal) ? Find(versionId[..^3]) : null);
 
             var harness = await CalendarTestHarness.CreateAsync(
                 services => services
@@ -546,6 +624,7 @@ public sealed class ContentAccessListFilteringTests
                     .AddSingleton<IHttpContextAccessor>(accessor)
                     .AddSingleton(contents.Object)
                     .AddScoped<IContentAccessQueryFilter, ContentAccessQueryFilter>()
+                    .AddScoped<ContentAccessReadableItems>()
                     .AddSingleton(provider => ContentAccessSurfacesTests.Authorization(provider.GetRequiredService<IContentDefinitionManager>()))
                     .AddScoped<IContainerService>(provider => new ContentAccessContainerService(
                         new ContainerService(provider.GetRequiredService<ISession>(), contents.Object, accessor),
@@ -622,6 +701,18 @@ public sealed class ContentAccessListFilteringTests
 
             return item;
         }
+
+        // Takes an item's role rows out of the index, as before its type's items are indexed again.
+        public Task ForgetRolesAsync(string contentItemId)
+            => Harness.RunAsync(async services =>
+            {
+                var transaction = await services.GetRequiredService<ISession>().BeginTransactionAsync(TestContext.Current.CancellationToken);
+                await using var command = transaction.Connection.CreateCommand();
+
+                command.Transaction = transaction;
+                command.CommandText = $"DELETE FROM {nameof(global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex)} WHERE {nameof(global::CrestApps.OrchardCore.Roles.Core.Indexes.ContentAccessRoleIndex.ContentItemId)} = '{contentItemId}'";
+                await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+            });
 
         public Task<T> RunAsync<T>(ClaimsPrincipal reader, Func<IContainerService, Task<T>> work)
             => Harness.RunAsync(services =>

@@ -29,8 +29,9 @@ internal interface IContentAccessQueryFilter
     Task<Expression<Func<ContentItemIndex, bool>>> GetReadablePredicateAsync(ClaimsPrincipal reader, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The ids, among the given ones, of the published items of a restricted type whose roles leave the reader out.
-    /// An id with no row in <see cref="ContentAccessRoleIndex"/> is not returned: the authorization handler decides.
+    /// The ids, among the given ones, of the published items of a restricted type whose roles leave the reader out, and
+    /// of those whose roles have no row in <see cref="ContentAccessRoleIndex"/> yet (they fail closed). An id of an item
+    /// of a type that isn't restricted, or of a version that was never published, is not returned.
     /// </summary>
     /// <param name="contentItemIds">The content item ids.</param>
     /// <param name="reader">The reader.</param>
