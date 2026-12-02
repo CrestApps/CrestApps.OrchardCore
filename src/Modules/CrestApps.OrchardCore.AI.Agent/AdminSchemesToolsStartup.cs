@@ -31,14 +31,14 @@ public sealed class AdminSchemesToolsStartup : StartupBase
         services.AddCoreAITool<ListAdminSchemesTool>(ListAdminSchemesTool.TheName)
             .WithTitle(S["List Admin Color Schemes"])
             .WithDescription(S["Lists the admin color schemes with their four colors (primary, deep, ink, accent), which one is the default everyone sees, and which ones the admin theme added."])
-            .WithCategory(S["Admin"])
+            .WithCategory(S["Design"])
             .Selectable();
 
         // Adding a scheme only adds an option, and the tool refuses to change the default scheme, so it doesn't ask.
         services.AddCoreAITool<SaveAdminSchemeTool>(SaveAdminSchemeTool.TheName)
             .WithTitle(S["Save Admin Color Scheme"])
             .WithDescription(S["Adds an admin color scheme, or changes one that isn't the default, from four #rrggbb colors (primary, deep, ink, accent), with optional fonts, text size, corners and spacing. A new scheme is only an option people can pick from the theme menu; it doesn't change what everyone sees."])
-            .WithCategory(S["Admin"])
+            .WithCategory(S["Design"])
             .AsWrite()
             .Selectable();
 
@@ -46,7 +46,7 @@ public sealed class AdminSchemesToolsStartup : StartupBase
         services.AddCoreAITool<SetDefaultAdminSchemeTool>(SetDefaultAdminSchemeTool.TheName)
             .WithTitle(S["Set Default Admin Color Scheme"])
             .WithDescription(S["Makes an admin color scheme the default one, so everyone who hasn't picked their own scheme sees the admin in its colors. Use it only when the person asks to change the default for everyone."])
-            .WithCategory(S["Admin"])
+            .WithCategory(S["Design"])
             .AsWrite()
             .RequireApproval()
             .Selectable();
