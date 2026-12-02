@@ -268,6 +268,10 @@ public sealed class EmailOwnershipProof : IEmailOwnershipRecorder
     Task<EmailProofResult> IEmailOwnershipRecorder.RecordAsync(User account, bool passwordShown, CancellationToken cancellationToken)
         => RecordAsync(account, passwordShown, shownLogin: null, cancellationToken);
 
+    /// <inheritdoc/>
+    Task<IActionResult> IEmailOwnershipRecorder.ValidateLoginAsProvedAsync(User account, IEnumerable<ILoginFormEvent> loginFormEvents)
+        => ValidateLoginAsProvedAsync(account, loginFormEvents);
+
     /// <summary>
     /// Confirms the account's address and records it as proved, keeping only the credential the request showed.
     /// </summary>

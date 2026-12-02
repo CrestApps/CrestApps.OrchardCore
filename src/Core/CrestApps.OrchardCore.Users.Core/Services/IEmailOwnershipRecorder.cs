@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc;
+using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Users.Core.Services;
@@ -22,4 +24,15 @@ public interface IEmailOwnershipRecorder
     /// <returns>What recording the proof did. After a first proof (<see cref="EmailProofResult.CredentialsRemoved"/> or
     /// <see cref="EmailProofResult.SignInsEnded"/>) the current browser's sign-in ended too and must be issued again.</returns>
     Task<EmailProofResult> RecordAsync(User account, bool passwordShown, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks the login policies (<see cref="ILoginFormEvent.ValidatingLoginAsync"/>: Orchard Core's disabled, moderated and
+    /// unconfirmed-address checks, Tenant Hierarchy's linked users, and any other) whether <paramref name="account"/> may
+    /// sign in once its address is proved, as every proof flow does before it records the proof and signs the browser in
+    /// again. Call it before <see cref="RecordAsync"/>, so a refusal changes nothing.
+    /// </summary>
+    /// <param name="account">The account a round trip is about to prove.</param>
+    /// <param name="loginFormEvents">The login form event handlers.</param>
+    /// <returns>The first refusal, or <see langword="null"/>.</returns>
+    Task<IActionResult> ValidateLoginAsProvedAsync(User account, IEnumerable<ILoginFormEvent> loginFormEvents);
 }

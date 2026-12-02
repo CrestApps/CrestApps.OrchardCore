@@ -34,13 +34,20 @@ public enum GuestOrderClaimResult
     WrongPassword,
 
     /// <summary>
+    /// A login policy refuses the account now (Orchard Core's disabled, moderated or unconfirmed-address checks, Tenant
+    /// Hierarchy's linked users, or another), so nothing changed and the browser isn't signed in again. The policy's
+    /// answer is in <see cref="GuestOrderClaimOutcome.LoginRefusal"/>.
+    /// </summary>
+    LoginRefused,
+
+    /// <summary>
     /// The proof could not be saved, and nothing of it was kept.
     /// </summary>
     Failed,
 
     /// <summary>
     /// The address is proved and the guest orders placed with it joined the account. The account's earlier sign-ins
-    /// ended, the current browser's too, so its sign-in must be issued again.
+    /// ended; the current browser was signed in again and the sign-in raised.
     /// </summary>
     Claimed,
 }

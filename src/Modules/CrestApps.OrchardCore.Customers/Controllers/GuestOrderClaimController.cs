@@ -29,7 +29,6 @@ public sealed class GuestOrderClaimController : Controller
 
     private readonly GuestOrderClaims _claims;
     private readonly UserManager<IUser> _userManager;
-    private readonly SignInManager<IUser> _signInManager;
     private readonly IEmailOwnershipConfirmationPage _confirmationPage;
     private readonly INotifier _notifier;
     private readonly IShapeFactory _shapeFactory;
@@ -40,7 +39,6 @@ public sealed class GuestOrderClaimController : Controller
     public GuestOrderClaimController(
         GuestOrderClaims claims,
         UserManager<IUser> userManager,
-        SignInManager<IUser> signInManager,
         IEmailOwnershipConfirmationPage confirmationPage,
         INotifier notifier,
         IShapeFactory shapeFactory,
@@ -49,7 +47,6 @@ public sealed class GuestOrderClaimController : Controller
     {
         _claims = claims;
         _userManager = userManager;
-        _signInManager = signInManager;
         _confirmationPage = confirmationPage;
         _notifier = notifier;
         _shapeFactory = shapeFactory;
@@ -124,13 +121,16 @@ public sealed class GuestOrderClaimController : Controller
             return Forbid();
         }
 
-        var result = await _claims.ClaimAsync(account, model.Token, model.Password, HttpContext.RequestAborted);
+        var outcome = await _claims.ClaimAsync(account, model.Token, model.Password, HttpContext.RequestAborted);
 
-        switch (result)
+        switch (outcome.Result)
         {
+            case GuestOrderClaimResult.LoginRefused:
+                // As in the other proof flows, the login policy's own answer.
+                return outcome.LoginRefusal;
+
             case GuestOrderClaimResult.Claimed:
-                // The proof ended every earlier sign-in, this browser's too, so it is signed in again.
-                await _signInManager.SignInAsync(account, isPersistent: false);
+                // The claim signed this browser in again and raised the sign-in.
                 await _notifier.SuccessAsync(H["Your email address is confirmed, and the orders placed with it as a guest are now in your account."]);
 
                 return RedirectToOrders(null);
