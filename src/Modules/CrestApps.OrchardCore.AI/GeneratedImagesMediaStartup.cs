@@ -56,9 +56,10 @@ public sealed class GeneratedImagesMediaStartup : StartupBase
             .WithDescription("Generates an image from a text description using an AI image generation model.")
             .WithPurpose(AIToolPurposes.ContentGeneration);
 
-        // Each caller may generate, and so store, only so many images an hour.
+        // Each caller may generate, and so store, only so many images an hour, and so may the whole tenant.
         services
             .AddAttemptPolicy(GeneratedImageMediaOptions.AttemptPolicyName, GeneratedImageMediaOptions.DefaultAttemptLimit, GeneratedImageMediaOptions.DefaultAttemptWindow)
+            .AddAttemptPolicy(GeneratedImageMediaOptions.TenantAttemptPolicyName, GeneratedImageMediaOptions.DefaultTenantAttemptLimit, GeneratedImageMediaOptions.DefaultAttemptWindow)
             .AddAttemptPolicyOverrides(_shellConfiguration.GetSection(CrestApps.OrchardCore.Throttling.AttemptLimitOptions.SectionName));
 
         services.AddSingleton<IBackgroundTask, GeneratedImageRetentionBackgroundTask>();

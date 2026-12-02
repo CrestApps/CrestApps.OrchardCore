@@ -29,6 +29,18 @@ public sealed class GeneratedImageMediaOptions
     public static readonly TimeSpan DefaultAttemptWindow = TimeSpan.FromHours(1);
 
     /// <summary>
+    /// The attempt policy that counts every image the tenant generates while they are kept in media, whoever asks, so
+    /// many callers (each voice call or relayed chat has its own count) can't add up to an unbounded cost. Its limit can
+    /// be changed under <c>CrestApps_Throttling:AttemptPolicies:ai-generated-images-tenant</c>.
+    /// </summary>
+    public const string TenantAttemptPolicyName = "ai-generated-images-tenant";
+
+    /// <summary>
+    /// The default number of images the whole tenant may generate in <see cref="DefaultAttemptWindow"/>.
+    /// </summary>
+    public const int DefaultTenantAttemptLimit = 200;
+
+    /// <summary>
     /// Gets or sets a value indicating whether generated images are kept in the tenant's media. Off by default: the
     /// images are then the provider's, as CrestApps.Core writes them. Media files are public to anyone with the address,
     /// so turning this on publishes the images of every conversation, private ones included, until they expire.

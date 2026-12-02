@@ -89,7 +89,7 @@
           "properties": {
             "AttemptPolicies": {
               "type": "object",
-              "description": "Overrides of attempt policies by name. This module registers ai-api-completions (the model calls an API key or a signed-in API caller may make on the completion routes) and, while generated images are kept in media, ai-generated-images (the images a signed-in user, or an anonymous visitor's network, may generate: 20 an hour by default). Only the values given change.",
+              "description": "Overrides of attempt policies by name. This module registers ai-api-completions (the model calls an API key or a signed-in API caller may make on the completion routes) and, while generated images are kept in media, ai-generated-images (the images one caller may generate: a signed-in user, an anonymous visitor's network, or a background run's chat session, interaction or profile; 20 an hour by default) and ai-generated-images-tenant (the images the whole tenant may generate, whoever asks; 200 an hour by default). Only the values given change.",
               "additionalProperties": {
                 "type": "object",
                 "additionalProperties": false,
