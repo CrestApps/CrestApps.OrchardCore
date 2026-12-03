@@ -1,23 +1,116 @@
 @model CrestApps.OrchardCore.Staff.Drivers.StaffPayViewModel
+@{
+    var ratesName = Html.NameFor(m => m.Rates).ToString();
+    var salariesName = Html.NameFor(m => m.Salaries).ToString();
+    var basisId = Html.IdFor(m => m.PayBasis).ToString();
+    var isSalary = Model.PayBasis == "Salary";
+}
 
 <div class="ocat-limited-wrapper">
-    <label asp-for="PayBasis" class="ocat-label">@T["Paid"]</label>
+    <label asp-for="PayBasis" class="ocat-label">@T["Pay type"]</label>
     <div class="ocat-limited">
         <select asp-for="PayBasis" class="form-select">
-            <option value="Hourly">@T["By the hour"]</option>
-            <option value="Salary">@T["A yearly salary"]</option>
-            <option value="PerUnit">@T["By the unit of work"]</option>
+            <option value="Hourly">@T["Hourly"]</option>
+            <option value="Salary">@T["Salary"]</option>
         </select>
+        <span class="hint">@T["Amounts are in the currency of the employer that pays them."]</span>
     </div>
 </div>
-<div class="ocat-limited-wrapper" asp-validation-class-for="Currency">
-    <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
-    <div class="ocat-limited">
-        <input asp-for="Currency" class="form-control code" maxlength="3" placeholder="USD" />
-        <span asp-validation-for="Currency" class="text-danger"></span>
-        <span class="hint">@T["The three-letter code of the amounts below. Empty for the site's currency."]</span>
+@* Hourly pay uses the rate rows, a salary the salary rows. The other kind stays posted, so switching back keeps it. *@
+<div class="ocat-wrapper" data-staff-pay-section="rates" hidden="@isSalary">
+    <label class="ocat-label">@T["Hourly rate"]</label>
+    <div class="ocat-end">
+        <div class="row g-2 fw-semibold small mb-1">
+            <div class="col-5 col-md-4">@T["Rate"]</div>
+            <div class="col col-md-4">@T["Starting on"]</div>
+            @if (Model.ShowKindOfWork)
+            {
+                <div class="col-md-3">@T["For work"]</div>
+            }
+        </div>
+        <div data-staff-pay-rows="rates">
+            @for (var i = 0; i < Model.Rates.Count; i++)
+            {
+                var key = "r" + i;
+                <div class="row g-2 mb-2 align-items-center" data-staff-pay-row>
+                    <input type="hidden" name="@(ratesName).Index" value="@key" />
+                    <div class="col-5 col-md-4">
+                        <input name="@(ratesName)[@key].HourlyRate" value="@Model.Rates[i].HourlyRate" class="form-control" inputmode="decimal" aria-label="@T["Rate"]" placeholder="25.50" />
+                    </div>
+                    <div class="col col-md-4">
+                        <input type="date" name="@(ratesName)[@key].EffectiveFrom" value="@Model.Rates[i].EffectiveFrom?.ToString("yyyy-MM-dd")" class="form-control" aria-label="@T["Starting on"]" title="@T["Starting on"]" />
+                    </div>
+                    @if (Model.ShowKindOfWork)
+                    {
+                        <div class="col-md-3">
+                            <input name="@(ratesName)[@key].ActivityCodeId" value="@Model.Rates[i].ActivityCodeId" class="form-control" aria-label="@T["For work"]" placeholder="@T["All work"]" />
+                        </div>
+                    }
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-staff-pay-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="mb-1"><button type="button" class="btn btn-sm btn-secondary" data-staff-pay-add="rates"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>@T["Add New Rate"]</button></div>
+        <span class="hint">@T["The rate and the day it starts; leave the day empty to start today. For a raise, add a new rate from the day it starts, so earlier pay stays as it was."]</span>
+        @if (Model.ShowKindOfWork)
+        {
+            <span class="hint">@T["A rate for one kind of work wins over the rate for all work."]</span>
+        }
     </div>
 </div>
+<template data-staff-pay-template="rates">
+    <div class="row g-2 mb-2 align-items-center" data-staff-pay-row>
+        <input type="hidden" name="@(ratesName).Index" value="__key__" />
+        <div class="col-5 col-md-4"><input name="@(ratesName)[__key__].HourlyRate" class="form-control" inputmode="decimal" aria-label="@T["Rate"]" placeholder="25.50" /></div>
+        <div class="col col-md-4"><input type="date" name="@(ratesName)[__key__].EffectiveFrom" class="form-control" aria-label="@T["Starting on"]" title="@T["Starting on"]" /></div>
+        @if (Model.ShowKindOfWork)
+        {
+            <div class="col-md-3"><input name="@(ratesName)[__key__].ActivityCodeId" class="form-control" aria-label="@T["For work"]" placeholder="@T["All work"]" /></div>
+        }
+        <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-danger" data-staff-pay-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div>
+    </div>
+</template>
+
+<div class="ocat-wrapper" data-staff-pay-section="salaries" hidden="@(!isSalary)">
+    <label class="ocat-label">@T["Yearly salary"]</label>
+    <div class="ocat-end">
+        <div class="row g-2 fw-semibold small mb-1">
+            <div class="col-5 col-md-4">@T["Yearly amount"]</div>
+            <div class="col col-md-4">@T["Starting on"]</div>
+        </div>
+        <div data-staff-pay-rows="salaries">
+            @for (var i = 0; i < Model.Salaries.Count; i++)
+            {
+                var key = "s" + i;
+                <div class="row g-2 mb-2 align-items-center" data-staff-pay-row>
+                    <input type="hidden" name="@(salariesName).Index" value="@key" />
+                    <div class="col-5 col-md-4">
+                        <input name="@(salariesName)[@key].AnnualAmount" value="@Model.Salaries[i].AnnualAmount" class="form-control" inputmode="decimal" aria-label="@T["Yearly amount"]" placeholder="52000" />
+                    </div>
+                    <div class="col col-md-4">
+                        <input type="date" name="@(salariesName)[@key].EffectiveFrom" value="@Model.Salaries[i].EffectiveFrom?.ToString("yyyy-MM-dd")" class="form-control" aria-label="@T["Starting on"]" title="@T["Starting on"]" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="button" class="btn btn-sm btn-outline-danger" data-staff-pay-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="mb-1"><button type="button" class="btn btn-sm btn-secondary" data-staff-pay-add="salaries"><i class="fa-solid fa-plus me-1" aria-hidden="true"></i>@T["Add New Salary"]</button></div>
+        <span class="hint">@T["The yearly amount and the day it starts; leave the day empty to start today. For a raise, add a new salary from the day it starts, so earlier pay stays as it was."]</span>
+    </div>
+</div>
+<template data-staff-pay-template="salaries">
+    <div class="row g-2 mb-2 align-items-center" data-staff-pay-row>
+        <input type="hidden" name="@(salariesName).Index" value="__key__" />
+        <div class="col-5 col-md-4"><input name="@(salariesName)[__key__].AnnualAmount" class="form-control" inputmode="decimal" aria-label="@T["Yearly amount"]" placeholder="52000" /></div>
+        <div class="col col-md-4"><input type="date" name="@(salariesName)[__key__].EffectiveFrom" class="form-control" aria-label="@T["Starting on"]" title="@T["Starting on"]" /></div>
+        <div class="col-auto"><button type="button" class="btn btn-sm btn-outline-danger" data-staff-pay-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button></div>
+    </div>
+</template>
+
 <div class="ocat-limited-wrapper" asp-validation-class-for="HourlyCost">
     <label asp-for="HourlyCost" class="ocat-label">@T["Cost of an hour"]</label>
     <div class="ocat-limited">
@@ -34,3 +127,49 @@
         <span class="hint">@T["The percent of the orders they sell, after discounts and refunds, that payroll pays them as commission. Empty for none."]</span>
     </div>
 </div>
+
+<script at="Foot">
+    (() => {
+        const basis = document.getElementById('@basisId');
+
+        if (!basis) {
+            return;
+        }
+
+        const form = basis.closest('form') || document;
+        const rates = form.querySelector('[data-staff-pay-section="rates"]');
+        const salaries = form.querySelector('[data-staff-pay-section="salaries"]');
+        let added = 0;
+
+        const show = () => {
+            const value = basis.value;
+
+            rates.hidden = value === 'Salary';
+            salaries.hidden = value !== 'Salary';
+        };
+
+        basis.addEventListener('change', show);
+
+        form.querySelectorAll('[data-staff-pay-add]').forEach(button => {
+            button.addEventListener('click', () => {
+                const kind = button.dataset.staffPayAdd;
+                const template = form.querySelector(`template[data-staff-pay-template="${kind}"]`);
+                const rows = form.querySelector(`[data-staff-pay-rows="${kind}"]`);
+                const key = `new${++added}`;
+                const html = template.innerHTML.replaceAll('__key__', key);
+
+                // The newest rate leads the list, as the saved ones do.
+                rows.insertAdjacentHTML('afterbegin', html);
+                rows.firstElementChild.querySelector('input:not([type="hidden"])')?.focus();
+            });
+        });
+
+        form.addEventListener('click', event => {
+            const remove = event.target.closest('[data-staff-pay-remove]');
+
+            if (remove) {
+                remove.closest('[data-staff-pay-row]')?.remove();
+            }
+        });
+    })();
+</script>

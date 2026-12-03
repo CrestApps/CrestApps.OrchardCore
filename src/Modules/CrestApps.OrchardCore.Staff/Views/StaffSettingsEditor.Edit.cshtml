@@ -1,0 +1,17 @@
+@model CrestApps.OrchardCore.Staff.Drivers.StaffSettingsViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ShowPlaceOfWork" class="form-check-input" />
+            <label asp-for="ShowPlaceOfWork" class="form-check-label">@T["Show where each person works"]</label>
+            <span class="hint dashed">
+                @T["Adds the Place of Work card to staff members: their work location, the home base a field worker starts from, and their own time zone. Leave it off when everyone works at one place in one time zone. A staff member who already has any of these keeps the card."]
+                @if (Model.PlaceOfWorkRequired)
+                {
+                    <br />@T["A feature that routes field workers from their home base is on, so the card always shows."]
+                }
+            </span>
+        </div>
+    </div>
+</div>

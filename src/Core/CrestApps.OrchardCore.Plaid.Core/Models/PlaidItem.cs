@@ -40,6 +40,12 @@ public sealed class PlaidItem
     public PlaidEnvironment Environment { get; set; }
 
     /// <summary>
+    /// Gets or sets whether Plaid Transfer made the item from the bank account's numbers
+    /// (<c>/transfer/migrate_account</c>) to send money to it, rather than the person linking it in Plaid Link.
+    /// </summary>
+    public bool ForTransfer { get; set; }
+
+    /// <summary>
     /// Gets or sets when the item was linked.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

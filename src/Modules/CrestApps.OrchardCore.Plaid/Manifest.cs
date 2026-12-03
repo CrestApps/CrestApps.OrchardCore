@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Banking;
+using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Plaid;
 using CrestApps.OrchardCore.Webhooks;
 using OrchardCore.Modules.Manifest;
@@ -21,5 +22,17 @@ using OrchardCore.Modules.Manifest;
         BankingConstants.Features.Banking,
         OrchardCoreFeatureIds.Secrets,
         WebhooksConstants.Feature.ProviderInbox,
+    ]
+)]
+
+[assembly: Feature(
+    Id = PlaidConstants.Features.Transfer,
+    Name = "Plaid Transfer",
+    Description = "Sends ACH disbursements, such as net pay, straight to each payee's bank through Plaid Transfer, instead of a bank file to download and upload. Settlements and returns come back through Plaid's webhook and a timer. Another way to send ACH next to the bank file; more providers can be added the same way.",
+    Category = "Finance",
+    Dependencies =
+    [
+        PlaidConstants.Features.Plaid,
+        DisbursementsConstants.Features.Disbursements,
     ]
 )]
