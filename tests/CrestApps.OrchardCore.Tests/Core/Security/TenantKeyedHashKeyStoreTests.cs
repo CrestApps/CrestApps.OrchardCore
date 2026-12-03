@@ -12,11 +12,11 @@ using CoreKeyedHasher = CrestApps.Core.Security.IKeyedHasher;
 namespace CrestApps.OrchardCore.Tests.Core.Security;
 
 /// <summary>
-/// The key of the keyed hashes backs lasting data, such as consent hashes and a one-time coupon's idempotency key, so a
-/// tenant keeps it in its database and never replaces it: while the data protection keys that protected it are missing,
-/// hashing fails, and once they are back the same key, and the same hashes, come back.
+/// A tenant keeps the key of the keyed hashes in its database. When the Data Protection keys that protected it are lost,
+/// the tenant makes a new key, as CrestApps.Core does, so hashing keeps working: the AI chat hashes a visitor's address
+/// when it starts every session and in its rate limits, so a hasher that failed instead would stop every new chat.
 /// </summary>
-public sealed class FailClosedKeyedHashKeyStoreTests : IAsyncLifetime
+public sealed class TenantKeyedHashKeyStoreTests : IAsyncLifetime
 {
     private const string Purpose = "Tests.RemoteAddress";
     private const string Address = "203.0.113.5";
@@ -39,14 +39,13 @@ public sealed class FailClosedKeyedHashKeyStoreTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task AKeyThatCantBeDecrypted_IsKept_AndHashingFailsUntilTheDataProtectionKeysAreBack()
+    public async Task AKeyThatCantBeDecrypted_IsReplaced_AndHashingKeepsWorking()
     {
         // Arrange: the tenant makes its key, keeps it in the database and hashes an address.
         var cancellationToken = TestContext.Current.CancellationToken;
-        var dataProtection = new EphemeralDataProtectionProvider();
         string hash;
 
-        await using (var services = BuildServices(dataProtection))
+        await using (var services = BuildServices(new EphemeralDataProtectionProvider()))
         {
             var hasher = services.GetRequiredService<CoreKeyedHasher>();
             await hasher.EnsureKeyAsync(cancellationToken);
@@ -55,22 +54,28 @@ public sealed class FailClosedKeyedHashKeyStoreTests : IAsyncLifetime
 
         var storedKey = await ReadStoredKeyAsync();
 
-        // Act: the data protection keys that protected the key are lost.
-        await using (var services = BuildServices(new EphemeralDataProtectionProvider()))
+        // Act: the Data Protection keys that protected the key are lost.
+        var newDataProtection = new EphemeralDataProtectionProvider();
+        string newHash;
+
+        await using (var services = BuildServices(newDataProtection))
         {
             var hasher = services.GetRequiredService<CoreKeyedHasher>();
-
-            // Assert: hashing fails instead of starting over with a new key.
-            await Assert.ThrowsAsync<InvalidOperationException>(() => hasher.EnsureKeyAsync(cancellationToken));
-            Assert.Throws<InvalidOperationException>(() => hasher.Hash(Purpose, Address));
+            await hasher.EnsureKeyAsync(cancellationToken);
+            newHash = hasher.Hash(Purpose, Address);
         }
 
-        // Assert: the key was kept, so once the data protection keys are back, the same hash comes back.
-        Assert.Equal(storedKey, await ReadStoredKeyAsync());
+        // Assert: hashing still works, with a new key kept in the database; only the old hash no longer matches.
+        Assert.False(string.IsNullOrEmpty(newHash));
+        Assert.NotEqual(hash, newHash);
 
-        await using (var services = BuildServices(dataProtection))
+        var replacedKey = await ReadStoredKeyAsync();
+        Assert.False(string.IsNullOrEmpty(replacedKey));
+        Assert.NotEqual(storedKey, replacedKey);
+
+        await using (var services = BuildServices(newDataProtection))
         {
-            Assert.Equal(hash, services.GetRequiredService<CoreKeyedHasher>().Hash(Purpose, Address));
+            Assert.Equal(newHash, services.GetRequiredService<CoreKeyedHasher>().Hash(Purpose, Address));
         }
     }
 

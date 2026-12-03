@@ -345,7 +345,7 @@ The **Remote address storage mode** supports the following values:
 - **Encrypted** &mdash; store the remote address encrypted at rest with Data Protection while still using a keyed hash for throttling keys.
 
 :::warning
-The hash is an HMAC with a random key that each tenant makes once and keeps in its database, protected by ASP.NET Core Data Protection. The key is loaded just after the request that starts the tenant ends. Other features keep lasting hashes with the same key, such as mailing list consent and a one-time coupon's idempotency key, so the key is never replaced: when the Data Protection keys that protected it are missing, for example after restoring the database on another machine or on servers that don't share their keys, hashing fails with a critical log entry until those keys are back. Persist the Data Protection key ring, and share it between every instance of the site.
+The hash is an HMAC with a random key that each tenant makes once and keeps in its database, protected by ASP.NET Core Data Protection. The key is loaded just after the request that starts the tenant ends. When the Data Protection keys that protected it are missing, for example after restoring the database on another machine or on servers that don't share their keys, the tenant makes a new key and the chat keeps working, but hashes stored before that, such as older sessions' address hashes and address rate limits, stop matching. Visitors still find their own sessions, which are tied to their cookie, not to the hash. Persist the Data Protection key ring, and share it between every instance of the site.
 :::
 
 :::info

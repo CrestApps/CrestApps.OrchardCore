@@ -95,7 +95,7 @@ public sealed class Startup : StartupBase
         services.AddMigrationSkipLog();
         services.Configure<MvcOptions>(options => options.Filters.Add<MigrationSkipNoticeFilter>(order: -1000));
 
-        // Visitor addresses are hashed with a random key kept in the tenant's database and never replaced.
+        // Visitor addresses are hashed with a random key kept in the tenant's database.
         services.AddTenantRemoteAddressProtector();
 
         services.AddAICoreServices()
