@@ -76,6 +76,33 @@ public sealed class AgreementEditorRulesTests
         Assert.False(AgreementEditorRules.CanDelete(new Agreement { Status = AgreementStatus.Canceled }));
     }
 
+    [Fact]
+    public void AnAgreementThatCoversHours_KeepsThem_AndTheAccountAndNotesAreTrimmed()
+    {
+        // Arrange
+        var agreement = new Agreement();
+
+        // Act
+        AgreementEditorRules.ApplyHours(agreement, AgreementHoursKind.Block, 12.5m, 15);
+        AgreementEditorRules.ApplyGeneralFields(agreement, new AgreementGeneralFields
+        {
+            Name = "Gold",
+            Status = AgreementStatus.Active,
+            AccountId = "  account-1 ",
+            TimeZoneId = "Europe/Paris",
+            Notes = "  Renew in spring.  ",
+        });
+
+        // Assert
+        Assert.Equal(AgreementHoursKind.Block, agreement.Hours.Kind);
+        Assert.Equal(12.5m, agreement.Hours.Hours);
+        Assert.Equal(15, agreement.Hours.RoundingMinutes);
+        Assert.Equal("account-1", agreement.AccountId);
+        Assert.Equal("Europe/Paris", agreement.TimeZoneId);
+        Assert.Equal("Renew in spring.", agreement.Notes);
+        Assert.False(AgreementEditorRules.CanDelete(agreement));
+    }
+
     private static Agreement Active()
         => new()
         {
