@@ -1,15 +1,14 @@
 using System.Globalization;
-using CrestApps.OrchardCore.Calendars;
 using OrchardCore.Modules;
 
-namespace CrestApps.OrchardCore.AI.Core;
+namespace CrestApps.OrchardCore.Calendars;
 
 /// <summary>
-/// Reads the date-times AI tools take as wall-clock times in the user's or the site's time zone (never UTC), as the admin
+/// Reads the date-times that AI tools and other text input take as wall-clock times in the user's or the site's time zone (never UTC), as the admin
 /// forms take them, and converts them to UTC with <see cref="LocalClockExtensions.ToUtcLenientAsync"/>, so a time a
 /// daylight-saving change skips or repeats is accepted.
 /// </summary>
-public static class AILocalTimeArguments
+public static class LocalTimeArguments
 {
     // The formats a local date-time argument is accepted in; a date alone means midnight.
     private static readonly string[] _formats = ["yyyy-MM-ddTHH:mm", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd"];

@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// owed (so nothing is left unapplied), paying everything needs <c>entireBalance</c>, every call carries the token
 /// <c>previewInvoiceAction</c> issued for the same payment and a new idempotency key, and the reference and note never
 /// hold a card or bank account number. When the money was received is entered in the site's time zone, as the
-/// transaction's Record payment form takes it (<see cref="CrestApps.OrchardCore.AI.Core.AILocalTimeArguments"/>), and is part of the token's
+/// transaction's Record payment form takes it (<see cref="CrestApps.OrchardCore.Calendars.LocalTimeArguments"/>), and is part of the token's
 /// fingerprint.
 /// </summary>
 /// <remarks>

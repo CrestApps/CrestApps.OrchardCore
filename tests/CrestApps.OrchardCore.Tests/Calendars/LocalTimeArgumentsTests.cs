@@ -1,14 +1,14 @@
-using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Calendars;
 using Moq;
 using OrchardCore.Modules;
 
-namespace CrestApps.OrchardCore.Tests.AI;
+namespace CrestApps.OrchardCore.Tests.Calendars;
 
 /// <summary>
-/// <see cref="AILocalTimeArguments.ReadPastAsync"/> reads a time entered in the site's time zone, as the admin forms take
+/// <see cref="LocalTimeArguments.ReadPastAsync"/> reads a time entered in the site's time zone, as the admin forms take
 /// it, converts it to UTC, refuses a time in the future or text that is not a time, and treats a blank as not given.
 /// </summary>
-public sealed class AILocalTimeArgumentsTests
+public sealed class LocalTimeArgumentsTests
 {
     private static readonly DateTime _now = new(2026, 11, 20, 17, 0, 0, DateTimeKind.Utc);
 
@@ -21,7 +21,7 @@ public sealed class AILocalTimeArgumentsTests
     public async Task ReadPast_ConvertsATimeInTheSitesTimeZone_ToUtc(string text, int year, int month, int day, int hour, int minute)
     {
         // Act
-        var (utc, error) = await AILocalTimeArguments.ReadPastAsync(NewYork(), Clock(), text, "Nothing was recorded", "receivedAt", "the time the payment was received");
+        var (utc, error) = await LocalTimeArguments.ReadPastAsync(NewYork(), Clock(), text, "Nothing was recorded", "receivedAt", "the time the payment was received");
 
         // Assert
         Assert.Null(error);
@@ -33,8 +33,8 @@ public sealed class AILocalTimeArgumentsTests
     public async Task ReadPast_RefusesATimeInTheFuture_AndTextThatIsNotATime()
     {
         // Act
-        var (_, future) = await AILocalTimeArguments.ReadPastAsync(NewYork(), Clock(), "2026-11-20T12:30", "Nothing was recorded", "receivedAt", "the time the payment was received");
-        var (_, notATime) = await AILocalTimeArguments.ReadPastAsync(NewYork(), Clock(), "last Tuesday", "Nothing was recorded", "receivedAt", "the time the payment was received");
+        var (_, future) = await LocalTimeArguments.ReadPastAsync(NewYork(), Clock(), "2026-11-20T12:30", "Nothing was recorded", "receivedAt", "the time the payment was received");
+        var (_, notATime) = await LocalTimeArguments.ReadPastAsync(NewYork(), Clock(), "last Tuesday", "Nothing was recorded", "receivedAt", "the time the payment was received");
 
         // Assert
         Assert.Equal("Nothing was recorded: the time the payment was received can't be in the future.", future);
@@ -47,7 +47,7 @@ public sealed class AILocalTimeArgumentsTests
     public async Task ReadPast_TreatsABlankAsNotGiven(string text)
     {
         // Act
-        var (utc, error) = await AILocalTimeArguments.ReadPastAsync(NewYork(), Clock(), text, "Nothing was recorded", "receivedAt", "the time the payment was received");
+        var (utc, error) = await LocalTimeArguments.ReadPastAsync(NewYork(), Clock(), text, "Nothing was recorded", "receivedAt", "the time the payment was received");
 
         // Assert
         Assert.Null(utc);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using CrestApps.OrchardCore.AI.Core;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Transactions;
@@ -177,7 +178,7 @@ internal abstract class InvoiceActionToolBase : InvoiceMoneyAIToolBase
 
                 if (receivedAt is not null)
                 {
-                    (receivedUtc, var receivedError) = await AILocalTimeArguments.ReadPastAsync(
+                    (receivedUtc, var receivedError) = await LocalTimeArguments.ReadPastAsync(
                         services.GetRequiredService<ILocalClock>(),
                         services.GetRequiredService<IClock>(),
                         receivedAt,

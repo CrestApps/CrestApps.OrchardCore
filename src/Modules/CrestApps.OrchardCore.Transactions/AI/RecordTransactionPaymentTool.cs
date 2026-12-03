@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Api;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.AI;
@@ -144,7 +145,7 @@ internal sealed class RecordTransactionPaymentTool : TransactionAIToolBase
         if (receivedAt is not null)
         {
             // Entered in the site's time zone, as the Record payment form takes it, and stored in UTC.
-            (receivedUtc, var receivedError) = await AILocalTimeArguments.ReadPastAsync(
+            (receivedUtc, var receivedError) = await LocalTimeArguments.ReadPastAsync(
                 services.GetRequiredService<ILocalClock>(),
                 services.GetRequiredService<IClock>(),
                 receivedAt,
