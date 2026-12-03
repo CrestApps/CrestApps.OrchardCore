@@ -54,6 +54,7 @@ internal sealed class ChatInteractionAgentsDisplayDriver : DisplayDriver<ChatInt
         return Initialize<EditChatInteractionAgentsViewModel>("ChatInteractionAgents_Edit", model =>
         {
             model.AlwaysAvailableAgentCount = alwaysAvailableCount;
+            model.AgentToolNames = AIAgentToolNames.Of(usableAgents);
             model.Agents = usableAgents.Select(agent => new ToolEntry
             {
                 ItemId = agent.Name,

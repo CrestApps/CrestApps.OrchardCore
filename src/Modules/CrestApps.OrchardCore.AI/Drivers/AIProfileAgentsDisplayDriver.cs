@@ -56,6 +56,7 @@ internal sealed class AIProfileAgentsDisplayDriver : DisplayDriver<AIProfile>
             var selectedNames = GetSelectedAgentNames(profile);
 
             model.AlwaysAvailableAgentCount = alwaysAvailableCount;
+            model.AgentToolNames = AIAgentToolNames.Of(usableAgents);
             model.Agents = usableAgents.Select(agent => new ToolEntry
             {
                 ItemId = agent.Name,

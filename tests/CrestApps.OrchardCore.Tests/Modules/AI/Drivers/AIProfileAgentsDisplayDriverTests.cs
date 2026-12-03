@@ -75,6 +75,27 @@ public sealed class AIProfileAgentsDisplayDriverTests
         Assert.Equal(["translator", "researcher"], profile.GetOrCreate<AgentInvocationMetadata>().Names);
     }
 
+    /// <summary>
+    /// Each listed agent gives the page the tools it carries, so the tool list can hide them while the agent is ticked;
+    /// an agent without tools gives none, and an agent the user may not use isn't listed.
+    /// </summary>
+    [Fact]
+    public async Task EditAsync_GivesEachListedAgentTheToolsItCarries()
+    {
+        // Arrange
+        var profile = Profile(saved: []);
+        var driver = CreateDriver(allowed: ["writer", "researcher"]);
+
+        // Act
+        var model = (await DisplayResultModels.BuildAsync<EditProfileAgentsViewModel>(await driver.EditAsync(profile, null)))[0];
+
+        // Assert
+        Assert.Equal(["createOrUpdateContentItem", "publishContentItem"], model.AgentToolNames["WRITER"]);
+        Assert.Empty(model.AgentToolNames["researcher"]);
+        Assert.False(model.AgentToolNames.ContainsKey("translator"));
+        Assert.Equal(["researcher", "writer"], model.Agents.Select(agent => agent.ItemId));
+    }
+
     private static AIProfile Profile(string[] saved)
     {
         var profile = new AIProfile { ItemId = "support-id", Name = "support", Type = AIProfileType.Agent };
@@ -90,7 +111,7 @@ public sealed class AIProfileAgentsDisplayDriverTests
             .Setup(manager => manager.GetAsync(AIProfileType.Agent, It.IsAny<CancellationToken>()))
             .ReturnsAsync(
             [
-                Agent("writer", AgentAvailability.OnDemand),
+                Agent("writer", AgentAvailability.OnDemand, tools: ["createOrUpdateContentItem", "publishContentItem"]),
                 Agent("researcher", AgentAvailability.OnDemand),
                 Agent("translator", AgentAvailability.OnDemand),
                 Agent("always", AgentAvailability.AlwaysAvailable),
@@ -104,10 +125,15 @@ public sealed class AIProfileAgentsDisplayDriverTests
             new PassThroughStringLocalizer<AIProfileAgentsDisplayDriver>());
     }
 
-    private static AIProfile Agent(string name, AgentAvailability availability)
+    private static AIProfile Agent(string name, AgentAvailability availability, string[] tools = null)
     {
         var agent = new AIProfile { ItemId = name + "-id", Name = name, DisplayText = name, Description = "The " + name + " agent.", Type = AIProfileType.Agent };
         agent.Put(new AgentMetadata { Availability = availability });
+
+        if (tools is not null)
+        {
+            agent.Put(new FunctionInvocationMetadata { Names = tools });
+        }
 
         return agent;
     }

@@ -11,6 +11,12 @@
                aria-label="@T["Search tools"]" />
     </div>
 
+    @* Filled by the script below when a ticked agent already has some of the tools. *@
+    <div class="tool-agent-note text-muted small mb-2"
+         data-one="@T["1 tool is hidden because an agent you ticked already has it."]"
+         data-many="@T["{0} tools are hidden because an agent you ticked already has them.", "{0}"]"
+         hidden></div>
+
     <div class="form-check mb-2">
         <input class="form-check-input global-tool-toggle"
                type="checkbox"
@@ -80,17 +86,22 @@
         const searchInput = document.querySelector('.tool-search-input');
         const globalToggle = document.querySelector('.global-tool-toggle');
         const noResults = document.querySelector('.tool-no-results');
+        const agentNote = document.querySelector('.tool-agent-note');
+        const agentCheckboxes = [...document.querySelectorAll('input[type="checkbox"][data-agent-tools]')];
+
+        // A tool is out of view when the search leaves it out, or when a ticked agent already has it.
+        const isHidden = element => !element || element.hidden || element.classList.contains('d-none');
 
         function updateGroupToggle(groupName) {
             const all = container.querySelectorAll(`.group-checkbox[data-group="${groupName}"]`);
-            const visible = [...all].filter(cb => !cb.closest('.tool-item')?.classList.contains('d-none'));
+            const visible = [...all].filter(cb => !isHidden(cb.closest('.tool-item')));
             const allChecked = visible.length > 0 && visible.every(cb => cb.checked);
             const toggle = container.querySelector(`.group-toggle[data-group="${groupName}"]`);
             if (toggle) toggle.checked = allChecked;
         }
 
         function updateGlobalToggle() {
-            const allVisible = [...container.querySelectorAll('.group-checkbox')].filter(cb => !cb.closest('.tool-item')?.classList.contains('d-none'));
+            const allVisible = [...container.querySelectorAll('.group-checkbox')].filter(cb => !isHidden(cb.closest('.tool-item')));
             globalToggle.checked = allVisible.length > 0 && allVisible.every(cb => cb.checked);
         }
 
@@ -103,7 +114,7 @@
                 const checked = this.checked;
                 const checkboxes = container.querySelectorAll(`.group-checkbox[data-group="${this.dataset.group}"]`);
                 checkboxes.forEach(cb => {
-                    if (!cb.closest('.tool-item')?.classList.contains('d-none')) {
+                    if (!isHidden(cb.closest('.tool-item'))) {
                         cb.checked = checked;
                         cb.dispatchEvent(new Event('change', { bubbles: true }));
                     }
@@ -128,13 +139,13 @@
                 bulkUpdating = true;
                 const checked = this.checked;
                 container.querySelectorAll('.group-checkbox').forEach(cb => {
-                    if (!cb.closest('.tool-item')?.classList.contains('d-none')) {
+                    if (!isHidden(cb.closest('.tool-item'))) {
                         cb.checked = checked;
                         cb.dispatchEvent(new Event('change', { bubbles: true }));
                     }
                 });
                 container.querySelectorAll('.group-toggle').forEach(t => {
-                    if (!t.closest('.tool-group')?.classList.contains('d-none')) {
+                    if (!isHidden(t.closest('.tool-group'))) {
                         t.checked = checked;
                     }
                 });
@@ -156,7 +167,7 @@
                         const desc = (item.dataset.toolDescription || '').toLowerCase();
                         const match = !query || name.includes(query) || desc.includes(query);
                         item.classList.toggle('d-none', !match);
-                        if (match) groupHasVisible = true;
+                        if (match && !item.hidden) groupHasVisible = true;
                     });
 
                     group.classList.toggle('d-none', !groupHasVisible);
@@ -172,8 +183,49 @@
             });
         }
 
+        // The tools of the ticked agents are hidden and unticked: the agent already has them, so they aren't saved as
+        // tools of their own. Unticking the agent shows them again, unticked.
+        function hideAgentTools() {
+            const carried = new Set();
+
+            agentCheckboxes
+                .filter(checkbox => checkbox.checked)
+                .forEach(checkbox => (checkbox.dataset.agentTools || '').split(' ').filter(Boolean).forEach(name => carried.add(name)));
+
+            let hiddenCount = 0;
+
+            container.querySelectorAll('.tool-item').forEach(item => {
+                const checkbox = item.querySelector('.group-checkbox');
+                const isCarried = !!checkbox && carried.has(checkbox.value);
+
+                item.hidden = isCarried;
+
+                if (isCarried) {
+                    hiddenCount++;
+                    checkbox.checked = false;
+                }
+            });
+
+            container.querySelectorAll('.tool-group').forEach(group => {
+                group.hidden = [...group.querySelectorAll('.tool-item')].every(item => item.hidden);
+            });
+
+            if (agentNote) {
+                agentNote.textContent = hiddenCount === 1
+                    ? agentNote.dataset.one
+                    : (agentNote.dataset.many || '').replace('{0}', hiddenCount);
+                agentNote.hidden = hiddenCount === 0;
+            }
+
+            container.querySelectorAll('.group-toggle').forEach(t => updateGroupToggle(t.dataset.group));
+            updateGlobalToggle();
+        }
+
+        agentCheckboxes.forEach(checkbox => checkbox.addEventListener('change', hideAgentTools));
+
         // Set initial toggle states.
         container.querySelectorAll('.group-toggle').forEach(t => updateGroupToggle(t.dataset.group));
         updateGlobalToggle();
+        hideAgentTools();
     });
 </script>

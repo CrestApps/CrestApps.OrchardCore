@@ -142,6 +142,8 @@ Each of these agents looks after one part of the site and carries at most 20 too
 
 The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Agent** and **Calendar Agent** in the **New AI Profile** picker still work, but the agents above replace them.
 
+When you tick an agent on the **Capabilities** tab, the tools it already has leave the **Tools** list, and a note says how many are hidden. They are unticked, so they aren't saved as tools of their own: the agent brings them. Untick the agent and they show again, unticked. A tool you tick on its own, with no ticked agent that has it, works as before.
+
 ### Who can use agents
 
 Being allowed to chat with an assistant does not give a person its agents. Each agent has its own permission, **Access AI agent - *agent name***, under **Access Control** → **Roles**, and **Access any AI agent** gives all of them.
