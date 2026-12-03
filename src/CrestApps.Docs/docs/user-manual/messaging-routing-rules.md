@@ -53,12 +53,14 @@ Without **A contact's message is still waiting for a person**, a conversation th
 
 Limit a rule to some conversations. A list left empty takes every value, so a rule with all four lists empty takes every conversation.
 
+To empty a list after choosing values, open it and select **Deselect All**.
+
 | Field | What it does |
 | --- | --- |
 | **Channels** | The channels the rule takes, such as text messages. |
 | **Business numbers and addresses** | The numbers or addresses your customers wrote to. Use it to give each of your numbers its own team. |
 | **Queues** | The queue that owns the conversation or, for a new one, the queue its entry point sends it to. Empty takes conversations of any queue and of none. |
-| **Campaigns** | The campaigns the conversation came from, such as the campaign of a workflow's text. Empty takes any campaign and none. |
+| **Campaigns** | The campaign the conversation came from. A conversation an AI agent handed off records its campaign. Any other conversation, such as a workflow's text after a dialer call and the contact's reply to it, takes the campaign of the contact's latest campaign activity on any channel: the one worked last, or else the one created last. Empty takes any campaign and none. |
 
 ### Who gets the conversation
 

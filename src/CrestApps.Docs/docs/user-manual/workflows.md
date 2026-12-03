@@ -107,7 +107,7 @@ To retry a busy line after 15 minutes from a workflow:
 
 1. Create a workflow and add the **Contact Center Event** event with the event type **Dialer attempt completed**.
 2. Add an **If/Else** task with the condition `input("Data").Outcome == "NoAnswer"`, and connect the event's **Matched** outcome to it.
-3. Add a **Send Text Message** task (under **Contact Center**). Set **From** to one of your SMS numbers, **To** to `{{ Workflow.Input.Data.PhoneNumber }}`, and write the **Message**, then connect the **If/Else** task's **True** outcome to it. Leave **Agent** empty to send a system text.
+3. Add a **Send Text Message** task (under **Contact Center**). Set **From** to one of your SMS numbers, **To** to `{{ Workflow.Input.Data.PhoneNumber }}`, and write the **Message**, then connect the **If/Else** task's **True** outcome to it. Leave **Agent** empty to send a system text. Leave **Campaign** empty too: the text is recorded under the campaign of the call, so a routing rule that names the campaign takes the reply.
 4. Save the workflow.
 
 Every Power, Progressive or Preview call that rings out now sends the text. Use `"Busy"`, `"AnsweringMachine"` or `"Disconnected"` in the condition to text on those outcomes instead. For automated (AI) calls, use **Activity disposition applied** with `input("Data").Outcome == "NoAnswer"`.
