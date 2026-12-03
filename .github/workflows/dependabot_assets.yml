@@ -9,8 +9,10 @@ name: Rebuild Assets for Dependabot
 # Add the repository secrets ASSETS_APP_ID and ASSETS_APP_PRIVATE_KEY under both "Secrets > Actions" and
 # "Secrets > Dependabot".
 
+# pull_request, not pull_request_target: GitHub blocks pull_request_target on public repositories by default, and
+# Dependabot pull_request runs read the Dependabot secrets above. The push uses the App token, not GITHUB_TOKEN.
 on:
-  pull_request_target:
+  pull_request:
     branches: [ main, release/** ]
     paths:
       - 'package.json'
@@ -27,8 +29,8 @@ concurrency:
 jobs:
   rebuild:
     name: Rebuild committed assets
-    # Only Dependabot-authored npm branches in this repository. pull_request_target runs with write access, so it must
-    # never build a fork's code.
+    # Only Dependabot-authored npm branches in this repository. The job holds the App token, so it must never build a
+    # fork's code.
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
