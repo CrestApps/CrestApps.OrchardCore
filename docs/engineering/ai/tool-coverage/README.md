@@ -1,6 +1,19 @@
 # AI tool coverage plan: everything the admin can do, through the assistant
 
-Status: plan, 2026-11-16. Nothing in it is built yet.
+Status (2026-12-02): pull request #1334 delivers phase 1 and phase 2 of this plan. What is left is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412).
+
+## Status
+
+**Delivered in pull request #1334:**
+
+- The framework: tools act as the signed-in user with the permission of the admin action, every tool has a kind, destructive, external and security tools ask for approval (also inside agents, through CrestApps.Core), no secrets pass through the model, the assistant can't rewire itself, generic settings, report and record tools, and the rules moved out of controllers and drivers so a tool and its page share them.
+- About 870 tools and 66 record kinds, batch by batch in [status.md](status.md).
+- 59 specialist agents of at most 20 tools each, with a permission per agent, defined in code by the feature that owns them ([02-agents.md](02-agents.md), [phase-2-plan.md](phase-2-plan.md)).
+- Every module's tools and agents need the Orchard Core AI Agent feature and the module's own feature. A site upgraded from a release where some tools needed only AI gets AI Agent turned on.
+
+**Left:** about 540 tools, about 30 record-kind changes and 41 new agents, found by the audit of 2 December 2026. They are listed by area in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), in parts labeled L (Learning), F (Surveys, payroll, banking, tax and billing), C (CRM, contact center and people), O (Orchard Core and AI), M (Commerce) and W (Operations and workforce). Each catalog file names its parts. Learning, Surveys, Payroll, Banking and Tax Filing have no catalog file: their parts are only in the issue.
+
+**Updating this plan:** each follow-up pull request ticks its part in issue #1412, adds a section to [status.md](status.md), and updates the Status line of each catalog file it touches.
 
 ## Goal
 

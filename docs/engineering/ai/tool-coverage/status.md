@@ -4,6 +4,8 @@ Part of the [AI tool coverage plan](README.md). This file records what was actua
 
 Phase 1 builds tools only; no agent templates are added or changed. Existing tools are not renamed, replaced or changed. Nothing in this file was run against a live site: every tool is covered by unit tests with service doubles or in-memory stores.
 
+Pull request #1334 delivers phase 1 (the tools, batch by batch below) and phase 2 (agents, per-agent permissions and the record tools; see [phase-2-plan.md](phase-2-plan.md)). What is left is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412); each follow-up pull request adds its section here and ticks its part there.
+
 ## How tools find the caller
 
 Every new tool checks its Orchard Core permission for the signed-in caller through `AgentToolAuthorization` in `CrestApps.OrchardCore.AI.Agent`. It reads the caller from `IUserAccessor`, which the chat hubs set for the whole invocation on every transport, and falls back to `HttpContext.User`. A call with no signed-in caller is refused. `AIToolCallerAuthorization` in `CrestApps.OrchardCore.AI.Core` is the same file as in pull request 1319 and still reads `HttpContext` only; it is kept unchanged so the two branches merge cleanly, and should move to `IUserAccessor` too.
@@ -495,7 +497,7 @@ The tests use doubles of the catalog managers, so the Core catalog handlers, the
 
 ## Batch 15: data connectors and content transfer
 
-The first batch in modules that do not reference `AI.Core`. `AIFeatureIds.Area` was added to `CrestApps.OrchardCore.Abstractions` for `[RequireFeatures]`; a test checks it equals `AIConstants.Feature.Area`. Each module has its own base class (`DataConnectorAIToolBase`, `ContentTransferAIToolBase`): caller from `IUserAccessor` then `HttpContext`, permission check, JSON, paging, local times, admin links. Both modules now reference the `CrestApps.Core.AI` package.
+The first batch in modules that do not reference `AI.Core`. `AIFeatureIds.Area` was added to `CrestApps.OrchardCore.Abstractions` for `[RequireFeatures]`. It is now the only id of the AI feature; `AIConstants.Feature.Area` is an obsolete alias. Each module has its own base class (`DataConnectorAIToolBase`, `ContentTransferAIToolBase`): caller from `IUserAccessor` then `HttpContext`, permission check, JSON, paging, local times, admin links. Both modules now reference the `CrestApps.Core.AI` package.
 
 Extractions (behavior-preserving; the admin code calls them now):
 

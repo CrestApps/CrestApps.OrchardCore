@@ -1,6 +1,6 @@
 # Phase 2 plan: agents, routing and what phase 1 left
 
-Part of the [AI tool coverage plan](README.md). Phase 1 built the AI tools only; this file plans everything else. It takes the maintainer's review of pull request 1334 (2026-11-17) as its basis. What phase 1 actually built is in [status.md](status.md).
+Part of the [AI tool coverage plan](README.md). Phase 1 built the AI tools only; this file plans everything else. It takes the maintainer's review of pull request 1334 (2026-11-17) as its basis. What phase 1 actually built is in [status.md](status.md). Status (2026-12-02): pull request #1334 built this plan's agents, per-agent permissions and record tools; anything still open is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412).
 
 ## Where phase 1 ended (2026-11-20)
 

@@ -1,6 +1,6 @@
 # Foundation: rules and framework work that come before the tools
 
-Part of the [AI tool coverage plan](README.md). Nothing in this file is built yet.
+Part of the [AI tool coverage plan](README.md). Status: pull request #1334 follows these rules and builds the framework they need; [status.md](status.md) records what was built.
 
 Adding about 800 tools on top of today's framework would make three existing problems much larger: tools run with the profile's authority and check no permission, approvals do not reach tools inside an agent, and the recipe tools can do anything the dedicated tools refuse. This file lists the rules every new tool follows (section 1), the framework work that must land first (section 2, items F1 to F14), and the existing tools to fix or replace (section 3).
 

@@ -1,6 +1,6 @@
 # Orchard Core: content management
 
-Part of the [AI tool coverage plan](README.md). Nothing in this file is built yet. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
+Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts O7 and O15. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: 27 modules under `OrchardCore/src/OrchardCore.Modules/`. Everything below was read from code; where something could not be confirmed it is marked "unverified".
 

@@ -1,6 +1,6 @@
 # Test plan: every tool is used, and useful
 
-Part of the [AI tool coverage plan](README.md). Nothing in this file is built yet.
+Part of the [AI tool coverage plan](README.md). Status: pull request #1334 covers every tool with unit tests using service doubles or in-memory stores, as [status.md](status.md) records. The selection, routing and end to end checks below are still to run against a live site.
 
 A tool can be correct and still never be called, because its name or description does not match how people ask, because a neighbouring tool wins, or because the model cannot fill its arguments. With about 900 tools and 57 agents that is the main risk of this plan. So each tool is tested five ways, and a tool that fails the "used" and "useful" tests is rewritten, merged into another tool or dropped; it does not ship as it is.
 
