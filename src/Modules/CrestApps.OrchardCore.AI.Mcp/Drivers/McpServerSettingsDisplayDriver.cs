@@ -171,10 +171,7 @@ public sealed class McpServerSettingsDisplayDriver : SiteDisplayDriver<McpServer
         var accessibleTools = await GetAccessibleToolsAsync();
         var accessibleInstances = await _instanceAccessor.GetAccessibleInstancesAsync();
 
-        var selectedToolKeys = toolsModel.Tools?.Values?
-            .SelectMany(entries => entries)
-            .Where(entry => entry.IsSelected)
-            .Select(entry => entry.ItemId) ?? [];
+        var selectedToolKeys = toolsModel.GetSelectedToolNames();
 
         var selectedInstanceNames = instancesModel.Instances?
             .Where(entry => entry.IsSelected)

@@ -82,7 +82,7 @@ internal sealed class OfflinePaymentsSetupStep : IStoreSetupStep
             ActionText = S["Take bank transfers"],
             Fields =
             [
-                new StoreSetupField { Name = InstructionsField, Label = S["How to pay you"], Value = bankTransfer.Instructions, Type = "textarea", Required = true, Hint = S["Shown to the customer after they order, and in their order email."] },
+                new StoreSetupField { Name = InstructionsField, Label = S["How to pay you"], Value = bankTransfer.Instructions, Type = "textarea", Required = true, IsSensitive = true, Hint = S["Shown to the customer after they order, and in their order email."] },
             ],
         };
     }

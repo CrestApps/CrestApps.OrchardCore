@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Users;
 /// authenticator app key, as the user's own "Reset authenticator app" page does, so the codes of a lost device stop
 /// working. No admin page forgets the key of another user, so that factor also needs the permission to edit the user.
 /// Unlike the admin action it refuses the account of the caller. It reads and returns no key and no recovery
-/// code. Passkeys are not offered: the Orchard Core version this module is built against has none.
+/// code. It doesn't remove passkeys: a person removes a user's passkeys on the admin page.
 /// </summary>
 public sealed class ResetUserSignInFactorsTool : AIFunction
 {
@@ -68,7 +68,7 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Resets the second sign-in factors of a user who lost them: switches off two-factor authentication, and can also forget their authenticator app key so a lost device's codes stop working; forgetting the key also needs the permission to edit that user. The user's other sessions are signed out. It refuses for the calling user's own account and never returns a key or a recovery code. Passkeys cannot be removed here: the Orchard Core version this site runs has no passkeys.";
+    public override string Description => "Resets the second sign-in factors of a user who lost them: switches off two-factor authentication, and can also forget their authenticator app key so a lost device's codes stop working; forgetting the key also needs the permission to edit that user. The user's other sessions are signed out. It refuses for the calling user's own account and never returns a key or a recovery code. It doesn't remove passkeys: a person removes them on the admin page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -111,7 +111,7 @@ public sealed class ResetUserSignInFactorsTool : AIFunction
 
         if (factors.Contains(PasskeysFactor))
         {
-            return "Nothing was changed: passkeys cannot be removed here, because the Orchard Core version this site runs has no passkeys. Reset twoFactor and authenticatorApp instead.";
+            return "Nothing was changed: passkeys cannot be removed here. A person removes a user's passkeys on the admin page; reset twoFactor and authenticatorApp here instead.";
         }
 
         var unknown = factors

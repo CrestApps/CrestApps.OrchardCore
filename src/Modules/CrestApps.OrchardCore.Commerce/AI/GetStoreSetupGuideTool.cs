@@ -35,7 +35,7 @@ internal sealed class GetStoreSetupGuideTool : CommerceAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the \"Set up your store\" steps in order with whether each is done, skipped or optional, what is set up now, the admin page that does it in full, and the fields its quick action takes. Use it when asked what is left before the store can sell, and before running a step.";
+    public override string Description => "Lists the \"Set up your store\" steps in order with whether each is done, skipped or optional, what is set up now, the admin page that does it in full, and the fields its quick action takes. A sensitive field, such as bank details, shows only whether it is set: the person enters it on the step's page. Use it when asked what is left before the store can sell, and before running a step.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -74,7 +74,10 @@ internal sealed class GetStoreSetupGuideTool : CommerceAIToolBase
                             name = field.Name,
                             label = field.Label?.Value,
                             type = field.Type,
-                            value = field.Value,
+                            // A sensitive field, such as bank details, is never sent to the model: only whether it is set.
+                            value = field.IsSensitive ? null : field.Value,
+                            isSet = field.IsSensitive ? !string.IsNullOrWhiteSpace(field.Value) : (bool?)null,
+                            sensitive = field.IsSensitive ? true : (bool?)null,
                             required = field.Required,
                             hint = field.Hint?.Value,
                             options = field.Options.Count == 0 ? null : field.Options.Select(option => new { value = option.Key, text = option.Value }).ToArray(),

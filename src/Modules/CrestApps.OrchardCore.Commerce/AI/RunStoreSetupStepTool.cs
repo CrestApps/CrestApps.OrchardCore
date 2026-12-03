@@ -44,7 +44,7 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Runs one setup step's quick action with the given field values (for example add the Product type, choose the store currency, save the store details, add a flat shipping rate, add the staff roles) and marks the step done. Only steps that report a quick action can be run; some of them create a content type or roles.";
+    public override string Description => "Runs one setup step's quick action with the given field values (for example add the Product type, choose the store currency, save the store details, add a flat shipping rate, add the staff roles) and marks the step done. Only steps that report a quick action can be run; some of them create a content type or roles. A sensitive field, such as bank details, is never given here: the person enters it on the step's page.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -100,6 +100,11 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
         });
     }
 
+    private static string EnterOnThePage(StoreSetupStepDescription description)
+        => string.IsNullOrEmpty(description.Url)
+            ? "Ask the person to enter it on the store setup page."
+            : $"Ask the person to enter it on this page: {description.Url}";
+
     private static (IReadOnlyDictionary<string, string> Values, string Error) ReadValues(AIFunctionArguments arguments, StoreSetupStepDescription description)
     {
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -128,6 +133,12 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
                     _ => property.Value.GetRawText(),
                 };
 
+                // A sensitive value, such as bank details, never passes through the assistant: the person enters it on the page.
+                if (field.IsSensitive && !string.IsNullOrWhiteSpace(value))
+                {
+                    return (null, $"Nothing was done: '{field.Name}' holds sensitive details, such as a bank account number, which are never sent through the assistant. {EnterOnThePage(description)}");
+                }
+
                 if (!string.IsNullOrWhiteSpace(value) && field.Options.Count > 0 && !field.Options.Any(option => string.Equals(option.Key, value.Trim(), StringComparison.Ordinal)))
                 {
                     return (null, $"Nothing was done: '{value}' is not a choice of the field '{field.Name}'. Its choices are: {string.Join(", ", field.Options.Select(option => option.Key))}.");
@@ -135,6 +146,11 @@ internal sealed class RunStoreSetupStepTool : CommerceAIToolBase
 
                 values[field.Name] = value;
             }
+        }
+
+        if (fields.FirstOrDefault(field => field.IsSensitive && field.Required && string.IsNullOrWhiteSpace(field.Value)) is { } sensitive)
+        {
+            return (null, $"Nothing was done: the step needs '{sensitive.Name}', which holds sensitive details, such as a bank account number. {EnterOnThePage(description)}");
         }
 
         var missing = fields

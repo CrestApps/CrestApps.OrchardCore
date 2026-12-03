@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using CrestApps.Core.AI.Agents;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
@@ -24,6 +25,16 @@ public sealed partial class AIAgentRosterTests
     {
         // Every module that adds an agent is loaded here, so a missing agent means a module was left out of the check.
         Assert.Equal(59, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void EveryToolTheUpgradeLooksFor_IsARegisteredTool()
+    {
+        // The upgrade turns on AI Agent for a site that used these tools; a renamed tool would never be found.
+        var missing = AIAgentUpgradeTools.Names.Where(name => !_roster.Value.Tools.TryGetTool(name, out _)).ToArray();
+
+        Assert.True(missing.Length == 0, "Not registered: " + string.Join(", ", missing));
+        Assert.Equal(56, AIAgentUpgradeTools.Names.Count);
     }
 
     [Fact]

@@ -140,10 +140,85 @@ public sealed class StoreSetupToolTests
         Assert.Empty(_progress.Completed);
     }
 
+    [Fact]
+    public async Task GetStoreSetupGuide_NeverSendsASensitiveFieldsValue_OnlyWhetherItIsSet()
+    {
+        // Arrange: the bank-transfer instructions hold the store's bank account.
+        var bank = BankStep(BankAccount);
+
+        // Act
+        var result = await InvokeAsync(GetStoreSetupGuideTool.TheName, Build(extraSteps: [bank]), []);
+
+        // Assert
+        var field = AgentToolTestContext.ReadJson(result).GetProperty("steps").EnumerateArray()
+            .Single(step => step.GetProperty("name").GetString() == bank.Name)
+            .GetProperty("quickAction").GetProperty("fields")[0];
+
+        Assert.DoesNotContain(BankAccount, result, StringComparison.Ordinal);
+        Assert.False(field.TryGetProperty("value", out _));
+        Assert.True(field.GetProperty("isSet").GetBoolean());
+        Assert.True(field.GetProperty("sensitive").GetBoolean());
+    }
+
+    [Fact]
+    public async Task RunStoreSetupStep_RefusesASensitiveValueFromTheChat_AndSendsThePersonToThePage()
+    {
+        // Arrange
+        var bank = BankStep(null);
+
+        // Act
+        var result = await InvokeAsync(RunStoreSetupStepTool.TheName, Build(extraSteps: [bank]), new() { ["step"] = bank.Name, ["values"] = new Dictionary<string, object> { ["instructions"] = BankAccount } });
+
+        // Assert
+        Assert.Contains("never sent through the assistant", result, StringComparison.Ordinal);
+        Assert.Contains(bank.Url, result, StringComparison.Ordinal);
+        Assert.Empty(bank.Runs);
+        Assert.Empty(_progress.Completed);
+    }
+
+    [Fact]
+    public async Task RunStoreSetupStep_WithASensitiveFieldNobodyEnteredYet_SendsThePersonToThePage()
+    {
+        // Arrange
+        var bank = BankStep(null);
+
+        // Act
+        var result = await InvokeAsync(RunStoreSetupStepTool.TheName, Build(extraSteps: [bank]), new() { ["step"] = bank.Name });
+
+        // Assert
+        Assert.Contains("holds sensitive details", result, StringComparison.Ordinal);
+        Assert.Contains(bank.Url, result, StringComparison.Ordinal);
+        Assert.Empty(bank.Runs);
+    }
+
+    [Fact]
+    public async Task RunStoreSetupStep_WithAStoredSensitiveValue_RunsWithIt()
+    {
+        // Arrange: the instructions were entered on the page before.
+        var bank = BankStep(BankAccount);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(RunStoreSetupStepTool.TheName, Build(extraSteps: [bank]), new() { ["step"] = bank.Name }));
+
+        // Assert
+        Assert.True(json.GetProperty("done").GetBoolean());
+        Assert.Equal(BankAccount, Assert.Single(bank.Runs)["instructions"]);
+    }
+
+    private const string BankAccount = "IBAN DE89 3704 0044 0532 0130 00";
+
+    private static FakeStep BankStep(string instructions)
+        => new("offline-payments", 60, isDone: null)
+        {
+            Fields = [new StoreSetupField { Name = "instructions", Required = true, Type = "textarea", IsSensitive = true, Value = instructions }],
+            HasAction = true,
+            Url = "/Admin/Settings/offline-payments",
+        };
+
     private static Dictionary<string, object> Arguments(string toolName)
         => toolName == GetStoreSetupGuideTool.TheName ? [] : new() { ["step"] = "staff-roles" };
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, IStoreSetupStep[] extraSteps = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
 
@@ -159,6 +234,11 @@ public sealed class StoreSetupToolTests
         services.AddSingleton<IStoreSetupStep>(_roles);
         services.AddSingleton<IStoreSetupStep>(_tax);
         services.AddSingleton<IStoreSetupStep>(_currency);
+
+        foreach (var step in extraSteps ?? [])
+        {
+            services.AddSingleton(step);
+        }
         services.AddScoped<StoreSetupToolScope>();
 
         return services.BuildServiceProvider();

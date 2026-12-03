@@ -72,7 +72,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<UpdateProductPricingTool>(UpdateProductPricingTool.TheName)
             .WithTitle(S["Update Product Pricing"])
-            .WithDescription(S["Changes the price fields of one product, or of one of its variants: price, compare-at price, sale price and the sale's start and end in the site's time zone, with the same checks as the product editor. Use it for price changes and scheduled sales; use the content tools for everything else on a product."])
+            .WithDescription(S["Changes the price fields of one product, or of one of its variants: price, compare-at price, sale price and the sale's start and end in the site's time zone, with the same checks as the product editor. Use it for price changes and scheduled sales, and saveProductVariants for a product's variants. Other product details, such as its title, description or images, aren't changed by these tools: say that they are edited on the product's page."])
             .WithCategory(S["Products"])
             .Selectable();
     }

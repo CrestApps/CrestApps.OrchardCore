@@ -49,19 +49,23 @@
                     <div class="ms-3">
                         @for (var i = 0; i < tools.Value.Length; i++)
                         {
-                            <div class="form-check tool-item" data-tool-name="@tools.Value[i].DisplayText" data-tool-description="@tools.Value[i].Description">
-                                <input type="hidden" asp-for="@Model.Tools[groupKey][i].ItemId" />
-                                <input asp-for="@Model.Tools[groupKey][i].IsSelected"
-                                       type="checkbox"
+                            var tool = tools.Value[i];
+                            var toolId = $"{Html.IdFor(m => m.SelectedToolNames)}_{groupId}_{i}";
+
+                            @* Each checkbox posts its tool's name, so only the ticked tools are posted. *@
+                            <div class="form-check tool-item" data-tool-name="@tool.DisplayText" data-tool-description="@tool.Description">
+                                <input type="checkbox"
+                                       name="@Html.NameFor(m => m.SelectedToolNames)"
+                                       value="@tool.ItemId"
+                                       checked="@tool.IsSelected"
                                        class="form-check-input group-checkbox"
                                        data-group="@groupId"
-                                       id="tool_@(groupId)_@i" />
+                                       id="@toolId" />
 
-                                <label class="form-check-label"
-                                       asp-for="@Model.Tools[groupKey][i].IsSelected">
-                                    @tools.Value[i].DisplayText
+                                <label class="form-check-label" for="@toolId">
+                                    @tool.DisplayText
                                 </label>
-                                <span class="hint dashed">@tools.Value[i].Description</span>
+                                <span class="hint dashed">@tool.Description</span>
                             </div>
                         }
                     </div>

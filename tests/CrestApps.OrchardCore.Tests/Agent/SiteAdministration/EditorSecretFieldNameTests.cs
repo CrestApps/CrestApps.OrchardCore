@@ -58,6 +58,23 @@ public sealed class EditorSecretFieldNameTests
         Assert.False(normalized[Section][nameof(TurnSettingsViewModel.UseDefaultCredentials)].GetValue<bool>());
     }
 
+    [Fact]
+    public async Task Capture_WhenATextIsMarkedSensitive_TreatsItAsASecret_AndRefusesItInTheChat()
+    {
+        // Arrange: bank-transfer instructions hold the store's bank account, though no part of their name says so.
+        using var services = CreateServices();
+
+        var editor = SiteSettingsEditor.Capture(services, await CreateEditorAsync());
+        var change = JsonNode.Parse($$"""{ "{{Section}}": { "Instructions": "IBAN typed in the chat" } }""").AsObject();
+
+        // Act
+        var errors = SiteSettingsEditor.ValidateChanges(editor, change, out _);
+
+        // Assert
+        Assert.Equal(EditorFieldKind.Secret, GetKind(Assert.Single(editor.Sections), nameof(TurnSettingsViewModel.Instructions)));
+        Assert.Contains("is a secret", Assert.Single(errors), StringComparison.Ordinal);
+    }
+
     private static ServiceProvider CreateServices()
     {
         return new ServiceCollection()
@@ -75,6 +92,7 @@ public sealed class EditorSecretFieldNameTests
             TurnCredential = "turn-credential",
             CredentialType = "LongTerm",
             UseDefaultCredentials = true,
+            Instructions = "Pay to our bank account 12345678.",
         };
         editorShape.Metadata.Type = "TurnSettings_Edit";
         editorShape.Metadata.Prefix = Section;
@@ -105,6 +123,9 @@ public sealed class EditorSecretFieldNameTests
         public string CredentialType { get; set; }
 
         public bool UseDefaultCredentials { get; set; }
+
+        [SensitiveValue]
+        public string Instructions { get; set; }
     }
 
     /// <summary>

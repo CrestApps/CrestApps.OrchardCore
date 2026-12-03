@@ -1,80 +1,152 @@
-using System.Reflection;
+using System.Text.Json.Nodes;
+using CrestApps.Core;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI.Chat.Interactions.Migrations;
+using CrestApps.OrchardCore.AI.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using OrchardCore.Data.Migration;
 using OrchardCore.Environment.Extensions.Features;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Models;
-using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.AI.Agents;
 
 /// <summary>
-/// These modules' AI tools needed only the AI feature before 3.0.0 and now need Orchard Core AI Agent too. Each module
-/// turns AI Agent on when a site is upgraded, under the features its tools needed before, so no site loses them.
+/// Some AI tools needed only the AI feature before 3.0.0 and now need Orchard Core AI Agent too. The upgrade turns AI
+/// Agent on once per tenant, and only on a site whose stored configuration names one of them: an AI profile, a chat
+/// interaction, or the MCP Server or WebMCP tool list. A site that never used them, and a site that turns AI or one of
+/// those modules on later, keeps AI Agent as it is.
 /// </summary>
 public sealed class AIAgentUpgradeMigrationTests
 {
-    private const string MigrationSuffix = "AIAgentFeatureMigrations";
-    private const string StartupSuffix = "AIAgentUpgradeStartup";
-
-    // Every module whose AI tools existed before they needed AI Agent, with the number of features that run its upgrade.
-    private static readonly SortedDictionary<string, int> _modules = new(StringComparer.Ordinal)
-    {
-        ["CrestApps.OrchardCore.AgenticCommerce"] = 1,
-        ["CrestApps.OrchardCore.Calendars"] = 1,
-        ["CrestApps.OrchardCore.Dispatch"] = 1,
-        ["CrestApps.OrchardCore.Invoicing"] = 1,
-        ["CrestApps.OrchardCore.Learning.AI"] = 1,
-        ["CrestApps.OrchardCore.NLWeb"] = 1,
-        ["CrestApps.OrchardCore.Payroll"] = 1,
-        ["CrestApps.OrchardCore.Scheduling"] = 1,
-        ["CrestApps.OrchardCore.Seo"] = 1,
-        ["CrestApps.OrchardCore.Staff"] = 1,
-        ["CrestApps.OrchardCore.Surveys.AI"] = 1,
-        ["CrestApps.OrchardCore.Tickets"] = 1,
-        ["CrestApps.OrchardCore.Workforce"] = 1,
-        ["CrestApps.OrchardCore.Workforce.ContactCenter"] = 2,
-    };
-
-    private static readonly Lazy<List<(Type Startup, Type Migration)>> _upgrades = new(FindUpgrades);
-
     [Fact]
-    public void EveryModuleWhoseToolsNowNeedAIAgent_TurnsItOnWhenASiteIsUpgraded()
+    public async Task UsesTheTools_WhenASavedProfileSelectsOne_IsTrue()
     {
-        var found = new SortedDictionary<string, int>(_upgrades.Value
-            .GroupBy(upgrade => upgrade.Startup.Assembly.GetName().Name)
-            .ToDictionary(group => group.Key, group => group.Count()), StringComparer.Ordinal);
+        // Arrange
+        var profile = new AIProfile { ItemId = "p1" };
+        profile.Put(new FunctionInvocationMetadata { Names = ["listUsers", "staffFind"] });
 
-        Assert.Equal(_modules, found);
+        // Act
+        var result = await AIAgentUpgradeMigrations.UsesTheToolsAsync(Services(profiles: [profile]));
+
+        // Assert
+        Assert.True(result);
     }
 
     [Fact]
-    public void EveryUpgradeMigration_IsRunByOneStartup()
+    public async Task UsesTheTools_WhenAProfileRunsOneAfterTheSession_IsTrue()
     {
-        var migrations = FindMigrationTypes();
+        // Arrange: the post-session tools are kept by another feature, under its own settings.
+        var profile = new AIProfile { ItemId = "p1" };
+        profile.Properties["PostSessionSettings"] = new JsonObject { ["ToolNames"] = new JsonArray("createTicket") };
 
-        Assert.Equal(
-            migrations.Select(type => type.FullName).Order(StringComparer.Ordinal),
-            _upgrades.Value.Select(upgrade => upgrade.Migration.FullName).Order(StringComparer.Ordinal));
+        // Act
+        var result = await AIAgentUpgradeMigrations.UsesTheToolsAsync(Services(profiles: [profile]));
+
+        // Assert
+        Assert.True(result);
     }
 
     [Fact]
-    public void TheUpgrade_RunsWhereTheToolsWorkedBefore_WithAIOnAndAIAgentNotRequired()
+    public async Task UsesTheTools_WhenAChatInteractionSelectsOne_IsTrue()
     {
-        foreach (var (startup, _) in _upgrades.Value)
-        {
-            var required = startup.GetCustomAttributes<RequireFeaturesAttribute>(inherit: false)
-                .SelectMany(attribute => attribute.RequiredFeatureNames)
-                .ToArray();
+        // Arrange
+        var interaction = new ChatInteraction { ItemId = "c1", ToolNames = ["findCalendarEvents"] };
 
-            Assert.True(required.Contains(AIFeatureIds.Area), $"{startup.FullName} must need the AI feature, as the tools did.");
-            Assert.False(required.Contains(AIFeatureIds.Agent), $"{startup.FullName} must not need AI Agent, which it turns on.");
-        }
+        // Act
+        var result = await ChatInteractionAIAgentUpgradeMigrations.UsesTheToolsAsync(Interactions(interaction));
+
+        // Assert
+        Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData("McpServerSettings")]
+    [InlineData("WebMcpSettings")]
+    public async Task UsesTheTools_WhenAToolListNamesOne_IsTrue(string settingsName)
+    {
+        // Arrange
+        var site = new JsonObject { [settingsName] = new JsonObject { ["Tools"] = new JsonArray("ask") } };
+
+        // Act
+        var result = await AIAgentUpgradeMigrations.UsesTheToolsAsync(Services(site: site));
+
+        // Assert
+        Assert.True(result);
     }
 
     [Fact]
-    public async Task NeedsEnabling_OnAnUpgradedSiteWithoutAIAgent_IsTrue()
+    public async Task UsesTheTools_WhenNothingNamesOne_IsFalse()
+    {
+        // Arrange: other tools, a system message that mentions a tool, an MCP Server that exposes every tool, and a chat
+        // interaction with other tools.
+        var profile = new AIProfile { ItemId = "p1" };
+        profile.Put(new FunctionInvocationMetadata { Names = ["listUsers"] });
+        profile.Put(new AIProfileMetadata { SystemMessage = "Use staffFind to find people." });
+        var site = new JsonObject { ["McpServerSettings"] = new JsonObject { ["ExposeAllTools"] = true, ["Tools"] = new JsonArray() } };
+
+        // Act
+        var result = await AIAgentUpgradeMigrations.UsesTheToolsAsync(Services(profiles: [profile], site: site));
+        var interactionResult = await ChatInteractionAIAgentUpgradeMigrations.UsesTheToolsAsync(
+            Interactions(new ChatInteraction { ItemId = "c1", ToolNames = ["listContentTypesDefinitions"] }));
+
+        // Assert
+        Assert.False(result);
+        Assert.False(interactionResult);
+    }
+
+    [Fact]
+    public async Task CreateAsync_OnASiteThatNeverUsedTheTools_LeavesAIAgentOff()
+    {
+        // Arrange: AI is on, AI Agent is off, and nothing names one of the tools, as on a site that turns AI or one of
+        // those modules on after the upgrade.
+        var features = new Mock<IShellFeaturesManager>();
+        features.Setup(manager => manager.GetEnabledFeaturesAsync())
+            .ReturnsAsync(new[] { Mock.Of<IFeatureInfo>(feature => feature.Id == AIFeatureIds.Area) });
+
+        var migration = new AIAgentUpgradeMigrations(Settings(TenantState.Running), features.Object, Services());
+
+        // Act
+        var version = await migration.CreateAsync();
+
+        // Assert
+        Assert.Equal(1, version);
+        features.Verify(manager => manager.UpdateFeaturesAsync(It.IsAny<IEnumerable<IFeatureInfo>>(), It.IsAny<IEnumerable<IFeatureInfo>>(), It.IsAny<bool>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenAIAgentIsAlreadyOn_ReadsNothingAndRecordsItself()
+    {
+        // Arrange
+        var features = new Mock<IShellFeaturesManager>();
+        features.Setup(manager => manager.GetEnabledFeaturesAsync())
+            .ReturnsAsync(new[] { Mock.Of<IFeatureInfo>(feature => feature.Id == AIFeatureIds.Agent) });
+        var profiles = new Mock<IAIProfileStore>();
+        var services = new ServiceCollection().AddSingleton(profiles.Object).BuildServiceProvider();
+
+        // Act
+        var version = await new AIAgentUpgradeMigrations(Settings(TenantState.Running), features.Object, services).CreateAsync();
+
+        // Assert
+        Assert.Equal(1, version);
+        profiles.Verify(store => store.GetAllAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhileANewSiteIsSetUp_RecordsItself()
+    {
+        // Act
+        var version = await new AIAgentUpgradeMigrations(Settings(TenantState.Initializing), new Mock<IShellFeaturesManager>().Object, Services()).CreateAsync();
+
+        // Assert
+        Assert.Equal(1, version);
+    }
+
+    [Fact]
+    public async Task NeedsEnabling_OnARunningSiteWithoutAIAgent_IsTrue()
     {
         // Act
         var result = await FeatureUpgradeMigrations.NeedsEnablingAsync(Settings(TenantState.Running), Features(AIFeatureIds.Area), AIFeatureIds.Agent);
@@ -103,28 +175,29 @@ public sealed class AIAgentUpgradeMigrationTests
         Assert.False(result);
     }
 
-    [Fact]
-    public async Task EnableFeature_WhileANewSiteIsSetUp_RecordsTheMigrationWithoutTurningAnythingOn()
+    private static ICatalog<ChatInteraction> Interactions(params ChatInteraction[] interactions)
     {
-        // Arrange
-        var features = new Mock<IShellFeaturesManager>();
+        var catalog = new Mock<ICatalog<ChatInteraction>>();
+        catalog.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(interactions);
 
-        // Act
-        var version = await FeatureUpgradeMigrations.EnableFeatureAsync(Settings(TenantState.Initializing), features.Object, AIFeatureIds.Agent);
-
-        // Assert
-        Assert.Equal(1, version);
-        features.Verify(manager => manager.UpdateFeaturesAsync(It.IsAny<IEnumerable<IFeatureInfo>>(), It.IsAny<IEnumerable<IFeatureInfo>>(), It.IsAny<bool>()), Times.Never);
+        return catalog.Object;
     }
 
-    [Fact]
-    public async Task EnableFeature_WhenAIAgentIsAlreadyOn_RecordsTheMigration()
+    private static ServiceProvider Services(AIProfile[] profiles = null, JsonObject site = null)
     {
-        // Act
-        var version = await FeatureUpgradeMigrations.EnableFeatureAsync(Settings(TenantState.Running), Features(AIFeatureIds.Agent), AIFeatureIds.Agent);
+        var services = new ServiceCollection();
 
-        // Assert
-        Assert.Equal(1, version);
+        var profileStore = new Mock<IAIProfileStore>();
+        profileStore.Setup(store => store.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync(profiles ?? []);
+        services.AddSingleton(profileStore.Object);
+
+        var siteSettings = new Mock<ISite>();
+        siteSettings.Setup(value => value.Properties).Returns(site ?? new JsonObject());
+        var siteService = new Mock<ISiteService>();
+        siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(siteSettings.Object);
+        services.AddSingleton(siteService.Object);
+
+        return services.BuildServiceProvider();
     }
 
     private static ShellSettings Settings(TenantState state)
@@ -141,58 +214,5 @@ public sealed class AIAgentUpgradeMigrationTests
             .ReturnsAsync(enabled.Select(id => Mock.Of<IFeatureInfo>(feature => feature.Id == id)).ToArray());
 
         return manager.Object;
-    }
-
-    private static List<(Type Startup, Type Migration)> FindUpgrades()
-    {
-        var upgrades = new List<(Type Startup, Type Migration)>();
-
-        foreach (var startupType in GetTypes().Where(type => typeof(StartupBase).IsAssignableFrom(type) && type.Name.EndsWith(StartupSuffix, StringComparison.Ordinal)))
-        {
-            var services = new ServiceCollection();
-            ((StartupBase)Activator.CreateInstance(startupType)).ConfigureServices(services);
-
-            upgrades.AddRange(services
-                .Where(descriptor => descriptor.ServiceType == typeof(IDataMigration) && descriptor.ImplementationType?.Name.EndsWith(MigrationSuffix, StringComparison.Ordinal) == true)
-                .Select(descriptor => (startupType, descriptor.ImplementationType)));
-        }
-
-        return upgrades;
-    }
-
-    private static List<Type> FindMigrationTypes()
-        => [.. GetTypes().Where(type => typeof(DataMigration).IsAssignableFrom(type) && type.Name.EndsWith(MigrationSuffix, StringComparison.Ordinal))];
-
-    private static IEnumerable<Type> GetTypes()
-    {
-        foreach (var path in Directory.GetFiles(AppContext.BaseDirectory, "CrestApps.OrchardCore.*.dll"))
-        {
-            Assembly assembly;
-
-            try
-            {
-                assembly = Assembly.Load(AssemblyName.GetAssemblyName(path));
-            }
-            catch
-            {
-                continue;
-            }
-
-            Type[] types;
-
-            try
-            {
-                types = assembly.GetTypes();
-            }
-            catch (ReflectionTypeLoadException ex)
-            {
-                types = [.. ex.Types.Where(type => type is not null)];
-            }
-
-            foreach (var type in types.Where(type => type.IsClass && !type.IsAbstract))
-            {
-                yield return type;
-            }
-        }
     }
 }

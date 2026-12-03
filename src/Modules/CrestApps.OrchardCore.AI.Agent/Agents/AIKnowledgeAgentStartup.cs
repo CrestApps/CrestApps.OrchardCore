@@ -1,17 +1,16 @@
 using CrestApps.Core.AI.Agents;
-using CrestApps.OrchardCore.AI.FileSources.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 
-namespace CrestApps.OrchardCore.AI.FileSources;
+namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the AI Knowledge Agent while the AI File Sources and AI features are on. It carries the file source tools; the
-/// tools for AI data sources, web crawlers and profile documents join when their features are on.
+/// Adds the AI Knowledge Agent with the AI Agent feature. It carries the tools for AI data sources, file sources, web
+/// crawlers and profile documents as their features are on, so it stays while any of them is on, and AI File Sources
+/// can be off. The tool names are written out because this module doesn't use the types of the modules that add them.
 /// </summary>
-[RequireFeatures(AIFeatureIds.Agent)]
-public sealed class AIAgentStartup : StartupBase
+public sealed class AIKnowledgeAgentStartup : StartupBase
 {
     /// <summary>
     /// The name of the agent.
@@ -21,10 +20,10 @@ public sealed class AIAgentStartup : StartupBase
     internal readonly IStringLocalizer S;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="AIAgentStartup"/> class.
+    /// Initializes a new instance of the <see cref="AIKnowledgeAgentStartup"/> class.
     /// </summary>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public AIAgentStartup(IStringLocalizer<AIAgentStartup> stringLocalizer)
+    public AIKnowledgeAgentStartup(IStringLocalizer<AIKnowledgeAgentStartup> stringLocalizer)
     {
         S = stringLocalizer;
     }
@@ -52,10 +51,10 @@ public sealed class AIAgentStartup : StartupBase
                 "deleteAIDataSource",
                 "syncAIDataSource",
                 "searchAIDataSource",
-                ListAIFileSourcesTool.TheName,
-                SaveAIFileSourceTool.TheName,
-                RunAIFileSourceTool.TheName,
-                DeleteAIFileSourceTool.TheName,
+                "listAIFileSources",
+                "saveAIFileSource",
+                "runAIFileSource",
+                "deleteAIFileSource",
                 "listAIWebCrawlers",
                 "saveAIWebCrawler",
                 "runAIWebCrawler",

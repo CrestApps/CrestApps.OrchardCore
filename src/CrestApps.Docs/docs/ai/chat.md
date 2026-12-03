@@ -330,7 +330,6 @@ That identity is also what a visitor's chat history is listed by: an anonymous v
 | Allow cross-site embedding | Off | Writes the cookie `SameSite=None; Secure` so it survives inside a frame on another site. See below. |
 | Partition the cookie per embedding site | On | Adds the `Partitioned` attribute (CHIPS) while cross-site embedding is on. |
 | Remote address storage mode | `Hashed` | How the remote address is captured. See the modes below. |
-| Remote address hash salt | `CrestApps.Core.AI.VisitorIdentity` | Application-specific salt used when hashing remote addresses for abuse controls. Required for the `Hashed` and `Encrypted` modes. |
 
 Turn **Allow cross-site embedding** on only when the chat is embedded in a frame on another site, such as the external chat widget. The cookie is otherwise written `SameSite=Lax`, which a browser refuses in a third-party context and reports as "Cookie 'crestapps-ai-visitor' has been rejected because it is in a cross-site context". Every request from inside the frame then looks like a brand new visitor: the conversation does not survive a page load, and the visitor rate-limit partition never accumulates, so throttling falls back to the coarser network-address, session, and connection keys. The cookie stays `HttpOnly` either way, and it identifies a visitor rather than authenticating one, so it grants no privilege of its own.
 
@@ -341,9 +340,13 @@ Leave **Partition the cookie per embedding site** on unless a deployment needs o
 The **Remote address storage mode** supports the following values:
 
 - **Disabled** &mdash; do not capture or persist any remote-address data.
-- **Hashed** (recommended) &mdash; store only a salted hash of the remote address for privacy-first abuse controls.
+- **Hashed** (recommended) &mdash; store only a keyed hash of the remote address for privacy-first abuse controls.
 - **Plain text** &mdash; store the remote address in plain text for operational controls such as blocklists.
-- **Encrypted** &mdash; store the remote address encrypted at rest with Data Protection while still using a salted hash for throttling keys.
+- **Encrypted** &mdash; store the remote address encrypted at rest with Data Protection while still using a keyed hash for throttling keys.
+
+:::warning
+The hash is an HMAC with a random key that each tenant makes once and keeps in its database, protected by ASP.NET Core Data Protection. The key is loaded just after the request that starts the tenant ends. Other features keep lasting hashes with the same key, such as mailing list consent and a one-time coupon's idempotency key, so the key is never replaced: when the Data Protection keys that protected it are missing, for example after restoring the database on another machine or on servers that don't share their keys, hashing fails with a critical log entry until those keys are back. Persist the Data Protection key ring, and share it between every instance of the site.
+:::
 
 :::info
 The remote-address value is read from the `X-Forwarded-For` header when present, otherwise from the connection remote IP address. When running behind a reverse proxy, make sure forwarded headers are configured so the correct visitor address is captured.

@@ -17,7 +17,6 @@ using CrestApps.Core.AI.Tooling.Parameters;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes.AIChat;
 using CrestApps.Core.Data.YesSql.Services;
-using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Extensions;
 using CrestApps.OrchardCore.AI.Core;
@@ -96,11 +95,8 @@ public sealed class Startup : StartupBase
         services.AddMigrationSkipLog();
         services.Configure<MvcOptions>(options => options.Filters.Add<MigrationSkipNoticeFilter>(order: -1000));
 
-        // Visitor addresses are hashed with a random key kept in the tenant's database. A tenant runs no hosted
-        // services, so the key is loaded when the tenant starts.
-        services.AddCoreRemoteAddressProtector();
-        services.Replace(ServiceDescriptor.Singleton<IKeyedHashKeyStore, YesSqlKeyedHashKeyStore>());
-        services.AddScoped<IModularTenantEvents, KeyedHashKeyTenantEvents>();
+        // Visitor addresses are hashed with a random key kept in the tenant's database and never replaced.
+        services.AddTenantRemoteAddressProtector();
 
         services.AddAICoreServices()
             .AddCoreAIServicesStoresYesSql()
@@ -218,6 +214,10 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<AIProfileDocumentMigrations>();
         services.AddDataMigration<AILegacyDocumentTypeNameMigrations>();
         services.AddDataMigration<AIProfileV1DocumentMigrations>();
+
+        // Once per tenant, after the profile tables exist: turns on Orchard Core AI Agent on a site upgraded while it used
+        // AI tools that now need it.
+        services.AddDataMigration<AIAgentUpgradeMigrations>();
 
         // AI Profile Template services.
         services

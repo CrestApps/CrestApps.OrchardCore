@@ -376,7 +376,7 @@ internal static class EditorReplay
                 {
                     kind = EditorFieldKind.Fixed;
                 }
-                else if (property.UnderlyingOrModelType == typeof(string) && IsSecretName(property.PropertyName, options))
+                else if (property.UnderlyingOrModelType == typeof(string) && (IsSecretName(property.PropertyName, options) || IsSensitive(property)))
                 {
                     kind = EditorFieldKind.Secret;
                 }
@@ -449,6 +449,12 @@ internal static class EditorReplay
             values[property.PropertyName] = value is null ? null : childValues;
         }
     }
+
+    // A property marked [SensitiveValue], such as bank-transfer instructions, holds details its name doesn't give away.
+    private static bool IsSensitive(ModelMetadata property)
+        => property.ContainerType?
+            .GetProperties()
+            .Any(candidate => candidate.Name == property.PropertyName && candidate.IsDefined(typeof(SensitiveValueAttribute), inherit: true)) == true;
 
     private static bool IsSecretName(string name, EditorCaptureOptions options)
     {
