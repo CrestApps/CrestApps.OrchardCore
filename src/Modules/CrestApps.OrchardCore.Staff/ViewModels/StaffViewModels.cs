@@ -147,6 +147,9 @@ public class StaffEditViewModel
     public bool CanSeeSensitive { get; set; }
 
     [BindNever]
+    public bool ShowSchedulingFields { get; set; }
+
+    [BindNever]
     public IList<SelectListItem> EmploymentTypeOptions { get; set; } = [];
 
     [BindNever]
