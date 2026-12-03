@@ -1,0 +1,58 @@
+@using CrestApps.OrchardCore.Payroll.Drivers
+@using CrestApps.OrchardCore.Staff.Models
+@model PayProfilePayViewModel
+
+@if (Model.IsContractor)
+{
+    <p class="text-muted mb-2">@T["A contractor is paid the amounts of their invoices, so no pay rate is needed."]</p>
+}
+@switch (Model.State)
+{
+    case PayProfilePayState.NotSaved:
+        <p class="text-muted mb-0">@T["What this person is paid, their hourly rate or yearly salary, is kept on their staff member's Pay card, where time clocks and time off read it too. Choose the staff member and save, and this card shows it."]</p>
+        break;
+    case PayProfilePayState.NotAllowed:
+        <p class="text-muted mb-0">@T["What this person is paid is kept on their staff member's Pay card. You need permission to manage staff pay to see it."]</p>
+        break;
+    case PayProfilePayState.NoStaffMember:
+        <p class="text-danger mb-0">@T["The staff member of this profile no longer exists."]</p>
+        break;
+    default:
+        <div class="ocat-wrapper">
+            <label class="ocat-label">@T["Pay type"]</label>
+            <div class="ocat-end"><div class="form-control-plaintext">@(Model.PayBasis == StaffPayBasis.Salary ? T["Salary"] : T["Hourly"])</div></div>
+        </div>
+        <div class="ocat-wrapper">
+            <label class="ocat-label">@(Model.PayBasis == StaffPayBasis.Salary ? T["Yearly salary"] : T["Hourly rate"])</label>
+            <div class="ocat-end">
+                @if (Model.State == PayProfilePayState.Missing)
+                {
+                    <div class="form-control-plaintext text-danger">
+                        <i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i>
+                        @(Model.PayBasis == StaffPayBasis.Salary ? T["No salary yet. Payroll can't pay them until one is entered."] : T["No hourly rate yet. Payroll can't pay them until one is entered."])
+                    </div>
+                }
+                else
+                {
+                    <div class="form-control-plaintext">
+                        <strong>@Model.Amount</strong>
+                        @if (Model.Since is { } since)
+                        {
+                            <span class="text-muted ms-2">@T["since {0}", since.ToString("d")]</span>
+                        }
+                    </div>
+                }
+                @if (!string.IsNullOrEmpty(Model.NextAmount))
+                {
+                    <span class="hint">@T["Changes to {0} on {1}.", Model.NextAmount, Model.NextFrom?.ToString("d")]</span>
+                }
+            </div>
+        </div>
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="mb-1"><a class="btn btn-sm btn-secondary" asp-area="CrestApps.OrchardCore.Staff" asp-controller="Staff" asp-action="Edit" asp-route-id="@Model.StaffMemberId"><i class="fa-solid fa-pen me-1" aria-hidden="true"></i>@T["Change Pay"]</a></div>
+                <span class="hint">@T["Pay is changed on the staff member, as a new rate or salary from the day it starts, so earlier pay stays as it was."]</span>
+            </div>
+        </div>
+        break;
+}

@@ -115,7 +115,8 @@ public sealed class DisbursementsController : Controller
         filter.MethodOptions =
         [
             new SelectListItem(S["All methods"], string.Empty),
-            .. _disbursementService.Providers.Select(provider => new SelectListItem(provider.DisplayName, provider.Method, provider.Method == filter.Method)),
+            // Several providers can send one method, such as a bank file and Plaid Transfer both sending ACH: one entry each.
+            .. _disbursementService.Providers.GroupBy(provider => provider.Method).Select(group => new SelectListItem(group.Count() > 1 && group.Key == DisbursementsConstants.Methods.Ach ? S["ACH"] : group.First().DisplayName, group.Key, group.Key == filter.Method)),
         ];
         filter.Options.BulkActions = filter.CanManage
             ? _disbursementService.Providers.Select(provider => new SelectListItem(S["Batch to send by {0}", provider.DisplayName], provider.Name)).ToList()

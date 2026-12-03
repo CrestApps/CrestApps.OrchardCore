@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Banking;
+using CrestApps.OrchardCore.Banking.Disbursements;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Plaid.Services;
 using CrestApps.OrchardCore.Webhooks;
@@ -43,6 +44,24 @@ public static class PlaidCoreServiceCollectionExtensions
         services.AddBankAccountObserver<PlaidBankAccountObserver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IProviderWebhookInboxHandler, PlaidWebhookInboxHandler>());
         services.AddPlaidWebhookHandler<PlaidBankAccountWebhookHandler>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers Plaid Transfer: the disbursement provider that sends ACH batches through Plaid, the transfer event sync
+    /// and the webhook handler that runs it. Call after <see cref="AddPlaidCore"/>.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddPlaidTransferCore(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddDisbursementProvider<PlaidTransferDisbursementProvider>();
+        services.TryAddScoped<IPlaidTransferCursorStore, PlaidTransferCursorStore>();
+        services.TryAddScoped<PlaidTransferEventSync>();
+        services.AddPlaidWebhookHandler<PlaidTransferWebhookHandler>();
 
         return services;
     }

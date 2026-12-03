@@ -256,6 +256,129 @@ public sealed class PlaidClient
     }
 
     /// <summary>
+    /// Asks Plaid to approve a transfer (<c>/transfer/authorization/create</c>). Safe to send again with the same
+    /// idempotency key, which Plaid keeps for 48 hours.
+    /// </summary>
+    /// <param name="credentials">The credentials.</param>
+    /// <param name="request">The transfer.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The decision.</returns>
+    public Task<PlaidTransferAuthorizationResponse> AuthorizeTransferAsync(PlaidCredentials credentials, PlaidTransferAuthorizationRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentException.ThrowIfNullOrEmpty(request.AccessToken);
+        ArgumentException.ThrowIfNullOrEmpty(request.AccountId);
+        ArgumentException.ThrowIfNullOrEmpty(request.LegalName);
+
+        var body = new JsonObject
+        {
+            ["access_token"] = request.AccessToken,
+            ["account_id"] = request.AccountId,
+            ["type"] = request.Type,
+            ["network"] = request.Network,
+            ["amount"] = Amount(request.Amount),
+            ["ach_class"] = request.AchClass,
+            ["user"] = new JsonObject { ["legal_name"] = Truncate(request.LegalName.Trim(), 100) },
+            ["iso_currency_code"] = string.IsNullOrEmpty(request.IsoCurrencyCode) ? "USD" : request.IsoCurrencyCode,
+        };
+
+        if (!string.IsNullOrEmpty(request.IdempotencyKey))
+        {
+            body["idempotency_key"] = Truncate(request.IdempotencyKey, 50);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.LedgerId))
+        {
+            body["ledger_id"] = request.LedgerId.Trim();
+        }
+
+        return SendAsync<PlaidTransferAuthorizationResponse>(credentials, "transfer/authorization/create", body, retryable: !string.IsNullOrEmpty(request.IdempotencyKey), cancellationToken);
+    }
+
+    /// <summary>
+    /// Creates the transfer an authorization approved (<c>/transfer/create</c>). Safe to send again: the authorization
+    /// is its idempotency key.
+    /// </summary>
+    /// <param name="credentials">The credentials.</param>
+    /// <param name="request">The transfer.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The transfer.</returns>
+    public Task<PlaidTransferResponse> CreateTransferAsync(PlaidCredentials credentials, PlaidTransferCreateRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentException.ThrowIfNullOrEmpty(request.AccessToken);
+        ArgumentException.ThrowIfNullOrEmpty(request.AccountId);
+        ArgumentException.ThrowIfNullOrEmpty(request.AuthorizationId);
+
+        var body = new JsonObject
+        {
+            ["access_token"] = request.AccessToken,
+            ["account_id"] = request.AccountId,
+            ["authorization_id"] = request.AuthorizationId,
+            ["description"] = Truncate(string.IsNullOrWhiteSpace(request.Description) ? "PAYMENT" : request.Description.Trim(), 15),
+        };
+
+        if (request.Metadata is { Count: > 0 })
+        {
+            var metadata = new JsonObject();
+
+            foreach (var (key, value) in request.Metadata.Where(entry => !string.IsNullOrEmpty(entry.Key) && entry.Value is not null).Take(50))
+            {
+                metadata[Truncate(key, 40)] = Truncate(value, 500);
+            }
+
+            body["metadata"] = metadata;
+        }
+
+        return SendAsync<PlaidTransferResponse>(credentials, "transfer/create", body, retryable: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the transfer events after an event id (<c>/transfer/event/sync</c>). Safe to send again.
+    /// </summary>
+    /// <param name="credentials">The credentials.</param>
+    /// <param name="afterId">The largest event id already read, or 0.</param>
+    /// <param name="count">How many to read, 1 to 500.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The events.</returns>
+    public Task<PlaidTransferEventSyncResponse> SyncTransferEventsAsync(PlaidCredentials credentials, long afterId, int count = 500, CancellationToken cancellationToken = default)
+    {
+        var body = new JsonObject
+        {
+            ["after_id"] = Math.Max(0, afterId),
+            ["count"] = Math.Clamp(count, 1, 500),
+        };
+
+        return SendAsync<PlaidTransferEventSyncResponse>(credentials, "transfer/event/sync", body, retryable: true, cancellationToken);
+    }
+
+    /// <summary>
+    /// Makes an item from an account and routing number (<c>/transfer/migrate_account</c>), so money can be sent to an
+    /// account that was not linked through Plaid Link. Plaid enables it on request. Never retried: each call makes an
+    /// item.
+    /// </summary>
+    /// <param name="credentials">The credentials.</param>
+    /// <param name="accountNumber">The account number. Never log it.</param>
+    /// <param name="routingNumber">The ACH routing number.</param>
+    /// <param name="isSavings">Whether it is a savings account.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The item's access token and account id.</returns>
+    public Task<PlaidMigrateAccountResponse> MigrateAccountAsync(PlaidCredentials credentials, string accountNumber, string routingNumber, bool isSavings, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(accountNumber);
+        ArgumentException.ThrowIfNullOrEmpty(routingNumber);
+
+        var body = new JsonObject
+        {
+            ["account_number"] = accountNumber.Replace(" ", string.Empty, StringComparison.Ordinal),
+            ["routing_number"] = routingNumber.Trim(),
+            ["account_type"] = isSavings ? "savings" : "checking",
+        };
+
+        return SendAsync<PlaidMigrateAccountResponse>(credentials, "transfer/migrate_account", body, retryable: false, cancellationToken);
+    }
+
+    /// <summary>
     /// Reads the public key a webhook was signed with.
     /// </summary>
     /// <param name="credentials">The credentials.</param>
@@ -312,6 +435,9 @@ public sealed class PlaidClient
 
     private static JsonArray ToJsonArray(IEnumerable<string> values)
         => new([.. values.Select(value => (JsonNode)JsonValue.Create(value))]);
+
+    private static string Amount(decimal amount)
+        => Math.Round(amount, 2, MidpointRounding.AwayFromZero).ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
     private static string Truncate(string value, int length)
         => value.Length <= length ? value : value[..length];

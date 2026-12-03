@@ -67,6 +67,28 @@ Some banks (Chase, PNC, US Bank) give Plaid an account number made for it, which
 3. After the answer, `PlaidWebhookInboxHandler` hands the webhook, whatever its type and code, to every registered `IPlaidWebhookHandler`. The signature was checked once, in step 1; nothing checks it again. Every handler runs even when another throws; a failure is then thrown so the inbox dispatches the webhook again, so handlers must be idempotent.
 4. The module's own handler, `PlaidBankAccountWebhookHandler`, acts on `ITEM: USER_PERMISSION_REVOKED`, and `ITEM: USER_ACCOUNT_REVOKED` for a linked account: each kept item's bank account goes from `Verified` back to `Unverified` with a reason (only when Plaid verified it) and its item is dropped. It ignores every other webhook. Replaying does nothing more: the items are gone after the first.
 
+## Plaid Transfer
+
+The **Plaid Transfer** feature sends ACH disbursements, such as net pay, straight to each payee's bank through [Plaid Transfer](https://plaid.com/docs/transfer/), instead of a bank file to download and upload. It is a second ACH provider of Banking's Disbursements (`IDisbursementProvider`, named `PlaidTransfer`), next to the bank file, so nothing in Payroll changes: on **Banking** → **Disbursements**, choose **Batch to send by Plaid Transfer (ACH)**, then release the batch. Another provider is added the same way, with `AddDisbursementProvider<T>()`.
+
+Releasing a batch:
+
+1. Checks every payee account first (a checking or savings account, verified, United States dollars, not a test entry), so a batch that can't all go sends nothing.
+2. Finds the Plaid item that holds each account: the one kept from Plaid Link, or, when **Pay accounts entered by number** is on, one made from the account's numbers with `/transfer/migrate_account` (Plaid enables it on request). That item is kept for the next batch (`PlaidItem.ForTransfer`) and let go when someone types other numbers over the account.
+3. Authorizes and creates one credit transfer per disbursement from the Plaid Ledger (`ppd` for a person, `ccd` for a business; standard or Same Day ACH). The disbursement id is the authorization's idempotency key and the authorization is the transfer's, so releasing again after a failure never pays anyone twice. A declined or refused transfer fails that disbursement with Plaid's reason; a refusal before anything was sent that isn't about one account (wrong keys, a product that is off) leaves the batch unsent.
+4. Keeps the transfer id as the disbursement's trace number.
+
+Plaid sends a transfer at once, so a batch can't be released more than **Send at most this many days early** (3 by default) before its arrival date.
+
+Settlements and returns come back through `/transfer/event/sync`, run on Plaid's `TRANSFER: TRANSFER_EVENTS_UPDATE` webhook and every 30 minutes by the **Plaid transfer events** background task. A `settled` event settles the disbursement, `returned` marks it returned with the bank's return code, `failed` and `cancelled` close it, and a batch with nothing left in flight is settled. Set the Transfer webhook in the Plaid dashboard to this tenant's webhook URL from **Settings** → **Plaid**.
+
+| Setting (`PlaidTransferSettings`) | Meaning |
+| --- | --- |
+| `SameDayAch` | Send by Same Day ACH instead of standard ACH. |
+| `SendToAccountsEnteredByNumber` | Pay accounts that were typed in rather than linked through Plaid, through account migration. |
+| `MaxDaysEarly` | How many days before its arrival date a batch may be released, 0 to 10. |
+| `LedgerId` | The Plaid Ledger the money leaves from; empty for the default. |
+
 ## HTTP and resilience
 
 Every call is a `POST` with the client id and secret in Plaid's `PLAID-CLIENT-ID` and `PLAID-SECRET` headers, never in a body or a log, and `Plaid-Version: 2020-09-14`. The named client `Plaid` uses the standard resilience handler, with retries only for calls marked safe to repeat (`/link/token/create`, `/auth/get`, `/accounts/get`, `/transactions/sync`, `/institutions/get_by_id`, `/item/remove`, `/webhook_verification_key/get`) through `PlaidClient.RetryableKey`. Errors become `PlaidApiException` with Plaid's `error_type`, `error_code` and `request_id`; tokens, numbers and bodies are never logged. `PlaidCredentials.ToString()` leaves out the secret.

@@ -56,6 +56,11 @@ public static class PlaidConstants
     public const string WebhookPath = "plaid/webhook";
 
     /// <summary>
+    /// The name of the Plaid Transfer disbursement provider, stored on the batches and disbursements it sends.
+    /// </summary>
+    public const string TransferProviderName = "PlaidTransfer";
+
+    /// <summary>
     /// The features.
     /// </summary>
     public static class Features
@@ -64,5 +69,10 @@ public static class PlaidConstants
         /// Plaid bank account linking.
         /// </summary>
         public const string Plaid = "CrestApps.OrchardCore.Plaid";
+
+        /// <summary>
+        /// Plaid Transfer: sends ACH disbursements, such as net pay, through Plaid instead of a bank file.
+        /// </summary>
+        public const string Transfer = "CrestApps.OrchardCore.Plaid.Transfer";
     }
 }
