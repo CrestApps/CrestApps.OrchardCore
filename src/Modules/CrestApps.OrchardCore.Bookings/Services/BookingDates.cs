@@ -58,6 +58,48 @@ public sealed class BookingDates
     {
         ArgumentNullException.ThrowIfNull(item);
 
+        var check = await CheckAsync(item, date, time, price, cancellationToken);
+
+        if (check.Errors.Count > 0)
+        {
+            return (null, check.Errors);
+        }
+
+        var slot = new BookingSlot
+        {
+            ItemId = global::OrchardCore.IdGenerator.GenerateId(),
+            ContentItemId = item.ContentItemId,
+            SlotKey = check.Key,
+            StartsUtc = check.StartsUtc.Value,
+            Capacity = Math.Max(0, capacity ?? check.Part.Capacity),
+            Price = check.Price,
+            ModifiedUtc = _clock.UtcNow,
+        };
+
+        await _slots.CreateAsync(slot, cancellationToken);
+
+        return (slot, check.Errors);
+    }
+
+    /// <summary>
+    /// Checks a date, or a time slot on a day, that would be added to a bookable product, without adding it: the errors
+    /// <see cref="AddAsync"/> would refuse it with, by field.
+    /// </summary>
+    /// <param name="item">The bookable product.</param>
+    /// <param name="date">The day, as <c>yyyy-MM-dd</c> in the store's booking time zone.</param>
+    /// <param name="time">For a time-slot product, the slot's start, as <c>HH:mm</c>; otherwise ignored.</param>
+    /// <param name="price">The date's price as typed, or empty for the product's.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The errors by field; empty when the date can be added.</returns>
+    public async Task<IReadOnlyList<KeyValuePair<string, string>>> CheckAddAsync(ContentItem item, string date, string time, string price, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return (await CheckAsync(item, date, time, price, cancellationToken)).Errors;
+    }
+
+    private async Task<NewDateCheck> CheckAsync(ContentItem item, string date, string time, string price, CancellationToken cancellationToken)
+    {
         var errors = new List<KeyValuePair<string, string>>();
         var part = item.TryGet<BookingPart>(out var bookingPart) ? bookingPart : new BookingPart();
         var key = part.Kind == BookingKind.TimeSlot && !string.IsNullOrWhiteSpace(time)
@@ -79,25 +121,7 @@ public sealed class BookingDates
             errors.Add(new(DateField, S["That date is there already. Change it below."]));
         }
 
-        if (errors.Count > 0)
-        {
-            return (null, errors);
-        }
-
-        var slot = new BookingSlot
-        {
-            ItemId = global::OrchardCore.IdGenerator.GenerateId(),
-            ContentItemId = item.ContentItemId,
-            SlotKey = key,
-            StartsUtc = startsUtc.Value,
-            Capacity = Math.Max(0, capacity ?? part.Capacity),
-            Price = parsedPrice,
-            ModifiedUtc = _clock.UtcNow,
-        };
-
-        await _slots.CreateAsync(slot, cancellationToken);
-
-        return (slot, errors);
+        return new NewDateCheck(part, key, startsUtc, parsedPrice, errors);
     }
 
     /// <summary>
@@ -147,4 +171,7 @@ public sealed class BookingDates
 
         return true;
     }
+
+    // What checking a new date found: the slot it would be, and the errors that refuse it.
+    private sealed record NewDateCheck(BookingPart Part, string Key, DateTime? StartsUtc, decimal? Price, List<KeyValuePair<string, string>> Errors);
 }

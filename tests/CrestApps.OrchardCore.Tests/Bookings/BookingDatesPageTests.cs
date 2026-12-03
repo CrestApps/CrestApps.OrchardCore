@@ -51,6 +51,28 @@ public sealed class BookingDatesPageTests
         _slots.Verify(store => store.CreateAsync(It.IsAny<BookingSlot>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    /// <summary>
+    /// A field that did not bind still shows the date's own errors with it, as the page did before the date's rules
+    /// moved to <see cref="BookingDates"/>, and saves nothing.
+    /// </summary>
+    [Fact]
+    public async Task DatesPost_WhenAFieldDidNotBind_StillShowsTheDatesOwnErrors_AndSavesNoDate()
+    {
+        // Arrange
+        var controller = CreateController();
+        controller.ModelState.AddModelError(nameof(BookingDatesViewModel.NewCapacity), "The value '99999999999' is not valid.");
+
+        // Act
+        var result = await controller.DatesPost("tour", new BookingDatesViewModel { NewPrice = "free" });
+
+        // Assert
+        Assert.IsType<ViewResult>(result);
+        Assert.True(controller.ModelState.ContainsKey(nameof(BookingDatesViewModel.NewCapacity)));
+        Assert.True(controller.ModelState.ContainsKey(BookingDates.DateField));
+        Assert.True(controller.ModelState.ContainsKey(BookingDates.PriceField));
+        _slots.Verify(store => store.CreateAsync(It.IsAny<BookingSlot>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     [Fact]
     public async Task DatesPost_WhenTheFormBound_AddsTheDate()
     {

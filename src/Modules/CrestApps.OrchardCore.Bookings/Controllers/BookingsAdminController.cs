@@ -308,9 +308,15 @@ public sealed class BookingsAdminController : Controller
             return NotFound();
         }
 
-        // AddAsync saves the date, so a form that did not bind (a capacity too big for a number) stops here.
+        // AddAsync saves the date, so a form that did not bind (a capacity too big for a number) is only checked: the
+        // date's own errors show with the field's, and nothing is saved.
         if (!ModelState.IsValid)
         {
+            foreach (var (field, error) in await _dates.CheckAddAsync(item, model.NewDate, model.NewTime, model.NewPrice, HttpContext.RequestAborted))
+            {
+                ModelState.AddModelError(field, error);
+            }
+
             return View(await BuildDatesAsync(item, model));
         }
 

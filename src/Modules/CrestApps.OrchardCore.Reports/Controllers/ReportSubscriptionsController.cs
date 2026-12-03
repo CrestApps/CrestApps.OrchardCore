@@ -230,6 +230,8 @@ public sealed class ReportSubscriptionsController : Controller
 
     private async Task<bool> ApplyAsync(ReportSubscriptionEditViewModel model, ReportSubscription subscription)
     {
+        // A form that is already refused (a field that did not bind, or an error from the editor's drivers) is only
+        // checked, so its own errors show too, and nothing is copied onto the subscription.
         var errors = await _editor.ApplyAsync(User, new ReportSubscriptionInput
         {
             Name = model.Name,
@@ -241,7 +243,7 @@ public sealed class ReportSubscriptionsController : Controller
             Recipients = model.Recipients,
             AttachmentFormat = model.AttachmentFormat,
             IsEnabled = model.IsEnabled,
-        }, subscription);
+        }, ModelState.IsValid ? subscription : null);
 
         foreach (var error in errors)
         {
