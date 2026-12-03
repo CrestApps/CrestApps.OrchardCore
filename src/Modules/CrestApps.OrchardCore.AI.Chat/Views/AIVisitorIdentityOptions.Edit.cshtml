@@ -56,6 +56,7 @@
             <option value="@RemoteAddressStorageMode.PlainText">@T["Plain text"]</option>
             <option value="@RemoteAddressStorageMode.Encrypted">@T["Encrypted"]</option>
         </select>
-        <span class="hint">@T["Hashed keeps the default privacy-first behavior. Encrypted stores the address at rest with Data Protection. Both hash the address for throttling with a random key."]</span>
+        <span class="hint">@T["Hashed hides the address and still stops abuse; it is hashed with a random key kept in this site's database. Plain text and Encrypted keep the address so it can be looked up later. Disabled keeps nothing."]</span>
     </div>
 </div>
+

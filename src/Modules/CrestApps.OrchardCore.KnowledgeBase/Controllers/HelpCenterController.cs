@@ -9,7 +9,6 @@ using OrchardCore.ContentManagement;
 using OrchardCore.Contents;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.RateLimits;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.KnowledgeBase.Controllers;
 
@@ -27,10 +26,10 @@ public sealed class HelpCenterController : Controller
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IDistributedLock _locks;
-    private readonly ISession _session;
+    private readonly global::YesSql.ISession _session;
     private readonly KnowledgeArticleFeedbackService _feedback;
 
-    public HelpCenterController(KnowledgeArticleSearch search, KnowledgeBaseCategories categories, IContentManager contentManager, IAuthorizationService authorizationService, IDistributedLock locks, ISession session, KnowledgeArticleFeedbackService feedback, KnowledgeBaseHelpCenter helpCenter)
+    public HelpCenterController(KnowledgeArticleSearch search, KnowledgeBaseCategories categories, IContentManager contentManager, IAuthorizationService authorizationService, IDistributedLock locks, global::YesSql.ISession session, KnowledgeArticleFeedbackService feedback, KnowledgeBaseHelpCenter helpCenter)
     {
         _feedback = feedback;
         _helpCenter = helpCenter;

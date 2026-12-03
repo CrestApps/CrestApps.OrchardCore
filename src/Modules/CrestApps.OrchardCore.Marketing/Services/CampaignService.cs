@@ -333,6 +333,41 @@ public sealed class CampaignService
     }
 
     /// <summary>
+    /// Sends a campaign, as its page's Send does: when the campaign's e-mail address to send from is gone or the site has no
+    /// base URL (which the unsubscribe link needs) nothing changes; a campaign whose send time is still to come is
+    /// scheduled; otherwise it is marked as sending, and the Marketing background task starts its outreach run, which skips
+    /// opted-out addresses.
+    /// </summary>
+    /// <param name="campaign">The campaign, a draft or a scheduled one.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Whether the campaign was scheduled, queued for sending, or left as it was.</returns>
+    public async Task<CampaignSendStart> QueueSendAsync(Campaign campaign, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(campaign);
+
+        if (string.IsNullOrWhiteSpace((await _siteService.GetSiteSettingsAsync()).BaseUrl) || await FindSenderAddressAsync(campaign.SenderAddress) is null)
+        {
+            return CampaignSendStart.NotConfigured;
+        }
+
+        var now = _clock.UtcNow;
+
+        if (campaign.ScheduledUtc is { } scheduled && scheduled > now)
+        {
+            campaign.Status = CampaignStatus.Scheduled;
+            await _campaigns.UpdateAsync(campaign, cancellationToken);
+
+            return CampaignSendStart.Scheduled;
+        }
+
+        campaign.Status = CampaignStatus.Sending;
+        campaign.StartedUtc = now;
+        await _campaigns.UpdateAsync(campaign, cancellationToken);
+
+        return CampaignSendStart.Sending;
+    }
+
+    /// <summary>
     /// Cancels a scheduled or sending campaign, and stops its outreach run so nothing more goes out. A sent campaign whose
     /// sending address held some of its e-mails back can be canceled too: the e-mails still waiting are then not sent.
     /// </summary>
@@ -456,6 +491,27 @@ public sealed class CampaignService
 
         return (null, null);
     }
+}
+
+/// <summary>
+/// What sending a campaign did.
+/// </summary>
+public enum CampaignSendStart
+{
+    /// <summary>
+    /// Nothing changed: the campaign's e-mail address to send from is gone, or the site has no base URL.
+    /// </summary>
+    NotConfigured,
+
+    /// <summary>
+    /// The campaign starts sending at its send time.
+    /// </summary>
+    Scheduled,
+
+    /// <summary>
+    /// The campaign is marked as sending; the background task starts its outreach run.
+    /// </summary>
+    Sending,
 }
 
 /// <summary>

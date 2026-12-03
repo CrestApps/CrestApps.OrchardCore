@@ -81,8 +81,11 @@ internal sealed class DisbursementDisplayDriver : DisplayDriver<Disbursement>
             model.IsBusinessPayee = disbursement.IsBusinessPayee;
             model.Amount = disbursement.Amount > 0 ? disbursement.Amount.ToString(CultureInfo.InvariantCulture) : null;
             model.Memo = disbursement.Memo;
+            // Several providers can send one method (a bank file and Plaid Transfer both send ACH); which one is chosen
+            // when the disbursement is batched.
             model.MethodOptions = _disbursementService.Providers
-                .Select(provider => new SelectListItem(provider.DisplayName, provider.Method, provider.Method == disbursement.Method))
+                .GroupBy(provider => provider.Method)
+                .Select(group => new SelectListItem(group.Count() > 1 && group.Key == DisbursementsConstants.Methods.Ach ? S["ACH"] : group.First().DisplayName, group.Key, group.Key == disbursement.Method))
                 .ToList();
             model.SourceAccountOptions = business
                 .Select(account => new SelectListItem($"{account.Name} ({BankAccountNumbers.Masked(account)})", account.ItemId, account.ItemId == disbursement.SourceBankAccountId))

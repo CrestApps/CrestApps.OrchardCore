@@ -1,43 +1,38 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OrchardCore.BackgroundJobs;
 using OrchardCore.Modules;
 using CoreKeyedHasher = CrestApps.Core.Security.IKeyedHasher;
 
 namespace CrestApps.OrchardCore.Core.Security;
 
 /// <summary>
-/// Loads the key of CrestApps.Core's <see cref="CoreKeyedHasher"/> when the tenant activates, which a hosted service does
-/// for a plain host: a tenant runs no hosted services. A hash made on a synchronous path, such as the AI chat's rate
-/// limiter partition, then never waits for the database.
+/// Loads the key of CrestApps.Core's <see cref="CoreKeyedHasher"/> once the tenant has started, which a hosted service
+/// does for a plain host: a tenant runs no hosted services. While the tenant starts, its migrations still hold the
+/// activation's transaction, and SQLite lets one writer in at a time, so a key store that opens its own session would wait
+/// out the busy timeout and fail. The key is loaded just after the request that started the tenant ends instead; without
+/// a request, the first hash loads it.
 /// </summary>
 internal sealed class KeyedHashKeyTenantEvents : ModularTenantEvents
 {
-    private readonly CoreKeyedHasher _keyedHasher;
-    private readonly ILogger _logger;
-
     /// <summary>
-    /// Initializes a new instance of the <see cref="KeyedHashKeyTenantEvents"/> class.
+    /// The name of the background job that loads the key.
     /// </summary>
-    /// <param name="keyedHasher">The keyed hasher.</param>
-    /// <param name="logger">The logger.</param>
-    public KeyedHashKeyTenantEvents(
-        CoreKeyedHasher keyedHasher,
-        ILogger<KeyedHashKeyTenantEvents> logger)
-    {
-        _keyedHasher = keyedHasher;
-        _logger = logger;
-    }
+    internal const string JobName = "load-keyed-hash-key";
 
     /// <inheritdoc/>
-    public override async Task ActivatedAsync()
-    {
-        try
+    public override Task ActivatedAsync()
+        => HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(JobName, static async scope =>
         {
-            await _keyedHasher.EnsureKeyAsync();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // A database that isn't reachable yet must not stop the tenant from starting: a later hash loads the key.
-            _logger.LogWarning(ex, "The key of the keyed hashes could not be loaded when the tenant started; a later hash will load it.");
-        }
-    }
+            try
+            {
+                await scope.ServiceProvider.GetRequiredService<CoreKeyedHasher>().EnsureKeyAsync();
+            }
+            catch (Exception ex) when (!ex.IsFatal())
+            {
+                // The hasher tries the database again when it next needs the key.
+                scope.ServiceProvider.GetRequiredService<ILogger<KeyedHashKeyTenantEvents>>()
+                    .LogError(ex, "The key of the keyed hashes could not be loaded after the tenant started.");
+            }
+        });
 }

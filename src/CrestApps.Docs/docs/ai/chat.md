@@ -340,9 +340,13 @@ Leave **Partition the cookie per embedding site** on unless a deployment needs o
 The **Remote address storage mode** supports the following values:
 
 - **Disabled** &mdash; do not capture or persist any remote-address data.
-- **Hashed** (recommended) &mdash; store only a keyed hash of the remote address, made with a random key, for privacy-first abuse controls.
+- **Hashed** (recommended) &mdash; store only a keyed hash of the remote address for privacy-first abuse controls.
 - **Plain text** &mdash; store the remote address in plain text for operational controls such as blocklists.
-- **Encrypted** &mdash; store the remote address encrypted at rest with Data Protection while still using the keyed hash for throttling keys.
+- **Encrypted** &mdash; store the remote address encrypted at rest with Data Protection while still using a keyed hash for throttling keys.
+
+:::warning
+The hash is an HMAC with a random key that each tenant makes once and keeps in its database, protected by ASP.NET Core Data Protection. The key is loaded just after the request that starts the tenant ends. When the Data Protection keys that protected it are missing, for example after restoring the database on another machine or on servers that don't share their keys, the tenant makes a new key and the chat keeps working, but hashes stored before that, such as older sessions' address hashes and address rate limits, stop matching. Visitors still find their own sessions, which are tied to their cookie, not to the hash. Persist the Data Protection key ring, and share it between every instance of the site.
+:::
 
 :::info
 The remote-address value is read from the `X-Forwarded-For` header when present, otherwise from the connection remote IP address. When running behind a reverse proxy, make sure forwarded headers are configured so the correct visitor address is captured.

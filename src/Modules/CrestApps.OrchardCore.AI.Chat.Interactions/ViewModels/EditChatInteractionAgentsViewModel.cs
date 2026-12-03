@@ -16,4 +16,10 @@ public class EditChatInteractionAgentsViewModel
     /// Gets or sets the always available agent count.
     /// </summary>
     public int AlwaysAvailableAgentCount { get; set; }
+
+    /// <summary>
+    /// Gets or sets the tools each listed agent carries, by agent name. They aren't shown: the page hides them in the
+    /// tool list while their agent is ticked.
+    /// </summary>
+    public Dictionary<string, string[]> AgentToolNames { get; set; }
 }

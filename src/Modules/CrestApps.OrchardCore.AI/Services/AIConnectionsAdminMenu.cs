@@ -27,7 +27,7 @@ public sealed class AIConnectionsAdminMenu : AdminNavigationProvider
                 .Add(S["Provider Connections"], S["Provider Connections"].PrefixPosition(), connections => connections
                     .AddClass("openai-connections")
                     .Id("openaiConnection")
-                    .Action("Index", "ProviderConnections", AIConstants.Feature.Area)
+                    .Action("Index", "ProviderConnections", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageProviderConnections)
                     .LocalNav()
                 )

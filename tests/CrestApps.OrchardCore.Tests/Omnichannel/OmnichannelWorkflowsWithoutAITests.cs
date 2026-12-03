@@ -63,7 +63,7 @@ public sealed class OmnichannelWorkflowsWithoutAITests
     {
         var attribute = typeof(global::CrestApps.OrchardCore.Omnichannel.Managements.AIActivityWorkflowsStartup).GetCustomAttribute<RequireFeaturesAttribute>();
 
-        Assert.Contains(AIConstants.Feature.Area, attribute.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Area, attribute.RequiredFeatureNames);
         Assert.Contains(OrchardCoreFeatureIds.Workflows, attribute.RequiredFeatureNames);
     }
 

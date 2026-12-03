@@ -51,7 +51,7 @@ public sealed class AIVisitorIdentityOptionsRegistrationTests
         var keyStore = Assert.Single(services, d => d.ServiceType == typeof(CrestApps.Core.Security.IKeyedHashKeyStore));
         Assert.Equal(typeof(CrestApps.Core.Data.YesSql.Services.YesSqlKeyedHashKeyStore), keyStore.ImplementationType);
 
-        // A tenant runs no hosted services, so the key is loaded when the tenant activates.
+        // A tenant runs no hosted services, so the key is loaded once the tenant has started.
         Assert.Contains(services, d => d.ServiceType == typeof(global::OrchardCore.Modules.IModularTenantEvents)
             && d.ImplementationType?.Name == "KeyedHashKeyTenantEvents");
     }

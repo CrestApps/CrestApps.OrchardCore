@@ -24,11 +24,12 @@ public sealed class ListAIProfilesTool : AIFunction
       "properties": {
         "type": {
           "type": "string",
-          "description": "Optional. Filter profiles by type: 'Chat', 'Utility', or 'Embedding'.",
+          "description": "Optional. Filter profiles by type: 'Chat', 'Utility', 'TemplatePrompt' or 'Agent'.",
           "enum": [
             "Chat",
             "Utility",
-            "Embedding"
+            "TemplatePrompt",
+            "Agent"
           ]
         },
         "onlyWithMetricsEnabled": {
@@ -77,6 +78,13 @@ public sealed class ListAIProfilesTool : AIFunction
 
         var profiles = (await profileManager.GetAllAsync(cancellationToken)).ToList();
 
+        // The agents that enabled features add in code are not stored, so only the list of agents has them. They are
+        // listed as built in: they can be ticked on a profile but not changed.
+        var storedIds = profiles.Select(profile => profile.ItemId).ToHashSet(StringComparer.Ordinal);
+        var storedNames = profiles.Select(profile => profile.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        profiles.AddRange((await profileManager.GetAsync(AIProfileType.Agent, cancellationToken) ?? [])
+            .Where(agent => !storedIds.Contains(agent.ItemId) && !storedNames.Contains(agent.Name)));
+
         if (arguments.TryGetFirstString("type", out var typeStr)
 
             && Enum.TryParse<AIProfileType>(typeStr, ignoreCase: true, out var profileType))
@@ -105,6 +113,7 @@ public sealed class ListAIProfilesTool : AIFunction
             ["name"] = p.Name,
             ["displayText"] = p.DisplayText,
             ["type"] = p.Type.ToString(),
+            ["builtIn"] = !storedIds.Contains(p.ItemId),
             ["metricsEnabled"] = p.GetOrCreate<AnalyticsMetadata>().EnableSessionMetrics,
             ["dataExtractionEnabled"] = p.GetSettings<AIProfileDataExtractionSettings>().EnableDataExtraction,
             ["postSessionProcessingEnabled"] = p.GetSettings<AIProfilePostSessionSettings>().EnablePostSessionProcessing,

@@ -2,16 +2,25 @@ using CrestApps.Core;
 using CrestApps.Core.AI;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 
 namespace CrestApps.OrchardCore.AI.Drivers;
 
+/// <summary>
+/// The agent checkboxes on an AI profile template's Capabilities tab. Only the agents the editing user may use are
+/// listed, and only those can be ticked; an agent someone else ticked that this user may not use stays as it is.
+/// </summary>
 internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIProfileTemplate>
 {
     private readonly IAIProfileManager _profileManager;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IAuthorizationService _authorizationService;
 
     internal readonly IStringLocalizer S;
 
@@ -19,12 +28,18 @@ internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIPro
     /// Initializes a new instance of the <see cref="AIProfileTemplateAgentsDisplayDriver"/> class.
     /// </summary>
     /// <param name="profileManager">The profile manager.</param>
+    /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    /// <param name="authorizationService">The authorization service.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIProfileTemplateAgentsDisplayDriver(
         IAIProfileManager profileManager,
+        IHttpContextAccessor httpContextAccessor,
+        IAuthorizationService authorizationService,
         IStringLocalizer<AIProfileTemplateAgentsDisplayDriver> stringLocalizer)
     {
         _profileManager = profileManager;
+        _httpContextAccessor = httpContextAccessor;
+        _authorizationService = authorizationService;
         S = stringLocalizer;
     }
 
@@ -35,8 +50,7 @@ internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIPro
         var alwaysAvailableCount = allAgents
             .Count(a => a.GetOrCreate<AgentMetadata>()?.Availability == AgentAvailability.AlwaysAvailable);
 
-        var onDemandAgents = allAgents
-            .Where(a => a.GetOrCreate<AgentMetadata>()?.Availability != AgentAvailability.AlwaysAvailable);
+        var usableAgents = await GetUsableAgentsAsync(allAgents);
 
         return Initialize<EditProfileAgentsViewModel>("EditProfileAgents_Edit", model =>
         {
@@ -44,12 +58,13 @@ internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIPro
             var selectedNames = metadata?.AgentNames ?? [];
 
             model.AlwaysAvailableAgentCount = alwaysAvailableCount;
-            model.Agents = onDemandAgents.Select(agent => new ToolEntry
+            model.AgentToolNames = AIAgentToolNames.Of(usableAgents);
+            model.Agents = usableAgents.Select(agent => new ToolEntry
             {
                 ItemId = agent.Name,
                 DisplayText = agent.DisplayText ?? agent.Name,
                 Description = agent.Description,
-                IsSelected = selectedNames.Contains(agent.Name),
+                IsSelected = selectedNames.Contains(agent.Name, StringComparer.OrdinalIgnoreCase),
             }).OrderBy(entry => entry.DisplayText).ToArray();
         }).Location(l => l.Zone("Content", "5").Tab(S["Capabilities"], "8").Card(S["Agents & Tools"], "10"))
         .RenderWhen(() => Task.FromResult(template.Source == AITemplateSources.Profile));
@@ -66,30 +81,52 @@ internal sealed class AIProfileTemplateAgentsDisplayDriver : DisplayDriver<AIPro
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedAgentNames = model.Agents?.Where(a => a.IsSelected).Select(a => a.ItemId);
-
         var allAgents = await _profileManager.GetAsync(AIProfileType.Agent) ?? [];
 
-        var validAgentNames = allAgents
-            .Where(a => a.GetOrCreate<AgentMetadata>()?.Availability != AgentAvailability.AlwaysAvailable)
+        var validAgentNames = GetOnDemandAgents(allAgents)
+            .Select(a => a.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var usableAgentNames = (await GetUsableAgentsAsync(allAgents))
             .Select(a => a.Name)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var metadata = template.GetOrCreate<ProfileTemplateMetadata>();
 
-        if (selectedAgentNames is null || !selectedAgentNames.Any())
-        {
-            metadata.AgentNames = [];
-        }
-        else
-        {
-            metadata.AgentNames = selectedAgentNames
-                .Where(name => validAgentNames.Contains(name))
-                .ToArray();
-        }
+        // An agent the user may not use isn't listed, so it can't be ticked here, and one already ticked stays.
+        var selected = model.Agents?.Where(a => a.IsSelected).Select(a => a.ItemId).Where(usableAgentNames.Contains) ?? [];
+        var kept = (metadata.AgentNames ?? []).Where(name => validAgentNames.Contains(name) && !usableAgentNames.Contains(name));
+
+        metadata.AgentNames = [.. selected.Concat(kept).Distinct(StringComparer.OrdinalIgnoreCase)];
 
         template.Put(metadata);
 
         return await EditAsync(template, context);
+    }
+
+    private static IEnumerable<AIProfile> GetOnDemandAgents(IEnumerable<AIProfile> allAgents)
+    {
+        return allAgents.Where(a => a.GetOrCreate<AgentMetadata>()?.Availability != AgentAvailability.AlwaysAvailable);
+    }
+
+    private async Task<List<AIProfile>> GetUsableAgentsAsync(IEnumerable<AIProfile> allAgents)
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+        var usable = new List<AIProfile>();
+
+        if (user is null)
+        {
+            return usable;
+        }
+
+        foreach (var agent in GetOnDemandAgents(allAgents))
+        {
+            if (await _authorizationService.AuthorizeAsync(user, AIPermissions.AccessAIAgent, (object)agent.Name))
+            {
+                usable.Add(agent);
+            }
+        }
+
+        return usable;
     }
 }

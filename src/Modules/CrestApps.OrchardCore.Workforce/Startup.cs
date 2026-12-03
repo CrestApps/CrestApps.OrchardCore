@@ -39,6 +39,14 @@ public sealed class Startup : StartupBase
 
         services.AddWorkforceCore();
 
+        // Schedules cap a worker at their contracted hours and rank shift claims and accruals by seniority, and hourly
+        // rates can differ by activity code.
+        services.Configure<CrestApps.OrchardCore.Staff.Models.StaffEditorOptions>(options =>
+        {
+            options.ShowSchedulingFields = true;
+            options.ShowRatesByKindOfWork = true;
+        });
+
         // Workers are staff members: Workforce managers manage the staff of their teams, and Workforce admins everyone.
         services.AddStaffScopePermissions(WorkforcePermissions.ManageAllWorkforce, WorkforcePermissions.ManageWorkers);
         services.AddDisplayDriver<Team, WorkforceTeamDisplayDriver>();

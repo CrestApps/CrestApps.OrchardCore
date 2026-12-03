@@ -27,7 +27,11 @@ public static class AIConstants
     /// </summary>
     public static class Feature
     {
-        public const string Area = "CrestApps.OrchardCore.AI";
+        /// <summary>
+        /// The AI feature. Use <see cref="AIFeatureIds.Area"/>, which every module can reach.
+        /// </summary>
+        [Obsolete("Use AIFeatureIds.Area, which every module can reach. This alias will be removed in a future version.")]
+        public const string Area = AIFeatureIds.Area;
 
         public const string ConnectionManagement = "CrestApps.OrchardCore.AI.ConnectionManagement";
 
@@ -35,7 +39,11 @@ public static class AIConstants
 
         public const string Personas = "CrestApps.OrchardCore.AI.Personas";
 
-        public const string OrchardCoreAIAgent = "CrestApps.OrchardCore.AI.Agent";
+        /// <summary>
+        /// The Orchard Core AI Agent feature. Use <see cref="AIFeatureIds.Agent"/>, which every module can reach.
+        /// </summary>
+        [Obsolete("Use AIFeatureIds.Agent, which every module can reach. This alias will be removed in a future version.")]
+        public const string OrchardCoreAIAgent = AIFeatureIds.Agent;
 
         public const string ChatCore = "CrestApps.OrchardCore.AI.Chat.Core";
 
@@ -72,6 +80,17 @@ public static class AIConstants
         public const string Webhooks = "CrestApps.OrchardCore.AI.Webhooks";
 
         public const string CustomLlm = "CrestApps.OrchardCore.AI.CustomLlm";
+
+        /// <summary>
+        /// The Agent-to-Agent client feature. The module keeps its own constant; this one is for code that cannot
+        /// reference the module.
+        /// </summary>
+        public const string A2A = "CrestApps.OrchardCore.AI.A2A";
+
+        /// <summary>
+        /// The chat interactions feature, for code that does not reference the chat interactions projects.
+        /// </summary>
+        public const string ChatInteractions = "CrestApps.OrchardCore.AI.Chat.Interactions";
     }
 
     /// <summary>

@@ -60,7 +60,9 @@ public static class ServiceCollectionExtensions
     /// <summary>
     /// Adds CrestApps.Core's <see cref="CrestApps.Core.Security.IRemoteAddressProtector"/> and
     /// <see cref="CrestApps.Core.Security.IKeyedHasher"/> for a tenant: the hash key is kept in the tenant's database
-    /// instead of in memory, and loaded when the tenant activates.
+    /// instead of in memory, and is loaded once the tenant has started (<see cref="KeyedHashKeyTenantEvents"/>). As in
+    /// CrestApps.Core, a key that can no longer be decrypted is replaced, so hashing, and the AI chat that needs it, keep
+    /// working when the Data Protection keys are lost; only hashes stored before that stop matching.
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddTenantRemoteAddressProtector(this IServiceCollection services)

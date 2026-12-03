@@ -5,7 +5,7 @@ Category: Learning
 IsListable: true
 Featured: false
 Icon: fa-solid fa-graduation-cap
-RequiresFeatures: CrestApps.OrchardCore.Learning.AI
+RequiresFeatures: CrestApps.OrchardCore.AI.Agent, CrestApps.OrchardCore.Learning.AI
 ProfileType: Chat
 TitleType: Generated
 WelcomeMessage: Hi! Ask me about your courses, your progress or a lesson you are working on.

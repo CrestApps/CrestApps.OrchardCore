@@ -165,7 +165,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
         }
 
         // Collect selected tool names from the posted model.
-        var selectedToolKeys = model.PostSessionTools?.Values?.SelectMany(x => x)?.Where(x => x.IsSelected).Select(x => x.ItemId);
+        var selectedToolKeys = model.GetSelectedPostSessionToolNames();
         var toolNames = Array.Empty<string>();
 
         if (selectedToolKeys is not null && selectedToolKeys.Any())
