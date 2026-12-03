@@ -26,6 +26,7 @@ internal sealed class MessagingRoutingRuleEvaluator : IMessagingRoutingRuleEvalu
     private readonly ITeamAssignmentService _assignmentService;
     private readonly IMessagingRoutingLedger _ledger;
     private readonly IMessagingAgentNameProvider _agentNames;
+    private readonly IMessagingConversationCampaignResolver _campaignResolver;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -42,6 +43,7 @@ internal sealed class MessagingRoutingRuleEvaluator : IMessagingRoutingRuleEvalu
     /// <param name="assignmentService">The team assignment service that picks the agent.</param>
     /// <param name="ledger">When each agent was last given a conversation.</param>
     /// <param name="agentNames">The agents' names, recorded in the conversation's history.</param>
+    /// <param name="campaignResolver">Finds the campaign of a conversation nothing recorded one on.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public MessagingRoutingRuleEvaluator(
@@ -55,6 +57,7 @@ internal sealed class MessagingRoutingRuleEvaluator : IMessagingRoutingRuleEvalu
         ITeamAssignmentService assignmentService,
         IMessagingRoutingLedger ledger,
         IMessagingAgentNameProvider agentNames,
+        IMessagingConversationCampaignResolver campaignResolver,
         IClock clock,
         ILogger<MessagingRoutingRuleEvaluator> logger)
     {
@@ -65,6 +68,7 @@ internal sealed class MessagingRoutingRuleEvaluator : IMessagingRoutingRuleEvalu
         _assignmentService = assignmentService;
         _ledger = ledger;
         _agentNames = agentNames;
+        _campaignResolver = campaignResolver;
         _clock = clock;
         _logger = logger;
     }
@@ -81,7 +85,11 @@ internal sealed class MessagingRoutingRuleEvaluator : IMessagingRoutingRuleEvalu
         }
 
         var now = _clock.UtcNow;
-        var rules = (await _rules.GetAllAsync(cancellationToken))
+        var allRules = await _rules.GetAllAsync(cancellationToken);
+
+        await EnsureCampaignAsync(request.Conversation, allRules, cancellationToken);
+
+        var rules = allRules
             .Where(rule => MessagingRoutingRuleMatcher.Applies(rule, request, now))
             .OrderBy(rule => rule.Order)
             .ThenBy(rule => rule.DisplayText, StringComparer.OrdinalIgnoreCase)
@@ -102,6 +110,26 @@ internal sealed class MessagingRoutingRuleEvaluator : IMessagingRoutingRuleEvalu
         }
 
         return null;
+    }
+
+    // Only an AI handoff records a campaign on a conversation, so the text a workflow sends after a dialer's call, and
+    // the contact's reply to it, carry none, and a rule that names campaigns could never take them. When a rule names
+    // campaigns, the campaign is found from the contact's activities and kept on the conversation, which its caller
+    // saves, so the inbox lists it under the campaign too and it is looked up once.
+    private async Task EnsureCampaignAsync(MessagingConversation conversation, IEnumerable<MessagingRoutingRule> rules, CancellationToken cancellationToken)
+    {
+        if (!string.IsNullOrEmpty(conversation.CampaignId) ||
+            !rules.Any(rule => rule is { Enabled: true } && rule.CampaignIds?.Any(id => !string.IsNullOrWhiteSpace(id)) == true))
+        {
+            return;
+        }
+
+        var campaignId = await _campaignResolver.ResolveAsync(conversation, cancellationToken);
+
+        if (!string.IsNullOrEmpty(campaignId))
+        {
+            conversation.CampaignId = campaignId;
+        }
     }
 
     private async Task<MessagingRoutingRuleMatch> TryRuleAsync(MessagingRoutingRule rule, MessagingRoutingRuleRequest request, CancellationToken cancellationToken)

@@ -137,7 +137,10 @@ public sealed class AIChatAdminWidgetFilter : IAsyncResultFilter
         }
 
         _resourceManager.RegisterResource("script", "AIChatApp").AtFoot();
-        _resourceManager.RegisterResource("script", "AIChatWidgetApp").AtFoot();
+
+        // In the head, the widget script puts the widget back the way the user left it (open or closed, floating or
+        // docked, its size) as soon as its markup is parsed, so a page load never shows it closed and then opening.
+        _resourceManager.RegisterResource("script", "AIChatWidgetApp").AtHead();
 
         var sessionResult = await _sessionManager.PageAsync(
             page: 1,

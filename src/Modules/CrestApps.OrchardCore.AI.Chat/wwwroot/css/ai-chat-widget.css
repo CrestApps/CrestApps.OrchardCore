@@ -243,19 +243,20 @@
     box-shadow: 8px 0 32px rgba(var(--bs-body-color-rgb, 33, 37, 41), 0.18);
 }
 
-.ai-chat-widget-container.ai-chat-widget-offcanvas-end.open {
+/* The panel slides in when the user opens it. One that a page load puts back open is simply there. */
+.ai-chat-widget-container.ai-chat-widget-offcanvas-end.open.ai-chat-widget-opening {
     animation: ai-chat-widget-offcanvas-in-end 0.2s ease-out;
 }
 
-.ai-chat-widget-container.ai-chat-widget-offcanvas-start.open {
+.ai-chat-widget-container.ai-chat-widget-offcanvas-start.open.ai-chat-widget-opening {
     animation: ai-chat-widget-offcanvas-in-start 0.2s ease-out;
 }
 
-[dir="rtl"] .ai-chat-widget-container.ai-chat-widget-offcanvas-end.open {
+[dir="rtl"] .ai-chat-widget-container.ai-chat-widget-offcanvas-end.open.ai-chat-widget-opening {
     animation-name: ai-chat-widget-offcanvas-in-start;
 }
 
-[dir="rtl"] .ai-chat-widget-container.ai-chat-widget-offcanvas-start.open {
+[dir="rtl"] .ai-chat-widget-container.ai-chat-widget-offcanvas-start.open.ai-chat-widget-opening {
     animation-name: ai-chat-widget-offcanvas-in-end;
 }
 
@@ -304,7 +305,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ai-chat-widget-container.ai-chat-widget-offcanvas.open {
+    .ai-chat-widget-container.ai-chat-widget-offcanvas.open.ai-chat-widget-opening {
         animation: none;
     }
 }

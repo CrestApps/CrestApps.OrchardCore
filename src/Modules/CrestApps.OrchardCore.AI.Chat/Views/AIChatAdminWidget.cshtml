@@ -280,16 +280,17 @@
     }
 
     /* An open side panel (offcanvas) docks beside the page instead of covering it: the page, the top bar and the bottom
-       action bar, whose Save and Publish buttons sit at the end edge, make room for its current width. On narrow screens
-       the panel covers the page instead. */
+       action bar, whose Save and Publish buttons sit at the end edge, make room for its current width. The widget script
+       marks the page root while the panel is open, before the first paint, so a page load lays the page out right away.
+       On narrow screens the panel covers the page instead. */
     @@media (min-width: 768px) {
-        html.ai-chat-admin-offcanvas-open body {
-            padding-inline-end: var(--ai-chat-admin-offcanvas-inset, 0px);
+        html[data-ai-chat-widget-offcanvas="end"] body {
+            padding-inline-end: var(--ai-chat-widget-offcanvas-inset, 0px);
         }
 
-        html.ai-chat-admin-offcanvas-open .ta-navbar-top,
-        html.ai-chat-admin-offcanvas-open .action-bar-bottom {
-            inset-inline-end: var(--ai-chat-admin-offcanvas-inset, 0px);
+        html[data-ai-chat-widget-offcanvas="end"] .ta-navbar-top,
+        html[data-ai-chat-widget-offcanvas="end"] .action-bar-bottom {
+            inset-inline-end: var(--ai-chat-widget-offcanvas-inset, 0px);
         }
     }
 </style>
@@ -373,7 +374,8 @@
         },
     });
 }
-<script asp-name="AIChatWidgetApp" at="Foot"></script>
+<script asp-name="AIChatApp" at="Foot"></script>
+<script asp-name="AIChatWidgetApp" at="Head"></script>
 @if (sendPageContext && pageContext.Any())
 {
     var pageContextJson = JsonSerializer.Serialize(pageContext.Select(entry => new { description = entry.Description, value = entry.Value }));
@@ -419,36 +421,6 @@
         keepAboveActionBar();
     })();
 </script>
-@if (isOffcanvas)
-{
-    <script at="Foot">
-        // Publishes the open side panel's width, as the user widens or restores it, so the page can make room for it.
-        (() => {
-            const container = document.getElementById('@widgetContainerId');
-            const root = document.documentElement;
-
-            if (!container) {
-                return;
-            }
-
-            const update = () => {
-                const isOpen = container.classList.contains('open') && container.classList.contains('ai-chat-widget-offcanvas');
-
-                root.classList.toggle('ai-chat-admin-offcanvas-open', isOpen);
-
-                if (isOpen) {
-                    root.style.setProperty('--ai-chat-admin-offcanvas-inset', Math.round(container.offsetWidth) + 'px');
-                } else {
-                    root.style.removeProperty('--ai-chat-admin-offcanvas-inset');
-                }
-            };
-
-            new MutationObserver(update).observe(container, { attributes: true, attributeFilter: ['class', 'style'] });
-            new ResizeObserver(update).observe(container);
-            update();
-        })();
-    </script>
-}
 <div id="@($"{baseId}_Config")"
      class="d-none"
      data-coreai-chat-widget-config="@widgetConfigJson"></div>

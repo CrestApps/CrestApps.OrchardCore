@@ -261,6 +261,13 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
             };
         }
 
+        // The campaign the contact was last reached for, as an AI handoff records it: a text sent for another campaign
+        // moves the thread to that campaign, the one the contact is now answering.
+        if (!string.IsNullOrWhiteSpace(request.CampaignId))
+        {
+            conversation.CampaignId = request.CampaignId.Trim();
+        }
+
         if (await messagingChannel.IsConversationOptedOutAsync(conversation, _contentManager, cancellationToken))
         {
             return MessagingSendResult.Failed($"The contact has opted out of {messagingChannel.DisplayName.Value}.");

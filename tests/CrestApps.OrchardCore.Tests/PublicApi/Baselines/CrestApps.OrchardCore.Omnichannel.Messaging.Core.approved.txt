@@ -846,6 +846,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services
         public string ActingAgentId { get; set; }
         public string Body { get; set; }
         public string BroadcastId { get; set; }
+        public string CampaignId { get; set; }
         public string Channel { get; set; }
         public string ContactAddress { get; set; }
         public string HtmlBody { get; set; }
