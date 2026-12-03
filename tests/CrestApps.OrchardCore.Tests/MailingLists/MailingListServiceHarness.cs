@@ -1,3 +1,4 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Core;
@@ -5,7 +6,6 @@ using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Core.Sync;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
-using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;

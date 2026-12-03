@@ -1,4 +1,6 @@
-﻿using CrestApps.Core.Services;
+﻿using CrestApps.Core;
+using CrestApps.Core.Data.YesSql.Services;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Core.SourceAccess;
@@ -6,6 +8,8 @@ using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.SourceAccess;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Modules;
+using CoreKeyedHashKeyStore = CrestApps.Core.Security.IKeyedHashKeyStore;
 
 namespace CrestApps.OrchardCore.Core;
 
@@ -54,27 +58,16 @@ public static class ServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Adds the <see cref="IKeyedHasher"/>, which hashes personal values with a random key made once per tenant.
+    /// Adds CrestApps.Core's <see cref="CrestApps.Core.Security.IRemoteAddressProtector"/> and
+    /// <see cref="CrestApps.Core.Security.IKeyedHasher"/> for a tenant: the hash key is kept in the tenant's database
+    /// instead of in memory, and loaded when the tenant activates.
     /// </summary>
     /// <param name="services">The services.</param>
-    public static IServiceCollection AddKeyedHasher(this IServiceCollection services)
+    public static IServiceCollection AddTenantRemoteAddressProtector(this IServiceCollection services)
     {
-        services.TryAddScoped<IKeyedHasher, KeyedHasher>();
-
-        return services;
-    }
-
-    /// <summary>
-    /// Adds the <see cref="IRemoteAddressProtector"/>, which keeps the network address of a request not at all, hashed
-    /// with the tenant's key, as it is, or encrypted (<see cref="RemoteAddressStorageMode"/>), with the keyed hasher and
-    /// the sensitive value protector it needs.
-    /// </summary>
-    /// <param name="services">The services.</param>
-    public static IServiceCollection AddRemoteAddressProtector(this IServiceCollection services)
-    {
-        services.AddSensitiveValueProtector();
-        services.AddKeyedHasher();
-        services.TryAddScoped<IRemoteAddressProtector, RemoteAddressProtector>();
+        services.AddCoreRemoteAddressProtector();
+        services.Replace(ServiceDescriptor.Singleton<CoreKeyedHashKeyStore, YesSqlKeyedHashKeyStore>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IModularTenantEvents, KeyedHashKeyTenantEvents>());
 
         return services;
     }

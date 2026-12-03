@@ -168,14 +168,14 @@
 
 @functions {
     // An address as it is kept: shown when kept as it is or encrypted, said to be hashed when hashed.
-    private IHtmlContent KeptAddress(CrestApps.OrchardCore.SensitiveData.StoredRemoteAddress stored, string revealed, string legacy)
+    private IHtmlContent KeptAddress(CrestApps.Core.Security.StoredRemoteAddress stored, string revealed, string legacy)
     {
         if (!string.IsNullOrEmpty(revealed))
         {
             return new HtmlString(System.Net.WebUtility.HtmlEncode(revealed));
         }
 
-        if (stored?.Mode == CrestApps.OrchardCore.SensitiveData.RemoteAddressStorageMode.Hashed)
+        if (stored?.Mode == CrestApps.Core.Security.RemoteAddressStorageMode.Hashed)
         {
             return T["Hashed: it can confirm an address, not show it"];
         }

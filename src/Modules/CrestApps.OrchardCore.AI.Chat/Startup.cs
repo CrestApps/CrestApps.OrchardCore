@@ -25,6 +25,7 @@ using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Models;
 using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Services;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
@@ -111,6 +112,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<AIUsageAnalyticsFeatureMigrations>();
 
         services.AddDataProtection();
+        services.AddTenantRemoteAddressProtector();
         services.AddOptions<AIVisitorIdentityOptions>();
         services.Replace(ServiceDescriptor.Singleton<IAIVisitorIdentityResolver, DefaultAIVisitorIdentityResolver>());
     }

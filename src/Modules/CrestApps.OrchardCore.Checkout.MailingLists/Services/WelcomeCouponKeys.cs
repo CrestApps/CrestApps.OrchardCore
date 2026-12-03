@@ -1,5 +1,5 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Emails;
-using CrestApps.OrchardCore.SensitiveData;
 
 namespace CrestApps.OrchardCore.Checkout.MailingLists.Services;
 
@@ -22,9 +22,8 @@ internal static class WelcomeCouponKeys
     /// <param name="hasher">The tenant's keyed hasher.</param>
     /// <param name="listId">The list's id.</param>
     /// <param name="email">The address, in any of its alias forms.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns>The key, or <see langword="null"/> when the address is empty.</returns>
-    public static async Task<string> BuildAsync(IKeyedHasher hasher, string listId, string email, CancellationToken cancellationToken = default)
+    public static string Build(IKeyedHasher hasher, string listId, string email)
     {
         ArgumentNullException.ThrowIfNull(hasher);
         ArgumentException.ThrowIfNullOrEmpty(listId);
@@ -36,7 +35,7 @@ internal static class WelcomeCouponKeys
             return null;
         }
 
-        var hash = await hasher.HashAsync(CheckoutMailingListsConstants.WelcomeCouponHashPurpose, listId + "\n" + abuseKey, cancellationToken);
+        var hash = hasher.Hash(CheckoutMailingListsConstants.WelcomeCouponHashPurpose, listId + "\n" + abuseKey);
 
         return string.IsNullOrEmpty(hash) ? null : Prefix + listId + ":" + hash;
     }

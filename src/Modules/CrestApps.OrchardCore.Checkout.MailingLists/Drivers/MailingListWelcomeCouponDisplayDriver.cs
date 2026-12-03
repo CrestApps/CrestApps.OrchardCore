@@ -1,5 +1,4 @@
-using System.Text.RegularExpressions;
-using CrestApps.Core;
+﻿using CrestApps.Core;
 using CrestApps.OrchardCore.Checkout.MailingLists.Models;
 using CrestApps.OrchardCore.Checkout.MailingLists.ViewModels;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -13,12 +12,11 @@ namespace CrestApps.OrchardCore.Checkout.MailingLists.Drivers;
 
 /// <summary>
 /// The Welcome coupon card of the mailing list editor: the template coupon, the code prefix, how long a code works,
-/// when it is issued and who delivers it, kept in the list's properties.
+/// when it is issued and who delivers it, kept in the list's properties. <see cref="Services.MailingListWelcomeCouponSettingsValidator"/>
+/// checks them, for the editor and recipes alike.
 /// </summary>
-internal sealed partial class MailingListWelcomeCouponDisplayDriver : DisplayDriver<MailingList>
+internal sealed class MailingListWelcomeCouponDisplayDriver : DisplayDriver<MailingList>
 {
-    private const int MaxValidForDays = 3_650;
-
     private readonly ICouponStore _coupons;
 
     internal readonly IStringLocalizer S;
@@ -69,24 +67,6 @@ internal sealed partial class MailingListWelcomeCouponDisplayDriver : DisplayDri
 
         var prefix = string.IsNullOrWhiteSpace(model.Prefix) ? null : model.Prefix.Trim().ToUpperInvariant();
 
-        if (model.IsEnabled)
-        {
-            if (string.IsNullOrWhiteSpace(model.CouponId) || await _coupons.FindByIdAsync(model.CouponId) is not { IsAutomatic: false })
-            {
-                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.CouponId), S["Choose the coupon the welcome codes are issued from."]);
-            }
-
-            if (prefix is not null && (prefix.Length > CheckoutConstants.MaxCouponCodePrefixLength || !PrefixPattern().IsMatch(prefix)))
-            {
-                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Prefix), S["The prefix holds up to {0} letters, digits and dashes.", CheckoutConstants.MaxCouponCodePrefixLength]);
-            }
-
-            if (model.ValidForDays is < 1 or > MaxValidForDays)
-            {
-                context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.ValidForDays), S["A code works between 1 and {0} days, or leave it empty to follow the coupon's end.", MaxValidForDays]);
-            }
-        }
-
         list.Put(new MailingListWelcomeCoupon
         {
             IsEnabled = model.IsEnabled,
@@ -99,7 +79,4 @@ internal sealed partial class MailingListWelcomeCouponDisplayDriver : DisplayDri
 
         return Edit(list, context);
     }
-
-    [GeneratedRegex("^[A-Z0-9-]+$")]
-    private static partial Regex PrefixPattern();
 }

@@ -1,6 +1,6 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.MailingLists.Core.Indexes;
 using CrestApps.OrchardCore.MailingLists.Models;
-using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using OrchardCore.Locking.Distributed;
 using YesSql;
@@ -126,8 +126,8 @@ public sealed class MailingListConsentAddressesStep : IResumableStep
                 changed = true;
             }
 
-            var signUp = await _addresses.ConvertAsync(evidence.SignUpAddress, mode, cancellationToken);
-            var confirmed = await _addresses.ConvertAsync(evidence.ConfirmedAddress, mode, cancellationToken);
+            var signUp = _addresses.Convert(evidence.SignUpAddress, mode);
+            var confirmed = _addresses.Convert(evidence.ConfirmedAddress, mode);
 
             changed |= !ReferenceEquals(signUp, evidence.SignUpAddress) || !ReferenceEquals(confirmed, evidence.ConfirmedAddress);
 

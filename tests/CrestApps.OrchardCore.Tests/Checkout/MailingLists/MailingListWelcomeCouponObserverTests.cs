@@ -43,7 +43,7 @@ public sealed class MailingListWelcomeCouponObserverTests
         Assert.Equal("WELCOME-", request.Prefix);
         Assert.Equal("Ada@Example.com", request.CustomerEmail);
         Assert.Equal(TimeSpan.FromDays(30), request.ValidFor);
-        Assert.Equal(await WelcomeCouponKeys.BuildAsync(harness.Hasher, ListId, Email, TestContext.Current.CancellationToken), request.IdempotencyKey);
+        Assert.Equal(WelcomeCouponKeys.Build(harness.Hasher, ListId, Email), request.IdempotencyKey);
         Assert.Equal(new RecordRef(MailingListsConstants.MemberRecordKind, MemberId), request.Source);
 
         Assert.NotNull(context.Incentive);

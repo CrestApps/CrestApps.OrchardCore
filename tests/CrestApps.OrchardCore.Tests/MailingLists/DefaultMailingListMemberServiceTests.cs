@@ -1,9 +1,9 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
-using CrestApps.OrchardCore.SensitiveData;
 using Moq;
 
 namespace CrestApps.OrchardCore.Tests.MailingLists;
@@ -62,8 +62,8 @@ public sealed class DefaultMailingListMemberServiceTests
         var evidence = Assert.Single(harness.Members.All).Consent;
         Assert.Equal(RemoteAddressStorageMode.Hashed, evidence.SignUpAddress.Mode);
         Assert.DoesNotContain("203.0.113.5", evidence.SignUpAddress.Value, StringComparison.Ordinal);
-        Assert.True(await harness.ConsentAddresses.MatchesAsync(evidence.SignUpAddress, "203.0.113.5", TestContext.Current.CancellationToken));
-        Assert.False(await harness.ConsentAddresses.MatchesAsync(evidence.SignUpAddress, "203.0.113.6", TestContext.Current.CancellationToken));
+        Assert.True(harness.ConsentAddresses.Matches(evidence.SignUpAddress, "203.0.113.5"));
+        Assert.False(harness.ConsentAddresses.Matches(evidence.SignUpAddress, "203.0.113.6"));
         Assert.Null(harness.ConsentAddresses.Reveal(evidence.SignUpAddress));
         Assert.Equal("Mozilla/5.0 (test)", evidence.SignUpUserAgent);
         Assert.Equal(3, evidence.TextVersion);

@@ -1,3 +1,4 @@
+using CrestApps.Core.Security;
 using System.Globalization;
 using CrestApps.Core;
 using CrestApps.Core.Support;
@@ -8,7 +9,6 @@ using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.Records;
-using CrestApps.OrchardCore.SensitiveData;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Settings;
@@ -100,7 +100,7 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
     private async Task IssueAsync(MailingListMemberContext context, MailingListWelcomeCoupon settings, bool showIssuedBefore)
     {
         var member = context.Member;
-        var key = await WelcomeCouponKeys.BuildAsync(_hasher, context.List.ItemId, member.NormalizedEmail);
+        var key = WelcomeCouponKeys.Build(_hasher, context.List.ItemId, member.NormalizedEmail);
 
         if (key is null)
         {

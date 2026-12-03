@@ -1,9 +1,9 @@
+using CrestApps.Core.Security;
 using System.Globalization;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.PersonalData;
-using CrestApps.OrchardCore.SensitiveData;
 
 namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 

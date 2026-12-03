@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.SensitiveData;
+using CrestApps.Core.Security;
 
 namespace CrestApps.OrchardCore.MailingLists.Models;
 

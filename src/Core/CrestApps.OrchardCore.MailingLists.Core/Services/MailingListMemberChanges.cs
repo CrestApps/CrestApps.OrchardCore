@@ -1,3 +1,4 @@
+using CrestApps.Core.Security;
 using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Addresses.Models;
@@ -5,7 +6,6 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.MailingLists.Core.Indexes;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
-using CrestApps.OrchardCore.SensitiveData;
 
 namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 

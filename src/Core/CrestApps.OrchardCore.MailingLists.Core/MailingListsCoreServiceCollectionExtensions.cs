@@ -31,7 +31,7 @@ public static class MailingListsCoreServiceCollectionExtensions
 
         services.AddSignedLinks();
         services.AddTemplatedEmailOutbox();
-        services.AddRemoteAddressProtector();
+        services.AddTenantRemoteAddressProtector();
         services.TryAddScoped<MailingListConsentAddresses>();
         services.TryAddScoped<MailingListConsentProof>();
         services.AddResumableStep<MailingListConsentAddressesStep>();

@@ -2,8 +2,8 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
-    <OrchardCoreVersion>4.0.0-preview-19249</OrchardCoreVersion>
-    <CrestAppsCoreVersion>2.0.0-preview.401</CrestAppsCoreVersion>
+    <OrchardCoreVersion>4.0.0-preview-19250</OrchardCoreVersion>
+    <CrestAppsCoreVersion>2.0.0-preview.403</CrestAppsCoreVersion>
     <ModelContextProtocolVersion>2.4.0</ModelContextProtocolVersion>
   </PropertyGroup>
   <ItemGroup>

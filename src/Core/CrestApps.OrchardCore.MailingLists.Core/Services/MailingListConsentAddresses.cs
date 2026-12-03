@@ -1,5 +1,5 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.MailingLists.Models;
-using CrestApps.OrchardCore.SensitiveData;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.MailingLists.Core.Services;
@@ -26,7 +26,7 @@ public sealed class MailingListConsentAddresses
     /// <summary>
     /// Initializes a new instance of the <see cref="MailingListConsentAddresses"/> class.
     /// </summary>
-    /// <param name="protector">The shared remote address protector.</param>
+    /// <param name="protector">CrestApps.Core's shared remote address protector.</param>
     /// <param name="siteService">The site service, for the settings.</param>
     public MailingListConsentAddresses(IRemoteAddressProtector protector, ISiteService siteService)
     {
@@ -48,17 +48,20 @@ public sealed class MailingListConsentAddresses
     /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns>The kept address, or <see langword="null"/>.</returns>
     public async Task<StoredRemoteAddress> StoreAsync(string address, CancellationToken cancellationToken = default)
-        => await _protector.StoreAsync(Purpose, address, await GetModeAsync(), cancellationToken);
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return _protector.Store(Purpose, address, await GetModeAsync());
+    }
 
     /// <summary>
-    /// Keeps an address another way, as far as it can (see <see cref="IRemoteAddressProtector.ConvertAsync"/>).
+    /// Keeps an address another way, as far as it can (see <see cref="IRemoteAddressProtector.Convert"/>).
     /// </summary>
     /// <param name="stored">The kept address.</param>
     /// <param name="mode">The new way.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns>The address kept the new way, or <see langword="null"/>.</returns>
-    public Task<StoredRemoteAddress> ConvertAsync(StoredRemoteAddress stored, RemoteAddressStorageMode mode, CancellationToken cancellationToken = default)
-        => _protector.ConvertAsync(Purpose, stored, mode, cancellationToken);
+    public StoredRemoteAddress Convert(StoredRemoteAddress stored, RemoteAddressStorageMode mode)
+        => _protector.Convert(Purpose, stored, mode);
 
     /// <summary>
     /// Returns a kept address as it is, when it was kept as it is or encrypted.
@@ -73,10 +76,9 @@ public sealed class MailingListConsentAddresses
     /// </summary>
     /// <param name="stored">The kept address.</param>
     /// <param name="address">The address to check.</param>
-    /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns><see langword="true"/> when they match.</returns>
-    public Task<bool> MatchesAsync(StoredRemoteAddress stored, string address, CancellationToken cancellationToken = default)
-        => _protector.MatchesAsync(Purpose, stored, address, cancellationToken);
+    public bool Matches(StoredRemoteAddress stored, string address)
+        => _protector.Matches(Purpose, stored, address);
 
     /// <summary>
     /// Trims a user agent and cuts it to <see cref="MaxUserAgentLength"/>.

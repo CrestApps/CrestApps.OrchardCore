@@ -1,8 +1,8 @@
+using CrestApps.Core.Security;
 using System.Security.Cryptography;
 using System.Text;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.MailingLists.Services;
-using CrestApps.OrchardCore.SensitiveData;
 
 namespace CrestApps.OrchardCore.Tests.Checkout.MailingLists;
 
@@ -19,40 +19,40 @@ public sealed class WelcomeCouponKeysTests
     [InlineData("AdaLovelace@Gmail.com")]
     [InlineData("ada.lovelace+news@gmail.com")]
     [InlineData(" adalovelace@googlemail.com ")]
-    public async Task BuildAsync_TheAliasesOfOneMailbox_GiveTheSameKey(string alias)
+    public void Build_TheAliasesOfOneMailbox_GiveTheSameKey(string alias)
     {
         // Arrange
-        var expected = await WelcomeCouponKeys.BuildAsync(_hasher, "list1", "adalovelace@gmail.com", TestContext.Current.CancellationToken);
+        var expected = WelcomeCouponKeys.Build(_hasher, "list1", "adalovelace@gmail.com");
 
         // Act
-        var key = await WelcomeCouponKeys.BuildAsync(_hasher, "list1", alias, TestContext.Current.CancellationToken);
+        var key = WelcomeCouponKeys.Build(_hasher, "list1", alias);
 
         // Assert
         Assert.Equal(expected, key);
     }
 
     [Fact]
-    public async Task BuildAsync_TheSameAddressAfterUnsubscribingAndSigningUpAgain_GivesTheSameKey()
+    public void Build_TheSameAddressAfterUnsubscribingAndSigningUpAgain_GivesTheSameKey()
     {
         // Arrange
-        var first = await WelcomeCouponKeys.BuildAsync(_hasher, "list1", "grace@example.com", TestContext.Current.CancellationToken);
+        var first = WelcomeCouponKeys.Build(_hasher, "list1", "grace@example.com");
 
         // Act
-        var again = await WelcomeCouponKeys.BuildAsync(_hasher, "list1", "Grace@Example.com", TestContext.Current.CancellationToken);
+        var again = WelcomeCouponKeys.Build(_hasher, "list1", "Grace@Example.com");
 
         // Assert
         Assert.Equal(first, again);
     }
 
     [Fact]
-    public async Task BuildAsync_AnotherList_OrAnotherTenantKey_GivesAnotherKey()
+    public void Build_AnotherList_OrAnotherTenantKey_GivesAnotherKey()
     {
         // Arrange
-        var key = await WelcomeCouponKeys.BuildAsync(_hasher, "list1", "grace@example.com", TestContext.Current.CancellationToken);
+        var key = WelcomeCouponKeys.Build(_hasher, "list1", "grace@example.com");
 
         // Act
-        var otherList = await WelcomeCouponKeys.BuildAsync(_hasher, "list2", "grace@example.com", TestContext.Current.CancellationToken);
-        var otherTenant = await WelcomeCouponKeys.BuildAsync(new FakeKeyedHasher(2), "list1", "grace@example.com", TestContext.Current.CancellationToken);
+        var otherList = WelcomeCouponKeys.Build(_hasher, "list2", "grace@example.com");
+        var otherTenant = WelcomeCouponKeys.Build(new FakeKeyedHasher(2), "list1", "grace@example.com");
 
         // Assert
         Assert.NotEqual(key, otherList);
@@ -60,10 +60,10 @@ public sealed class WelcomeCouponKeysTests
     }
 
     [Fact]
-    public async Task BuildAsync_NeverHoldsTheAddress_AndFitsTheCouponKeyLength()
+    public void Build_NeverHoldsTheAddress_AndFitsTheCouponKeyLength()
     {
         // Act
-        var key = await WelcomeCouponKeys.BuildAsync(_hasher, "01jlist00000000000000000ab", "grace@example.com", TestContext.Current.CancellationToken);
+        var key = WelcomeCouponKeys.Build(_hasher, "01jlist00000000000000000ab", "grace@example.com");
 
         // Assert
         Assert.StartsWith(WelcomeCouponKeys.Prefix + "01jlist00000000000000000ab:", key, StringComparison.Ordinal);
@@ -76,10 +76,10 @@ public sealed class WelcomeCouponKeysTests
     [InlineData(" ")]
     [InlineData("")]
     [InlineData(null)]
-    public async Task BuildAsync_AnEmptyAddress_GivesNoKey(string email)
+    public void Build_AnEmptyAddress_GivesNoKey(string email)
     {
         // Act
-        var key = await WelcomeCouponKeys.BuildAsync(_hasher, "list1", email, TestContext.Current.CancellationToken);
+        var key = WelcomeCouponKeys.Build(_hasher, "list1", email);
 
         // Assert
         Assert.Null(key);
@@ -97,10 +97,10 @@ public sealed class WelcomeCouponKeysTests
             _key = Enumerable.Range(seed, 32).Select(value => (byte)value).ToArray();
         }
 
-        public Task<string> HashAsync(string purpose, string value, CancellationToken cancellationToken = default)
-            => Task.FromResult(string.IsNullOrEmpty(value)
+        public string Hash(string purpose, string value)
+            => string.IsNullOrEmpty(value)
                 ? null
-                : Convert.ToHexString(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(purpose + "\n" + value))));
+                : Convert.ToHexString(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(purpose + "\n" + value)));
 
         public Task EnsureKeyAsync(CancellationToken cancellationToken = default)
             => Task.CompletedTask;

@@ -1,9 +1,9 @@
+using CrestApps.Core.Security;
 using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.MailingLists.Core;
 using CrestApps.OrchardCore.MailingLists.Core.Indexes;
 using CrestApps.OrchardCore.MailingLists.Core.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
-using CrestApps.OrchardCore.SensitiveData;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
@@ -84,9 +84,9 @@ public sealed class MailingListConsentEvidenceUpgradeTests : IAsyncLifetime
 
         Assert.Null(old.ClientAddress);
         Assert.Equal(RemoteAddressStorageMode.Hashed, old.SignUpAddress.Mode);
-        Assert.True(await hashed.MatchesAsync(old.SignUpAddress, "203.0.113.5", cancellationToken));
+        Assert.True(hashed.Matches(old.SignUpAddress, "203.0.113.5"));
         Assert.Equal(RemoteAddressStorageMode.Hashed, plain.SignUpAddress.Mode);
-        Assert.True(await hashed.MatchesAsync(plain.SignUpAddress, "198.51.100.7", cancellationToken));
+        Assert.True(hashed.Matches(plain.SignUpAddress, "198.51.100.7"));
         Assert.Null((await members.FindByIdAsync("none", cancellationToken)).Consent);
     }
 
