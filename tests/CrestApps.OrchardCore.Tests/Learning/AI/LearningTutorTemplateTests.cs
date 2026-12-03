@@ -24,7 +24,8 @@ public sealed class LearningTutorTemplateTests
             .Where(line => line.Contains(':', StringComparison.Ordinal))
             .ToDictionary(line => line[..line.IndexOf(':', StringComparison.Ordinal)], line => line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim(), StringComparer.Ordinal);
 
-        Assert.Equal(LearningAIConstants.Features.Assistant, values["RequiresFeatures"]);
+        // The learner tools need Orchard Core AI Agent, so the template is listed only while it is on too.
+        Assert.Equal($"{AIFeatureIds.Agent}, {LearningAIConstants.Features.Assistant}", values["RequiresFeatures"]);
         Assert.Equal("Chat", values["ProfileType"]);
         Assert.Equal(
             [LearningAIConstants.Tools.MyProgress, LearningAIConstants.Tools.MyNextLesson, LearningAIConstants.Tools.ExplainMyResult],
