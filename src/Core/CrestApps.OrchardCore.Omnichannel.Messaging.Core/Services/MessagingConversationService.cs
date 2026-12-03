@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -147,7 +147,7 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
         // Answering a thread nobody holds is taking it, exactly as Claim would: under the same authorization, with
         // the same assignment and the same announcement. A thread someone already holds keeps its holder, even when
         // the sender may reply on it.
-        var claims = IsClaimableBy(conversation, request.ActingAgentId) &&
+        var claims = MessagingConversationRules.IsClaimableBy(conversation, request.ActingAgentId) &&
             await IsPrincipalAuthorizedAsync(request.Principal, conversation, ConversationOperation.Claim);
 
         // Sending marks the thread read.
@@ -232,7 +232,7 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
 
         // Bulk mail goes to many people at once and most of them never answer, so it opens no conversation: the message
         // is kept against the contact's address, and the conversation opens when the contact replies.
-        var isBulk = IsBulk(request.Purpose);
+        var isBulk = MessagingConversationRules.IsBulk(request.Purpose);
 
         // Enforce a single conversation per contact address on the channel: reuse any existing thread for this
         // contact (on any of our endpoints) rather than creating a duplicate; only create when none exists.
@@ -311,7 +311,7 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
 
         // A message the channel refused for good (a suppressed or opted-out address) to someone who has no conversation
         // is not kept: it would open a conversation holding nothing but a failed message. The caller shows the error.
-        if (isNew && IsRefused(message))
+        if (isNew && MessagingConversationRules.IsRefused(message))
         {
             return MessagingSendResult.Failed(message.ErrorCode ?? $"{messagingChannel.DisplayName.Value} refused the message.");
         }
@@ -693,25 +693,6 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
             MessagingAssignmentNotifications.Create(conversation, previousAgentId, assignedByAgentId),
             cancellationToken);
 
-    // A reply claims the thread only when nobody holds it: no agent is assigned, and a personal thread has no
-    // other owner. Taking it from whoever holds it is a transfer, a separate action the holder or a supervisor takes.
-    private static bool IsClaimableBy(MessagingConversation conversation, string agentId)
-    {
-        if (string.IsNullOrEmpty(agentId))
-        {
-            return false;
-        }
-
-        if (conversation.AssignmentStatus == ConversationAssignmentStatus.Assigned && !string.IsNullOrEmpty(conversation.AssignedAgentId))
-        {
-            return false;
-        }
-
-        return conversation.OwnerType != ConversationOwnerType.Personal ||
-            string.IsNullOrEmpty(conversation.OwnerId) ||
-            string.Equals(conversation.OwnerId, agentId, StringComparison.OrdinalIgnoreCase);
-    }
-
     // The last line of defence behind the controller and hub checks: when the caller is a user (not a system
     // path such as an auto-reply, a broadcast fan-out, or an AI handoff), the conversation-level rule is applied
     // again here so a caller that reached the service directly cannot act on a thread it does not own or serve.
@@ -726,18 +707,6 @@ public sealed partial class MessagingConversationService : IMessagingConversatio
         }
 
         return await _authorizationService.AuthorizeConversationAsync(principal, conversation, operation);
-    }
-
-    // Bulk mail: a broadcast, or automation reaching out before the contact wrote.
-    private static bool IsBulk(MessagingOutboundPurpose purpose)
-    {
-        return purpose is MessagingOutboundPurpose.Broadcast or MessagingOutboundPurpose.Outreach;
-    }
-
-    // Refused for good: a retry could not succeed, so the message was not queued for one.
-    private static bool IsRefused(OmnichannelMessage message)
-    {
-        return string.Equals(message.DeliveryStatus, MessageDeliveryStatus.Failed.ToString(), StringComparison.Ordinal);
     }
 
     // Records what the provider said about one attempt. An accepted message stores the provider's own id so a
