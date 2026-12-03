@@ -99,7 +99,7 @@ public sealed class OmnichannelToolRegistrationTests
 
         // Assert
         Assert.Equal(_tools.Length, tools.Count);
-        Assert.Contains(AIConstants.Feature.OrchardCoreAIAgent, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(OmnichannelConstants.Features.Managements, feature.FeatureName);
     }
 

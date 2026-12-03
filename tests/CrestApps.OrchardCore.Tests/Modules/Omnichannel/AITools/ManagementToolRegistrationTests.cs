@@ -104,7 +104,7 @@ public sealed class ManagementToolRegistrationTests
 
         // Assert
         Assert.Equal(_tools.Where(tool => tool.Startup == startup).Select(tool => tool.Name).Order(), registered.Keys.Order());
-        Assert.Contains(AIConstants.Feature.OrchardCoreAIAgent, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(featureId, feature.FeatureName);
     }
 

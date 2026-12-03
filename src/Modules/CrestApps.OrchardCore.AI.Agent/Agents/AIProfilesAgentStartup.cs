@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Agents;
 /// Adds the AI Profiles Agent while the AI feature is on. It carries the tools for AI profiles, agents and profile
 /// templates; the persona tools join when the AI Personas feature is on.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AIProfilesAgentStartup : StartupBase
 {
     /// <summary>

@@ -29,7 +29,7 @@ public sealed class AIProfileAdminMenu : AdminNavigationProvider
                 .Add(S["Profiles"], S["Profiles"].PrefixPosition(), profiles => profiles
                     .AddClass("ai-profiles")
                     .Id("aiProfiles")
-                    .Action("Index", "Profiles", AIConstants.Feature.Area)
+                    .Action("Index", "Profiles", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIProfiles)
                     .LocalNav()
                 ),

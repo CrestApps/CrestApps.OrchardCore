@@ -18,13 +18,13 @@ internal static class AIApiKeyToolSupport
     /// Gets the address of the page that makes a new key, where its value is shown once.
     /// </summary>
     public static string GetCreatePath(IServiceProvider services)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, Controller, "Create");
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, Controller, "Create");
 
     /// <summary>
     /// Gets the address of a key's editor.
     /// </summary>
     public static string GetEditPath(IServiceProvider services, string keyId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, Controller, "Edit", new RouteValueDictionary { ["id"] = keyId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, Controller, "Edit", new RouteValueDictionary { ["id"] = keyId });
 
     /// <summary>
     /// Whether a key is accepted at a moment: it is enabled and has not expired.

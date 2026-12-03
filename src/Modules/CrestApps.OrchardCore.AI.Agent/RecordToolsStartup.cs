@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.AI.Agent;
 /// module registered with <c>AddAIRecordKind</c>. Each kind brings its own permission, its allow-listed fields and its
 /// admin editor, which the writes replay.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class RecordToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

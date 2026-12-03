@@ -92,7 +92,7 @@ public sealed partial class FeatureIdLiteralRatchetTests
     [Theory]
     [InlineData("[RequireFeatures(\"CrestApps.OrchardCore.AI\")]", false, 1)]
     [InlineData("[RequireFeatures(\"OrchardCore.Workflows\", \"CrestApps.OrchardCore.AI\")]", false, 2)]
-    [InlineData("[Feature(AIConstants.Feature.Area)]", false, 0)]
+    [InlineData("[Feature(AIFeatureIds.Area)]", false, 0)]
     [InlineData("[RequireFeatures(OrchardCoreFeatureIds.Workflows, CrestAppsRecipesConstants.Feature.Area)]", false, 0)]
     [InlineData("var area = \"CrestApps.OrchardCore.AI\";", false, 0)]
     [InlineData("        \"OrchardCore.Liquid\",", true, 1)]

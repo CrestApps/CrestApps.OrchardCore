@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// tools, written through the Late fees page's own editor (<c>LateFeePolicyDisplayDriver</c>) with its permission.
 /// </summary>
 [Feature(InvoicingConstants.Features.Collections)]
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class InvoicingCollectionsAIToolsStartup : StartupBase
 {
     /// <summary>

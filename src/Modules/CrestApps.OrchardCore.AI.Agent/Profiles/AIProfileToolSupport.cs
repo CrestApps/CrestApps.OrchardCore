@@ -69,7 +69,7 @@ internal static class AIProfileToolSupport
     /// <param name="profileId">The ID of the profile.</param>
     /// <returns>The address, or <see langword="null"/> when the request cannot build one.</returns>
     public static string GetProfileEditPath(IServiceProvider services, string profileId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "Profiles", "Edit", new RouteValueDictionary { ["id"] = profileId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "Profiles", "Edit", new RouteValueDictionary { ["id"] = profileId });
 
     /// <summary>
     /// Gets the address of a profile's versions page.
@@ -78,7 +78,7 @@ internal static class AIProfileToolSupport
     /// <param name="profileId">The ID of the profile.</param>
     /// <returns>The address, or <see langword="null"/> when the request cannot build one.</returns>
     public static string GetProfileVersionsPath(IServiceProvider services, string profileId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "AIProfileVersions", "Index", new RouteValueDictionary { ["profileId"] = profileId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "AIProfileVersions", "Index", new RouteValueDictionary { ["profileId"] = profileId });
 
     /// <summary>
     /// Gets the address of a template's editor.
@@ -87,7 +87,7 @@ internal static class AIProfileToolSupport
     /// <param name="templateId">The ID of the template.</param>
     /// <returns>The address, or <see langword="null"/> when the request cannot build one.</returns>
     public static string GetTemplateEditPath(IServiceProvider services, string templateId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "AITemplates", "Edit", new RouteValueDictionary { ["id"] = templateId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "AITemplates", "Edit", new RouteValueDictionary { ["id"] = templateId });
 
     /// <summary>
     /// Gets the address of a persona's editor.
@@ -96,7 +96,7 @@ internal static class AIProfileToolSupport
     /// <param name="personaId">The ID of the persona.</param>
     /// <returns>The address, or <see langword="null"/> when the request cannot build one.</returns>
     public static string GetPersonaEditPath(IServiceProvider services, string personaId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "AIPersonas", "Edit", new RouteValueDictionary { ["id"] = personaId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "AIPersonas", "Edit", new RouteValueDictionary { ["id"] = personaId });
 
     /// <summary>
     /// Gets the address of a tool instance's editor.
@@ -105,7 +105,7 @@ internal static class AIProfileToolSupport
     /// <param name="instanceId">The ID of the tool instance.</param>
     /// <returns>The address, or <see langword="null"/> when the request cannot build one.</returns>
     public static string GetToolInstanceEditPath(IServiceProvider services, string instanceId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "AIToolInstances", "Edit", new RouteValueDictionary { ["id"] = instanceId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "AIToolInstances", "Edit", new RouteValueDictionary { ["id"] = instanceId });
 
     /// <summary>
     /// The refusal for a change to something the running assistant is built from.

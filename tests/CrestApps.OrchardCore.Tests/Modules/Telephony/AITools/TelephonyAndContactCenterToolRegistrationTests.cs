@@ -48,7 +48,7 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
         [typeof(HealthAIToolsStartup)] = (ContactCenterConstants.Feature.Area, [AIFeatureIds.Agent, OrchardCoreFeatureIds.HealthChecks]),
         [typeof(CrestApps.OrchardCore.Telephony.AIToolsStartup)] = (TelephonyConstants.Feature.Area, [AIFeatureIds.Agent]),
         [typeof(SoftPhoneAIToolsStartup)] = (TelephonyConstants.Feature.SoftPhoneCore, [AIFeatureIds.Agent]),
-        [typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup)] = (TelnyxConstants.Feature.Area, [AIConstants.Feature.OrchardCoreAIAgent]),
+        [typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup)] = (TelnyxConstants.Feature.Area, [AIFeatureIds.Agent]),
         [typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup)] = (DncRegistryConstants.Features.Local, [AIFeatureIds.Agent]),
     };
 

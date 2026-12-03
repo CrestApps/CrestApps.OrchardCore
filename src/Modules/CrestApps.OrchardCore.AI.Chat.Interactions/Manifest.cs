@@ -22,7 +22,7 @@ using OrchardCore.Modules.Manifest;
         ResourcesConstants.Feature.Area,
         AIConstants.Feature.ChatCore,
         OrchardCoreFeatureIds.SignalR,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 

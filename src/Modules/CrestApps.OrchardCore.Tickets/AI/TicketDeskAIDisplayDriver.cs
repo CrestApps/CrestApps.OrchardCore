@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Tickets.AI;
 /// <summary>
 /// The AI assistant of a desk, on the desk's editor: the chat AI profile and whether a triage sets the priority.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 internal sealed class TicketDeskAIDisplayDriver : DisplayDriver<TicketDesk>
 {
     private readonly IAIProfileManager _profiles;

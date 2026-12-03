@@ -13,7 +13,7 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
-    Id = AIConstants.Feature.Area,
+    Id = AIFeatureIds.Area,
     Name = "AI Services",
     Description = "Provides AI services.",
     Category = "Artificial Intelligence",
@@ -35,7 +35,7 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.Liquid,
         ResourcesConstants.Feature.Area,
         AIPromptingConstants.Feature.Area,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -57,7 +57,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -68,7 +68,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -79,7 +79,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -90,7 +90,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -101,7 +101,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 
@@ -112,7 +112,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
         WebhooksConstants.Feature.Webhooks,
     ]
 )]

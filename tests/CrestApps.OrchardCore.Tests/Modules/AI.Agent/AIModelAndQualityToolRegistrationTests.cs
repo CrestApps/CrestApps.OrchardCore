@@ -55,7 +55,7 @@ public sealed class AIModelAndQualityToolRegistrationTests
 
     [Theory]
     [InlineData(typeof(AIProviderConnectionsToolsStartup), 1, AIConstants.Feature.ConnectionManagement)]
-    [InlineData(typeof(AIDeploymentsToolsStartup), 6, AIConstants.Feature.Area)]
+    [InlineData(typeof(AIDeploymentsToolsStartup), 6, AIFeatureIds.Area)]
     [InlineData(typeof(AIQualityManagementToolsStartup), 2, AIConstants.Feature.Quality)]
     public void EachFeatureStartup_RegistersItsToolsAndRequiresItsFeature(Type startupType, int expectedCount, string featureId)
     {

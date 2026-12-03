@@ -1,9 +1,9 @@
 namespace CrestApps.OrchardCore;
 
 /// <summary>
-/// The CrestApps AI feature ids that modules without a reference to <c>CrestApps.OrchardCore.AI.Core</c> require, such as
-/// the startup that registers a module's AI tools, so a feature id is never repeated as a string literal. Code that
-/// references <c>CrestApps.OrchardCore.AI.Core</c> uses <c>AIConstants.Feature</c> instead.
+/// The ids of the AI feature and the Orchard Core AI Agent feature, the one place every module reads them from, such as
+/// the startup that registers a module's AI tools. They live here, not in <c>CrestApps.OrchardCore.AI.Core</c>, because
+/// most modules don't reference AI.Core. The other AI feature ids stay in <c>AIConstants.Feature</c>.
 /// </summary>
 public static class AIFeatureIds
 {

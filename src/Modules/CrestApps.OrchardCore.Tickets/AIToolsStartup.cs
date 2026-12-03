@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.Tickets;
 /// statuses, priorities and saved views as record kinds of the generic record tools. They need the Orchard Core AI Agent
 /// feature.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -85,7 +85,7 @@ public sealed class AIToolsStartup : StartupBase
 /// The ticket assistant when AI is on: the desk's AI settings, the profile every desk that names none uses, and the
 /// assistant on a ticket's editor.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AIAssistantStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -104,7 +104,7 @@ public sealed class AIAssistantStartup : StartupBase
 /// <summary>
 /// The <b>Triage Ticket With AI</b> workflow task.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
+[RequireFeatures(AIFeatureIds.Area, OrchardCoreFeatureIds.Workflows)]
 public sealed class AIWorkflowsStartup : StartupBase
 {
     /// <inheritdoc/>
@@ -115,7 +115,7 @@ public sealed class AIWorkflowsStartup : StartupBase
 /// <summary>
 /// The recipe schema of the <b>Triage Ticket With AI</b> workflow task.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area, OrchardCoreFeatureIds.Workflows, CrestApps.OrchardCore.Recipes.Core.CrestAppsRecipesConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area, OrchardCoreFeatureIds.Workflows, CrestApps.OrchardCore.Recipes.Core.CrestAppsRecipesConstants.Feature.Area)]
 public sealed class AIWorkflowsRecipeSchemaStartup : StartupBase
 {
     /// <inheritdoc/>

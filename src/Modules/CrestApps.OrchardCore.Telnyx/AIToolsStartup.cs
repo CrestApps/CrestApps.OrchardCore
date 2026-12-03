@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Telnyx;
 /// releasing numbers stay on the Telnyx numbers page, and connecting and disconnecting the account on the Telnyx
 /// settings page.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 [Feature(TelnyxConstants.Feature.Area)]
 public sealed class AIToolsStartup : StartupBase
 {

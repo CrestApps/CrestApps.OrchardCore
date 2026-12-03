@@ -18,6 +18,6 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         SurveysConstants.Features.Surveys,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]

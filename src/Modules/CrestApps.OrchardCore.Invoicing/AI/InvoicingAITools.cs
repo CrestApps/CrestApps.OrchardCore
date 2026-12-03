@@ -29,7 +29,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// customers owe, draft an invoice and send a reminder; and read, issue, approve, void, write off and record payments on
 /// an invoice. Each acts as the signed-in user, with their permissions.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class InvoicingAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

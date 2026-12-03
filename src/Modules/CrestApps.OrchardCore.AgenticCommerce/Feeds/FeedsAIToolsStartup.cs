@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce.Feeds;
 /// <see cref="AgentFeedPermissions.ManageAgentFeeds"/>.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.Feeds)]
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class FeedsAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

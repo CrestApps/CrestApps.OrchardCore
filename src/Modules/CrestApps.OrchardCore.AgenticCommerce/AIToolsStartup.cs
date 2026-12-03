@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce;
 /// the Orchard Core AI Agent feature and the product listing and feeds are on, and marks them safe for anonymous storefront visitors.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.AgenticCommerce)]
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent, ProductConstants.Feature.Listing, ProductConstants.Feature.Feeds)]
+[RequireFeatures(AIFeatureIds.Agent, ProductConstants.Feature.Listing, ProductConstants.Feature.Feeds)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

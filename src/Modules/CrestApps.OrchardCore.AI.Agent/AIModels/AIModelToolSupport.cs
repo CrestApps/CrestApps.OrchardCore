@@ -40,31 +40,31 @@ internal static class AIModelToolSupport
     /// Gets the address of a provider connection's editor.
     /// </summary>
     public static string GetConnectionEditPath(IServiceProvider services, string connectionId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "ProviderConnections", "Edit", new RouteValueDictionary { ["id"] = connectionId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "ProviderConnections", "Edit", new RouteValueDictionary { ["id"] = connectionId });
 
     /// <summary>
     /// Gets the address of the page that creates a provider connection.
     /// </summary>
     public static string GetConnectionCreatePath(IServiceProvider services, string providerName)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "ProviderConnections", "Create", new RouteValueDictionary { ["providerName"] = providerName });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "ProviderConnections", "Create", new RouteValueDictionary { ["providerName"] = providerName });
 
     /// <summary>
     /// Gets the address of a deployment's editor.
     /// </summary>
     public static string GetDeploymentEditPath(IServiceProvider services, string deploymentId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "Deployments", "Edit", new RouteValueDictionary { ["id"] = deploymentId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "Deployments", "Edit", new RouteValueDictionary { ["id"] = deploymentId });
 
     /// <summary>
     /// Gets the address of the page that creates a deployment.
     /// </summary>
     public static string GetDeploymentCreatePath(IServiceProvider services, string providerName)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "Deployments", "Create", new RouteValueDictionary { ["providerName"] = providerName });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "Deployments", "Create", new RouteValueDictionary { ["providerName"] = providerName });
 
     /// <summary>
     /// Gets the address of the voice library.
     /// </summary>
     public static string GetVoiceLibraryPath(IServiceProvider services, string deploymentName)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "AIVoiceLibrary", "Index", new RouteValueDictionary { ["deploymentName"] = deploymentName });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "AIVoiceLibrary", "Index", new RouteValueDictionary { ["deploymentName"] = deploymentName });
 
     /// <summary>
     /// The refusal for a change to a deployment or connection the running assistant talks to.

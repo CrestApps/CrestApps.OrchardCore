@@ -19,7 +19,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Contact Center",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
         AIConstants.Feature.ChatCore,
         OmnichannelConstants.Features.Managements,
         MessagingConstants.Feature.Email,

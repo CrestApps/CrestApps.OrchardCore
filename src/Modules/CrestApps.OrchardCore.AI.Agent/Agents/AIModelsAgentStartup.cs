@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.AI.Agent.Agents;
 /// Adds the AI Models Agent while the AI feature is on. It carries the tools for AI deployments, their prices and
 /// voices; the connection tool joins when connection management is on, and the API key tools when the AI API is on.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AIModelsAgentStartup : StartupBase
 {
     /// <summary>

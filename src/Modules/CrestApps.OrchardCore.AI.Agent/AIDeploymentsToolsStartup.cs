@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AI.Agent;
 /// Registers the tools that manage AI deployments, their prices and the voice library of text-to-speech deployments.
 /// Keys are never taken or shown, and the deployments the running assistant uses cannot be changed from a chat.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AIDeploymentsToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

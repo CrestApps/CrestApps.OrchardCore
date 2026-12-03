@@ -82,10 +82,6 @@ public sealed class DataTransferToolRegistrationTests
     }
 
     [Fact]
-    public void TheAIFeatureId_MatchesTheAIModule()
-        => Assert.Equal(CrestApps.OrchardCore.AI.Core.AIConstants.Feature.Area, AIFeatureIds.Area);
-
-    [Fact]
     public void TheSqlServerNamesReadByName_MatchTheSqlServerModule()
     {
         // The Data Connectors module can't use the SQL Server module's types, so it reads the settings by name.

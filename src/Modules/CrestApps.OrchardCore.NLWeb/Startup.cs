@@ -60,7 +60,7 @@ public sealed class SearchStartup : StartupBase
 /// <summary>
 /// Uses AI when it is enabled: rewrites follow-up questions, ranks the results, and writes summaries and answers.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AIStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
@@ -78,7 +78,7 @@ public sealed class AIStartup : StartupBase
 /// <summary>
 /// Offers the <c>ask</c> tool to the MCP server, WebMCP and AI profiles while the Orchard Core AI Agent feature is on.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

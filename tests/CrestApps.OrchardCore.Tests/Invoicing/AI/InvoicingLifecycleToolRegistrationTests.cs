@@ -71,7 +71,7 @@ public sealed class InvoicingLifecycleToolRegistrationTests
 
         // Assert
         Assert.Equal(SendInvoiceStatementTool.TheName, Assert.Single(tools.Keys));
-        Assert.Contains(AIConstants.Feature.OrchardCoreAIAgent, required.RequiredFeatureNames);
+        Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(InvoicingConstants.Features.Collections, feature.FeatureName);
     }
 

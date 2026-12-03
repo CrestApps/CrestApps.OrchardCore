@@ -15,13 +15,13 @@ internal static class QualityToolSupport
     /// Gets the address of a test case's editor.
     /// </summary>
     public static string GetTestCaseEditPath(IServiceProvider services, string testCaseId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "AITestCases", "Edit", new RouteValueDictionary { ["id"] = testCaseId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "AITestCases", "Edit", new RouteValueDictionary { ["id"] = testCaseId });
 
     /// <summary>
     /// Gets the address of a test run's details.
     /// </summary>
     public static string GetTestRunPath(IServiceProvider services, string runId)
-        => AgentToolLinks.GetAdminPath(services, AIConstants.Feature.Area, "AITestCases", "RunDetails", new RouteValueDictionary { ["id"] = runId });
+        => AgentToolLinks.GetAdminPath(services, AIFeatureIds.Area, "AITestCases", "RunDetails", new RouteValueDictionary { ["id"] = runId });
 
     /// <summary>
     /// Writes the errors of a validator as one sentence.

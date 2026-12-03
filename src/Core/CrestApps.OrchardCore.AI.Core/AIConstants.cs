@@ -27,7 +27,11 @@ public static class AIConstants
     /// </summary>
     public static class Feature
     {
-        public const string Area = "CrestApps.OrchardCore.AI";
+        /// <summary>
+        /// The AI feature. Use <see cref="AIFeatureIds.Area"/>, which every module can reach.
+        /// </summary>
+        [Obsolete("Use AIFeatureIds.Area, which every module can reach. This alias will be removed in a future version.")]
+        public const string Area = AIFeatureIds.Area;
 
         public const string ConnectionManagement = "CrestApps.OrchardCore.AI.ConnectionManagement";
 
@@ -35,7 +39,11 @@ public static class AIConstants
 
         public const string Personas = "CrestApps.OrchardCore.AI.Personas";
 
-        public const string OrchardCoreAIAgent = "CrestApps.OrchardCore.AI.Agent";
+        /// <summary>
+        /// The Orchard Core AI Agent feature. Use <see cref="AIFeatureIds.Agent"/>, which every module can reach.
+        /// </summary>
+        [Obsolete("Use AIFeatureIds.Agent, which every module can reach. This alias will be removed in a future version.")]
+        public const string OrchardCoreAIAgent = AIFeatureIds.Agent;
 
         public const string ChatCore = "CrestApps.OrchardCore.AI.Chat.Core";
 

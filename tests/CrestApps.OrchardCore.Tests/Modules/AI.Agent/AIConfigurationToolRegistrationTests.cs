@@ -64,7 +64,7 @@ public sealed class AIConfigurationToolRegistrationTests
     }
 
     [Theory]
-    [InlineData(typeof(AIProfilesToolsStartup), 11, AIConstants.Feature.Area)]
+    [InlineData(typeof(AIProfilesToolsStartup), 11, AIFeatureIds.Area)]
     [InlineData(typeof(AIPersonasToolsStartup), 3, AIConstants.Feature.Personas)]
     [InlineData(typeof(AIToolInstancesToolsStartup), 3, AIConstants.Feature.ToolInstances)]
     public void EachFeatureStartup_RegistersItsToolsAndRequiresItsFeature(Type startupType, int expectedCount, string featureId)

@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AI.WebCrawlers;
 /// Registers the AI tools that list, save, delete and run web crawlers. Saving, deleting and running a crawler crawls a
 /// website and spends embedding tokens, so those tools ask for approval.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.AgenticCommerce;
 /// <see cref="AgenticCommercePermissions.ManageAgentPlatforms"/> and do not need the product listing and feeds features.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.AgenticCommerce)]
-[RequireFeatures(AIConstants.Feature.OrchardCoreAIAgent)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AdminAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

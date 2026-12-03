@@ -80,10 +80,10 @@ public sealed class AIKnowledgeToolRegistrationTests
 
     [Theory]
     [InlineData(typeof(AIDataSourcesToolsStartup), 2, AIConstants.Feature.DataSources)]
-    [InlineData(typeof(DataSourcesToolsStartup), 3, AIConstants.Feature.OrchardCoreAIAgent)]
-    [InlineData(typeof(DocumentsToolsStartup), 1, AIConstants.Feature.OrchardCoreAIAgent)]
-    [InlineData(typeof(FileSourcesToolsStartup), 4, AIConstants.Feature.OrchardCoreAIAgent)]
-    [InlineData(typeof(WebCrawlersToolsStartup), 4, AIConstants.Feature.OrchardCoreAIAgent)]
+    [InlineData(typeof(DataSourcesToolsStartup), 3, AIFeatureIds.Agent)]
+    [InlineData(typeof(DocumentsToolsStartup), 1, AIFeatureIds.Agent)]
+    [InlineData(typeof(FileSourcesToolsStartup), 4, AIFeatureIds.Agent)]
+    [InlineData(typeof(WebCrawlersToolsStartup), 4, AIFeatureIds.Agent)]
     public void EachFeatureStartup_RegistersItsToolsAndRequiresItsFeature(Type startupType, int expectedCount, string featureId)
     {
         // Act

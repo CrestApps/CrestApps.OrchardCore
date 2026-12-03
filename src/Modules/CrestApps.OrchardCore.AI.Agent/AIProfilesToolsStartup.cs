@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.AI.Agent;
 /// profile templates. Every tool that changes something refuses to change the assistant that runs it, and checks the
 /// tools it gives a profile that visitors can reach.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AIProfilesToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
