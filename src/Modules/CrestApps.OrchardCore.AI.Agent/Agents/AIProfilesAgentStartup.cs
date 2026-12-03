@@ -1,7 +1,7 @@
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.AI.Agent.Personas;
 using CrestApps.OrchardCore.AI.Agent.Profiles;
 using CrestApps.OrchardCore.AI.Agent.ProfileTemplates;
-using CrestApps.OrchardCore.AI.Agents;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;

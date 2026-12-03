@@ -1,9 +1,9 @@
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.AI.Agent.BackgroundTasks;
 using CrestApps.OrchardCore.AI.Agent.Communications;
 using CrestApps.OrchardCore.AI.Agent.DataLocalization;
 using CrestApps.OrchardCore.AI.Agent.Features;
 using CrestApps.OrchardCore.AI.Agent.Settings;
-using CrestApps.OrchardCore.AI.Agents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;

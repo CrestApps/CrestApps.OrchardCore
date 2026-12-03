@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.AI;
+using CrestApps.Core.AI.Agents;
 using CrestApps.Core.AI.Chat;
 using CrestApps.Core.AI.Chat.Privacy;
 using CrestApps.Core.AI.Chat.Services;
@@ -16,6 +17,7 @@ using CrestApps.Core.AI.Tooling.Parameters;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes.AIChat;
 using CrestApps.Core.Data.YesSql.Services;
+using CrestApps.Core.Security;
 using CrestApps.Core.Services;
 using CrestApps.Core.Templates.Extensions;
 using CrestApps.OrchardCore.AI.Core;
@@ -78,11 +80,27 @@ namespace CrestApps.OrchardCore.AI;
 /// </summary>
 public sealed class Startup : StartupBase
 {
+    // The rules every code-defined agent follows, in this site's words: a tool the agent lacks may belong to a feature that
+    // is turned off.
+    private const string AgentSharedInstructions =
+        "How you work:\n" +
+        "- Look things up with your tools before you change them, and use the ids they return. Never guess an id or a name.\n" +
+        "- Do only what the job asks. When it leaves out something you need and your tools can't find it, say what is missing instead of guessing.\n" +
+        "- When part of the job needs a tool you don't have, say that this part isn't available on this site, maybe because its feature is turned off. Don't say you couldn't retrieve it.\n" +
+        "- Some tools ask the person for approval before they run. When a tool says you are not allowed, or that nothing was changed, report that as it is and don't look for a way around it.\n" +
+        "- When you are done, say what you changed or found, with names and ids, in a few plain sentences. Never say something was done when a tool said it wasn't.";
+
     public override void ConfigureServices(IServiceCollection services)
     {
         // Data migrations that skip records show the people who manage AI profiles a warning on admin pages until it is dismissed.
         services.AddMigrationSkipLog();
         services.Configure<MvcOptions>(options => options.Filters.Add<MigrationSkipNoticeFilter>(order: -1000));
+
+        // Visitor addresses are hashed with a random key kept in the tenant's database. A tenant runs no hosted
+        // services, so the key is loaded when the tenant starts.
+        services.AddCoreRemoteAddressProtector();
+        services.Replace(ServiceDescriptor.Singleton<IKeyedHashKeyStore, YesSqlKeyedHashKeyStore>());
+        services.AddScoped<IModularTenantEvents, KeyedHashKeyTenantEvents>();
 
         services.AddAICoreServices()
             .AddCoreAIServicesStoresYesSql()
@@ -149,12 +167,12 @@ public sealed class Startup : StartupBase
             .AddPermissionProvider<AIToolPermissionProvider>();
 
         // Agents the enabled features add: listed unchecked on the Capabilities tab, used only by roles with the
-        // agent's permission, and given every one of their tools when they run.
+        // agent's permission. CrestApps.Core lists them and gives them every one of their tools when they run; this site's
+        // wording tells an agent that a missing tool may be a feature that is turned off.
         services
             .AddPermissionProvider<AIAgentPermissionProvider>()
             .AddScoped<IAICompletionContextBuilderHandler, AIAgentAccessCompletionContextBuilderHandler>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAIProfileProvider, FeatureAIAgentProvider>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOrchestrationContextBuilderHandler, FeatureAIAgentToolScopeHandler>());
+        services.Configure<AIAgentOptions>(options => options.SharedInstructions = AgentSharedInstructions);
 
         // Conversations: the system message rendered with the conversation's values, and tool parameters filled
         // from the conversation, on every channel.

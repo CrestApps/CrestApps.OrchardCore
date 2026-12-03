@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.AI.Agents;
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Webhooks.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;

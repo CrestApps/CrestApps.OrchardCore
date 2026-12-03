@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.AI.Agents;
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Inventory.AI;
 using CrestApps.OrchardCore.Inventory.Core;
 using Microsoft.Extensions.DependencyInjection;

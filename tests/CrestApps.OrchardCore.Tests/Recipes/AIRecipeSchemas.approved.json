@@ -5387,7 +5387,7 @@
       },
       "RemoteAddressHashSalt": {
         "type": "string",
-        "description": "The application-specific salt used when hashing remote addresses."
+        "description": "Ignored. Remote addresses are hashed with a random key kept in the database; the property is accepted so older recipes still apply."
       }
     },
     "additionalProperties": false

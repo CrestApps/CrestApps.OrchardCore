@@ -1,8 +1,9 @@
 using System.Security.Claims;
 using CrestApps.Core;
+using CrestApps.Core.AI.Agents;
 using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Services;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Agents;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Handlers;
 using CrestApps.OrchardCore.AI.Handlers;
@@ -43,7 +44,7 @@ public sealed class FeatureAIAgentTests
         Assert.Equal(InventoryAgentStartup.AgentName, agent.Name);
         Assert.Equal(AIProfileType.Agent, agent.Type);
         Assert.False(string.IsNullOrWhiteSpace(agent.Description));
-        Assert.StartsWith(FeatureAIAgentProvider.ItemIdPrefix, agent.ItemId, StringComparison.Ordinal);
+        Assert.StartsWith(CodeDefinedAIAgentProvider.ItemIdPrefix, agent.ItemId, StringComparison.Ordinal);
         Assert.True(agent.TryGet<AgentMetadata>(out var metadata));
         Assert.Equal(AgentAvailability.OnDemand, metadata.Availability);
         Assert.True(metadata.AllowToolInvocation);
@@ -103,9 +104,10 @@ public sealed class FeatureAIAgentTests
             agent.AddSupportingTools("listStockItems");
         });
         var serviceProvider = services.BuildServiceProvider();
-        var provider = new FeatureAIAgentProvider(
+        var provider = new CodeDefinedAIAgentProvider(
             serviceProvider.GetRequiredService<IOptions<AIAgentOptions>>(),
-            serviceProvider.GetRequiredService<IOptions<AIToolDefinitionOptions>>());
+            serviceProvider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
+            NullLogger<CodeDefinedAIAgentProvider>.Instance);
 
         // Act
         var agents = await provider.GetProfilesAsync(AIProfileType.Agent, TestContext.Current.CancellationToken);
@@ -159,32 +161,11 @@ public sealed class FeatureAIAgentTests
         var tools = serviceProvider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value;
         definition.ToolNames.Clear();
         definition.AddTools([.. tools.Tools.Keys, .. tools.Tools.Keys.Select(name => name + "Missing")]);
-        var names = FeatureAIAgentProvider.GetRegisteredToolNames(definition, tools);
+        var names = CodeDefinedAIAgentProvider.ApplyToolLimit(CodeDefinedAIAgentProvider.GetRegisteredToolNames(definition, tools), AIAgentOptions.DefaultMaxToolCount);
 
         // Assert
-        Assert.True(names.Length <= AIAgentDefinition.MaxToolCount);
+        Assert.True(names.Length <= AIAgentOptions.DefaultMaxToolCount);
         Assert.All(names, name => Assert.True(tools.TryGetTool(name, out _)));
-    }
-
-    [Fact]
-    public async Task TheScopeHandler_KeepsEveryToolOfAFeatureAgent_AndLeavesAStoredAgentAlone()
-    {
-        // Arrange
-        var provider = CreateProvider(typeof(InventoryAIToolsStartup), typeof(InventoryAgentStartup));
-        var agent = Assert.Single(await provider.GetProfilesAsync(AIProfileType.Agent, TestContext.Current.CancellationToken));
-        var stored = new AIProfile { ItemId = "stored", Name = agent.Name, Type = AIProfileType.Agent };
-        stored.Put(new FunctionInvocationMetadata { Names = ["listStockItems"] });
-        var handler = new FeatureAIAgentToolScopeHandler();
-        var featureContext = new OrchestrationContextBuiltContext(agent, new OrchestrationContext());
-        var storedContext = new OrchestrationContextBuiltContext(stored, new OrchestrationContext());
-
-        // Act
-        await handler.BuiltAsync(featureContext, TestContext.Current.CancellationToken);
-        await handler.BuiltAsync(storedContext, TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.Equal(agent.GetOrCreate<FunctionInvocationMetadata>().Names, featureContext.OrchestrationContext.MustIncludeTools);
-        Assert.Empty(storedContext.OrchestrationContext.MustIncludeTools);
     }
 
     [Fact]
@@ -289,7 +270,7 @@ public sealed class FeatureAIAgentTests
         Assert.True(AIPermissions.AccessAnyAIAgent.IsSecurityCritical);
     }
 
-    private static FeatureAIAgentProvider CreateProvider(params Type[] startupTypes)
+    private static CodeDefinedAIAgentProvider CreateProvider(params Type[] startupTypes)
     {
         var services = new ServiceCollection();
 
@@ -305,9 +286,10 @@ public sealed class FeatureAIAgentTests
 
         var serviceProvider = services.BuildServiceProvider();
 
-        return new FeatureAIAgentProvider(
+        return new CodeDefinedAIAgentProvider(
             serviceProvider.GetRequiredService<IOptions<AIAgentOptions>>(),
-            serviceProvider.GetRequiredService<IOptions<AIToolDefinitionOptions>>());
+            serviceProvider.GetRequiredService<IOptions<AIToolDefinitionOptions>>(),
+            NullLogger<CodeDefinedAIAgentProvider>.Instance);
     }
 
     private static AIAgentAccessCompletionContextBuilderHandler CreateAccessHandler(HttpContext httpContext, string[] allowed)

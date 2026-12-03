@@ -1894,7 +1894,7 @@ All need **Manage transactions**.
 - an IBAN in capitals that passes its mod-97 check;
 - bank wording (a routing, ABA, transit, sort code or BSB number, an account number) followed right away by a run of six or more digits, because domestic bank details carry no check digits. Bank wording followed by other words, such as "bank account transfer for invoice INV-100234", is accepted.
 
-Ordinary references (dates, fiscal years, check numbers, `account ending 4321`) are accepted. The check is `AIMoneyArguments` in `CrestApps.OrchardCore.AI.Core`, which the Invoicing money tools use too.
+Ordinary references (dates, fiscal years, check numbers, `account ending 4321`) are accepted. The check is `AIMoneyArguments` in CrestApps.Core (`CrestApps.Core.AI.Security`), which the Invoicing money tools use too.
 
 **Idempotency keys.** `recordTransactionPayment`, `applyTransactionCredit` and `adjustTransaction` look the key up before they check what is owed. A retry with the same key after the first call went through gets the first answer back, never a refusal about the balance that call lowered. A refused call keeps its key free. `reverseTransactionEntry` needs no key: the transaction service refuses to take an entry back twice, and the token works once.
 

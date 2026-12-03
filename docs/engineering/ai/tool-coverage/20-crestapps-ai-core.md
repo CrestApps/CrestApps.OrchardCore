@@ -283,7 +283,7 @@ Conventions used in the tables: "existing — improve" marks a tool that already
 
 - `AIChatAdminWidgetSettings` / group `ai-settings` / permission `ManageAIProfiles` / secrets: none. `ProfileId` decides which profile the assistant itself is: Rule A.
 - `PromptSecurityOptions` / group `ai-settings` / permission `ManageAIProfiles` / secrets: none. Saving reloads the tenant. Loosening it weakens injection defences and rate limits: treat as Security.
-- `AIVisitorIdentityOptions` / group `ai-settings` / permission `ManageAIProfiles` / secrets: `RemoteAddressHashSalt`. Saving can reload the tenant.
+- `AIVisitorIdentityOptions` / group `ai-settings` / permission `ManageAIProfiles` / secrets: none (`RemoteAddressHashSalt` is ignored since CrestApps.Core hashes with a random key kept in the database). Saving can reload the tenant.
 - `DefaultOrchestratorSettings` / group `ai-settings` / permission `ManageAIProfiles` / secrets: none.
 - `GeneralAISettings` / group `ai-settings` / permission `ManageAIProfiles` / secrets: none. `EnableSensitiveData` sends prompt content to telemetry: treat as Security.
 - `AIContactMemorySettings` / group `ai-settings` / permission `ManageAIProfiles` / secrets: none.

@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.AI.Agents;
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Managements.AI;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,5 +1,5 @@
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.Accounts.AI;
-using CrestApps.OrchardCore.AI.Agents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;

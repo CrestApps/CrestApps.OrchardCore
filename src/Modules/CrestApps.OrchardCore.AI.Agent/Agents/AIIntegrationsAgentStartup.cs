@@ -1,7 +1,7 @@
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.AI.Agent.Connections;
 using CrestApps.OrchardCore.AI.Agent.McpServer;
 using CrestApps.OrchardCore.AI.Agent.ToolInstances;
-using CrestApps.OrchardCore.AI.Agents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;

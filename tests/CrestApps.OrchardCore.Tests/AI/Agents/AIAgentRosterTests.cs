@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using CrestApps.Core.AI.Agents;
 using CrestApps.Core.AI.Tooling;
-using CrestApps.OrchardCore.AI.Agents;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
 using Microsoft.Extensions.DependencyInjection;
@@ -67,9 +67,9 @@ public sealed partial class AIAgentRosterTests
 
         foreach (var (definition, _) in _roster.Value.Agents)
         {
-            if (definition.ToolNames.Count == 0 || definition.ToolNames.Count > AIAgentDefinition.MaxToolCount)
+            if (definition.ToolNames.Count == 0 || definition.ToolNames.Count > AIAgentOptions.DefaultMaxToolCount)
             {
-                problems.Add($"{definition.Name}: {definition.ToolNames.Count} tools; an agent carries 1 to {AIAgentDefinition.MaxToolCount}.");
+                problems.Add($"{definition.Name}: {definition.ToolNames.Count} tools; an agent carries 1 to {AIAgentOptions.DefaultMaxToolCount}.");
             }
 
             foreach (var toolName in definition.ToolNames.Where(toolName => !tools.TryGetTool(toolName, out _)))

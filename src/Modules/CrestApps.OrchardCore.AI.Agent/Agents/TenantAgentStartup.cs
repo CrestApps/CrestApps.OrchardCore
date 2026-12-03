@@ -1,7 +1,7 @@
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.AI.Agent.Recipes;
 using CrestApps.OrchardCore.AI.Agent.TenantFeatureProfiles;
 using CrestApps.OrchardCore.AI.Agent.Tenants;
-using CrestApps.OrchardCore.AI.Agents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;

@@ -1,8 +1,8 @@
+using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Seo;
 using CrestApps.OrchardCore.AI.Agent.Sitemaps;
 using CrestApps.OrchardCore.AI.Agent.UrlRewriting;
-using CrestApps.OrchardCore.AI.Agents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
