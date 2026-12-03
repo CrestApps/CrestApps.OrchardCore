@@ -535,6 +535,13 @@ OrchardCore__CrestApps__AI__DataSources__Elasticsearch__Url=http://search.exampl
 A connection stored on a data source wins over both sections. See
 [AI Data Sources](ai/data-sources/index.md).
 
+The configured connection signs in with the host's credentials, so only the default tenant may read any index or table
+through it. Another tenant reads only what its own configuration lists: `SharedConnectionIndexes` under
+`CrestApps:AI:DataSources:Elasticsearch` and `SharedConnectionTables` under `CrestApps:AI:DataSources:PostgreSQL`.
+`AllowHostIdentity` under the PostgreSQL section lets a tenant's own connection string sign in as the host (no password,
+or a file on the host's disk). See
+[Which tenants may use it](ai/data-sources/elasticsearch.md#which-tenants-may-use-it).
+
 ### AI documents in Azure Blob Storage
 
 | | |
@@ -908,7 +915,7 @@ See [Messaging Workspace](omnichannel/messaging-workspace.md).
 | **Section** | `CrestApps:Omnichannel:EventGrid` |
 | **Controls** | How the Event Grid webhook authenticates incoming events |
 
-Keys: `EventGridSasKey`, `AADIssuer`, `AADAudience`, `AADMetadataAddress`.
+Keys: `EventGridSasKey`, `AADIssuer`, `AADAudience`, `AADMetadataAddress`. `AADMetadataAddress` must be an `https://` address. The endpoint keeps one OpenID configuration manager per metadata address, which caches the metadata and signing keys, and refuses a bearer value that isn't a JWT before fetching anything, so an anonymous request never causes an outbound fetch of its own.
 
 ```json
 {
@@ -1690,7 +1697,9 @@ for the full list.
 
 Keys: `ImportBatchSize` (default `100`), `ExportBatchSize` (`200`), `ExportQueueThreshold` (`500`),
 `MaxUploadFileSize` (`1073741824`), `MaxUploadChunkSize` (`26214400`), `TemporaryFileLifetime`
-(`01:00:00`). Which content types can be imported and exported is not set here: it is the **Allow bulk import** and **Allow bulk export** setting of each content type.
+(`01:00:00`), `RequireEditPermissionPerItem` (`true`: a row that updates an existing item also needs the uploader's
+`EditContent` on it, and `PublishContent` when the import publishes; `false` lets the type's import permission update
+every item of the type). Which content types can be imported and exported is not set here: it is the **Allow bulk import** and **Allow bulk export** setting of each content type.
 
 ```json
 {
@@ -2000,6 +2009,54 @@ TenantHierarchy__DatabasePools__firms__DatabaseProvider=Postgres
 
 A parent's policy is set on the platform's **Policy** screen and stored in the parent's shell settings. See
 [Tenant Hierarchy](modules/tenant-hierarchy.md#configuration).
+
+## Outbound calls through a proxy
+
+| | |
+| --- | --- |
+| **Section** | `CrestApps:Egress` |
+| **Controls** | Whether the egress-guarded clients go through the host's proxy |
+
+The egress guard keeps the calls made to addresses an administrator, a workflow or a request supplies off the site's own
+network: webhooks, web push, calendar feeds, MCP and A2A connections, the web crawler, OAuth2 token requests, OSRM, UCP
+and agent feeds, and recording downloads. It checks the address it connects to, so by default it never goes through a
+proxy, where it would see the proxy's address instead of the destination's.
+
+On a host whose only way out is an HTTP proxy, set `UseSystemProxy` to `true` (default `false`). The guarded clients then
+go through the system proxy (`HTTPS_PROXY`, `HTTP_PROXY` and `NO_PROXY`, or the system's settings on Windows), connect
+to the proxy whatever its address, and check each destination's own DNS answer before the proxy is asked to reach it,
+on every request and every redirect. For an https destination that is the host the client asks the proxy to tunnel to
+(the `Host` of its `CONNECT` request).
+
+:::warning[Known limit: the proxy resolves the name again]
+
+Through the proxy, the guard checks the destination's DNS answer on this machine, but the proxy looks the name up
+itself. A name made to answer with a public address the first time and an internal one the second (DNS rebinding) can
+reach whatever the proxy lets it reach. The guard does not send the checked address to the proxy instead of the name:
+egress proxies usually filter by host name, and `NO_PROXY` rules match names, so a tunnel asked for by address would be
+refused or would skip the proxy's rules. Keep egress rules on the proxy: refuse private, loopback, link-local and cloud
+metadata addresses there too. Without `UseSystemProxy`, the guard connects to the address it checked, so this limit
+does not apply.
+
+:::
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Egress": {
+        "UseSystemProxy": true
+      }
+    }
+  }
+}
+```
+
+```text
+OrchardCore__CrestApps__Egress__UseSystemProxy=true
+```
+
+See [Webhooks](modules/webhooks.md#outbound-calls-through-a-proxy).
 
 ## Observability
 

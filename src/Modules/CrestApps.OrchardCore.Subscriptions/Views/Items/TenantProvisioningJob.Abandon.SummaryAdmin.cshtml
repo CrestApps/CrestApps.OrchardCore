@@ -1,0 +1,16 @@
+@using CrestApps.OrchardCore.Subscriptions.Models
+
+@model ShapeViewModel<TenantProvisioningJob>
+
+@* The list is rendered outside the page's filter form, so this form is not nested in another. *@
+<form asp-action="Abandon" asp-route-itemId="@Model.Value.ItemId" method="post" class="d-inline">
+    <button type="submit" class="btn btn-danger btn-sm"
+            data-url-af="RemoveUrl"
+            data-title="@T["Abandon Site"]"
+            data-confirm="@T["Give up the site {0}? It is not created even if its payment arrives later, and its name is free for another purchase.", Model.Value.TenantName]"
+            data-ok-text="@T["Abandon Site"]"
+            data-cancel-text="@T["Cancel"]">
+        @T["Abandon Site"]
+    </button>
+</form>
+<script asp-name="crestapps-browser" at="Foot"></script>

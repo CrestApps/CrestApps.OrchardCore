@@ -51,7 +51,8 @@ internal sealed class ContentAccessRoleIndexProvider : IndexProvider<ContentItem
 
                 var roleNames = ContentAccessRestriction.GetRoleNames(definition, contentItem);
 
-                return (roleNames.Count == 0 ? _everyone : roleNames.Where(name => name.Length <= ContentAccessRoleIndex.MaxRoleNameLength))
+                // A role name longer than the column is kept in a short form the queries use too.
+                return (roleNames.Count == 0 ? _everyone : roleNames.Select(ContentAccessRoleIndex.ToIndexedRoleName).Distinct(StringComparer.OrdinalIgnoreCase))
                     .Select(roleName => new ContentAccessRoleIndex
                     {
                         ContentItemId = contentItem.ContentItemId,

@@ -1,0 +1,13 @@
+@model IShape
+
+<zone Name="Title">
+    <breadcrumb name="GuestOrderClaimConfirm" title="@T["Add Guest Orders"]">
+        <breadcrumb-item id="CommerceAccount" url="@Url.RouteUrl(CommerceConstants.Account.HomeRouteName)">@T["Your Account"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<div class="container my-5" style="max-width: 480px">
+    <h1 class="h3 mb-2">@T["Add Guest Orders"]</h1>
+
+    @await DisplayAsync(Model)
+</div>

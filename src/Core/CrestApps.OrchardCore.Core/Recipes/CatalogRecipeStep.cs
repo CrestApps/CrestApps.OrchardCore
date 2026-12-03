@@ -118,21 +118,8 @@ public abstract class CatalogRecipeStep<TEntry> : CatalogRecipeStepBase<TEntry>
     protected sealed override async ValueTask<TEntry> PrepareUpdateAsync(TEntry entry, JsonObject token)
     {
         var candidate = CreateDetachedCopy(entry);
-        var handlers = ShellScope.Services?.GetServices<ICatalogEntryHandler<TEntry>>()?.ToArray() ?? [];
 
-        if (handlers.Length == 0)
-        {
-            Populate(candidate, token);
-
-            return candidate;
-        }
-
-        var updating = new UpdatingContext<TEntry>(candidate, token);
-
-        foreach (var handler in handlers)
-        {
-            await handler.UpdatingAsync(updating);
-        }
+        await CatalogEntryDetachedUpdate.ApplyAsync(candidate, token, Populate);
 
         return candidate;
     }

@@ -293,7 +293,7 @@
 
             return fetch(config.snapshotUrl, {
                 credentials: 'same-origin',
-                headers: { 'Accept': 'application/json' }
+                headers: { 'Accept': 'application/json', 'X-Asterisk-Web-Key': config.apiKey || '' }
             })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (snapshot) {
@@ -351,7 +351,8 @@
                 credentials: 'same-origin',
                 headers: {
                     'Accept': 'application/json',
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'X-Asterisk-Web-Key': config.apiKey || ''
                 },
                 body: JSON.stringify(payload)
             })
@@ -401,7 +402,8 @@
 
             return fetch('/api/asterisk/channels/' + encodeURIComponent(channelId), {
                 method: 'DELETE',
-                credentials: 'same-origin'
+                credentials: 'same-origin',
+                headers: { 'X-Asterisk-Web-Key': config.apiKey || '' }
             })
                 .then(function (response) {
                     if (!response.ok) {
@@ -423,7 +425,8 @@
 
             return fetch('/api/asterisk/bridges/' + encodeURIComponent(bridgeId), {
                 method: 'DELETE',
-                credentials: 'same-origin'
+                credentials: 'same-origin',
+                headers: { 'X-Asterisk-Web-Key': config.apiKey || '' }
             })
                 .then(function (response) {
                     if (!response.ok) {
@@ -463,7 +466,10 @@
 
         if (window.signalR && config.hubUrl) {
             var connection = new window.signalR.HubConnectionBuilder()
-                .withUrl(config.hubUrl)
+                .withUrl(config.hubUrl, {
+                    // The hub, like the API, needs the page's key; SignalR sends it on the WebSocket as access_token.
+                    accessTokenFactory: function () { return config.apiKey || ''; }
+                })
                 .withAutomaticReconnect()
                 .build();
 

@@ -14,6 +14,8 @@ public static class OrchardCoreFeatureIds
 
     public const string Alias = "OrchardCore.Alias";
 
+    public const string ApisGraphQL = "OrchardCore.Apis.GraphQL";
+
     public const string ArchiveLater = "OrchardCore.ArchiveLater";
 
     public const string AuditTrail = "OrchardCore.AuditTrail";
@@ -63,6 +65,8 @@ public static class OrchardCoreFeatureIds
     public const string FacebookPixel = "OrchardCore.Facebook.Pixel";
 
     public const string Features = "OrchardCore.Features";
+
+    public const string Feeds = "OrchardCore.Feeds";
 
     public const string Flows = "OrchardCore.Flows";
 
@@ -127,6 +131,8 @@ public static class OrchardCoreFeatureIds
     public const string PublishLater = "OrchardCore.PublishLater";
 
     public const string Queries = "OrchardCore.Queries";
+
+    public const string QueriesCore = "OrchardCore.Queries.Core";
 
     public const string QueriesSql = "OrchardCore.Queries.Sql";
 

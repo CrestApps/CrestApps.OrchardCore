@@ -2,6 +2,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.Http;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
@@ -94,7 +95,7 @@ public sealed class Startup : StartupBase
         services.AddInboundEmailWebhookParser<MimeInboundEmailWebhookParser>();
         services.AddInboundEmailWebhookParser<JsonInboundEmailWebhookParser>();
         services.AddScoped<AmazonSnsMessageVerifier>();
-        services.AddHttpClient(AmazonSnsMessageVerifier.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddEgressGuardedHttpClient(AmazonSnsMessageVerifier.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
 
         // Deliverability: every send is checked against the suppression list and, for bulk mail, against the address's
         // limits and pauses; every outcome is logged, and what providers report later (bounces, complaints, blocks)

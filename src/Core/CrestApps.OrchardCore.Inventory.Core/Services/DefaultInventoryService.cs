@@ -195,12 +195,20 @@ public sealed class DefaultInventoryService : IInventoryService
         var existing = await ListReservationsAsync(orderId, cancellationToken);
         var shortages = new List<StockShortage>();
         var changes = new List<StockNeed>();
+        var extended = new List<StockReservation>();
 
         foreach (var need in requested)
         {
-            // An order that already holds or bought this item (such as a checkout started twice) isn't held twice.
+            // An order that already holds or bought this item (such as a checkout started twice) isn't held twice, but a
+            // hold it still has runs at least until the new end: a hold with seconds left, or past its end and not swept
+            // yet, would otherwise be let go during the payment (3-D Secure) and its units sold to someone else.
             if (existing.Any(reservation => reservation.StockItemId == need.Item.ItemId && reservation.Status != StockReservationStatus.Released))
             {
+                extended.AddRange(existing.Where(reservation =>
+                    reservation.StockItemId == need.Item.ItemId &&
+                    reservation.Status == StockReservationStatus.Held &&
+                    reservation.ExpiresUtc < expiresUtc));
+
                 continue;
             }
 
@@ -223,6 +231,14 @@ public sealed class DefaultInventoryService : IInventoryService
         }
 
         var now = _clock.UtcNow;
+
+        foreach (var hold in extended)
+        {
+            hold.ExpiresUtc = expiresUtc;
+            hold.ModifiedUtc = now;
+            await SaveReservationAsync(hold, cancellationToken);
+        }
+
         var order = await GetLocationOrderAsync();
         var placed = 0;
 
@@ -282,6 +298,7 @@ public sealed class DefaultInventoryService : IInventoryService
         var order = await GetLocationOrderAsync();
         var converted = 0;
         var unheld = 0;
+        var oversold = new List<StockShortage>();
 
         foreach (var need in requested)
         {
@@ -322,7 +339,12 @@ public sealed class DefaultInventoryService : IInventoryService
             else
             {
                 // No hold left: the order is paid, so the units are sold anyway, and the record keeps them from being
-                // sold twice.
+                // sold twice. When the units were sold to someone else meanwhile, the caller is told, so it isn't silent.
+                if (!item.AllowBackorder && item.Available < need.Quantity)
+                {
+                    oversold.Add(new StockShortage(item, need.Quantity, Math.Max(0, item.Available)));
+                }
+
                 foreach (var (locationId, quantity) in Allocate(item, need.Quantity, need.LocationId, order))
                 {
                     await SaveReservationAsync(new StockReservation
@@ -361,7 +383,7 @@ public sealed class DefaultInventoryService : IInventoryService
         InventoryTelemetry.RecordHolds(InventoryTelemetry.HoldConverted, converted);
         InventoryTelemetry.RecordHolds(InventoryTelemetry.HoldCommittedWithoutHold, unheld);
 
-        return new StockReservationResult();
+        return new StockReservationResult { Oversold = oversold };
     }
 
     public async Task<StockReservationResult> ReleaseAsync(string orderId, string reason, CancellationToken cancellationToken = default)

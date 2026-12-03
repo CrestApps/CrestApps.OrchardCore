@@ -20,7 +20,7 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
             .SetCdnIntegrity(
                 "sha384-P95XFeTOlIKvCWTWr+mTF36rtN0d+i3J0anHn0M7guCACKfOTKI6ctIbbGwNrwU1",
                 "sha384-TycaGooWYp7JSoZYTvF76/O7qRHhFYMEEzOybDp24SD7o1uJPR/nu7ec/c5UH/ag")
-            .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
+            .SetDependencies("vuejs:3", "signalr", "marked", "chart.js", "highlightjs", "dompurify", "chat-output-guard", "realtime-audio", "chat-markers", "chat-image-carousel", "medium-zoom")
             .SetVersion("2.0.0");
 
         _manifest

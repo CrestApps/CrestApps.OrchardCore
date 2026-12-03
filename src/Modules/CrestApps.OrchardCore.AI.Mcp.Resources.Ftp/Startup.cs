@@ -1,4 +1,5 @@
-﻿using CrestApps.Core.AI.Ftp;
+﻿using CrestApps.OrchardCore.AI.FileTransfer.Core;
+using CrestApps.Core.AI.Ftp;
 using CrestApps.Core.AI.Mcp;
 using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.OrchardCore.AI.Mcp.Resources.Ftp.Drivers;
@@ -28,6 +29,7 @@ public sealed class Startup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddFileTransferHostOptions();
         services.AddCoreAIFtpMcpResources(entry =>
         {
             entry.DisplayName = S["FTP/FTPS"];
@@ -37,6 +39,9 @@ public sealed class Startup : StartupBase
                 new McpResourceVariable("path") { Description = S["The remote file path on the FTP server."] },
             ];
         });
+
+        // The package builds its FTP client itself, so the server is checked here before every read (review 11).
+        services.AddFtpResourceEgressGuard();
 
         services.AddDisplayDriver<McpResource, FtpResourceDisplayDriver>();
         services.AddScoped<IMcpResourceHandler, FtpMcpResourceHandler>();

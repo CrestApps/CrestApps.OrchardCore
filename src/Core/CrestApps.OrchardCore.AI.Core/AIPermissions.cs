@@ -1,3 +1,4 @@
+using System.Globalization;
 using OrchardCore.Localization;
 using OrchardCore.Security.Permissions;
 
@@ -39,9 +40,10 @@ public static class AIPermissions
     public static readonly Permission ManageAIWebhooks = new("ManageAIWebhooks", LocalizationSource.Create("Manage AI webhooks", typeof(AIPermissions)));
 
     /// <summary>
-    /// Gets the permission to manage the API keys that call the AI API.
+    /// Gets the permission to manage the API keys that call the AI API. A key acts with the permissions of its roles, so
+    /// this permission is security-critical.
     /// </summary>
-    public static readonly Permission ManageAIApiKeys = new("ManageAIApiKeys", LocalizationSource.Create("Manage AI API keys", typeof(AIPermissions)));
+    public static readonly Permission ManageAIApiKeys = new("ManageAIApiKeys", LocalizationSource.Create("Manage AI API keys", typeof(AIPermissions)), isSecurityCritical: true);
 
     /// <summary>
     /// Gets the permission to manage AI deployments.
@@ -126,6 +128,11 @@ public static class AIPermissions
     public static readonly Permission ClearAIMemory = new("ClearAIMemory", LocalizationSource.Create("Clear AI memory", typeof(AIPermissions)), [ClearAIMemoryForOthers]);
 
     /// <summary>
+    /// Gets the permission to view AI chat analytics. Kept here so the AI agent's metrics tool can require it.
+    /// </summary>
+    public static readonly Permission ViewChatAnalytics = new("ViewChatAnalytics", LocalizationSource.Create("View AI Chat Analytics", typeof(AIPermissions)));
+
+    /// <summary>
     /// Gets the security-critical permission to access any AI tool.
     /// </summary>
     public static readonly Permission AccessAnyAITool = new("AccessAnyAITool", LocalizationSource.Create("Access any AI tool", typeof(AIPermissions)), [], isSecurityCritical: true);
@@ -149,8 +156,8 @@ public static class AIPermissions
         // The description is the template's text with a name filled in at run time, so it cannot be extracted.
 #pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
         return new Permission(
-            string.Format(_queryAIProfileTemplate.Name, profileName),
-            LocalizationSource.Create(string.Format(_queryAIProfileTemplate.Description?.Value, profileName), typeof(AIPermissions)),
+            string.Format(CultureInfo.InvariantCulture, _queryAIProfileTemplate.Name, profileName),
+            LocalizationSource.Create(string.Format(CultureInfo.CurrentCulture, _queryAIProfileTemplate.Description?.Value, profileName), typeof(AIPermissions)),
             _queryAIProfileTemplate.ImpliedBy ?? []);
 #pragma warning restore OCLOC103
     }
@@ -165,8 +172,8 @@ public static class AIPermissions
         // The description is the template's text with a name filled in at run time, so it cannot be extracted.
 #pragma warning disable OCLOC103 // The value of the localization source is not a compile-time constant
         return new Permission(
-            string.Format(_accessAIToolTemplate.Name, toolName),
-            LocalizationSource.Create(string.Format(_accessAIToolTemplate.Description?.Value, toolName), typeof(AIPermissions)),
+            string.Format(CultureInfo.InvariantCulture, _accessAIToolTemplate.Name, toolName),
+            LocalizationSource.Create(string.Format(CultureInfo.CurrentCulture, _accessAIToolTemplate.Description?.Value, toolName), typeof(AIPermissions)),
             _accessAIToolTemplate.ImpliedBy ?? []);
 #pragma warning restore OCLOC103
     }

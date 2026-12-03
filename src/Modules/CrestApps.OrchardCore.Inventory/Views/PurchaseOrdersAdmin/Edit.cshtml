@@ -11,6 +11,9 @@
     var canReceive = Model.CanManage && order.CanReceive;
 }
 
+@* The buttons below submit another form or have their own formaction, so the crestapps-browser helpers ask their question (data-confirm). *@
+<script asp-name="crestapps-browser" at="Foot"></script>
+
 <zone Name="Title">
     <breadcrumb name="PurchaseOrdersEdit" title="@T["Purchase Order {0}", order.Number]">
         <breadcrumb-item id="PurchaseOrdersIndex" action="Index" controller="PurchaseOrdersAdmin" area="CrestApps.OrchardCore.Inventory" permission="@InventoryPermissions.ViewInventory.Name">@T["Purchase Orders"]</breadcrumb-item>
@@ -36,11 +39,11 @@
             @if (order.IsDraft)
             {
                 <button type="submit" form="purchase-order-ordered" class="btn btn-sm btn-success" disabled="@(order.Lines.Count == 0)">@T["Mark as Ordered"]</button>
-                <a href="@Url.Action("Delete", new { purchaseOrderId = order.ItemId })" class="btn btn-sm btn-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete Draft"]" data-message="@T["Delete this draft purchase order?"]" data-ok-text="@T["Delete"]">@T["Delete"]</a>
+                <button type="submit" form="purchase-order-delete" class="btn btn-sm btn-danger" data-confirm-title="@T["Delete Draft"]" data-confirm="@T["Delete this draft purchase order?"]" data-confirm-ok="@T["Delete"]">@T["Delete"]</button>
             }
             else if (order.Status is not (PurchaseOrderStatus.Received or PurchaseOrderStatus.Canceled))
             {
-                <a href="@Url.Action("Cancel", new { purchaseOrderId = order.ItemId })" class="btn btn-sm btn-outline-danger" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Cancel Purchase Order"]" data-message="@T["Cancel what's still to come? What was received stays in stock."]" data-ok-text="@T["Cancel Order"]" data-cancel-text="@T["Keep It"]">@T["Cancel Order"]</a>
+                <button type="submit" form="purchase-order-cancel" class="btn btn-sm btn-outline-danger" data-confirm-title="@T["Cancel Purchase Order"]" data-confirm="@T["Cancel what's still to come? What was received stays in stock."]" data-confirm-ok="@T["Cancel Order"]" data-confirm-cancel="@T["Keep It"]">@T["Cancel Order"]</button>
             }
         </div>
     }
@@ -58,7 +61,7 @@
             @if (canReceive)
             {
                 <button type="submit" class="btn btn-success" formaction="@Url.Action("Receive", new { purchaseOrderId = order.ItemId })">@T["Receive What Arrived"]</button>
-                <a href="@Url.Action("Receive", new { purchaseOrderId = order.ItemId, all = true })" class="btn btn-outline-success action-bar-secondary" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Receive Everything"]" data-message="@T["Receive every item still to come, at {0}?", Model.LocationName]" data-ok-text="@T["Receive Everything"]" data-ok-class="btn-primary">@T["Receive Everything Still to Come"]</a>
+                <button type="submit" class="btn btn-outline-success action-bar-secondary" formaction="@Url.Action("Receive", new { purchaseOrderId = order.ItemId, all = true })" data-confirm-title="@T["Receive Everything"]" data-confirm="@T["Receive every item still to come, at {0}?", Model.LocationName]" data-confirm-ok="@T["Receive Everything"]">@T["Receive Everything Still to Come"]</button>
             }
         </div>
     }
@@ -67,4 +70,6 @@
 @if (Model.CanManage)
 {
     <form asp-action="MarkOrdered" asp-route-purchaseOrderId="@order.ItemId" method="post" id="purchase-order-ordered" class="no-multisubmit"></form>
+    <form asp-action="Cancel" asp-route-purchaseOrderId="@order.ItemId" method="post" id="purchase-order-cancel" class="no-multisubmit"></form>
+    <form asp-action="Delete" asp-route-purchaseOrderId="@order.ItemId" method="post" id="purchase-order-delete" class="no-multisubmit"></form>
 }

@@ -1,5 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text.Json;
 using Azure.Messaging.EventGrid;
 using Azure.Messaging.EventGrid.SystemEvents;
@@ -20,9 +19,6 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Protocols;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
 using OrchardCore.Environment.Shell;
 using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Modules;
@@ -73,6 +69,31 @@ internal static class AzureEventGridEndpoint
         return result;
     }
 
+    // Whether the bearer token is a valid Microsoft Entra ID token for the configured issuer and audience. A token that
+    // can't be checked, because the settings are incomplete or the check failed, is not valid.
+    private static async Task<bool> IsAadTokenValidAsync(HttpContext context, string token, EventGridOptions eventGridOptions, ILogger logger)
+    {
+        try
+        {
+            if (!CanValidateAadToken(eventGridOptions))
+            {
+                logger.LogWarning("AAD token validation is configured incompletely. Event Grid requires AADIssuer, AADAudience, and AADMetadataAddress.");
+            }
+            else
+            {
+                // One cached configuration manager per metadata address, HTTPS only, and nothing fetched for a token
+                // that isn't a JWT: an anonymous request must not cost an outbound request.
+                return await context.RequestServices.GetRequiredService<EventGridAadTokenValidator>().ValidateAsync(token, eventGridOptions, context.RequestAborted);
+            }
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "AAD token validation failed.");
+        }
+
+        return false;
+    }
+
     private static async Task<(IResult Result, string RequestResult)> HandleCoreAsync(
         HttpContext context,
         IEnumerable<IOmnichannelEventHandler> handlers,
@@ -102,21 +123,7 @@ internal static class AzureEventGridEndpoint
             context.Request.Headers.TryGetValue("Authorization", out var authHeader) &&
             TryGetBearerToken(authHeader.ToString(), out var token))
         {
-            try
-            {
-                if (!CanValidateAadToken(eventGridOptions))
-                {
-                    logger.LogWarning("AAD token validation is configured incompletely. Event Grid requires AADIssuer, AADAudience, and AADMetadataAddress.");
-                }
-                else
-                {
-                    isAuthorized = await ValidateAadTokenAsync(token, eventGridOptions, context.RequestAborted);
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "AAD token validation failed.");
-            }
+            isAuthorized = await IsAadTokenValidAsync(context, token, eventGridOptions, logger);
         }
 
         if (!isAuthorized)
@@ -481,34 +488,5 @@ internal static class AzureEventGridEndpoint
         token = authorizationHeader["Bearer ".Length..].Trim();
 
         return !string.IsNullOrEmpty(token);
-    }
-
-    private static async Task<bool> ValidateAadTokenAsync(
-        string token,
-        EventGridOptions options,
-        CancellationToken cancellationToken)
-    {
-        var configurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
-            options.AADMetadataAddress,
-            new OpenIdConnectConfigurationRetriever(),
-            new HttpDocumentRetriever
-            {
-                RequireHttps = options.AADMetadataAddress.StartsWith("https://", StringComparison.OrdinalIgnoreCase),
-            });
-        var openIdConfiguration = await configurationManager.GetConfigurationAsync(cancellationToken);
-        var validationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidIssuer = options.AADIssuer,
-            ValidateAudience = true,
-            ValidAudience = options.AADAudience,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            IssuerSigningKeys = openIdConfiguration.SigningKeys,
-        };
-        var handler = new JwtSecurityTokenHandler();
-        var validationResult = await handler.ValidateTokenAsync(token, validationParameters);
-
-        return validationResult.IsValid;
     }
 }

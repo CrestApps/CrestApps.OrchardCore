@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
@@ -5,6 +6,8 @@ using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Transactions.Models;
+using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
@@ -24,8 +27,11 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
     private readonly IOrderService _orderService;
     private readonly IEnumerable<IOrderEventHandler> _orderHandlers;
     private readonly ICartStore _cartStore;
+    private readonly ICheckoutPaymentProviderResolver _paymentProviderResolver;
     private readonly IClock _clock;
     private readonly ILogger _logger;
+    private readonly IPaymentAttemptStore _paymentAttempts;
+    private readonly IPaymentIssueRecorder _paymentIssues;
 
     internal readonly IStringLocalizer S;
 
@@ -34,10 +40,16 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
         IOrderService orderService,
         IEnumerable<IOrderEventHandler> orderHandlers,
         ICartStore cartStore,
+        ICheckoutPaymentProviderResolver paymentProviderResolver,
         IClock clock,
         ILogger<OrderCheckoutHandler> logger,
-        IStringLocalizer<OrderCheckoutHandler> stringLocalizer)
+        IStringLocalizer<OrderCheckoutHandler> stringLocalizer,
+        IPaymentAttemptStore paymentAttempts = null,
+        IPaymentIssueRecorder paymentIssues = null)
     {
+        _paymentAttempts = paymentAttempts;
+        _paymentIssues = paymentIssues;
+        _paymentProviderResolver = paymentProviderResolver;
         _orderStore = orderStore;
         _orderService = orderService;
         _orderHandlers = orderHandlers;
@@ -127,6 +139,13 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
 
         if (order.Status == OrderStatus.Paid)
         {
+            // Paid through another checkout of the same order, such as a second tab of its pay link that got past the
+            // payment hold: this money paid for nothing the order still owed, so it is put in front of the store to refund.
+            if (!string.Equals(order.CheckoutSessionId, session.SessionId, StringComparison.Ordinal))
+            {
+                await RecordSecondPaymentAsync(session, order);
+            }
+
             return;
         }
 
@@ -165,6 +184,9 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
         // An order replaced by a newer one from the same cart is still what this payment bought.
         order.Status = OrderStatus.Paid;
         order.PaidUtc = now;
+
+        // A promise to pay completes the checkout with nothing collected, so what delivers instantly waits for the money.
+        order.PaymentDeferred = CheckoutPaymentDeferral.IsDeferred(session, _paymentProviderResolver);
         order.ModifiedUtc = now;
         order.CheckoutSessionId = session.SessionId;
         order.Total = invoice.GrandTotal;
@@ -322,6 +344,48 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
         cart.ModifiedUtc = _clock.UtcNow;
 
         await _cartStore.UpdateAsync(cart);
+    }
+
+    // Money a second checkout of an already paid order collected: never kept silently, it is recorded for the store to
+    // refund or apply by hand. A promise to pay later collected nothing, so it is not counted.
+    private async Task RecordSecondPaymentAsync(CheckoutSession session, Order order)
+    {
+        if (_paymentAttempts is null || _paymentIssues is null)
+        {
+            _logger.LogWarning("Checkout session '{SessionId}' paid for order '{OrderId}', which checkout '{PayerSessionId}' had already paid; the payment may need to be refunded.", session.SessionId, order.ItemId, order.CheckoutSessionId);
+
+            return;
+        }
+
+        var collected = (await _paymentAttempts.GetBySessionAsync(session.SessionId))
+            .Where(attempt => attempt.State == PaymentAttemptState.Succeeded &&
+                _paymentProviderResolver.GetProvider(attempt.ProviderKey)?.Capabilities?.DefersPayment != true)
+            .ToList();
+
+        // One issue per payment, each with its own amount and reference, so staff refund each charge where it was taken.
+        foreach (var attempt in collected)
+        {
+            var amount = attempt.ConfirmedAmount + attempt.ConfirmedTaxAmount;
+
+            if (amount <= 0m)
+            {
+                continue;
+            }
+
+            _logger.LogWarning("Checkout session '{SessionId}' collected {Amount} for order '{OrderId}', which checkout '{PayerSessionId}' had already paid; it was recorded for a refund.", session.SessionId, amount, order.ItemId, order.CheckoutSessionId);
+
+            await _paymentIssues.RecordAsync(new PaymentIssue
+            {
+                Kind = PaymentIssueKinds.PaymentNotApplied,
+                Message = $"Refund this payment, or apply it by hand: order {order.OrderNumber} had already been paid through another checkout, so this payment was not applied to it.",
+                ReferenceType = "CheckoutSession",
+                ReferenceId = session.SessionId,
+                ProviderKey = attempt.ProviderKey,
+                ProviderReference = attempt.TransactionId ?? attempt.ProviderReference,
+                Amount = amount,
+                Currency = attempt.Currency ?? session.Currency,
+            });
+        }
     }
 
     private static string Prefer(string value, string fallback)

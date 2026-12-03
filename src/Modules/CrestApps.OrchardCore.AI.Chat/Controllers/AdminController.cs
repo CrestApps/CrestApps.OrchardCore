@@ -343,8 +343,9 @@ public sealed class AdminController : Controller
     /// Performs the test operation.
     /// </summary>
     /// <param name="profileId">The profile id.</param>
+    /// <param name="imagePolicy">The image policy the page sends when the site turns it on.</param>
     [Admin("ai/chat/test/{profileId}", "AIChatTestProfile")]
-    public async Task<IActionResult> Test(string profileId)
+    public async Task<IActionResult> Test(string profileId, [FromServices] ChatImageContentSecurityPolicy imagePolicy)
     {
         var profile = await _profileManager.FindByIdAsync(profileId);
 
@@ -368,6 +369,9 @@ public sealed class AdminController : Controller
             ProfileId = profileId,
             Profile = profile,
         };
+
+        // The page renders the profile's answers as Markdown in a view of its own, not in a chat shape.
+        imagePolicy.Apply(HttpContext);
 
         return View(model);
     }

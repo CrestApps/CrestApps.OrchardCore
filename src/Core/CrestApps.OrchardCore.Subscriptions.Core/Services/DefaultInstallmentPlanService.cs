@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Services;
@@ -17,7 +16,6 @@ using CrestApps.OrchardCore.Transactions;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
@@ -25,9 +23,7 @@ using OrchardCore.Entities;
 using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
-using OrchardCore.Users;
 using OrchardCore.Users.Models;
-using OrchardCore.Users.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Subscriptions.Core.Services;
@@ -60,8 +56,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
     private readonly IPaymentAttemptStore _attemptStore;
     private readonly ITransactionSettlementService _settlementService;
     private readonly CheckoutInvoiceBuilder _invoiceBuilder;
-    private readonly UserManager<IUser> _userManager;
-    private readonly IUserService _userService;
+    private readonly InstallmentPlanCustomerResolver _customerResolver;
+    private readonly InstallmentPlanCompletionAnnouncer _completionAnnouncer;
     private readonly IDistributedLock _distributedLock;
     private readonly ISiteService _siteService;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -91,8 +87,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         IPaymentAttemptStore attemptStore,
         ITransactionSettlementService settlementService,
         CheckoutInvoiceBuilder invoiceBuilder,
-        UserManager<IUser> userManager,
-        IUserService userService,
+        InstallmentPlanCustomerResolver customerResolver,
+        InstallmentPlanCompletionAnnouncer completionAnnouncer,
         IDistributedLock distributedLock,
         ISiteService siteService,
         IHttpContextAccessor httpContextAccessor,
@@ -117,8 +113,8 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         _attemptStore = attemptStore;
         _settlementService = settlementService;
         _invoiceBuilder = invoiceBuilder;
-        _userManager = userManager;
-        _userService = userService;
+        _customerResolver = customerResolver;
+        _completionAnnouncer = completionAnnouncer;
         _distributedLock = distributedLock;
         _siteService = siteService;
         _httpContextAccessor = httpContextAccessor;
@@ -485,14 +481,13 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             return result;
         }
 
-        var (customer, customerError) = await ResolveCustomerAsync(request);
+        var (customer, customerId, customerError) = await _customerResolver.ResolveAsync(request);
 
         if (customer is null)
         {
             return result.Fail(customerError.Key, customerError.Value);
         }
 
-        var customerId = await _userManager.GetUserIdAsync(customer);
         var customerEmail = (customer as User)?.Email;
         var customerName = !string.IsNullOrWhiteSpace(request.NewCustomerName) && string.IsNullOrEmpty(request.CustomerUserId)
             ? request.NewCustomerName.Trim()
@@ -1108,10 +1103,21 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
             return new InstallmentPlanResult().Fail(string.Empty, S["The installment plan could not be found."]);
         }
 
+        var wasCompleted = plan.Status == InstallmentPlanStatus.Completed;
         var result = await mutate(plan);
+
+        // A plan that completes is saved marked until what it pays for (an order paid later) is told, with what completed
+        // it (a settlement, a card's charge), whatever the telling does. It is told after the save, still under the lock,
+        // in a unit of work of its own; a plan the telling failed for stays marked, and the sweep tells it again.
+        plan.CompletionAnnouncementPending |= !wasCompleted && plan.Status == InstallmentPlanStatus.Completed;
 
         await _planStore.UpdateAsync(plan, cancellationToken);
         await _session.SaveChangesAsync(cancellationToken);
+
+        if (plan is { Status: InstallmentPlanStatus.Completed, CompletionAnnouncementPending: true } && await _completionAnnouncer.AnnounceAsync(plan.ItemId, cancellationToken))
+        {
+            plan.CompletionAnnouncementPending = false;
+        }
 
         result.Plan ??= plan;
 
@@ -1683,83 +1689,6 @@ public sealed class DefaultInstallmentPlanService : IInstallmentPlanService
         => string.IsNullOrEmpty(payment.TransactionId)
             ? Task.FromResult<Transaction>(null)
             : _transactionManager.FindByIdAsync(payment.TransactionId, cancellationToken).AsTask();
-
-    private async Task<(IUser User, KeyValuePair<string, string> Error)> ResolveCustomerAsync(CreateInstallmentPlanRequest request)
-    {
-        if (!string.IsNullOrEmpty(request.CustomerUserId))
-        {
-            var existing = await _userService.GetUserByUniqueIdAsync(request.CustomerUserId);
-
-            return existing is null
-                ? (null, new KeyValuePair<string, string>(nameof(request.CustomerUserId), S["The selected customer could not be found."]))
-                : (existing, default);
-        }
-
-        var name = request.NewCustomerName?.Trim();
-        var email = request.NewCustomerEmail?.Trim();
-
-        if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(email))
-        {
-            return (null, new KeyValuePair<string, string>(nameof(request.CustomerUserId), S["Choose a customer, or enter a new customer's name and email."]));
-        }
-
-        if (!new EmailAddressAttribute().IsValid(email))
-        {
-            return (null, new KeyValuePair<string, string>(nameof(request.NewCustomerEmail), S["Enter a valid email address."]));
-        }
-
-        if (await _userManager.FindByEmailAsync(email) is not null)
-        {
-            return (null, new KeyValuePair<string, string>(nameof(request.NewCustomerEmail), S["A customer with this email already exists. Choose them from the list instead."]));
-        }
-
-        // The account has no password. The customer sets one with "Forgot password" when they want to sign in to
-        // see or pay their payments; until then nothing can sign in to it.
-        var user = new User
-        {
-            UserName = await CreateUserNameAsync(email),
-            Email = email,
-            EmailConfirmed = false,
-            IsEnabled = true,
-        };
-
-        var created = await _userManager.CreateAsync(user);
-
-        if (!created.Succeeded)
-        {
-            var message = string.Join(" ", created.Errors.Select(error => error.Description));
-
-            return (null, new KeyValuePair<string, string>(nameof(request.NewCustomerEmail), S["The customer could not be created: {0}", message]));
-        }
-
-        return (user, default);
-    }
-
-    // A user name is derived from the email, because sites restrict which characters a user name may contain (often
-    // to letters and digits) and an email rarely fits. A taken name gets a number until it is free.
-    private async Task<string> CreateUserNameAsync(string email)
-    {
-        var allowed = _userManager.Options?.User?.AllowedUserNameCharacters;
-        var localPart = email.Split('@')[0];
-
-        var baseName = string.IsNullOrEmpty(allowed)
-            ? localPart
-            : new string(localPart.Where(allowed.Contains).ToArray());
-
-        if (string.IsNullOrEmpty(baseName))
-        {
-            baseName = "customer";
-        }
-
-        var candidate = baseName;
-
-        for (var suffix = 2; await _userManager.FindByNameAsync(candidate) is not null; suffix++)
-        {
-            candidate = baseName + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        return candidate;
-    }
 
     private IEnumerable<ICheckoutPaymentProvider> GetSavedPaymentMethodProviders()
         => _providerResolver.GetProviders().Where(provider =>

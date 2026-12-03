@@ -121,6 +121,8 @@ The rules that prevent orphaned records:
 - records a confirmed payment **only** when the provider says it succeeded, and
 - reports whether **every** expected obligation is settled.
 
+An attempt that ended (a declined card, or a payment canceled after too many declined cards) fails its obligation only when no newer attempt for it can still succeed: a buyer paying again with another card, still waiting on the bank, keeps the obligation outstanding.
+
 A cached webhook notification is only a hint; it never completes a checkout on its own. If the provider cannot yet confirm success, the obligation stays *outstanding* and the checkout is **not** marked paid — a later reconciliation (or webhook) settles it. This is the guarantee that our side never shows *paid* while the payment failed at the provider.
 
 ### Refunds — the durable refund ledger
@@ -152,7 +154,7 @@ A record already flagged `PendingManualReview` is never regressed by a later web
 The framework is built to run on multiple nodes:
 
 - **`PaymentSessionCache`** relays short-lived signals (such as a webhook result) between the payment endpoints and the provider webhooks using `IDistributedCache`, coordinated by `IDistributedLock`. It is a *notification/optimization* layer only — losing an entry can slow a checkout but can never lose money, because completion always re-verifies against the durable ledger and the provider.
-- **`IPaymentAttemptLimiter`** enforces a fixed-window attempt limit through the distributed cache to mitigate card-testing abuse of the anonymous payment endpoints, consistently across every instance.
+- **The card-testing protection.** `PaymentVelocityGate` (an `ICheckoutPaymentGate`, always on) refuses a card payment from a network or a customer whose declines reached the limit, from a checkout that has begun eight payments, and, during a store-wide run of declines, from guests as **Payment protection** settings choose. A charge the merchant starts on a saved card without the payer present (`CheckoutPaymentDataKeys.OffSession`, `CheckoutPaymentBeginningContext.IsOffSession`), such as a renewal or an autopay, is not a card tester at the keyboard and passes the gate, so a run of declines doesn't make renewals fail. `PaymentDeclineRecorder` counts each decline once, when its attempt becomes failed. Both use the platform's `IAttemptLimiter`; see [Rate limits and card-testing protection](commerce-rate-limits).
 
 ### Who owns a guest checkout
 
@@ -175,7 +177,7 @@ If a completing handler throws, that transaction is discarded whole, so a half-f
 
 ## Abandoned checkouts
 
-A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
+A checkout nobody finishes still holds whatever the provider set aside for it. After **Session lifetime** (Checkout settings, default 24 hours) the sweep calls `ICheckoutEngine.ExpireAsync`, which cancels the pending attempts at the provider and marks the checkout `Expired`. A checkout waiting on its payment (`PaymentPending`), such as a card whose 3-D Secure was abandoned, is counted from when it started waiting: the sweep asking the provider again doesn't make it fresh. A checkout that has already collected money is never expired — it is an unfulfilled purchase, which the sweep finishes instead.
 
 ## Discounts and coupons
 
@@ -208,7 +210,7 @@ Between applying a code and completing, a use is **held**, like stock. `ICheckou
 
 Each use is a `CouponRedemption` in the coupon collection (`CouponRedemptionIndex`): **Held** with an expiry as long as the checkout can live (`CheckoutSettings.SessionLifetimeHours`), **Redeemed** when the checkout completes, **Released** when it is canceled, fails or expires, and **Returned** when its order is canceled (`ReturnAsync`, called by the Orders feature). A coupon has used `RedemptionCount`, plus uses recorded while its lock couldn't be taken, plus the live holds of other checkouts. Every change is made under the coupon's lock and committed before the lock is let go, so the second of two buyers racing for the last use is told it's gone. A limit per customer counts the customer's redeemed and held uses by account or by email, so a buyer who checks out as a guest with the same email is the same customer. The coupon's edit page lists its recent uses and how many are held.
 
-Applying codes is throttled per address (`IPaymentAttemptLimiter`, scope `coupon-code`), since short codes can be guessed.
+Wrong codes are counted per network (the `coupon-code` attempt policy of `IAttemptLimiter`), since short codes can be guessed; a network that enters ten wrong codes in ten minutes is stopped for ten minutes.
 
 ### Several codes and combining rules
 
@@ -359,6 +361,10 @@ Each message names the tender by its `Description`. As with coupons, the payment
 
 `TenderCheckoutHandler.CompletingAsync` calls `RedeemAsync` while completing, not after, so taking the balances is committed with the completion: when it fails, the checkout isn't complete and the reconciliation sweep tries again. `CanceledAsync`, `FailedAsync` and `ExpiredAsync` call `ReleaseAsync`. A hold has no expiry of its own: an abandoned checkout lets go of its holds when the sweep expires it after **Session lifetime**.
 
+### Editing a checkout while a payment is live
+
+A change to a checkout (shipping, contact details, a code, a balance, an account payment) can change what it costs, so the payment begun for the old total is canceled at its provider and superseded before the change. `ICheckoutPaymentReleaseService.BeginOwnedEditAsync` asks the caller's ownership-checked lookup first, without the lock, so a checkout that isn't the caller's never touches it (a stranger who knows a checkout id can't keep its lock busy); then it takes the checkout's lock, the one `ICheckoutEngine` begins a payment under, reads the checkout again afresh into `ICheckoutPaymentEdit.Session`, and returns the edit that holds the lock. The caller calls `ReleaseAsync`, applies the change and calls `CommitAsync`, which saves it and lets the lock go (`BeginEditAsync` takes the lock alone). A payment begun meanwhile waits for the new total instead of being made for the old one. When the provider has taken the payment, or won't cancel it, the change is refused: the checkout page shows *A payment for this checkout is in progress*, and the API routes, which carry `ReleaseLivePaymentEndpointFilter`, answer 409 `payment-in-progress`. On the stepped page, a submit of the payment step without a button that changes it (a code, a balance, **Update Total**) only confirms the payment and keeps it, unless it changed what the checkout costs, such as an order bump ticked without scripts; the step is read from what is saved, not from the post. A one-page post saves every section, so it always releases.
+
 ### Superseded payment attempts
 
 A buyer can begin a card payment, go back, apply a gift card and pay again. The attempt begun for the old total must not be resumed, because it would charge what the invoice no longer asks for. `PaymentAttempt.IsSuperseded` marks an attempt that was set aside and never charged.
@@ -366,7 +372,7 @@ A buyer can begin a card payment, go back, apply a gift card and pay again. The 
 - In `BeginPaymentAsync`, an existing `Created` or `Pending` attempt whose `ExpectedAmount` or `ExpectedTaxAmount` doesn't match `GetObligationAmounts` for the current invoice is superseded, and a new attempt is made for the new total.
 - In `TryCompleteAsync`, a checkout whose invoice now has no obligations supersedes its `Created` and `Pending` attempts, so they neither keep it waiting nor get charged.
 
-`TrySupersedeAsync` asks the provider first (`VerifyAsync`) about a `Pending` attempt the provider was already given. An attempt the provider says succeeded, or one it couldn't be asked about, stands, with a warning logged, so a payment the buyer finished in another tab is never dropped. Otherwise the attempt becomes `Canceled`, with `IsSuperseded` and the failure reason *The total changed before it was paid.* `CheckoutReconciliationService` leaves superseded attempts out of the checkout's payments.
+`TrySupersedeAsync` asks the provider first (`VerifyAsync`) about a `Pending` attempt the provider was already given, unless the provider defers payment, and then cancels it at the provider (`CancelAsync`), as an edit's release does, so its client secret takes no more cards. Stripe cancels a subscription whose attempt isn't paid by voiding its open first invoice first, which Stripe refuses once that invoice is paid, and only then the subscription, so a buyer who pays in between keeps what they paid for. A first invoice Stripe marked paid for nothing, a trial's or one a coupon made free, collected no money and doesn't stop the cancel, so a canceled or expired checkout never leaves a trial running to bill the buyer later. An attempt the provider says succeeded, one it couldn't be asked about, and one it won't cancel stand, with a warning logged, so a payment the buyer finished in another tab is never dropped; the begin is then refused with *A payment for this checkout is already under way. Finish it, or try again in a few minutes.* instead of starting a second payment next to it. Otherwise the attempt becomes `Canceled`, with `IsSuperseded` and the failure reason *The total changed before it was paid.* `CheckoutReconciliationService` leaves superseded attempts out of the checkout's payments. A declined card reported by webhook against a superseded attempt whose provider reference it names still counts for the card-testing protection and cancels that payment while it is unpaid. A new attempt for the same obligation and provider gets `_retryN` on its idempotency key for every earlier attempt that failed, was canceled or was superseded, so the provider never sees an old key with a new attempt's parameters.
 
 ### Nothing left to pay
 
@@ -503,7 +509,7 @@ Enabling the feature adds a customer-facing checkout at `/Checkout/{sessionId}/{
 - The shared frame (progress stepper, invoice summary, navigation) is a separate driver, so a step never has to re-render its surroundings. Override the `CheckoutFlow` shape template in a theme to restyle the whole checkout.
 - The payment step lists the payment providers **actually registered on the tenant** and filters out any that cannot settle what the invoice owes, so the page can never offer a method the framework cannot execute.
 - Each provider renders its own panel through an `IDisplayDriver<CheckoutFlowPaymentMethod>` grouped by its provider key. Only the selected panel is shown.
-- Two JSON endpoints (`checkout/{sessionId}/payment/begin` and `.../status`) carry the begin-then-poll conversation. Both are rate limited per visitor per checkout, resolve the session through the ownership-checked lookup, and require a same-origin request as defense in depth.
+- Two JSON endpoints (`checkout/{sessionId}/payment/begin` and `.../status`) carry the begin-then-poll conversation. Beginning a payment is counted per network (`payment-begin-network`) and, for an IPv6 caller, per site, its /48 (`payment-begin-site`), and the status per network and checkout (`payment-status`); both resolve the session through the ownership-checked lookup, and require a same-origin request as defense in depth.
 - The begin endpoint drops the saved-card keys (`savePaymentMethod`, `offSession`, `savedCustomerReference`, `savedPaymentMethodReference`) from the provider data the browser sends. Only server code decides whether a card is kept, and nothing a browser sends can spend a card kept earlier.
 - A session whose `CheckoutSession.SavePaymentMethod` is set (server code sets it, for example when a customer chooses to pay a balance in [installments](installment-plans#installments-at-checkout)) keeps the payment method for later charges without the customer: the payment step offers only providers with `SupportsSavedPaymentMethods`, tells the customer the card is saved, and renders each provider panel with `CheckoutFlowPaymentMethod.SavePaymentMethod`; `ICheckoutEngine.BeginPaymentAsync` refuses any other provider and adds `CheckoutPaymentDataKeys.SavePaymentMethod` to the provider data itself.
 

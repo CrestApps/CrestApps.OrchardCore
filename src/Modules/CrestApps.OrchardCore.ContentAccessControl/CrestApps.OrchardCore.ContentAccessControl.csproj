@@ -22,10 +22,19 @@
 
   <ItemGroup>
     <PackageReference Include="OrchardCore.Module.Targets" />
+    <PackageReference Include="OrchardCore.ContentFields" />
     <PackageReference Include="OrchardCore.ContentManagement" />
     <PackageReference Include="OrchardCore.ContentTypes.Abstractions" />
     <PackageReference Include="OrchardCore.DisplayManagement" />
     <PackageReference Include="OrchardCore.Contents.Core" />
+    <PackageReference Include="OrchardCore.Feeds.Abstractions" />
+    <PackageReference Include="OrchardCore.Indexing.Abstractions" />
+    <PackageReference Include="OrchardCore.Liquid.Abstractions" />
+    <PackageReference Include="OrchardCore.Lists" />
+    <PackageReference Include="OrchardCore.Queries.Abstractions" />
+    <PackageReference Include="OrchardCore.Search.Abstractions" />
+    <PackageReference Include="OrchardCore.Sitemaps.Abstractions" />
+    <PackageReference Include="OrchardCore.Taxonomies" />
   </ItemGroup>
 
   <ItemGroup>

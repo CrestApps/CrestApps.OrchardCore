@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.ContentTransfer;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Learning.Assessments.ContentTransfer.Moodle;
 using CrestApps.OrchardCore.Learning.Assessments.Core.Indexes;
 using CrestApps.OrchardCore.Learning.Assessments.Core.Services;
@@ -36,6 +37,7 @@ public sealed class Startup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddInvariantNumberInputs();
         services.AddDataMigration<AssessmentsMigrations>()
             .AddIndexProvider<GradeScaleIndexProvider>();
 

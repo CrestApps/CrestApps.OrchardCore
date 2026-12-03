@@ -11,6 +11,13 @@
         PaymentIssueKinds.RefundFailed => T["A refund failed"],
         PaymentIssueKinds.GatewaySubscriptionChangeFailed => T["The payment provider did not change a subscription"],
         PaymentIssueKinds.DiscountRedemptionFailed => T["A promotion code's use was not recorded"],
+        PaymentIssueKinds.PaymentShortOfInvoice => T["A payment no longer covered its checkout"],
+        PaymentIssueKinds.SuspectedCardTesting => T["Suspected card testing"],
+        PaymentIssueKinds.DeclineSpike => T["Card declines across the store"],
+        PaymentIssueKinds.PaymentNotApplied => T["A payment was collected for a balance already paid"],
+        PaymentIssueKinds.PaymentNotConfirmed => T["A payment was never confirmed before its checkout expired"],
+        PaymentIssueKinds.SoldWithoutStock => T["A paid order was sold without the stock to fill it"],
+        PaymentIssueKinds.CompletionNotAnnounced => T["A paid-off installment plan's purchase was not released"],
         _ => T["A payment operation failed"],
     };
 }

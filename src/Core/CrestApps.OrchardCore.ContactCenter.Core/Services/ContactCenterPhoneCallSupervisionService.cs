@@ -164,15 +164,18 @@ public sealed partial class ContactCenterPhoneCallSupervisionService : IContactC
     {
         if (principal is null ||
             string.IsNullOrEmpty(supervisorUserId) ||
-            !PhoneCallKey.TryParse(key, out var monitoredUserId, out _))
+            !PhoneCallKey.TryParse(key, out var monitoredUserId, out var callId))
         {
             return false;
         }
 
-        // A listen on an AI call: the dashboard endpoint already required the permission to monitor.
+        // An AI call's key names only the provider's call, no campaign to check, so it opens the call to a supervisor who
+        // may see every AI call, or who started listening to it through the AI-call dashboard, which checks the call's
+        // campaign. Any other key of this form could end or join an AI call outside the supervisor's scope.
         if (string.Equals(monitoredUserId, AICallUserMarker, StringComparison.Ordinal))
         {
-            return true;
+            return await _authorizationService.AuthorizeAsync(principal, ContactCenterPermissions.MonitorAllAICalls) ||
+                await _engagements.FindAsync(callId, supervisorUserId, cancellationToken) is not null;
         }
 
         var agent = await _agentProfileManager.FindByUserIdAsync(monitoredUserId, cancellationToken);
@@ -549,14 +552,48 @@ public sealed partial class ContactCenterPhoneCallSupervisionService : IContactC
             return SupervisorEngagementResult.Failure("You are not allowed to intervene in calls.");
         }
 
-        if (!PhoneCallKey.TryParse(key, out _, out var callId))
+        if (!PhoneCallKey.TryParse(key, out var monitoredUserId, out var callId))
+        {
+            return SupervisorEngagementResult.Failure("The call could not be found.");
+        }
+
+        var engagements = await _engagements.ListAsync(callId, cancellationToken);
+
+        // The key is authorized on its user segment, so the call it names must be that user's: their current call, or one
+        // an engagement was opened on for them. An AI call's key is authorized for anyone who may monitor every AI call, so
+        // the call it names must be an AI call someone listens to; any other id would end whatever call it names.
+        var isNamedUsersCall = engagements.Any(engagement => string.Equals(engagement.MonitoredUserId, monitoredUserId, StringComparison.Ordinal)) ||
+            (!string.Equals(monitoredUserId, AICallUserMarker, StringComparison.Ordinal) &&
+                await FindCallAsync(monitoredUserId, callId, cancellationToken) is not null);
+
+        if (!isNamedUsersCall)
         {
             return SupervisorEngagementResult.Failure("The call could not be found.");
         }
 
         // A call a supervisor took over is no longer the agent's: its other party is the one left to hang up.
-        var takenOver = (await _engagements.ListAsync(callId, cancellationToken)).FirstOrDefault(engagement => engagement.TookOver);
-        var legId = takenOver?.OtherPartyLegId ?? callId;
+        var takenOver = engagements.FirstOrDefault(engagement => engagement.TookOver);
+
+        // An AI call's key names the Contact Center activity, which is no call the provider knows: the call to hang up is
+        // the customer leg the listen was pointed at (review 4).
+        var isAICall = string.Equals(monitoredUserId, AICallUserMarker, StringComparison.Ordinal);
+        var aiCall = isAICall
+            ? engagements.FirstOrDefault(engagement =>
+                string.Equals(engagement.MonitoredUserId, AICallUserMarker, StringComparison.Ordinal) &&
+                !string.IsNullOrEmpty(engagement.ProviderCallId))
+            : null;
+
+        // A provider may record an empty leg rather than none: either one falls through to the next leg known.
+        var legId = new[] { takenOver?.OtherPartyLegId, aiCall?.ProviderCallId }.FirstOrDefault(leg => !string.IsNullOrEmpty(leg)) ?? callId;
+
+        // Without a leg of its own there is nothing the provider knows to hang up: the activity id would end nothing, with
+        // or without a take-over.
+        if (isAICall && string.Equals(legId, callId, StringComparison.Ordinal))
+        {
+            _logger.LogWarning("A supervisor could not end the AI call '{CallId}': no customer leg was recorded for it.", callId.SanitizeLogValue());
+
+            return SupervisorEngagementResult.Failure("The call could not be ended.");
+        }
 
         TelephonyResult hangup;
 

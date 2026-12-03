@@ -1,3 +1,6 @@
+using CrestApps.OrchardCore.Core.ModelBinding;
+using CrestApps.OrchardCore.Core.Throttling;
+using OrchardCore.RateLimits;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Handlers;
 using CrestApps.OrchardCore.Checkout.Services;
@@ -15,6 +18,7 @@ using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using CrestApps.OrchardCore.Subscriptions.Core.Workflows.Events;
 using CrestApps.OrchardCore.Subscriptions.Drivers;
 using CrestApps.OrchardCore.Subscriptions.Endpoints;
+using CrestApps.OrchardCore.Subscriptions.Handlers;
 using CrestApps.OrchardCore.Subscriptions.Migrations;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Navigation;
@@ -30,6 +34,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.ContentTypes.Events;
 using OrchardCore.Localization;
 using OrchardCore.Navigation;
@@ -63,6 +68,8 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddInvariantNumberInputs();
+
         services.AddDataMigration<SubscriptionPartMigrations>()
             .AddContentPart<SubscriptionPart>()
             .UseDisplayDriver<SubscriptionPartDisplayDriver>();
@@ -147,7 +154,8 @@ public sealed class RolesStartup : StartupBase
 
         services.AddDataMigration<SubscriptionEntitlementPartMigrations>()
             .AddContentPart<SubscriptionEntitlementPart>()
-            .UseDisplayDriver<SubscriptionEntitlementPartDisplayDriver>();
+            .UseDisplayDriver<SubscriptionEntitlementPartDisplayDriver>()
+            .AddHandler<SubscriptionEntitlementPartRolesHandler>();
     }
 }
 
@@ -173,6 +181,18 @@ public sealed class CheckoutStartup : StartupBase
         services.AddScoped<ICheckoutHandler, UserRegistrationCheckoutHandler>();
         services.AddScoped<ICheckoutHandler, ContentCheckoutHandler>();
         services.AddScoped<ICheckoutHandler, SubscriptionActivationCheckoutHandler>();
+
+        // A subscription whose payment is overdue becomes past due.
+        services.AddScoped<ITransactionEventHandler, SubscriptionOverdueTransactionHandler>();
+
+        // A subscription bought with a promise to pay starts once its first transaction is paid.
+        services.AddScoped<ITransactionEventHandler, SubscriptionFirstPaymentTransactionHandler>();
+
+        // One that ends before that first payment has its unpaid first transaction canceled, so nobody pays for nothing.
+        services.AddScoped<ISubscriptionLifecycleHandler, SubscriptionFirstCycleCancellationHandler>();
+
+        // An offline agreement's next period is invoiced only while its subscription is current.
+        services.AddScoped<ITransactionRenewalFilter, SubscriptionTransactionRenewalFilter>();
 
         services.AddDisplayDriver<CheckoutFlow, UserRegistrationCheckoutFlowDisplayDriver>();
         services.AddDisplayDriver<CheckoutFlow, ContentStepCheckoutFlowDisplayDriver>();
@@ -248,7 +268,23 @@ public sealed class TenantProvisioningStartup : StartupBase
 
         services.AddScoped<ITenantProvisioningJobStore, TenantProvisioningJobStore>();
         services.AddScoped<ITenantProvisioningService, TenantProvisioningService>();
+        services.AddScoped<TenantProvisioningFollowUp>();
+        services.AddScoped<ITenantPurchaseRulesProvider, TenantPurchaseRulesProvider>();
+        services.AddScoped<StoreRouteSegments>();
+
+        // Without Orchard Core's Feature Profiles no profile can be confirmed, so no site is sold (SEC-C18).
+        services.TryAddScoped<ITenantFeatureProfileCatalog, UnavailableTenantFeatureProfileCatalog>();
         services.AddScoped<ICheckoutHandler, TenantProvisioningCheckoutHandler>();
+
+        // A purchase saved before a rule existed, or edited around the step, is checked again before it is paid for.
+        services.AddScoped<ICheckoutPaymentGate, TenantProvisioningPaymentGate>();
+
+        // A site bought with a promise to pay is created once its transaction is paid.
+        services.AddScoped<TenantProvisioningPaymentRelease>();
+        services.AddScoped<ITransactionEventHandler, TenantProvisioningPaymentReceivedHandler>();
+
+        // One whose subscription ended first is given up, which frees the name, prefix and hosts held for it.
+        services.AddScoped<ISubscriptionLifecycleHandler, TenantProvisioningSubscriptionEndedHandler>();
         services.AddDisplayDriver<CheckoutFlow, TenantProvisioningStepDisplayDriver>();
 
         // A site that keeps serving after the customer stops paying costs the owner money indefinitely, so
@@ -280,6 +316,9 @@ public sealed class FeatureProfileTenantProvisioningStartup : StartupBase
     {
         services.AddContentPart<TenantOnboardingPart>()
             .UseDisplayDriver<FeatureProfilesTenantOnboardingPartDisplayDriver>();
+
+        // Registered after the unavailable default, so it is the one resolved.
+        services.AddScoped<ITenantFeatureProfileCatalog, FeatureProfilesTenantFeatureProfileCatalog>();
     }
 }
 
@@ -306,6 +345,8 @@ public sealed class InstallmentPlansStartup : StartupBase
 
         services.AddScoped<IInstallmentPlanStore, InstallmentPlanStore>();
         services.AddScoped<IInstallmentPlanService, DefaultInstallmentPlanService>();
+        services.AddScoped<InstallmentPlanCustomerResolver>();
+        services.AddScoped<InstallmentPlanCompletionAnnouncer>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(InstallmentPlanEmailKinds.Notice, LocalizationSource.Create<InstallmentPlansStartup>("Installment plan notice"), LocalizationSource.Create<InstallmentPlansStartup>("{{ InstallmentPlan }}: the plan."));
         services.AddScoped<ITransactionPaymentHandler, InstallmentPlanTransactionPaymentHandler>();

@@ -47,6 +47,79 @@ public sealed class McpFileProviderResolverTests : IDisposable
         Assert.False(provider.GetFileInfo(".env").Exists);
     }
 
+    [Theory]
+    [InlineData(" .env")]
+    [InlineData("/ .env")]
+    [InlineData(".env ")]
+    [InlineData("docs/ .env")]
+    public void Resolve_WithoutProviderName_HidesADotFileBehindSpaces(string path)
+    {
+        // Arrange
+        // Review 3: the tenant folder trims the path, so " .env" (a URI's "%20.env") read the hidden ".env".
+        var folder = Path.Combine(_appData, "Sites", "Default", DefaultMcpFileProviderResolver.TenantFolderName);
+        Directory.CreateDirectory(Path.Combine(folder, "docs"));
+        File.WriteAllText(Path.Combine(folder, ".env"), "KEY=value");
+        File.WriteAllText(Path.Combine(folder, "docs", ".env"), "KEY=value");
+        var provider = CreateResolver().Resolve(string.Empty);
+
+        // Act
+        var file = provider.GetFileInfo(path);
+
+        // Assert
+        Assert.False(file.Exists);
+    }
+
+    [Theory]
+    [InlineData("ENV~1")]
+    [InlineData("docs/ENV~1")]
+    [InlineData("GITCO~12")]
+    [InlineData("DOCS~1/handbook.md")]
+    public void Resolve_WithoutProviderName_RefusesAShortNameSegment(string path)
+    {
+        // Arrange
+        // Review 4: on a volume with 8.3 names, ENV~1 can be the short name of .env. A file literally named so stands in
+        // for it here, as test volumes may have short names turned off.
+        var folder = Path.Combine(_appData, "Sites", "Default", DefaultMcpFileProviderResolver.TenantFolderName);
+        Directory.CreateDirectory(Path.Combine(folder, "docs"));
+        Directory.CreateDirectory(Path.Combine(folder, "DOCS~1"));
+        File.WriteAllText(Path.Combine(folder, "ENV~1"), "KEY=value");
+        File.WriteAllText(Path.Combine(folder, "GITCO~12"), "KEY=value");
+        File.WriteAllText(Path.Combine(folder, "docs", "ENV~1"), "KEY=value");
+        File.WriteAllText(Path.Combine(folder, "DOCS~1", "handbook.md"), "# Handbook");
+        var provider = CreateResolver().Resolve(string.Empty);
+
+        // Act
+        var file = provider.GetFileInfo(path);
+
+        // Assert
+        Assert.False(file.Exists);
+    }
+
+    [Theory]
+    [InlineData("ENV~1", true)]
+    [InlineData("GITIGN~1", true)]
+    [InlineData("ENV~12.TXT", true)]
+    [InlineData("ENV~1.", true)]
+    [InlineData("ENV~1 .", true)]
+    [InlineData("ENV~1...", true)]
+    [InlineData("ENV~12.TXT.", true)]
+    [InlineData("ENV~1::$DATA", true)]
+    [InlineData("ENV~1:hidden", true)]
+    [InlineData("handbook.md.", false)]
+    [InlineData("handbook.md::$DATA", false)]
+    [InlineData("a~0b", false)]
+    [InlineData("notes~2024.md", false)]
+    [InlineData("draft~1-final.docx", false)]
+    [InlineData(".env", true)]
+    [InlineData("..", false)]
+    [InlineData("handbook~draft.md", false)]
+    [InlineData("notes~", false)]
+    [InlineData("handbook.md", false)]
+    public void IsHiddenSegment_RefusesDotNamesAndShortNames(string segment, bool expected)
+    {
+        Assert.Equal(expected, DefaultMcpFileProviderResolver.IsHiddenSegment(segment));
+    }
+
     [Fact]
     public void Resolve_WithUnknownProviderName_ReturnsNull()
     {

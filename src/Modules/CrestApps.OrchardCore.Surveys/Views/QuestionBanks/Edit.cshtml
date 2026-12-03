@@ -50,7 +50,7 @@
         <button class="btn btn-primary" type="submit">@T["Save"]</button>
         @if (!Model.IsNew)
         {
-            <button class="btn btn-danger action-bar-secondary" type="submit" asp-action="Delete" asp-route-id="@Model.Id" data-url-af="RemoveUrl" data-title="@T["Delete"]" data-message="@T["Delete this question bank and its questions? Published surveys keep the questions they drew from it."]">@T["Delete"]</button>
+            <button class="btn btn-danger action-bar-secondary" type="submit" asp-action="Delete" asp-route-id="@Model.Id" data-confirm-title="@T["Delete"]" data-confirm="@T["Delete this question bank and its questions? Published surveys keep the questions they drew from it."]" data-confirm-ok="@T["Delete"]">@T["Delete"]</button>
             <a class="btn btn-secondary cancel" role="button" asp-action="Bank" asp-route-id="@Model.Id">@T["Cancel"]</a>
         }
         else
@@ -59,3 +59,5 @@
         }
     </div>
 </form>
+
+<script asp-name="crestapps-browser" at="Foot"></script>

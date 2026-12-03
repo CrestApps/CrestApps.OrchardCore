@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Core.ModelBinding;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Marketplace.BackgroundTasks;
@@ -43,15 +44,19 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<VendorEarningIndexProvider>()
             .AddIndexProvider<VendorPayoutIndexProvider>();
         services.AddScoped<IVendorStore, VendorStore>();
+        // The vendor and settings editors post the commission from a number input.
+        services.AddInvariantNumberInputs();
         services.AddScoped<ICommercePersonalDataContributor, VendorPersonalDataContributor>();
         services.AddScoped<IVendorEarningStore, VendorEarningStore>();
         services.AddScoped<IVendorPayoutStore, VendorPayoutStore>();
+        services.AddScoped<MarketplacePayoutServices>();
         services.AddScoped<MarketplaceService>();
         services.AddScoped<IOrderEventHandler, MarketplaceOrderEventHandler>();
         services.AddSingleton<IBackgroundTask, MarketplaceBackgroundTask>();
 
         services.AddContentPart<VendorPart>()
-            .UseDisplayDriver<VendorPartDisplayDriver>();
+            .UseDisplayDriver<VendorPartDisplayDriver>()
+            .AddHandler<Handlers.VendorPartHandler>();
         services.AddDisplayDriver<Vendor, VendorDisplayDriver>();
         services.AddDisplayDriver<VendorEditViewModel, VendorEditDisplayDriver>();
         services.AddSiteDisplayDriver<MarketplaceSettingsDisplayDriver>();

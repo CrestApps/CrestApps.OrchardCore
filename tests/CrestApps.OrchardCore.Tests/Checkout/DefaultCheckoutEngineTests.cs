@@ -53,6 +53,24 @@ public sealed class DefaultCheckoutEngineTests
         Assert.Equal(1, attemptsAtProviderCall);
     }
 
+    [Fact]
+    public async Task BeginPaymentAsync_WithTheCallersIdempotencyKey_DerivesTheAttemptsKeyFromIt()
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var (engine, sessionStore) = CreateEngine(attemptStore, new RecordingProvider(ProviderKey));
+
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        // Act
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey, IdempotencyKey = "booking_balance_b1_1" }, TestContext.Current.CancellationToken);
+
+        // Assert
+        var attempt = Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken));
+
+        Assert.StartsWith("booking_balance_b1_1_", attempt.IdempotencyKey, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// The provider's reference is the only way to find the remote resource again. Storing it immediately is
     /// what stops a later failure in the same checkout from orphaning a real charge.
@@ -309,6 +327,41 @@ public sealed class DefaultCheckoutEngineTests
         var session = await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken);
 
         Assert.Equal(CheckoutSessionStatus.PaymentPending, session.Status);
+    }
+
+    /// <summary>
+    /// The sweep asks the provider about a checkout waiting on its payment on every run. Each run must not make the
+    /// checkout look fresh, or an abandoned 3-D Secure checkout never becomes old enough to expire.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_WhenStillWaitingOnTheProvider_KeepsTheTimeItStartedWaiting()
+    {
+        // Arrange
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var clock = new TestClock(DateTime.UtcNow);
+
+        var provider = new RecordingProvider(ProviderKey)
+        {
+            Verification = _ => new PaymentVerificationResult { Status = PaymentStatus.Unknown },
+        };
+
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, clock: clock);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        var startedWaitingUtc = (await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken)).ModifiedUtc;
+
+        // Act
+        clock.UtcNow = clock.UtcNow.AddMinutes(30);
+        await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        // Assert
+        var session = await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutSessionStatus.PaymentPending, session.Status);
+        Assert.Equal(startedWaitingUtc, session.ModifiedUtc);
     }
 
     [Fact]
@@ -713,6 +766,87 @@ public sealed class DefaultCheckoutEngineTests
         Assert.Equal(1, second.BeginCallCount);
     }
 
+    /// <summary>
+    /// SEC-C1: a buyer begins a payment for one total, then changes the checkout (express shipping, an order bump, a
+    /// taxed address) without beginning again and confirms the old payment. The engine must not complete a purchase
+    /// that was paid for less than it now costs: it refunds what was taken and records an issue instead.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TryCompleteAsync_WhenTheInvoiceGrewAfterThePaymentBegan_RefusesRefundsAndRecordsAnIssue(bool authoritativeAmount)
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var handler = new RecordingHandler();
+        var refunds = new RecordingRefundService();
+        var issues = new RecordingIssueRecorder();
+        var provider = new RecordingProvider(ProviderKey)
+        {
+            Verification = context => new PaymentVerificationResult
+            {
+                Status = PaymentStatus.Succeeded,
+                TransactionId = "txn-" + context.Attempt.ObligationId,
+                ReportsAuthoritativeAmount = authoritativeAmount,
+                Amount = authoritativeAmount ? context.Attempt.ExpectedAmount : 0m,
+                Currency = Currency,
+            },
+        };
+
+        var (engine, sessionStore) = CreateEngine(attemptStore, provider, handler, refunds, paymentIssues: issues);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        var begun = await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+        Assert.True(begun.Succeeded);
+
+        // The buyer switches to express shipping after the payment was begun for 30.
+        var session = await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken);
+        var invoice = session.GetOrCreate<CheckoutInvoice>();
+        invoice.InitialPaymentAmount = 45m;
+        invoice.DueNow = 45m;
+        invoice.GrandTotal = 45m;
+        session.Put(invoice);
+
+        var result = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(CheckoutCompletionStatus.Completed, result.Status);
+        Assert.Equal(0, handler.CompletingCount);
+
+        var refund = Assert.Single(refunds.Requests);
+        Assert.Equal("txn-" + CheckoutObligations.OneTime, refund.OriginalTransactionId);
+
+        var issue = Assert.Single(issues.Issues);
+        Assert.Equal(PaymentIssueKinds.PaymentShortOfInvoice, issue.Kind);
+        Assert.Equal("session-1", issue.ReferenceId);
+    }
+
+    /// <summary>
+    /// A payment that covers the invoice as it is now still completes, so the check refuses only what is short.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_WhenTheInvoiceShrankAfterThePaymentBegan_StillCompletes()
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var handler = new RecordingHandler();
+        var (engine, sessionStore) = CreateEngine(attemptStore, ConfirmingProvider(), handler);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey }, TestContext.Current.CancellationToken);
+
+        var session = await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken);
+        var invoice = session.GetOrCreate<CheckoutInvoice>();
+
+        // A code came off after the payment was begun for 30: the invoice is 20 now.
+        invoice.InitialPaymentAmount = 20m;
+        invoice.DueNow = 20m;
+        invoice.GrandTotal = 20m;
+        session.Put(invoice);
+
+        var result = await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckoutCompletionStatus.Completed, result.Status);
+        Assert.Equal(1, handler.CompletingCount);
+    }
+
     private static RecordingProvider ConfirmingProvider()
         => new(ProviderKey)
         {
@@ -778,6 +912,89 @@ public sealed class DefaultCheckoutEngineTests
         // Assert
         Assert.True(outcome.Succeeded);
     }
+
+    /// <summary>
+    /// Round 4: the store gives attempts back in no set order, and the payment issue for a payment short of the invoice
+    /// named the last one returned. It names the latest payment of the obligation.
+    /// </summary>
+    [Fact]
+    public async Task TryCompleteAsync_WhenSeveralPaymentsFallShort_NamesTheLatestPaymentInTheIssue()
+    {
+        var now = DateTime.UtcNow;
+
+        // The store returns the later payment first.
+        var attemptStore = new InMemoryPaymentAttemptStore(
+            SucceededAttempt("attempt-later", "txn-later", 20m, now.AddMinutes(-1)),
+            SucceededAttempt("attempt-earlier", "txn-earlier", 10m, now.AddMinutes(-5)));
+
+        var issues = new RecordingIssueRecorder();
+        var (engine, sessionStore) = CreateEngine(attemptStore, ConfirmingProvider(), paymentIssues: issues);
+        sessionStore.Seed(CreateSession(oneTimeAmount: 45m));
+
+        await engine.TryCompleteAsync("session-1", TestContext.Current.CancellationToken);
+
+        var issue = Assert.Single(issues.Issues);
+        Assert.Equal(PaymentIssueKinds.PaymentShortOfInvoice, issue.Kind);
+        Assert.Equal("txn-later", issue.ProviderReference);
+        Assert.Equal(30m, issue.Amount);
+    }
+
+    /// <summary>
+    /// Round 4: a charge the server makes without the payer present is marked on its attempt when it is begun, so a
+    /// decline reported later, by a webhook or the sweep, is not counted by the card-testing protection.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BeginPaymentAsync_KeepsWhetherThePaymentIsOffSessionOnItsAttempt(bool offSession)
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var (engine, sessionStore) = CreateEngine(attemptStore, new RecordingProvider(ProviderKey));
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        var providerData = offSession ? new Dictionary<string, string> { [CheckoutPaymentDataKeys.OffSession] = "true" } : null;
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey, ProviderData = providerData }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(offSession, Assert.Single(await attemptStore.GetBySessionAsync("session-1", TestContext.Current.CancellationToken)).IsOffSession);
+    }
+
+    /// <summary>
+    /// RL-2 owner decision (b): whether the begin came through a private proxy whose forwarded address no one applied is
+    /// kept on the checkout next to the network, so a decline reported later, by a webhook or the sweep, is judged by it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BeginPaymentAsync_KeepsWhetherTheNetworkIsASharedProxy(bool networkIsProxy)
+    {
+        var attemptStore = new InMemoryPaymentAttemptStore();
+        var (engine, sessionStore) = CreateEngine(attemptStore, new RecordingProvider(ProviderKey));
+        sessionStore.Seed(CreateSession(oneTimeAmount: 30m));
+
+        await engine.BeginPaymentAsync("session-1", new BeginPaymentOptions { ProviderKey = ProviderKey, ClientNetworkKey = "10.0.0.5", ClientNetworkIsProxy = networkIsProxy }, TestContext.Current.CancellationToken);
+
+        Assert.True((await sessionStore.GetAsync("session-1", TestContext.Current.CancellationToken)).TryGet<CheckoutClientInfo>(out var client));
+
+        Assert.Equal("10.0.0.5", client.NetworkKey);
+        Assert.Equal(networkIsProxy, client.NetworkIsProxy);
+    }
+
+    private static PaymentAttempt SucceededAttempt(string attemptId, string transactionId, decimal amount, DateTime createdUtc)
+        => new()
+        {
+            ItemId = attemptId,
+            SessionId = "session-1",
+            ProviderKey = ProviderKey,
+            ObligationId = CheckoutObligations.OneTime,
+            ExpectedAmount = amount,
+            ConfirmedAmount = amount,
+            Currency = Currency,
+            State = PaymentAttemptState.Succeeded,
+            TransactionId = transactionId,
+            CreatedUtc = createdUtc,
+            UpdatedUtc = createdUtc,
+        };
 
     private static CheckoutSession CreateSession(decimal oneTimeAmount, decimal recurringAmount = 0m)
     {
@@ -874,7 +1091,7 @@ public sealed class DefaultCheckoutEngineTests
             new Mock<ISession>().Object,
             clock ?? new TestClock(DateTime.UtcNow),
             NullLogger<DefaultCheckoutEngine>.Instance,
-            paymentIssues: paymentIssues);
+            paymentRecorders: new CheckoutPaymentRecorders(paymentIssues));
 
         return (engine, sessionStore);
     }

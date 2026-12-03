@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Orders.Api;
 
@@ -24,6 +25,12 @@ namespace CrestApps.OrchardCore.Orders.Api;
 internal static class OrderAdminApiEndpoints
 {
     public const string Tag = "Orders";
+
+    /// <summary>
+    /// The request group of Orchard Core's Rate Limits refunding and canceling an order over the API are tagged with: they
+    /// move money, so a leaked staff token or a runaway back-office job is held to 30 a minute per user.
+    /// </summary>
+    public const string MoneyRateLimitGroup = "order-refund";
 
     public static IEndpointRouteBuilder MapOrderAdminApi(this IEndpointRouteBuilder routes)
     {
@@ -49,6 +56,7 @@ internal static class OrderAdminApiEndpoints
         group.MapPost("orders/{orderId}/refunds", RefundAsync)
             .WithIdempotency()
             .WithName("RefundOrder")
+            .WithRateLimitGroup(MoneyRateLimitGroup)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -57,6 +65,7 @@ internal static class OrderAdminApiEndpoints
         group.MapPost("orders/{orderId}/cancel", CancelAsync)
             .WithIdempotency()
             .WithName("CancelOrder")
+            .WithRateLimitGroup(MoneyRateLimitGroup)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict)
@@ -167,6 +176,9 @@ internal static class OrderAdminApiEndpoints
 
         var result = await operations.RefundAsync(order, request?.Amount, request?.Reason, request?.Restock == true, GetActorName(httpContext), request?.AsStoreCredit == true, httpContext.RequestAborted);
 
+        // The refund reads the order again under its lock; the answer shows that copy, with the refund on it.
+        order = await orders.FindByIdAsync(orderId, httpContext.RequestAborted) ?? order;
+
         return await RespondAsync(result, order, operations, httpContext);
     }
 
@@ -189,6 +201,10 @@ internal static class OrderAdminApiEndpoints
         }
 
         var result = await operations.CancelAsync(order, request?.Note, request?.Refund == true, request?.Restock == true, GetActorName(httpContext), httpContext.RequestAborted);
+
+        // A refund made with it reads the order again under its lock, so the copy read here is from before; the answer
+        // shows the order as it was left, refunded and canceled.
+        order = await orders.FindByIdAsync(orderId, httpContext.RequestAborted) ?? order;
 
         return await RespondAsync(result, order, operations, httpContext);
     }

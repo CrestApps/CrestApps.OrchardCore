@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Chat.ViewModels;
@@ -20,6 +21,7 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly IAIToolInstanceAccessor _instanceAccessor;
+    private readonly AIProfileToolExposureValidator _exposureValidator;
 
     internal readonly IStringLocalizer S;
 
@@ -30,18 +32,21 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
     /// <param name="toolAccessEvaluator">The evaluator used to check tool access permissions.</param>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="instanceAccessor">The accessor used to resolve the tool instances the current user may assign.</param>
+    /// <param name="exposureValidator">Finds tools that people who can use the profile may not use.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AIProfilePostSessionDisplayDriver(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
         IAIToolAccessEvaluator toolAccessEvaluator,
         IHttpContextAccessor httpContextAccessor,
         IAIToolInstanceAccessor instanceAccessor,
+        AIProfileToolExposureValidator exposureValidator,
         IStringLocalizer<AIProfilePostSessionDisplayDriver> stringLocalizer)
     {
         _toolDefinitions = toolDefinitions.Value;
         _toolAccessEvaluator = toolAccessEvaluator;
         _httpContextAccessor = httpContextAccessor;
         _instanceAccessor = instanceAccessor;
+        _exposureValidator = exposureValidator;
         S = stringLocalizer;
     }
 
@@ -165,17 +170,24 @@ public sealed class AIProfilePostSessionDisplayDriver : DisplayDriver<AIProfile>
         }
 
         // Collect selected tool names from the posted model.
-        var selectedToolKeys = model.PostSessionTools?.Values?.SelectMany(x => x)?.Where(x => x.IsSelected).Select(x => x.ItemId);
-        var toolNames = Array.Empty<string>();
+        var selectedToolKeys = model.PostSessionTools?.Values?.SelectMany(x => x)?.Where(x => x.IsSelected).Select(x => x.ItemId) ?? [];
 
-        if (selectedToolKeys is not null && selectedToolKeys.Any())
-        {
-            toolNames = _toolDefinitions.GetSelectableTools().Keys
-                .Intersect(selectedToolKeys)
-                .ToArray();
-        }
+        // Filtered on save as on render; tools already on the profile that the user can't see are kept.
+        var toolNames = await AIToolSelectionFilter.FilterAsync(
+            selectedToolKeys,
+            profile.GetSettings<AIProfilePostSessionSettings>()?.ToolNames,
+            _toolDefinitions.GetSelectableTools().Keys,
+            tool => _toolAccessEvaluator.IsAuthorizedAsync(_httpContextAccessor.HttpContext?.User, tool));
 
         var toolInstanceNames = await GetSelectedInstanceNamesAsync(model);
+
+        // SEC-A3: a post-session tool runs for the person who had the conversation (or for no one, when the session
+        // closes on its own, and then a tool that needs a permission refuses), so the profile's session tools rule
+        // applies: it doesn't save with a tool that people who can use the profile may not use.
+        foreach (var issue in await _exposureValidator.ValidateAsync(profile, toolNames))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PostSessionTools), _exposureValidator.Describe(issue));
+        }
 
         profile.AlterSettings<AIProfilePostSessionSettings>(settings =>
         {

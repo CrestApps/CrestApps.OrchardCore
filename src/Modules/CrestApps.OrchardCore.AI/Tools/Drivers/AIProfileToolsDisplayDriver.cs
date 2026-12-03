@@ -1,6 +1,8 @@
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.AI.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ViewModels;
 using CrestApps.OrchardCore.AI.ViewModels;
 using Microsoft.AspNetCore.Http;
@@ -20,6 +22,7 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
     private readonly AIToolDefinitionOptions _toolDefinitions;
     private readonly IAIToolAccessEvaluator _toolAccessEvaluator;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly AIProfileToolExposureValidator _exposureValidator;
 
     internal readonly IStringLocalizer S;
 
@@ -29,16 +32,19 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
     /// <param name="toolDefinitions">The options containing registered AI tool definitions.</param>
     /// <param name="toolAccessEvaluator">The evaluator for checking tool access permissions.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor for retrieving the current user.</param>
+    /// <param name="exposureValidator">Finds tools that people who can use the profile may not use.</param>
     /// <param name="stringLocalizer">The string localizer for this driver.</param>
     public AIProfileToolsDisplayDriver(
         IOptions<AIToolDefinitionOptions> toolDefinitions,
         IAIToolAccessEvaluator toolAccessEvaluator,
         IHttpContextAccessor httpContextAccessor,
+        AIProfileToolExposureValidator exposureValidator,
         IStringLocalizer<AIProfileToolsDisplayDriver> stringLocalizer)
     {
         _toolDefinitions = toolDefinitions.Value;
         _toolAccessEvaluator = toolAccessEvaluator;
         _httpContextAccessor = httpContextAccessor;
+        _exposureValidator = exposureValidator;
         S = stringLocalizer;
     }
 
@@ -95,19 +101,25 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var selectedToolKeys = model.Tools?.Values?.SelectMany(x => x).Where(x => x.IsSelected).Select(x => x.ItemId);
+        var selectedToolKeys = model.Tools?.Values?.SelectMany(x => x).Where(x => x.IsSelected).Select(x => x.ItemId) ?? [];
 
-        var metadata = new FunctionInvocationMetadata();
+        // The editor shows only the tools the user may use, but a request can post any key: the same rule applies on
+        // save, and tools already on the profile that the user can't see are kept.
+        var metadata = new FunctionInvocationMetadata
+        {
+            Names = await AIToolSelectionFilter.FilterAsync(
+                selectedToolKeys,
+                GetSelectedToolNames(profile),
+                _toolDefinitions.GetSelectableTools().Keys,
+                tool => _toolAccessEvaluator.IsAuthorizedAsync(_httpContextAccessor.HttpContext?.User, tool)),
+        };
 
-        if (selectedToolKeys is null || !selectedToolKeys.Any())
+        // SEC-A3: each tool checks its permission against the caller, so a profile that people without it can use
+        // would hand them a tool that only refuses; one reachable by visitors who aren't signed in is the worst case.
+        // The post-session tools are checked by their own editor.
+        foreach (var issue in await _exposureValidator.ValidateAsync(profile, metadata.Names))
         {
-            metadata.Names = [];
-        }
-        else
-        {
-            metadata.Names = _toolDefinitions.GetSelectableTools().Keys
-                .Intersect(selectedToolKeys)
-                .ToArray();
+            context.Updater.ModelState.AddModelError(Prefix, _exposureValidator.Describe(issue));
         }
 
         profile.Put(metadata);
@@ -115,7 +127,7 @@ internal sealed class AIProfileToolsDisplayDriver : DisplayDriver<AIProfile>
         // Remove the legacy property key if it exists to complete migration.
         profile.Properties.Remove("AIProfileFunctionInvocationMetadata");
 
-        return Edit(profile, context);
+        return await EditAsync(profile, context);
     }
 
     /// <summary>

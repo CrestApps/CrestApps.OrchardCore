@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -49,6 +50,8 @@ public sealed class PlatformStartup : StartupBase
         services.AddDisplayDriver<ParentPolicyEditViewModel, ParentPolicyEditDisplayDriver>();
         services.AddPermissionProvider<PlatformPermissionProvider>();
         services.AddNavigationProvider<PlatformAdminMenu>();
+        services.AddDisplayDriver<HierarchyParentListItem, HierarchyParentListItemDisplayDriver>();
+        services.AddDisplayDriver<HierarchyChildListItem, HierarchyChildListItemDisplayDriver>();
     }
 }
 
@@ -96,6 +99,8 @@ public sealed class ParentStartup : StartupBase
         services.AddDisplayDriver<Navbar, ParentSwitcherNavbarDisplayDriver>();
         services.AddDisplayDriver<AuditTrailEvent, HierarchyAuditTrailEventDisplayDriver>();
         services.AddDisplayDriver<ChildTenantListItem, ChildTenantListItemDisplayDriver>();
+        services.AddDisplayDriver<ChildFeatureListItem, ChildFeatureListItemDisplayDriver>();
+        services.AddDisplayDriver<AccessGrantListItem, AccessGrantListItemDisplayDriver>();
         services.AddDisplayDriver<ChildTenantEditViewModel, ChildTenantEditDisplayDriver>();
         services.AddTransient<IConfigureOptions<AuditTrailOptions>, TenantHierarchyAuditTrailEventConfiguration>();
 
@@ -123,6 +128,7 @@ public sealed class ChildStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         ParentStartup.AddCommonServices(services);
+        services.AddSignedLinks();
 
         services
             .AddScoped<UserLinkStore>()

@@ -28,6 +28,7 @@ using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Memberships;
 
@@ -48,13 +49,18 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICartLineHandler, MembershipCartLineHandler>();
         services.AddSingleton<IBackgroundTask, MembershipsBackgroundTask>();
 
+        // The editor keeps the roles for whoever may not choose them; the handler refuses them on every other save.
         services.AddContentPart<MembershipPart>()
-            .UseDisplayDriver<MembershipPartDisplayDriver>();
+            .UseDisplayDriver<MembershipPartDisplayDriver>()
+            .AddHandler<MembershipPartRolesHandler>();
         services.AddDisplayDriver<Membership, MembershipDisplayDriver>();
 
         services.AddPermissionProvider<MembershipsPermissionProvider>();
         services.AddNavigationProvider<MembershipsAdminMenu>();
         services.AddNavigationProvider<MembershipsAccountMenu>();
+        services.AddSiteDisplayDriver<MembershipSettingsDisplayDriver>();
+        services.AddNavigationProvider<MembershipSettingsAdminMenu>();
+        services.AddSiteSettingsPermission(MembershipsConstants.SettingsGroupId, MembershipsPermissions.ManageMemberships);
 
         services.AddRecipeExecutionStep<MembershipsStep>();
         services.AddScoped<IRecipeStep, MembershipsRecipeStepSchema>();

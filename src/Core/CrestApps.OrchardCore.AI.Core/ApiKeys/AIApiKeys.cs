@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using CrestApps.OrchardCore.Core.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using OrchardCore;
@@ -53,12 +54,21 @@ public static class AIApiKeys
     /// </summary>
     public const string ProfileClaimType = "crestapps_api_key_profile";
 
+    /// <summary>
+    /// The claim on a caller signed in with a key that stands for no one in particular, such as a browser key or the A2A
+    /// host's key. AI tools treat such a caller as not signed in (<see cref="AIToolCallerAuthorization.IsSignedIn"/>).
+    /// </summary>
+    public const string AnonymousKeyClaimType = ToolCallerIdentity.AnonymousKeyClaimType;
+
     private const string ScopePrefix = "ai.";
 
     // OpenIddict keeps the scopes of a validated token in its own claim type.
     private const string OpenIddictScopeClaimType = "oi_scp";
 
     private const int PrefixLength = 12;
+
+    // The hash of an empty key, as before: an empty key never matches a stored hash.
+    private const string EmptyHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
     /// <summary>
     /// Makes a new key.
@@ -68,7 +78,7 @@ public static class AIApiKeys
     public static (string Key, string Prefix, string Hash) Generate(AIApiKeyKind kind)
     {
         var start = kind == AIApiKeyKind.Browser ? BrowserKeyStart : ServerKeyStart;
-        var key = start + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4)) + "_" + Base64Url(RandomNumberGenerator.GetBytes(24));
+        var key = start + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4)) + "_" + SecretTokens.Create(24);
 
         return (key, GetPrefix(key), Hash(key));
     }
@@ -95,7 +105,7 @@ public static class AIApiKeys
     /// <param name="key">The key.</param>
     /// <returns>The lowercase hex SHA-256 hash.</returns>
     public static string Hash(string key)
-        => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key ?? string.Empty)));
+        => string.IsNullOrEmpty(key) ? EmptyHash : SecretTokens.Hash(key);
 
     /// <summary>
     /// Checks a key against the one stored.
@@ -151,8 +161,10 @@ public static class AIApiKeys
 
         if (stored.Kind == AIApiKeyKind.Browser)
         {
-            // A browser key only chats with its profiles: no roles, no other scope.
+            // A browser key only chats with its profiles: no roles, no other scope. It is public, so the tools of the
+            // profiles treat its caller as a visitor.
             claims.Add(new Claim(ScopeClaimType, ScopePrefix + Scopes.Chat));
+            claims.Add(new Claim(AnonymousKeyClaimType, "true"));
             claims.AddRange(stored.AllowedProfileIds.Where(id => !string.IsNullOrEmpty(id)).Select(id => new Claim(ProfileClaimType, id)));
         }
         else
@@ -220,8 +232,6 @@ public static class AIApiKeys
         => !string.IsNullOrEmpty(profileId) &&
             user?.HasClaim(ProfileClaimType, profileId) == true;
 
-    private static string Base64Url(byte[] bytes)
-        => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
     /// <summary>
     /// The areas of the AI API. In OpenID scopes and on keys they read <c>ai.</c> and the area, such as <c>ai.calls</c>.

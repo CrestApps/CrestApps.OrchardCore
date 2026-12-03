@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Core.Throttling;
+using OrchardCore.RateLimits;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AgenticCommerce.Core;
 using CrestApps.OrchardCore.AgenticCommerce.Core.Models;
@@ -39,6 +41,7 @@ public sealed class Startup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton<global::CrestApps.OrchardCore.AgenticCommerce.Core.Security.AgentSignatureReplayGuard>();
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(AgenticCommerceStorage.CollectionName));
 
         services
@@ -48,6 +51,7 @@ public sealed class Startup : StartupBase
             .AddScoped<ICatalogEntryHandler<AgentPlatform>, AgentPlatformHandler>()
             .AddScoped<IAgentCheckoutStore, AgentCheckoutStore>()
             .AddScoped<IAgentCheckoutService, AgentCheckoutService>()
+            .AddScoped<AgentCheckoutSteps>()
             .AddScoped<IAgentItemResolver, ProductAgentItemResolver>()
             .AddScoped<IMerchantSigningKeyService, MerchantSigningKeyService>()
             .AddScoped<ISigningKeyImportSource, MerchantSigningKeyImportSource>()
@@ -71,6 +75,10 @@ public sealed class Startup : StartupBase
         services.AddSigningKeySet(MerchantSigningKeyService.KeySet, MerchantSigningKeyService.Configure);
 
         services.AddRecipeExecutionStep<AgentPlatformsStep>();
+
+        // Always on, for the bindings whose route the agent-checkout-complete request group doesn't cover (MCP and A2A):
+        // they carry completing on the route of every other operation. Tuned in CrestApps_Throttling:AttemptPolicies.
+        services.AddAttemptPolicy(AgenticCommerceAttemptPolicies.CheckoutComplete, 30, TimeSpan.FromMinutes(5));
     }
 }
 

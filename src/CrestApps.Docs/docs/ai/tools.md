@@ -131,6 +131,8 @@ When `createOrUpdateContentItem` is available alongside recipe-backed content sc
 | `removeContentPartDefinition` | Removes the content part definition. |
 | `applyContentTypeDefinitionFromRecipe` | Creates a new content type definition or updates an existing one. |
 
+`applyContentTypeDefinitionFromRecipe` needs **Edit content types** and `createOrUpdateWorkflow` needs **Manage workflows**, not **Manage recipes**, so each imports only its own recipe steps (`ContentDefinition` and `ReplaceContentDefinition`, or `WorkflowType`) and refuses a recipe with a script or file directive such as `[js: ...]` or `[file: ...]` in any value. Orchard Core evaluates those directives before a step runs, and they can read the site's configuration or change content. Use `importOrchardCoreRecipe`, which needs **Manage recipes**, for a recipe that needs them.
+
 ### Feature management tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Features`
@@ -313,7 +315,7 @@ The tool permissions are checked in two places:
 - **When tools are selected.** The tools editors of AI profiles, AI profile templates, chat interactions and the MCP server settings list only the tools the editing user holds `AccessAnyAITool` or `AccessAITool_{toolName}` for.
 - **When a chat interaction sends a message.** The tools selected on the interaction are checked again against the person chatting. A tool they are not authorized for is excluded from the request instead of failing it. The model then answers without that capability, which usually looks like an incomplete or degraded answer. Each excluded tool is reported in the logs with a `Warning` entry that lists the tool names and the permissions to grant, so check the application log first when an interaction behaves correctly for an administrator but not for another user.
 
-AI profile chats run the profile exactly as it is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Anyone allowed to query the profile can use all of its tools, without holding any tool permission. That includes anonymous visitors when the `Anonymous` role has `QueryAIProfile_{profileName}`.
+AI profile chats run the profile exactly as it is configured. This covers the admin chat, the frontend chat widget, and API or OpenID clients that query a profile. Anyone allowed to query the profile can use all of its tools, without holding any tool permission. That includes anonymous visitors when the `Anonymous` role has `QueryAIProfile_{profileName}`. The AI agent tools are the exception: each checks its own permission against the caller, as described in [AI agent tools check the caller](#ai-agent-tools-check-the-caller).
 
 :::warning[Choose a profile's tools for its least-privileged user]
 Do not attach tools that change data or site configuration, such as tools that create or edit content, enable features, manage tenants, run recipes, change settings, or send email or SMS, to a profile that less-privileged or anonymous users can query. Remember that text the model reads, such as uploaded documents, crawled pages and content items, can steer it toward calling those tools.
@@ -323,14 +325,50 @@ Do not attach tools that change data or site configuration, such as tools that c
 Custom roles and OpenID applications that query a profile need only the profile query permission to use its tools. To use the tools of a chat interaction, a user needs `AccessAnyAITool`, or the matching `AccessAITool_{toolName}` permission for every tool the interaction uses.
 :::
 
+### AI agent tools check the caller
+
+The tools of the **AI Agent** feature act on the site, so each one has a permission that the person driving the conversation must hold before it acts, whatever the profile allows. A caller who isn't signed in is refused, and so is a tool run with no caller at all, such as from post-session processing, a background task or a scheduled workflow. A refused tool answers the model with "You are not allowed to use this function." Only `listTimeZones` runs for anyone.
+
+| Tools | Permission the caller needs |
+| --- | --- |
+| `listAIProfiles`, `viewAIProfile` | `ManageAIProfiles` |
+| `listAIConversations`, `viewAIConversation`, `getAIContactMemory`, `summarizeAIQuality`, `listAITestCases`, `runAITests`, `listAIAlerts` | `ManageAIQuality` |
+| `queryChatSessionMetrics` | `ViewChatAnalytics` |
+| `applySiteSettings`, `getOrchardCoreRecipeJsonSchema`, `listOrchardCoreRecipeStepsAndSchemas`, `importOrchardCoreRecipe`, `listNonStartupRecipes`, `executeNonStartupRecipe` | `ManageRecipes` |
+| The tenant tools, and `listStartupRecipes` | `ManageTenants` |
+| `searchForContentItems` | `ListContent`, and only the items the caller may view are returned |
+| `getContentItemById`, `getLinkForContentItem` | `ViewContent` on the item |
+| `createOrUpdateContentItem` | `EditOwnContent`, then `EditContent` on the item, and `PublishContent` on it unless it stays a draft |
+| `publishContentItem`, `unpublishContentItem` | `PublishOwnContent`, then `PublishContent` on the item |
+| `deleteContentItem` | `DeleteOwnContent`, then `DeleteContent` on the item |
+| `cloneContentItem` | `CloneOwnContent`, then `CloneContent` on the item |
+| `getSampleContentItemForContentType`, `getContentItemSchema` and the content definition read tools | `ViewContentTypes` |
+| `applyContentTypeDefinitionFromRecipe`, `removeContentTypeDefinition`, `removeContentPartDefinition` | `EditContentTypes` |
+| The feature tools | `ManageFeatures` |
+| `sendEmail`, `sendSmsMessage`, `sendNotification` | `AccessAITool_sendEmail`, `AccessAITool_sendSmsMessage` or `AccessAITool_sendNotification` (or `AccessAnyAITool`) |
+| `getUserInfo` | `ViewUsers` |
+| `searchForUsers` | `ListUsers`, and only the users the caller may list are returned, with their id, user name, email, roles and whether they are enabled |
+| `getRoleInfo` | `ViewRoles` |
+| The workflow tools | `ManageWorkflows` |
+
+A check "on the item" is Orchard Core's own content check, so an author with only the "own" permissions acts on their own items, and content types with their own permissions are honored.
+
+An AI profile doesn't save with an AI agent tool, run during the conversation or as a post-session tool, that someone who can query the profile may not use: visitors who aren't signed in when the `Anonymous` role can query it, people who chat through a browser API key that names the profile (they aren't signed in either), or any role that can query it without the tool's permission. The rule applies everywhere a profile is saved: the profile editor, the profiles API, the `AIProfile` and `CreateAIProfileFromTemplate` recipe steps (an update is checked before anything is written), the profile wizard and builder, and restoring a version. A browser API key can't name a profile that has such a tool either. Grant the role the permission, remove the tool, or stop the role from querying the profile. Granting a role access to a profile later doesn't run this check, but the tool still refuses a caller without its permission.
+
+The tools editor of the **AI Completion using Direct Config** workflow task offers, and saves, only the tools the person editing the workflow may use, as the profile editor does; tools already on the task that they can't use are kept.
+
+A module registers the permission for its own tool with `services.RequireAIToolPermission(toolName, permission)` from `CrestApps.OrchardCore.AI.Core.Extensions`, and checks it at the start of the tool with `AIToolCallerAuthorization.IsAuthorizedForToolAsync(arguments.Services, Name)`.
+
 ### How the caller is resolved
 
-The identity used for the chat interaction check comes from the framework's `IUserAccessor` rather than from `IHttpContextAccessor`. This matters for SignalR: `HttpContext` is frequently unavailable inside hub invocations on long-lived transports, on backplane-delivered messages, and behind hosted SignalR services, so resolving the caller from the HTTP request could not be relied upon there. The AI chat and chat interaction hubs publish the connection's principal for the duration of every invocation, which means tool permissions are evaluated the same way over SignalR as they are over a regular HTTP request.
+The caller, for both the chat interaction check and the AI agent tools' own checks, comes from the framework's `IUserAccessor` rather than from `IHttpContextAccessor`. This matters for SignalR: `HttpContext` is frequently unavailable inside hub invocations on long-lived transports, on backplane-delivered messages, and behind hosted SignalR services, so resolving the caller from the HTTP request could not be relied upon there. The AI chat and chat interaction hubs publish the connection's principal for the duration of every invocation, which means tool permissions are evaluated the same way over SignalR as they are over a regular HTTP request.
 
-Two cases are treated differently:
+When there is no caller, or the caller isn't signed in, the two checks differ:
 
-- **No caller at all**, such as a background task, a workflow, or a recipe. Permission checks are skipped and every configured tool stays available, because trusted server-side code is not a security boundary.
-- **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission alone decides what they can use.
+- **The chat interaction check** (which tools a chat interaction may send) is skipped when there is no caller at all, such as a background task, a workflow or a recipe, so the configured tools are sent. For an unauthenticated caller it still runs, so whatever you grant the `Anonymous` role applies exactly as it does elsewhere in Orchard Core.
+- **The AI agent tools' own check** refuses both: a tool run with no caller (post-session processing, a background task, a scheduled workflow) and a caller who isn't signed in, including a browser API key, are refused, whatever the profile or interaction allows. See [AI agent tools check the caller](#ai-agent-tools-check-the-caller). Tools of other modules follow their own rules, described with each tool.
+
+An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission decides which of its tools are offered; an AI agent tool among them still refuses the visitor.
 
 ## Invocation Context (AIInvocationScope)
 

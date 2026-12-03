@@ -25,6 +25,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
 using OrchardCore.Liquid;
+using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -40,6 +41,8 @@ internal static class ApiAICompletionEndpoint
     {
         _ = builder.MapPost("api/ai/completion/chat", HandleAsync<T>)
             .AddEndpointFilter(ScopeLogsAsync<T>)
+            .AddEndpointFilter<AICompletionQuotaFilter>()
+            .WithRateLimitGroup(AICompletionQuotaFilter.RateLimitGroup)
             .DisableAntiforgery()
             .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = AIApiKeys.ApiSchemes })
             .WithTags(AIConversationsApiEndpoints.ChatTag)
@@ -69,6 +72,38 @@ internal static class ApiAICompletionEndpoint
         });
 
         return await next(context);
+    }
+
+    // An existing session still without a title gets one from the prompt: generated when the profile asks for it, and
+    // the prompt itself otherwise.
+    private static async Task SetBlankTitleAsync(
+        AIChatSession chatSession,
+        bool isNew,
+        AIProfile profile,
+        string userPrompt,
+        IAICompletionService completionService,
+        IAICompletionContextBuilder completionContextBuilder,
+        ITemplateService aiTemplateService,
+        IAIDeploymentManager deploymentManager)
+    {
+        if (isNew ||
+            string.IsNullOrWhiteSpace(userPrompt) ||
+            !(string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle))
+        {
+            return;
+        }
+
+        var titleUserPrompt = BuildTitleUserPrompt(profile, userPrompt);
+
+        if (profile.TitleType == AISessionTitleType.Generated)
+        {
+            chatSession.Title = await GetGeneratedTitleAsync(profile, titleUserPrompt, completionService, completionContextBuilder, aiTemplateService, deploymentManager);
+        }
+
+        if (string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle)
+        {
+            chatSession.Title = Str.Truncate(titleUserPrompt, 255);
+        }
     }
 
     private static async Task<IResult> HandleAsync<T>(
@@ -128,6 +163,12 @@ internal static class ApiAICompletionEndpoint
                 return TypedResults.NotFound();
             }
 
+            // The session is the parent profile's, so the caller must be allowed to use it as well as the template.
+            if (!await authorizationService.AuthorizeAsync(httpContextAccessor.HttpContext.User, AIPermissions.QueryAnyAIProfile, parentProfile))
+            {
+                return TypedResults.Forbid();
+            }
+
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, parentProfile, completionService, userPrompt: profile.Name, completionContextBuilder, aiTemplateService, deploymentManager);
 
             userPrompt = await liquidTemplateManager.RenderStringAsync(profile.PromptTemplate, NullEncoder.Default,
@@ -157,22 +198,7 @@ internal static class ApiAICompletionEndpoint
             (chatSession, isNew) = await GetSessionsAsync(sessionManager, requestData.SessionId, profile, completionService, userPrompt, completionContextBuilder, aiTemplateService, deploymentManager);
         }
 
-        if (!isNew &&
-            !string.IsNullOrWhiteSpace(userPrompt) &&
-                (string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle))
-        {
-            var titleUserPrompt = BuildTitleUserPrompt(profile, userPrompt);
-
-            if (profile.TitleType == AISessionTitleType.Generated)
-            {
-                chatSession.Title = await GetGeneratedTitleAsync(profile, titleUserPrompt, completionService, completionContextBuilder, aiTemplateService, deploymentManager);
-            }
-
-            if (string.IsNullOrWhiteSpace(chatSession.Title) || chatSession.Title == AIConstants.DefaultBlankSessionTitle)
-            {
-                chatSession.Title = Str.Truncate(titleUserPrompt, 255);
-            }
-        }
+        await SetBlankTitleAsync(chatSession, isNew, profile, userPrompt, completionService, completionContextBuilder, aiTemplateService, deploymentManager);
 
         AIChatSessionPrompt message;
 

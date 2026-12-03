@@ -1,3 +1,5 @@
+using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Core.Security;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -38,9 +40,9 @@ public abstract class LearningAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
 
         var services = arguments.Services;
-        var user = services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = services?.GetService<IUserAccessor>()?.User ?? services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
-        if (user?.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
+        if (!ToolCallerIdentity.IsSignedIn(user) || string.IsNullOrEmpty(user.FindFirstValue(ClaimTypes.NameIdentifier)))
         {
             return "This tool works only for a signed-in person.";
         }

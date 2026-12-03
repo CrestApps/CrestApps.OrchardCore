@@ -4,13 +4,16 @@ using CrestApps.Core;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Services;
+using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
+using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 
@@ -21,6 +24,8 @@ namespace CrestApps.OrchardCore.AI.Endpoints.Api;
 internal static class AIProfilesApiEndpoints
 {
     public const string Tag = "AI Profiles";
+
+    private static readonly JsonNodeOptions _caseInsensitive = new() { PropertyNameCaseInsensitive = true };
 
     public static IEndpointRouteBuilder MapAIProfilesApi(this IEndpointRouteBuilder routes)
     {
@@ -63,6 +68,7 @@ internal static class AIProfilesApiEndpoints
             .WithName("RestoreAIProfileVersion")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesValidationProblem()
             .WithSummary("Publishes a saved version again: the profile takes its settings back, saved as a new version.");
 
         return routes;
@@ -108,11 +114,13 @@ internal static class AIProfilesApiEndpoints
         return profile is null ? NotFound() : TypedResults.Ok(profile);
     }
 
-    private static async Task<Results<Created<AIProfile>, ValidationProblem, ProblemHttpResult>> CreateAsync(
+    internal static async Task<Results<Created<AIProfile>, ValidationProblem, ProblemHttpResult>> CreateAsync(
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor instanceAccessor)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -135,6 +143,12 @@ internal static class AIProfilesApiEndpoints
         }
 
         var profile = await profileManager.NewAsync(body, httpContext.RequestAborted);
+
+        if (await RefuseUnauthorizedToolsAsync(AsStored(profile), existing: null, httpContext, toolAccessEvaluator, instanceAccessor) is { } toolsRefused)
+        {
+            return toolsRefused;
+        }
+
         var validation = await profileManager.ValidateAsync(profile, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -147,12 +161,14 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.Created($"/{AIConversationsApiEndpoints.RoutePrefix}/profiles/{profile.ItemId}", profile);
     }
 
-    private static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
+    internal static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
         string profileId,
         JsonObject body,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIProfileManager profileManager)
+        IAIProfileManager profileManager,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor instanceAccessor)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Profiles, AIPermissions.ManageAIProfiles))
         {
@@ -171,14 +187,27 @@ internal static class AIProfilesApiEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["body"] = ["Send the settings to change as JSON."] });
         }
 
+        // The body is bound without regard to case, while the profile's own JSON is not: its keys take the profile's
+        // spelling first, so the copy whose tools are checked and the update that is saved read the same values. A
+        // lower-case "settings" or "properties" key slipped new tools past the check that way. Both objects match keys
+        // without regard to case, as the bound body did, so a flat key such as "systemMessage" still reaches the handler.
+        var current = JsonNode.Parse(JsonSerializer.Serialize(profile), _caseInsensitive) as JsonObject ?? [];
+        var changes = AISourceCatalogApi.NormalizeKeys(body, current);
+
         // The id and the name are what links and tools point to, so they stay.
-        body.Remove(nameof(AIProfile.ItemId));
-        body.Remove(nameof(AIProfile.Name));
+        changes.Remove(nameof(AIProfile.ItemId));
+        changes.Remove(nameof(AIProfile.Name));
 
         // Validate a copy first: the manager saves as it updates.
-        var copy = await profileManager.NewAsync(JsonSerializer.SerializeToNode(profile) is JsonObject current ? AISourceCatalogApi.Merge(current, body) : body, httpContext.RequestAborted);
+        var copy = await profileManager.NewAsync(AISourceCatalogApi.Merge(current, changes), httpContext.RequestAborted);
         copy.ItemId = profile.ItemId;
         copy.Name = profile.Name;
+
+        if (await RefuseUnauthorizedToolsAsync(AsStored(copy), profile, httpContext, toolAccessEvaluator, instanceAccessor) is { } toolsRefused)
+        {
+            return toolsRefused;
+        }
+
         var validation = await profileManager.ValidateAsync(copy, httpContext.RequestAborted);
 
         if (!validation.Succeeded)
@@ -186,7 +215,7 @@ internal static class AIProfilesApiEndpoints
             return AISourceCatalogApi.Invalid(validation);
         }
 
-        await profileManager.UpdateAsync(profile, body, httpContext.RequestAborted);
+        await profileManager.UpdateAsync(profile, changes, httpContext.RequestAborted);
 
         return TypedResults.Ok(profile);
     }
@@ -214,7 +243,7 @@ internal static class AIProfilesApiEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<Results<Ok<AIProfile>, ProblemHttpResult>> RestoreAsync(
+    internal static async Task<Results<Ok<AIProfile>, ValidationProblem, ProblemHttpResult>> RestoreAsync(
         string profileId,
         string versionId,
         HttpContext httpContext,
@@ -233,6 +262,17 @@ internal static class AIProfilesApiEndpoints
         if (profile is null || version.Snapshot is null)
         {
             return NotFound();
+        }
+
+        // SEC-A3: the version was valid when it was saved, but who can use the profile may have changed since. It is
+        // checked on a copy, so a refused restore leaves the profile as it is.
+        var candidate = profile.Clone();
+        AIProfileVersionRestorer.Restore(candidate, version.Snapshot);
+
+        if (httpContext.RequestServices?.GetService<AIProfileToolExposureValidator>() is { } exposureValidator &&
+            await exposureValidator.GetErrorsAsync(candidate) is { Count: > 0 } exposureErrors)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["tools"] = [.. exposureErrors] });
         }
 
         AIProfileVersionRestorer.Restore(profile, version.Snapshot);
@@ -255,9 +295,59 @@ internal static class AIProfilesApiEndpoints
             profile.TryGet<AIProfileVersionMetadata>(out var version) ? version.Version : null,
             profile.CreatedUtc);
 
+    // The package's handler builds Properties and Settings as case-sensitive dictionaries, while the store reads the saved
+    // document back without regard to case. The tools are checked on the profile as the store will read it, so an inner key
+    // in another case, such as "functioninvocationmetadata", cannot hide a tool from the check and run later.
+    private static AIProfile AsStored(AIProfile profile)
+        => JsonSerializer.Deserialize<AIProfile>(JsonSerializer.Serialize(profile)) ?? profile;
+
     private static ProblemHttpResult Forbidden()
         => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Forbidden");
 
     private static ProblemHttpResult NotFound()
         => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not found");
+
+    // The editors offer only the tools and tool instances the caller may use; the API takes raw JSON, so the same rule is
+    // applied to every place a profile gets them: its tools (and the older settings key the package falls back to when
+    // there are none), its tool instances, and the post-session tools and instances of the profile and of each task, which
+    // run after the session with no user. A tool or instance the caller may not use (and the profile did not already
+    // have in the same place) is a validation error. An instance is checked by its function, as the editor offers it.
+    private static async Task<ValidationProblem> RefuseUnauthorizedToolsAsync(
+        AIProfile profile,
+        AIProfile existing,
+        HttpContext httpContext,
+        IAIToolAccessEvaluator toolAccessEvaluator,
+        IAIToolInstanceAccessor instanceAccessor)
+    {
+        Func<string, Task<bool>> isAuthorized = tool => toolAccessEvaluator.IsAuthorizedAsync(httpContext.User, tool);
+        var accessibleInstances = (await instanceAccessor.GetAccessibleInstancesAsync(httpContext.RequestAborted))
+            .Select(instance => instance.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Func<string, Task<bool>> isInstanceAuthorized = name => Task.FromResult(accessibleInstances.Contains(name));
+
+        var refused = new List<string>();
+        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(AIProfileToolNames.Session(profile), existing is null ? null : AIProfileToolNames.Session(existing), isAuthorized));
+        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(AIProfileToolNames.PostSession(profile), existing is null ? null : AIProfileToolNames.PostSession(existing), isAuthorized));
+        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(profile.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames, existing?.GetOrCreate<AIToolInstanceMetadata>().ToolInstanceNames, isInstanceAuthorized));
+        refused.AddRange(await AIToolSelectionFilter.GetUnauthorizedAdditionsAsync(AIProfileToolNames.PostSessionInstances(profile), existing is null ? null : AIProfileToolNames.PostSessionInstances(existing), isInstanceAuthorized));
+        refused = refused.Distinct(StringComparer.Ordinal).ToList();
+
+        var errors = new List<string>();
+
+        if (refused.Count > 0)
+        {
+            errors.Add($"You may not give a profile these tools: {string.Join(", ", refused)}.");
+        }
+
+        // SEC-A3: as in the editor, a profile doesn't save with a tool, run during the conversation or after it, that
+        // people who can use the profile may not use.
+        if (httpContext.RequestServices?.GetService<AIProfileToolExposureValidator>() is { } exposureValidator)
+        {
+            errors.AddRange(await exposureValidator.GetErrorsAsync(profile));
+        }
+
+        return errors.Count == 0
+            ? null
+            : TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["tools"] = [.. errors] });
+    }
 }

@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Core.Services;
+using CrestApps.OrchardCore.Core.Throttling;
+using CrestApps.OrchardCore.YesSql.Core.Retention;
 using CrestApps.OrchardCore.Wizard.Contents;
 using CrestApps.OrchardCore.Wizard.Core.Indexes;
 using CrestApps.OrchardCore.Wizard.Core.Migrations;
@@ -20,6 +22,7 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
+using OrchardCore.RateLimits;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
 
@@ -43,6 +46,9 @@ public sealed class Startup : StartupBase
 
         services.AddDataMigration<WizardMigrations>()
             .AddIndexProvider<WizardSessionIndexProvider>();
+
+        // Pending sessions nobody came back to are removed by the platform retention task.
+        services.AddRetentionPolicy<WizardSessionRetentionPolicy>();
     }
 }
 

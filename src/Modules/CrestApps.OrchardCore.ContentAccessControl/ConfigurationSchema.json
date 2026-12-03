@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CrestApps Content Access Control configuration",
+  "description": "The settings of the Content Access Control module read from appsettings.json, in the OrchardCore section of the host or a tenant.",
+  "type": "object",
+  "properties": {
+    "OrchardCore": {
+      "type": "object",
+      "properties": {
+        "CrestApps": {
+          "type": "object",
+          "properties": {
+            "ContentAccessControl": {
+              "type": "object",
+              "properties": {
+                "Search": {
+                  "type": "object",
+                  "description": "How the search page fills a page whose hits the searcher may not view.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "MaxScannedHits": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 3000,
+                      "description": "The most hits one search request reads, from the first hit of the page asked for, to fill a page whose hits the searcher may not view. Past it, the page shows the hits found so far."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

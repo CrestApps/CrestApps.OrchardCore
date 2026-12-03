@@ -32,7 +32,7 @@ namespace CrestApps.OrchardCore.Workforce.Controllers;
 /// with the portal's manifest, service worker and the worker's calendar feed.
 /// </summary>
 [Feature(WorkforceConstants.Features.Portal)]
-public sealed class MyWorkController : Controller
+public sealed partial class MyWorkController : Controller
 {
     private const int ScheduleDays = 28;
 
@@ -766,7 +766,11 @@ public sealed class MyWorkController : Controller
             return BadRequest();
         }
 
-        await _pushService.SubscribeAsync(worker.ItemId, input.Endpoint, input.Keys.P256dh, input.Keys.Auth, Request.Headers.UserAgent.ToString(), HttpContext.RequestAborted);
+        // An endpoint on the site's own network, or outside the allowed push services, is refused.
+        if (await _pushService.SubscribeAsync(worker.ItemId, input.Endpoint, input.Keys.P256dh, input.Keys.Auth, Request.Headers.UserAgent.ToString(), HttpContext.RequestAborted) is null)
+        {
+            return BadRequest();
+        }
 
         return NoContent();
     }
@@ -818,119 +822,6 @@ public sealed class MyWorkController : Controller
     [HttpGet("my-work/{**path}", Order = 1000)]
     public IActionResult MovedToAdmin(string path)
         => LocalRedirect(Url.Content("~/Admin/my-work" + (string.IsNullOrEmpty(path) ? string.Empty : "/" + path)) + Request.QueryString);
-
-    /// <summary>
-    /// The portal's web app manifest, so it can be installed.
-    /// </summary>
-    /// <returns>The manifest.</returns>
-    [AllowAnonymous]
-    [HttpGet("my-work/manifest.webmanifest")]
-    public async Task<IActionResult> Manifest()
-    {
-        var site = await _siteService.GetSiteSettingsAsync();
-        var icons = Url.Content("~/CrestApps.OrchardCore.Workforce/portal/");
-        var manifest = new
-        {
-            name = S["My Work: {0}", site.SiteName].Value,
-            short_name = S["My Work"].Value,
-            description = S["Your shifts, time off and notifications."].Value,
-            start_url = Url.Content("~/Admin/my-work"),
-            scope = Url.Content("~/Admin/my-work"),
-            display = "standalone",
-            background_color = "#ffffff",
-            theme_color = "#2b8a3e",
-            lang = CultureInfo.CurrentUICulture.Name,
-            icons = new object[]
-            {
-                new { src = icons + "icon-192.png", sizes = "192x192", type = "image/png", purpose = "any" },
-                new { src = icons + "icon-512.png", sizes = "512x512", type = "image/png", purpose = "any" },
-                new { src = icons + "icon-maskable-512.png", sizes = "512x512", type = "image/png", purpose = "maskable" },
-            },
-        };
-
-        return new JsonResult(manifest) { ContentType = "application/manifest+json" };
-    }
-
-    /// <summary>
-    /// The portal's service worker: it shows push notifications and opens their page, and shows a page of its own
-    /// when the portal is opened offline.
-    /// </summary>
-    /// <returns>The script.</returns>
-    [AllowAnonymous]
-    [HttpGet("my-work/sw.js")]
-    public IActionResult ServiceWorker()
-    {
-        var home = Url.Content("~/Admin/my-work");
-        var icon = Url.Content("~/CrestApps.OrchardCore.Workforce/portal/icon-192.png");
-        var offline = System.Text.Json.JsonSerializer.Serialize(S["You're offline. My Work needs a connection; it will load again once you're back online."].Value);
-        var offlinePages = System.Text.Json.JsonSerializer.Serialize(HttpContext.RequestServices.GetService<IOptions<MyWorkOfflineOptions>>()?.Value.Pages.Select(page => Url.Content(page)).ToArray() ?? []);
-
-        // Pages that work offline are fetched from the network first and their last copy kept, with what they
-        // loaded; other pages show a message when offline.
-        var script = $$"""
-            const home = '{{home}}';
-            const icon = '{{icon}}';
-            const offlinePages = {{offlinePages}};
-            const pageCache = 'my-work-pages-v1';
-            const assetCache = 'my-work-assets-v1';
-            const isOfflinePage = url => offlinePages.some(page => url.pathname === page || url.pathname.startsWith(page + '/'));
-            const offlineMessage = () => new Response(
-                '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>My Work</title><p style="font-family:system-ui;padding:2rem">' + {{offline}} + '</p>',
-                { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-            const networkFirst = (request, cacheName, fallback) => fetch(request).then(response => {
-                if (response.ok || response.type === 'opaque') {
-                    const copy = response.clone();
-                    caches.open(cacheName).then(cache => cache.put(request, copy));
-                }
-                return response;
-            }).catch(() => caches.match(request, { ignoreSearch: cacheName === pageCache }).then(hit => hit || fallback()));
-            self.addEventListener('install', event => {
-                self.skipWaiting();
-                event.waitUntil(caches.open(pageCache).then(cache => Promise.all(offlinePages.map(page => cache.add(page).catch(() => { })))));
-            });
-            self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
-            self.addEventListener('fetch', event => {
-                const request = event.request;
-                if (request.method !== 'GET') {
-                    return;
-                }
-                const url = new URL(request.url);
-                if (request.mode === 'navigate') {
-                    event.respondWith(isOfflinePage(url) ? networkFirst(request, pageCache, offlineMessage) : fetch(request).catch(offlineMessage));
-                    return;
-                }
-                if (offlinePages.length > 0 && ['script', 'style', 'font', 'image', 'manifest'].includes(request.destination)) {
-                    event.respondWith(networkFirst(request, assetCache, () => Response.error()));
-                }
-            });
-            self.addEventListener('push', event => {
-                let data = {};
-                try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data ? event.data.text() : '' }; }
-                event.waitUntil(self.registration.showNotification(data.title || 'My Work', { body: data.body || '', icon, badge: icon, data: { url: data.url || home } }));
-            });
-            self.addEventListener('notificationclick', event => {
-                event.notification.close();
-                const url = (event.notification.data && event.notification.data.url) || home;
-                event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windows => {
-                    for (const client of windows) {
-                        if (client.url.includes(home) && 'focus' in client) {
-                            client.navigate(url);
-                            return client.focus();
-                        }
-                    }
-                    return self.clients.openWindow(url);
-                }));
-            });
-            """;
-
-        Response.Headers["Service-Worker-Allowed"] = Url.Content("~/Admin/my-work");
-        Response.Headers.CacheControl = "no-cache";
-
-        // The service worker is served here, outside the admin, but looks after the My Work pages in the admin.
-        Response.Headers["Service-Worker-Allowed"] = home;
-
-        return Content(script, "text/javascript; charset=utf-8");
-    }
 
     private async Task<(StaffMember Worker, IActionResult Denied)> AuthorizeAsync()
     {

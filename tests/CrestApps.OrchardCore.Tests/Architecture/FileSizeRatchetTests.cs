@@ -8,9 +8,13 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// helpers and the three roll-up implementations in this codebase came to exist.
 /// <para>
 /// This is a ratchet, not a bar: the files that are already too long are listed with their current size, and the
-/// test fails when a listed file grows or a new one crosses the line. Failing on the existing ten would mean
-/// either ten refactors before any unrelated change could land, or the whole rule being suppressed — and a
-/// suppressed rule stops anybody noticing the eleventh.
+/// test fails when a listed file grows or a new one crosses the line. Failing on the existing ones would mean
+/// either a refactor of each before any unrelated change could land, or the whole rule being suppressed — and a
+/// suppressed rule stops anybody noticing the next one.
+/// </para>
+/// <para>
+/// It began with the Contact Center, Telephony and Omnichannel projects and now reads every C# file under
+/// <c>src</c> (CQ-10 in <c>docs/engineering/review-2026-11/04-code-quality.md</c>).
 /// </para>
 /// </summary>
 public sealed class FileSizeRatchetTests
@@ -20,33 +24,101 @@ public sealed class FileSizeRatchetTests
     /// </summary>
     private const int MaximumLines = 800;
 
-    private static readonly string[] _scannedProjects =
-    [
-        Path.Combine("Core", "CrestApps.OrchardCore.ContactCenter.Core"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.ContactCenter"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Telephony"),
-        Path.Combine("Core", "CrestApps.OrchardCore.Telnyx.Core"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Telnyx"),
-        Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Messaging.Core"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Messaging"),
-        Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Messaging.Sms.Core"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Messaging.Sms"),
-        Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Messaging.Email.Core"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Messaging.Email"),
-        Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Automation.Core"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Email"),
-        Path.Combine("Core", "CrestApps.OrchardCore.Omnichannel.Voice.Core"),
-        Path.Combine("Modules", "CrestApps.OrchardCore.Omnichannel.Voice"),
-    ];
-
     /// <summary>
     /// The files that were already over the line when the ratchet was set, and the size each was at. A file may
     /// shrink freely — lowering its number here is the point — but it may not grow.
     /// </summary>
     private static readonly Dictionary<string, int> _existing = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["src/Modules/CrestApps.OrchardCore.Telephony/Hubs/TelephonyHub.cs"] = 1237,
+        ["src/Abstractions/CrestApps.OrchardCore.Dispatch.Abstractions/Models/FieldModels.cs"] = 809,
+        ["src/Core/CrestApps.OrchardCore.AI.Core/Services/DataSourceIndexingService.cs"] = 1384, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.AgenticCommerce.Core/Services/AgentCheckoutService.cs"] = 1408, // lowered in round 5 of PR #1319; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Calendars.Core/Services/DefaultCalendarEventManager.cs"] = 1035,
+        ["src/Core/CrestApps.OrchardCore.Carts.Core/Services/CartService.cs"] = 814,
+        ["src/Core/CrestApps.OrchardCore.Checkout.Core/Services/DefaultCheckoutEngine.cs"] = 1346, // lowered in round 5 of PR #1319; lower as it is paid down
+        // Existing debt from main's #1389 (Report Builder run on request, sorting, filters), baselined when PR #1319 merged main;
+        // remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Reports.Core/Designer/ReportDesignDocumentBuilder.cs"] = 1135,
+        ["src/Core/CrestApps.OrchardCore.Reports.Core/Designer/ReportQueryEngine.cs"] = 1177,
+        ["src/Core/CrestApps.OrchardCore.Scheduling.Core/Services/DefaultAppointmentService.cs"] = 849, // lowered in round 5 of PR #1319; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Subscriptions.Core/Services/DefaultInstallmentPlanService.cs"] = 1742, // lowered from main's 1813 in round 5 of PR #1319 (the customer resolver moved out); lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.TenantHierarchy.Core/Services/TenantHierarchyBroker.cs"] = 1126,
+        ["src/Core/CrestApps.OrchardCore.WorkOrders.Core/Services/WorkOrderService.cs"] = 932, // raised for main's #1330 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Workforce.Core/Services/DefaultSchedulePlanningService.cs"] = 817, // raised for main's #1343 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskAriClient.cs"] = 930,
+        ["src/Modules/CrestApps.OrchardCore.Asterisk/Services/AsteriskTelephonyProviderBase.cs"] = 1348,
         ["src/Modules/CrestApps.OrchardCore.ContactCenter/Reports/Providers/EnterpriseInteractionReportProvider.cs"] = 1148,
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/BackgroundTasks/ImportFilesBackgroundTask.cs"] = 1661, // raised for main's #1343 when PR #1319 merged main; lowered in review 4; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.ContentTransfer/Controllers/AdminController.cs"] = 1686, // lowered in round 5 of PR #1319, raised for main's #1392 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.DncRegistry/Services/DefaultLocalDncListManager.cs"] = 1259,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Controllers/ActivitiesController.cs"] = 2259, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Reports/EnterpriseActivityReportProvider.cs"] = 891,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/DefaultContactActivityBatchLoader.cs"] = 1367,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/LeadConversionService.cs"] = 906,
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Sms/Handlers/SmsOmnichannelEventHandler.cs"] = 1478,
+        ["src/Modules/CrestApps.OrchardCore.Products/Services/ProductListingService.cs"] = 1509,
+        ["src/Modules/CrestApps.OrchardCore.Recipes/Startup.cs"] = 1894,
+        // Existing debt from main's #1389 (Report Builder run on request, sorting, filters), baselined when PR #1319 merged main;
+        // remove as it is paid down.
+        ["src/Modules/CrestApps.OrchardCore.Reports/Designer/Services/ReportDesignRunner.cs"] = 1230,
+        ["src/Modules/CrestApps.OrchardCore.Stripe/Services/StripeCheckoutPaymentProvider.cs"] = 1024,
+        ["src/Modules/CrestApps.OrchardCore.Telephony/Hubs/TelephonyHub.cs"] = 1237,
+        ["src/Modules/CrestApps.OrchardCore.TenantHierarchy/Controllers/ChildTenantsController.cs"] = 879, // lowered in round 5 of PR #1319; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Transactions/Services/DefaultTransactionCommandService.cs"] = 1377, // raised for main's #1331 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Workforce/Controllers/MyWorkController.cs"] = 1034, // lowered in round 5 of PR #1319; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Workforce/Controllers/SchedulesController.cs"] = 956, // lowered in round 5 of PR #1319; lower as it is paid down
+
+        // Existing debt from main's #1332 (Payroll, Banking, Approvals, Income Tax, PDF), baselined when PR #1319 merged main;
+        // remove as it is paid down. Sizes as of main's #1336, which added index declarations to four of them.
+        ["src/Core/CrestApps.OrchardCore.Banking.Core/Disbursements/Services/DisbursementService.cs"] = 886, // raised for main's #1357 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Banking/Checks/Controllers/ChecksController.cs"] = 1181, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Payroll/ViewModels/PayrollViewModels.cs"] = 859, // added for main's #1397 when PR #1319 merged main; split it to remove
+        ["src/Core/CrestApps.OrchardCore.Taxation.Core/TaxForms/TaxFormFormulas.cs"] = 855, // added for main's #1371-#1377 when PR #1319 merged main; split it to remove
+        ["src/Modules/CrestApps.OrchardCore.Omnichannel.Managements/Services/DefaultSubjectActionExecutor.cs"] = 887, // added for main's #1371-#1377 when PR #1319 merged main; split it to remove
+        ["src/Core/CrestApps.OrchardCore.Banking.Core/Checks/Services/CheckService.cs"] = 868, // added for main's #1359-#1365 when PR #1319 merged main; split it to remove
+        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/EFiling.cs"] = 840, // added for main's #1359-#1365 when PR #1319 merged main; split it to remove
+        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/TaxReturns.cs"] = 943, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Calculation/PayCalculationSteps.cs"] = 1123, // raised for main's #1356 and #1397
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/Garnishments.cs"] = 1069,
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayProfileServices.cs"] = 925, // raised for main's #1359-#1365 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayRunServices.cs"] = 1211, // raised for main's #1359-#1365 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Payroll.Core/Services/PayrollFilings.cs"] = 998, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Taxation.Core/Services/IncomeTaxRules.cs"] = 1118, // raised for main's #1359-#1365 and #1397 when PR #1319 merged main; lower as it is paid down
+
+        // Existing debt from main's #1331 (Invoicing and Billing), baselined when PR #1319 merged main;
+        // remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultEstimateCommandService.cs"] = 842,
+        ["src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultInvoiceCommandService.cs"] = 1193,
+        ["src/Modules/CrestApps.OrchardCore.Invoicing/Orders/OrderDocuments.cs"] = 1120,
+
+        // Existing debt from main's #1330 (help desk), baselined when PR #1319 merged main;
+        // remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Tickets.Core/Services/DefaultTicketService.cs"] = 1941,
+        ["src/Core/CrestApps.OrchardCore.TimeTracker.Core/Services/DefaultTimeTrackerService.cs"] = 1006,
+        ["src/Modules/CrestApps.OrchardCore.Tickets/Controllers/TicketsController.cs"] = 1748, // raised for main's #1371-#1377 when PR #1319 merged main; lower as it is paid down
+        ["src/Modules/CrestApps.OrchardCore.Tickets/Portal/TicketPortalController.cs"] = 970,
+
+        // Existing debt from main's #1343 (Learning), baselined when PR #1319 merged main;
+        // remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Learning.Core/Services/DefaultLearnerProgressService.cs"] = 1010, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+        ["src/Core/CrestApps.OrchardCore.Learning.Coursework.Core/Services/DefaultSubmissionService.cs"] = 868,
+        ["src/Core/CrestApps.OrchardCore.Learning.Packages.Core/Scorm/Scorm2004DataModel.cs"] = 822,
+        ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Services/XapiStatementService.cs"] = 951,
+        ["src/Core/CrestApps.OrchardCore.Learning.Xapi.Core/Validation/XapiStatementValidator.cs"] = 879,
+        ["src/Core/CrestApps.OrchardCore.Scheduling.Core/Services/DefaultSchedulingSessionService.cs"] = 843,
+        ["src/Modules/CrestApps.OrchardCore.Learning.Assessments/ContentTransfer/Moodle/MoodleImportHandler.cs"] = 1231, // raised for main's #1379-#1390 when PR #1319 merged main; lower as it is paid down
+
+        // Existing debt from main's #1379-#1390 (Surveys, email channel and AI email automation, Payroll, Learning on Surveys),
+        // baselined when PR #1319 merged main; remove as it is paid down.
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Invitations/SurveyInvitationService.cs"] = 1723,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Qti/QtiItemParser.cs"] = 1244,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyMaintenanceService.cs"] = 1011,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Runtime/SurveyResponseService.cs"] = 2539,
+        ["src/Core/CrestApps.OrchardCore.Surveys.Core/Services/SurveyDefinitionValidator.cs"] = 1099,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/QuestionBanksController.cs"] = 805,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyResponsesController.cs"] = 829,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/Controllers/SurveyRunnerController.cs"] = 1100,
+        ["src/Modules/CrestApps.OrchardCore.Surveys/DataSources/SurveysDataSetBase.cs"] = 996,
     };
 
     [Fact]
@@ -124,29 +196,22 @@ public sealed class FileSizeRatchetTests
 
     private static IEnumerable<(string RelativePath, int Lines)> EnumerateSourceFiles(string repositoryRoot)
     {
-        foreach (var project in _scannedProjects)
+        var scanned = 0;
+
+        foreach (var file in SourceTreeFiles.Enumerate(Path.Combine(repositoryRoot, "src"), "*.cs", IsSkippedDirectory))
         {
-            var root = Path.Combine(repositoryRoot, "src", project);
+            scanned++;
 
-            if (!Directory.Exists(root))
-            {
-                continue;
-            }
-
-            foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
-            {
-                if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal) ||
-                    file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                yield return (
-                    Path.GetRelativePath(repositoryRoot, file).Replace('\\', '/'),
-                    File.ReadAllLines(file).Length);
-            }
+            yield return (
+                Path.GetRelativePath(repositoryRoot, file).Replace('\\', '/'),
+                File.ReadAllLines(file).Length);
         }
+
+        Assert.True(scanned > 5000, $"Only {scanned} source files were scanned; the scan no longer matches the repository layout.");
     }
+
+    private static bool IsSkippedDirectory(string directory)
+        => SourceTreeFiles.IsBuildOutputDirectory(directory) || Path.GetFileName(directory) is "node_modules" or "wwwroot";
 
     private static string FindRepositoryRoot()
     {

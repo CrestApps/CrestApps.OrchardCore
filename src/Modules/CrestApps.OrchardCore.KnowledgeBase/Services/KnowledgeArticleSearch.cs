@@ -158,13 +158,13 @@ public sealed class KnowledgeArticleSearch
 
         if (!ContentAccessRoles.SeesEverything(user))
         {
-            var roles = ContentAccessRoles.GetReaderRoles(user).ToArray();
+            var roles = ContentAccessRoles.GetIndexedReaderRoles(user);
             query = query.Where(index => index.ContentItemId.IsIn<ContentAccessRoleIndex>(row => row.ContentItemId, row => row.RoleName.IsIn(roles)));
         }
 
         if (readerRoles is not null)
         {
-            var reader = readerRoles.ToArray();
+            var reader = readerRoles.Select(ContentAccessRoleIndex.ToIndexedRoleName).ToArray();
             query = query.Where(index => index.ContentItemId.IsIn<ContentAccessRoleIndex>(row => row.ContentItemId, row => row.RoleName.IsIn(reader)));
         }
 

@@ -52,8 +52,12 @@
 		if (!international && digits.length <= 10 || international && digits.charAt(0) === "1" && digits.length <= 11) return formatNanpNumber(digits, international);
 		return international ? formatInternationalNumber(digits) : digits;
 	}
+	// src/Modules/CrestApps.OrchardCore.Resources/Assets/js/browser/html.js
+	function escapeHtml(value) {
+		return String(value === void 0 || value === null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+	}
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/telephony-client.js
-	(function(window, document) {
+	(function(window) {
 		"use strict";
 		var CALL_STATE_NAMES = [
 			"Idle",
@@ -64,11 +68,6 @@
 			"Disconnected",
 			"Failed"
 		];
-		function escapeHtml(value) {
-			var node = document.createElement("div");
-			node.textContent = value == null ? "" : String(value);
-			return node.innerHTML;
-		}
 		function normalizeCallState(state) {
 			if (typeof state === "number") return CALL_STATE_NAMES[state] || "Idle";
 			if (typeof state === "string" && state.length) return state;
@@ -81,5 +80,5 @@
 			formatPhoneNumber,
 			normalizeCallState
 		};
-	})(window, document);
+	})(window);
 })();

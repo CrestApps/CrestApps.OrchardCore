@@ -1,11 +1,13 @@
 using CrestApps.OrchardCore.Roles.Core.Models;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 
 namespace CrestApps.OrchardCore.ContentAccessControl.Services;
 
 /// <summary>
-/// Reads the roles a content item is restricted to, for the authorization handler and the index alike.
+/// Reads the roles a content item is restricted to, for the authorization handler, the indexes, the sitemaps and the
+/// search documents alike.
 /// </summary>
 internal static class ContentAccessRestriction
 {
@@ -51,6 +53,32 @@ internal static class ContentAccessRestriction
 
         return roleNames;
     }
+
+    /// <summary>
+    /// The roles picked on an item, read with its content type from the definition manager. Empty when none is picked or
+    /// the type is unknown: the item is open to everyone.
+    /// </summary>
+    /// <param name="contentItem">The item.</param>
+    /// <param name="contentDefinitionManager">The content definition manager.</param>
+    /// <returns>The role names.</returns>
+    public static async Task<HashSet<string>> GetRoleNamesAsync(ContentItem contentItem, IContentDefinitionManager contentDefinitionManager)
+    {
+        if (contentItem is null || contentDefinitionManager is null)
+        {
+            return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        }
+
+        return GetRoleNames(await contentDefinitionManager.GetTypeDefinitionAsync(contentItem.ContentType), contentItem);
+    }
+
+    /// <summary>
+    /// The names of the parts of a content type that restrict its items, in the order of the type: what decides the
+    /// roles each item is indexed with.
+    /// </summary>
+    /// <param name="definition">The content type, or <see langword="null"/>.</param>
+    /// <returns>The part names; empty when the type doesn't restrict its items.</returns>
+    public static string[] GetRestrictingPartNames(ContentTypeDefinition definition)
+        => definition is null ? [] : [.. definition.Parts.Where(IsRestricting).Select(part => part.Name)];
 
     private static bool IsRestricting(ContentTypePartDefinition partDefinition)
         => partDefinition.PartDefinition?.Name == nameof(RolePickerPart)

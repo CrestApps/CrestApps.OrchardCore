@@ -1,4 +1,7 @@
+using CrestApps.OrchardCore.AI.Core.Recipes;
+using CrestApps.OrchardCore.AI.FileTransfer.Core;
 using CrestApps.Core.AI.Ftp;
+using CrestApps.Core.AI.Ftp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.OrchardCore.AI.FileSources.Ftp.Drivers;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,5 +22,10 @@ public sealed class Startup : StartupBase
         services.AddCoreFtpIngestionConnector();
 
         services.AddDisplayDriver<FileSource, FtpFileSourceDisplayDriver>();
+        services.Configure<IngestionSourceSecretOptions>(options => options.Protect<FileSource>(nameof(FtpConnectionMetadata), FtpResourceConstants.DataProtectionPurpose));
+        services.AddFileTransferHostOptions();
+
+        // The package builds its FTP client itself, so the server is checked here before every connection (review 11).
+        services.AddFtpIngestionEgressGuard();
     }
 }

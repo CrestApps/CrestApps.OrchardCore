@@ -1,6 +1,8 @@
+using CrestApps.OrchardCore.Subscriptions.Core.Services;
 using System.Security.Claims;
 using CrestApps.OrchardCore.Commerce;
 using CrestApps.OrchardCore.Subscriptions.Core;
+using CrestApps.OrchardCore.Subscriptions.Core.Models;
 using CrestApps.OrchardCore.Subscriptions.Models;
 using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
@@ -16,6 +18,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Subscriptions.Controllers;
 
@@ -146,17 +149,26 @@ public sealed class TenantProvisioningAdminController : Controller
     /// <param name="pagerOptions">The site's pager options.</param>
     /// <param name="shapeFactory">The shape factory the pager is built with.</param>
     /// <param name="displayText">The labels for stored statuses.</param>
+    /// <param name="siteService">The site service, which holds the onboarding settings.</param>
     [Admin("provisioning", "TenantProvisioningIndex")]
     public async Task<IActionResult> Index(
         TenantProvisioningStatus? status,
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
-        [FromServices] SubscriptionDisplayText displayText)
+        [FromServices] SubscriptionDisplayText displayText,
+        [FromServices] ISiteService siteService)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
         {
             return Forbid();
+        }
+
+        // An upgraded store that never sold a site on a prefix of its own address keeps that off, and so may have nowhere
+        // for a sold site to answer; the operator is told here, where they watch sales.
+        if (!(await siteService.GetSettingsAsync<SubscriptionOnboardingSettings>()).GivesSoldSitesAnAddress())
+        {
+            await _notifier.WarningAsync(H["A sold site has nowhere to answer unless its buyer enters a domain of their own, so other purchases are refused. Set a base domain, or turn on selling sites on a prefix of this site's own address, under Settings, Subscriptions, Tenant onboarding."]);
         }
 
         var jobs = (await _jobStore.GetAllAsync())
@@ -228,6 +240,15 @@ public sealed class TenantProvisioningAdminController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        // A site bought with a promise to pay (Pay Later, a bank transfer) is built when the payment arrives. Retrying it
+        // would give the buyer a running site before they paid.
+        if (job.Status == TenantProvisioningStatus.AwaitingPayment)
+        {
+            await _notifier.WarningAsync(H["That site is waiting for its payment. It is created as soon as the payment arrives."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         // The password is dropped once a job reaches a terminal state, so an abandoned job can't complete however
         // often it is queued. Checked before the job is touched, so refusing leaves it exactly as it was.
         if (!TenantProvisioningJobActions.CanRetry(job))
@@ -256,6 +277,90 @@ public sealed class TenantProvisioningAdminController : Controller
         {
             await _notifier.WarningAsync(H["The site was not created. The job is queued for another attempt."]);
         }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// Checks again whether a job waiting for its payment is paid for, such as after a Pay Later balance was turned into
+    /// an installment plan, and queues it when it is. Only a paid transaction of the site's obligation, or a fully paid
+    /// installment plan that replaced it, releases the site; staff can't release an unpaid one from here.
+    /// </summary>
+    /// <param name="itemId">The provisioning job identifier.</param>
+    /// <param name="release">The service that releases a site once it is paid for.</param>
+    [HttpPost]
+    public async Task<IActionResult> ReleasePaid(string itemId, [FromServices] TenantProvisioningPaymentRelease release)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
+        {
+            return Forbid();
+        }
+
+        var job = string.IsNullOrEmpty(itemId) ? null : await _jobStore.FindByIdAsync(itemId);
+
+        if (job is null)
+        {
+            return NotFound();
+        }
+
+        if (!TenantProvisioningJobActions.CanReleasePaid(job))
+        {
+            await _notifier.WarningAsync(H["Only a job waiting for its payment can be checked for it."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!await release.TryReleaseAsync(job))
+        {
+            await _notifier.WarningAsync(H["No payment for this site was found. Record the payment on the site's transaction, or wait until its installment plan is paid, and the site is created then."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        var status = await _provisioningService.ProvisionAsync(job.ItemId);
+
+        if (status == TenantProvisioningStatus.Succeeded)
+        {
+            await _notifier.SuccessAsync(H["The payment was found and the site was created."]);
+        }
+        else
+        {
+            await _notifier.WarningAsync(H["The payment was found, but the site was not created yet. The job is queued for another attempt."]);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    /// <summary>
+    /// Gives up a job that waits for its payment, such as an order the buyer will never pay, so the name, prefix and hosts
+    /// held for its site are free for another purchase. A payment that arrives later is recorded as a payment issue for
+    /// staff to refund.
+    /// </summary>
+    /// <param name="itemId">The provisioning job identifier.</param>
+    /// <param name="release">The service that releases, or gives up, a site waiting for its payment.</param>
+    [HttpPost]
+    public async Task<IActionResult> Abandon(string itemId, [FromServices] TenantProvisioningPaymentRelease release)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, SubscriptionPermissions.ManageSubscriptions))
+        {
+            return Forbid();
+        }
+
+        var job = string.IsNullOrEmpty(itemId) ? null : await _jobStore.FindByIdAsync(itemId);
+
+        if (job is null)
+        {
+            return NotFound();
+        }
+
+        if (!TenantProvisioningJobActions.CanAbandon(job) || !await release.AbandonAwaitingPaymentAsync(job))
+        {
+            await _notifier.WarningAsync(H["Only a job waiting for its payment can be abandoned."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
+        await _notifier.SuccessAsync(H["The site was abandoned. Its name is free for another purchase."]);
 
         return RedirectToAction(nameof(Index));
     }
