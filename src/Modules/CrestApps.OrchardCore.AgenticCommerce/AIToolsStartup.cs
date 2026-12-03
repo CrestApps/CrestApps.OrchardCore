@@ -13,10 +13,10 @@ namespace CrestApps.OrchardCore.AgenticCommerce;
 
 /// <summary>
 /// Registers the commerce AI tools, which administrators can pick on AI profiles and expose over MCP or WebMCP, whenever
-/// the AI feature and the product listing and feeds are on, and marks them safe for anonymous storefront visitors.
+/// the Orchard Core AI Agent feature and the product listing and feeds are on, and marks them safe for anonymous storefront visitors.
 /// </summary>
 [Feature(AgenticCommerceConstants.Features.AgenticCommerce)]
-[RequireFeatures(AIConstants.Feature.Area, ProductConstants.Feature.Listing, ProductConstants.Feature.Feeds)]
+[RequireFeatures(AIFeatureIds.Agent, ProductConstants.Feature.Listing, ProductConstants.Feature.Feeds)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

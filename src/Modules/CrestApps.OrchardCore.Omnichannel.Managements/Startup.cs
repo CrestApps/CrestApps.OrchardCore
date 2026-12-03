@@ -171,7 +171,7 @@ public sealed class Startup : StartupBase
     }
 }
 
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 public sealed class AISubjectFlowStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

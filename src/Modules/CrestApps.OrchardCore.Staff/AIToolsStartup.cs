@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Staff;
 /// <summary>
 /// Adds the Staff AI tools when AI is on.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.AI")]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

@@ -27,7 +27,7 @@ public sealed class AIPersonaAdminMenu : AdminNavigationProvider
                 .Add(S["Personas"], S["Personas"].PrefixPosition(), personas => personas
                     .AddClass("ai-personas")
                     .Id("aiPersonas")
-                    .Action("Index", "AIPersonas", AIConstants.Feature.Area)
+                    .Action("Index", "AIPersonas", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIPersonas)
                     .LocalNav()
                 )

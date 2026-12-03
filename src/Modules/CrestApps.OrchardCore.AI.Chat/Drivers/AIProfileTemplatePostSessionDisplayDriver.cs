@@ -170,7 +170,7 @@ public sealed class AIProfileTemplatePostSessionDisplayDriver : DisplayDriver<AI
             }
         }
 
-        var selectedToolKeys = model.PostSessionTools?.Values?.SelectMany(x => x)?.Where(x => x.IsSelected).Select(x => x.ItemId);
+        var selectedToolKeys = model.GetSelectedPostSessionToolNames();
 
         var toolNames = Array.Empty<string>();
 

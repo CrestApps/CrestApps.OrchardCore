@@ -224,7 +224,7 @@ public sealed class ForecastingReportsStartup : StartupBase
 /// Adds the forecast summary AI tool.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Forecasting)]
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class ForecastingAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;
@@ -253,7 +253,7 @@ public sealed class ForecastingAIToolsStartup : StartupBase
 /// Adds the out of adherence AI tool.
 /// </summary>
 [Feature(WorkforceContactCenterConstants.Features.Adherence)]
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AdherenceAIToolsStartup : StartupBase
 {
     internal readonly IStringLocalizer S;

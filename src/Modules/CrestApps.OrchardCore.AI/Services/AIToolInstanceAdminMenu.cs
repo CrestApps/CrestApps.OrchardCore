@@ -27,7 +27,7 @@ public sealed class AIToolInstanceAdminMenu : AdminNavigationProvider
                 .Add(S["Tool Instances"], S["Tool Instances"].PrefixPosition(), instances => instances
                     .AddClass("ai-tool-instances")
                     .Id("aiToolInstances")
-                    .Action("Index", "AIToolInstances", AIConstants.Feature.Area)
+                    .Action("Index", "AIToolInstances", AIFeatureIds.Area)
                     .Permission(AIPermissions.ManageAIToolInstances)
                     .LocalNav()
                 )

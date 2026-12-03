@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.AI;
 /// <summary>
 /// Registers the JSON schemas of the AI workflow activities, so the Recipes module can describe them.
 /// </summary>
-[Feature(AIConstants.Feature.Area)]
+[Feature(AIFeatureIds.Area)]
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
 public sealed class AIWorkflowRecipeSchemaStartup : StartupBase
 {
@@ -45,7 +45,7 @@ public sealed class AIWorkflowRecipeSchemaStartup : StartupBase
 /// <summary>
 /// Registers the JSON schemas of the general AI, default deployment, phone cost and contact memory site settings, so the Recipes module can describe them.
 /// </summary>
-[Feature(AIConstants.Feature.Area)]
+[Feature(AIFeatureIds.Area)]
 [RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
 public sealed class AISiteSettingsSchemaStartup : StartupBase
 {

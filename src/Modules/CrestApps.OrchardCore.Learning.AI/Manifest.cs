@@ -19,7 +19,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         LearningConstants.Features.Learning,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 

@@ -1,9 +1,11 @@
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
+using OrchardCore.Contents;
 
 namespace CrestApps.OrchardCore.AI.Agent.Contents;
 
@@ -48,6 +50,12 @@ public sealed class UnpublishContentTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
+        // Nobody signed in means no, before the item is looked up, so the answer says nothing about it.
+        if (AgentToolAuthorization.GetCaller(arguments.Services) is null)
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
         var logger = arguments.Services.GetRequiredService<ILogger<UnpublishContentTool>>();
 
         if (logger.IsEnabled(LogLevel.Debug))
@@ -64,13 +72,26 @@ public sealed class UnpublishContentTool : AIFunction
             return "Unable to find a contentItemId argument in the function arguments.";
         }
 
-        var contentItem = await contentManager.GetAsync(contentItemId);
+        // The content manager unpublishes from the latest version, which finds the published one; given the published
+        // version of an item that also has a draft, it throws "Not the latest version".
+        var contentItem = await contentManager.GetAsync(contentItemId, VersionOptions.Latest);
 
         if (contentItem is null)
         {
             logger.LogWarning("AI tool '{ToolName}': Unable to find a content item with ContentItemId '{ContentItemId}'.", TheName, contentItemId);
 
             return $"Unable to find a content item that match the ContentItemId: {contentItemId}";
+        }
+
+        // The permission the Unpublish action of the Content Items page checks, on the same version.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, CommonPermissions.PublishContent, contentItem))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        if (!contentItem.Published && await contentManager.GetAsync(contentItemId, VersionOptions.Published) is null)
+        {
+            return $"Nothing was changed: the content item {contentItemId} is not published.";
         }
 
         await contentManager.UnpublishAsync(contentItem);

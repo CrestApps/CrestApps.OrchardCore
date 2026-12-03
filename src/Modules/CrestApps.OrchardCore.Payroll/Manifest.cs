@@ -92,7 +92,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         PayrollConstants.Features.Payroll,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
 

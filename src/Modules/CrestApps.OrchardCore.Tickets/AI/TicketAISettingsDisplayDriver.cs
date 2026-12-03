@@ -19,7 +19,7 @@ namespace CrestApps.OrchardCore.Tickets.AI;
 /// The AI card of Settings &gt; Service Desk: the profile that writes suggested replies and triages tickets on every desk
 /// that names none. Registered only with AI on.
 /// </summary>
-[RequireFeatures(AIConstants.Feature.Area)]
+[RequireFeatures(AIFeatureIds.Area)]
 internal sealed class TicketAISettingsDisplayDriver : SiteDisplayDriver<TicketAISettings>
 {
     private readonly IAIProfileManager _profiles;

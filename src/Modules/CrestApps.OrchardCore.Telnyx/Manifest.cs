@@ -49,7 +49,7 @@ using OrchardCore.Modules.Manifest;
     [
         TelnyxConstants.Feature.Area,
         OmnichannelVoiceConstants.Feature.Area,
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
         AIConstants.Feature.ChatCore,
         OmnichannelConstants.Features.Managements,
     ]

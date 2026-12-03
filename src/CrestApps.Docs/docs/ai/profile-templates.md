@@ -102,7 +102,7 @@ The Orchard Core AI Agent and Calendars modules ship **Agent** templates that ea
 | `CrestApps.OrchardCore.AI.Agent/Templates/Profiles/ai-operations-agent.md` | AI Operations Agent | Site management | `CrestApps.OrchardCore.AI.Agent` | The **AI Profiles**, **AI Conversations**, **AI Quality** and **AI Analytics** tools (10) |
 | `CrestApps.OrchardCore.Calendars/Templates/Profiles/calendar-agent.md` | Calendar Agent | Calendar | `CrestApps.OrchardCore.Calendars` | The **Calendar** and **Scheduling** tools (10) |
 
-Each sets `ProfileType: Agent`, `AgentAvailability: OnDemand` and `AllowToolInvocation: true`, and lists its tools in `ToolNames`. A tool whose feature is off is skipped when the agent runs, so the Calendar Agent works without Scheduling and simply has no appointment tools. No template ticks the tenant, feature, recipe or settings tools: the tools do not check the caller's permissions (see [AI Agents](agent.md#agent-tools-and-permissions)).
+Each sets `ProfileType: Agent`, `AgentAvailability: OnDemand` and `AllowToolInvocation: true`, and lists its tools in `ToolNames`. A tool whose feature is off is skipped when the agent runs, so the Calendar Agent works without Scheduling and simply has no appointment tools. No template ticks the tenant, feature, recipe or settings tools: they check the signed-in user's permission, but they change the whole site, so add them to an agent on purpose (see [AI Agents](agent.md#agent-tools-and-permissions)).
 
 Agent templates also accept these keys:
 

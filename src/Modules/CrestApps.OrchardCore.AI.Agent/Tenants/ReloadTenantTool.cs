@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -49,6 +50,12 @@ public sealed class ReloadTenantTool : AIFunction
 
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
+        // The permission the Tenants page checks on every action.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageTenants))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
         var logger = arguments.Services.GetRequiredService<ILogger<ReloadTenantTool>>();
 
         if (logger.IsEnabled(LogLevel.Debug))
@@ -84,7 +91,7 @@ public sealed class ReloadTenantTool : AIFunction
         {
             logger.LogWarning("AI tool '{ToolName}' failed: cannot reload the default tenant.", Name);
 
-            return "You cannot enable the default tenant.";
+            return "The default tenant cannot be reloaded from the chat, because the chat runs on it. Restart the site to reload it.";
         }
 
         await shellHost.ReloadShellContextAsync(tenantSettings);

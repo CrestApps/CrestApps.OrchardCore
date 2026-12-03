@@ -1,4 +1,5 @@
 using CrestApps.Core.AI.Security;
+using CrestApps.Core.Security;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -17,8 +18,7 @@ public sealed class AIVisitorIdentityOptionsRegistrationTests
             CookieLifetime = TimeSpan.FromDays(30),
             AllowCrossSiteEmbedding = true,
             UsePartitionedCookie = false,
-            RemoteAddressMode = AIVisitorRemoteAddressMode.Encrypted,
-            RemoteAddressHashSalt = "tenant-salt",
+            RemoteAddressMode = RemoteAddressStorageMode.Encrypted,
         };
 
         var services = new ServiceCollection();
@@ -33,8 +33,7 @@ public sealed class AIVisitorIdentityOptionsRegistrationTests
         Assert.Equal(TimeSpan.FromDays(30), options.CookieLifetime);
         Assert.True(options.AllowCrossSiteEmbedding);
         Assert.False(options.UsePartitionedCookie);
-        Assert.Equal(AIVisitorRemoteAddressMode.Encrypted, options.RemoteAddressMode);
-        Assert.Equal("tenant-salt", options.RemoteAddressHashSalt);
+        Assert.Equal(RemoteAddressStorageMode.Encrypted, options.RemoteAddressMode);
     }
 
     private static ISiteService CreateSiteService(AIVisitorIdentityOptions settings)

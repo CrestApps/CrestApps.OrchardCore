@@ -17,6 +17,6 @@ using OrchardCore.Modules.Manifest;
     Category = "Artificial Intelligence - MCP",
     Dependencies =
     [
-        AIConstants.Feature.Area,
+        AIFeatureIds.Area,
     ]
 )]
