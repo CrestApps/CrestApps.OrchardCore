@@ -215,7 +215,7 @@ public sealed class PhoneNumberVerificationRecordsServiceTests : IAsyncLifetime
         await using var session = _store.CreateSession();
         var item = await session.Query<ContentItem, ContentItemIndex>(index => index.ContentItemId == contentItemId && index.Latest).FirstOrDefaultAsync(TestContext.Current.CancellationToken);
 
-        return item.As<PhoneNumberVerificationPart>();
+        return item.TryGet<PhoneNumberVerificationPart>(out var part) ? part : null;
     }
 
     private async Task<bool> HasPartAsync(string contentItemId)

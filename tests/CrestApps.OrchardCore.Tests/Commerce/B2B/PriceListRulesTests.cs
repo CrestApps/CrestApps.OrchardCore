@@ -182,7 +182,7 @@ public sealed class PriceListRulesTests
         priceLists
             .Setup(store => store.DeleteAsync(list, It.IsAny<CancellationToken>()))
             .Callback(() => steps.Add("delete wholesale"))
-            .Returns(ValueTask.FromResult(true));
+            .ReturnsAsync(true);
 
         // Act
         var onList = await PriceListRules.DeleteAsync(priceLists.Object, accounts.Object, list, TestContext.Current.CancellationToken);
@@ -212,7 +212,7 @@ public sealed class PriceListRulesTests
 
         priceLists
             .Setup(store => store.DeleteAsync(list, It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult(true));
+            .ReturnsAsync(true);
 
         // Act
         await PriceListRules.DeleteAsync(priceLists.Object, accounts.Object, list, TestContext.Current.CancellationToken);
