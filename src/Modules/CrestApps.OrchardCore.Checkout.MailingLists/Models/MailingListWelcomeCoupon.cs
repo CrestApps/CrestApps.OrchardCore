@@ -17,6 +17,12 @@ public sealed class MailingListWelcomeCoupon
     public string CouponId { get; set; }
 
     /// <summary>
+    /// Gets or sets the coupon's own code, kept with its id so a list deployed to another site, where the coupon has
+    /// another id, still finds it.
+    /// </summary>
+    public string CouponCode { get; set; }
+
+    /// <summary>
     /// Gets or sets the text each code starts with.
     /// </summary>
     public string Prefix { get; set; } = "WELCOME-";

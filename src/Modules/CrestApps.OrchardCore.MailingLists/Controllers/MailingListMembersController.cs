@@ -56,6 +56,7 @@ public sealed class MailingListMembersController : Controller
     private readonly INotifier _notifier;
     private readonly MailingListConsentAddresses _consentAddresses;
     private readonly MailingListConsentProof _consentProof;
+    private readonly IEnumerable<IMailingListProfileFieldProvider> _profileFields;
     private readonly IClock _clock;
 
     internal readonly IHtmlLocalizer H;
@@ -75,6 +76,7 @@ public sealed class MailingListMembersController : Controller
         INotifier notifier,
         MailingListConsentAddresses consentAddresses,
         MailingListConsentProof consentProof,
+        IEnumerable<IMailingListProfileFieldProvider> profileFields,
         IClock clock,
         IHtmlLocalizer<MailingListMembersController> htmlLocalizer,
         IStringLocalizer<MailingListMembersController> stringLocalizer)
@@ -89,9 +91,30 @@ public sealed class MailingListMembersController : Controller
         _notifier = notifier;
         _consentAddresses = consentAddresses;
         _consentProof = consentProof;
+        _profileFields = profileFields;
         _clock = clock;
         H = htmlLocalizer;
         S = stringLocalizer;
+    }
+
+    // The member's profile fields, named as the features that fill them name them; a field no feature names any more shows
+    // its key.
+    private IReadOnlyList<KeyValuePair<string, string>> ProfileFields(MailingListMember member)
+    {
+        if (member.Fields is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var names = _profileFields
+            .SelectMany(provider => provider.GetFields())
+            .GroupBy(field => field.Name, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().DisplayName.Value, StringComparer.OrdinalIgnoreCase);
+
+        return [.. member.Fields
+            .Where(field => !string.IsNullOrWhiteSpace(field.Value))
+            .OrderBy(field => field.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(field => new KeyValuePair<string, string>(names.GetValueOrDefault(field.Key, field.Key), field.Value))];
     }
 
     /// <summary>
@@ -294,6 +317,7 @@ public sealed class MailingListMembersController : Controller
             SignUpAddress = _consentAddresses.Reveal(member.Consent?.SignUpAddress),
             ConfirmedAddress = _consentAddresses.Reveal(member.Consent?.ConfirmedAddress),
             AddedByName = await UserNameAsync(member.Consent?.AddedByUserId),
+            ProfileFields = ProfileFields(member),
         });
     }
 
@@ -463,6 +487,10 @@ public sealed class MailingListMembersController : Controller
         if (string.IsNullOrWhiteSpace(model.ConsentNote))
         {
             ModelState.AddModelError(nameof(model.ConsentNote), S["Say where the person gave their consent, such as signed up on paper at the trade fair."]);
+        }
+        else if (model.ConsentNote.Trim().Length > MailingListMemberChanges.MaxConsentFormLength)
+        {
+            ModelState.AddModelError(nameof(model.ConsentNote), S["Keep the note to {0} characters or fewer.", MailingListMemberChanges.MaxConsentFormLength]);
         }
 
         if (!ModelState.IsValid)

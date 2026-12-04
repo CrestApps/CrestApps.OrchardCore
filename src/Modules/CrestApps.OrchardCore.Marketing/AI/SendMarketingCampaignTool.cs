@@ -76,7 +76,15 @@ internal sealed class SendMarketingCampaignTool : MarketingAIToolBase
             return "Nothing was sent: the site can't check email consent, so opted-out addresses would not be skipped. Turn on consent before sending campaigns.";
         }
 
-        var start = await services.GetRequiredService<CampaignService>().QueueSendAsync(campaign, cancellationToken);
+        var campaignService = services.GetRequiredService<CampaignService>();
+
+        // As on the campaign's page: an address that can't send bulk mail the way mailbox providers require is refused.
+        if (await campaignService.BulkSendProblemAsync(campaign.SenderAddress, cancellationToken) is { } problem)
+        {
+            return $"Nothing was sent: {problem} The campaign is unchanged.";
+        }
+
+        var start = await campaignService.QueueSendAsync(campaign, cancellationToken);
 
         if (start == CampaignSendStart.NotConfigured)
         {

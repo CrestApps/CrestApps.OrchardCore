@@ -72,6 +72,7 @@ internal sealed class MailingListDisplayDriver : DisplayDriver<MailingList>
                 model.Description = list.Description;
                 model.ConsentText = list.ConsentText;
                 model.IsEnabled = list.IsEnabled;
+                model.ShowOnPreferencesPage = list.ShowOnPreferencesPage;
                 model.SendWelcomeEmail = list.SendWelcomeEmail;
             }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
             Initialize<MailingListConfirmationViewModel>("MailingListConfirmation_Edit", model =>
@@ -92,16 +93,11 @@ internal sealed class MailingListDisplayDriver : DisplayDriver<MailingList>
         list.Name = general.Name?.Trim();
         list.DisplayText = general.DisplayText?.Trim();
         list.Description = string.IsNullOrWhiteSpace(general.Description) ? null : general.Description.Trim();
-        var consentText = string.IsNullOrWhiteSpace(general.ConsentText) ? null : general.ConsentText.Trim();
-
-        // A new wording is a new version, so the evidence of each member says which one they agreed to.
-        if (!string.Equals(consentText, list.ConsentText, StringComparison.Ordinal) || (consentText is not null && list.ConsentTextVersion == 0))
-        {
-            list.ConsentTextVersion++;
-        }
-
-        list.ConsentText = consentText;
+        // A new wording gets a new version when the list is saved (MailingListHandler), as from a recipe.
+        MailingListConsentTextMarker.MarkIfMissing(list);
+        list.ConsentText = string.IsNullOrWhiteSpace(general.ConsentText) ? null : general.ConsentText.Trim();
         list.IsEnabled = general.IsEnabled;
+        list.ShowOnPreferencesPage = general.ShowOnPreferencesPage;
         list.SendWelcomeEmail = general.SendWelcomeEmail;
 
         list.Confirmation = confirmation.Confirmation;

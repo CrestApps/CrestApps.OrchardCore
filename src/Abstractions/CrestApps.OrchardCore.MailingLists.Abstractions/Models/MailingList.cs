@@ -72,9 +72,16 @@ public sealed class MailingList : CatalogItem, INameAwareModel, IAuditedModel
     public bool SendWelcomeEmail { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets whether the list is offered on the e-mail preferences page and in sign-up widgets.
+    /// Gets or sets whether the list is offered to people: in sign-up widgets, to workflows and other modules, and (with
+    /// <see cref="ShowOnPreferencesPage"/>) on the e-mail preferences page.
     /// </summary>
     public bool IsEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Gets or sets whether the e-mail preferences page offers the list to every address, not only to addresses on it,
+    /// so a person can join it there. A list an address is on is always shown to it.
+    /// </summary>
+    public bool ShowOnPreferencesPage { get; set; }
 
     /// <inheritdoc/>
     public DateTime CreatedUtc { get; set; }

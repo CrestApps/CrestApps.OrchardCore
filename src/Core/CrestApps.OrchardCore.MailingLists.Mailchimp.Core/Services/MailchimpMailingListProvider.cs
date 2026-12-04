@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Services;
 /// member's subscriber hash, an unsubscribe changes only an existing member, and an erase that finds no member has
 /// nothing left to do. The member's id at Mailchimp is its subscriber hash.
 /// </summary>
-public sealed class MailchimpMailingListProvider : IMailingListProvider
+public sealed class MailchimpMailingListProvider : IMailingListProvider, IMailingListBatchProvider, IMailingListProfileFieldMapping
 {
     /// <summary>
     /// How many changed members the reconciliation reads per page.
@@ -54,9 +54,8 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
     /// <inheritdoc/>
     public MailingListProviderCapabilities Capabilities
         => MailingListProviderCapabilities.ConfirmsAddresses
-            | MailingListProviderCapabilities.DeliversWelcomeOffer
-            | MailingListProviderCapabilities.ReportsChanges
-            | MailingListProviderCapabilities.SendsCampaigns;
+            | MailingListProviderCapabilities.MapsProfileFields
+            | MailingListProviderCapabilities.ReportsChanges;
 
     /// <inheritdoc/>
     public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default)
@@ -182,6 +181,83 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
         };
     }
 
+    /// <inheritdoc/>
+    public int MaxBatchSize
+        => 500;
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyDictionary<string, MailingListPushResult>> UpsertBatchAsync(MailingList list, IReadOnlyList<MailingListMember> members, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(members);
+
+        var results = new Dictionary<string, MailingListPushResult>(StringComparer.Ordinal);
+        var settings = list.GetMailchimpSettings();
+
+        // Tags are added one member at a time, so a list with tags sends its members one by one.
+        if (string.IsNullOrWhiteSpace(settings.AudienceId) || settings.Tags is { Length: > 0 }
+            || await _credentialsProvider.GetAsync(cancellationToken) is not { } credentials)
+        {
+            return results;
+        }
+
+        var batch = new JsonArray();
+        var byEmail = new Dictionary<string, MailingListMember>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var member in members)
+        {
+            var plan = MailchimpPushPlanner.Plan(list, member, MailingListPushKind.Upsert);
+            var email = string.IsNullOrWhiteSpace(member.Contact?.Email) ? member.NormalizedEmail : member.Contact.Email.Trim();
+
+            // Only a member Mailchimp is asked to add with a status, and without tags of its own, goes in the batch.
+            if (plan.Action != MailchimpPushAction.Upsert || string.IsNullOrEmpty(plan.StatusIfNew) || member.Tags is { Count: > 0 }
+                || string.IsNullOrEmpty(email) || !byEmail.TryAdd(email, member))
+            {
+                continue;
+            }
+
+            var entry = new JsonObject
+            {
+                ["email_address"] = email,
+                ["status"] = plan.StatusIfNew,
+            };
+
+            var mergeFields = BuildMergeFields(member, settings);
+
+            if (mergeFields.Count > 0)
+            {
+                entry["merge_fields"] = mergeFields;
+            }
+
+            batch.Add(entry);
+        }
+
+        if (batch.Count == 0)
+        {
+            return results;
+        }
+
+        try
+        {
+            var added = await _client.AddNewMembersAsync(credentials, settings.AudienceId, batch, cancellationToken);
+
+            foreach (var (email, _) in added)
+            {
+                if (byEmail.TryGetValue(email, out var member))
+                {
+                    results[member.ItemId] = MailingListPushResult.Success(ResolveSubscriberHash(member, email));
+                }
+            }
+        }
+        catch (Exception exception) when (exception is MailchimpApiException or HttpRequestException or TimeoutRejectedException or BrokenCircuitException)
+        {
+            // The members go one by one, which retries them as usual.
+            results.Clear();
+        }
+
+        return results;
+    }
+
     private async Task UpsertAsync(
         MailchimpCredentials credentials,
         MailingList list,
@@ -227,9 +303,12 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
                 cancellationToken);
         }
 
-        if (settings.Tags is { Length: > 0 })
+        // The list's tags and the member's own.
+        var tags = (settings.Tags ?? []).Concat(member.Tags ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+        if (tags.Length > 0)
         {
-            await _client.AddTagsAsync(credentials, settings.AudienceId, subscriberHash, settings.Tags, cancellationToken);
+            await _client.AddTagsAsync(credentials, settings.AudienceId, subscriberHash, tags, cancellationToken);
         }
     }
 
@@ -254,13 +333,16 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
             }
         }
 
-        // The feature that gave a welcome offer keeps it on the member, and says whether the provider delivers it.
-        if (MailchimpListSettingsExtensions.IsValidMergeTag(settings.OfferMergeTag)
-            && member.TryGet<MailingListMemberIncentive>(out var incentive)
-            && incentive is { ForProvider: true }
-            && !string.IsNullOrWhiteSpace(incentive.Code))
+        // The profile fields other features fill on the member, to the merge fields the list's settings map them to.
+        foreach (var (field, tag) in settings.MergeFields ?? new Dictionary<string, string>())
         {
-            mergeFields[settings.OfferMergeTag] = incentive.Code.Trim();
+            if (MailchimpListSettingsExtensions.IsValidMergeTag(tag)
+                && member.Fields is not null
+                && member.Fields.TryGetValue(field, out var value)
+                && !string.IsNullOrWhiteSpace(value))
+            {
+                mergeFields[tag] = value.Trim();
+            }
         }
 
         return mergeFields;
@@ -281,4 +363,16 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider
         => string.IsNullOrEmpty(exception.Detail)
             ? S["Mailchimp refused the change: {0} {1}.", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString()]
             : S["Mailchimp refused the change: {0} {1}. {2}", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString(), exception.Detail];
+
+    /// <summary>
+    /// Returns whether the list's Mailchimp card maps a profile field to a merge field, so the field is sent to Mailchimp.
+    /// </summary>
+    /// <param name="list">The list.</param>
+    /// <param name="fieldName">The field's name.</param>
+    /// <returns><see langword="true"/> when the field has a valid merge tag.</returns>
+    public bool Maps(MailingList list, string fieldName)
+        => list?.GetMailchimpSettings()?.MergeFields is { } fields
+            && fieldName is not null
+            && fields.TryGetValue(fieldName, out var tag)
+            && MailchimpListSettingsExtensions.IsValidMergeTag(tag);
 }

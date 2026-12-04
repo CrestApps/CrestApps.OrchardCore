@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.MailingLists.Drivers;
 using CrestApps.OrchardCore.MailingLists.Migrations;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Navigation;
+using CrestApps.OrchardCore.MailingLists.Recipes;
 using CrestApps.OrchardCore.Outreach;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Records;
@@ -22,6 +23,7 @@ using OrchardCore.Environment.Shell.Configuration;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.Recipes.Events;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
 
@@ -64,12 +66,15 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<MailingListMember, MailingListMemberDisplayDriver>();
 
         services
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Confirm, LocalizationSource.Create<Startup>("Confirm a Sign-Up"), LocalizationSource.Create<Startup>("{{ Links.Verify }}, {{ Incentive.Code }} when a welcome offer is given at sign-up"))
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Welcome, LocalizationSource.Create<Startup>("Welcome"), LocalizationSource.Create<Startup>("{{ Incentive.Code }}, {{ Incentive.Url }}, {{ Incentive.Description }}, {{ Incentive.Expires }} when a welcome offer was given"))
-            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Claim, LocalizationSource.Create<Startup>("Confirm to Get a Welcome Offer"), LocalizationSource.Create<Startup>("{{ Links.Verify }}"));
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Confirm, LocalizationSource.Create<Startup>("Confirm a Sign-Up"), LocalizationSource.Create<Startup>("{{ Links.Verify }}; {{ Values.* }} and {{ Blocks }} when another feature adds them, such as a welcome offer"))
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Welcome, LocalizationSource.Create<Startup>("Welcome"), LocalizationSource.Create<Startup>("{{ Values.* }} and {{ Blocks }} when another feature adds them, such as a welcome offer"))
+            .AddTemplatedEmailKind(MailingListsConstants.EmailGroup, MailingListsConstants.EmailKinds.Claim, LocalizationSource.Create<Startup>("Confirm the Address of a Subscriber"), LocalizationSource.Create<Startup>("{{ Links.Verify }}"));
         services.AddTemplatedEmailTemplateSource<MailingListEmailTemplateSource>();
         services.AddSiteDisplayDriver<MailingListEmailSettingsDisplayDriver>();
         services.AddSiteDisplayDriver<MailingListConsentSettingsDisplayDriver>();
+
+        // A recipe event handler is resolved outside the step's scope, so it is a transient with no tenant services.
+        services.AddTransient<IRecipeEventHandler, MailingListConsentSettingsRecipeEvents>();
         services.AddSiteSettingsPermission(MailingListsConstants.SettingsGroupId, MailingListsPermissions.ManageMailingListSettings);
 
         services.AddRecordSource<MailingListMemberRecordSource>();
@@ -79,6 +84,7 @@ public sealed class Startup : StartupBase
         // after the page was read or while their e-mail waited for the sending address to have room.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachAudienceSource, MailingListAudienceSource>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachRecipientPolicy, MailingListMembershipRecipientPolicy>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IOutreachAudienceProvider, MailingListOutreachAudienceProvider>());
 
         services.AddSingleton<IBackgroundTask, MailingListSyncBackgroundTask>();
         services.AddSingleton<IBackgroundTask, MailingListReconciliationBackgroundTask>();

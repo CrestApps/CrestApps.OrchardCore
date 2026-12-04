@@ -49,7 +49,7 @@ public sealed class MailingListTimelineObserver : MailingListMemberObserverBase
 
     /// <inheritdoc/>
     public override Task VerifiedAsync(MailingListMemberContext context)
-        => AddAsync(context, context.Incentive is null ? S["The address was verified."] : S["The address was verified; the welcome offer {0} was given.", context.Incentive.Code]);
+        => AddAsync(context, S["The address was verified."]);
 
     /// <inheritdoc/>
     public override Task UnsubscribedAsync(MailingListMemberContext context)

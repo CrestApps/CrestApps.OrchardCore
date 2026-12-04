@@ -29,6 +29,7 @@ public sealed class EmailPreferencesController : Controller
 
     internal const string RouteName = "ConsentEmailPreferences";
     internal const string UpdateRouteName = "ConsentEmailPreferencesUpdate";
+    internal const string SaveRouteName = "ConsentEmailPreferencesSave";
 
     // The token travels in the query string (?token=). IIS (HTTP.sys) refuses a path segment longer than 260
     // characters, and a signed token can be longer than that. The path form is kept for links that carry it.
@@ -39,6 +40,7 @@ public sealed class EmailPreferencesController : Controller
 
     private readonly IUnsubscribeLinks _links;
     private readonly IEnumerable<IUnsubscribeScopeHandler> _scopeHandlers;
+    private readonly IEnumerable<IEmailPreferenceSource> _sources;
     private readonly IConsentService _consentService;
     private readonly ILogger _logger;
 
@@ -49,18 +51,21 @@ public sealed class EmailPreferencesController : Controller
     /// </summary>
     /// <param name="links">The unsubscribe links, which read the token.</param>
     /// <param name="scopeHandlers">The handlers of the scope kinds other modules add, such as mailing lists.</param>
+    /// <param name="sources">The sources of the page's choices, such as every mailing list the address is on.</param>
     /// <param name="consentService">The consent service, which records "stop all marketing e-mail".</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public EmailPreferencesController(
         IUnsubscribeLinks links,
         IEnumerable<IUnsubscribeScopeHandler> scopeHandlers,
+        IEnumerable<IEmailPreferenceSource> sources,
         IConsentService consentService,
         ILogger<EmailPreferencesController> logger,
         IStringLocalizer<EmailPreferencesController> stringLocalizer)
     {
         _links = links;
         _scopeHandlers = scopeHandlers;
+        _sources = sources;
         _consentService = consentService;
         _logger = logger;
         S = stringLocalizer;
@@ -177,6 +182,68 @@ public sealed class EmailPreferencesController : Controller
         return View(nameof(Index), model);
     }
 
+    /// <summary>
+    /// Applies the switches of the page's choices, such as the mailing lists the address is on: a choice switched off
+    /// stops, and a choice switched on starts through its own rules, which may ask the person to confirm by e-mail.
+    /// </summary>
+    /// <param name="token">The link's token.</param>
+    /// <param name="on">The keys of the choices switched on.</param>
+    [HttpPost(QueryRoute + "/save", Name = SaveRouteName)]
+    [HttpPost(LinkRoute + "/save")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Save(string token, string[] on)
+    {
+        KeepPrivate();
+
+        if (!_links.TryRead(token, out var ticket))
+        {
+            return View(nameof(Index), new EmailPreferencesViewModel { Token = token });
+        }
+
+        var wanted = new HashSet<string>(on ?? [], StringComparer.Ordinal);
+        var confirmationsSent = new List<string>();
+        var refused = new List<string>();
+
+        foreach (var source in _sources)
+        {
+            foreach (var choice in await source.ListAsync(ticket.Address, HttpContext.RequestAborted))
+            {
+                var wantsOn = wanted.Contains(Key(choice.Scope));
+
+                if (wantsOn == choice.IsOn)
+                {
+                    continue;
+                }
+
+                var change = await source.SetAsync(ticket.Address, choice.Scope, wantsOn, HttpContext.RequestAborted);
+
+                if (change == EmailPreferenceChange.ConfirmationSent)
+                {
+                    confirmationsSent.Add(choice.Title);
+                }
+                else if (change == EmailPreferenceChange.Refused)
+                {
+                    refused.Add(choice.Title);
+                }
+            }
+        }
+
+        var model = await BuildAsync(token, ticket);
+        model.Saved = true;
+        model.ConfirmationsSent = confirmationsSent;
+        model.Refused = refused;
+
+        return View(nameof(Index), model);
+    }
+
+    /// <summary>
+    /// The key of a choice in the page's form.
+    /// </summary>
+    /// <param name="scope">The choice's scope.</param>
+    /// <returns>The key.</returns>
+    internal static string Key(UnsubscribeScope scope)
+        => scope.Kind + ":" + scope.Id;
+
     private async Task<EmailPreferencesViewModel> BuildAsync(string token, UnsubscribeTicket ticket)
     {
         var model = new EmailPreferencesViewModel
@@ -185,6 +252,21 @@ public sealed class EmailPreferencesController : Controller
             IsValid = true,
             Email = ticket.Address,
         };
+
+        foreach (var source in _sources)
+        {
+            foreach (var choice in await source.ListAsync(ticket.Address, HttpContext.RequestAborted))
+            {
+                model.Choices.Add(new EmailPreferenceChoiceViewModel
+                {
+                    Key = Key(choice.Scope),
+                    Title = choice.Title,
+                    Description = choice.Description,
+                    IsOn = choice.IsOn,
+                    AwaitsConfirmation = choice.AwaitsConfirmation,
+                });
+            }
+        }
 
         var handler = FindHandler(ticket.Scope);
 

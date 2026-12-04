@@ -93,10 +93,10 @@ The site tells you how many memberships changed.
 With bulk import on, you can add many people who gave their consent elsewhere, such as the sign-ups of another system.
 
 1. On **Content** → **Import**, choose **Mailing list members**. You need **Manage the members of mailing lists**.
-2. Upload a spreadsheet with the columns **List** (the list's technical name or ID), **Email**, **Name** (optional), **Status** (**Subscribed**, the default, or **Pending**) and **Source** (optional: where the person signed up, such as *trade-fair*).
+2. Upload a spreadsheet with the columns **List** (the list's technical name or ID), **Email**, **Name** (optional), **Status** (**Subscribed**, the default, or **Pending**), **Source** (optional: where the person signed up, such as *trade-fair*) and **Tags** (optional, separated by commas or semicolons, such as *trade-fair;vip*).
 3. Start the import. See [Bulk Import and Export](../administration/import-and-export.md).
 
-The import sends no e-mail and gives no welcome offer. A person already on the list stays as they are. A person who unsubscribed from the list, whose mail bounced, or who asked to stop all marketing e-mail is never subscribed by an import: their row fails with the reason. A pending person gets a confirmation e-mail only when you send one with **Send a new confirmation link**.
+The import sends no e-mail and gives no welcome offer, also when an imported person confirms later. Each person's proof of consent names the file and you, as the person who added them. A person already on the list stays as they are. A person who unsubscribed from the list, whose mail bounced, or who asked to stop all marketing e-mail is never subscribed by an import: their row fails with the reason. A pending person gets a confirmation e-mail only when you send one with **Send a new confirmation link**.
 
 To download the members to a spreadsheet, build a report on the **Mailing lists** data source in the [Report Builder](../report-builder/index.md). It needs **View the members of mailing lists**.
 

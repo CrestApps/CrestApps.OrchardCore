@@ -41,6 +41,7 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"outbox-held-{Guid.NewGuid():N}.db");
     private readonly Mock<IMessagingChannel> _channel = new();
     private readonly Mock<IOutreachEngine> _engine = new();
+    private readonly Mock<IMessagingBroadcastStore> _broadcasts = new();
     private readonly List<IOutreachRecipientPolicy> _policies = [];
     private readonly MessagingBroadcastQueueOutcomes _outcomes = new();
     private IStore _store;
@@ -186,6 +187,27 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
         Assert.Contains("canceled", state.LastError, StringComparison.Ordinal);
         Assert.Equal(((string)null, (DateTime?)null), (state.HtmlBody, state.NextAttemptUtc));
         Assert.Equal((0, 0, 1), (_outcomes.Find("run-1").Sent, _outcomes.Find("run-1").Failed, _outcomes.Find("run-1").Skipped));
+    }
+
+    [Fact]
+    public async Task DispatchDueAsync_AHeldBroadcastE_mailWhoseBroadcastWasCanceled_IsDropped()
+    {
+        // Arrange: a broadcast's e-mail carries the broadcast's id, whose outreach run was canceled while it waited.
+        var message = CampaignE_mail("news");
+        message.Put(new MessagingBroadcastLink { BroadcastId = "broadcast-1" });
+        await SaveAsync(message);
+        _broadcasts.Setup(store => store.FindByIdAsync("broadcast-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MessagingBroadcast { ItemId = "broadcast-1", OutreachRunId = "run-1" });
+        _engine.Setup(engine => engine.FindRunAsync("run-1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OutreachRun { ItemId = "run-1", Status = OutreachRunStatus.Canceled });
+
+        // Act
+        var accepted = await DispatchAsync();
+
+        // Assert
+        Assert.Equal(0, accepted);
+        _channel.Verify(channel => channel.SendAsync(It.IsAny<MessagingOutboundMessage>(), It.IsAny<CancellationToken>()), Times.Never());
+        Assert.Equal(MessageDeliveryStatus.Failed.ToString(), (await LoadAsync("news")).DeliveryStatus);
     }
 
     [Fact]
@@ -357,7 +379,7 @@ public sealed class MessagingOutboxHeldMailTests : IAsyncLifetime
             Mock.Of<IMessagingConversationStore>(),
             new FakeAttachmentUrlProvider(),
             outcomes.Object,
-            new MessagingHeldBulkMailCheck(_engine.Object, _policies),
+            new MessagingHeldBulkMailCheck(_engine.Object, _policies, _broadcasts.Object),
             new OptionsWrapper<MessagingWorkspaceOptions>(new MessagingWorkspaceOptions()),
             session,
             clock.Object,

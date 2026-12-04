@@ -13,6 +13,6 @@ else if (Model.ProviderNotConfigured)
     <div class="ocat-end">
         <select asp-for="ProviderName" asp-items="Model.Providers" class="form-select"></select>
         <span asp-validation-for="ProviderName" class="text-danger"></span>
-        <span class="hint">@T["The site always keeps every member and the evidence of their consent. An outside provider gets each change through a durable outbox and sends its own changes back."]</span>
+        <span class="hint">@T["The site always keeps every member and the evidence of their consent. An outside provider gets each change through a durable outbox and sends its own changes back. A list moved to another provider sends its members there in the background: subscribed and pending members are added, and unsubscribed ones are unsubscribed there."]</span>
     </div>
 </div>

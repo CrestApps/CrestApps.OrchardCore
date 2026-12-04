@@ -1,6 +1,8 @@
+using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Marketing.ViewModels;
+using CrestApps.OrchardCore.Outreach;
 using Fluid;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +39,7 @@ public sealed class CampaignsAdminController : Controller
 
     private readonly ICampaignStore _campaigns;
     private readonly ISegmentStore _segments;
-    private readonly ICampaignMailingLists _mailingLists;
+    private readonly IOutreachAudienceProvider _mailingLists;
     private readonly CampaignService _campaignService;
     private readonly ISiteService _siteService;
     private readonly IAuthorizationService _authorizationService;
@@ -53,7 +55,7 @@ public sealed class CampaignsAdminController : Controller
     public CampaignsAdminController(
         ICampaignStore campaigns,
         ISegmentStore segments,
-        ICampaignMailingLists mailingLists,
+        IEnumerable<IOutreachAudienceProvider> audienceProviders,
         CampaignService campaignService,
         ISiteService siteService,
         IAuthorizationService authorizationService,
@@ -67,7 +69,8 @@ public sealed class CampaignsAdminController : Controller
     {
         _campaigns = campaigns;
         _segments = segments;
-        _mailingLists = mailingLists;
+        // Mailing lists are an audience only while the Mailing Lists feature, which provides it, is on.
+        _mailingLists = audienceProviders.FirstOrDefault(provider => string.Equals(provider.Name, MailingListsConstants.OutreachAudienceSource, StringComparison.Ordinal));
         _campaignService = campaignService;
         _siteService = siteService;
         _authorizationService = authorizationService;
@@ -322,19 +325,28 @@ public sealed class CampaignsAdminController : Controller
         }
         else if (submit == "send")
         {
-            switch (await _campaignService.QueueSendAsync(campaign, HttpContext.RequestAborted))
+            // A sending address that can't send bulk mail the way mailbox providers require, such as without the
+            // one-click unsubscribe headers, is refused before anything changes.
+            if (await _campaignService.BulkSendProblemAsync(campaign.SenderAddress, HttpContext.RequestAborted) is { } problem)
             {
-                case CampaignSendStart.NotConfigured:
-                    await _notifier.ErrorAsync(H["Campaigns need an e-mail address to send from and the site's base URL, for the unsubscribe link. It was saved as a draft."]);
-                    break;
+                await _notifier.ErrorAsync(H["{0} It was saved as a draft.", problem]);
+            }
+            else
+            {
+                switch (await _campaignService.QueueSendAsync(campaign, HttpContext.RequestAborted))
+                {
+                    case CampaignSendStart.NotConfigured:
+                        await _notifier.ErrorAsync(H["Campaigns need an e-mail address to send from and the site's base URL, for the unsubscribe link. It was saved as a draft."]);
+                        break;
 
-                case CampaignSendStart.Scheduled:
-                    await _notifier.SuccessAsync(H["The campaign is scheduled. It starts sending at its time."]);
-                    break;
+                    case CampaignSendStart.Scheduled:
+                        await _notifier.SuccessAsync(H["The campaign is scheduled. It starts sending at its time."]);
+                        break;
 
-                default:
-                    await _notifier.SuccessAsync(H["The campaign is sending. It goes out in batches over the next minutes."]);
-                    break;
+                    default:
+                        await _notifier.SuccessAsync(H["The campaign is sending. It goes out in batches over the next minutes."]);
+                        break;
+                }
             }
         }
         else
@@ -365,11 +377,11 @@ public sealed class CampaignsAdminController : Controller
         if (toList)
         {
             // Only an enabled list, while the Mailing Lists feature is on, can be chosen.
-            if (!_mailingLists.IsAvailable)
+            if (_mailingLists is null)
             {
                 ModelState.AddModelError(nameof(model.AudienceKind), S["Campaigns go to a mailing list only while the Mailing Lists feature is on. Choose a segment."]);
             }
-            else if (string.IsNullOrEmpty(model.MailingListId) || await _mailingLists.FindAsync(model.MailingListId, HttpContext.RequestAborted) is not { IsEnabled: true })
+            else if (string.IsNullOrEmpty(model.MailingListId) || await _mailingLists.FindAsync(model.MailingListId, HttpContext.RequestAborted) is not { IsAvailable: true })
             {
                 ModelState.AddModelError(nameof(model.MailingListId), S["Choose the mailing list it goes to."]);
             }
@@ -426,9 +438,12 @@ public sealed class CampaignsAdminController : Controller
             endpoint.Value,
             string.Equals(endpoint.Value, model.SenderAddress, StringComparison.OrdinalIgnoreCase)))];
         model.HasBaseUrl = !string.IsNullOrWhiteSpace((await _siteService.GetSiteSettingsAsync()).BaseUrl);
+        model.BulkSendProblem = await _campaignService.BulkSendProblemAsync(model.SenderAddress, HttpContext.RequestAborted);
         model.Segments = [.. (await _segments.ListAllAsync(HttpContext.RequestAborted)).Select(segment => new SelectListItem(segment.Name, segment.ItemId, segment.ItemId == model.SegmentId))];
-        model.CanSendToMailingLists = _mailingLists.IsAvailable;
-        model.MailingLists = [.. (await _mailingLists.ListEnabledAsync(HttpContext.RequestAborted)).Select(list => new SelectListItem(list.DisplayText ?? list.Name, list.ItemId, list.ItemId == model.MailingListId))];
+        model.CanSendToMailingLists = _mailingLists is not null;
+        model.MailingLists = _mailingLists is null
+            ? []
+            : [.. (await _mailingLists.ListAsync(HttpContext.RequestAborted)).Select(list => new SelectListItem(list.DisplayText, list.Id, list.Id == model.MailingListId))];
 
         return model;
     }

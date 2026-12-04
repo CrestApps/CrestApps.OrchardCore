@@ -1,5 +1,6 @@
 ﻿using CrestApps.Core;
 using CrestApps.OrchardCore.Checkout.MailingLists.Models;
+using CrestApps.OrchardCore.Checkout.MailingLists.Services;
 using CrestApps.OrchardCore.Checkout.MailingLists.ViewModels;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.MailingLists.Models;
@@ -43,9 +44,10 @@ internal sealed class MailingListWelcomeCouponDisplayDriver : DisplayDriver<Mail
         => Initialize<MailingListWelcomeCouponViewModel>("MailingListWelcomeCoupon_Edit", async model =>
         {
             var settings = list.TryGet<MailingListWelcomeCoupon>(out var kept) && kept is not null ? kept : new MailingListWelcomeCoupon();
+            var couponId = (await WelcomeCoupons.FindAsync(_coupons, settings))?.ItemId ?? settings.CouponId;
 
             model.IsEnabled = settings.IsEnabled;
-            model.CouponId = settings.CouponId;
+            model.CouponId = couponId;
             model.Prefix = settings.Prefix;
             model.ValidForDays = settings.ValidForDays;
             model.Timing = settings.Timing;
@@ -56,7 +58,7 @@ internal sealed class MailingListWelcomeCouponDisplayDriver : DisplayDriver<Mail
                 .Select(coupon => new SelectListItem(
                     string.IsNullOrWhiteSpace(coupon.Description) ? coupon.Code : $"{coupon.Code} ({coupon.Description})",
                     coupon.ItemId,
-                    coupon.ItemId == settings.CouponId))];
+                    coupon.ItemId == couponId))];
         }).Location(l => l.Zone("Content", "20").Card(S["Welcome Coupon"], "50"));
 
     public override async Task<IDisplayResult> UpdateAsync(MailingList list, UpdateEditorContext context)
@@ -66,11 +68,14 @@ internal sealed class MailingListWelcomeCouponDisplayDriver : DisplayDriver<Mail
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var prefix = string.IsNullOrWhiteSpace(model.Prefix) ? null : model.Prefix.Trim().ToUpperInvariant();
+        var couponId = string.IsNullOrWhiteSpace(model.CouponId) ? null : model.CouponId;
+        var coupon = couponId is null ? null : await _coupons.FindByIdAsync(couponId);
 
         list.Put(new MailingListWelcomeCoupon
         {
             IsEnabled = model.IsEnabled,
-            CouponId = string.IsNullOrWhiteSpace(model.CouponId) ? null : model.CouponId,
+            CouponId = couponId,
+            CouponCode = coupon?.Code,
             Prefix = prefix,
             ValidForDays = model.ValidForDays,
             Timing = Enum.IsDefined(model.Timing) ? model.Timing : MailingListCouponTiming.AfterVerification,

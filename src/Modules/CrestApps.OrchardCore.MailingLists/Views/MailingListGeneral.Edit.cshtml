@@ -35,7 +35,16 @@
         <div class="form-check">
             <input asp-for="IsEnabled" type="checkbox" class="form-check-input" />
             <label asp-for="IsEnabled" class="form-check-label">@T["Offer the list to people"]</label>
-            <span class="hint dashed">@T["A list that is off is not offered in sign-up widgets, takes no sign-ups from widgets, workflows or other modules, and can't be picked as a Marketing campaign's audience. An admin can still add and import members, and members can still unsubscribe."]</span>
+            <span class="hint dashed">@T["A list that is off is not offered in sign-up widgets or on the e-mail preferences page, takes no sign-ups from widgets, workflows or other modules, and can't be picked as a Marketing campaign's audience. An admin can still add and import members, and members can still unsubscribe."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ShowOnPreferencesPage" type="checkbox" class="form-check-input" />
+            <label asp-for="ShowOnPreferencesPage" class="form-check-label">@T["Show on the e-mail preferences page"]</label>
+            <span class="hint dashed">@T["The e-mail preferences page that every unsubscribe link opens offers the list to everyone, so a person can join it there. People on the list always see it there."]</span>
         </div>
     </div>
 </div>

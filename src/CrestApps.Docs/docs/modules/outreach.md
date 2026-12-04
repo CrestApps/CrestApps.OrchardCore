@@ -89,6 +89,12 @@ services
   covered (see below); add a policy only for a rule the consent service does not know.
 - A **run observer** copies the run's counters and status onto your record. It runs in the batch's transaction and
   must not commit.
+- An **audience provider** (`IOutreachAudienceProvider`, `services.AddOutreachAudienceProvider<T>()`) offers named
+  audiences that other features let people pick, such as a mailing list for a Marketing campaign or a messaging
+  broadcast: `Name`, `DisplayName`, `Supports(channel)`, `ListAsync()` and `FindAsync(id)` (each an
+  `OutreachAudienceOption` with an id, a name and whether it can be sent to now), and `ConfigureAsync(run, id)`, which
+  points a run at the audience (its audience source, consent purpose and unsubscribe scope, in the run's
+  `OutreachConstants.UnsubscribeScopeKindProperty` and `UnsubscribeScopeIdProperty`).
 
 ## Consent and opt-outs
 

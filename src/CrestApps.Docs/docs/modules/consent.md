@@ -81,6 +81,7 @@ A module adds a kind with an `IUnsubscribeScopeHandler` (see [Extension points](
 | --- | --- |
 | `GET email-preferences?token=` | Shows the page. It changes nothing, so a mail scanner that follows the link unsubscribes nobody. A scope link shows **Unsubscribe** (the scope) and **Stop All Marketing E-mail**; an all-marketing link shows one **Unsubscribe** button, and so does a link whose scope stops every e-mail (`IUnsubscribeScopeHandler.StopsAllMarketing`). A link that is not valid says so. |
 | `POST email-preferences/update?token=` | The page's buttons, with the form's antiforgery token. `stopAll=false` stops the scope; `stopAll=true` also stops all marketing. After a scope is stopped, the page offers **Stop All Marketing E-mail** too, unless the scope stopped all marketing itself. |
+| `POST email-preferences/save?token=` | **Save Preferences** in the **Your Subscriptions** section: the switches that are on (`on`, each `{Kind}:{Id}`). Each source turns its choices on or off; the page then says what was saved, which lists sent a confirmation e-mail first, and which couldn't be changed. |
 | `POST email-preferences?token=` | The RFC 8058 one-click unsubscribe. A mail app posts the form value `List-Unsubscribe=One-Click` without an antiforgery token; the link's scope is stopped (all marketing for an all-marketing link or an unknown kind). It answers 200, or 400 for a missing form value or a token that is not valid. |
 
 "Stop all marketing e-mail" records `ConsentChange { OptedOut = true, Purpose = Marketing, Source = "unsubscribe-link" }` for the address on the `Email` channel. Every source hears it: the address opt-outs keep it, Customers turns **Accepts marketing** off on every customer that holds the address, and Mailing Lists unsubscribes the address from every list. A CRM contact's **Do not email** is not set, so the person's own conversations and order notices still come.
@@ -88,6 +89,8 @@ A module adds a kind with an `IUnsubscribeScopeHandler` (see [Extension points](
 :::note[One-click headers]
 The page accepts the one-click `POST`, but the site's own e-mails carry the unsubscribe link in the body only. Orchard Core's `MailMessage` can't carry the `List-Unsubscribe` and `List-Unsubscribe-Post` headers that mail apps read to show their own unsubscribe button, so mail apps don't offer one-click for e-mail the site sends through Orchard Core's e-mail service. A sender that can set headers (an outside provider) can point its header at the same link.
 :::
+
+**Your Subscriptions.** Below the buttons, the page lists what the address can choose, from every `IEmailPreferenceSource`: Mailing Lists lists every list the address is on and the lists offered to everyone. Each has a switch, and turning one off leaves the others as they are.
 
 The page is the `EmailPreferences/Index` view of the module, so a theme can override it.
 
@@ -133,6 +136,7 @@ The deployment step **Address opt-outs** (category Communication) exports every 
 | `IConsentSource` | `services.AddConsentSource<T>()` (`Consent.Core`) | A place consent is kept. Answer only the channels, record kinds and purposes you keep; follow the [purpose rules](#purposes). |
 | `IUnsubscribeScopeHandler` | `services.AddUnsubscribeScope<T>()` (`Consent.Abstractions`) | One scope kind on the page: `Kind`, `GetTitleAsync(scope)` (the name the page shows, or `null` when it no longer exists) and `UnsubscribeAsync(ticket)`, which must be safe to call twice. `StopsAllMarketing` is `false` unless you say otherwise; a scope that stops every e-mail returns `true`, and the page then doesn't offer **Stop All Marketing E-mail** beside it. |
 | `IUnsubscribeLinks` | `services.AddUnsubscribeLinks()` (registered by the feature) | Creates and reads the links. Depend on the E-mail Preferences feature (`ConsentConstants.Features.Consent`) to have it. |
+| `IEmailPreferenceSource` | `services.AddEmailPreferenceSource<T>()` (`Consent.Abstractions`) | Choices on the page's **Your Subscriptions** section: `ListAsync(address)` returns `EmailPreferenceChoice` items (a scope, a title, a description, whether it is on, and whether it waits for a confirmation), and `SetAsync(address, scope, on)` turns one on or off (`Unchanged`, `Changed`, `ConfirmationSent` or `Refused`). |
 | `ConsentQuery.Purpose`, `ConsentChange.Purpose` | | Name why you contact the person. Ask with `ConsentPurposes.Marketing` before a marketing send, so an address's "stop all marketing" is honored. |
 
 A module that sends marketing e-mail for its own records adds a scope:

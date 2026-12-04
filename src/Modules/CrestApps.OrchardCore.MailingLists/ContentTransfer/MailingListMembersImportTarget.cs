@@ -28,6 +28,7 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
     private const string NameColumn = "Name";
     private const string StatusColumn = "Status";
     private const string SourceColumn = "Source";
+    private const string TagsColumn = "Tags";
 
     private static readonly string[] _listNames = ["ListId", "ListName", "MailingList"];
     private static readonly string[] _emailNames = ["EmailAddress", "E-mail"];
@@ -115,6 +116,11 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
                 Name = SourceColumn,
                 AdditionalNames = _sourceNames,
                 Description = S["Where the person signed up, such as trade-fair, optional. A member keeps the first one it was given."],
+            },
+            new ImportColumn
+            {
+                Name = TagsColumn,
+                Description = S["Tags for the member, separated by commas or semicolons, optional. A list's provider adds them to the list's own tags."],
             },
         ]);
 
@@ -209,7 +215,9 @@ internal sealed class MailingListMembersImportTarget : IContentTransferRecordImp
                 Source = MailingListMemberSources.Import,
                 SourceId = batch.Entry.EntryId,
                 SourceName = row.Get(SourceColumn, _sourceNames),
+                Tags = (row.Get(TagsColumn) ?? string.Empty).Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
                 ConsentForm = S["Imported from the file {0}.", batch.Entry.UploadedFileName ?? string.Empty],
+                AddedByUserId = batch.Entry.Owner,
                 Silent = true,
                 Status = status,
             }, cancellationToken);

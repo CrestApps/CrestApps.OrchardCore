@@ -54,6 +54,16 @@
             <dd class="col-sm-9">@(string.IsNullOrEmpty(member.Source) ? "-" : member.Source)</dd>
             <dt class="col-sm-3">@T["Signed up at"]</dt>
             <dd class="col-sm-9">@(string.IsNullOrEmpty(member.SourceName) ? "-" : member.SourceName)</dd>
+            @if (member.Tags is { Count: > 0 })
+            {
+                <dt class="col-sm-3">@T["Tags"]</dt>
+                <dd class="col-sm-9">
+                    @foreach (var tag in member.Tags)
+                    {
+                        <span class="badge text-bg-secondary me-1">@tag</span>
+                    }
+                </dd>
+            }
             @if (member.SubscribedUtc is { } subscribed)
             {
                 <dt class="col-sm-3">@T["Last subscribed"]</dt>
@@ -64,10 +74,10 @@
                 <dt class="col-sm-3">@T["Last unsubscribed"]</dt>
                 <dd class="col-sm-9">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(unsubscribed, DateTimeKind.Utc), Format: "g"))@(string.IsNullOrWhiteSpace(member.UnsubscribeReason) ? null : " (" + member.UnsubscribeReason + ")")</dd>
             }
-            @if (member.TryGet<MailingListMemberIncentive>(out var incentive) && !string.IsNullOrEmpty(incentive?.Code))
+            @foreach (var field in Model.ProfileFields)
             {
-                <dt class="col-sm-3">@T["Welcome offer"]</dt>
-                <dd class="col-sm-9"><span class="font-monospace">@incentive.Code</span></dd>
+                <dt class="col-sm-3">@field.Key</dt>
+                <dd class="col-sm-9"><span class="font-monospace">@field.Value</span></dd>
             }
             <dt class="col-sm-3">@T["Provider"]</dt>
             <dd class="col-sm-9">

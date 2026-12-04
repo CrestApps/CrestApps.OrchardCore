@@ -63,6 +63,18 @@ public interface IMailingListMemberService
     Task<int> UnsubscribeAsync(string listId, string email, string source, string reason = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Marks an address <see cref="MailingListMemberStatus.Cleaned"/> on every list it is on or signing up to, because mail to
+    /// it can't be delivered, such as when the site's own e-mail bounced for good. A provider is not told: it sees its own
+    /// bounces, and the address stays off the lists until the person signs up again and confirms.
+    /// </summary>
+    /// <param name="email">The address.</param>
+    /// <param name="source">What found the address undeliverable, such as <c>Bounce</c>.</param>
+    /// <param name="reason">Why, when known, such as <c>HardBounce</c>.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>How many memberships changed.</returns>
+    Task<int> CleanAsync(string email, string source, string reason = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Applies a change the list's provider reported (a webhook or the reconciliation). A change older than the
     /// member's last status change is ignored.
     /// </summary>

@@ -10,7 +10,8 @@ public static class MailingListMemberTransitions
 {
     private static readonly TransitionTable<MailingListMemberStatus> _table = new(new Dictionary<MailingListMemberStatus, MailingListMemberStatus[]>
     {
-        [MailingListMemberStatus.Pending] = [MailingListMemberStatus.Subscribed, MailingListMemberStatus.Unsubscribed],
+        // A sign-up whose confirmation e-mail bounces for good is cleaned too.
+        [MailingListMemberStatus.Pending] = [MailingListMemberStatus.Subscribed, MailingListMemberStatus.Unsubscribed, MailingListMemberStatus.Cleaned],
         [MailingListMemberStatus.Subscribed] = [MailingListMemberStatus.Unsubscribed, MailingListMemberStatus.Cleaned],
         [MailingListMemberStatus.Unsubscribed] = [MailingListMemberStatus.Pending, MailingListMemberStatus.Subscribed],
         [MailingListMemberStatus.Cleaned] = [MailingListMemberStatus.Pending],

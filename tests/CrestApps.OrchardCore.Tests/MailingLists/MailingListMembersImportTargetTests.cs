@@ -164,7 +164,7 @@ public sealed class MailingListMembersImportTargetTests
         Assert.False(denied);
         Assert.False(target.IsContentType);
         Assert.Equal(MailingListMembersImportTarget.TargetName, target.Name);
-        Assert.Equal(["List", "Email", "Name", "Status", "Source"], columns.Select(column => column.Name));
+        Assert.Equal(["List", "Email", "Name", "Status", "Source", "Tags"], columns.Select(column => column.Name));
         Assert.Equal(["List", "Email"], columns.Where(column => column.IsRequired).Select(column => column.Name));
     }
 
@@ -200,6 +200,25 @@ public sealed class MailingListMembersImportTargetTests
             .ReturnsAsync((string name, CancellationToken _) => lists.FirstOrDefault(list => string.Equals(list.Name, name, StringComparison.OrdinalIgnoreCase)));
 
         return new MailingListMembersImportTarget(manager.Object, harness.Members, harness.Service, harness.Consent.Object, new PassThroughStringLocalizer<MailingListMembersImportTarget>());
+    }
+
+    [Fact]
+    public async Task AnImport_RecordsWhoRanIt_WithEachMembersConsent()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.None);
+        var target = Target(harness, list);
+        var batch = new ContentTransferImportBatch(
+            new ContentTransferEntry { EntryId = "entry-1", UploadedFileName = "members.csv", Owner = "user-7" },
+            [Row(1, list.Name, "ada@example.com", null, null)]);
+
+        // Act
+        await target.ImportAsync(batch, TestContext.Current.CancellationToken);
+
+        // Assert
+        var ada = await harness.Members.FindAsync(list.ItemId, "ada@example.com", TestContext.Current.CancellationToken);
+        Assert.Equal("user-7", ada.Consent.AddedByUserId);
     }
 
     private static ContentTransferImportBatch Batch(params ContentTransferImportRow[] rows)

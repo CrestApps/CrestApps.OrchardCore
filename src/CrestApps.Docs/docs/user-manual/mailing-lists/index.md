@@ -47,6 +47,7 @@ To put the list on a page, add a [sign-up form](signup-form.md).
 | **Technical name** | A unique name for recipes and workflows: letters, digits, dashes and underscores, starting with a letter. |
 | **Description** | What the list sends and how often, such as *Our news and offers, every Friday*. It shows under the name. |
 | **Consent text** | What people agree to when they sign up, shown on the sign-up form. Each person keeps the text they agreed to as proof of consent. |
+| **Show on the e-mail preferences page** | Offers the list to everyone on the [e-mail preferences page](email-preferences.md), so a person can join it there. People on the list always see it there. |
 | **Offer the list to people** | When this is off, the sign-up form doesn't offer the list, the sign-up form and workflows can't add people to it, and it can't be chosen for a Marketing campaign. You can still add and import people yourself, and people can still unsubscribe. |
 | **Send a welcome e-mail** | Sends a welcome e-mail when a person is subscribed. A welcome offer, such as a welcome coupon, is always e-mailed, even when this is off. |
 
@@ -90,7 +91,7 @@ More things to know:
 | --- | --- |
 | **Confirm a Sign-Up** | A sign-up must be confirmed. It has a **Confirm my subscription** button. If a welcome offer, such as the welcome coupon, is given at sign-up, it is in it. |
 | **Welcome** | A person is subscribed and the list sends a welcome e-mail, or a welcome offer was given. |
-| **Confirm to Get a Welcome Offer** | A person is subscribed on a list without confirmation, and a welcome offer, such as the welcome coupon, waits until they confirm their address. It has a **Confirm and get my gift** button. |
+| **Confirm the Address of a Subscriber** | A person is subscribed on a list without confirmation, and a welcome offer, such as the welcome coupon, waits until they confirm their address. It has a **Confirm and get my gift** button. |
 
 Every e-mail ends with a link to unsubscribe or change their e-mail preferences.
 
@@ -120,7 +121,8 @@ In a template you can write these values:
 | `{{ Member.Name }}` and `{{ Member.Email }}` | The person's name, when they gave it, and their address. |
 | `{{ Links.Verify }}` | The confirmation or claim link. |
 | `{{ Links.Unsubscribe }}` | The unsubscribe link. Keep it in every template. |
-| `{{ Incentive.Code }}`, `{{ Incentive.Url }}`, `{{ Incentive.Description }}` and `{{ Incentive.Expires }}` | The welcome offer, such as a welcome coupon: its code, the link that uses it (for a coupon, the link that applies it at checkout), the offer in words (such as *15% off*), and when it ends, in your site's time zone. Only when the e-mail carries an offer. |
+| `{{ Values.WelcomeCode }}`, `{{ Values.WelcomeCodeUrl }}` and `{{ Values.WelcomeCodeExpires }}` | The [welcome coupon](welcome-coupon.md): its code, the link that applies it at checkout, and when it ends, in your site's time zone. Only when the e-mail carries one. Other features add their own values the same way. |
+| `{{ Blocks }}` | The cards other features add, such as **Your welcome offer**. The e-mail as the site builds it (`{{ Content }}`) already shows them. |
 
 If a template can't be used, the site says why when you save. An e-mail whose template fails is sent as the site built it.
 

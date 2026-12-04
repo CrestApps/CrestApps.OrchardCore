@@ -23,10 +23,11 @@ public sealed class MailchimpListSettings
     public bool SendNameMergeFields { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the tag of the text merge field a welcome offer's code is written to, when the feature that gave the
-    /// offer leaves its delivery to the provider (<see cref="MailingLists.Models.MailingListMemberIncentive.ForProvider"/>).
+    /// Gets or sets the merge field each member profile field is sent to, by the profile field's name
+    /// (<see cref="MailingLists.Models.MailingListMember.Fields"/>), such as a welcome code to <c>OFFER</c>. A field with
+    /// no merge field isn't sent.
     /// </summary>
-    public string OfferMergeTag { get; set; } = MailchimpConstants.DefaultOfferMergeTag;
+    public Dictionary<string, string> MergeFields { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets or sets the id of the webhook registered on the audience, when one is registered.

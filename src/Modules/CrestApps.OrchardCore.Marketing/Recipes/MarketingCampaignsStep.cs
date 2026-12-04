@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.MailingLists;
+using CrestApps.OrchardCore.Outreach;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Models;
@@ -29,7 +31,7 @@ internal sealed class MarketingCampaignsStep : CatalogStoreRecipeStep<Campaign>
     public const string EntriesName = "Campaigns";
 
     private readonly ISegmentStore _segmentStore;
-    private readonly ICampaignMailingLists _mailingLists;
+    private readonly IOutreachAudienceProvider _mailingLists;
 
     internal readonly IStringLocalizer S;
 
@@ -37,12 +39,12 @@ internal sealed class MarketingCampaignsStep : CatalogStoreRecipeStep<Campaign>
         ICampaignStore store,
         ISegmentStore segmentStore,
         IStringLocalizer<MarketingCampaignsStep> stringLocalizer,
-        ICampaignMailingLists mailingLists = null)
+        IEnumerable<IOutreachAudienceProvider> audienceProviders = null)
         : base(StepKey, EntriesName, store)
     {
         _segmentStore = segmentStore;
         S = stringLocalizer;
-        _mailingLists = mailingLists ?? NullCampaignMailingLists.Instance;
+        _mailingLists = audienceProviders?.FirstOrDefault(provider => string.Equals(provider.Name, MailingListsConstants.OutreachAudienceSource, StringComparison.Ordinal));
     }
 
     protected override async ValueTask<Campaign> NewAsync(JsonObject token, RecipeExecutionContext context)
@@ -104,7 +106,7 @@ internal sealed class MarketingCampaignsStep : CatalogStoreRecipeStep<Campaign>
 
         if (CampaignAudienceKinds.IsMailingList(entry.AudienceKind))
         {
-            if (!_mailingLists.IsAvailable)
+            if (_mailingLists is null)
             {
                 result.Fail(new ValidationResult(S["The campaign '{0}' goes to a mailing list. Turn on the Mailing Lists feature first.", entry.Name]));
             }

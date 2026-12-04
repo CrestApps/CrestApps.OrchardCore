@@ -12,6 +12,7 @@ using CrestApps.OrchardCore.Marketing.AI;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Outreach;
@@ -338,7 +339,8 @@ public sealed class MarketingAIToolTests
             _unsubscribeLinks.Object,
             MarketingMessagingDoubles.EndpointManager(),
             _conversations.Object,
-            _outreach.Object));
+            _outreach.Object,
+            Array.Empty<IBulkSendCheck>()));
 
         if (withConsent)
         {

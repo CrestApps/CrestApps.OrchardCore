@@ -25,9 +25,8 @@ public sealed class MailchimpMailingListProviderTests
         Assert.Equal("Mailchimp", context.Provider.Name);
         Assert.Equal("Mailchimp", context.Provider.DisplayName.Value);
         Assert.True(capabilities.HasFlag(MailingListProviderCapabilities.ConfirmsAddresses));
-        Assert.True(capabilities.HasFlag(MailingListProviderCapabilities.DeliversWelcomeOffer));
+        Assert.True(capabilities.HasFlag(MailingListProviderCapabilities.MapsProfileFields));
         Assert.True(capabilities.HasFlag(MailingListProviderCapabilities.ReportsChanges));
-        Assert.True(capabilities.HasFlag(MailingListProviderCapabilities.SendsCampaigns));
     }
 
     [Fact]
@@ -222,17 +221,17 @@ public sealed class MailchimpMailingListProviderTests
     }
 
     [Fact]
-    public async Task Push_AWelcomeOfferForTheProvider_WritesTheCodeToTheOfferMergeField()
+    public async Task Push_AMappedProfileField_IsWrittenToItsMergeField()
     {
         // Arrange
         using var context = new MailchimpTestContext();
         var path = MailchimpTestContext.MemberPath(Email);
         context.Handler.Answer(HttpMethod.Put, path, """{"id":"x","status":"subscribed"}""");
 
-        var list = MailchimpTestContext.List(configure: settings => settings.OfferMergeTag = "WELCOME");
+        var list = MailchimpTestContext.List(configure: settings => settings.MergeFields = new(StringComparer.OrdinalIgnoreCase) { ["WelcomeCode"] = "WELCOME" });
 
         var member = MailchimpTestContext.Member(Email, MailingListMemberStatus.Subscribed);
-        member.Put(new MailingListMemberIncentive { Code = "WELCOME-ABC123", ForProvider = true });
+        member.Fields["WelcomeCode"] = "WELCOME-ABC123";
 
         // Act
         var result = await context.Provider.PushAsync(list, member, MailingListPushKind.Upsert, TestContext.Current.CancellationToken);
@@ -244,26 +243,7 @@ public sealed class MailchimpMailingListProviderTests
     }
 
     [Fact]
-    public async Task Push_AWelcomeOfferForTheProvider_UsesTheOfferMergeTagByDefault()
-    {
-        // Arrange
-        using var context = new MailchimpTestContext();
-        var path = MailchimpTestContext.MemberPath(Email);
-        context.Handler.Answer(HttpMethod.Put, path, """{"id":"x","status":"subscribed"}""");
-
-        var member = MailchimpTestContext.Member(Email, MailingListMemberStatus.Subscribed);
-        member.Put(new MailingListMemberIncentive { Code = "WELCOME-ABC123", ForProvider = true });
-
-        // Act
-        await context.Provider.PushAsync(MailchimpTestContext.List(), member, MailingListPushKind.Upsert, TestContext.Current.CancellationToken);
-
-        // Assert
-        var (_, _, _, body) = Assert.Single(context.Handler.Calls);
-        Assert.Equal("WELCOME-ABC123", body["merge_fields"]!["OFFER"]!.GetValue<string>());
-    }
-
-    [Fact]
-    public async Task Push_AWelcomeOfferTheSiteDelivers_SendsNoOfferMergeField()
+    public async Task Push_AProfileFieldWithNoMergeField_IsNotSent()
     {
         // Arrange
         using var context = new MailchimpTestContext();
@@ -273,7 +253,7 @@ public sealed class MailchimpMailingListProviderTests
         var list = MailchimpTestContext.List(configure: settings => settings.SendNameMergeFields = false);
 
         var member = MailchimpTestContext.Member(Email, MailingListMemberStatus.Subscribed, "Ada");
-        member.Put(new MailingListMemberIncentive { Code = "WELCOME-ABC123", ForProvider = false });
+        member.Fields["WelcomeCode"] = "WELCOME-ABC123";
 
         // Act
         await context.Provider.PushAsync(list, member, MailingListPushKind.Upsert, TestContext.Current.CancellationToken);
@@ -535,5 +515,24 @@ public sealed class MailchimpMailingListProviderTests
 
         // Act and assert
         await Assert.ThrowsAsync<InvalidOperationException>(() => context.Provider.GetChangesAsync(MailchimpTestContext.List(), DateTime.UnixEpoch, null, TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("WELCOME", true)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void Maps_TheWelcomeCode_OnlyWhenTheListMapsItToAMergeField(string tag, bool maps)
+    {
+        // Arrange
+        using var context = new MailchimpTestContext();
+        var list = MailchimpTestContext.List(configure: settings => settings.MergeFields = tag is null
+            ? new(StringComparer.OrdinalIgnoreCase)
+            : new(StringComparer.OrdinalIgnoreCase) { ["WelcomeCode"] = tag });
+
+        // Act
+        var result = context.Provider.Maps(list, "WelcomeCode");
+
+        // Assert
+        Assert.Equal(maps, result);
     }
 }

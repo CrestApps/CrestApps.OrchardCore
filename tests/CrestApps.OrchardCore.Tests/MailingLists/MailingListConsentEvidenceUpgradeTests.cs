@@ -8,6 +8,8 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Utilities;
 using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Moq;
+using OrchardCore.Locking;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 using YesSql;
 using YesSql.Provider.Sqlite;
@@ -153,6 +155,31 @@ public sealed class MailingListConsentEvidenceUpgradeTests : IAsyncLifetime
         Assert.Equal(2, proof["history"].AsArray().Count);
     }
 
+    [Fact]
+    public async Task TheStep_CommitsEachMember_BeforeItLetsGoOfTheMembersLock()
+    {
+        // Arrange: as each member's lock is let go, another session reads the member, as a confirmation waiting for the
+        // lock would.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var seen = new List<RemoteAddressStorageMode?>();
+        var locks = new ReadingOnReleaseLock(async () =>
+        {
+            await using var other = _store.CreateSession();
+            seen.Add((await Store(other).FindByIdAsync("plain", cancellationToken))?.Consent?.SignUpAddress?.Mode);
+        });
+
+        // Act
+        await using (var session = _store.CreateSession())
+        {
+            var step = new MailingListConsentAddressesStep(session, Store(session), ConsentAddressesDoubles.Create(RemoteAddressStorageMode.Encrypted), locks);
+            await step.RunAsync(new ResumableStepContext(), cancellationToken);
+            await session.SaveChangesAsync(cancellationToken);
+        }
+
+        // Assert: by the time the lock was let go, the member was already kept the new way for everyone.
+        Assert.Equal(RemoteAddressStorageMode.Encrypted, seen[^1]);
+    }
+
     private async Task<bool> RunAsync(MailingListConsentAddresses addresses, ResumableStepContext context)
     {
         await using var session = _store.CreateSession();
@@ -177,4 +204,39 @@ public sealed class MailingListConsentEvidenceUpgradeTests : IAsyncLifetime
 
     private static MailingListMemberStore Store(ISession session)
         => new(session, Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc)));
+
+    private sealed class ReadingOnReleaseLock : IDistributedLock
+    {
+        private readonly Func<Task> _onRelease;
+
+        public ReadingOnReleaseLock(Func<Task> onRelease)
+        {
+            _onRelease = onRelease;
+        }
+
+        public Task<ILocker> AcquireLockAsync(string key, TimeSpan? expiration = null)
+            => Task.FromResult<ILocker>(new Locker(_onRelease));
+
+        public Task<(ILocker locker, bool locked)> TryAcquireLockAsync(string key, TimeSpan timeout, TimeSpan? expiration = null)
+            => Task.FromResult<(ILocker, bool)>((new Locker(_onRelease), true));
+
+        public Task<bool> IsLockAcquiredAsync(string key)
+            => Task.FromResult(false);
+
+        private sealed class Locker : ILocker
+        {
+            private readonly Func<Task> _onRelease;
+
+            public Locker(Func<Task> onRelease)
+            {
+                _onRelease = onRelease;
+            }
+
+            public async ValueTask DisposeAsync()
+                => await _onRelease();
+
+            public void Dispose()
+                => _onRelease().GetAwaiter().GetResult();
+        }
+    }
 }

@@ -36,7 +36,8 @@ public sealed class MailingListsRecipeStepSchema : RecipeStepSchemaBase
                             ("ConfirmationLinkLifetime", new JsonSchemaBuilder().Type(SchemaValueType.String).Default("7.00:00:00").Description("How long a confirmation link works, as a time span between one hour and 30 days.")),
                             ("ConsentText", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The consent text shown on the sign-up form and kept on each member as evidence.")),
                             ("SendWelcomeEmail", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true).Description("Whether a welcome e-mail is sent when a person is subscribed.")),
-                            ("IsEnabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true).Description("Whether the list is offered on the e-mail preferences page and in sign-up widgets.")),
+                            ("IsEnabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(true).Description("Whether the list is offered to people: in sign-up widgets, to workflows and other modules, and on the e-mail preferences page.")),
+                            ("ShowOnPreferencesPage", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Default(false).Description("Whether the e-mail preferences page offers the list to every address, so a person can join it there.")),
                             ("Properties", CatalogRecipeStepSchemas.Properties("mailing list")))
                         .Required("Name", "DisplayText")
                         .AdditionalProperties(true))

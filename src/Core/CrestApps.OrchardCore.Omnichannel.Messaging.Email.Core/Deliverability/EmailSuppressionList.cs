@@ -68,15 +68,18 @@ public sealed class EmailSuppressionList : IEmailSuppressionList
 
     private readonly ISession _session;
     private readonly IClock _clock;
+    private readonly IEnumerable<IEmailSuppressionObserver> _observers;
     private readonly ILogger _logger;
 
     public EmailSuppressionList(
         ISession session,
         IClock clock,
+        IEnumerable<IEmailSuppressionObserver> observers,
         ILogger<EmailSuppressionList> logger)
     {
         _session = session;
         _clock = clock;
+        _observers = observers;
         _logger = logger;
     }
 
@@ -118,6 +121,11 @@ public sealed class EmailSuppressionList : IEmailSuppressionList
         if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("An email address was added to the suppression list ({Reason}).", reason);
+        }
+
+        foreach (var observer in _observers)
+        {
+            await observer.SuppressedAsync(key, reason, cancellationToken);
         }
 
         return true;

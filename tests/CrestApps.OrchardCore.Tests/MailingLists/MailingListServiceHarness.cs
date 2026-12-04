@@ -35,7 +35,10 @@ internal sealed class MailingListServiceHarness
         Clock = new MailingListTestClock { UtcNow = DateTime.SpecifyKind(DateTime.UtcNow, DateTimeKind.Utc) };
         Tokens = SignedLinkDoubles.Tokens(clock: Clock);
 
-        var lists = new Mock<IMailingListManager>();
+        var lists = Lists;
+
+        lists.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => [.. _lists.Values]);
 
         lists.Setup(manager => manager.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string id, CancellationToken _) => id is not null && _lists.TryGetValue(id, out var list) ? list : null);
@@ -96,6 +99,8 @@ internal sealed class MailingListServiceHarness
     public bool DoNotEmail { get; set; }
 
     public DefaultMailingListMemberService Service { get; }
+
+    public Mock<IMailingListManager> Lists { get; } = new();
 
     public MailingList AddList(MailingListConfirmation confirmation, bool sendWelcome = true)
     {

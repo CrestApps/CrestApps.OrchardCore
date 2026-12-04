@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Addresses.Models;
+using CrestApps.OrchardCore.Checkout.MailingLists;
 using CrestApps.OrchardCore.Checkout.MailingLists.Models;
 using CrestApps.OrchardCore.Checkout.MailingLists.Services;
 using CrestApps.OrchardCore.Checkout.Models;
@@ -11,6 +12,7 @@ using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Checkout.MailingLists;
@@ -28,7 +30,7 @@ public sealed class MailingListWelcomeCouponObserverTests
     private static readonly DateTime _expires = new(2027, 1, 31, 12, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task SignedUpAsync_ACouponAtSignup_IssuesUnderTheIdempotencyKey_AndSetsTheIncentive()
+    public async Task SignedUpAsync_ACouponAtSignup_IssuesUnderTheIdempotencyKey_AndAddsTheOffer()
     {
         // Arrange
         var harness = new Harness();
@@ -46,16 +48,17 @@ public sealed class MailingListWelcomeCouponObserverTests
         Assert.Equal(WelcomeCouponKeys.Build(harness.Hasher, ListId, Email), request.IdempotencyKey);
         Assert.Equal(new RecordRef(MailingListsConstants.MemberRecordKind, MemberId), request.Source);
 
-        Assert.NotNull(context.Incentive);
-        Assert.Equal("WELCOME-ABC123", context.Incentive.Code);
-        Assert.Equal("https://shop.example.com/discount/WELCOME-ABC123", context.Incentive.Url);
-        Assert.Equal("15% off", context.Incentive.Description);
-        Assert.Equal(_expires, context.Incentive.ExpiresUtc);
+        var block = Assert.Single(context.Additions.Blocks);
+        Assert.Equal("WELCOME-ABC123", block.Highlight);
+        Assert.Equal("https://shop.example.com/discount/WELCOME-ABC123", block.LinkUrl);
+        Assert.Equal("15% off", block.Text);
+        Assert.Equal(_expires, block.UntilUtc);
+        Assert.Equal("WELCOME-ABC123", context.Additions.Values[CheckoutMailingListsConstants.ProfileFields.WelcomeCode]);
+        Assert.Equal("https://shop.example.com/discount/WELCOME-ABC123", context.Additions.Values[CheckoutMailingListsConstants.WelcomeCodeUrlValue]);
         Assert.False(context.RequestsProviderPush);
 
-        Assert.True(context.Member.TryGet<MailingListMemberIncentive>(out var stored));
-        Assert.Equal("WELCOME-ABC123", stored.Code);
-        Assert.False(stored.ForProvider);
+        Assert.Equal("WELCOME-ABC123", context.Member.Fields[CheckoutMailingListsConstants.ProfileFields.WelcomeCode]);
+        Assert.False(string.IsNullOrEmpty(context.Member.Fields[CheckoutMailingListsConstants.ProfileFields.WelcomeCodeExpires]));
         Assert.True(context.Member.TryGet<MailingListMemberWelcomeCoupon>(out var issued));
         Assert.Equal("code-1", issued.CodeId);
     }
@@ -74,17 +77,17 @@ public sealed class MailingListWelcomeCouponObserverTests
 
         // Assert
         Assert.Empty(harness.Requests);
-        Assert.Null(signedUp.Incentive);
-        Assert.Null(verified.Incentive);
+        Assert.True(signedUp.Additions.IsEmpty);
+        Assert.True(verified.Additions.IsEmpty);
         Assert.False(signedUp.RequestsVerification);
-        Assert.False(signedUp.Member.TryGet<MailingListMemberIncentive>(out _));
+        Assert.Empty(signedUp.Member.Fields);
     }
 
     [Fact]
-    public async Task VerifiedAsync_AProviderThatDeliversWelcomeOffers_StoresTheCodeForTheProvider_AndRequestsAPush()
+    public async Task VerifiedAsync_AProviderThatMapsProfileFields_GetsTheCode_AndSendsItItself()
     {
         // Arrange
-        var harness = new Harness(MailingListProviderCapabilities.DeliversWelcomeOffer);
+        var harness = new Harness(MailingListProviderCapabilities.MapsProfileFields);
         var context = Harness.Context(MailingListCouponTiming.AfterVerification, MailingListCouponDelivery.Provider);
 
         // Act
@@ -92,12 +95,9 @@ public sealed class MailingListWelcomeCouponObserverTests
 
         // Assert
         Assert.Single(harness.Requests);
-        Assert.Null(context.Incentive);
+        Assert.True(context.Additions.IsEmpty);
         Assert.True(context.RequestsProviderPush);
-        Assert.True(context.Member.TryGet<MailingListMemberIncentive>(out var stored));
-        Assert.Equal("WELCOME-ABC123", stored.Code);
-        Assert.Equal(_expires, stored.ExpiresUtc);
-        Assert.True(stored.ForProvider);
+        Assert.Equal("WELCOME-ABC123", context.Member.Fields[CheckoutMailingListsConstants.ProfileFields.WelcomeCode]);
     }
 
     [Fact]
@@ -111,10 +111,38 @@ public sealed class MailingListWelcomeCouponObserverTests
         await harness.Observer.VerifiedAsync(context);
 
         // Assert
-        Assert.NotNull(context.Incentive);
+        Assert.Single(context.Additions.Blocks);
         Assert.False(context.RequestsProviderPush);
-        Assert.True(context.Member.TryGet<MailingListMemberIncentive>(out var stored));
-        Assert.False(stored.ForProvider);
+        Assert.Equal("WELCOME-ABC123", context.Member.Fields[CheckoutMailingListsConstants.ProfileFields.WelcomeCode]);
+    }
+
+    [Fact]
+    public async Task VerifiedAsync_AProviderThatDoesNotKeepTheCodeForThisList_FallsBackToTheSitesEmail()
+    {
+        // Arrange: Mailchimp takes profile fields, but this list maps no merge field to the code.
+        var harness = new Harness(MailingListProviderCapabilities.MapsProfileFields, mapsTheCode: false);
+        var context = Harness.Context(MailingListCouponTiming.AfterVerification, MailingListCouponDelivery.Provider);
+
+        // Act
+        await harness.Observer.VerifiedAsync(context);
+
+        // Assert: the code is e-mailed by the site rather than lost.
+        Assert.Single(context.Additions.Blocks);
+        Assert.Equal("WELCOME-ABC123", context.Additions.Values[CheckoutMailingListsConstants.ProfileFields.WelcomeCode]);
+    }
+
+    [Fact]
+    public async Task VerifiedAsync_AListDeployedFromAnotherSite_IssuesFromTheCouponWithItsCode()
+    {
+        // Arrange: the coupon's id is the other site's; its code is the same here.
+        var harness = new Harness();
+        var context = Harness.Context(MailingListCouponTiming.AfterVerification, MailingListCouponDelivery.Email, couponId: "id-on-the-other-site", couponCode: "WELCOME");
+
+        // Act
+        await harness.Observer.VerifiedAsync(context);
+
+        // Assert
+        Assert.Equal("coupon-1", Assert.Single(harness.Requests).CouponId);
     }
 
     [Fact]
@@ -129,13 +157,13 @@ public sealed class MailingListWelcomeCouponObserverTests
 
         // Assert
         Assert.Single(harness.Requests);
-        Assert.Null(context.Incentive);
-        Assert.False(context.Member.TryGet<MailingListMemberIncentive>(out _));
+        Assert.True(context.Additions.IsEmpty);
+        Assert.Empty(context.Member.Fields);
     }
 
     private sealed class Harness
     {
-        public Harness(MailingListProviderCapabilities capabilities = MailingListProviderCapabilities.None, bool alreadyIssued = false)
+        public Harness(MailingListProviderCapabilities capabilities = MailingListProviderCapabilities.None, bool alreadyIssued = false, bool? mapsTheCode = null)
         {
             var issuer = new Mock<ICouponIssuer>();
             issuer.Setup(service => service.IssueAsync(It.IsAny<CouponIssueRequest>(), It.IsAny<CancellationToken>()))
@@ -148,6 +176,11 @@ public sealed class MailingListWelcomeCouponObserverTests
             var provider = new Mock<IMailingListProvider>();
             provider.Setup(value => value.Capabilities).Returns(capabilities);
 
+            if (mapsTheCode is { } maps)
+            {
+                provider.As<IMailingListProfileFieldMapping>().Setup(mapping => mapping.Maps(It.IsAny<MailingList>(), CheckoutMailingListsConstants.ProfileFields.WelcomeCode)).Returns(maps);
+            }
+
             var providers = new Mock<IMailingListProviderResolver>();
             providers.Setup(resolver => resolver.Resolve(It.IsAny<MailingList>())).Returns(provider.Object);
 
@@ -157,11 +190,17 @@ public sealed class MailingListWelcomeCouponObserverTests
             var siteService = new Mock<ISiteService>();
             siteService.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(site.Object);
 
+            var coupons = new Mock<ICouponStore>();
+            coupons.Setup(store => store.FindByIdAsync("coupon-1", It.IsAny<CancellationToken>())).ReturnsAsync(new Coupon { ItemId = "coupon-1", Code = "WELCOME" });
+            coupons.Setup(store => store.GetByCodeAsync("WELCOME", It.IsAny<CancellationToken>())).ReturnsAsync(new Coupon { ItemId = "coupon-1", Code = "WELCOME" });
+
             Observer = new MailingListWelcomeCouponObserver(
                 issuer.Object,
+                coupons.Object,
                 Hasher,
                 providers.Object,
                 siteService.Object,
+                Mock.Of<ILocalClock>(clock => clock.ConvertToLocalAsync(It.IsAny<DateTimeOffset>()) == Task.FromResult(new DateTimeOffset(_expires))),
                 NullLogger<MailingListWelcomeCouponObserver>.Instance,
                 new PassThroughStringLocalizer<MailingListWelcomeCouponObserver>());
         }
@@ -172,7 +211,7 @@ public sealed class MailingListWelcomeCouponObserverTests
 
         public MailingListWelcomeCouponObserver Observer { get; }
 
-        public static MailingListMemberContext Context(MailingListCouponTiming timing, MailingListCouponDelivery delivery, bool silent = false)
+        public static MailingListMemberContext Context(MailingListCouponTiming timing, MailingListCouponDelivery delivery, bool silent = false, string couponId = "coupon-1", string couponCode = null)
         {
             var list = new MailingList
             {
@@ -184,7 +223,8 @@ public sealed class MailingListWelcomeCouponObserverTests
             list.Put(new MailingListWelcomeCoupon
             {
                 IsEnabled = true,
-                CouponId = "coupon-1",
+                CouponId = couponId,
+                CouponCode = couponCode,
                 Timing = timing,
                 Delivery = delivery,
             });

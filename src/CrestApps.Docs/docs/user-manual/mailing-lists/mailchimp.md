@@ -45,7 +45,7 @@ To turn Mailchimp off, empty **API key secret** and save.
 | **Audience** | The Mailchimp audience the list's people are kept in. Changing it forgets the list's webhook: register it again, and delete the old one in Mailchimp (**Audience** → **Settings** → **Webhooks**). |
 | **Tags** | Tags added to each person sent to Mailchimp, separated by commas, such as *website-signup*. Mailchimp creates a tag that doesn't exist yet. |
 | **Send the name in the FNAME and LNAME merge fields** | The first word of the name goes in FNAME and the rest in LNAME. Name changes made in Mailchimp come back to the site. |
-| **Welcome offer merge tag** | Used when a welcome offer, such as the list's [welcome coupon](welcome-coupon.md), is sent by Mailchimp: each person's code is written to this merge field, *OFFER* unless you change it. **Create the Merge Field in Mailchimp** adds it to the audience. |
+| **Merge fields** | One row for each extra detail the site keeps on people, such as the [welcome coupon](welcome-coupon.md)'s code and its end: type the Mailchimp merge field it goes to, such as *WCODE*, or leave it empty to keep it on the site only. **Create the Merge Field in Mailchimp** adds it to the audience. To let Mailchimp send the welcome code, map **Welcome code** first. |
 | **Confirmation e-mail** | Says who sends the confirmation e-mail. To let Mailchimp send it, set **Confirm sign-ups** in the **Confirmation** card to **The provider sends its own confirmation e-mail**. |
 | **Webhook** | Whether the webhook is registered. **Register the Webhook** (or **Register the Webhook Again**) sets it up. Mailchimp must reach your site from the internet over HTTPS, at your site's base URL (**Settings** → **General**). |
 

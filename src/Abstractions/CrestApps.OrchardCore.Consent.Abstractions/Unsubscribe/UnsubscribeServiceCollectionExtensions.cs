@@ -23,4 +23,19 @@ public static class UnsubscribeServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Adds a source of choices for the e-mail preferences page, such as the mailing lists an address is on.
+    /// </summary>
+    /// <typeparam name="TSource">The source.</typeparam>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddEmailPreferenceSource<TSource>(this IServiceCollection services)
+        where TSource : class, IEmailPreferenceSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IEmailPreferenceSource, TSource>());
+
+        return services;
+    }
 }

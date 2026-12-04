@@ -25,6 +25,53 @@ internal static class MailingListMemberChanges
         => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
     // Trimmed and cut to the index column, so the members list filter and the reports group on the whole name.
+    /// <summary>
+    /// The most tags a member keeps, and the longest one.
+    /// </summary>
+    internal const int MaxTags = 50;
+
+    internal const int MaxTagLength = 100;
+
+    /// <summary>
+    /// The longest form, or note, a member's proof of consent keeps for where they gave it.
+    /// </summary>
+    internal const int MaxConsentFormLength = 500;
+
+    /// <summary>
+    /// Adds tags to a member's own: trimmed, cut to <see cref="MaxTagLength"/>, without repeats, at most <see cref="MaxTags"/>.
+    /// </summary>
+    /// <param name="member">The member.</param>
+    /// <param name="tags">The tags.</param>
+    /// <returns>Whether a tag was added.</returns>
+    internal static bool AddTags(MailingListMember member, IEnumerable<string> tags)
+    {
+        member.Tags ??= [];
+        var added = false;
+
+        foreach (var tag in tags ?? [])
+        {
+            var clean = tag?.Trim();
+
+            if (string.IsNullOrEmpty(clean) || member.Tags.Count >= MaxTags)
+            {
+                continue;
+            }
+
+            clean = clean.Length > MaxTagLength ? clean[..MaxTagLength] : clean;
+
+            if (!member.Tags.Contains(clean, StringComparer.OrdinalIgnoreCase))
+            {
+                member.Tags.Add(clean);
+                added = true;
+            }
+        }
+
+        return added;
+    }
+
+    private static string Cut(string value, int length)
+        => value is null || value.Length <= length ? value : value[..length];
+
     internal static string CleanSourceName(string sourceName)
         => string.IsNullOrWhiteSpace(sourceName) ? null : MailingListsIndexSchema.Cut(sourceName.Trim(), MailingListsIndexSchema.SourceLength);
 
@@ -43,13 +90,14 @@ internal static class MailingListMemberChanges
 
         // Where the person first signed up stays, so sign-ups can be compared by where they came from.
         member.SourceName ??= CleanSourceName(request.SourceName);
+        AddTags(member, request.Tags);
         member.UserId = string.IsNullOrEmpty(request.UserId) ? member.UserId : request.UserId;
         member.Consent = new MailingListConsentEvidence
         {
             Text = list.ConsentText,
             // A text kept before versions were counted is the list's first.
             TextVersion = list.ConsentText is null ? 0 : Math.Max(list.ConsentTextVersion, 1),
-            Form = string.IsNullOrWhiteSpace(request.ConsentForm) ? request.SourceId : request.ConsentForm,
+            Form = Cut(string.IsNullOrWhiteSpace(request.ConsentForm) ? request.SourceId : request.ConsentForm.Trim(), MaxConsentFormLength),
             AgreedUtc = now,
             SignUpAddress = signUpAddress,
             SignUpUserAgent = MailingListConsentAddresses.CleanUserAgent(request.UserAgent),
@@ -139,7 +187,7 @@ internal static class MailingListMemberChanges
         {
             MailingListMemberSources.Widget or MailingListMemberSources.Admin or MailingListMemberSources.Import or MailingListMemberSources.Api
                 or MailingListMemberSources.Workflow or MailingListMemberSources.Provider or MailingListMemberSources.UnsubscribeLink
-                or MailingListMemberSources.Consent or MailingListMemberSources.Retention => source,
+                or MailingListMemberSources.Consent or MailingListMemberSources.Retention or MailingListMemberSources.Bounce or MailingListMemberSources.PreferencesPage => source,
             _ => CrestAppsOrchardCoreTelemetry.Other,
         };
 }

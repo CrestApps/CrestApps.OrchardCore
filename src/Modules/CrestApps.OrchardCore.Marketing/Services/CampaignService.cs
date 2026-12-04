@@ -64,6 +64,7 @@ public sealed class CampaignService
     private readonly CampaignProgressReader _progressReader;
     private readonly SignedTokenService _signedTokenService;
     private readonly IUnsubscribeLinks _unsubscribeLinks;
+    private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
     private readonly IClock _clock;
 
     public CampaignService(
@@ -80,7 +81,8 @@ public sealed class CampaignService
         IOmnichannelChannelEndpointManager endpointManager,
         IMessagingConversationService conversationService,
         IOutreachEngine outreachEngine,
-        CampaignProgressReader progressReader)
+        CampaignProgressReader progressReader,
+        IEnumerable<IBulkSendCheck> bulkSendChecks)
     {
         _campaigns = campaigns;
         _segments = segments;
@@ -94,6 +96,7 @@ public sealed class CampaignService
         _progressReader = progressReader;
         _signedTokenService = signedTokenService;
         _unsubscribeLinks = unsubscribeLinks;
+        _bulkSendChecks = bulkSendChecks ?? [];
         _clock = clock;
         S = stringLocalizer;
     }
@@ -125,6 +128,31 @@ public sealed class CampaignService
         => string.IsNullOrWhiteSpace(address)
             ? null
             : (await ListSenderAddressesAsync()).FirstOrDefault(endpoint => string.Equals(endpoint.Value.Trim(), address.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// Returns why an e-mail address can't send a campaign the way mailbox providers require of bulk mail, such as without
+    /// the one-click unsubscribe headers, or <see langword="null"/> when it can, or when there is no address to check.
+    /// Sending a campaign is refused for that reason, and its editor warns.
+    /// </summary>
+    /// <param name="senderAddress">The address the campaign is sent from.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    public async Task<string> BulkSendProblemAsync(string senderAddress, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(senderAddress))
+        {
+            return null;
+        }
+
+        foreach (var check in _bulkSendChecks)
+        {
+            if (await check.CheckAsync(OmnichannelConstants.Channels.Email, senderAddress, cancellationToken) is { } problem)
+            {
+                return problem;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// Returns the unsubscribe link a campaign e-mail to an address carries: the site's e-mail preferences page, for all

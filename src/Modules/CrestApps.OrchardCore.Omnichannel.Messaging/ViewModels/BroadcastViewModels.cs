@@ -41,6 +41,18 @@ public class BroadcastCreateViewModel
     public IList<string> ContactAddresses { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the audience picked instead of recipients, as <c>{provider}|{id}</c>, such as a mailing list, or
+    /// nothing for the recipients picked below.
+    /// </summary>
+    public string Audience { get; set; }
+
+    /// <summary>
+    /// Gets or sets the audiences a person can pick, grouped by provider.
+    /// </summary>
+    [BindNever]
+    public IEnumerable<SelectListItem> Audiences { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the selectable endpoints of every enabled messaging channel.
     /// </summary>
     [BindNever]

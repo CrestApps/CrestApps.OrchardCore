@@ -192,6 +192,37 @@ public sealed class MailingListSyncTests
             SyncState = state,
         };
 
+    [Fact]
+    public async Task RunBatchAsync_UpsertsOfOneList_GoToABatchProvider_AndWhatItDoesntTakeGoesOneByOne()
+    {
+        // Arrange: three upserts of one list; the provider takes two in its batch.
+        var provider = Provider(configured: true);
+        var batch = provider.As<IMailingListBatchProvider>();
+        batch.SetupGet(source => source.MaxBatchSize).Returns(500);
+        batch.Setup(source => source.UpsertBatchAsync(It.IsAny<MailingList>(), It.IsAny<IReadOnlyList<MailingListMember>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, MailingListPushResult>
+            {
+                ["a"] = MailingListPushResult.Success("mc-a"),
+                ["b"] = MailingListPushResult.Success("mc-b"),
+            });
+
+        var fixture = new ProcessorFixture(provider.Object);
+        var a = await fixture.ClaimAsync(MailingListPushKind.Upsert, "a");
+        await fixture.ClaimAsync(MailingListPushKind.Upsert, "b");
+        var c = await fixture.ClaimAsync(MailingListPushKind.Upsert, "c");
+
+        // Act
+        var result = await fixture.Processor.RunBatchAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(3, result.Sent);
+        batch.Verify(source => source.UpsertBatchAsync(fixture.List, It.Is<IReadOnlyList<MailingListMember>>(members => members.Count == 3), It.IsAny<CancellationToken>()), Times.Once());
+        provider.Verify(source => source.PushAsync(It.IsAny<MailingList>(), It.Is<MailingListMember>(member => member.ItemId == "c"), MailingListPushKind.Upsert, It.IsAny<CancellationToken>()), Times.Once());
+        provider.Verify(source => source.PushAsync(It.IsAny<MailingList>(), It.Is<MailingListMember>(member => member.ItemId != "c"), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()), Times.Never());
+        Assert.Equal("mc-a", (await fixture.Members.FindByIdAsync(a.ItemId, TestContext.Current.CancellationToken)).ProviderMemberId);
+        Assert.Equal(MailingListSyncState.Synced, (await fixture.Members.FindByIdAsync(c.ItemId, TestContext.Current.CancellationToken)).SyncState);
+    }
+
     private static Mock<IMailingListProvider> Provider(bool configured)
     {
         var provider = new Mock<IMailingListProvider>();
@@ -247,9 +278,15 @@ public sealed class MailingListSyncTests
 
         public MailingListSyncProcessor Processor { get; }
 
-        public async Task<MailingListMember> ClaimAsync(MailingListPushKind kind)
+        public async Task<MailingListMember> ClaimAsync(MailingListPushKind kind, string memberId = null)
         {
             var member = Member(MailingListSyncState.Pending);
+
+            if (memberId is not null)
+            {
+                member.ItemId = memberId;
+                member.NormalizedEmail = memberId + "@example.com";
+            }
 
             await Members.CreateAsync(member, TestContext.Current.CancellationToken);
             _claimed.Add(new MailingListSyncItem

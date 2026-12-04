@@ -23,9 +23,9 @@ public sealed class MailingListVerifyResult
     public MailingList List { get; init; }
 
     /// <summary>
-    /// Gets the incentive to show, when an observer gave one.
+    /// Gets what observers added to show on the page, such as a welcome offer, or <see langword="null"/>.
     /// </summary>
-    public MailingListIncentive Incentive { get; init; }
+    public MailingListMessageAdditions Additions { get; init; }
 }
 
 /// <summary>

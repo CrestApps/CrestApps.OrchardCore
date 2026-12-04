@@ -29,6 +29,8 @@ Opening the page changes nothing. The person must click a button, so an e-mail s
 
 After leaving one list, the page offers **Stop All Marketing E-mail** too.
 
+Below the buttons, **Your Subscriptions** lists every mailing list the address is on, and the lists you offer to everyone (**Show on the e-mail preferences page**), each with a switch. The person turns lists on or off and clicks **Save Preferences**. Turning a list off leaves the others as they are. Turning one on signs them up, and a list that asks people to confirm sends its confirmation e-mail first.
+
 When the person stops all marketing, the page tells them that e-mails they asked for, such as order and account notices, still come.
 
 ## What "Stop all marketing e-mail" does

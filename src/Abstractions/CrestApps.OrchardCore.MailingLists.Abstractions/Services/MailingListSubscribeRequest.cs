@@ -39,6 +39,11 @@ public sealed class MailingListSubscribeRequest
     public string SourceName { get; init; }
 
     /// <summary>
+    /// Gets tags to add to the member, such as <c>trade-fair-2026</c>; a member keeps the tags it was given before.
+    /// </summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>
     /// Gets the id of the signed-in user, when there is one.
     /// </summary>
     public string UserId { get; init; }

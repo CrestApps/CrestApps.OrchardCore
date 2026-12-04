@@ -104,10 +104,10 @@ public sealed class MailingListMemberContext
     public string ActorUserId { get; init; }
 
     /// <summary>
-    /// Gets or sets the incentive an observer gave for signing up (such as a welcome offer), so the confirmation page and
-    /// the e-mails can show it.
+    /// Gets what observers add to the confirmation and welcome e-mails and to the confirmation page, such as a welcome
+    /// offer's code and its block.
     /// </summary>
-    public MailingListIncentive Incentive { get; set; }
+    public MailingListMessageAdditions Additions { get; } = new();
 
     /// <summary>
     /// Gets or sets whether an observer holds something back until the address is verified (such as a welcome offer
@@ -117,8 +117,8 @@ public sealed class MailingListMemberContext
     public bool RequestsVerification { get; set; }
 
     /// <summary>
-    /// Gets or sets whether an observer changed something the list's provider must receive, such as the code of a
-    /// welcome offer that the provider's own welcome e-mail sends. A change the provider reported is otherwise not pushed back to
+    /// Gets or sets whether an observer changed something the list's provider must receive, such as a profile field
+    /// (<see cref="MailingListMember.Fields"/>) the provider's own welcome e-mail shows. A change the provider reported is otherwise not pushed back to
     /// it, so the member service then queues an upsert for the provider in the same unit of work. A sign-up or a
     /// verification on the site queues its upsert anyway, and the push sends the member as it is once committed.
     /// </summary>

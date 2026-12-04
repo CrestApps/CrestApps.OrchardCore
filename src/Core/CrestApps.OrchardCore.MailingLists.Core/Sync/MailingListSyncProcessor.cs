@@ -69,7 +69,14 @@ public sealed class MailingListSyncProcessor
         var waiting = 0;
         var abandoned = 0;
 
-        foreach (var item in claimed)
+        // Upserts of one list go together to a provider that takes many members in one call; what it doesn't take, and
+        // every other change, goes one by one.
+        var settled = await SettleBatchesAsync(claimed, cancellationToken);
+        sent += settled.Count(outcome => outcome.Value == SyncOutcome.Sent);
+        retried += settled.Count(outcome => outcome.Value == SyncOutcome.Retried);
+        abandoned += settled.Count(outcome => outcome.Value == SyncOutcome.Abandoned);
+
+        foreach (var item in claimed.Where(item => !settled.ContainsKey(item.ItemId)))
         {
             switch (await SettleAsync(item, cancellationToken))
             {
@@ -184,6 +191,82 @@ public sealed class MailingListSyncProcessor
 
             return await FailAsync(item, providerName, MailingListPushResult.Failure(exception.Message, canRetry: true), cancellationToken);
         }
+    }
+
+    private async Task<Dictionary<string, SyncOutcome>> SettleBatchesAsync(IReadOnlyCollection<MailingListSyncItem> claimed, CancellationToken cancellationToken)
+    {
+        var settled = new Dictionary<string, SyncOutcome>(StringComparer.Ordinal);
+
+        foreach (var group in claimed.Where(item => item.Kind == MailingListPushKind.Upsert).GroupBy(item => item.ListId, StringComparer.Ordinal))
+        {
+            var items = group.ToList();
+
+            if (items.Count < 2)
+            {
+                continue;
+            }
+
+            try
+            {
+                await using var scope = _scopeFactory.CreateAsyncScope();
+
+                var services = scope.ServiceProvider;
+                var list = await services.GetRequiredService<IMailingListManager>().FindByIdAsync(group.Key, cancellationToken);
+
+                if (list is null || list.IsLocal()
+                    || services.GetRequiredService<IMailingListProviderResolver>().Find(list.GetProviderName()) is not { } provider
+                    || provider is not IMailingListBatchProvider batchProvider
+                    || !await provider.IsConfiguredAsync(cancellationToken))
+                {
+                    continue;
+                }
+
+                var store = services.GetRequiredService<IMailingListMemberStore>();
+
+                foreach (var chunk in items.Chunk(Math.Max(1, batchProvider.MaxBatchSize)))
+                {
+                    var members = new List<MailingListMember>(chunk.Length);
+
+                    foreach (var item in chunk)
+                    {
+                        if (await store.FindByIdAsync(item.MemberId, cancellationToken) is { } member)
+                        {
+                            members.Add(member);
+                        }
+                    }
+
+                    var results = await batchProvider.UpsertBatchAsync(list, members, cancellationToken);
+
+                    foreach (var item in chunk)
+                    {
+                        if (results.TryGetValue(item.MemberId, out var result))
+                        {
+                            settled[item.ItemId] = await RecordAsync(item, provider.Name, result, cancellationToken);
+                        }
+                    }
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The changes the batch didn't settle go one by one, which retries them as usual.
+                _logger.LogWarning(exception, "A batch of mailing list changes could not be sent to the provider; they are sent one by one.");
+            }
+        }
+
+        return settled;
+    }
+
+    private async Task<SyncOutcome> RecordAsync(MailingListSyncItem item, string providerName, MailingListPushResult result, CancellationToken cancellationToken)
+    {
+        if (!result.Succeeded)
+        {
+            return await FailAsync(item, providerName, result, cancellationToken);
+        }
+
+        await _queue.CompleteAsync(item, cancellationToken: cancellationToken);
+        await MarkAsync(item.MemberId, MailingListSyncState.Synced, error: null, result.ProviderMemberId, cancellationToken);
+
+        return SyncOutcome.Sent;
     }
 
     private async Task<SyncOutcome> WaitAsync(MailingListSyncItem item, string reason, CancellationToken cancellationToken)

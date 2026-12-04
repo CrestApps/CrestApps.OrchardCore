@@ -27,7 +27,7 @@ The feature is a preview: its Mailchimp client is tested against a mocked API on
 | --- | --- | --- |
 | Mailing Lists Mailchimp (Preview) | `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists (`CrestApps.OrchardCore.MailingLists`), Provider Webhook Inbox (`CrestApps.OrchardCore.ContactCenter.ProviderInbox`, see [Webhooks](webhooks.md#provider-webhook-inbox)), Orchard Core Secrets (`OrchardCore.Secrets`) |
 
-The provider has the capabilities `ConfirmsAddresses`, `DeliversWelcomeOffer`, `ReportsChanges` and `SendsCampaigns`.
+The provider has the capabilities `ConfirmsAddresses`, `MapsProfileFields` and `ReportsChanges`, takes upserts in batches (`IMailingListBatchProvider`) and says which profile fields a list maps (`IMailingListProfileFieldMapping`).
 
 ## Set it up
 
@@ -66,9 +66,9 @@ The **Mailchimp** card of the list editor (`MailchimpMailingListDisplayDriver`) 
 | Property | Default | What it is |
 | --- | --- | --- |
 | `AudienceId` | | The Mailchimp audience (list) id. The card lists the account's audiences (`GET /lists`), or takes the id typed in when Mailchimp can't be reached. Changing it forgets the list's webhook. |
-| `Tags` | | Tags added to every member pushed, such as `website-signup`. |
+| `Tags` | | Tags added to every member pushed, such as `website-signup`. A member's own tags (`MailingListMember.Tags`) are added to them. |
 | `SendNameMergeFields` | `true` | Sends the member's name in `FNAME` (the first word) and `LNAME` (the rest), and reads name changes back. |
-| `OfferMergeTag` | `OFFER` | The text merge field a welcome offer's code is written to, when the feature that gave the offer leaves its delivery to the provider (the member's `MailingListMemberIncentive` has `ForProvider`). Up to 10 capital letters, digits and underscores. **Create the Merge Field in Mailchimp** adds it (`POST /lists/{id}/merge-fields`, named *Welcome offer*). |
+| `MergeFields` | | The merge field each of the members' profile fields is written to, by field name, such as `WelcomeCode` → `WCODE` for the welcome coupon's code. The card has a row for every profile field other features name (`IMailingListProfileFieldProvider`); a field left empty is not sent. A tag is up to 10 capital letters, digits and underscores. **Create the Merge Field in Mailchimp** adds one (`POST /lists/{id}/merge-fields`, named after the field). |
 | `WebhookId`, `WebhookUrlSecret`, `WebhookSigningSecret`, `WebhookRegisteredUtc` | | The registered webhook. The secrets are protected with the tenant's Data Protection keys (purpose `CrestApps.OrchardCore.MailingLists.Mailchimp.Webhook`). |
 
 Whether Mailchimp sends the confirmation e-mail is the list's own **Confirm sign-ups** setting (`MailingListConfirmation.Provider`), not a Mailchimp setting.
@@ -90,7 +90,7 @@ A list imported from another site keeps its webhook settings, but the secrets ca
           "AudienceId": "a1b2c3d4e5",
           "Tags": [ "website-signup" ],
           "SendNameMergeFields": true,
-          "OfferMergeTag": "OFFER"
+          "MergeFields": { "WelcomeCode": "WCODE", "WelcomeCodeExpires": "WCODEEND" }
         }
       }
     }
@@ -124,6 +124,8 @@ A list imported from another site keeps its webhook settings, but the secrets ca
 | Cleaned | Nothing. |
 | `Erase` | `POST .../members/{hash}/actions/delete-permanent`. |
 
+**Batches.** The provider outbox hands Mailchimp the queued upserts of one list together, such as an import or a list that moved to Mailchimp: `POST /lists/{audience}` adds up to 500 new addresses a call with `update_existing = false`, so an address Mailchimp already has is never changed by it, and every member Mailchimp doesn't report as new is pushed one by one. A list with tags, or a member with tags, is pushed one by one, since tags need their own call.
+
 An upsert sets the status only for a new address, so a retried push changes nothing and never makes Mailchimp send a second confirmation e-mail. When Mailchimp answers that it holds the address as `unsubscribed`, `cleaned` or `archived`, a second call sets it to `pending`, so Mailchimp asks the person to confirm before it mails them again; a `transactional` address gets the status a new one would get. A subscribed or pending address at Mailchimp is left as it is.
 
 A refusal (a 4xx other than 408 and 429) is not tried again; the member is marked not synced with Mailchimp's error. A time-out, a 408, a 429, a 5xx or a broken circuit is tried again by the outbox.
@@ -154,11 +156,11 @@ The endpoint (`MailchimpWebhookEndpoint`, anonymous):
 
 Mailchimp drops or turns off webhooks that fail for long. The daily reconciliation of Mailing Lists calls `GetChangesAsync`, which reads `GET /lists/{id}/members?since_last_changed=...` 500 members a page, and maps each member's status (`archived` reads as unsubscribed) and name. A subscribed member counts as verified only on a list whose confirmation is the provider's, because the site's own pushes also make members subscribed there. A Mailchimp that is not set up fails the run, so the next run reads the same changes again.
 
-## Welcome offers by Mailchimp
+## Profile fields and welcome offers
 
-Mailchimp has the `DeliversWelcomeOffer` capability. When a feature gives a member a welcome offer and leaves its delivery to the provider (see [Mailing Lists: welcome offers](mailing-lists.md#welcome-offers)), the member keeps the code in `MailingListMemberIncentive` with `ForProvider` set, and the code is written to the `OfferMergeTag` merge field when the member is pushed. The site sends no e-mail of it; the Mailchimp welcome automation of the audience sends it. The audience must have the field. Mailchimp reads only the member's offer, never a feature's own settings.
+Mailchimp has the `MapsProfileFields` capability: each member's profile fields (`MailingListMember.Fields`, see [Mailing Lists: profile fields](mailing-lists.md#profile-fields-and-welcome-offers)) are written to the merge fields the list's card maps when the member is pushed. Mailchimp reads only the member's fields, never a feature's own settings. A field the card doesn't map is not sent, and `Maps(list, field)` says so, so a feature can fall back.
 
-The welcome coupon of the Checkout bridge does this when the list's **Welcome Coupon** card says **Delivered by** the provider (see [Mailing Lists: welcome coupon](mailing-lists.md#welcome-coupon)). On a list whose confirmation is Mailchimp's, the code is issued when Mailchimp's webhook (or the reconciliation) reports the confirmation; the member service then queues an upsert of the member in the same unit of work, so the merge field gets the code at once.
+The welcome coupon of the Checkout bridge writes its code to the `WelcomeCode` field. When the list's **Welcome Coupon** card says the provider sends it, the site sends no e-mail of it and the Mailchimp welcome automation of the audience sends it; the card accepts that only once `WelcomeCode` is mapped to a merge field, and a code issued while it isn't is e-mailed by the site (see [Mailing Lists: welcome coupon](mailing-lists.md#welcome-coupon)). On a list whose confirmation is Mailchimp's, the code is issued when Mailchimp's webhook (or the reconciliation) reports the confirmation; the member service then queues an upsert of the member in the same unit of work, so the merge field gets the code at once.
 
 ## Telemetry
 
@@ -166,11 +168,11 @@ The meter `CrestApps.OrchardCore.MailingLists.Mailchimp` counts `crestapps.maili
 
 ## Limitations
 
-- **Existing members are not copied.** Switching a list to Mailchimp pushes only the changes made after the switch; there is no step that copies the list's members to the audience, and no batch push. Members Mailchimp already holds reach the site only when they change there.
+- **Switching a list to Mailchimp** copies its members to the audience in the background (`MailingLists.ProviderResync`), in batches of new addresses; members Mailchimp already holds reach the site only when they change there.
 - **Changes made while the feature is off, or while Mailchimp is not set up,** wait in the provider outbox without using up an attempt, and go out once the feature is on and the connection is set up (see [Mailing Lists: providers](mailing-lists.md#providers-and-the-provider-outbox)).
 - **Members added in Mailchimp.** A `subscribe` webhook for an address the site doesn't have adds it to the list as verified. The site sends it no welcome e-mail and gives it no welcome offer, also when Mailchimp confirms it later: only a person who signed up on the site gets one.
 - **Erasing is permanent.** `delete-permanent` removes the address from the audience for good, and Mailchimp never lets it be imported again. The erase confirmations of Mailing Lists say so.
-- **Facts to confirm with Mailchimp.** The behavior below follows Mailchimp's documentation and has not been checked against a live account: that calls work on the key's data-center host; that adding a member as `pending` makes Mailchimp send its own confirmation e-mail; that the API re-subscribes an address it holds as unsubscribed through `pending`; and whether the batch endpoint can copy a list's existing members.
+- **Facts to confirm with Mailchimp.** The behavior below follows Mailchimp's documentation and has not been checked against a live account: that calls work on the key's data-center host; that adding a member as `pending` makes Mailchimp send its own confirmation e-mail; that the API re-subscribes an address it holds as unsubscribed through `pending`; and that the batch endpoint (`POST /lists/{id}` with `update_existing = false`) reports each new address in `new_members`.
 
 ## Related pages
 

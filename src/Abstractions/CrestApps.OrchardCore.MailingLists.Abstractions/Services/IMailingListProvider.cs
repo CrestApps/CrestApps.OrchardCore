@@ -70,19 +70,15 @@ public enum MailingListProviderCapabilities
     ConfirmsAddresses = 1,
 
     /// <summary>
-    /// Can hold a welcome offer's code on the member's profile, for the provider's own welcome e-mail.
+    /// Sends the member's profile fields (<see cref="Models.MailingListMember.Fields"/>) to its own fields, as the list's
+    /// settings map them, so the provider's own e-mails can use them.
     /// </summary>
-    DeliversWelcomeOffer = 2,
+    MapsProfileFields = 2,
 
     /// <summary>
     /// Reports its members' changes (webhooks and <see cref="IMailingListProvider.GetChangesAsync"/>).
     /// </summary>
     ReportsChanges = 4,
-
-    /// <summary>
-    /// Sends campaigns to the list from its own tools.
-    /// </summary>
-    SendsCampaigns = 8,
 }
 
 /// <summary>

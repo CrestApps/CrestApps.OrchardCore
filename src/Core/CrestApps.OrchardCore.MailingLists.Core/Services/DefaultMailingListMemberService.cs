@@ -159,7 +159,9 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         await _syncQueue.QueueAsync(list, member, MailingListPushKind.Upsert, cancellationToken);
         await _members.UpdateAsync(member, cancellationToken);
 
-        var context = MailingListMemberChanges.Context(member, list, previous, member.Source, silent: false);
+        // A member the site added (an admin, an import, the provider) who confirms later is still not a sign-up of its own:
+        // a welcome offer and the like never go to it.
+        var context = MailingListMemberChanges.Context(member, list, previous, member.Source, silent: MailingListProviderChanges.IsSilent(member));
 
         if (previous != MailingListMemberStatus.Subscribed)
         {
@@ -174,9 +176,9 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         // Sent once the change is committed. A member subscribed by the claim link of a list without confirmation got
         // its welcome e-mail already.
-        if (context.Incentive is not null || (previous == MailingListMemberStatus.Pending && list.SendWelcomeEmail))
+        if (!context.Additions.IsEmpty || (previous == MailingListMemberStatus.Pending && list.SendWelcomeEmail))
         {
-            await _emails.SendWelcomeAsync(list, member, context.Incentive, cancellationToken);
+            await _emails.SendWelcomeAsync(list, member, context.Additions, cancellationToken);
             await _members.SaveChangesAsync(cancellationToken);
         }
 
@@ -187,7 +189,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             Outcome = MailingListVerifyOutcome.Verified,
             Member = member,
             List = list,
-            Incentive = context.Incentive,
+            Additions = context.Additions.IsEmpty ? null : context.Additions,
         };
     }
 
@@ -215,7 +217,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         await _members.SaveChangesAsync(cancellationToken);
 
         var sent = member.Status == MailingListMemberStatus.Pending
-            ? await _emails.SendConfirmAsync(list, member, incentive: null, cancellationToken)
+            ? await _emails.SendConfirmAsync(list, member, additions: null, cancellationToken)
             : await _emails.SendClaimAsync(list, member, cancellationToken);
 
         if (sent)
@@ -231,7 +233,16 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
     }
 
     /// <inheritdoc/>
-    public async Task<int> UnsubscribeAsync(string listId, string email, string source, string reason = null, CancellationToken cancellationToken = default)
+    public Task<int> UnsubscribeAsync(string listId, string email, string source, string reason = null, CancellationToken cancellationToken = default)
+        => EndMembershipsAsync(listId, email, MailingListMemberStatus.Unsubscribed, source, reason, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<int> CleanAsync(string email, string source, string reason = null, CancellationToken cancellationToken = default)
+        => EndMembershipsAsync(listId: null, email, MailingListMemberStatus.Cleaned, source, reason, cancellationToken);
+
+    // Unsubscribes or cleans the active memberships of an address, one list or every list. An unsubscribe goes to the
+    // provider; a clean doesn't, since a provider sees its own bounces and refuses to change an address it cleaned.
+    private async Task<int> EndMembershipsAsync(string listId, string email, MailingListMemberStatus status, string source, string reason, CancellationToken cancellationToken)
     {
         var normalized = EmailAddresses.Normalize(email);
 
@@ -273,10 +284,14 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
             var previous = member.Status;
 
-            MailingListMemberChanges.Move(member, MailingListMemberStatus.Unsubscribed, _clock.UtcNow);
+            MailingListMemberChanges.Move(member, status, _clock.UtcNow);
             member.UnsubscribeReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
 
-            await _syncQueue.QueueAsync(list, member, MailingListPushKind.Unsubscribe, cancellationToken);
+            if (status == MailingListMemberStatus.Unsubscribed)
+            {
+                await _syncQueue.QueueAsync(list, member, MailingListPushKind.Unsubscribe, cancellationToken);
+            }
+
             await _members.UpdateAsync(member, cancellationToken);
             await _observers.UnsubscribedAsync(MailingListMemberChanges.Context(member, list, previous, source, silent: true));
             await _members.SaveChangesAsync(cancellationToken);
@@ -416,8 +431,8 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             MailingListsTelemetry.Unsubscribes.Add(1, new TagList { { MailingListsTelemetry.SourceTag, MailingListMemberSources.Provider } });
         }
 
-        // The provider already holds its own change, but not what an observer added to it, such as a welcome code the
-        // provider's own welcome e-mail sends: the member goes to the provider again, queued in this unit of work.
+        // The provider already holds its own change, but not what an observer added to it, such as a profile field the
+        // provider's own welcome e-mail shows: the member goes to the provider again, queued in this unit of work.
         if (context.RequestsProviderPush)
         {
             await _syncQueue.QueueAsync(list, member, MailingListPushKind.Upsert, cancellationToken);
@@ -426,11 +441,11 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         await _members.UpdateAsync(member, cancellationToken);
         await _members.SaveChangesAsync(cancellationToken);
 
-        // The provider sends its own welcome; the site sends only a welcome offer an observer gave for the site to deliver,
-        // once committed.
-        if (context.Incentive is not null)
+        // The provider sends its own welcome; the site sends only what an observer added for the site to deliver, such as
+        // a welcome offer, once committed.
+        if (!context.Additions.IsEmpty)
         {
-            await _emails.SendWelcomeAsync(list, member, context.Incentive, cancellationToken);
+            await _emails.SendWelcomeAsync(list, member, context.Additions, cancellationToken);
             await _members.SaveChangesAsync(cancellationToken);
         }
 
@@ -555,6 +570,13 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
 
         if (member?.Status == MailingListMemberStatus.Subscribed)
         {
+            // Signing up again changes nothing else, but adds the tags it brings, such as the event it came from.
+            if (MailingListMemberChanges.AddTags(member, request.Tags))
+            {
+                await _syncQueue.QueueAsync(list, member, MailingListPushKind.Upsert, cancellationToken);
+                await _members.UpdateAsync(member, cancellationToken);
+            }
+
             return new MailingListSubscribeResult { Outcome = MailingListSubscribeOutcome.AlreadySubscribed, Member = member };
         }
 
@@ -664,7 +686,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             Member = member,
 
             // An incentive is shown on the page only once the address is proven.
-            Incentive = plan.VerifiedNow ? context.Incentive : null,
+            Additions = plan.VerifiedNow && !context.Additions.IsEmpty ? context.Additions : null,
         };
     }
 
@@ -717,7 +739,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             return SignUpEmail.Claim;
         }
 
-        return list.SendWelcomeEmail || context.Incentive is not null ? SignUpEmail.Welcome : SignUpEmail.None;
+        return list.SendWelcomeEmail || !context.Additions.IsEmpty ? SignUpEmail.Welcome : SignUpEmail.None;
     }
 
     private async Task SendSignUpEmailAsync(MailingList list, MailingListMember member, MailingListMemberContext context, SignUpEmail email, CancellationToken cancellationToken)
@@ -725,7 +747,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
         switch (email)
         {
             case SignUpEmail.Confirm:
-                if (await _emails.SendConfirmAsync(list, member, context.Incentive, cancellationToken))
+                if (await _emails.SendConfirmAsync(list, member, context.Additions, cancellationToken))
                 {
                     await _throttle.RecordAsync(list.ItemId, member.NormalizedEmail, cancellationToken);
                     RecordConfirmationSent(member);
@@ -745,7 +767,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
                 break;
 
             case SignUpEmail.Welcome:
-                await _emails.SendWelcomeAsync(list, member, context.Incentive, cancellationToken);
+                await _emails.SendWelcomeAsync(list, member, context.Additions, cancellationToken);
                 break;
         }
     }

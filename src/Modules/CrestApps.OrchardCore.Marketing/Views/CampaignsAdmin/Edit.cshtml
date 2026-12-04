@@ -22,6 +22,11 @@
     <div class="alert alert-warning">@T["Campaigns go out once the business has an e-mail address to send from (add one under Messaging, with the Email Messaging Channel) and the site has a base URL, for each email's unsubscribe link."]</div>
 }
 
+@if (!string.IsNullOrEmpty(Model.BulkSendProblem))
+{
+    <div class="alert alert-warning">@Model.BulkSendProblem @T["The campaign can't be sent from this address."]</div>
+}
+
 @if (Model.SendsToMailingList && !Model.CanSendToMailingLists)
 {
     <div class="alert alert-warning">@T["This campaign goes to a mailing list, but the Mailing Lists feature is off. Turn it on, or send the campaign to a segment."]</div>

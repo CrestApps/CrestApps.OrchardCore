@@ -140,7 +140,10 @@ public sealed class MailingListConsentAddressesStep : IResumableStep
             evidence.ConfirmedAddress = confirmed;
 
             await _session.SaveAsync(member, checkConcurrency: false, collection: MailingListsConstants.CollectionName, cancellationToken: cancellationToken);
-            await _session.FlushAsync(cancellationToken);
+
+            // Committed before the lock is let go, as the member service does: a confirmation waiting for the lock then
+            // reads the member kept the new way, and can't save the old way back over it.
+            await _session.SaveChangesAsync(cancellationToken);
         }
     }
 }

@@ -55,13 +55,22 @@ public sealed class MailingListConsentAddresses
     }
 
     /// <summary>
-    /// Keeps an address another way, as far as it can (see <see cref="IRemoteAddressProtector.Convert"/>).
+    /// Keeps an address another way, as far as it can (see <see cref="IRemoteAddressProtector.Convert"/>). An encrypted
+    /// address that can no longer be decrypted is kept as it is, unless the new mode keeps none.
     /// </summary>
     /// <param name="stored">The kept address.</param>
     /// <param name="mode">The new way.</param>
     /// <returns>The address kept the new way, or <see langword="null"/>.</returns>
     public StoredRemoteAddress Convert(StoredRemoteAddress stored, RemoteAddressStorageMode mode)
-        => _protector.Convert(Purpose, stored, mode);
+    {
+        var converted = _protector.Convert(Purpose, stored, mode);
+
+        // An encrypted address that can no longer be decrypted (the Data Protection keys that encrypted it are gone) is
+        // kept as it is, so it can still be read if the keys come back: only Disabled clears it.
+        return converted is null && stored is { Mode: RemoteAddressStorageMode.Encrypted } && mode != RemoteAddressStorageMode.Disabled
+            ? stored
+            : converted;
+    }
 
     /// <summary>
     /// Returns a kept address as it is, when it was kept as it is or encrypted.

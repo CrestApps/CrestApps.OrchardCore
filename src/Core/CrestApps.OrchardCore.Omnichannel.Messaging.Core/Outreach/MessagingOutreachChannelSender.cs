@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
@@ -18,18 +19,22 @@ public sealed class MessagingOutreachChannelSender : IOutreachChannelSender
 {
     private readonly IMessagingConversationService _conversationService;
     private readonly IMessagingChannelResolver _channelResolver;
+    private readonly IUnsubscribeLinks _unsubscribeLinks;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessagingOutreachChannelSender"/> class.
     /// </summary>
     /// <param name="conversationService">The messaging conversation service.</param>
     /// <param name="channelResolver">The messaging channel resolver.</param>
+    /// <param name="unsubscribeLinks">The unsubscribe links, when the Consent feature is on.</param>
     public MessagingOutreachChannelSender(
         IMessagingConversationService conversationService,
-        IMessagingChannelResolver channelResolver)
+        IMessagingChannelResolver channelResolver,
+        IUnsubscribeLinks unsubscribeLinks = null)
     {
         _conversationService = conversationService;
         _channelResolver = channelResolver;
+        _unsubscribeLinks = unsubscribeLinks;
     }
 
     /// <inheritdoc/>
@@ -67,7 +72,7 @@ public sealed class MessagingOutreachChannelSender : IOutreachChannelSender
             Subject = content.Subject,
             Body = content.IsHtml && !string.IsNullOrWhiteSpace(content.TextBody) ? content.TextBody : content.Body,
             HtmlBody = content.IsHtml ? content.Body : null,
-            UnsubscribeUrl = content.UnsubscribeUrl,
+            UnsubscribeUrl = content.UnsubscribeUrl ?? await UnsubscribeUrlAsync(run, recipient, cancellationToken),
             ActingAgentId = run.ActorId,
             Purpose = MessagingOutboundPurpose.Broadcast,
             BroadcastId = bulkSendId,
@@ -94,4 +99,31 @@ public sealed class MessagingOutreachChannelSender : IOutreachChannelSender
             ? OutreachSendResult.Success()
             : OutreachSendResult.Failure(result.Error);
     }
+
+    // The unsubscribe link of the run's audience, such as a mailing list's, when the run names one and its renderer gave
+    // the message none: the recipient leaves that audience only.
+    private async Task<string> UnsubscribeUrlAsync(OutreachRun run, OutreachRecipient recipient, CancellationToken cancellationToken)
+    {
+        var kind = Text(run, OutreachConstants.UnsubscribeScopeKindProperty);
+        var id = Text(run, OutreachConstants.UnsubscribeScopeIdProperty);
+
+        if (_unsubscribeLinks is null || string.IsNullOrEmpty(kind) || string.IsNullOrEmpty(recipient.Address))
+        {
+            return null;
+        }
+
+        return await _unsubscribeLinks.CreateUrlAsync(recipient.Address, new UnsubscribeScope { Kind = kind, Id = id }, cancellationToken);
+    }
+
+    // A run property kept as text; it reads back as a JSON element once the run was stored.
+    private static string Text(OutreachRun run, string name)
+        => run.Properties is not null && run.Properties.TryGetValue(name, out var value)
+            ? value switch
+            {
+                string text => text,
+                System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } element => element.GetString(),
+                System.Text.Json.Nodes.JsonValue node when node.TryGetValue<string>(out var text) => text,
+                _ => value?.ToString(),
+            }
+            : null;
 }

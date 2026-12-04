@@ -28,6 +28,7 @@ public sealed class EmailPreferencesControllerTests
     private readonly Mock<IConsentService> _consent = new();
     private readonly Mock<IUnsubscribeScopeHandler> _listHandler = new();
     private readonly Mock<IUnsubscribeScopeHandler> _everyEmailHandler = new();
+    private readonly Mock<IEmailPreferenceSource> _source = new();
 
     public EmailPreferencesControllerTests()
     {
@@ -45,6 +46,47 @@ public sealed class EmailPreferencesControllerTests
         _everyEmailHandler.SetupGet(handler => handler.Kind).Returns("AllEmail");
         _everyEmailHandler.SetupGet(handler => handler.StopsAllMarketing).Returns(true);
         _everyEmailHandler.Setup(handler => handler.GetTitleAsync(It.IsAny<UnsubscribeScope>(), It.IsAny<CancellationToken>())).ReturnsAsync("our e-mail");
+
+        // The address is on "Weekly news" and left "Offers".
+        _source.Setup(source => source.ListAsync(Address, It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new EmailPreferenceChoice { Scope = new UnsubscribeScope { Kind = "MailingList", Id = "news" }, Title = "Weekly news", IsOn = true },
+            new EmailPreferenceChoice { Scope = new UnsubscribeScope { Kind = "MailingList", Id = "offers" }, Title = "Offers", IsOn = false },
+        ]);
+        _source.Setup(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "offers"), true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(EmailPreferenceChange.ConfirmationSent);
+        _source.Setup(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "news"), false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(EmailPreferenceChange.Changed);
+    }
+
+    [Fact]
+    public async Task Index_ShowsEveryChoiceOfTheAddress_WithItsSwitch()
+    {
+        // Act
+        var result = Assert.IsType<ViewResult>(await Controller().Index(await TokenAsync(new UnsubscribeScope { Kind = "MailingList", Id = "news" })));
+
+        // Assert
+        var model = Assert.IsType<EmailPreferencesViewModel>(result.Model);
+        Assert.Collection(
+            model.Choices,
+            choice => Assert.True(choice.IsOn && choice.Key == "MailingList:news"),
+            choice => Assert.True(!choice.IsOn && choice.Key == "MailingList:offers"));
+        _source.Verify(source => source.SetAsync(It.IsAny<string>(), It.IsAny<UnsubscribeScope>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task Save_SwitchesOnlyWhatChanged_AndSaysWhatWaitsForAConfirmation()
+    {
+        // Act: "Weekly news" switched off, "Offers" switched on.
+        var result = Assert.IsType<ViewResult>(await Controller().Save(await TokenAsync(UnsubscribeScope.AllMarketing), ["MailingList:offers"]));
+
+        // Assert
+        var model = Assert.IsType<EmailPreferencesViewModel>(result.Model);
+        Assert.True(model.Saved);
+        Assert.Equal("Offers", Assert.Single(model.ConfirmationsSent));
+        _source.Verify(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "news"), false, It.IsAny<CancellationToken>()), Times.Once());
+        _source.Verify(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "offers"), true, It.IsAny<CancellationToken>()), Times.Once());
+        _consent.Verify(consent => consent.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()), Times.Never());
     }
 
     [Fact]
@@ -268,6 +310,7 @@ public sealed class EmailPreferencesControllerTests
         return new EmailPreferencesController(
             _links,
             [_listHandler.Object, _everyEmailHandler.Object],
+            [_source.Object],
             _consent.Object,
             NullLogger<EmailPreferencesController>.Instance,
             new PassThroughStringLocalizer<EmailPreferencesController>())

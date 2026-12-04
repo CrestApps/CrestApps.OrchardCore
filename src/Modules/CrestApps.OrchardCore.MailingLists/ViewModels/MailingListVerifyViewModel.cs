@@ -48,7 +48,7 @@ public class MailingListVerifyViewModel
     public bool Busy { get; set; }
 
     /// <summary>
-    /// Gets or sets the welcome offer an observer gave with the verification.
+    /// Gets or sets the blocks member observers added with the verification, such as a welcome offer.
     /// </summary>
-    public MailingListIncentive Incentive { get; set; }
+    public IList<MailingListContentBlock> Blocks { get; set; } = [];
 }

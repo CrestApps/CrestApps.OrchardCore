@@ -49,4 +49,14 @@ public static class MailingListMemberSources
     /// The member's state aged out, such as a sign-up never confirmed.
     /// </summary>
     public const string Retention = "Retention";
+
+    /// <summary>
+    /// The site's own e-mail to the address bounced for good, or the address was put on the suppression list.
+    /// </summary>
+    public const string Bounce = "Bounce";
+
+    /// <summary>
+    /// The person switched the list on, on the e-mail preferences page.
+    /// </summary>
+    public const string PreferencesPage = "PreferencesPage";
 }

@@ -31,6 +31,11 @@ public class MailingListGeneralViewModel
     public bool IsEnabled { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the e-mail preferences page offers the list to every address.
+    /// </summary>
+    public bool ShowOnPreferencesPage { get; set; }
+
+    /// <summary>
     /// Gets or sets whether a welcome e-mail is sent.
     /// </summary>
     public bool SendWelcomeEmail { get; set; }

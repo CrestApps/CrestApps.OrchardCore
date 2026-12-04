@@ -52,4 +52,55 @@ public sealed class EmailPreferencesViewModel
     /// Gets or sets a value indicating whether the person just stopped all marketing e-mail.
     /// </summary>
     public bool StoppedAllMarketing { get; set; }
+
+    /// <summary>
+    /// Gets the choices the person can switch, such as every mailing list the address is on.
+    /// </summary>
+    public IList<EmailPreferenceChoiceViewModel> Choices { get; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the choices were just saved.
+    /// </summary>
+    public bool Saved { get; set; }
+
+    /// <summary>
+    /// Gets or sets the choices that wait for the person to confirm by e-mail.
+    /// </summary>
+    public IReadOnlyList<string> ConfirmationsSent { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the choices that could not be turned on.
+    /// </summary>
+    public IReadOnlyList<string> Refused { get; set; } = [];
+}
+
+/// <summary>
+/// A choice of the e-mail preferences page, with its switch.
+/// </summary>
+public sealed class EmailPreferenceChoiceViewModel
+{
+    /// <summary>
+    /// Gets or sets the key the switch posts.
+    /// </summary>
+    public string Key { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name people see.
+    /// </summary>
+    public string Title { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the person gets.
+    /// </summary>
+    public string Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the switch is on.
+    /// </summary>
+    public bool IsOn { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the address waits for the person to confirm it.
+    /// </summary>
+    public bool AwaitsConfirmation { get; set; }
 }

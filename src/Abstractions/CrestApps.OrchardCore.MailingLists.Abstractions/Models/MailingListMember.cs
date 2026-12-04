@@ -113,6 +113,19 @@ public sealed class MailingListMember : CatalogItem, ITimestampedModel
     /// </summary>
     public string SyncError { get; set; }
 
+    /// <summary>
+    /// Gets or sets the member's profile fields that other features fill, by name (see
+    /// <see cref="Services.IMailingListProfileFieldProvider"/>), such as a welcome code. A list's provider sends the ones its
+    /// settings map to its own fields.
+    /// </summary>
+    public IDictionary<string, string> Fields { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets or sets the member's own tags, such as where an import came from; a list's provider adds them to the list's
+    /// own (such as Mailchimp tags).
+    /// </summary>
+    public IList<string> Tags { get; set; } = [];
+
     /// <inheritdoc/>
     public DateTime CreatedUtc { get; set; }
 

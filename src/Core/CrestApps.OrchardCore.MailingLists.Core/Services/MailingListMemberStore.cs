@@ -143,12 +143,13 @@ public sealed class MailingListMemberStore : DocumentCatalog<MailingListMember, 
         var sourceName = dialect.QuoteForColumnName(nameof(MailingListMemberIndex.SourceName));
         var listIdColumn = dialect.QuoteForColumnName(nameof(MailingListMemberIndex.ListId));
 
-        // The names are few next to the members: the database reads them distinct off the list's index.
+        // The names are few next to the members: the database reads them off the list's index, those most members came
+        // from first, so a few made-up names can't push the real ones out of the filter.
         var transaction = await Session.BeginTransactionAsync(cancellationToken);
         await using var command = transaction.Connection.CreateCommand();
 
         command.Transaction = transaction;
-        command.CommandText = $"SELECT DISTINCT {sourceName} FROM {table} WHERE {listIdColumn} = @ListId AND {sourceName} IS NOT NULL";
+        command.CommandText = $"SELECT {sourceName} FROM {table} WHERE {listIdColumn} = @ListId AND {sourceName} IS NOT NULL GROUP BY {sourceName} ORDER BY COUNT(*) DESC, {sourceName}";
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@ListId";

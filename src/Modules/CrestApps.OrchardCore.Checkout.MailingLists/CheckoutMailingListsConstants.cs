@@ -13,6 +13,28 @@ public static class CheckoutMailingListsConstants
     /// <summary>
     /// The feature ids of the bridge.
     /// </summary>
+    /// <summary>
+    /// The member profile fields the welcome coupon fills (<c>MailingListMember.Fields</c>), which a list's provider can
+    /// map to its own fields and the e-mail templates read as <c>{{ Values.Name }}</c>.
+    /// </summary>
+    public static class ProfileFields
+    {
+        /// <summary>
+        /// The welcome code.
+        /// </summary>
+        public const string WelcomeCode = "WelcomeCode";
+
+        /// <summary>
+        /// When the welcome code stops working, in the site's time zone.
+        /// </summary>
+        public const string WelcomeCodeExpires = "WelcomeCodeExpires";
+    }
+
+    /// <summary>
+    /// The value of the e-mails (<c>{{ Values.WelcomeCodeUrl }}</c>) that links to the discount with the code.
+    /// </summary>
+    public const string WelcomeCodeUrlValue = "WelcomeCodeUrl";
+
     public static class Features
     {
         /// <summary>

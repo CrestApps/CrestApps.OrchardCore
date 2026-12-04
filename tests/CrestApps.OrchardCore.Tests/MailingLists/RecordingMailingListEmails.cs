@@ -9,23 +9,23 @@ namespace CrestApps.OrchardCore.Tests.MailingLists;
 /// </summary>
 internal sealed class RecordingMailingListEmails : IMailingListEmails
 {
-    public List<(string Kind, string MemberId, string Nonce, MailingListIncentive Incentive)> Sent { get; } = [];
+    public List<(string Kind, string MemberId, string Nonce, MailingListMessageAdditions Additions)> Sent { get; } = [];
 
-    public Task<bool> SendConfirmAsync(MailingList list, MailingListMember member, MailingListIncentive incentive, CancellationToken cancellationToken = default)
-        => Record("confirm", member, incentive);
+    public Task<bool> SendConfirmAsync(MailingList list, MailingListMember member, MailingListMessageAdditions additions, CancellationToken cancellationToken = default)
+        => Record("confirm", member, additions);
 
-    public Task<bool> SendWelcomeAsync(MailingList list, MailingListMember member, MailingListIncentive incentive, CancellationToken cancellationToken = default)
-        => Record("welcome", member, incentive);
+    public Task<bool> SendWelcomeAsync(MailingList list, MailingListMember member, MailingListMessageAdditions additions, CancellationToken cancellationToken = default)
+        => Record("welcome", member, additions);
 
     public Task<bool> SendClaimAsync(MailingList list, MailingListMember member, CancellationToken cancellationToken = default)
-        => Record("claim", member, incentive: null);
+        => Record("claim", member, additions: null);
 
     public Task<int> ForgetAsync(MailingListMember member, CancellationToken cancellationToken = default)
         => Task.FromResult(0);
 
-    private Task<bool> Record(string kind, MailingListMember member, MailingListIncentive incentive)
+    private Task<bool> Record(string kind, MailingListMember member, MailingListMessageAdditions additions)
     {
-        Sent.Add((kind, member.ItemId, member.VerificationNonce, incentive));
+        Sent.Add((kind, member.ItemId, member.VerificationNonce, additions));
 
         return Task.FromResult(true);
     }

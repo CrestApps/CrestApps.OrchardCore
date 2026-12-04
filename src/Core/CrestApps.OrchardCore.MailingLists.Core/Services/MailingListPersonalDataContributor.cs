@@ -58,6 +58,7 @@ public sealed class MailingListPersonalDataContributor : IPersonalDataContributo
             record.Fields["Status"] = member.Status.ToString();
             record.Fields["Source"] = member.Source;
             record.Fields["SourceName"] = member.SourceName;
+            record.Fields["Tags"] = member.Tags is { Count: > 0 } ? string.Join(", ", member.Tags) : null;
             record.Fields["SubscribedUtc"] = Format(member.SubscribedUtc);
             record.Fields["UnsubscribedUtc"] = Format(member.UnsubscribedUtc);
             record.Fields["EmailVerifiedUtc"] = Format(member.EmailVerifiedUtc);
@@ -71,6 +72,12 @@ public sealed class MailingListPersonalDataContributor : IPersonalDataContributo
             record.Fields["ConfirmedUtc"] = Format(member.Consent?.ConfirmedUtc);
             record.Fields["ConfirmedClientAddress"] = Address(member.Consent?.ConfirmedAddress);
             record.Fields["ConfirmedUserAgent"] = member.Consent?.ConfirmedUserAgent;
+
+            // The profile fields other features filled on the member, such as a welcome code.
+            foreach (var (name, value) in member.Fields ?? new Dictionary<string, string>())
+            {
+                record.Fields["Profile." + name] = value;
+            }
         }
     }
 

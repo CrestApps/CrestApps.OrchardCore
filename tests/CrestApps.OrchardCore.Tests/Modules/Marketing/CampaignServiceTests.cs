@@ -133,7 +133,8 @@ public sealed class CampaignServiceTests
             MarketingMessagingDoubles.EndpointManager(_hasSenderAddress),
             conversationService: null,
             outreachEngine: null,
-            progressReader: null);
+            progressReader: null,
+            bulkSendChecks: []);
     }
 
     private static Campaign Draft(int? hoursFromNow)

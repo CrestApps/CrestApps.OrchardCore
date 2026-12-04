@@ -105,8 +105,10 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<EmailSuppressionIndexProvider>();
         services.AddIndexProvider<EmailSendingStateIndexProvider>();
         services.AddDataMigration<EmailDeliverabilityMigrations>();
+        services.AddDataMigration<EmailChannelFeatureDependenciesMigrations>();
         services.AddScoped<IEmailDeliveryLog, EmailDeliveryLog>();
         services.AddScoped<IEmailSuppressionList, EmailSuppressionList>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBulkSendCheck, EmailBulkSendCheck>());
         services.AddScoped<IEmailSendingStateStore, EmailSendingStateStore>();
         services.AddScoped<IEmailSentMessageFinder, EmailSentMessageFinder>();
         services.AddScoped<IEmailSendingGovernor, EmailSendingGovernor>();

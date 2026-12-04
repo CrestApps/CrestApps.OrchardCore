@@ -29,9 +29,9 @@ public class MailchimpMailingListViewModel
     public bool SendNameMergeFields { get; set; }
 
     /// <summary>
-    /// Gets or sets the tag of the merge field a welcome offer's code is written to.
+    /// Gets or sets the merge field each member profile field is sent to.
     /// </summary>
-    public string OfferMergeTag { get; set; }
+    public IList<MailchimpMergeFieldViewModel> MergeFields { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the list's id, for the card's actions.
@@ -80,4 +80,26 @@ public class MailchimpMailingListViewModel
     /// </summary>
     [BindNever]
     public DateTimeOffset? WebhookRegisteredLocal { get; set; }
+}
+
+/// <summary>
+/// A member profile field and the Mailchimp merge field it is sent to.
+/// </summary>
+public class MailchimpMergeFieldViewModel
+{
+    /// <summary>
+    /// Gets or sets the profile field's name.
+    /// </summary>
+    public string Field { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name people see.
+    /// </summary>
+    [BindNever]
+    public string DisplayName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the merge field's tag, or nothing to leave the field out.
+    /// </summary>
+    public string Tag { get; set; }
 }

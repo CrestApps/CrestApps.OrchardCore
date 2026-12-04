@@ -466,6 +466,58 @@ public sealed class DefaultMailingListMemberServiceTests
     }
 
     [Fact]
+    public async Task SubscribeAsync_KeepsTheTagsItWasGiven_AndAddsNewOnesOnceEach()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.None);
+        var first = MailingListServiceHarness.SignUp(list);
+        var again = MailingListServiceHarness.SignUp(list);
+
+        // Act
+        await harness.Service.SubscribeAsync(new MailingListSubscribeRequest { ListId = first.ListId, Email = first.Email, Source = first.Source, Tags = ["trade-fair", " "] }, TestContext.Current.CancellationToken);
+        await harness.Service.SubscribeAsync(new MailingListSubscribeRequest { ListId = again.ListId, Email = again.Email, Source = again.Source, Tags = ["Trade-Fair", "vip"] }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(["trade-fair", "vip"], Assert.Single(harness.Members.All).Tags);
+    }
+
+    [Fact]
+    public async Task CleanAsync_MarksTheAddressCleanedOnEveryList_IncludingASignUpWaitingForItsConfirmation()
+    {
+        // Arrange: subscribed on one list, waiting for its confirmation on another, and left a third.
+        var harness = new MailingListServiceHarness();
+        var subscribed = harness.AddList(MailingListConfirmation.None);
+        var pending = harness.AddList(MailingListConfirmation.Email);
+        var left = harness.AddList(MailingListConfirmation.None);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(subscribed), TestContext.Current.CancellationToken);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(pending), TestContext.Current.CancellationToken);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(left), TestContext.Current.CancellationToken);
+        await harness.Service.UnsubscribeAsync(left.ItemId, "ada@example.com", MailingListMemberSources.UnsubscribeLink, cancellationToken: TestContext.Current.CancellationToken);
+        harness.Sync.Invocations.Clear();
+
+        // Act
+        var changed = await harness.Service.CleanAsync("Ada@Example.com", MailingListMemberSources.Bounce, "HardBounce", TestContext.Current.CancellationToken);
+
+        // Assert: both active memberships are cleaned, the one that left stays as it is, and no provider is told.
+        Assert.Equal(2, changed);
+        Assert.Equal(MailingListMemberStatus.Cleaned, harness.Members.All.Single(member => member.ListId == subscribed.ItemId).Status);
+        Assert.Equal(MailingListMemberStatus.Cleaned, harness.Members.All.Single(member => member.ListId == pending.ItemId).Status);
+        Assert.Equal("HardBounce", harness.Members.All.Single(member => member.ListId == pending.ItemId).UnsubscribeReason);
+        Assert.Equal(MailingListMemberStatus.Unsubscribed, harness.Members.All.Single(member => member.ListId == left.ItemId).Status);
+        harness.Sync.Verify(queue => queue.QueueAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()), Times.Never());
+    }
+
+    [Fact]
+    public async Task CleanAsync_AnAddressOnNoList_ChangesNothing()
+    {
+        var harness = new MailingListServiceHarness();
+        harness.AddList(MailingListConfirmation.None);
+
+        Assert.Equal(0, await harness.Service.CleanAsync("nobody@example.com", MailingListMemberSources.Bounce, cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task UnsubscribeAsync_EndsTheMembership_AndAnOldLinkNeverBringsItBack()
     {
         // Arrange
@@ -504,10 +556,10 @@ public sealed class DefaultMailingListMemberServiceTests
     }
 
     [Fact]
-    public async Task SubscribeAsync_AnObserverThatGivesAnIncentive_SendsItInTheWelcome_ButShowsItOnlyOnceVerified()
+    public async Task SubscribeAsync_WhatAnObserverAdds_GoesInTheWelcome_ButShowsOnlyOnceVerified()
     {
         // Arrange
-        var harness = new MailingListServiceHarness(new IncentiveObserver());
+        var harness = new MailingListServiceHarness(new AddingObserver());
         var list = harness.AddList(MailingListConfirmation.None, sendWelcome: false);
 
         // Act
@@ -515,10 +567,11 @@ public sealed class DefaultMailingListMemberServiceTests
 
         // Assert
         Assert.Equal(MailingListSubscribeOutcome.Subscribed, result.Outcome);
-        Assert.Null(result.Incentive);
+        Assert.Null(result.Additions);
         var sent = Assert.Single(harness.Emails.Sent);
         Assert.Equal("welcome", sent.Kind);
-        Assert.Equal("WELCOME-1", sent.Incentive?.Code);
+        Assert.Equal("WELCOME-1", sent.Additions?.Values["Code"]);
+        Assert.Equal("WELCOME-1", Assert.Single(sent.Additions.Blocks).Highlight);
     }
 
     [Fact]
@@ -759,6 +812,50 @@ public sealed class DefaultMailingListMemberServiceTests
             OccurredUtc = harness.Clock.UtcNow,
         };
 
+    [Fact]
+    public async Task VerifyAsync_AnImportedMemberWhoConfirmsLater_StaysSilent()
+    {
+        // Arrange: imported as waiting for its confirmation, then sent the link with Resend Confirmation.
+        var observer = new RecordingObserver();
+        var harness = new MailingListServiceHarness(observer);
+        var list = harness.AddList(MailingListConfirmation.Email);
+
+        await harness.Service.SubscribeAsync(new MailingListSubscribeRequest
+        {
+            ListId = list.ItemId,
+            Email = "imported@example.com",
+            Source = MailingListMemberSources.Import,
+            Silent = true,
+            Status = MailingListMemberStatus.Pending,
+        }, TestContext.Current.CancellationToken);
+
+        Assert.True(await harness.Service.ResendConfirmationAsync(Assert.Single(harness.Members.All).ItemId, TestContext.Current.CancellationToken));
+        observer.Contexts.Clear();
+
+        // Act
+        var result = await harness.Service.VerifyAsync(harness.LinkFor(Assert.Single(harness.Members.All), list), TestContext.Current.CancellationToken);
+
+        // Assert: what reads Silent, such as the welcome offer, never treats a member the site added as a sign-up.
+        Assert.Equal(MailingListVerifyOutcome.Verified, result.Outcome);
+        Assert.Contains(observer.Contexts, context => context.Event == nameof(IMailingListMemberObserver.VerifiedAsync));
+        Assert.All(observer.Contexts, context => Assert.True(context.Silent));
+    }
+
+    [Fact]
+    public async Task SubscribeAsync_KeepsALimitedConsentForm()
+    {
+        // Arrange: the form comes from the sign-up's return URL, which a visitor chooses.
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.None);
+        var signUp = MailingListServiceHarness.SignUp(list);
+
+        // Act
+        await harness.Service.SubscribeAsync(new MailingListSubscribeRequest { ListId = signUp.ListId, Email = signUp.Email, Source = signUp.Source, ConsentForm = "/" + new string('a', 5_000) }, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.InRange(Assert.Single(harness.Members.All).Consent.Form.Length, 1, 500);
+    }
+
     private sealed class RecordingObserver : IMailingListMemberObserver
     {
         public List<(string Event, bool Silent)> Contexts { get; } = [];
@@ -817,11 +914,12 @@ public sealed class DefaultMailingListMemberServiceTests
         }
     }
 
-    private sealed class IncentiveObserver : MailingListMemberObserverBase
+    private sealed class AddingObserver : MailingListMemberObserverBase
     {
         public override Task SignedUpAsync(MailingListMemberContext context)
         {
-            context.Incentive = new MailingListIncentive { Code = "WELCOME-1", Description = "A gift" };
+            context.Additions.Values["Code"] = "WELCOME-1";
+            context.Additions.Blocks.Add(new MailingListContentBlock { Title = "A gift", Highlight = "WELCOME-1" });
 
             return Task.CompletedTask;
         }

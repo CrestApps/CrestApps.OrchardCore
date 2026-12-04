@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Outreach;
 using System.Text.Encodings.Web;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Addresses.Models;
@@ -207,11 +208,10 @@ public sealed class MarketingMailingListCampaignTests
     {
         // Arrange
         var campaigns = new InMemoryCampaignStore();
-        var lists = new Mock<ICampaignMailingLists>();
-        lists.SetupGet(value => value.IsAvailable).Returns(true);
-        lists.Setup(value => value.FindAsync(ListId, It.IsAny<CancellationToken>())).ReturnsAsync(new MailingList { ItemId = ListId, Name = "news" });
+        var lists = MailingListsAudience();
+        lists.Setup(value => value.FindAsync(ListId, It.IsAny<CancellationToken>())).ReturnsAsync(new OutreachAudienceOption(ListId, "news", IsAvailable: true));
 
-        var step = new MarketingCampaignsStep(campaigns, new InMemorySegmentStore(), RecipeRoundTrip.Localizer<MarketingCampaignsStep>(), lists.Object);
+        var step = new MarketingCampaignsStep(campaigns, new InMemorySegmentStore(), RecipeRoundTrip.Localizer<MarketingCampaignsStep>(), [lists.Object]);
         var recipe = JsonNode.Parse($$"""
             { "name": "MarketingCampaigns", "Campaigns": [ { "ItemId": "news", "Name": "News", "AudienceKind": "MailingList", "MailingListId": "{{ListId}}", "SegmentId": "ignored", "Subject": "News", "Body": "Hi" } ] }
             """).AsObject();
@@ -241,7 +241,7 @@ public sealed class MarketingMailingListCampaignTests
 
         // Act
         var featureErrors = await RecipeRoundTrip.RunAsync(new MarketingCampaignsStep(withoutFeature, new InMemorySegmentStore(), RecipeRoundTrip.Localizer<MarketingCampaignsStep>()), recipe);
-        var listErrors = await RecipeRoundTrip.RunAsync(new MarketingCampaignsStep(withoutList, new InMemorySegmentStore(), RecipeRoundTrip.Localizer<MarketingCampaignsStep>(), Mock.Of<ICampaignMailingLists>(value => value.IsAvailable)), recipe);
+        var listErrors = await RecipeRoundTrip.RunAsync(new MarketingCampaignsStep(withoutList, new InMemorySegmentStore(), RecipeRoundTrip.Localizer<MarketingCampaignsStep>(), [MailingListsAudience().Object]), recipe);
 
         // Assert
         Assert.Equal(["The campaign 'News' goes to a mailing list. Turn on the Mailing Lists feature first."], featureErrors);
@@ -319,5 +319,14 @@ public sealed class MarketingMailingListCampaignTests
 
         public Task<IReadOnlyList<Campaign>> ListDueAsync(DateTime utcNow, CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<Campaign>>([]);
+    }
+
+    // The audience the Mailing Lists feature provides, which finds no list unless a test sets one up.
+    private static Mock<IOutreachAudienceProvider> MailingListsAudience()
+    {
+        var provider = new Mock<IOutreachAudienceProvider>();
+        provider.SetupGet(value => value.Name).Returns(MailingListsConstants.OutreachAudienceSource);
+
+        return provider;
     }
 }

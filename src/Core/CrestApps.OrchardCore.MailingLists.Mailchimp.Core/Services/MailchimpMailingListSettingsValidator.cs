@@ -7,8 +7,8 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Services;
 
 /// <summary>
-/// Checks the Mailchimp settings of a list kept in Mailchimp: the audience id and the merge tag of the welcome code.
-/// An empty audience id means the list is not linked yet, and an empty merge tag means the default.
+/// Checks the Mailchimp settings of a list kept in Mailchimp: the audience id and the merge fields the member profile
+/// fields go to. An empty audience id means the list is not linked yet, and an empty merge field means the field isn't sent.
 /// </summary>
 internal sealed class MailchimpMailingListSettingsValidator : IMailingListSettingsValidator
 {
@@ -38,9 +38,12 @@ internal sealed class MailchimpMailingListSettingsValidator : IMailingListSettin
             errors.Add(new ValidationResult(S["Enter the audience id as Mailchimp shows it (Audience > Settings > Audience name and defaults), letters and digits only."], [nameof(MailchimpListSettings.AudienceId)]));
         }
 
-        if (!string.IsNullOrEmpty(settings.OfferMergeTag) && !MailchimpListSettingsExtensions.IsValidMergeTag(settings.OfferMergeTag))
+        foreach (var (field, tag) in settings.MergeFields ?? [])
         {
-            errors.Add(new ValidationResult(S["A merge tag has up to 10 capital letters, digits and underscores, such as OFFER."], [nameof(MailchimpListSettings.OfferMergeTag)]));
+            if (!string.IsNullOrEmpty(tag) && !MailchimpListSettingsExtensions.IsValidMergeTag(tag))
+            {
+                errors.Add(new ValidationResult(S["The merge field of {0} has up to 10 capital letters, digits and underscores, such as OFFER.", field], [nameof(MailchimpListSettings.MergeFields)]));
+            }
         }
 
         return Task.FromResult<IReadOnlyList<ValidationResult>>(errors);

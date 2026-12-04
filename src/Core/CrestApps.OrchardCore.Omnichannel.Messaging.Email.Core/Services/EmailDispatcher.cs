@@ -88,8 +88,8 @@ public sealed class EmailDispatcher : IEmailDispatcher
         }
 
         var settings = endpoint.TryGet<EmailAddressSettings>(out var stored) ? stored : new EmailAddressSettings();
-        var transportName = string.IsNullOrWhiteSpace(settings.TransportName) ? EmailChannelConstants.Transports.OrchardCore : settings.TransportName;
-        var transport = _transports.FirstOrDefault(candidate => string.Equals(candidate.Name, transportName, StringComparison.OrdinalIgnoreCase));
+        var transportName = EmailTransportSelection.NameOf(endpoint);
+        var transport = EmailTransportSelection.Select(_transports, endpoint);
 
         if (transport is null)
         {

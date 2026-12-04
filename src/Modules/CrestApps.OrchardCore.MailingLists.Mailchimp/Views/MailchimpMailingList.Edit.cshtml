@@ -49,18 +49,23 @@
     </div>
 </div>
 
-<div class="ocat-limited-wrapper" asp-validation-class-for="OfferMergeTag">
-    <label asp-for="OfferMergeTag" class="ocat-label">@T["Welcome offer merge tag"]</label>
-    <div class="ocat-limited">
-        <input asp-for="OfferMergeTag" class="form-control" maxlength="10" autocomplete="off" />
-        <span asp-validation-for="OfferMergeTag" class="text-danger"></span>
-        <span class="hint">@T["Used when a feature gives members a welcome offer and leaves its delivery to the provider: each member's code is written to this text merge field, for your Mailchimp welcome automation to send. The audience must have the field."]</span>
-        @if (canAct)
-        {
-            <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("CreateMergeField", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, returnUrl })">@T["Create the Merge Field in Mailchimp"]</button>
-        }
+@for (var i = 0; i < Model.MergeFields.Count; i++)
+{
+    var row = Model.MergeFields[i];
+
+    <div class="ocat-limited-wrapper">
+        <label asp-for="MergeFields[i].Tag" class="ocat-label">@T["{0} merge field", row.DisplayName]</label>
+        <div class="ocat-limited">
+            <input type="hidden" asp-for="MergeFields[i].Field" />
+            <input asp-for="MergeFields[i].Tag" class="form-control" maxlength="10" autocomplete="off" placeholder="OFFER" />
+            <span class="hint">@T["The Mailchimp merge field each member's {0} is written to, for your Mailchimp e-mails to use. Leave it empty to not send it. The audience must have the field.", row.DisplayName]</span>
+            @if (canAct && !string.IsNullOrWhiteSpace(row.Tag))
+            {
+                <button class="btn btn-sm btn-secondary mt-2" type="submit" formaction="@Url.Action("CreateMergeField", "MailchimpAdmin", new { area = MailchimpConstants.Features.Mailchimp, listId = Model.ListId, field = row.Field, returnUrl })">@T["Create the Merge Field in Mailchimp"]</button>
+            }
+        </div>
     </div>
-</div>
+}
 
 <div class="ocat-wrapper">
     <label class="ocat-label">@T["Confirmation e-mail"]</label>

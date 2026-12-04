@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore.Modules;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Checkout.MailingLists.Services;
@@ -22,31 +23,38 @@ namespace CrestApps.OrchardCore.Checkout.MailingLists.Services;
 /// before and no second code. A coupon is never given to members added by an admin or an import, or to members the
 /// provider reported who never signed up on the site. On a list without confirmation whose coupon waits for
 /// verification, it asks the member service to send a claim link instead. The code reaches the person through the
-/// neutral seams of mailing lists: <see cref="MailingListMemberContext.Incentive"/> for the page and the e-mails, or
-/// <see cref="MailingListMemberIncentive"/> on the member with a provider push when the list's provider sends it.
+/// neutral seams of mailing lists: the member's profile fields (<see cref="MailingListMember.Fields"/>), which a provider
+/// can map to its own fields, and the values and block of <see cref="MailingListMemberContext.Additions"/> for the page and
+/// the e-mails, unless the list's provider sends the code itself.
 /// </summary>
 internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserverBase
 {
     private readonly ICouponIssuer _issuer;
+    private readonly ICouponStore _coupons;
     private readonly IKeyedHasher _hasher;
     private readonly IMailingListProviderResolver _providers;
     private readonly ISiteService _siteService;
+    private readonly ILocalClock _localClock;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
 
     public MailingListWelcomeCouponObserver(
         ICouponIssuer issuer,
+        ICouponStore coupons,
         IKeyedHasher hasher,
         IMailingListProviderResolver providers,
         ISiteService siteService,
+        ILocalClock localClock,
         ILogger<MailingListWelcomeCouponObserver> logger,
         IStringLocalizer<MailingListWelcomeCouponObserver> stringLocalizer)
     {
         _issuer = issuer;
+        _coupons = coupons;
         _hasher = hasher;
         _providers = providers;
         _siteService = siteService;
+        _localClock = localClock;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -92,7 +100,7 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
             return null;
         }
 
-        return context.List.TryGet<MailingListWelcomeCoupon>(out var settings) && settings is { IsEnabled: true } && !string.IsNullOrEmpty(settings.CouponId)
+        return context.List.TryGet<MailingListWelcomeCoupon>(out var settings) && settings is { IsEnabled: true } && (!string.IsNullOrEmpty(settings.CouponId) || !string.IsNullOrEmpty(settings.CouponCode))
             ? settings
             : null;
     }
@@ -107,10 +115,18 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
             return;
         }
 
+        // A list deployed from another site keeps the coupon's code, as the coupon has another id here.
+        if (await WelcomeCoupons.FindAsync(_coupons, settings) is not { } coupon)
+        {
+            _logger.LogWarning("The welcome coupon of mailing list {ListId} was not found.", context.List.ItemId.SanitizeLogValue());
+
+            return;
+        }
+
         // The issuer commits the unit of work inside its lock; the member was saved before the observers ran.
         var result = await _issuer.IssueAsync(new CouponIssueRequest
         {
-            CouponId = settings.CouponId,
+            CouponId = coupon.ItemId,
             Prefix = settings.Prefix,
             CustomerEmail = string.IsNullOrWhiteSpace(member.Contact?.Email) ? member.NormalizedEmail : member.Contact.Email.Trim(),
             ValidFor = settings.ValidForDays is > 0 ? TimeSpan.FromDays(settings.ValidForDays.Value) : null,
@@ -136,37 +152,55 @@ internal sealed class MailingListWelcomeCouponObserver : MailingListMemberObserv
             return;
         }
 
-        // The list's provider sends the code itself (its own welcome automation) when the list asks for it and it can.
-        var forProvider = settings.Delivery == MailingListCouponDelivery.Provider
-            && _providers.Resolve(context.List) is { } provider
-            && provider.Capabilities.HasFlag(MailingListProviderCapabilities.DeliversWelcomeOffer);
-
         member.Put(new MailingListMemberWelcomeCoupon
         {
             CodeId = codeId,
         });
-        member.Put(new MailingListMemberIncentive
-        {
-            Code = result.Code.Code,
-            ExpiresUtc = result.Code.ExpiresUtc,
-            ForProvider = forProvider,
-        });
 
-        // The code reaches the provider with the member's next push, which the member service queues when asked to.
-        if (forProvider)
+        var expires = result.Code.ExpiresUtc is { } expiresUtc
+            ? (await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(expiresUtc, DateTimeKind.Utc))).ToString("g", CultureInfo.CurrentCulture)
+            : null;
+
+        member.Fields ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        member.Fields[CheckoutMailingListsConstants.ProfileFields.WelcomeCode] = result.Code.Code;
+
+        if (expires is null)
+        {
+            member.Fields.Remove(CheckoutMailingListsConstants.ProfileFields.WelcomeCodeExpires);
+        }
+        else
+        {
+            member.Fields[CheckoutMailingListsConstants.ProfileFields.WelcomeCodeExpires] = expires;
+        }
+
+        // A provider that keeps the code as a profile field of this list (for Mailchimp, the code mapped to a merge field)
+        // gets it with the member's next push, which the member service queues when asked to. When the list asks the
+        // provider to send the code (its own welcome automation), the site doesn't send it too; when the provider doesn't
+        // keep it, the site sends it, so the code is never lost.
+        if (_providers.Resolve(context.List) is { } provider && provider.MapsProfileField(context.List, CheckoutMailingListsConstants.ProfileFields.WelcomeCode))
         {
             context.RequestsProviderPush = true;
 
-            return;
+            if (settings.Delivery == MailingListCouponDelivery.Provider)
+            {
+                return;
+            }
         }
 
-        context.Incentive = new MailingListIncentive
+        var url = await DiscountUrlAsync(result.Code.Code);
+
+        context.Additions.Values[CheckoutMailingListsConstants.ProfileFields.WelcomeCode] = result.Code.Code;
+        context.Additions.Values[CheckoutMailingListsConstants.WelcomeCodeUrlValue] = url;
+        context.Additions.Values[CheckoutMailingListsConstants.ProfileFields.WelcomeCodeExpires] = expires;
+        context.Additions.Blocks.Add(new MailingListContentBlock
         {
-            Code = result.Code.Code,
-            Url = await DiscountUrlAsync(result.Code.Code),
-            Description = Describe(result.Coupon),
-            ExpiresUtc = result.Code.ExpiresUtc,
-        };
+            Title = S["Your welcome offer"],
+            Highlight = result.Code.Code,
+            Text = Describe(result.Coupon),
+            UntilUtc = result.Code.ExpiresUtc,
+            LinkText = S["Use My Offer"],
+            LinkUrl = url,
+        });
     }
 
     private string Describe(Coupon coupon)

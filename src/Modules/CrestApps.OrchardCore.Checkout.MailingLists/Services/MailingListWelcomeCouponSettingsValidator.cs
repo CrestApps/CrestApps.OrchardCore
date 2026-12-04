@@ -20,14 +20,17 @@ internal sealed partial class MailingListWelcomeCouponSettingsValidator : IMaili
     internal const int MaxValidForDays = 3_650;
 
     private readonly ICouponStore _coupons;
+    private readonly IMailingListProviderResolver _providers;
 
     internal readonly IStringLocalizer S;
 
     public MailingListWelcomeCouponSettingsValidator(
         ICouponStore coupons,
+        IMailingListProviderResolver providers,
         IStringLocalizer<MailingListWelcomeCouponSettingsValidator> stringLocalizer)
     {
         _coupons = coupons;
+        _providers = providers;
         S = stringLocalizer;
     }
 
@@ -43,7 +46,8 @@ internal sealed partial class MailingListWelcomeCouponSettingsValidator : IMaili
             return errors;
         }
 
-        if (string.IsNullOrWhiteSpace(settings.CouponId) || await _coupons.FindByIdAsync(settings.CouponId, cancellationToken) is not { IsAutomatic: false })
+        // A list deployed from another site finds the coupon by its code, as the coupon has another id here.
+        if (await WelcomeCoupons.FindAsync(_coupons, settings, cancellationToken) is not { IsAutomatic: false })
         {
             errors.Add(new ValidationResult(S["Choose the coupon the welcome codes are issued from."], [nameof(MailingListWelcomeCoupon.CouponId)]));
         }
@@ -56,6 +60,14 @@ internal sealed partial class MailingListWelcomeCouponSettingsValidator : IMaili
         if (settings.ValidForDays is < 1 or > MaxValidForDays)
         {
             errors.Add(new ValidationResult(S["A code works between 1 and {0} days, or leave it empty to follow the coupon's end.", MaxValidForDays], [nameof(MailingListWelcomeCoupon.ValidForDays)]));
+        }
+
+        // The provider sends the code only when it keeps it as a profile field of this list (for Mailchimp, the code mapped
+        // to a merge field); otherwise the code would be neither pushed nor e-mailed.
+        if (settings.Delivery == MailingListCouponDelivery.Provider
+            && _providers.Resolve(list)?.MapsProfileField(list, CheckoutMailingListsConstants.ProfileFields.WelcomeCode) != true)
+        {
+            errors.Add(new ValidationResult(S["Only a list whose provider keeps the welcome code, such as Mailchimp with the code mapped to a merge field, can let its provider send the code."], [nameof(MailingListWelcomeCoupon.Delivery)]));
         }
 
         return errors;

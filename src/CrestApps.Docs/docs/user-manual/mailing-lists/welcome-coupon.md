@@ -38,7 +38,7 @@ The codes are made from one of your [coupons](../commerce/coupons.md), and work 
 | **Code prefix** | The text each code starts with, such as *WELCOME-*: up to 12 letters, digits and dashes. |
 | **Valid for (days)** | How long a code works after it is given, such as 30. Leave it empty to follow the coupon's end. A code never works after the coupon's end. |
 | **Issue the code** | **Once the address is verified** (the safer choice), or **At sign-up**. |
-| **Delivered by** | **The site e-mails the code**, or **The list's provider sends it from the member's profile** (for a list at an outside service such as Mailchimp, whose own welcome e-mail sends it). A service that can't do this falls back to the site's e-mail. |
+| **Delivered by** | **The site e-mails the code**, or **The list's provider sends it from the member's profile** (for a list at an outside service such as Mailchimp, whose own welcome e-mail sends it). You can choose it only once the list's **Mailchimp** card maps **Welcome code** to a merge field; otherwise the code would never reach anyone. If the mapping is removed later, the site e-mails the code instead. |
 
 ## What a person gets
 
@@ -47,7 +47,7 @@ It depends on the list's **Confirm sign-ups** setting and on **Issue the code**:
 | Confirm sign-ups | Issue the code | What the person gets |
 | --- | --- | --- |
 | Single opt-in | At sign-up | The welcome e-mail with the code, at once. |
-| Single opt-in | Once the address is verified | The **Confirm to Get a Welcome Offer** e-mail. Its button opens a page with **Confirm**. Once they click it, the code shows on the page and comes in the welcome e-mail. |
+| Single opt-in | Once the address is verified | The **Confirm the Address of a Subscriber** e-mail. Its button opens a page with **Confirm**. Once they click it, the code shows on the page and comes in the welcome e-mail. |
 | Double opt-in | At sign-up | The code is already in the confirmation e-mail. Once they click **Confirm**, it also shows on the page and comes in the welcome e-mail. |
 | Double opt-in | Once the address is verified | Once they click **Confirm**, the code shows on the page and comes in the welcome e-mail. |
 | The provider confirms | Either | The code is made when the outside service says the person confirmed. The site e-mails it, unless you chose **The list's provider sends it from the member's profile**: then the code is written to the person's profile at the service right away. |

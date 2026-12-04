@@ -116,13 +116,15 @@ public sealed class MailchimpAdminController : Controller
     }
 
     /// <summary>
-    /// Adds the list's welcome offer merge field (a text field) to its audience, unless the audience has it already.
+    /// Adds the merge field (a text field) a member profile field is sent to, to the list's audience, unless the audience
+    /// has it already.
     /// </summary>
     /// <param name="listId">The list's id.</param>
+    /// <param name="field">The profile field's name.</param>
     /// <param name="returnUrl">The page to come back to.</param>
     [HttpPost]
     [Admin("mailing-lists/mailchimp/{listId}/merge-field", "MailchimpCreateMergeField")]
-    public async Task<IActionResult> CreateMergeField(string listId, string returnUrl)
+    public async Task<IActionResult> CreateMergeField(string listId, string field, string returnUrl)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MailingListsPermissions.ManageMailingLists))
         {
@@ -136,11 +138,11 @@ public sealed class MailchimpAdminController : Controller
             return RedirectBack(listId, returnUrl);
         }
 
-        var tag = string.IsNullOrWhiteSpace(settings.OfferMergeTag) ? MailchimpConstants.DefaultOfferMergeTag : settings.OfferMergeTag;
+        var tag = string.IsNullOrEmpty(field) ? null : settings.MergeFields?.GetValueOrDefault(field);
 
         if (!MailchimpListSettingsExtensions.IsValidMergeTag(tag))
         {
-            await _notifier.ErrorAsync(H["The welcome offer merge tag {0} is not a valid Mailchimp merge tag. Correct it and save the list first.", tag]);
+            await _notifier.ErrorAsync(H["Enter a valid merge field for this field and save the list first."]);
 
             return RedirectBack(listId, returnUrl);
         }
@@ -155,7 +157,7 @@ public sealed class MailchimpAdminController : Controller
             }
             else
             {
-                await _client.CreateTextMergeFieldAsync(credentials, settings.AudienceId, tag, "Welcome offer", HttpContext.RequestAborted);
+                await _client.CreateTextMergeFieldAsync(credentials, settings.AudienceId, tag, field, HttpContext.RequestAborted);
                 await _notifier.SuccessAsync(H["The {0} merge field was added to the audience.", tag]);
             }
         }

@@ -3,6 +3,7 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.MailingLists.Mailchimp.Services;
 using CrestApps.OrchardCore.MailingLists.Mailchimp.ViewModels;
 using CrestApps.OrchardCore.MailingLists.Models;
+using CrestApps.OrchardCore.MailingLists.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -30,6 +31,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
     private readonly MailchimpClient _client;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILocalClock _localClock;
+    private readonly IEnumerable<IMailingListProfileFieldProvider> _profileFields;
     private readonly INotifier _notifier;
     private readonly ILogger _logger;
 
@@ -41,6 +43,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
         MailchimpClient client,
         IHttpContextAccessor httpContextAccessor,
         ILocalClock localClock,
+        IEnumerable<IMailingListProfileFieldProvider> profileFields,
         INotifier notifier,
         ILogger<MailchimpMailingListDisplayDriver> logger,
         IStringLocalizer<MailchimpMailingListDisplayDriver> stringLocalizer,
@@ -50,6 +53,7 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
         _client = client;
         _httpContextAccessor = httpContextAccessor;
         _localClock = localClock;
+        _profileFields = profileFields;
         _notifier = notifier;
         _logger = logger;
         S = stringLocalizer;
@@ -80,7 +84,12 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
             model.AudienceId = settings.AudienceId;
             model.Tags = string.Join(", ", settings.Tags ?? []);
             model.SendNameMergeFields = settings.SendNameMergeFields;
-            model.OfferMergeTag = string.IsNullOrWhiteSpace(settings.OfferMergeTag) ? MailchimpConstants.DefaultOfferMergeTag : settings.OfferMergeTag;
+            model.MergeFields = [.. ProfileFields().Select(field => new MailchimpMergeFieldViewModel
+            {
+                Field = field.Name,
+                DisplayName = field.DisplayName,
+                Tag = settings.MergeFields?.GetValueOrDefault(field.Name),
+            })];
             model.ProviderConfirms = list.Confirmation == MailingListConfirmation.Provider;
             model.WebhookRegistered = settings.HasWebhook();
             model.WebhookSigned = !string.IsNullOrEmpty(settings.WebhookSigningSecret);
@@ -113,7 +122,6 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
 
         var settings = list.GetMailchimpSettings();
         var audienceId = string.IsNullOrWhiteSpace(model.AudienceId) ? null : model.AudienceId.Trim();
-        var offerMergeTag = string.IsNullOrWhiteSpace(model.OfferMergeTag) ? MailchimpConstants.DefaultOfferMergeTag : model.OfferMergeTag.Trim().ToUpperInvariant();
 
         if (!string.Equals(audienceId, settings.AudienceId, StringComparison.Ordinal))
         {
@@ -128,12 +136,23 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
 
         settings.Tags = ParseTags(model.Tags);
         settings.SendNameMergeFields = model.SendNameMergeFields;
-        settings.OfferMergeTag = offerMergeTag;
+        settings.MergeFields = (model.MergeFields ?? [])
+            .Where(row => !string.IsNullOrWhiteSpace(row?.Field) && !string.IsNullOrWhiteSpace(row.Tag))
+            .GroupBy(row => row.Field.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().Tag.Trim().ToUpperInvariant(), StringComparer.OrdinalIgnoreCase);
 
         list.Put(settings);
 
         return Edit(list, context);
     }
+
+    // The profile fields other features fill on members, once each, by the name people see.
+    private IEnumerable<MailingListProfileField> ProfileFields()
+        => _profileFields
+            .SelectMany(provider => provider.GetFields())
+            .GroupBy(field => field.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .OrderBy(field => field.DisplayName.Value, StringComparer.CurrentCultureIgnoreCase);
 
     /// <summary>
     /// Reads the tags typed in the card: separated by commas, semicolons or lines, trimmed, without repeats.

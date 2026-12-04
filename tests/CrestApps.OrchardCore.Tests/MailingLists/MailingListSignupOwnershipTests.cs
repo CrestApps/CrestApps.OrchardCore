@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Text;
 using CrestApps.OrchardCore.MailingLists.Models;
@@ -12,6 +13,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.Modules.Services;
+using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.Users;
 
@@ -86,6 +89,35 @@ public sealed class MailingListSignupOwnershipTests
         Assert.Equal("blog", Assert.Single(_requests).SourceName);
     }
 
+    [Fact]
+    public async Task APostedSignUpPlace_IsKeptAsAShortSlug()
+    {
+        // Arrange: anyone can post the place, so it is kept only as a short slug.
+        var controller = Controller(accountEmail: "sam@example.com");
+
+        // Act
+        await controller.Subscribe("widget-1", "ann@example.com", name: null, listIds: null, returnUrl: null, source: " Spring <b>Sale</b>! " + new string('x', 200));
+
+        // Assert
+        var sourceName = Assert.Single(_requests).SourceName;
+        Assert.Matches("^[a-z0-9-]{1,50}$", sourceName);
+        Assert.StartsWith("spring-b-sale-b-", sourceName, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheSignUpKeepsTheVisitorsAddress_AsOrchardCoreResolvesIt_NotTheProxys()
+    {
+        // Arrange: the connection comes from a reverse proxy; Orchard Core's accessor gives the visitor's address.
+        var controller = Controller(accountEmail: "sam@example.com");
+        controller.HttpContext.Connection.RemoteIpAddress = IPAddress.Parse("10.0.0.1");
+
+        // Act
+        await controller.Subscribe("widget-1", "ann@example.com", name: null, listIds: null, returnUrl: null);
+
+        // Assert
+        Assert.Equal("203.0.113.9", Assert.Single(_requests).ClientAddress);
+    }
+
     private MailingListSignupController Controller(string accountEmail, string widgetSourceName = null)
     {
         var widget = new ContentItem { ContentItemId = "widget-1", ContentType = "MailingListSignup" };
@@ -142,6 +174,8 @@ public sealed class MailingListSignupOwnershipTests
             members.Object,
             [],
             authorization.Object,
+            Mock.Of<IClientIPAddressAccessor>(accessor => accessor.GetIPAddressAsync() == Task.FromResult(IPAddress.Parse("203.0.113.9"))),
+            new SlugService(),
             NullLogger<MailingListSignupController>.Instance,
             new PassThroughStringLocalizer<MailingListSignupController>())
         {

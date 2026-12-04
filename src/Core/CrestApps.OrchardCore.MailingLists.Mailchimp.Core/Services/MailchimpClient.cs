@@ -122,6 +122,48 @@ public sealed class MailchimpClient
     }
 
     /// <summary>
+    /// Adds members the audience doesn't have yet, in one call (<c>POST /lists/{list_id}</c>, at most 500), and changes no
+    /// member the audience has (<c>update_existing</c> off), so an address that unsubscribed in Mailchimp stays so.
+    /// </summary>
+    /// <param name="credentials">The credentials.</param>
+    /// <param name="audienceId">The audience's id.</param>
+    /// <param name="members">The members: <c>email_address</c>, <c>status</c>, <c>merge_fields</c>.</param>
+    /// <param name="cancellationToken">The token that cancels the call.</param>
+    /// <returns>The ids of the members Mailchimp added, by e-mail address.</returns>
+    public async Task<IReadOnlyDictionary<string, string>> AddNewMembersAsync(
+        MailchimpCredentials credentials,
+        string audienceId,
+        JsonArray members,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+
+        var body = new JsonObject
+        {
+            ["members"] = members,
+            ["update_existing"] = false,
+        };
+
+        // Not retried: a second call after a lost answer would find the members added and change nothing, but the
+        // changes it didn't confirm go one by one anyway.
+        var response = await SendAsync(credentials, HttpMethod.Post, ListPath(audienceId), body, retryable: false, allowNotFound: false, cancellationToken);
+        var added = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (response.Body?["new_members"] is JsonArray created)
+        {
+            foreach (var member in created.OfType<JsonObject>())
+            {
+                if (ReadString(member, "email_address") is { Length: > 0 } email)
+                {
+                    added[email] = ReadString(member, "id");
+                }
+            }
+        }
+
+        return added;
+    }
+
+    /// <summary>
     /// Changes the status of an existing audience member (<c>PATCH /lists/{list_id}/members/{subscriber_hash}</c>),
     /// without adding an address Mailchimp does not have.
     /// </summary>

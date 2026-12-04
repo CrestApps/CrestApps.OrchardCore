@@ -1,9 +1,12 @@
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.MailingLists.ContentTransfer;
 using CrestApps.OrchardCore.MailingLists.Deployments;
+using CrestApps.OrchardCore.MailingLists.EmailChannel;
 using CrestApps.OrchardCore.MailingLists.Recipes;
 using CrestApps.OrchardCore.MailingLists.Reports;
 using CrestApps.OrchardCore.MailingLists.Workflows;
+using CrestApps.OrchardCore.Omnichannel.Messaging;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deliverability;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment.Steps;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
@@ -123,5 +126,19 @@ public sealed class WorkflowsSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<MailingListMemberUnsubscribedEventSchema>()
             .AddWorkflowActivitySchema<SubscribeToMailingListTaskSchema>()
             .AddWorkflowActivitySchema<UnsubscribeFromMailingListTaskSchema>();
+    }
+}
+
+/// <summary>
+/// Marks a member Cleaned when the Email Messaging Channel suppresses its address (a bounce for good, or an admin's
+/// suppression), when that channel is on.
+/// </summary>
+[RequireFeatures(MessagingConstants.Feature.Email)]
+public sealed class EmailChannelStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IEmailSuppressionObserver, MailingListSuppressionObserver>();
     }
 }

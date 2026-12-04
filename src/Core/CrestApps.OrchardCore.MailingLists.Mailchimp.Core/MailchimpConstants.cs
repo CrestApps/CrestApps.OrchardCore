@@ -46,11 +46,6 @@ public static class MailchimpConstants
     public const string DefaultSecretName = "Mailchimp.ApiKey";
 
     /// <summary>
-    /// The default tag of the text merge field a welcome offer's code is written to.
-    /// </summary>
-    public const string DefaultOfferMergeTag = "OFFER";
-
-    /// <summary>
     /// The data protection purpose of a list's webhook URL secret and signing secret. Never change it: stored secrets
     /// could no longer be read.
     /// </summary>

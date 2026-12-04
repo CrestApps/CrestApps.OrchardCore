@@ -10,7 +10,7 @@
             <option value="@RemoteAddressStorageMode.PlainText">@T["Plain text"]</option>
             <option value="@RemoteAddressStorageMode.Disabled">@T["Disabled"]</option>
         </select>
-        <span class="hint">@T["How the evidence of consent keeps the network address a person signed up and confirmed from. Hashed keeps only a hash made with a random key of this site: it can confirm that a given address is the one recorded, but can't show the address. Encrypted keeps the address encrypted with this site's data protection keys, and Plain text keeps it as it is; these two are stronger evidence if a mail provider asks for it. Disabled keeps none."]</span>
+        <span class="hint">@T["How the evidence of consent keeps the network address a person signed up and confirmed from. Hashed keeps only a hash made with a random key of this site: it can confirm that a given address is the one recorded, but can't show the address. Encrypted keeps the address encrypted with this site's data protection keys, and Plain text keeps it as it is; these two are stronger evidence if a mail provider asks for it. Disabled keeps no address; the browser's user agent is still kept with the evidence."]</span>
         <span class="hint">@T["A change applies to new sign-ups at once, and to the addresses members already have in the background. A hashed address stays hashed, since a hash can't give the address back."]</span>
     </div>
 </div>

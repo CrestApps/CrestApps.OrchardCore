@@ -10,9 +10,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
+using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.Contents;
 using OrchardCore.Modules;
+using OrchardCore.Modules.Services;
 using OrchardCore.RateLimits;
 using OrchardCore.Users;
 
@@ -35,6 +37,9 @@ public sealed class MailingListSignupController : Controller
     private const string ChooseCode = "choose";
     private const int MaxNameLength = 200;
 
+    // A place a visitor posts is kept only as a short slug: anyone can post one.
+    private const int MaxPostedSourceNameLength = 50;
+
     // A sign-up carries a few short fields.
     private const long MaxRequestBytes = 16 * 1024;
 
@@ -43,6 +48,8 @@ public sealed class MailingListSignupController : Controller
     private readonly IMailingListMemberService _members;
     private readonly IEnumerable<IPublicFormChallenge> _challenges;
     private readonly IAuthorizationService _authorizationService;
+    private readonly IClientIPAddressAccessor _clientIPAddressAccessor;
+    private readonly ISlugService _slugService;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -56,6 +63,8 @@ public sealed class MailingListSignupController : Controller
         IMailingListMemberService members,
         IEnumerable<IPublicFormChallenge> challenges,
         IAuthorizationService authorizationService,
+        IClientIPAddressAccessor clientIPAddressAccessor,
+        ISlugService slugService,
         ILogger<MailingListSignupController> logger,
         IStringLocalizer<MailingListSignupController> stringLocalizer)
     {
@@ -64,6 +73,8 @@ public sealed class MailingListSignupController : Controller
         _members = members;
         _challenges = challenges;
         _authorizationService = authorizationService;
+        _clientIPAddressAccessor = clientIPAddressAccessor;
+        _slugService = slugService;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -98,20 +109,20 @@ public sealed class MailingListSignupController : Controller
         // A filled trap is answered as if it worked, so a robot learns nothing.
         if (PublicFormTrap.IsTrapped(Request.Form[PublicFormTrap.FieldName]))
         {
-            return Answer(part, back, widgetId, SucceededCode, incentive: null);
+            return Answer(part, back, widgetId, SucceededCode, additions: null);
         }
 
         foreach (var challenge in _challenges.Where(challenge => challenge.IsConfigured))
         {
             if (!await challenge.VerifyAsync())
             {
-                return Answer(part, back, widgetId, ChallengeCode, incentive: null);
+                return Answer(part, back, widgetId, ChallengeCode, additions: null);
             }
         }
 
         if (!EmailAddresses.IsValid(email))
         {
-            return Answer(part, back, widgetId, InvalidCode, incentive: null);
+            return Answer(part, back, widgetId, InvalidCode, additions: null);
         }
 
         var offered = part.ListIds ?? [];
@@ -121,7 +132,7 @@ public sealed class MailingListSignupController : Controller
 
         if (chosen.Length == 0)
         {
-            return Answer(part, back, widgetId, ChooseCode, incentive: null);
+            return Answer(part, back, widgetId, ChooseCode, additions: null);
         }
 
         var userId = User.Identity?.IsAuthenticated == true ? User.FindFirstValue(ClaimTypes.NameIdentifier) : null;
@@ -133,7 +144,9 @@ public sealed class MailingListSignupController : Controller
             trimmedName = trimmedName[..MaxNameLength];
         }
 
-        MailingListIncentive incentive = null;
+        // Orchard Core's accessor gives the visitor's address behind a reverse proxy, not the proxy's.
+        var clientAddress = (await _clientIPAddressAccessor.GetIPAddressAsync())?.ToString();
+        MailingListMessageAdditions additions = null;
 
         foreach (var listId in chosen)
         {
@@ -152,20 +165,21 @@ public sealed class MailingListSignupController : Controller
                     Source = MailingListMemberSources.Widget,
                     SourceId = widgetId,
 
-                    // The widget's own name wins; the member service trims it and cuts it to the index column.
-                    SourceName = string.IsNullOrWhiteSpace(part.SourceName) ? source : part.SourceName,
+                    // The widget's own name wins; a posted one is kept as a short slug. The member service trims it and
+                    // cuts it to the index column.
+                    SourceName = string.IsNullOrWhiteSpace(part.SourceName) ? PostedSourceName(source) : part.SourceName,
 
                     // The member belongs to the account only when the account proves the address: a signed-in visitor
                     // who signs up someone else's address must not take that person's membership into their own
                     // personal-data export or erasure.
                     UserId = verifiedByAccount ? userId : null,
                     EmailVerifiedByAccount = verifiedByAccount,
-                    ClientAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                    ClientAddress = clientAddress,
                     UserAgent = Request.Headers.UserAgent.ToString(),
                     ConsentForm = Url.Content(back),
                 }, HttpContext.RequestAborted);
 
-                incentive ??= result.Incentive;
+                additions ??= result.Additions;
 
                 if (!result.Succeeded && _logger.IsEnabled(LogLevel.Information))
                 {
@@ -179,7 +193,7 @@ public sealed class MailingListSignupController : Controller
             }
         }
 
-        return Answer(part, back, widgetId, SucceededCode, incentive);
+        return Answer(part, back, widgetId, SucceededCode, additions);
     }
 
     /// <summary>
@@ -208,7 +222,7 @@ public sealed class MailingListSignupController : Controller
             _ => null,
         };
 
-    private IActionResult Answer(MailingListSignupPart part, string back, string widgetId, string code, MailingListIncentive incentive)
+    private IActionResult Answer(MailingListSignupPart part, string back, string widgetId, string code, MailingListMessageAdditions additions)
     {
         var succeeded = string.Equals(code, SucceededCode, StringComparison.Ordinal);
         var message = succeeded ? SuccessMessage(part, S) : Describe(code, S);
@@ -219,7 +233,7 @@ public sealed class MailingListSignupController : Controller
             {
                 succeeded,
                 message,
-                incentive = incentive is null ? null : new { code = incentive.Code, url = incentive.Url, description = incentive.Description },
+                blocks = additions?.Blocks.Select(block => new { title = block.Title, highlight = block.Highlight, text = block.Text, untilUtc = block.UntilUtc, linkText = block.LinkText, linkUrl = block.LinkUrl }).ToArray() ?? [],
             });
         }
 
@@ -240,5 +254,17 @@ public sealed class MailingListSignupController : Controller
 
         return await userManager.IsEmailConfirmedAsync(user)
             && string.Equals(EmailAddresses.Normalize(await userManager.GetEmailAsync(user)), EmailAddresses.Normalize(email), StringComparison.Ordinal);
+    }
+
+    private string PostedSourceName(string source)
+    {
+        var slug = string.IsNullOrWhiteSpace(source) ? null : _slugService.Slugify(source.Trim());
+
+        if (string.IsNullOrEmpty(slug))
+        {
+            return null;
+        }
+
+        return slug.Length <= MaxPostedSourceNameLength ? slug : slug[..MaxPostedSourceNameLength].TrimEnd('-');
     }
 }

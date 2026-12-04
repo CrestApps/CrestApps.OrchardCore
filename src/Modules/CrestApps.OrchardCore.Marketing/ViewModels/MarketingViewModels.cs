@@ -145,6 +145,12 @@ public class CampaignEditViewModel
     [BindNever]
     public bool HasBaseUrl { get; set; }
 
+    /// <summary>
+    /// Gets or sets why the sending address can't send bulk mail, such as without the List-Unsubscribe header, or
+    /// <see langword="null"/>.
+    /// </summary>
+    public string BulkSendProblem { get; set; }
+
     [BindNever]
     public bool CanChange
         => Campaign is null || Campaign.Status is CampaignStatus.Draft or CampaignStatus.Scheduled;

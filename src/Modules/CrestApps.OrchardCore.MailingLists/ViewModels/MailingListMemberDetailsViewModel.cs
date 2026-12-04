@@ -52,4 +52,9 @@ public class MailingListMemberDetailsViewModel
     /// Gets or sets the name of the admin who added the member, when one did.
     /// </summary>
     public string AddedByName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the profile fields other features filled on the member, by the name people see.
+    /// </summary>
+    public IReadOnlyList<KeyValuePair<string, string>> ProfileFields { get; set; } = [];
 }

@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.MailingLists.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OrchardCore;
 using OrchardCore.DisplayManagement;
 
 namespace CrestApps.OrchardCore.MailingLists.Controllers;
@@ -19,18 +20,22 @@ public sealed class MailingListVerifyController : Controller
 
     private readonly IMailingListMemberService _members;
     private readonly IShapeFactory _shapeFactory;
+    private readonly IClientIPAddressAccessor _clientIPAddressAccessor;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MailingListVerifyController"/> class.
     /// </summary>
     /// <param name="members">The member service.</param>
     /// <param name="shapeFactory">The shape factory.</param>
+    /// <param name="clientIPAddressAccessor">Orchard Core's accessor of the visitor's address, which sees through a reverse proxy.</param>
     public MailingListVerifyController(
         IMailingListMemberService members,
-        IShapeFactory shapeFactory)
+        IShapeFactory shapeFactory,
+        IClientIPAddressAccessor clientIPAddressAccessor)
     {
         _members = members;
         _shapeFactory = shapeFactory;
+        _clientIPAddressAccessor = clientIPAddressAccessor;
     }
 
     /// <summary>
@@ -66,7 +71,7 @@ public sealed class MailingListVerifyController : Controller
             // Only the click on Confirm is the person's: its address and browser are kept as evidence.
             var result = await _members.VerifyAsync(token, new MailingListClientInfo
             {
-                Address = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                Address = (await _clientIPAddressAccessor.GetIPAddressAsync())?.ToString(),
                 UserAgent = Request.Headers.UserAgent.ToString(),
             }, HttpContext.RequestAborted);
 
@@ -116,6 +121,6 @@ public sealed class MailingListVerifyController : Controller
             model.CanResend = result.Outcome == MailingListVerifyOutcome.Expired && MailingListVerification.CanResend(result.Member);
             model.Resent = resent;
             model.Busy = busy;
-            model.Incentive = result.Incentive;
+            model.Blocks = result.Additions?.Blocks ?? [];
         }));
 }

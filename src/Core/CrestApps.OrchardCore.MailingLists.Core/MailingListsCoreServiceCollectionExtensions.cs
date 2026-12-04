@@ -34,7 +34,8 @@ public static class MailingListsCoreServiceCollectionExtensions
         services.AddTenantRemoteAddressProtector();
         services.TryAddScoped<MailingListConsentAddresses>();
         services.TryAddScoped<MailingListConsentProof>();
-        services.AddResumableStep<MailingListConsentAddressesStep>();
+        services.AddResumableStep<MailingListConsentAddressesStep>()
+            .AddResumableStep<MailingListProviderResyncStep>();
 
         services.TryAddScoped<MailingListStore>();
         services.TryAddScoped<ICatalog<MailingList>>(provider => provider.GetRequiredService<MailingListStore>());
@@ -67,6 +68,7 @@ public static class MailingListsCoreServiceCollectionExtensions
         services.AddRetentionPolicy<PendingMembersRetentionPolicy>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IConsentSource, MailingListConsentSource>());
         services.AddUnsubscribeScope<MailingListUnsubscribeScopeHandler>();
+        services.AddEmailPreferenceSource<MailingListEmailPreferenceSource>();
 
         return services;
     }

@@ -23,5 +23,6 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<MailingList, MailingListWelcomeCouponDisplayDriver>();
         services.AddMailingListMemberObserver<MailingListWelcomeCouponObserver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IMailingListSettingsValidator, MailingListWelcomeCouponSettingsValidator>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IMailingListProfileFieldProvider, WelcomeCouponProfileFields>());
     }
 }

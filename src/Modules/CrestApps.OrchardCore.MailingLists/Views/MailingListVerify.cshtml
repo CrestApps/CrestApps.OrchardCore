@@ -38,23 +38,29 @@ else if (Model.Outcome == MailingListVerifyOutcome.Verified || Model.Outcome == 
         <p>@T["You will receive {0} at {1}.", Model.ListName, Model.Email]</p>
     }
 
-    @if (Model.Incentive is not null)
+    @foreach (var block in Model.Blocks)
     {
         <div class="card my-4">
             <div class="card-body text-center">
-                <p class="mb-2">@T["Your welcome offer"]</p>
-                <p class="h3 font-monospace mb-2">@Model.Incentive.Code</p>
-                @if (!string.IsNullOrWhiteSpace(Model.Incentive.Description))
+                @if (!string.IsNullOrWhiteSpace(block.Title))
                 {
-                    <p class="mb-2">@Model.Incentive.Description</p>
+                    <p class="mb-2">@block.Title</p>
                 }
-                @if (Model.Incentive.ExpiresUtc is { } expires)
+                @if (!string.IsNullOrWhiteSpace(block.Highlight))
                 {
-                    <p class="text-body-secondary small mb-3">@T["The offer works until {0}.", await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "g"))]</p>
+                    <p class="h3 font-monospace mb-2">@block.Highlight</p>
                 }
-                @if (!string.IsNullOrEmpty(Model.Incentive.Url))
+                @if (!string.IsNullOrWhiteSpace(block.Text))
                 {
-                    <a href="@Model.Incentive.Url" class="btn btn-primary">@T["Use My Offer"]</a>
+                    <p class="mb-2">@block.Text</p>
+                }
+                @if (block.UntilUtc is { } until)
+                {
+                    <p class="text-body-secondary small mb-3">@T["Good until {0}.", await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(until, DateTimeKind.Utc), Format: "g"))]</p>
+                }
+                @if (!string.IsNullOrEmpty(block.LinkUrl))
+                {
+                    <a href="@block.LinkUrl" class="btn btn-primary">@(string.IsNullOrWhiteSpace(block.LinkText) ? T["Open"] : block.LinkText)</a>
                 }
                 <p class="text-body-secondary small mt-3 mb-0">@T["We also sent it to your e-mail address."]</p>
             </div>

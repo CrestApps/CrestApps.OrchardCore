@@ -12,6 +12,7 @@ public sealed class MailingListMemberTransitionsTests
     [Theory]
     [InlineData(MailingListMemberStatus.Pending, MailingListMemberStatus.Subscribed)]
     [InlineData(MailingListMemberStatus.Pending, MailingListMemberStatus.Unsubscribed)]
+    [InlineData(MailingListMemberStatus.Pending, MailingListMemberStatus.Cleaned)]
     [InlineData(MailingListMemberStatus.Subscribed, MailingListMemberStatus.Unsubscribed)]
     [InlineData(MailingListMemberStatus.Subscribed, MailingListMemberStatus.Cleaned)]
     [InlineData(MailingListMemberStatus.Unsubscribed, MailingListMemberStatus.Pending)]
@@ -27,7 +28,6 @@ public sealed class MailingListMemberTransitionsTests
     }
 
     [Theory]
-    [InlineData(MailingListMemberStatus.Pending, MailingListMemberStatus.Cleaned)]
     [InlineData(MailingListMemberStatus.Subscribed, MailingListMemberStatus.Pending)]
     [InlineData(MailingListMemberStatus.Unsubscribed, MailingListMemberStatus.Cleaned)]
     [InlineData(MailingListMemberStatus.Cleaned, MailingListMemberStatus.Subscribed)]
