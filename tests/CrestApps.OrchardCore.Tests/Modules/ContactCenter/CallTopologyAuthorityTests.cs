@@ -65,6 +65,13 @@ public sealed class CallTopologyAuthorityTests
         Path.Combine("Modules", "CrestApps.OrchardCore.Tickets"),
         // The ticket bridge enqueues task activities and listens for accepted offers; it never touches calls.
         Path.Combine("Modules", "CrestApps.OrchardCore.Tickets.ContactCenter"),
+        // Marketing sends campaigns through the Email Messaging Channel (Messaging Core reaches Contact Center Core); it
+        // never touches calls.
+        Path.Combine("Modules", "CrestApps.OrchardCore.Marketing"),
+        // Mailing Lists marks members Cleaned when the Email Messaging Channel suppresses an address (Messaging Core reaches
+        // Contact Center Core), and Mailchimp and the welcome coupon bridge depend on it; none of them touches calls.
+        Path.Combine("Modules", "CrestApps.OrchardCore.MailingLists"),
+        Path.Combine("Modules", "CrestApps.OrchardCore.Checkout.MailingLists"),
         Path.Combine("Targets", "CrestApps.OrchardCore.Cms.Core.Targets"),
         Path.Combine("Startup", "CrestApps.Aspire.AppHost"),
         Path.Combine("Startup", "CrestApps.OrchardCore.Cms.Web"),

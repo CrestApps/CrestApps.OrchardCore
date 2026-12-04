@@ -98,7 +98,8 @@ internal sealed class MessagingBroadcastsStep : CatalogRecipeStepBase<MessagingB
             result.Fail(new ValidationResult(S["A message body is required."]));
         }
 
-        if (entry.Recipients.Count == 0)
+        // A broadcast goes to its recipients, or to an audience such as a mailing list.
+        if (entry.Recipients.Count == 0 && string.IsNullOrEmpty(entry.AudienceProvider))
         {
             result.Fail(new ValidationResult(S["At least one recipient is required."]));
         }

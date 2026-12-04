@@ -272,6 +272,27 @@ public sealed class MessagingBroadcastOutreachTests
     }
 
     [Fact]
+    public async Task ABroadcastFromAnAddressThatCantSendBulkMailWhenItStarts_Fails_WithoutARun()
+    {
+        // Arrange: the address could send bulk mail when the broadcast was queued, but by the time it starts it sends
+        // through a transport that can't add the one-click unsubscribe headers.
+        var broadcast = NewBroadcast(["+15551110001"]);
+        var sentTo = new List<string>();
+        var check = new Mock<IBulkSendCheck>();
+        check.Setup(value => value.CheckAsync("SMS", "+15553334444", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("The address can't add the List-Unsubscribe header.");
+        await using var harness = await CreateAsync(broadcast, sentTo, bulkSendCheck: check.Object);
+
+        // Act
+        await StartAsync(harness, broadcast);
+
+        // Assert
+        Assert.Equal(MessagingBroadcastStatus.Failed, broadcast.Status);
+        Assert.Null(broadcast.OutreachRunId);
+        Assert.Empty(sentTo);
+    }
+
+    [Fact]
     public async Task ABroadcastAlreadyOnTheEngine_IsNotStartedTwice()
     {
         // Arrange
@@ -288,6 +309,32 @@ public sealed class MessagingBroadcastOutreachTests
     }
 
     [Fact]
+    public async Task TheMessagingSender_CountsAnotherRunsHeldMessageUnderTheRun_AndSaysItIsQueued()
+    {
+        // Arrange: a run that is not a broadcast's (a marketing campaign's), whose message the channel holds back.
+        MessagingDirectSendRequest request = null;
+        var conversations = new Mock<IMessagingConversationService>();
+        conversations
+            .Setup(service => service.SendDirectAsync(It.IsAny<MessagingDirectSendRequest>(), It.IsAny<CancellationToken>()))
+            .Callback<MessagingDirectSendRequest, CancellationToken>((value, _) => request = value)
+            .ReturnsAsync(new MessagingSendResult
+            {
+                Succeeded = false,
+                Message = new OmnichannelMessage { DeliveryStatus = MessageDeliveryStatus.Queued.ToString() },
+            });
+
+        var sender = new MessagingOutreachChannelSender(conversations.Object, Mock.Of<IMessagingChannelResolver>());
+        var run = new OutreachRun { ItemId = "run-1", OwnerType = "MarketingCampaign", OwnerId = "campaign-1", Channel = "Email", SenderAddress = "news@contoso.com" };
+
+        // Act
+        var result = await sender.SendAsync(run, new OutreachRecipient { Address = "ann@example.com" }, new OutreachContent { Subject = "News", Body = "Hello" }, TestContext.Current.CancellationToken);
+
+        // Assert: accepted and queued, and the outbox counts what becomes of it under the run.
+        Assert.Equal((true, true), (result.Succeeded, result.IsQueued));
+        Assert.Equal("run-1", request.BroadcastId);
+    }
+
+    [Fact]
     public void TheMessagingSender_ObservesQuietHoursOnlyWhereTheChannelDoes()
     {
         // Arrange
@@ -296,7 +343,7 @@ public sealed class MessagingBroadcastOutreachTests
         var resolver = new Mock<IMessagingChannelResolver>();
         resolver.Setup(value => value.Get("SMS")).Returns(sms);
         resolver.Setup(value => value.Get("Chat")).Returns(chat);
-        var sender = new MessagingOutreachChannelSender(Mock.Of<IMessagingConversationService>(), resolver.Object, Mock.Of<IMessagingBroadcastStore>());
+        var sender = new MessagingOutreachChannelSender(Mock.Of<IMessagingConversationService>(), resolver.Object);
 
         // Act / Assert
         Assert.True(sender.ObservesQuietHours(new OutreachRun { Channel = "SMS" }));
@@ -335,7 +382,7 @@ public sealed class MessagingBroadcastOutreachTests
         Assert.False(string.IsNullOrEmpty(broadcast.OutreachRunId));
     }
 
-    private static Task<OutreachTestHarness> CreateAsync(MessagingBroadcast broadcast, List<string> sentTo, IConsentService consent = null, string refuse = null, string hold = null)
+    private static Task<OutreachTestHarness> CreateAsync(MessagingBroadcast broadcast, List<string> sentTo, IConsentService consent = null, string refuse = null, string hold = null, IBulkSendCheck bulkSendCheck = null)
     {
         var store = new Mock<IMessagingBroadcastStore>();
         store.Setup(value => value.FindByIdAsync(broadcast.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(broadcast);
@@ -393,6 +440,11 @@ public sealed class MessagingBroadcastOutreachTests
             if (consent is not null)
             {
                 services.AddSingleton(consent);
+            }
+
+            if (bulkSendCheck is not null)
+            {
+                services.AddSingleton(bulkSendCheck);
             }
 
             services.AddScoped<IMessagingBroadcastService, MessagingBroadcastService>();

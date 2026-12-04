@@ -1,5 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
@@ -22,6 +23,8 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
 {
     private readonly IMessagingBroadcastStore _broadcastStore;
     private readonly IOutreachEngine _outreachEngine;
+    private readonly IEnumerable<IOutreachAudienceProvider> _audienceProviders;
+    private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -30,16 +33,22 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
     /// </summary>
     /// <param name="broadcastStore">The broadcast store.</param>
     /// <param name="outreachEngine">The outreach engine that sends the broadcasts.</param>
+    /// <param name="audienceProviders">The audiences a broadcast can be sent to, such as a mailing list.</param>
+    /// <param name="bulkSendChecks">The checks a sending address must pass to send bulk mail.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public MessagingBroadcastService(
         IMessagingBroadcastStore broadcastStore,
         IOutreachEngine outreachEngine,
+        IEnumerable<IOutreachAudienceProvider> audienceProviders,
+        IEnumerable<IBulkSendCheck> bulkSendChecks,
         IClock clock,
         ILogger<MessagingBroadcastService> logger)
     {
         _broadcastStore = broadcastStore;
         _outreachEngine = outreachEngine;
+        _audienceProviders = audienceProviders;
+        _bulkSendChecks = bulkSendChecks;
         _clock = clock;
         _logger = logger;
     }
@@ -80,9 +89,23 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
             return;
         }
 
+        // Checked again as the broadcast starts, not only when it was queued: the sending address may have moved since to
+        // a transport that can't add the one-click unsubscribe headers mailbox providers require of bulk mail.
+        if (await _bulkSendChecks.FindProblemAsync(broadcast.Channel, broadcast.ServiceAddress, cancellationToken) is { } problem)
+        {
+            broadcast.Status = MessagingBroadcastStatus.Failed;
+            broadcast.CompletedUtc = _clock.UtcNow;
+            await _broadcastStore.UpdateAsync(broadcast, cancellationToken);
+
+            _logger.LogWarning("Broadcast {BroadcastId} failed: {Problem}", broadcast.ItemId.SanitizeLogValue(), problem.SanitizeLogValue());
+            MessagingTelemetry.RecordBroadcast(broadcast.Channel, MessagingTelemetry.BroadcastResults.Rejected);
+
+            return;
+        }
+
         // A broadcast that was half sent before the engine existed carries its counts over; its audience source leaves
         // out the recipients it already processed.
-        var run = await _outreachEngine.StartAsync(new OutreachRun
+        var run = new OutreachRun
         {
             Name = broadcast.Name,
             OwnerType = MessagingOutreachConstants.BroadcastOwnerType,
@@ -99,9 +122,26 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
             ActorId = broadcast.OwnerAgentId,
             Template = new OutreachTemplate { Subject = broadcast.Subject, Body = broadcast.Body },
             Sent = broadcast.SentCount,
+            Queued = broadcast.QueuedCount,
             Failed = broadcast.FailedCount,
             Skipped = broadcast.SkippedCount,
-        }, cancellationToken);
+        };
+
+        // A broadcast to an audience, such as a mailing list, lets the audience's provider set the run up: what it reads,
+        // the consent it asks for, and each message's unsubscribe link.
+        if (!string.IsNullOrEmpty(broadcast.AudienceProvider) && !await ConfigureAudienceAsync(broadcast, run, cancellationToken))
+        {
+            broadcast.Status = MessagingBroadcastStatus.Failed;
+            broadcast.CompletedUtc = _clock.UtcNow;
+            await _broadcastStore.UpdateAsync(broadcast, cancellationToken);
+
+            _logger.LogWarning("Broadcast {BroadcastId} failed: its audience can't be sent to any more.", broadcast.ItemId.SanitizeLogValue());
+            MessagingTelemetry.RecordBroadcast(null, MessagingTelemetry.BroadcastResults.Rejected);
+
+            return;
+        }
+
+        run = await _outreachEngine.StartAsync(run, cancellationToken);
 
         broadcast.OutreachRunId = run.ItemId;
         broadcast.Status = MessagingBroadcastStatus.Running;
@@ -113,5 +153,14 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
         {
             _logger.BroadcastStarted(broadcast.ItemId.SanitizeLogValue(), broadcast.Channel.SanitizeLogValue(), run.ItemId.SanitizeLogValue());
         }
+    }
+
+    private async Task<bool> ConfigureAudienceAsync(MessagingBroadcast broadcast, OutreachRun run, CancellationToken cancellationToken)
+    {
+        var provider = _audienceProviders.FirstOrDefault(candidate => string.Equals(candidate.Name, broadcast.AudienceProvider, StringComparison.Ordinal));
+
+        return provider is not null
+            && provider.Supports(broadcast.Channel)
+            && await provider.ConfigureAsync(run, broadcast.AudienceId, cancellationToken);
     }
 }

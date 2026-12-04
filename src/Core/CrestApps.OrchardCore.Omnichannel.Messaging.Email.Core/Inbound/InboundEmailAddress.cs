@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Omnichannel.Core;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 
@@ -17,11 +18,11 @@ public sealed class InboundEmailAddress
     /// <summary>
     /// Initializes a new instance of the <see cref="InboundEmailAddress"/> class.
     /// </summary>
-    /// <param name="address">The address, in any form <see cref="OmnichannelEmailAddress.Normalize"/> accepts.</param>
+    /// <param name="address">The address, in any form <see cref="EmailAddresses.Normalize"/> accepts.</param>
     /// <param name="name">The display name, if any.</param>
     public InboundEmailAddress(string address, string name = null)
     {
-        Address = OmnichannelEmailAddress.Normalize(address);
+        Address = EmailAddresses.Normalize(address);
         Name = string.IsNullOrWhiteSpace(name) ? null : name.Trim().Trim('"').Trim();
     }
 

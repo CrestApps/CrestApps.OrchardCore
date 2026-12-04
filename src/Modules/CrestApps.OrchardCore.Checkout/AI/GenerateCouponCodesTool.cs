@@ -85,7 +85,7 @@ internal sealed class GenerateCouponCodesTool : CouponAIToolBase
             case CouponCodeGenerationProblem.Count:
                 return $"Nothing was generated: generate between 1 and {CheckoutConstants.MaxGeneratedCodes} codes at a time.";
             case CouponCodeGenerationProblem.Prefix:
-                return "Nothing was generated: a prefix is up to 12 letters, digits or dashes.";
+                return $"Nothing was generated: a prefix is up to {CheckoutConstants.MaxCouponCodePrefixLength} letters, digits or dashes.";
             case CouponCodeGenerationProblem.UsesPerCode:
                 return "Nothing was generated: leave usesPerCode out for no limit, or give a number greater than zero.";
         }

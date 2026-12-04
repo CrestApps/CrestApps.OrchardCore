@@ -1,4 +1,4 @@
-﻿using YesSql.Indexes;
+using YesSql.Indexes;
 
 namespace CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 
@@ -74,7 +74,7 @@ public sealed class OmnichannelContactIndex : MapIndex, IOmnichannelContactMatch
     public string PrimaryEmailAddress { get; set; }
 
     /// <summary>
-    /// Gets or sets the primary email address in its canonical lower-case form (see <see cref="OmnichannelEmailAddress"/>),
+    /// Gets or sets the primary email address in its canonical lower-case form (see <see cref="CrestApps.OrchardCore.Emails.EmailAddresses"/>),
     /// which is what an inbound email's sender is matched on.
     /// </summary>
     public string NormalizedPrimaryEmailAddress { get; set; }

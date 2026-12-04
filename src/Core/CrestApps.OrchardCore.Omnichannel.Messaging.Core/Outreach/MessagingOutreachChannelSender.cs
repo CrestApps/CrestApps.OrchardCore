@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
@@ -18,22 +19,22 @@ public sealed class MessagingOutreachChannelSender : IOutreachChannelSender
 {
     private readonly IMessagingConversationService _conversationService;
     private readonly IMessagingChannelResolver _channelResolver;
-    private readonly IMessagingBroadcastStore _broadcastStore;
+    private readonly IUnsubscribeLinks _unsubscribeLinks;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessagingOutreachChannelSender"/> class.
     /// </summary>
     /// <param name="conversationService">The messaging conversation service.</param>
     /// <param name="channelResolver">The messaging channel resolver.</param>
-    /// <param name="broadcastStore">The store of the broadcasts whose held-back messages are counted as queued.</param>
+    /// <param name="unsubscribeLinks">The unsubscribe links, when the Consent feature is on.</param>
     public MessagingOutreachChannelSender(
         IMessagingConversationService conversationService,
         IMessagingChannelResolver channelResolver,
-        IMessagingBroadcastStore broadcastStore)
+        IUnsubscribeLinks unsubscribeLinks = null)
     {
         _conversationService = conversationService;
         _channelResolver = channelResolver;
-        _broadcastStore = broadcastStore;
+        _unsubscribeLinks = unsubscribeLinks;
     }
 
     /// <inheritdoc/>
@@ -55,38 +56,43 @@ public sealed class MessagingOutreachChannelSender : IOutreachChannelSender
         ArgumentNullException.ThrowIfNull(recipient);
         ArgumentNullException.ThrowIfNull(content);
 
-        var broadcastId = string.Equals(run.OwnerType, MessagingOutreachConstants.BroadcastOwnerType, StringComparison.Ordinal)
-            ? run.OwnerId
-            : null;
+        var isBroadcast = string.Equals(run.OwnerType, MessagingOutreachConstants.BroadcastOwnerType, StringComparison.Ordinal);
 
-        // Sent as bulk mail, so the sending address's limits apply and an email carries its unsubscribe link.
+        // The message carries what its held-back copies are counted under, so the outbox says what became of one it sends
+        // later: the broadcast, or, for any other run (a marketing campaign), the run itself.
+        var bulkSendId = isBroadcast ? run.OwnerId : run.ItemId;
+
+        // Sent as bulk mail, so the sending address's limits apply and an email carries its unsubscribe link. An HTML
+        // message (a marketing campaign) goes out as written, and the workspace keeps its text.
         var result = await _conversationService.SendDirectAsync(new MessagingDirectSendRequest
         {
             Channel = run.Channel,
             ServiceAddress = run.SenderAddress,
             ContactAddress = recipient.Address,
             Subject = content.Subject,
-            Body = content.Body,
+            Body = content.IsHtml && !string.IsNullOrWhiteSpace(content.TextBody) ? content.TextBody : content.Body,
+            HtmlBody = content.IsHtml ? content.Body : null,
+            UnsubscribeUrl = content.UnsubscribeUrl ?? await UnsubscribeUrlAsync(run, recipient, cancellationToken),
             ActingAgentId = run.ActorId,
             Purpose = MessagingOutboundPurpose.Broadcast,
-            BroadcastId = broadcastId,
+            BroadcastId = bulkSendId,
         }, cancellationToken);
 
         // A message held back by the address's sending limits, or waiting for a retry, is queued and the outbox sends it
-        // later, so it is not a failure. It is not sent yet either: the broadcast counts it as queued until it is.
+        // later, so it is not a failure. It is not sent yet either: the run counts it as queued until it is.
         var queued = !result.Succeeded &&
             string.Equals(result.Message?.DeliveryStatus, MessageDeliveryStatus.Queued.ToString(), StringComparison.Ordinal);
 
         var accepted = result.Succeeded || queued;
 
-        if (string.Equals(run.OwnerType, MessagingOutreachConstants.BroadcastOwnerType, StringComparison.Ordinal))
+        if (isBroadcast)
         {
             MessagingTelemetry.RecordBroadcastRecipient(_channelResolver.Get(run.Channel)?.Name, accepted);
         }
 
-        if (queued && !string.IsNullOrEmpty(broadcastId))
+        if (queued)
         {
-            await RecordQueuedAsync(broadcastId, cancellationToken);
+            return OutreachSendResult.Queued();
         }
 
         return accepted
@@ -94,19 +100,30 @@ public sealed class MessagingOutreachChannelSender : IOutreachChannelSender
             : OutreachSendResult.Failure(result.Error);
     }
 
-    // The engine commits after every recipient, which detaches what the session read before; the broadcast is read again
-    // each time, so the count is added to the stored broadcast rather than to a stale copy.
-    private async Task RecordQueuedAsync(string broadcastId, CancellationToken cancellationToken)
+    // The unsubscribe link of the run's audience, such as a mailing list's, when the run names one and its renderer gave
+    // the message none: the recipient leaves that audience only.
+    private async Task<string> UnsubscribeUrlAsync(OutreachRun run, OutreachRecipient recipient, CancellationToken cancellationToken)
     {
-        var broadcast = await _broadcastStore.FindByIdAsync(broadcastId, cancellationToken);
+        var kind = Text(run, OutreachConstants.UnsubscribeScopeKindProperty);
+        var id = Text(run, OutreachConstants.UnsubscribeScopeIdProperty);
 
-        if (broadcast is null)
+        if (_unsubscribeLinks is null || string.IsNullOrEmpty(kind) || string.IsNullOrEmpty(recipient.Address))
         {
-            return;
+            return null;
         }
 
-        broadcast.RecordQueued();
-
-        await _broadcastStore.UpdateAsync(broadcast, cancellationToken);
+        return await _unsubscribeLinks.CreateUrlAsync(recipient.Address, new UnsubscribeScope { Kind = kind, Id = id }, cancellationToken);
     }
+
+    // A run property kept as text; it reads back as a JSON element once the run was stored.
+    private static string Text(OutreachRun run, string name)
+        => run.Properties is not null && run.Properties.TryGetValue(name, out var value)
+            ? value switch
+            {
+                string text => text,
+                System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } element => element.GetString(),
+                System.Text.Json.Nodes.JsonValue node when node.TryGetValue<string>(out var text) => text,
+                _ => value?.ToString(),
+            }
+            : null;
 }

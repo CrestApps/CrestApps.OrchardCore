@@ -1,6 +1,8 @@
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Models;
+using CrestApps.OrchardCore.Consent.Unsubscribe;
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -16,6 +18,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 using YesSql;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 
@@ -27,7 +30,7 @@ public sealed class EmailDispatcher : IEmailDispatcher
     private readonly IOmnichannelChannelEndpointManager _endpointManager;
     private readonly IEnumerable<IEmailTransport> _transports;
     private readonly IMessagingAttachmentStore _attachmentStore;
-    private readonly IEmailUnsubscribeLinks _unsubscribeLinks;
+    private readonly IUnsubscribeLinks _unsubscribeLinks;
     private readonly IEmailSendingGovernor _governor;
     private readonly ISession _session;
     private readonly ILogger _logger;
@@ -39,7 +42,7 @@ public sealed class EmailDispatcher : IEmailDispatcher
     /// <param name="endpointManager">The manager of the business's addresses.</param>
     /// <param name="transports">The registered sending transports.</param>
     /// <param name="attachmentStore">The store the files are read from.</param>
-    /// <param name="unsubscribeLinks">The builder of unsubscribe links.</param>
+    /// <param name="unsubscribeLinks">The builder of the links to the site's e-mail preferences page.</param>
     /// <param name="governor">The governor of the address's limits, pauses and suppression list.</param>
     /// <param name="session">The session the conversation's earlier emails are read from.</param>
     /// <param name="logger">The logger.</param>
@@ -48,7 +51,7 @@ public sealed class EmailDispatcher : IEmailDispatcher
         IOmnichannelChannelEndpointManager endpointManager,
         IEnumerable<IEmailTransport> transports,
         IMessagingAttachmentStore attachmentStore,
-        IEmailUnsubscribeLinks unsubscribeLinks,
+        IUnsubscribeLinks unsubscribeLinks,
         IEmailSendingGovernor governor,
         ISession session,
         ILogger<EmailDispatcher> logger,
@@ -69,10 +72,10 @@ public sealed class EmailDispatcher : IEmailDispatcher
     {
         ArgumentNullException.ThrowIfNull(message);
 
-        var serviceAddress = OmnichannelEmailAddress.Normalize(message.ServiceAddress);
-        var contactAddress = OmnichannelEmailAddress.Normalize(message.ContactAddress);
+        var serviceAddress = EmailAddresses.Normalize(message.ServiceAddress);
+        var contactAddress = EmailAddresses.Normalize(message.ContactAddress);
 
-        if (!OmnichannelEmailAddress.IsValid(serviceAddress) || !OmnichannelEmailAddress.IsValid(contactAddress))
+        if (!EmailAddresses.IsUsable(serviceAddress) || !EmailAddresses.IsUsable(contactAddress))
         {
             return MessageDispatchResult.Failed(S["An email needs a valid sending address and a valid recipient."]);
         }
@@ -85,8 +88,8 @@ public sealed class EmailDispatcher : IEmailDispatcher
         }
 
         var settings = endpoint.TryGet<EmailAddressSettings>(out var stored) ? stored : new EmailAddressSettings();
-        var transportName = string.IsNullOrWhiteSpace(settings.TransportName) ? EmailChannelConstants.Transports.OrchardCore : settings.TransportName;
-        var transport = _transports.FirstOrDefault(candidate => string.Equals(candidate.Name, transportName, StringComparison.OrdinalIgnoreCase));
+        var transportName = EmailTransportSelection.NameOf(endpoint);
+        var transport = EmailTransportSelection.Select(_transports, endpoint);
 
         if (transport is null)
         {
@@ -140,11 +143,25 @@ public sealed class EmailDispatcher : IEmailDispatcher
             ?? MessagingSubjects.Clean(settings.DefaultSubject)
             ?? MessagingSubjects.Clean(S["Message from {0}", senderName ?? serviceAddress].Value);
 
-        var unsubscribeUrl = isBulk && settings.IncludeUnsubscribeLink
-            ? await _unsubscribeLinks.CreateUrlAsync(contactAddress, serviceAddress, cancellationToken)
-            : null;
+        // A message that carries its own unsubscribe link (a campaign's link to the site's e-mail preferences page, which
+        // stops one mailing list) keeps it, also in the one-click headers; other bulk mail gets the channel's link to the
+        // same page, which stops all email to the address.
+        var unsubscribeUrl = !string.IsNullOrWhiteSpace(message.UnsubscribeUrl)
+            ? message.UnsubscribeUrl
+            : isBulk && settings.IncludeUnsubscribeLink
+                ? await _unsubscribeLinks.CreateUrlAsync(contactAddress, EmailUnsubscribeScopeHandler.Scope, cancellationToken)
+                : null;
 
         var unsubscribeText = S["Unsubscribe from these emails"].Value;
+
+        // A ready-made HTML body (a newsletter) goes out as written: it carries its own design and unsubscribe link, so the
+        // address's signature is not added. Its text part is made from the HTML (what a mail client hides is dropped, and
+        // links keep their address), and ends with the unsubscribe link only when the HTML had none.
+        var hasHtmlBody = !string.IsNullOrWhiteSpace(message.HtmlBody);
+        var htmlText = hasHtmlBody ? EmailHtmlToText.Convert(message.HtmlBody) : null;
+        var textUnsubscribeUrl = hasHtmlBody && !string.IsNullOrEmpty(unsubscribeUrl) && htmlText.Contains(unsubscribeUrl, StringComparison.Ordinal)
+            ? null
+            : unsubscribeUrl;
 
         var transportMessage = new EmailTransportMessage
         {
@@ -153,8 +170,12 @@ public sealed class EmailDispatcher : IEmailDispatcher
             ToAddress = contactAddress,
             ReplyToAddress = serviceAddress,
             Subject = subject,
-            TextBody = EmailBodyFormatter.ToText(message.Body, settings.Signature, unsubscribeUrl, unsubscribeText),
-            HtmlBody = EmailBodyFormatter.ToHtml(message.Body, settings.Signature, unsubscribeUrl, unsubscribeText),
+            TextBody = hasHtmlBody
+                ? EmailBodyFormatter.ToText(htmlText, signature: null, textUnsubscribeUrl, unsubscribeText)
+                : EmailBodyFormatter.ToText(message.Body, settings.Signature, unsubscribeUrl, unsubscribeText),
+            HtmlBody = hasHtmlBody
+                ? message.HtmlBody
+                : EmailBodyFormatter.ToHtml(message.Body, settings.Signature, unsubscribeUrl, unsubscribeText),
             MessageId = CreateMessageId(serviceAddress),
             InReplyTo = replyMetadata?.MessageId,
             References = BuildReferences(replyMetadata),

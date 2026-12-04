@@ -193,6 +193,13 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
             problems.Add($"These recipients already have a conversation you cannot send on, handled by a colleague or another queue: {string.Join(", ", check.UnreachableRecipients)}.");
         }
 
+        // A broadcast is bulk mail, so the sending address must send it the way mailbox providers require, such as with
+        // the one-click unsubscribe headers.
+        if (await services.GetServices<IBulkSendCheck>().FindProblemAsync(channel.Name, check.Endpoint.Value, cancellationToken) is { } bulkProblem)
+        {
+            problems.Add(bulkProblem);
+        }
+
         if (problems.Count > 0)
         {
             return "Nothing was queued: " + string.Join(" ", problems);

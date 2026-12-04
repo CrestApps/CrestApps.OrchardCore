@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Outreach.Models;
 using OrchardCore.Email;
 
@@ -48,7 +49,7 @@ public sealed class EmailOutreachChannelSender : IOutreachChannelSender
         if (content.IsHtml)
         {
             message.HtmlBody = content.Body;
-            message.TextBody = OutreachText.FromHtml(content.Body);
+            message.TextBody = EmailHtmlToText.Convert(content.Body);
         }
         else
         {

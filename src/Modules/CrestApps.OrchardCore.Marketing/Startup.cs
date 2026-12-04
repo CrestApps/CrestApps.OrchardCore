@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Marketing.ViewModels;
 using CrestApps.OrchardCore.PersonalData.Core;
 using Fluid;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
@@ -29,6 +30,7 @@ public sealed class Startup : StartupBase
     {
         // Purchases, segments and campaigns live in their own YesSql collection, which has to be declared to be stored.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(MarketingConstants.CollectionName));
+        services.AddDataMigration<MarketingFeatureDependenciesMigrations>();
         services.AddDataMigration<MarketingMigrations>()
             .AddIndexProvider<MarketingIndexProvider>()
             .AddIndexProvider<SegmentIndexProvider>()
@@ -40,10 +42,11 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<MarketingPersonalDataContributor>();
         services.AddSignedLinks();
         services.AddScoped<CampaignService>();
+        services.AddScoped<CampaignProgressReader>();
         services.AddConsent();
 
         // Campaigns are sent by the outreach engine: the segment is the audience, the campaign's Liquid the template,
-        // and the run's progress is copied back onto the campaign. The e-mail sender comes with Orchard's e-mail feature.
+        // and the run's progress is copied back onto the campaign. The e-mails go out through the Email Messaging Channel.
         services
             .AddOutreachAudienceSource<MarketingSegmentAudienceSource>()
             .AddOutreachTemplateRenderer<MarketingCampaignTemplateRenderer>()

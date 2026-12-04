@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Addresses.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Addresses.Services;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Customers;
 using CrestApps.OrchardCore.Customers.Controllers;
 using CrestApps.OrchardCore.Customers.Core.Models;
@@ -288,7 +289,8 @@ public sealed class CustomersAdminControllerTests
             Mock.Of<IDisplayManager<Customer>>(),
             _editor.Object,
             Mock.Of<IDisplayManager<CustomerAddressViewModel>>(),
-            Mock.Of<IUpdateModelAccessor>())
+            Mock.Of<IUpdateModelAccessor>(),
+            Mock.Of<IConsentService>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = TestSecurity.User("manager") } },
         };

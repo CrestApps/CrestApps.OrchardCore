@@ -226,6 +226,7 @@ public sealed class Startup : StartupBase
 
         // Background fan-out for queued broadcasts, and the retry pass for outbound messages a provider refused.
         services.AddScoped<IMessagingOutbox, MessagingOutbox>();
+        services.AddScoped<MessagingHeldBulkMailCheck>();
         services.AddSingleton<IBackgroundTask, MessagingBroadcastBackgroundTask>();
         services.AddSingleton<IBackgroundTask, MessagingOutboxBackgroundTask>();
 

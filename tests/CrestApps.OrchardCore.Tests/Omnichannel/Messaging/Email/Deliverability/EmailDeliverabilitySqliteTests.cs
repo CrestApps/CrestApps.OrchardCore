@@ -362,6 +362,43 @@ public sealed class EmailDeliverabilitySqliteTests
         uniqueIndex: false);
     }
 
+    [Fact]
+    public async Task SuppressAsync_TellsTheObserversOnce_WhenTheAddressJoinsTheList()
+    {
+        await WithStoreAsync(async store =>
+        {
+            var cancellationToken = TestContext.Current.CancellationToken;
+            var observer = new RecordingSuppressionObserver();
+
+            // Act: the same address is reported twice.
+            await using (var session = store.CreateSession())
+            {
+                Assert.True(await CreateSuppressionList(session, observer).SuppressAsync("Ann@Example.com", EmailSuppressionReason.HardBounce, "550 user unknown", cancellationToken: cancellationToken));
+                await session.SaveChangesAsync(cancellationToken);
+            }
+
+            await using (var again = store.CreateSession())
+            {
+                Assert.False(await CreateSuppressionList(again, observer).SuppressAsync("ann@example.com", EmailSuppressionReason.RepeatedSoftBounces, null, cancellationToken: cancellationToken));
+            }
+
+            // Assert
+            Assert.Equal(("ann@example.com", EmailSuppressionReason.HardBounce), Assert.Single(observer.Heard));
+        });
+    }
+
+    private sealed class RecordingSuppressionObserver : IEmailSuppressionObserver
+    {
+        public List<(string Address, EmailSuppressionReason Reason)> Heard { get; } = [];
+
+        public Task SuppressedAsync(string address, EmailSuppressionReason reason, CancellationToken cancellationToken = default)
+        {
+            Heard.Add((address, reason));
+
+            return Task.CompletedTask;
+        }
+    }
+
     private static EmailSuppression Suppression(string itemId, string address, EmailSuppressionReason reason)
         => new()
         {
@@ -396,8 +433,8 @@ public sealed class EmailDeliverabilitySqliteTests
             OccurredUtc = occurredUtc,
         };
 
-    private static EmailSuppressionList CreateSuppressionList(ISession session)
-        => new(session, new DeliverabilityClock(), NullLogger<EmailSuppressionList>.Instance);
+    private static EmailSuppressionList CreateSuppressionList(ISession session, params IEmailSuppressionObserver[] observers)
+        => new(session, new DeliverabilityClock(), observers, NullLogger<EmailSuppressionList>.Instance);
 
     private static EmailDeliverabilityMigrations CreateMigration(IStore store, SchemaBuilder schemaBuilder)
         => new(store)

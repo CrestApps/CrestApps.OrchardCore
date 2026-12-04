@@ -349,7 +349,7 @@ The hash is an HMAC with a random key that each tenant makes once and keeps in i
 :::
 
 :::info
-The remote-address value is read from the `X-Forwarded-For` header when present, otherwise from the connection remote IP address. When running behind a reverse proxy, make sure forwarded headers are configured so the correct visitor address is captured.
+The remote-address value is the connection's remote IP address; the raw `X-Forwarded-For` header is never read, since any client can send it. When running behind a reverse proxy, enable ASP.NET Core's forwarded headers middleware with the proxy's known addresses, so the connection's address is the visitor's.
 :::
 
 ---

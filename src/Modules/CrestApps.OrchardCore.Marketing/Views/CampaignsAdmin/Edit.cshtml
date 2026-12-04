@@ -1,8 +1,14 @@
 @model CampaignEditViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject CrestApps.OrchardCore.Marketing.Services.CampaignProgressReader ProgressReader
 @functions {
     private async Task<DateTime> LocalAsync(DateTime utc)
         => (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(utc, DateTimeKind.Utc))).DateTime;
+}
+
+@{
+    // The audience choice shows while the Mailing Lists feature is on, or when the campaign already goes to a list.
+    var offersMailingLists = Model.CanSendToMailingLists || Model.SendsToMailingList;
 }
 
 <zone Name="Title">
@@ -13,11 +19,24 @@
 
 @if (!Model.CanEmail || !Model.HasBaseUrl)
 {
-    <div class="alert alert-warning">@T["Campaigns go out once the site's email is set up and the site has a base URL, for each email's unsubscribe link."]</div>
+    <div class="alert alert-warning">@T["Campaigns go out once the business has an e-mail address to send from (add one under Messaging, with the Email Messaging Channel) and the site has a base URL, for each email's unsubscribe link."]</div>
+}
+
+@if (!string.IsNullOrEmpty(Model.BulkSendProblem))
+{
+    <div class="alert alert-warning">@Model.BulkSendProblem @T["The campaign can't be sent from this address."]</div>
+}
+
+@if (Model.SendsToMailingList && !Model.CanSendToMailingLists)
+{
+    <div class="alert alert-warning">@T["This campaign goes to a mailing list, but the Mailing Lists feature is off. Turn it on, or send the campaign to a segment."]</div>
 }
 
 @if (Model.Campaign is { } campaign && campaign.Status is not CampaignStatus.Draft)
 {
+    // The run's counts with what the messaging outbox did with the e-mails the sending address held back.
+    var progress = await ProgressReader.GetAsync(campaign);
+
     <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
         <span>
             @switch (campaign.Status)
@@ -26,6 +45,8 @@
                     @T["Scheduled to start sending {0:g}.", await LocalAsync(campaign.ScheduledUtc ?? campaign.CreatedUtc)]
                     break;
                 case CampaignStatus.Sending:
+                // Every recipient was processed, but e-mails still wait for the sending address: it is still sending.
+                case CampaignStatus.Sent when progress.Queued > 0:
                     @T["Sending since {0:g}.", await LocalAsync(campaign.StartedUtc ?? campaign.CreatedUtc)]
                     break;
                 case CampaignStatus.Sent:
@@ -35,9 +56,25 @@
                     @T["Canceled."]
                     break;
             }
-            <span class="d-block small">@T["{0} sent, {1} skipped (no email, or they don't accept marketing), {2} failed.", campaign.Sent, campaign.Skipped, campaign.Failed]</span>
+            @if (campaign.Status == CampaignStatus.Canceled)
+            {
+                <span class="d-block small">@T["{0} sent, {1} skipped (no email, they don't accept marketing, they left the list, or the campaign was canceled first), {2} failed.", progress.Sent, progress.Skipped, progress.Failed]</span>
+            }
+            else
+            {
+                <span class="d-block small">@T["{0} sent, {1} skipped (no email, they don't accept marketing, or they left the list), {2} failed.", progress.Sent, progress.Skipped, progress.Failed]</span>
+            }
+            @if (progress.Queued > 0 && campaign.Status == CampaignStatus.Canceled)
+            {
+                <span class="d-block small">@T.Plural(progress.Queued, "1 e-mail that was waiting for the sending address won't go out.", "{0} e-mails that were waiting for the sending address won't go out.")</span>
+            }
+            else if (progress.Queued > 0)
+            {
+                <span class="d-block small">@T.Plural(progress.Queued, "1 e-mail is waiting to go out: the sending address is at its limit, and it leaves when the address has room.", "{0} e-mails are waiting to go out: the sending address is at its limit, and they leave as the address has room.")</span>
+            }
         </span>
-        @if (campaign.Status is CampaignStatus.Scheduled or CampaignStatus.Sending)
+        @* A sent campaign still cancels while e-mails wait for the sending address: those are then not sent. *@
+        @if (campaign.Status is CampaignStatus.Scheduled or CampaignStatus.Sending || (campaign.Status == CampaignStatus.Sent && progress.Queued > 0))
         {
             <form method="post" class="no-multisubmit">
                 <button type="submit" name="submit" value="cancel" class="btn btn-sm btn-outline-danger">@T["Cancel the Campaign"]</button>
@@ -52,9 +89,32 @@
         @await DisplayAsync(Model.Editor)
 
         <div class="action-bar-bottom">
-            <button type="submit" name="submit" value="save" class="btn btn-secondary">@T["Save Draft"]</button>
             <button type="submit" name="submit" value="send" class="btn btn-primary">@T["Send"]</button>
+            <button type="submit" name="submit" value="save" class="btn btn-secondary">@T["Save Draft"]</button>
             <a asp-action="Index" class="btn btn-link">@T["Back to Campaigns"]</a>
         </div>
     </fieldset>
 </form>
+
+@if (offersMailingLists)
+{
+    <script at="Foot">
+        (function () {
+            // Shows the picker of the chosen audience only; without script, both pickers show.
+            const audience = document.querySelector('[data-campaign-audience]');
+
+            if (!audience) {
+                return;
+            }
+
+            const show = function () {
+                document.querySelectorAll('[data-campaign-audience-kind]').forEach(function (picker) {
+                    picker.classList.toggle('d-none', picker.getAttribute('data-campaign-audience-kind') !== audience.value);
+                });
+            };
+
+            audience.addEventListener('change', show);
+            show();
+        })();
+    </script>
+}

@@ -2,10 +2,8 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Marketing.Services;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Marketing.AI;
 
@@ -79,22 +77,13 @@ internal sealed class SendMarketingCampaignTestTool : MarketingAIToolBase
             return $"Nothing was sent: {to} has opted out of email. Use another address for the test.";
         }
 
-        var campaignService = services.GetRequiredService<CampaignService>();
+        // The campaign's page sends its test the same way: from the campaign's e-mail address, through the Email
+        // Messaging Channel, with an unsubscribe link for the test address.
+        var test = await services.GetRequiredService<CampaignService>().SendTestAsync(campaign, to, cancellationToken);
 
-        if (!await campaignService.CanSendAsync())
+        if (test.Status == CampaignTestStatus.Failed)
         {
-            return "Nothing was sent: the site's email isn't set up. Set it up under Settings, then try again.";
-        }
-
-        var baseUrl = (await services.GetRequiredService<ISiteService>().GetSiteSettingsAsync()).BaseUrl;
-        var linkGenerator = services.GetService<LinkGenerator>();
-
-        string UnsubscribeUrl(string token)
-            => (baseUrl?.TrimEnd('/') ?? string.Empty) + linkGenerator?.GetPathByRouteValues(MarketingConstants.UnsubscribeRouteName, new { token });
-
-        if (!await campaignService.SendTestAsync(campaign, to, UnsubscribeUrl, cancellationToken))
-        {
-            return $"Nothing was sent: the test of '{campaign.Name}' couldn't be handed to the email provider. Check the site's email settings.";
+            return $"Nothing was sent: {test.Error} Finish the campaign on its page, then try again.";
         }
 
         return Json(new
@@ -102,7 +91,10 @@ internal sealed class SendMarketingCampaignTestTool : MarketingAIToolBase
             campaignId = campaign.ItemId,
             name = campaign.Name,
             to,
-            message = $"A test of '{campaign.Name}' was handed to the email provider for {to}, with the subject marked [Test].",
+            queued = test.Status == CampaignTestStatus.Queued,
+            message = test.Status == CampaignTestStatus.Queued
+                ? $"A test of '{campaign.Name}' to {to} is queued. It goes out when the campaign's e-mail address has room within its sending limits."
+                : $"A test of '{campaign.Name}' was sent to {to}, with the subject marked [Test].",
         });
     }
 }

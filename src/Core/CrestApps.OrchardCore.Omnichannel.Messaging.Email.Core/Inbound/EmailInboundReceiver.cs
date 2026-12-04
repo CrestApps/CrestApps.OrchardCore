@@ -4,6 +4,7 @@ using System.Text.Json;
 using CrestApps.Core;
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Attachments.Models;
+using CrestApps.OrchardCore.Core.Emails;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Indexes;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
@@ -22,6 +23,7 @@ using Microsoft.Extensions.Logging;
 using OrchardCore.Entities;
 using OrchardCore.Modules;
 using YesSql;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 
@@ -112,7 +114,7 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
 
         var from = email.From?.Address;
 
-        if (!OmnichannelEmailAddress.IsValid(from))
+        if (!EmailAddresses.IsUsable(from))
         {
             _logger.LogWarning("An inbound email from {Source} has no usable sender address and was not received.", source.SanitizeLogValue());
 
@@ -209,7 +211,7 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
         var candidates = email.DeliveredTo
             .Concat(email.To.Select(address => address.Address))
             .Concat(email.Cc.Select(address => address.Address))
-            .Select(OmnichannelEmailAddress.Normalize)
+            .Select(EmailAddresses.Normalize)
             .Where(address => !string.IsNullOrEmpty(address))
             .Distinct(StringComparer.Ordinal);
 
@@ -344,7 +346,7 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
     // coming back.
     private async Task ResolveCustomerAsync(InboundEmail email, CancellationToken cancellationToken)
     {
-        if (email.ReplyTo is null || !OmnichannelEmailAddress.IsValid(email.ReplyTo.Address) || email.From is null || !email.IsFromDomainAuthenticated)
+        if (email.ReplyTo is null || !EmailAddresses.IsUsable(email.ReplyTo.Address) || email.From is null || !email.IsFromDomainAuthenticated)
         {
             return;
         }
@@ -429,11 +431,11 @@ public sealed class EmailInboundReceiver : IEmailInboundReceiver
     private async Task<(bool IsAboutEmailSent, EmailSentEntryMatch SentEntry)> FindReportedSendAsync(InboundEmailDeliveryReport report, CancellationToken cancellationToken)
     {
         var messageId = MimeInboundEmailParser.TrimMessageId(report.OriginalMessageId);
-        var recipient = OmnichannelEmailAddress.Normalize(report.Recipient);
+        var recipient = EmailAddresses.Normalize(report.Recipient);
 
         if (!string.IsNullOrEmpty(messageId) && await _sentMessages.FindAsync(messageId, cancellationToken) is { } original)
         {
-            return (string.Equals(OmnichannelEmailAddress.Normalize(original.CustomerAddress), recipient, StringComparison.Ordinal), null);
+            return (string.Equals(EmailAddresses.Normalize(original.CustomerAddress), recipient, StringComparison.Ordinal), null);
         }
 
         var sentEntry = await _deliveryLog.FindSentEntryAsync(

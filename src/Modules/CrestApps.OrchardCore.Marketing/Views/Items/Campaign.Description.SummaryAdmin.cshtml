@@ -1,9 +1,14 @@
-@model ShapeViewModel<Campaign>
+@model ShapeViewModel<CampaignSummaryViewModel>
 
 <div class="admin-list-secondary">
-    @Model.Value.Subject
-    @if (Model.Value.Sent > 0 || Model.Value.Status is CampaignStatus.Sending or CampaignStatus.Sent)
+    @Model.Value.Campaign.Subject
+    @if (Model.Value.Progress.Sent > 0 || Model.Value.Campaign.Status is CampaignStatus.Sending or CampaignStatus.Sent)
     {
-        <text>&middot; @T.Plural(Model.Value.Sent, "1 sent", "{0} sent")</text>
+        <text>&middot; @T.Plural(Model.Value.Progress.Sent, "1 sent", "{0} sent")</text>
+    }
+    @* E-mails the sending address held back: they go out when it has room, and are not sent until then. *@
+    @if (Model.Value.Progress.Queued > 0)
+    {
+        <text> &middot; @T.Plural(Model.Value.Progress.Queued, "1 waiting to go out", "{0} waiting to go out")</text>
     }
 </div>

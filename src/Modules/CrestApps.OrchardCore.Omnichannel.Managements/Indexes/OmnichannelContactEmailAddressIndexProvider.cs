@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using OrchardCore.ContentManagement;
 using YesSql.Indexes;
 using static CrestApps.OrchardCore.StringTruncation;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Managements.Indexes;
 
@@ -56,12 +57,12 @@ internal sealed class OmnichannelContactEmailAddressIndexProvider : IndexProvide
         foreach (var emailAddress in emailAddresses)
         {
             // An address that cannot receive mail finds nobody; one saved twice, in two spellings, is one row.
-            if (!OmnichannelEmailAddress.IsValid(emailAddress?.Email))
+            if (!EmailAddresses.IsUsable(emailAddress?.Email))
             {
                 continue;
             }
 
-            var normalized = OmnichannelEmailAddress.Normalize(emailAddress.Email);
+            var normalized = EmailAddresses.Normalize(emailAddress.Email);
 
             if (!seen.Add(normalized))
             {

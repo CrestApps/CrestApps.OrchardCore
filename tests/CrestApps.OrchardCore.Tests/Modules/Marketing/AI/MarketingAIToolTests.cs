@@ -4,22 +4,26 @@ using System.Text.Json;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Marketing;
 using CrestApps.OrchardCore.Marketing.AI;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Services;
+using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Outreach;
 using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.Commerce;
 using Fluid.Values;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
-using OrchardCore.Email;
-using OrchardCore.Infrastructure;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
@@ -52,6 +56,7 @@ public sealed class MarketingAIToolTests
         Subject = "We miss you",
         Body = "<p>Hi {{ Customer.FirstName }}</p>",
         Status = CampaignStatus.Draft,
+        SenderAddress = MarketingMessagingDoubles.SenderAddress,
         OutreachRunId = "run-secret",
     };
 
@@ -59,8 +64,8 @@ public sealed class MarketingAIToolTests
     private readonly Mock<ISegmentStore> _segments = new();
     private readonly Mock<ICustomerPurchasesStore> _purchases = new();
     private readonly Mock<ICustomerStore> _customers = new();
-    private readonly Mock<IEmailService> _email = new();
-    private readonly Mock<IEmailProviderResolver> _emailProviders = new();
+    private readonly Mock<IMessagingConversationService> _conversations = new();
+    private readonly Mock<IUnsubscribeLinks> _unsubscribeLinks = new();
     private readonly Mock<IOutreachEngine> _outreach = new();
     private readonly Mock<IConsentService> _consent = new();
     private readonly Mock<ISite> _site = new();
@@ -79,8 +84,10 @@ public sealed class MarketingAIToolTests
             .ReturnsAsync(new Customer { ItemId = "customer-1", Email = "ann@example.com", AcceptsMarketing = true, Status = CustomerStatus.Active });
         _customers.Setup(store => store.FindByIdAsync("customer-2", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Customer { ItemId = "customer-2", Email = "bob@example.com", AcceptsMarketing = false, Status = CustomerStatus.Active });
-        _emailProviders.Setup(resolver => resolver.GetAsync(It.IsAny<string>())).ReturnsAsync(Mock.Of<IEmailProvider>());
-        _email.Setup(email => email.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(Result.Success());
+        _conversations.Setup(service => service.SendDirectAsync(It.IsAny<MessagingDirectSendRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MessagingSendResult { Succeeded = true, Message = new OmnichannelMessage { DeliveryStatus = MessageDeliveryStatus.Sent.ToString() } });
+        _unsubscribeLinks.Setup(links => links.CreateUrlAsync(It.IsAny<string>(), It.IsAny<UnsubscribeScope>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync("https://shop.example.com/email-preferences?token=test");
         _consent.Setup(consent => consent.GetAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(ConsentStatus.NotOptedOut);
         _site.Setup(site => site.BaseUrl).Returns("https://shop.example.com");
         _site.Setup(site => site.SiteName).Returns("Shop");
@@ -122,7 +129,7 @@ public sealed class MarketingAIToolTests
         Assert.Equal(MarketingAIToolBase.NotAllowedMessage, result);
         Assert.Equal(MarketingPermissions.ManageMarketing.Name, Assert.Single(services.GetRequiredService<FakeAuthorizationService>().Checks).Permission);
         Assert.Empty(_campaigns.Invocations);
-        Assert.Empty(_email.Invocations);
+        Assert.Empty(_conversations.Invocations);
     }
 
     [Fact]
@@ -224,7 +231,7 @@ public sealed class MarketingAIToolTests
 
         // Assert
         Assert.Equal("me@example.com", json.GetProperty("to").GetString());
-        _email.Verify(email => email.SendAsync(It.Is<MailMessage>(message => message.To == "me@example.com" && message.Subject.StartsWith("[Test]", StringComparison.Ordinal)), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
+        _conversations.Verify(service => service.SendDirectAsync(It.Is<MessagingDirectSendRequest>(request => request.ContactAddress == "me@example.com" && request.ServiceAddress == MarketingMessagingDoubles.SenderAddress && request.Subject.StartsWith("[Test]", StringComparison.Ordinal)), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -239,7 +246,7 @@ public sealed class MarketingAIToolTests
 
         // Assert
         Assert.Contains("has opted out of email", result, StringComparison.Ordinal);
-        _email.Verify(email => email.SendAsync(It.IsAny<MailMessage>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _conversations.Verify(service => service.SendDirectAsync(It.IsAny<MessagingDirectSendRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -329,9 +336,11 @@ public sealed class MarketingAIToolTests
             siteService.Object,
             clock.Object,
             new PassThroughStringLocalizer<CampaignService>(),
-            _email.Object,
-            _emailProviders.Object,
-            _outreach.Object));
+            _unsubscribeLinks.Object,
+            MarketingMessagingDoubles.EndpointManager(),
+            _conversations.Object,
+            _outreach.Object,
+            Array.Empty<IBulkSendCheck>()));
 
         if (withConsent)
         {

@@ -80,9 +80,22 @@ public sealed class MessagingDirectSendRequest
     public string Subject { get; set; }
 
     /// <summary>
-    /// Gets or sets the message body.
+    /// Gets or sets the message body. When <see cref="HtmlBody"/> is set, it is the plain-text version of it, which the
+    /// workspace shows.
     /// </summary>
     public string Body { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ready-made HTML body, on a channel that sends HTML (an email). It is sent as written and kept on
+    /// the message, so a message held back or retried later goes out the same.
+    /// </summary>
+    public string HtmlBody { get; set; }
+
+    /// <summary>
+    /// Gets or sets the unsubscribe link the message carries itself, when it carries its own (see
+    /// <see cref="MessagingOutboundMessage.UnsubscribeUrl"/>).
+    /// </summary>
+    public string UnsubscribeUrl { get; set; }
 
     /// <summary>
     /// Gets or sets the identifier of the agent sending the message. Null for a message automation sends.
@@ -95,8 +108,9 @@ public sealed class MessagingDirectSendRequest
     public MessagingOutboundPurpose Purpose { get; set; }
 
     /// <summary>
-    /// Gets or sets the identifier of the broadcast the message is sent for, when it is one of a broadcast's. The message
-    /// carries it, so a message the channel holds back is counted on the broadcast when it is sent, or fails, later.
+    /// Gets or sets the identifier a bulk message's outcome is counted under: the broadcast it is sent for, or, for a
+    /// message another outreach run sends (a marketing campaign's), that run. The message carries it, so a message the
+    /// channel holds back is counted there when it is sent, or fails, later.
     /// </summary>
     public string BroadcastId { get; set; }
 

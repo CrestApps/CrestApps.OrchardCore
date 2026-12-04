@@ -29,4 +29,10 @@ public sealed class MessagingBroadcastQueueOutcome
     /// Gets or sets how many of the held-back messages the outbox gave up on.
     /// </summary>
     public int Failed { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many of the held-back messages the outbox dropped without sending: the send they belong to was
+    /// canceled, or the person opted out or left the list while they waited.
+    /// </summary>
+    public int Skipped { get; set; }
 }

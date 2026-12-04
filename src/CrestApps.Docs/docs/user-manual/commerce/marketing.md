@@ -48,8 +48,8 @@ Click **Save**. The segment shows how many customers are in it, and how many of 
 <YouTube video="marketing" title="Video of campaigns" start={155} end={231} />
 
 1. On **Commerce** → **Campaigns**, click **Add campaign**.
-2. Name it (only staff see the name), and choose its **Segment**.
-3. Write the **Subject** and the **Email**, in HTML. Put in the customer's details with Liquid:
+2. Name it (only staff see the name), and choose the e-mail address it goes out from in **Send from**. Choose its **Segment**. While mailing lists are on, choose first in **Send to**: **The customers of a segment**, or **The members of a mailing list** and then the **Mailing list**.
+3. Write the **Subject** and the **Email**, in HTML. The editor completes HTML and Liquid as you type, and the preview beside it shows the e-mail as a made-up customer, Alex Sample, would get it. Under the editor, **Preview as** switches the preview to **Someone who gave no name**, so you can check how your greeting reads for a person whose name you don't have. Use **Code**, **Side by Side** and **Preview** to choose what shows, and **Desktop** or **Mobile** for the preview's width. Put in the customer's details with Liquid:
 
 | Write | To show |
 | --- | --- |
@@ -57,19 +57,24 @@ Click **Save**. The segment shows how many customers are in it, and how many of 
 | `{{ Customer.OrderCount }}` and `{{ Customer.TotalSpent }}` | How many orders they've placed, and what they've spent. |
 | `{{ StoreName }}` | Your store's name. |
 | `{{ UnsubscribeUrl }}` | Their unsubscribe link. If you leave it out, one is added at the end. |
+| `{{ Recipient.Name }}` and `{{ Recipient.Email }}` | The name and address the e-mail goes to, for a segment and for a mailing list. |
 
-4. To check it, enter your address under **Send a test to** and click **Send test**. It's filled in as the segment's first customer would get it.
-5. Click **Send**. Fill in **Send at** first to send it later, in your site's time zone.
+4. To check it in your inbox, click **Send a Test**, enter your address, and click **Send Test**. It's filled in as the segment's first customer would get it, and goes out from the campaign's address.
+5. Click **Send**. Fill in **Send at** first to send it later, in your site's time zone. **Save Draft** keeps it to finish later.
 
-A campaign goes out in batches over the next minutes, to the segment's customers as they are when each batch goes. Its page shows how many it was sent to, how many it skipped (no email, or they don't accept marketing) and how many failed. **Cancel the campaign** stops it.
+A campaign to a mailing list goes to the list's subscribed members, except people who stopped all marketing e-mail. A member of a list isn't a customer: `{{ Customer.FirstName }}` and `{{ Customer.Name }}` show the name they gave, which may be empty, and their orders aren't known. Its unsubscribe link removes the person from that list. Only lists with **Offer the list to people** on can be chosen. See [Mailing Lists](../mailing-lists/index.md).
 
-Campaigns need your site's email to be set up, and your site's base URL for the unsubscribe links.
+A campaign goes out in batches over the next minutes, to the segment's customers as they are when each batch goes. Its page shows how many it was sent to, how many it skipped (no email, or they don't accept marketing) and how many failed. When the address the campaign is sent from is at its sending limit, the rest wait: the page and the campaigns list show them as **waiting to go out**, the campaign stays **Sending**, and they leave as the address has room. **Cancel the campaign** stops it.
+
+Campaigns go out from one of your business's e-mail addresses (see [Messaging: before you start](../messaging.md#before-you-start-administrator)), like broadcasts do, so the address's sending limits, warm-up and blocked addresses apply to them too, and mail apps show a one-click **Unsubscribe** when the address sends through its own mail server. Campaigns also need your site's base URL for the unsubscribe links.
 
 ## When a customer unsubscribes
 
 <YouTube video="marketing" title="Video of consent and unsubscribing" start={231} end={262} />
 
-The unsubscribe link opens a page that asks them to confirm. Once they do, they no longer accept marketing, and no campaign or review request goes to them. They can tick **Send me news and offers** again in their account.
+The unsubscribe link opens your site's [e-mail preferences page](../mailing-lists/email-preferences.md), which asks them to confirm. Once they click **Unsubscribe**, their address gets no more marketing: no campaign or review request goes to them, they no longer accept marketing on every customer record with that address, and they leave every [mailing list](../mailing-lists/index.md). E-mails about their orders still come. They can tick **Send me news and offers** again in their account.
+
+The unsubscribe links in campaigns sent before this page existed still work.
 
 ## Ready-made automations
 

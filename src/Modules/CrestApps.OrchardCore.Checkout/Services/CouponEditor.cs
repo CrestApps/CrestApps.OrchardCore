@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Checkout.ViewModels;
@@ -214,7 +215,7 @@ public sealed class CouponEditor
             return CouponCodeGenerationProblem.Count;
         }
 
-        if (!string.IsNullOrEmpty(prefix) && (prefix.Length > 12 || !prefix.All(character => char.IsAsciiLetterOrDigit(character) || character == '-')))
+        if (!CouponCodeGenerator.IsValidPrefix(prefix))
         {
             return CouponCodeGenerationProblem.Prefix;
         }

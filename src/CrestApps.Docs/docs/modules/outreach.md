@@ -28,8 +28,8 @@ applies the policies, sends, retries and keeps count.
 | How it is sent | `Sender`, `Channel`, `SenderAddress`, `ActorId` | An `IOutreachChannelSender` (`Email`, `Messaging`, …) |
 | What is sent | `Template` (`Subject`, `Body`, `IsHtml`), `Renderer` | An `IOutreachTemplateRenderer`; without one the template is sent as it is (`Text`) |
 | When it may send | `SendingHoursScheduleId` | A Business Hours schedule, for senders that observe quiet hours |
-| Whose consent it needs | `ConsentChannel`, `ConsentContactKind` | The consent channel (`Email`, `SMS`, …) and the kind of person recipients are (`Customer`, `Contact`) |
-| How far it got | `Status`, `Cursor`, `BatchesCompleted`, `Sent`, `Skipped`, `Failed` | The engine |
+| Whose consent it needs | `ConsentChannel`, `ConsentContactKind`, `ConsentPurpose` | The consent channel (`Email`, `SMS`, …), the kind of person recipients are (`Customer`, `Contact`), and why the run contacts them (`Marketing`, or empty for every purpose) |
+| How far it got | `Status`, `Cursor`, `BatchesCompleted`, `Sent`, `Queued`, `Skipped`, `Failed` | The engine |
 
 `IOutreachEngine.StartAsync(run)` stores the run and queues its first batch in the caller's unit of work, so starting a
 run is atomic with the change that asked for it. A run may start with counters and a cursor, which carries over
@@ -75,18 +75,34 @@ services
 
 - An **audience source** returns `OutreachAudiencePage` (`Recipients`, `NextCursor`, `null` on the last page). Give each
   recipient a stable `Key` within the run.
-- A **channel sender** returns `OutreachSendResult.Success()` or `Failure(error)`, and throws when the failure is
+- A **channel sender** returns `OutreachSendResult.Success()`, `Queued()` (the channel accepted the message and sends
+  it later itself, as an e-mail address at its sending limit does: the run counts it in `Sent` and in `Queued`, and the
+  channel says what became of it; the Messaging channel asks the run's recipient policies again before it sends such a
+  message, and drops it when the run was canceled) or `Failure(error)`, and throws when the failure is
   transient. The e-mail sender (`EmailOutreachChannelSender`, name `Email`) adds a plain-text part to HTML messages.
+  Bulk e-mail goes through the `Messaging` sender on the Email Messaging Channel instead, so the sending address's
+  limits, warm-up, suppression list and one-click unsubscribe apply.
+- A **template renderer** returns `OutreachContent`. An HTML message sets `IsHtml`, its `TextBody` (the text a sender
+  sends with it, and the messaging workspace keeps) and, when it carries its own unsubscribe link, `UnsubscribeUrl`,
+  which the `Messaging` sender puts in the one-click unsubscribe headers instead of the channel's own link.
 - A **recipient policy** returns a skip reason (`OutreachConstants.SkipReasons`) or `null`. Consent is already
   covered (see below); add a policy only for a rule the consent service does not know.
 - A **run observer** copies the run's counters and status onto your record. It runs in the batch's transaction and
   must not commit.
+- An **audience provider** (`IOutreachAudienceProvider`, `services.AddOutreachAudienceProvider<T>()`) offers named
+  audiences that other features let people pick, such as a mailing list for a Marketing campaign or a messaging
+  broadcast: `Name`, `DisplayName`, `Supports(channel)`, `ListAsync()` and `FindAsync(id)` (each an
+  `OutreachAudienceOption` with an id, a name and whether it can be sent to now), and `ConfigureAsync(run, id)`, which
+  points a run at the audience (its audience source, consent purpose and unsubscribe scope, in the run's
+  `OutreachConstants.UnsubscribeScopeKindProperty` and `UnsubscribeScopeIdProperty`).
 
 ## Consent and opt-outs
 
 The engine asks [`IConsentService`](../omnichannel/management.md#consent-may-we-reach-them) about every recipient of a
-run that names a `ConsentChannel`, just before it is sent, with the run's `ConsentContactKind` and the recipient's
-`ContactId`. A recipient any consent source reports as opted out (a STOP keyword, a do-not-text flag on any record that
+run that names a `ConsentChannel`, just before it is sent, with the run's `ConsentContactKind`, the run's
+`ConsentPurpose` and the recipient's `ContactId`. With a purpose, such as `Marketing`, a recipient who opted out of that
+purpose is skipped too (a "stop all marketing" from the [e-mail preferences page](consent.md)); without one, only a
+recipient who opted out of every purpose is (see [purposes](consent.md#purposes)). A recipient any consent source reports as opted out (a STOP keyword, a do-not-text flag on any record that
 holds the number, an unsubscribe link, a customer who doesn't accept marketing) is counted as skipped. Because the
 question is asked at send time, an opt-out recorded after the run started still stops the message. A source that
 can't tell right now (`ConsentStatus.IsUnknown`, such as the survey invitations source while its key can't be read) has
@@ -99,4 +115,6 @@ registers the consent service.
 | Record | Source | Sender | Renderer | Policies |
 | --- | --- | --- | --- | --- |
 | Messaging broadcast | `MessagingBroadcastRecipients`: the broadcast's recipient list, by position | `Messaging`: each recipient on their own, as bulk mail that opens no conversation until the recipient replies; quiet hours where the channel observes them; a message the channel holds back counts on the broadcast as queued until it is sent | `Text` | Consent on the broadcast's channel, as a CRM contact |
-| Marketing campaign | `MarketingSegment`: the segment's customers, by document id; customers who don't accept marketing are skipped | `Email` | `MarketingCampaign`: the campaign's Liquid and the customer's unsubscribe link | Consent on `Email`, as a commerce customer |
+| Marketing campaign | `MarketingSegment`: the segment's customers, by document id; customers who don't accept marketing are skipped. A campaign to a mailing list reads `MailingList`: the list's subscribed members | `Messaging`, on the `Email` channel from the campaign's e-mail address, as a broadcast is sent: the HTML as written, its text, and the campaign's own unsubscribe link in the one-click headers | `MarketingCampaign`: the campaign's Liquid and the address's unsubscribe link to the e-mail preferences page (`IsHtml`, `TextBody`, `UnsubscribeUrl`) | Consent on `Email`, as a commerce customer (a list's member by address), for the `Marketing` purpose |
+
+[Mailing Lists](mailing-lists.md#sending-to-a-list) adds the `MailingList` audience source (the subscribed members of one list) for runs a module starts.

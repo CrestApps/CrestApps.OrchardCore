@@ -16,6 +16,7 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
+using CrestApps.OrchardCore.Emails;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers;
 
@@ -200,17 +201,17 @@ public sealed class SuppressionsController : Controller
             return Forbid();
         }
 
-        if (!OmnichannelEmailAddress.IsValid(OmnichannelEmailAddress.Normalize(address)))
+        if (!EmailAddresses.IsUsable(EmailAddresses.Normalize(address)))
         {
             await _notifier.ErrorAsync(H["Enter a valid email address."]);
         }
         else if (await _suppressions.SuppressAsync(address, EmailSuppressionReason.Manual, note, User.Identity?.Name, HttpContext.RequestAborted))
         {
-            await _notifier.SuccessAsync(H["{0} is suppressed: nothing is sent to it from any address.", OmnichannelEmailAddress.Normalize(address)]);
+            await _notifier.SuccessAsync(H["{0} is suppressed: nothing is sent to it from any address.", EmailAddresses.Normalize(address)]);
         }
         else
         {
-            await _notifier.InformationAsync(H["{0} was already suppressed.", OmnichannelEmailAddress.Normalize(address)]);
+            await _notifier.InformationAsync(H["{0} was already suppressed.", EmailAddresses.Normalize(address)]);
         }
 
         return RedirectToAction(nameof(Index));

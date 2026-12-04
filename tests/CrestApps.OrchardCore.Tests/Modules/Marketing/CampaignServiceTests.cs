@@ -1,8 +1,8 @@
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Tests.Agent.AIModels;
+using CrestApps.OrchardCore.Tests.Commerce;
 using Moq;
-using OrchardCore.Email;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 
@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Tests.Modules.Marketing;
 /// <summary>
 /// The Send button of a campaign's page, which moved from <c>CampaignsAdminController</c> into
 /// <see cref="CampaignService.QueueSendAsync"/>. These pin what the page did before the move: with no base URL or no
-/// email set up nothing more is saved; a campaign whose time is still to come is saved as scheduled; any other is saved
+/// e-mail address to send from nothing more is saved; a campaign whose time is still to come is saved as scheduled; any other is saved
 /// as sending, with the time it started.
 /// </summary>
 public sealed class CampaignServiceTests
@@ -19,13 +19,12 @@ public sealed class CampaignServiceTests
     private static readonly DateTime _now = new(2026, 11, 20, 15, 0, 0, DateTimeKind.Utc);
 
     private readonly Mock<ICampaignStore> _campaigns = new();
-    private readonly Mock<IEmailProviderResolver> _emailProviders = new();
+    private bool _hasSenderAddress = true;
     private readonly Mock<ISite> _site = new();
 
     public CampaignServiceTests()
     {
         _site.Setup(site => site.BaseUrl).Returns("https://shop.example.com");
-        _emailProviders.Setup(resolver => resolver.GetAsync(It.IsAny<string>())).ReturnsAsync(Mock.Of<IEmailProvider>());
     }
 
     /// <summary>
@@ -92,13 +91,14 @@ public sealed class CampaignServiceTests
     }
 
     /// <summary>
-    /// Without the site's email set up, the campaign stays a draft and nothing is saved.
+    /// Without the e-mail address the campaign is sent from, such as one deleted since it was saved, the campaign stays a
+    /// draft and nothing is saved.
     /// </summary>
     [Fact]
-    public async Task QueueSendAsync_WhenTheSiteHasNoEmail_SavesNothing()
+    public async Task QueueSendAsync_WhenTheSenderAddressIsGone_SavesNothing()
     {
         // Arrange
-        _emailProviders.Setup(resolver => resolver.GetAsync(It.IsAny<string>())).ReturnsAsync((IEmailProvider)null);
+        _hasSenderAddress = false;
         var campaign = Draft(2);
 
         // Act
@@ -118,7 +118,7 @@ public sealed class CampaignServiceTests
         var clock = new Mock<IClock>();
         clock.Setup(value => value.UtcNow).Returns(_now);
 
-        // The send uses only the campaigns, the site, the clock and the email providers.
+        // The send uses only the campaigns, the site, the clock and the business's e-mail addresses.
         return new CampaignService(
             _campaigns.Object,
             segments: null,
@@ -127,11 +127,15 @@ public sealed class CampaignServiceTests
             liquid: null,
             siteService.Object,
             signedTokenService: null,
+            unsubscribeLinks: null,
             clock.Object,
             new PassThroughStringLocalizer<CampaignService>(),
-            emailService: null,
-            _emailProviders.Object,
-            outreachEngine: null);
+            MarketingMessagingDoubles.EndpointManager(_hasSenderAddress),
+            conversationService: null,
+            outreachEngine: null,
+            progressReader: null,
+            bulkSendChecks: [],
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CampaignService>.Instance);
     }
 
     private static Campaign Draft(int? hoursFromNow)
@@ -140,6 +144,7 @@ public sealed class CampaignServiceTests
             ItemId = "campaign-1",
             Name = "Winter sale",
             Status = CampaignStatus.Draft,
+            SenderAddress = MarketingMessagingDoubles.SenderAddress,
             ScheduledUtc = hoursFromNow is { } hours ? _now.AddHours(hours) : null,
         };
 }
