@@ -1,0 +1,2494 @@
+{
+  "schemaVersion": 1,
+  "description": "Rate precedence (plan M05 D rules 1-6): explicit override, project, agreement, party and default scopes; in-card line specificity; Fixed and Multiplier lines; billability, effective dates on the local work date, card status, currency conversion. See README.md.",
+  "cases": [
+    {
+      "id": "agreement-beats-account",
+      "description": "Guide 4.2 worked example: the agreement card's stage-only line beats the account card's role line and the default card.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          },
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]},
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"stage": "stage-remote", "kind": "Fixed", "value": "110.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "110.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "project-role-stage-fixed",
+      "description": "Project scope: a role+stage Fixed line beats the same card's role, stage and default rates; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "110.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "190.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "140.00"},
+              {"stage": "stage-after-hours", "kind": "Fixed", "value": "170.00"}
+            ]
+          },
+          {
+            "id": "agr-low",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "303.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "301.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "302.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "190.00", "currency": "USD"}, "sourceCard": "prj-card"}
+    },
+    {
+      "id": "project-role-stage-multiplier",
+      "description": "Project scope: a role+stage Multiplier (x1.75) multiplies the same card's role rate and beats its stage multiplier; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "110.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Multiplier", "value": "1.75"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "140.00"},
+              {"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}
+            ]
+          },
+          {
+            "id": "agr-low",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "303.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "301.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "302.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "245.00", "currency": "USD"}, "sourceCard": "prj-card", "baseCard": "prj-card"}
+    },
+    {
+      "id": "project-role-only-fixed",
+      "description": "Project scope: a role-only Fixed line beats the same card's stage-only Fixed line and default rate; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "110.00",
+            "lines": [
+              {"workRole": "role-tech", "kind": "Fixed", "value": "140.00"},
+              {"stage": "stage-remote", "kind": "Fixed", "value": "120.00"},
+              {"workRole": "role-senior", "stage": "stage-remote", "kind": "Fixed", "value": "999.00"}
+            ]
+          },
+          {
+            "id": "agr-low",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "303.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "301.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "302.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "USD"}, "sourceCard": "prj-card"}
+    },
+    {
+      "id": "project-stage-only-multiplier",
+      "description": "Project scope: a stage-only Multiplier (x1.5) multiplies the same card's role rate (rule 3); less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "110.00",
+            "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}, {"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]
+          },
+          {
+            "id": "agr-low",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "303.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "301.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "302.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "210.00", "currency": "USD"}, "sourceCard": "prj-card", "baseCard": "prj-card"}
+    },
+    {
+      "id": "project-stage-only-fixed",
+      "description": "Project scope: a stage-only Fixed line applies when the card has no line for the role; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "110.00",
+            "lines": [{"stage": "stage-remote", "kind": "Fixed", "value": "120.00"}, {"workRole": "role-senior", "kind": "Fixed", "value": "190.00"}]
+          },
+          {
+            "id": "agr-low",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "303.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "301.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "302.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "120.00", "currency": "USD"}, "sourceCard": "prj-card"}
+    },
+    {
+      "id": "project-card-default-rate",
+      "description": "Project scope: the card's default rate applies when no line matches the role or the stage; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "110.00",
+            "lines": [{"workRole": "role-senior", "kind": "Fixed", "value": "199.00"}, {"stage": "stage-onsite", "kind": "Fixed", "value": "175.00"}]
+          },
+          {
+            "id": "agr-low",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "303.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "301.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "302.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "110.00", "currency": "USD"}, "sourceCard": "prj-card"}
+    },
+    {
+      "id": "agreement-role-stage-fixed",
+      "description": "Agreement scope: a role+stage Fixed line beats the same card's role, stage and default rates; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-card",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "180.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "130.00"},
+              {"stage": "stage-after-hours", "kind": "Fixed", "value": "160.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "180.00", "currency": "USD"}, "sourceCard": "agr-card"}
+    },
+    {
+      "id": "agreement-role-stage-multiplier",
+      "description": "Agreement scope: a role+stage Multiplier (x1.75) multiplies the same card's role rate and beats its stage multiplier; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-card",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Multiplier", "value": "1.75"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "130.00"},
+              {"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "227.50", "currency": "USD"}, "sourceCard": "agr-card", "baseCard": "agr-card"}
+    },
+    {
+      "id": "agreement-role-only-fixed",
+      "description": "Agreement scope: a role-only Fixed line beats the same card's stage-only Fixed line and default rate; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-card",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [
+              {"workRole": "role-tech", "kind": "Fixed", "value": "130.00"},
+              {"stage": "stage-remote", "kind": "Fixed", "value": "110.00"},
+              {"workRole": "role-senior", "stage": "stage-remote", "kind": "Fixed", "value": "999.00"}
+            ]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "130.00", "currency": "USD"}, "sourceCard": "agr-card"}
+    },
+    {
+      "id": "agreement-stage-only-multiplier",
+      "description": "Agreement scope: a stage-only Multiplier (x1.5) multiplies the same card's role rate (rule 3); the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-card",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}, {"workRole": "role-tech", "kind": "Fixed", "value": "130.00"}]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "195.00", "currency": "USD"}, "sourceCard": "agr-card", "baseCard": "agr-card"}
+    },
+    {
+      "id": "agreement-stage-only-fixed",
+      "description": "Agreement scope: a stage-only Fixed line applies when the card has no line for the role; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-card",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"stage": "stage-remote", "kind": "Fixed", "value": "110.00"}, {"workRole": "role-senior", "kind": "Fixed", "value": "190.00"}]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "110.00", "currency": "USD"}, "sourceCard": "agr-card"}
+    },
+    {
+      "id": "agreement-card-default-rate",
+      "description": "Agreement scope: the card's default rate applies when no line matches the role or the stage; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-card",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"workRole": "role-senior", "kind": "Fixed", "value": "199.00"}, {"stage": "stage-onsite", "kind": "Fixed", "value": "175.00"}]
+          },
+          {
+            "id": "acme-low",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "313.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "311.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "312.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "100.00", "currency": "USD"}, "sourceCard": "agr-card"}
+    },
+    {
+      "id": "party-role-stage-fixed",
+      "description": "Party scope: a role+stage Fixed line beats the same card's role, stage and default rates; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-card",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "105.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "185.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "135.00"},
+              {"stage": "stage-after-hours", "kind": "Fixed", "value": "165.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "185.00", "currency": "USD"}, "sourceCard": "acme-card"}
+    },
+    {
+      "id": "party-role-stage-multiplier",
+      "description": "Party scope: a role+stage Multiplier (x1.75) multiplies the same card's role rate and beats its stage multiplier; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-card",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "105.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Multiplier", "value": "1.75"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "135.00"},
+              {"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "236.25", "currency": "USD"}, "sourceCard": "acme-card", "baseCard": "acme-card"}
+    },
+    {
+      "id": "party-role-only-fixed",
+      "description": "Party scope: a role-only Fixed line beats the same card's stage-only Fixed line and default rate; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-card",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "105.00",
+            "lines": [
+              {"workRole": "role-tech", "kind": "Fixed", "value": "135.00"},
+              {"stage": "stage-remote", "kind": "Fixed", "value": "115.00"},
+              {"workRole": "role-senior", "stage": "stage-remote", "kind": "Fixed", "value": "999.00"}
+            ]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "135.00", "currency": "USD"}, "sourceCard": "acme-card"}
+    },
+    {
+      "id": "party-stage-only-multiplier",
+      "description": "Party scope: a stage-only Multiplier (x1.5) multiplies the same card's role rate (rule 3); the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-card",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "105.00",
+            "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}, {"workRole": "role-tech", "kind": "Fixed", "value": "135.00"}]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "202.50", "currency": "USD"}, "sourceCard": "acme-card", "baseCard": "acme-card"}
+    },
+    {
+      "id": "party-stage-only-fixed",
+      "description": "Party scope: a stage-only Fixed line applies when the card has no line for the role; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-card",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "105.00",
+            "lines": [{"stage": "stage-remote", "kind": "Fixed", "value": "115.00"}, {"workRole": "role-senior", "kind": "Fixed", "value": "190.00"}]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "115.00", "currency": "USD"}, "sourceCard": "acme-card"}
+    },
+    {
+      "id": "party-card-default-rate",
+      "description": "Party scope: the card's default rate applies when no line matches the role or the stage; the more specific scopes' cards match nothing and are skipped; less specific scopes hold role+stage lines that must lose (rule 1).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-card",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "defaultRate": "105.00",
+            "lines": [{"workRole": "role-senior", "kind": "Fixed", "value": "199.00"}, {"stage": "stage-onsite", "kind": "Fixed", "value": "175.00"}]
+          },
+          {
+            "id": "default-low",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "323.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "321.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "322.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "105.00", "currency": "USD"}, "sourceCard": "acme-card"}
+    },
+    {
+      "id": "default-role-stage-fixed",
+      "description": "Default scope: a role+stage Fixed line beats the same card's role, stage and default rates; the more specific scopes' cards match nothing and are skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-other",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "200.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"},
+              {"stage": "stage-after-hours", "kind": "Fixed", "value": "180.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "200.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "default-role-stage-multiplier",
+      "description": "Default scope: a role+stage Multiplier (x1.75) multiplies the same card's role rate and beats its stage multiplier; the more specific scopes' cards match nothing and are skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-other",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Multiplier", "value": "1.75"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"},
+              {"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "262.50", "currency": "USD"}, "sourceCard": "default", "baseCard": "default"}
+    },
+    {
+      "id": "default-role-only-fixed",
+      "description": "Default scope: a role-only Fixed line beats the same card's stage-only Fixed line and default rate; the more specific scopes' cards match nothing and are skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-other",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [
+              {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"},
+              {"stage": "stage-remote", "kind": "Fixed", "value": "130.00"},
+              {"workRole": "role-senior", "stage": "stage-remote", "kind": "Fixed", "value": "999.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "default-stage-only-multiplier",
+      "description": "Default scope: a stage-only Multiplier (x1.5) multiplies the same card's role rate (rule 3); the more specific scopes' cards match nothing and are skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-other",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}, {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "225.00", "currency": "USD"}, "sourceCard": "default", "baseCard": "default"}
+    },
+    {
+      "id": "default-stage-only-fixed",
+      "description": "Default scope: a stage-only Fixed line applies when the card has no line for the role; the more specific scopes' cards match nothing and are skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-other",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"stage": "stage-remote", "kind": "Fixed", "value": "130.00"}, {"workRole": "role-senior", "kind": "Fixed", "value": "190.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "130.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "default-card-default-rate",
+      "description": "Default scope: the card's default rate applies when no line matches the role or the stage; the more specific scopes' cards match nothing and are skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-other",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "agr-other",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "acme-other",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"},
+              {"workRole": "role-pm", "kind": "Fixed", "value": "888.00"}
+            ]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-senior", "kind": "Fixed", "value": "199.00"}, {"stage": "stage-onsite", "kind": "Fixed", "value": "175.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "120.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "entry-override-beats-project",
+      "description": "An explicit override on the entry beats every card, even a project role+stage line.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "190.00"}]
+          },
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "180.00"}]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1",
+        "entryOverride": {"amount": "99.00", "currency": "USD"}
+      },
+      "expected": {"billRate": {"amount": "99.00", "currency": "USD"}, "sourceCard": null}
+    },
+    {
+      "id": "entry-override-non-billable",
+      "description": "A non-billable stage bills 0 even when the entry carries an explicit override (rule 4).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-internal",
+        "stageBillable": false,
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "190.00"}]
+          },
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "180.00"}]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1",
+        "entryOverride": {"amount": "99.00", "currency": "USD"}
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": null}
+    },
+    {
+      "id": "entry-override-zero",
+      "description": "An explicit override of 0.00 is a real rate (free work), not a missing one.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "190.00"}]
+          },
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "180.00"}]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1",
+        "entryOverride": {"amount": "0.00", "currency": "USD"}
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": null}
+    },
+    {
+      "id": "entry-override-converted",
+      "description": "An override in EUR converts to the requested USD at the work date's rate (rule 5).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "prj-card",
+            "scope": "Project:prj-1",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "190.00"}]
+          },
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "180.00"}]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1",
+        "currency": "USD",
+        "entryOverride": {"amount": "100.00", "currency": "EUR"},
+        "exchangeRates": [{"from": "EUR", "to": "USD", "date": "2026-12-01", "rate": "1.0850"}]
+      },
+      "expected": {"billRate": {"amount": "108.50", "currency": "USD"}, "sourceCard": null}
+    },
+    {
+      "id": "multiplier-base-from-party-card",
+      "description": "An agreement stage multiplier with no role rate on its own card multiplies the role rate found on the party card (the next card down that has one).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}]},
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]},
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "210.00", "currency": "USD"}, "sourceCard": "gold", "baseCard": "acme"}
+    },
+    {
+      "id": "multiplier-base-ignores-role-stage-fixed",
+      "description": "The base search ignores stage lines: the default card's role+stage Fixed 260 is not the role's rate, its role line 150 is.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Multiplier", "value": "2.0"}]
+          },
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [
+              {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"},
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Fixed", "value": "260.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "300.00", "currency": "USD"}, "sourceCard": "gold", "baseCard": "default"}
+    },
+    {
+      "id": "multiplier-base-is-card-default-rate",
+      "description": "A project stage multiplier takes the agreement card's default rate as the role's rate, because it is reached before the party card's role line.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {"id": "alpha", "scope": "Project:prj-1", "currency": "USD", "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.25"}]},
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [{"workRole": "role-senior", "kind": "Fixed", "value": "190.00"}]
+          },
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "project": "prj-1"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "alpha", "baseCard": "gold"}
+    },
+    {
+      "id": "multiplier-without-base-no-rate",
+      "description": "A multiplier with no role rate or default rate anywhere below it gives no rate.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"stage": "stage-remote", "kind": "Fixed", "value": "110.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"error": "no-rate"}
+    },
+    {
+      "id": "less-specific-multiplier-not-applied",
+      "description": "A multiplier on a less specific card does not apply when a more specific card decides with a role line.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]},
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}, {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "multiplier-non-billable",
+      "description": "A multiplier on a non-billable stage still resolves its source but bills 0.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "stageBillable": false,
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": "gold", "baseCard": "default"}
+    },
+    {
+      "id": "multiplier-midpoint-away-from-zero",
+      "description": "125.31 x 1.5 = 187.965 rounds away from zero to 187.97 (banker's rounding would give 187.96).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "125.31"}, {"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "187.97", "currency": "USD"}, "sourceCard": "default", "baseCard": "default"}
+    },
+    {
+      "id": "multiplier-below-one",
+      "description": "A multiplier below 1 discounts the role rate: 150.00 x 0.85 = 127.50.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}, {"stage": "stage-remote", "kind": "Multiplier", "value": "0.85"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "127.50", "currency": "USD"}, "sourceCard": "default", "baseCard": "default"}
+    },
+    {
+      "id": "multipliers-never-stack",
+      "description": "Only the deciding card's multiplier applies: the default card's x1.5 is not stacked on the agreement's x1.25.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.25"}]},
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}, {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "187.50", "currency": "USD"}, "sourceCard": "gold", "baseCard": "default"}
+    },
+    {
+      "id": "role-stage-multiplier-beats-stage-multiplier",
+      "description": "On one card a role+stage multiplier (x1.25) beats the stage-only multiplier (x1.5).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-after-hours", "kind": "Multiplier", "value": "1.25"},
+              {"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "160.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "200.00", "currency": "USD"}, "sourceCard": "default", "baseCard": "default"}
+    },
+    {
+      "id": "multiplier-no-role-uses-default-rate",
+      "description": "An entry without a work role: the stage multiplier multiplies the card's default rate.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": null,
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "100.00",
+            "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}, {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default", "baseCard": "default"}
+    },
+    {
+      "id": "multiplier-base-in-other-currency",
+      "description": "An EUR agreement card's multiplier applied to the USD default card's role rate gives USD with no conversion.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD"
+      },
+      "expected": {"billRate": {"amount": "225.00", "currency": "USD"}, "sourceCard": "gold", "baseCard": "default"}
+    },
+    {
+      "id": "multiplier-base-converted",
+      "description": "1.5 x the party card's 120.00 EUR = 180.00 EUR, converted at 1.10 = 198.00 USD.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"stage": "stage-after-hours", "kind": "Multiplier", "value": "1.5"}]},
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "120.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD",
+        "exchangeRates": [{"from": "EUR", "to": "USD", "date": "2026-11-30", "rate": "1.10"}]
+      },
+      "expected": {"billRate": {"amount": "198.00", "currency": "USD"}, "sourceCard": "gold", "baseCard": "acme"}
+    },
+    {
+      "id": "multiplier-zero",
+      "description": "A multiplier of 0 makes the stage free: the bill rate is 0.00 and does not fall through.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-after-hours",
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}, {"stage": "stage-after-hours", "kind": "Multiplier", "value": "0"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": "default", "baseCard": "default"}
+    },
+    {
+      "id": "no-cards-no-rate",
+      "description": "With no card at all the resolver reports no rate.",
+      "timeZone": "America/New_York",
+      "input": {"date": "2026-12-01", "workRole": "role-tech", "stage": "stage-remote", "cards": [], "account": "acc-acme", "agreement": "agr-gold"},
+      "expected": {"error": "no-rate"}
+    },
+    {
+      "id": "no-matching-line-no-rate",
+      "description": "A default card with no line for the role or stage and no default rate gives no rate.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [{"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-senior", "kind": "Fixed", "value": "190.00"}]}],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"error": "no-rate"}
+    },
+    {
+      "id": "non-billable-bills-zero",
+      "description": "A non-billable stage gives a bill rate of 0 with the source card still reported (rule 4).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-internal",
+        "stageBillable": false,
+        "cards": [{"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "non-billable-without-card-zero",
+      "description": "A non-billable entry with no matching card bills 0 in the requested currency instead of failing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-internal",
+        "stageBillable": false,
+        "cards": [{"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-senior", "kind": "Fixed", "value": "190.00"}]}],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD"
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": null}
+    },
+    {
+      "id": "non-billable-foreign-card-no-rate-needed",
+      "description": "A non-billable entry needs no exchange rate: 0 is 0 in any currency.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-internal",
+        "stageBillable": false,
+        "cards": [{"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]}],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD"
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "fixed-zero-line-does-not-fall-through",
+      "description": "A Fixed line of 0.00 is a rate; resolution stops at it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "0.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "0.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "stage-only-fixed-loses-to-role-line",
+      "description": "On one card a role-only Fixed line beats a stage-only Fixed line (rule 2): onsite 175 does not apply to a technician with a role rate.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-onsite",
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}, {"stage": "stage-onsite", "kind": "Fixed", "value": "175.00"}]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "no-stage-role-line",
+      "description": "An entry without a stage matches only role-only lines and the default rate.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": null,
+        "cards": [
+          {
+            "id": "default",
+            "scope": "Default",
+            "currency": "USD",
+            "defaultRate": "120.00",
+            "lines": [
+              {"workRole": "role-tech", "stage": "stage-remote", "kind": "Fixed", "value": "170.00"},
+              {"workRole": "role-tech", "kind": "Fixed", "value": "150.00"},
+              {"stage": "stage-remote", "kind": "Fixed", "value": "110.00"}
+            ]
+          }
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "effective-from-inclusive",
+      "description": "A card applies on its EffectiveFrom day.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "effectiveFrom": "2026-12-01",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "135.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "135.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "day-before-effective-from",
+      "description": "A card does not apply the day before its EffectiveFrom.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-11-30",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "effectiveFrom": "2026-12-01",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "135.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "effective-to-inclusive",
+      "description": "A card applies on its EffectiveTo day (the last day it is in force).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-31",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "effectiveTo": "2026-12-31",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "135.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "135.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "day-after-effective-to",
+      "description": "A card does not apply the day after its EffectiveTo.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2027-01-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "effectiveTo": "2026-12-31",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "135.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "successive-cards-same-scope",
+      "description": "Two cards of one scope that follow each other: the work date picks the second.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2027-01-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold-2026",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "effectiveTo": "2026-12-31",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "135.00"}]
+          },
+          {
+            "id": "gold-2027",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "effectiveFrom": "2027-01-01",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "145.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "145.00", "currency": "USD"}, "sourceCard": "gold-2027"}
+    },
+    {
+      "id": "utc-date-differs-from-new-york",
+      "description": "Work started 2026-12-01T03:30Z is 2026-11-30 22:30 in New York, so the November card applies.",
+      "timeZone": "America/New_York",
+      "input": {
+        "workStart": "2026-12-01T03:30:00Z",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "acme-nov",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveTo": "2026-11-30",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]
+          },
+          {
+            "id": "acme-dec",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveFrom": "2026-12-01",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "144.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": null
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "USD"}, "sourceCard": "acme-nov"}
+    },
+    {
+      "id": "utc-date-before-tokyo-date",
+      "description": "Work started 2026-11-30T16:00Z is 2026-12-01 01:00 in Tokyo, so the December card applies.",
+      "timeZone": "Asia/Tokyo",
+      "input": {
+        "workStart": "2026-11-30T16:00:00Z",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "acme-nov",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveTo": "2026-11-30",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]
+          },
+          {
+            "id": "acme-dec",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveFrom": "2026-12-01",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "144.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": null
+      },
+      "expected": {"billRate": {"amount": "144.00", "currency": "USD"}, "sourceCard": "acme-dec"}
+    },
+    {
+      "id": "dst-end-day-local-date",
+      "description": "2026-11-01T04:30Z is 00:30 EDT on 1 November in New York (still daylight time; a fixed UTC-5 offset would give 31 October).",
+      "timeZone": "America/New_York",
+      "input": {
+        "workStart": "2026-11-01T04:30:00Z",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "acme-oct",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveTo": "2026-10-31",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "138.00"}]
+          },
+          {
+            "id": "acme-nov",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveFrom": "2026-11-01",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "142.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": null
+      },
+      "expected": {"billRate": {"amount": "142.00", "currency": "USD"}, "sourceCard": "acme-nov"}
+    },
+    {
+      "id": "dst-start-day-local-date",
+      "description": "2026-03-08T04:30Z is 23:30 EST on 7 March in New York (daylight time starts at 07:00Z), so the earlier card applies.",
+      "timeZone": "America/New_York",
+      "input": {
+        "workStart": "2026-03-08T04:30:00Z",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "acme-feb",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveTo": "2026-03-07",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "138.00"}]
+          },
+          {
+            "id": "acme-mar",
+            "scope": "Party:acc-acme",
+            "currency": "USD",
+            "effectiveFrom": "2026-03-08",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "142.00"}]
+          },
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": null
+      },
+      "expected": {"billRate": {"amount": "138.00", "currency": "USD"}, "sourceCard": "acme-feb"}
+    },
+    {
+      "id": "retired-card-ignored",
+      "description": "A retired agreement card is ignored; the party card applies.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "status": "Retired",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]
+          },
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "USD"}, "sourceCard": "acme"}
+    },
+    {
+      "id": "draft-card-ignored",
+      "description": "A draft agreement card is ignored; the party card applies.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "status": "Draft",
+            "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]
+          },
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "USD"}, "sourceCard": "acme"}
+    },
+    {
+      "id": "other-account-card-ignored",
+      "description": "A party card for another account never applies.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "other", "scope": "Party:acc-other", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "99.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "other-agreement-card-ignored",
+      "description": "An agreement card for another agreement never applies.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "silver", "scope": "Agreement:agr-silver", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "99.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "150.00", "currency": "USD"}, "sourceCard": "default"}
+    },
+    {
+      "id": "request-without-agreement-or-project",
+      "description": "Without an agreement or project on the request, project and agreement cards are skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "prj-card", "scope": "Project:prj-1", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "99.00"}]},
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "98.00"}]},
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": null
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "USD"}, "sourceCard": "acme"}
+    },
+    {
+      "id": "non-matching-higher-card-falls-through",
+      "description": "An agreement card with lines for other roles and stages and no default rate is skipped.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {
+            "id": "gold",
+            "scope": "Agreement:agr-gold",
+            "currency": "USD",
+            "lines": [{"workRole": "role-senior", "stage": "stage-onsite", "kind": "Fixed", "value": "999.00"}]
+          },
+          {"id": "acme", "scope": "Party:acc-acme", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "USD"}, "sourceCard": "acme"}
+    },
+    {
+      "id": "foreign-card-converted-on-work-date",
+      "description": "An EUR card converts to USD at the rate of the work date (1.0850 on 2026-12-01), not the day before or after.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD",
+        "exchangeRates": [
+          {"from": "EUR", "to": "USD", "date": "2026-11-30", "rate": "1.0800"},
+          {"from": "EUR", "to": "USD", "date": "2026-12-01", "rate": "1.0850"},
+          {"from": "EUR", "to": "USD", "date": "2026-12-02", "rate": "1.0900"}
+        ]
+      },
+      "expected": {"billRate": {"amount": "108.50", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "conversion-latest-rate-on-or-before",
+      "description": "On Sunday 2026-12-06 the latest rate on or before the day (Friday's 1.0900) applies, not Monday's.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-06",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD",
+        "exchangeRates": [{"from": "EUR", "to": "USD", "date": "2026-12-04", "rate": "1.0900"}, {"from": "EUR", "to": "USD", "date": "2026-12-07", "rate": "1.1000"}]
+      },
+      "expected": {"billRate": {"amount": "109.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "conversion-inverse-pair",
+      "description": "With only a USD to EUR rate (0.8000), EUR converts to USD by its inverse: 100.00 / 0.8 = 125.00.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD",
+        "exchangeRates": [{"from": "USD", "to": "EUR", "date": "2026-12-01", "rate": "0.8000"}]
+      },
+      "expected": {"billRate": {"amount": "125.00", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "conversion-direct-before-inverse",
+      "description": "A direct EUR to USD rate is used before the inverse of a USD to EUR rate.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD",
+        "exchangeRates": [{"from": "EUR", "to": "USD", "date": "2026-12-01", "rate": "1.0850"}, {"from": "USD", "to": "EUR", "date": "2026-12-01", "rate": "0.8000"}]
+      },
+      "expected": {"billRate": {"amount": "108.50", "currency": "USD"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "no-exchange-rate",
+      "description": "No EUR/USD rate on or before the work date: the resolver reports the missing rate instead of guessing.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD",
+        "exchangeRates": [{"from": "EUR", "to": "USD", "date": "2026-12-02", "rate": "1.0900"}]
+      },
+      "expected": {"error": "no-exchange-rate"}
+    },
+    {
+      "id": "request-currency-card-preferred",
+      "description": "A scope with a USD and an EUR card: the card in the requested currency (EUR) is used, unconverted.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "default-usd", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]},
+          {"id": "default-eur", "scope": "Default", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "EUR"
+      },
+      "expected": {"billRate": {"amount": "140.00", "currency": "EUR"}, "sourceCard": "default-eur"}
+    },
+    {
+      "id": "no-request-currency-card-currency",
+      "description": "Without a requested currency the rate stays in the card's currency.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]},
+          {"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "100.00", "currency": "EUR"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "no-request-currency-ambiguous-scope",
+      "description": "Without a requested currency, reaching a scope with cards in two currencies is an error.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "default-usd", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]},
+          {"id": "default-eur", "scope": "Default", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"error": "currency-required"}
+    },
+    {
+      "id": "no-request-currency-ambiguity-not-reached",
+      "description": "The ambiguous default scope is never reached because the agreement card decides.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "gold", "scope": "Agreement:agr-gold", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "100.00"}]},
+          {"id": "default-usd", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]},
+          {"id": "default-eur", "scope": "Default", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold"
+      },
+      "expected": {"billRate": {"amount": "100.00", "currency": "EUR"}, "sourceCard": "gold"}
+    },
+    {
+      "id": "foreign-cards-only-ordinal-currency",
+      "description": "A scope with USD and EUR cards and GBP requested: the card whose currency sorts first (EUR) is converted.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [
+          {"id": "default-usd", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]},
+          {"id": "default-eur", "scope": "Default", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "140.00"}]}
+        ],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "GBP",
+        "exchangeRates": [{"from": "EUR", "to": "GBP", "date": "2026-12-01", "rate": "0.8500"}, {"from": "USD", "to": "GBP", "date": "2026-12-01", "rate": "0.7900"}]
+      },
+      "expected": {"billRate": {"amount": "119.00", "currency": "GBP"}, "sourceCard": "default-eur"}
+    },
+    {
+      "id": "zero-decimal-currency",
+      "description": "150.00 USD x 151.237 = 22685.55 JPY rounds to the yen's 0 decimal places: 22686.",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [{"id": "default", "scope": "Default", "currency": "USD", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "150.00"}]}],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "JPY",
+        "exchangeRates": [{"from": "USD", "to": "JPY", "date": "2026-12-01", "rate": "151.237"}]
+      },
+      "expected": {"billRate": {"amount": "22686", "currency": "JPY"}, "sourceCard": "default"}
+    },
+    {
+      "id": "converted-midpoint-away-from-zero",
+      "description": "50.00 EUR x 1.0849 = 54.245 rounds away from zero to 54.25 USD (banker's rounding would give 54.24).",
+      "timeZone": "America/New_York",
+      "input": {
+        "date": "2026-12-01",
+        "workRole": "role-tech",
+        "stage": "stage-remote",
+        "cards": [{"id": "default", "scope": "Default", "currency": "EUR", "lines": [{"workRole": "role-tech", "kind": "Fixed", "value": "50.00"}]}],
+        "account": "acc-acme",
+        "agreement": "agr-gold",
+        "currency": "USD",
+        "exchangeRates": [{"from": "EUR", "to": "USD", "date": "2026-12-01", "rate": "1.0849"}]
+      },
+      "expected": {"billRate": {"amount": "54.25", "currency": "USD"}, "sourceCard": "default"}
+    }
+  ]
+}
