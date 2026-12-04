@@ -201,7 +201,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Controllers
     [OrchardCore.Admin.Admin(null, null)]
     public sealed class BroadcastsController : Microsoft.AspNetCore.Mvc.Controller
     {
-        public BroadcastsController(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastManager manager, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingWorkspaceBuilder workspaceBuilder, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingContactSearch contactSearch, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, OrchardCore.DisplayManagement.IDisplayManager<CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels.BroadcastCreateViewModel> createDisplayManager, OrchardCore.DisplayManagement.ModelBinding.IUpdateModelAccessor updateModelAccessor, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> stringLocalizer) { }
+        public BroadcastsController(CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services.IMessagingBroadcastManager manager, CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IMessagingChannelResolver channelResolver, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingWorkspaceBuilder workspaceBuilder, CrestApps.OrchardCore.Omnichannel.Messaging.Services.MessagingContactSearch contactSearch, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, OrchardCore.DisplayManagement.IDisplayManager<CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels.BroadcastCreateViewModel> createDisplayManager, OrchardCore.DisplayManagement.ModelBinding.IUpdateModelAccessor updateModelAccessor, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Outreach.IOutreachAudienceProvider> audienceProviders, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels.IBulkSendCheck> bulkSendChecks, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Controllers.BroadcastsController> stringLocalizer) { }
         [OrchardCore.Admin.Admin("messaging/broadcasts/create", "MessagingBroadcastsCreate")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Create() { }
         [Microsoft.AspNetCore.Mvc.ActionName("Create")]
@@ -592,6 +592,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels
     public class BroadcastCreateViewModel
     {
         public BroadcastCreateViewModel() { }
+        public string Audience { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Audiences { get; set; }
         public string Body { get; set; }
         public System.Collections.Generic.IList<string> ContactAddresses { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
