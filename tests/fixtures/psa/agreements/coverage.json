@@ -1,0 +1,2915 @@
+{
+  "schemaVersion": 1,
+  "description": "Golden coverage decision table for IAgreementCoverageService (plan M09 C coverage rules, D business rules 1-3 and 9). See README.md for the schema, reason codes and interpretations.",
+  "cases": [
+    {
+      "id": "after-hours-excluded-falls-to-tm",
+      "description": "Guide worked example: the managed-services agreement covers the desk but excludes after-hours work, so the time falls to the time-and-materials agreement.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-05",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "stage": "stage-after-hours",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              },
+              {
+                "include": false,
+                "stages": [
+                  "stage-after-hours"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-tm",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "excluded-by-agr-msp"
+      }
+    },
+    {
+      "id": "single-catch-all",
+      "description": "One active agreement with a catch-all include rule covers the work.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "no-agreements",
+      "description": "An account with no agreements has nothing to charge.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": []
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "no-agreement-in-force"
+      }
+    },
+    {
+      "id": "desk-not-covered",
+      "description": "The only agreement covers another desk.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-projects",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "no-rules-covers-nothing",
+      "description": "An agreement with no coverage rules covers nothing (Interpretation 3).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": []
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "desk-rule-beats-catch-all",
+      "description": "A desk rule (specificity 1) beats an earlier catch-all (specificity 0).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "agreements": [
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "specificity-counts-kinds-not-values",
+      "description": "Three desks are one criterion kind; one desk plus one stage are two, so the second agreement is more specific.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "stage": "stage-remote",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service",
+                  "desk-hw",
+                  "desk-net"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-02-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "stages": [
+                  "stage-remote"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "specificity-is-best-matching-rule",
+      "description": "An agreement's specificity is that of its most specific matching include rule.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "ticketType": "Incident",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-03-01",
+            "rules": [
+              {
+                "include": true
+              },
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "ticketTypes": [
+                  "Incident"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-a",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "non-matching-rule-adds-no-specificity",
+      "description": "A more specific rule that does not match the work adds nothing; the agreement ranks by its catch-all.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "ticketType": "Request",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "ticketTypes": [
+                  "Incident"
+                ]
+              },
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-03-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "umbrella-last",
+      "description": "An umbrella agreement that started earlier still ranks after a covering non-umbrella agreement.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-umb",
+            "kind": "Umbrella",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "non-umbrella-first"
+      }
+    },
+    {
+      "id": "umbrella-last-even-when-more-specific",
+      "description": "Umbrella agreements rank last before specificity is compared (Interpretation 5).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "stage": "stage-remote",
+        "agreements": [
+          {
+            "id": "agr-umb",
+            "kind": "Umbrella",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "stages": [
+                  "stage-remote"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "non-umbrella-first"
+      }
+    },
+    {
+      "id": "umbrella-only",
+      "description": "When only an umbrella agreement covers the work it is chosen.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-hw",
+        "agreements": [
+          {
+            "id": "agr-umb",
+            "kind": "Umbrella",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-umb",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "umbrella-vs-umbrella-specificity",
+      "description": "Between two umbrellas the more specific one wins.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "agreements": [
+          {
+            "id": "agr-umb-1",
+            "kind": "Umbrella",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-umb-2",
+            "kind": "Umbrella",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-umb-2",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "earliest-start-tie-break",
+      "description": "Equal specificity: the agreement with the earliest start date wins.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-03-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-01-15",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "earliest-start"
+      }
+    },
+    {
+      "id": "account-default-tie-break",
+      "description": "Equal specificity and start date: the account's default agreement wins.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "accountDefaultAgreement": "agr-b",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "number": "SA-00001"
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "number": "SA-00002"
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "account-default"
+      }
+    },
+    {
+      "id": "default-does-not-beat-earlier-start",
+      "description": "The default agreement only breaks ties of start date; an earlier start wins first.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "accountDefaultAgreement": "agr-b",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-02-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-a",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "earliest-start"
+      }
+    },
+    {
+      "id": "default-does-not-beat-specificity",
+      "description": "A more specific agreement beats the account's default.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "accountDefaultAgreement": "agr-a",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-05-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "default-not-covering-is-not-a-fallback",
+      "description": "The default agreement is never chosen for work none of its include rules cover (Interpretation 6).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-hw",
+        "accountDefaultAgreement": "agr-a",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-05-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "default-not-covering-and-nothing-else",
+      "description": "Work no agreement covers stays uncharged even when the account has a default agreement.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-hw",
+        "accountDefaultAgreement": "agr-a",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "lowest-number-final-tie",
+      "description": "Equal on every rule and neither is the default: the lower agreement number wins (ordinal).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "number": "SA-00012"
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "number": "SA-00007"
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "lowest-number"
+      }
+    },
+    {
+      "id": "excluded-falls-to-nothing",
+      "description": "The only covering agreement excludes the stage, so the work is charged to nothing (billed at standard rates).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "stage": "stage-after-hours",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              },
+              {
+                "include": false,
+                "stages": [
+                  "stage-after-hours"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "excluded-by-agr-msp"
+      }
+    },
+    {
+      "id": "excluded-falls-to-next-of-three",
+      "description": "The most specific agreement excludes the work role; the next ranked covering agreement takes it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "workRole": "role-pm",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-04-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "stages": [
+                  "stage-remote",
+                  "stage-onsite"
+                ]
+              },
+              {
+                "include": false,
+                "workRoles": [
+                  "role-pm"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-02-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-c",
+            "kind": "TimeAndMaterials",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ],
+        "stage": "stage-remote"
+      },
+      "expected": {
+        "agreement": "agr-b",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "excluded-by-agr-a"
+      }
+    },
+    {
+      "id": "lower-ranked-exclusion-does-not-matter",
+      "description": "An agreement that is excluded but ranks below the winner does not change the reason.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "stage": "stage-remote",
+        "agreements": [
+          {
+            "id": "agr-a",
+            "kind": "RecurringService",
+            "start": "2026-04-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "stages": [
+                  "stage-remote"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-b",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              },
+              {
+                "include": false,
+                "stages": [
+                  "stage-remote"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-a",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "exclude-without-include-is-not-covered",
+      "description": "An exclude rule matters only when an include rule of the same agreement matches.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "stage": "stage-after-hours",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-hw"
+                ]
+              },
+              {
+                "include": false,
+                "stages": [
+                  "stage-after-hours"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "exclude-by-work-role",
+      "description": "An include-all agreement excluding the project-manager role does not cover that role.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workRole": "role-pm",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              },
+              {
+                "include": false,
+                "workRoles": [
+                  "role-pm"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "excluded-by-agr-msp"
+      }
+    },
+    {
+      "id": "any-exclude-rule-excludes",
+      "description": "Several exclude rules: any one matching excludes the agreement.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workRole": "role-tech",
+        "site": "site-branch",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              },
+              {
+                "include": false,
+                "workRoles": [
+                  "role-pm"
+                ]
+              },
+              {
+                "include": false,
+                "sites": [
+                  "site-branch"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-tm",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "excluded-by-agr-msp"
+      }
+    },
+    {
+      "id": "include-work-role-match",
+      "description": "A work-role include rule covers that role.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workRole": "role-tech",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "workRoles": [
+                  "role-tech"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "include-work-role-mismatch",
+      "description": "A work-role include rule does not cover another role.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workRole": "role-eng",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "workRoles": [
+                  "role-tech"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "work-role-missing-on-request",
+      "description": "A request without a work role never matches a rule that names work roles.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "workRoles": [
+                  "role-tech"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "stage-include-list",
+      "description": "A stage include rule listing two stages covers either.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "stage": "stage-onsite",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "stages": [
+                  "stage-remote",
+                  "stage-onsite"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "ticket-type-case-insensitive",
+      "description": "Ticket types compare without case, as TicketAgreementTerms does today; desks compare ordinally.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "ticketType": "incident",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "ticketTypes": [
+                  "Incident"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "desk-case-sensitive",
+      "description": "Desk IDs compare ordinally (case-sensitive), so a differently cased desk ID does not match.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "Desk-Service",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "category-filter-falls-to-catch-all",
+      "description": "A category rule for network issues does not cover a printing ticket; the catch-all T&M agreement does.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "category": "cat-printing",
+        "agreements": [
+          {
+            "id": "agr-net",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true,
+                "categories": [
+                  "cat-network"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-tm",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "category-filter-match",
+      "description": "A category rule covers a ticket of that category and outranks the catch-all.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "category": "cat-network",
+        "agreements": [
+          {
+            "id": "agr-net",
+            "kind": "RecurringService",
+            "start": "2026-05-01",
+            "rules": [
+              {
+                "include": true,
+                "categories": [
+                  "cat-network"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-net",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "desk-filter-on-project-subject",
+      "description": "A project subject has no desk, so a desk rule cannot cover it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Project:p-1",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "subject-kind-project",
+      "description": "A rule limited to project subjects covers project work.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Project:p-1",
+        "agreements": [
+          {
+            "id": "agr-prj",
+            "kind": "FixedPrice",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "subjectKinds": [
+                  "Project"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-prj",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "subject-kind-ticket-excludes-work-order",
+      "description": "A rule limited to tickets does not cover work-order work.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "WorkOrder:wo-9",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "subjectKinds": [
+                  "Ticket"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "inactive-statuses-ignored",
+      "description": "Draft, pending-signature, suspended, expired, cancelled and renewed agreements are ignored even when they started earlier.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-draft",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Draft"
+          },
+          {
+            "id": "agr-pending",
+            "kind": "RecurringService",
+            "start": "2025-01-02",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "PendingSignature"
+          },
+          {
+            "id": "agr-susp",
+            "kind": "RecurringService",
+            "start": "2025-01-03",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Suspended"
+          },
+          {
+            "id": "agr-exp",
+            "kind": "RecurringService",
+            "start": "2025-01-04",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Expired"
+          },
+          {
+            "id": "agr-canc",
+            "kind": "RecurringService",
+            "start": "2025-01-05",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Cancelled"
+          },
+          {
+            "id": "agr-ren",
+            "kind": "RecurringService",
+            "start": "2025-01-06",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Renewed"
+          },
+          {
+            "id": "agr-act",
+            "kind": "RecurringService",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Active"
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-act",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "only-inactive-agreements",
+      "description": "An account whose agreements are all inactive has none in force.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-susp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Suspended"
+          },
+          {
+            "id": "agr-canc",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "status": "Cancelled"
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "no-agreement-in-force"
+      }
+    },
+    {
+      "id": "work-date-before-start",
+      "description": "Work the day before the agreement starts is not covered by it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-02-28",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-03-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "no-agreement-in-force"
+      }
+    },
+    {
+      "id": "work-date-on-start",
+      "description": "Work on the agreement's first day is covered.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-03-01",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-03-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "work-date-on-end",
+      "description": "Work on the agreement's last day is covered (the end date is inclusive).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-31",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "end": "2026-12-31"
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "work-date-after-end-falls-to-next",
+      "description": "Work the day after an agreement's end falls to another agreement in force.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2027-01-01",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "end": "2026-12-31"
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-tm",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "other-account-ignored",
+      "description": "Another account's agreement never covers this account's work.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-other",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "account": "acc-globex"
+          },
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "after-hours-window-evening",
+      "description": "Wednesday 19:30 local is outside business hours: the managed agreement excludes it and the after-hours agreement covers it (ranked first anyway).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-09",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-12-10T00:30:00Z",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              },
+              {
+                "include": false,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "agr-ah",
+            "kind": "RecurringService",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-ah",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "after-hours-window-daytime",
+      "description": "Wednesday 10:00 local is inside business hours: only the managed agreement covers it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-09",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-12-09T15:00:00Z",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              },
+              {
+                "include": false,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "agr-ah",
+            "kind": "RecurringService",
+            "start": "2026-06-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "window-start-inclusive",
+      "description": "Work starting at exactly 09:00 local is inside the 09:00-17:00 window.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-12-08T14:00:00Z",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-bh",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-bh",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "window-end-exclusive",
+      "description": "Work starting at exactly 17:00 local is outside the 09:00-17:00 window.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-12-08T22:00:00Z",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-bh",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "window-weekend",
+      "description": "Saturday 10:00 local is outside business hours.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-05",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-12-05T15:00:00Z",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-bh",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "agr-ah",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-ah",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "window-holiday",
+      "description": "A schedule holiday is outside business hours all day, even at 10:00 on a Friday.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-25",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-12-25T15:00:00Z",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-bh",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "agr-ah",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-ah",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "window-after-dst-change",
+      "description": "Monday 2026-11-02 13:30Z is 08:30 EST (outside); with the summer offset it would wrongly read 09:30.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-11-02",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-11-02T13:30:00Z",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-bh",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "agr-ah",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-ah",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "window-schedule-own-time-zone",
+      "description": "The schedule's own time zone applies: 15:30Z is 07:30 in Los Angeles, outside its 09:00-17:00 hours, although 10:30 in New York.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workStart": "2026-12-08T15:30:00Z",
+        "schedules": {
+          "bh-west": {
+            "timeZone": "America/Los_Angeles",
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": []
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-bh",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-west",
+                  "inside": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "window-unknown-without-start",
+      "description": "Without a work start instant a time-window criterion matches neither inside nor outside (Interpretation 8).",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "schedules": {
+          "bh-std": {
+            "days": {
+              "Mon": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Tue": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Wed": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Thu": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ],
+              "Fri": [
+                [
+                  "09:00",
+                  "17:00"
+                ]
+              ]
+            },
+            "holidays": [
+              "2026-12-25"
+            ]
+          }
+        },
+        "agreements": [
+          {
+            "id": "agr-bh",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": true
+                }
+              }
+            ]
+          },
+          {
+            "id": "agr-ah",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true,
+                "timeWindow": {
+                  "schedule": "bh-std",
+                  "inside": false
+                }
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-tm",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "site-rule-other-site",
+      "description": "A site rule for headquarters does not cover branch work; the catch-all does.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "site": "site-branch",
+        "agreements": [
+          {
+            "id": "agr-hq",
+            "kind": "RecurringService",
+            "start": "2025-01-01",
+            "rules": [
+              {
+                "include": true,
+                "sites": [
+                  "site-hq"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-tm",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "site-rule-match",
+      "description": "A site rule covers work at that site and outranks the catch-all.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "site": "site-hq",
+        "agreements": [
+          {
+            "id": "agr-hq",
+            "kind": "RecurringService",
+            "start": "2026-05-01",
+            "rules": [
+              {
+                "include": true,
+                "sites": [
+                  "site-hq"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "agr-tm",
+            "kind": "TimeAndMaterials",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-hq",
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "most-specific"
+      }
+    },
+    {
+      "id": "site-missing-on-request",
+      "description": "A request without a site never matches a site rule.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-hq",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "sites": [
+                  "site-hq"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "not-covered"
+      }
+    },
+    {
+      "id": "unlimited-entitlement-chosen",
+      "description": "An agreement with an Unlimited entitlement covers the work with no balance: the decision names the Unlimited entitlement.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "entitlements": [
+              {
+                "id": "ent-hours",
+                "kind": "Hours"
+              },
+              {
+                "id": "ent-unl",
+                "kind": "Unlimited"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": "ent-unl",
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "hours-entitlement-chosen",
+      "description": "Without Unlimited, the first Hours entitlement is named.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-block",
+            "kind": "BlockHours",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "entitlements": [
+              {
+                "id": "ent-inc",
+                "kind": "Incidents"
+              },
+              {
+                "id": "ent-h1",
+                "kind": "Hours"
+              },
+              {
+                "id": "ent-h2",
+                "kind": "Hours"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-block",
+        "entitlement": "ent-h1",
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "money-entitlement-chosen",
+      "description": "A retainer with only a Money entitlement names it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-ret",
+            "kind": "Retainer",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "entitlements": [
+              {
+                "id": "ent-money",
+                "kind": "Money"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-ret",
+        "entitlement": "ent-money",
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "incidents-entitlement-chosen",
+      "description": "A per-incident agreement names its Incidents entitlement.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": [
+          {
+            "id": "agr-inc",
+            "kind": "PerIncident",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              }
+            ],
+            "entitlements": [
+              {
+                "id": "ent-inc",
+                "kind": "Incidents"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-inc",
+        "entitlement": "ent-inc",
+        "rateCard": null,
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "rate-card-from-best-rule",
+      "description": "The decision's rate card comes from the most specific matching include rule.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "rateCard": "rc-std"
+              },
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "rateCard": "rc-desk"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": "rc-desk",
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "rate-card-first-of-equal-rules",
+      "description": "Two equally specific matching rules: the rate card of the first in list order.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "desk": "desk-service",
+        "stage": "stage-remote",
+        "agreements": [
+          {
+            "id": "agr-msp",
+            "kind": "RecurringService",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true,
+                "stages": [
+                  "stage-remote"
+                ],
+                "rateCard": "rc-remote"
+              },
+              {
+                "include": true,
+                "desks": [
+                  "desk-service"
+                ],
+                "rateCard": "rc-desk"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": "agr-msp",
+        "entitlement": null,
+        "rateCard": "rc-remote",
+        "reason": "only-match"
+      }
+    },
+    {
+      "id": "umbrella-excluded-nothing-left",
+      "description": "The umbrella excludes the role and nothing else covers the work.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "workRole": "role-pm",
+        "agreements": [
+          {
+            "id": "agr-umb",
+            "kind": "Umbrella",
+            "start": "2026-01-01",
+            "rules": [
+              {
+                "include": true
+              },
+              {
+                "include": false,
+                "workRoles": [
+                  "role-pm"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "agreement": null,
+        "entitlement": null,
+        "rateCard": null,
+        "reason": "excluded-by-agr-umb"
+      }
+    },
+    {
+      "id": "missing-account-refused",
+      "description": "A request without an account is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": null,
+        "workDate": "2026-12-08",
+        "subject": "Ticket:t-1",
+        "agreements": []
+      },
+      "expected": {
+        "error": "account-required"
+      }
+    },
+    {
+      "id": "missing-work-date-refused",
+      "description": "A request without a work date is refused.",
+      "timeZone": "America/New_York",
+      "input": {
+        "account": "acc-acme",
+        "workDate": null,
+        "subject": "Ticket:t-1",
+        "agreements": []
+      },
+      "expected": {
+        "error": "work-date-required"
+      }
+    }
+  ]
+}

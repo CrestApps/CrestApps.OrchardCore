@@ -1,5 +1,6 @@
 # SHA-256 (CRLF normalized to LF) of every PSA golden fixture. Regenerate with Update-Manifest.ps1 after review.
 5ebc986878b18a49bd2eeb04e6342b628bbcc93ef599dca7ce807c5b1f996ebe  agreements/balances.json
+66324ea6268feeacc0ca5332ea53e37f3c1f5141ebf309864176026655253eeb  agreements/coverage.json
 733a6d9883a284e047c2a651e300a51e15b431c25f7c192020883ba353dcff8f  agreements/migration/expected-records.json
 c286671dc98af934819fe3ba871df237bac53fdf4255cd92bd967c384459381f  agreements/migration/expected-report.json
 43df8e98d59e1ff0fc54eb6b90ddf8bf3fedf7c53644bbeac5c59ff147ce7ee0  agreements/migration/input.json
