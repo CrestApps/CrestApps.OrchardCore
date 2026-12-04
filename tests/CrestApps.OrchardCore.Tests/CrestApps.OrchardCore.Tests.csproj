@@ -294,6 +294,15 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!--
+    The PSA reference data generator (plan section 23) lives in the Benchmarks project. Its sources are compiled in here
+    too, so Psa/PsaReferenceDataGeneratorTests runs with the unit tests without referencing the benchmark executable
+    and BenchmarkDotNet.
+  -->
+  <ItemGroup>
+    <Compile Include="..\CrestApps.OrchardCore.Benchmarks\Psa\ReferenceData\*.cs" Link="Psa\ReferenceData\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <Folder Include="Modules\Omnichannel\Managements\Migrations\" />
     <Folder Include="Modules\SignalR\" />
