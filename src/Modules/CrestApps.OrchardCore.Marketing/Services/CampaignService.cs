@@ -1,4 +1,5 @@
 using System.Text.Encodings.Web;
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Core.Emails;
@@ -20,6 +21,7 @@ using CrestApps.OrchardCore.Outreach.Models;
 using Fluid;
 using Fluid.Values;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
@@ -66,6 +68,7 @@ public sealed class CampaignService
     private readonly IUnsubscribeLinks _unsubscribeLinks;
     private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
     private readonly IClock _clock;
+    private readonly ILogger _logger;
 
     public CampaignService(
         ICampaignStore campaigns,
@@ -82,7 +85,8 @@ public sealed class CampaignService
         IMessagingConversationService conversationService,
         IOutreachEngine outreachEngine,
         CampaignProgressReader progressReader,
-        IEnumerable<IBulkSendCheck> bulkSendChecks)
+        IEnumerable<IBulkSendCheck> bulkSendChecks,
+        ILogger<CampaignService> logger)
     {
         _campaigns = campaigns;
         _segments = segments;
@@ -98,6 +102,7 @@ public sealed class CampaignService
         _unsubscribeLinks = unsubscribeLinks;
         _bulkSendChecks = bulkSendChecks ?? [];
         _clock = clock;
+        _logger = logger;
         S = stringLocalizer;
     }
 
@@ -136,23 +141,8 @@ public sealed class CampaignService
     /// </summary>
     /// <param name="senderAddress">The address the campaign is sent from.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    public async Task<string> BulkSendProblemAsync(string senderAddress, CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(senderAddress))
-        {
-            return null;
-        }
-
-        foreach (var check in _bulkSendChecks)
-        {
-            if (await check.CheckAsync(OmnichannelConstants.Channels.Email, senderAddress, cancellationToken) is { } problem)
-            {
-                return problem;
-            }
-        }
-
-        return null;
-    }
+    public Task<string> BulkSendProblemAsync(string senderAddress, CancellationToken cancellationToken = default)
+        => _bulkSendChecks.FindProblemAsync(OmnichannelConstants.Channels.Email, senderAddress, cancellationToken);
 
     /// <summary>
     /// Returns the unsubscribe link a campaign e-mail to an address carries: the site's e-mail preferences page, for all
@@ -348,6 +338,21 @@ public sealed class CampaignService
 
         if (campaign.Status != CampaignStatus.Sending || !string.IsNullOrEmpty(campaign.OutreachRunId))
         {
+            return false;
+        }
+
+        // Checked again as the campaign starts, not only when it was sent or scheduled: the sending address may have moved
+        // since to a transport that can't add the one-click unsubscribe headers mailbox providers require of bulk mail.
+        // The campaign goes back to a draft, where its editor says why.
+        if (await BulkSendProblemAsync(campaign.SenderAddress, cancellationToken) is { } problem)
+        {
+            campaign.Status = CampaignStatus.Draft;
+            campaign.StartedUtc = null;
+            campaign.ModifiedUtc = now;
+            await _campaigns.UpdateAsync(campaign, cancellationToken);
+
+            _logger.LogWarning("Campaign {CampaignId} went back to a draft instead of sending: {Problem}", campaign.ItemId.SanitizeLogValue(), problem.SanitizeLogValue());
+
             return false;
         }
 

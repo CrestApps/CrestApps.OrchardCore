@@ -64,6 +64,28 @@ public sealed class MailingListConsentTextMarker
     }
 
     /// <summary>
+    /// Keeps a list's consent text version from going back, as when a list is deployed from a site where its wording is at
+    /// an earlier version: the list keeps the version it had for the same wording, or takes the next one for a new wording,
+    /// so one version never names two wordings.
+    /// </summary>
+    /// <param name="list">The list being saved, after <see cref="Apply"/>.</param>
+    /// <param name="versionBefore">The version the list had before the save.</param>
+    /// <param name="before">The wording read with <see cref="Before"/> before the new values were applied.</param>
+    internal static void KeepFromGoingBack(MailingList list, int versionBefore, string before)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+
+        if (list.ConsentTextVersion >= versionBefore)
+        {
+            return;
+        }
+
+        list.ConsentTextVersion = before is not null && string.Equals(before, Hash(list.ConsentText), StringComparison.Ordinal)
+            ? versionBefore
+            : versionBefore + 1;
+    }
+
+    /// <summary>
     /// Marks the wording a list has before an editor changes it, for a list saved before its versions were tracked this
     /// way, so the change is seen as a new version.
     /// </summary>

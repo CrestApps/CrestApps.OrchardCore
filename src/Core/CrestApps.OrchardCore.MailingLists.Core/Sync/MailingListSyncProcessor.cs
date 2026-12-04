@@ -169,6 +169,21 @@ public sealed class MailingListSyncProcessor
                 return await WaitAsync(item, MailingListSyncWaits.ProviderNotConfigured(providerName), cancellationToken);
             }
 
+            // A list not set up at its provider yet, such as one with no Mailchimp audience chosen, can't take the change
+            // either; it goes out once the list is set up. An erasure has nothing to erase there, and it isn't kept waiting
+            // with the erased person's address.
+            if (string.IsNullOrWhiteSpace(provider.GetDestination(list)))
+            {
+                if (item.Kind == MailingListPushKind.Erase)
+                {
+                    await _queue.CompleteAsync(item, cancellationToken: cancellationToken);
+
+                    return SyncOutcome.Sent;
+                }
+
+                return await WaitAsync(item, MailingListSyncWaits.ListNotSetUp(providerName), cancellationToken);
+            }
+
             result = await provider.PushAsync(list, member, item.Kind, cancellationToken) ?? MailingListPushResult.Failure("The provider gave no answer.", canRetry: true);
 
             if (result.Succeeded)
@@ -216,6 +231,7 @@ public sealed class MailingListSyncProcessor
                 if (list is null || list.IsLocal()
                     || services.GetRequiredService<IMailingListProviderResolver>().Find(list.GetProviderName()) is not { } provider
                     || provider is not IMailingListBatchProvider batchProvider
+                    || string.IsNullOrWhiteSpace(provider.GetDestination(list))
                     || !await provider.IsConfiguredAsync(cancellationToken))
                 {
                     continue;

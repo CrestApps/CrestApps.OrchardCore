@@ -16,7 +16,9 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Sync;
 /// the provider's outbox, which sends a batch of them together when the provider can.
 /// </summary>
 /// <remarks>
-/// The step's data holds a key for each list to send, by list id; the cursor is the list and the last member done.
+/// The step's data holds, for each list to send, by list id, where it sends (its provider and the place there, such as
+/// a Mailchimp audience). The cursor is the list, that place and the last member done, so a list that moves again while
+/// it is being sent starts over from its first member.
 /// </remarks>
 public sealed class MailingListProviderResyncStep : IResumableStep
 {
@@ -69,9 +71,10 @@ public sealed class MailingListProviderResyncStep : IResumableStep
             return true;
         }
 
-        var (cursorList, after) = ReadCursor(context.Cursor);
+        var key = listId + "|" + context.Data[listId];
+        var (cursorKey, after) = ReadCursor(context.Cursor);
 
-        if (!string.Equals(cursorList, listId, StringComparison.Ordinal))
+        if (!string.Equals(cursorKey, key, StringComparison.Ordinal))
         {
             after = 0;
         }
@@ -97,7 +100,7 @@ public sealed class MailingListProviderResyncStep : IResumableStep
             after = loaded.Id;
         }
 
-        context.Cursor = listId + ":" + after.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        context.Cursor = key + ":" + after.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
         return page.Count < PageSize && Done(context, listId);
     }
@@ -127,7 +130,9 @@ public sealed class MailingListProviderResyncStep : IResumableStep
             MailingListPushKind? kind = member?.Status switch
             {
                 MailingListMemberStatus.Subscribed or MailingListMemberStatus.Pending => MailingListPushKind.Upsert,
-                MailingListMemberStatus.Unsubscribed => MailingListPushKind.Unsubscribe,
+                // A member the site cleaned (its own sending bounced) is unsubscribed at the new place too, in case the
+                // address is already there.
+                MailingListMemberStatus.Unsubscribed or MailingListMemberStatus.Cleaned => MailingListPushKind.Unsubscribe,
                 _ => null,
             };
 

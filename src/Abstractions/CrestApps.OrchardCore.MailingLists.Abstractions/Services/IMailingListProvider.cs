@@ -32,6 +32,17 @@ public interface IMailingListProvider
     Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Returns where the provider keeps the list's members, such as a Mailchimp audience's id, or <see langword="null"/>
+    /// while the list isn't set up at the provider yet. Changes to the members wait while there is none, and when it
+    /// changes, the list's members are sent to the new place in the background. The default is the provider itself, for
+    /// a provider that keeps every list in one place.
+    /// </summary>
+    /// <param name="list">The list.</param>
+    /// <returns>The place, or <see langword="null"/>.</returns>
+    string GetDestination(MailingList list)
+        => Name;
+
+    /// <summary>
     /// Sends one member change to the provider. It must be safe to call twice for the same change: the outbox retries.
     /// </summary>
     /// <param name="list">The list.</param>

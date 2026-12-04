@@ -3,7 +3,9 @@ using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore;
 
 namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 
@@ -92,12 +94,20 @@ public sealed class MailingListEmailPreferenceSource : IEmailPreferenceSource
                 : EmailPreferenceChange.Unchanged;
         }
 
+        // The same evidence as a sign-up through the widget: the visitor's address (behind a reverse proxy too) and browser.
+        var clientAddress = _services.GetService<IClientIPAddressAccessor>() is { } addresses
+            ? (await addresses.GetIPAddressAsync())?.ToString()
+            : null;
+        var userAgent = _services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Headers.UserAgent.ToString();
+
         var result = await memberService.SubscribeAsync(new MailingListSubscribeRequest
         {
             ListId = scope.Id,
             Email = address,
             Source = MailingListMemberSources.PreferencesPage,
             ConsentForm = "/" + ConsentConstants.PreferencesPath,
+            ClientAddress = clientAddress,
+            UserAgent = string.IsNullOrWhiteSpace(userAgent) ? null : userAgent,
         }, cancellationToken);
 
         return result.Outcome switch

@@ -16,4 +16,7 @@ internal static class MailingListSyncWaits
 
     internal static string ProviderNotConfigured(string providerName)
         => $"The provider '{providerName}' is not set up. The change waits and is sent once it is.";
+
+    internal static string ListNotSetUp(string providerName)
+        => $"The list is not set up at '{providerName}' yet, such as with no audience chosen. The change waits and is sent once it is.";
 }

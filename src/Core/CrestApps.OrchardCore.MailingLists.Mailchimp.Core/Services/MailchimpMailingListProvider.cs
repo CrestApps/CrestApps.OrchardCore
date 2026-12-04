@@ -61,6 +61,17 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider, IMailin
     public async Task<bool> IsConfiguredAsync(CancellationToken cancellationToken = default)
         => await _credentialsProvider.GetAsync(cancellationToken) is not null;
 
+    /// <summary>
+    /// Returns the list's Mailchimp audience, or <see langword="null"/> while none is chosen: changes wait for one, and a
+    /// list moved to another audience sends its members there.
+    /// </summary>
+    /// <param name="list">The list.</param>
+    /// <returns>The audience's id, or <see langword="null"/>.</returns>
+    public string GetDestination(MailingList list)
+        => list?.GetMailchimpSettings()?.AudienceId is { } audienceId && !string.IsNullOrWhiteSpace(audienceId)
+            ? audienceId.Trim()
+            : null;
+
     /// <inheritdoc/>
     public async Task<MailingListPushResult> PushAsync(MailingList list, MailingListMember member, MailingListPushKind kind, CancellationToken cancellationToken = default)
     {
@@ -117,6 +128,15 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider, IMailin
                     await UpsertAsync(credentials, list, member, settings, plan, email, subscriberHash, cancellationToken);
                     break;
             }
+        }
+        catch (MailchimpApiException exception) when (plan.Action == MailchimpPushAction.Unsubscribe
+            && member.Status == MailingListMemberStatus.Cleaned
+            && exception.StatusCode == System.Net.HttpStatusCode.BadRequest)
+        {
+            // A member the site cleaned is unsubscribed so Mailchimp stops mailing the address. Mailchimp refuses to change
+            // an address it cleaned itself, which it doesn't mail either. (An address not in the audience answers 404,
+            // which the client already takes as done.) Any other refusal, such as a revoked key, fails as usual.
+            return MailingListPushResult.Success(member.ProviderMemberId);
         }
         catch (MailchimpApiException exception)
         {
@@ -366,12 +386,15 @@ public sealed class MailchimpMailingListProvider : IMailingListProvider, IMailin
 
     /// <summary>
     /// Returns whether the list's Mailchimp card maps a profile field to a merge field, so the field is sent to Mailchimp.
+    /// A list with no audience sends nothing, so a value that needs to reach the person, such as a welcome code, goes by
+    /// the site's e-mail instead.
     /// </summary>
     /// <param name="list">The list.</param>
     /// <param name="fieldName">The field's name.</param>
-    /// <returns><see langword="true"/> when the field has a valid merge tag.</returns>
+    /// <returns><see langword="true"/> when the list has an audience and the field has a valid merge tag.</returns>
     public bool Maps(MailingList list, string fieldName)
-        => list?.GetMailchimpSettings()?.MergeFields is { } fields
+        => GetDestination(list) is not null
+            && list.GetMailchimpSettings()?.MergeFields is { } fields
             && fieldName is not null
             && fields.TryGetValue(fieldName, out var tag)
             && MailchimpListSettingsExtensions.IsValidMergeTag(tag);

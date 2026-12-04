@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Outreach.Models;
 
 namespace CrestApps.OrchardCore.Outreach;
@@ -31,6 +32,17 @@ public interface IOutreachAudienceProvider
     /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns>The audiences.</returns>
     Task<IReadOnlyList<OutreachAudienceOption>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns whether a person may send to the provider's audiences, such as a mailing list, on top of the permission the
+    /// send itself asks for. A feature that offers the audiences asks it before it lists them and before it starts a send.
+    /// The default lets everyone who may start the send.
+    /// </summary>
+    /// <param name="user">The person.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns><see langword="true"/> when the person may.</returns>
+    Task<bool> CanSendAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => Task.FromResult(true);
 
     /// <summary>
     /// Returns one audience, whether people can pick it now or not.

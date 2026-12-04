@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.Outreach;
 using CrestApps.OrchardCore.Outreach.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 
 namespace CrestApps.OrchardCore.MailingLists.Core.Services;
@@ -14,6 +16,7 @@ namespace CrestApps.OrchardCore.MailingLists.Core.Services;
 public sealed class MailingListOutreachAudienceProvider : IOutreachAudienceProvider
 {
     private readonly IMailingListManager _lists;
+    private readonly IAuthorizationService _authorizationService;
 
     internal readonly IStringLocalizer S;
 
@@ -21,10 +24,15 @@ public sealed class MailingListOutreachAudienceProvider : IOutreachAudienceProvi
     /// Initializes a new instance of the <see cref="MailingListOutreachAudienceProvider"/> class.
     /// </summary>
     /// <param name="lists">The lists.</param>
+    /// <param name="authorizationService">The authorization service, to tell who may send to a list.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
-    public MailingListOutreachAudienceProvider(IMailingListManager lists, IStringLocalizer<MailingListOutreachAudienceProvider> stringLocalizer)
+    public MailingListOutreachAudienceProvider(
+        IMailingListManager lists,
+        IAuthorizationService authorizationService,
+        IStringLocalizer<MailingListOutreachAudienceProvider> stringLocalizer)
     {
         _lists = lists;
+        _authorizationService = authorizationService;
         S = stringLocalizer;
     }
 
@@ -46,6 +54,14 @@ public sealed class MailingListOutreachAudienceProvider : IOutreachAudienceProvi
             .Where(list => list.IsEnabled)
             .OrderBy(list => list.DisplayText, StringComparer.CurrentCultureIgnoreCase)
             .Select(list => new OutreachAudienceOption(list.ItemId, list.DisplayText ?? list.Name, IsAvailable: true))];
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// Sending to everyone on a list is for the people who manage the lists, not for everyone who may send group messages
+    /// or campaigns.
+    /// </remarks>
+    public async Task<bool> CanSendAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => user is not null && await _authorizationService.AuthorizeAsync(user, MailingListsPermissions.ManageMailingLists);
 
     /// <inheritdoc/>
     public async Task<OutreachAudienceOption> FindAsync(string id, CancellationToken cancellationToken = default)

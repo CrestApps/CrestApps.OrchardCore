@@ -409,6 +409,31 @@ public sealed class MarketingTests
         Assert.DoesNotContain("color:red", text);
     }
 
+    [Fact]
+    public async Task AScheduledCampaign_WhoseAddressCantSendBulkMailWhenItStarts_GoesBackToADraft_WithoutARun()
+    {
+        // Arrange: the address could send bulk mail when the campaign was scheduled, but by the time it starts it sends
+        // through a transport that can't add the one-click unsubscribe headers.
+        var segment = new Segment { ItemId = "lapsed", Rules = new SegmentRules { LastOrderAtLeastDaysAgo = 90 } };
+        var campaign = new Campaign { ItemId = "winback", Name = "Win back", SegmentId = "lapsed", SenderAddress = MarketingMessagingDoubles.SenderAddress, Subject = "We miss you", Body = "<p>Come back</p>", Status = CampaignStatus.Scheduled, ScheduledUtc = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc) };
+        var check = new Mock<IBulkSendCheck>();
+        check.Setup(value => value.CheckAsync(OmnichannelConstants.Channels.Email, MarketingMessagingDoubles.SenderAddress, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("The address can't add the List-Unsubscribe header.");
+        var sent = new List<MessagingDirectSendRequest>();
+        await using var harness = await CreateCampaignHarnessAsync(campaign, segment, sent, bulkSendCheck: check.Object);
+
+        // Act
+        var started = await StartSendingAsync(harness, campaign);
+        await harness.ProcessDueAsync();
+
+        // Assert
+        Assert.False(started);
+        Assert.Equal(CampaignStatus.Draft, campaign.Status);
+        Assert.Null(campaign.StartedUtc);
+        Assert.True(string.IsNullOrEmpty(campaign.OutreachRunId));
+        Assert.Empty(sent);
+    }
+
     private static async Task<bool> StartSendingAsync(OutreachTestHarness harness, Campaign campaign)
     {
         await using var scope = harness.Services.CreateAsyncScope();
@@ -419,7 +444,7 @@ public sealed class MarketingTests
         return started;
     }
 
-    private static Task<OutreachTestHarness> CreateCampaignHarnessAsync(Campaign campaign, Segment segment, List<MessagingDirectSendRequest> sent, string cursor = null, bool emailSucceeds = true, bool emailProvider = true, IConsentService consent = null, ILiquidTemplateManager liquid = null, string hold = null, MessagingBroadcastQueueOutcomes outcomes = null)
+    private static Task<OutreachTestHarness> CreateCampaignHarnessAsync(Campaign campaign, Segment segment, List<MessagingDirectSendRequest> sent, string cursor = null, bool emailSucceeds = true, bool emailProvider = true, IConsentService consent = null, ILiquidTemplateManager liquid = null, string hold = null, MessagingBroadcastQueueOutcomes outcomes = null, IBulkSendCheck bulkSendCheck = null)
     {
         var campaigns = new Mock<ICampaignStore>();
         campaigns.Setup(store => store.FindByIdAsync(campaign.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(campaign);
@@ -467,6 +492,11 @@ public sealed class MarketingTests
             if (consent is not null)
             {
                 services.AddSingleton(consent);
+            }
+
+            if (bulkSendCheck is not null)
+            {
+                services.AddSingleton(bulkSendCheck);
             }
         });
     }

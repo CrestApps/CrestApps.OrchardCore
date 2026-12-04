@@ -98,11 +98,41 @@ public sealed class MailingListConsentTextVersionTests
         Assert.Equal(3, imported.ConsentTextVersion);
     }
 
+    [Fact]
+    public async Task AListDeployedFromASiteWhereItsWordingIsAtAnEarlierVersion_NeverGoesBack()
+    {
+        // Arrange: this site is at version 3; the other site has another wording at version 1.
+        var handler = Handler();
+        var list = new MailingList { ItemId = "list1", Name = "news", ConsentText = "One." };
+        await handler.CreatingAsync(new CreatingContext<MailingList>(list), TestContext.Current.CancellationToken);
+        list.ConsentText = "Two.";
+        await handler.UpdatingAsync(new UpdatingContext<MailingList>(list, new JsonObject()), TestContext.Current.CancellationToken);
+        list.ConsentText = "Three.";
+        await handler.UpdatingAsync(new UpdatingContext<MailingList>(list, new JsonObject()), TestContext.Current.CancellationToken);
+
+        var other = new MailingList { ItemId = "list1", Name = "news", ConsentText = "Elsewhere." };
+        await Handler().CreatingAsync(new CreatingContext<MailingList>(other), TestContext.Current.CancellationToken);
+        var deployed = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            other.ConsentText,
+            other.ConsentTextVersion,
+            Properties = other.Properties,
+        })).AsObject();
+
+        // Act
+        await handler.UpdatingAsync(new UpdatingContext<MailingList>(list, deployed), TestContext.Current.CancellationToken);
+
+        // Assert: a new wording takes the next version here, so version 1 never names two wordings.
+        Assert.Equal("Elsewhere.", list.ConsentText);
+        Assert.Equal(4, list.ConsentTextVersion);
+    }
+
     private static MailingListHandler Handler()
         => new(
             store: null,
             settingsValidators: [],
             steps: null,
+            providers: null,
             Mock.Of<IHttpContextAccessor>(),
             Mock.Of<IClock>(clock => clock.UtcNow == new DateTime(2026, 12, 3, 12, 0, 0, DateTimeKind.Utc)),
             new PassThroughStringLocalizer<MailingListHandler>());

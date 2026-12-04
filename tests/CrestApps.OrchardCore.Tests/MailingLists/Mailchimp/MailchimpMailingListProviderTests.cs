@@ -535,4 +535,57 @@ public sealed class MailchimpMailingListProviderTests
         // Assert
         Assert.Equal(maps, result);
     }
+
+    [Fact]
+    public void Maps_NothingForAListWithNoAudience_SoTheWelcomeCodeGoesByTheSitesEmail()
+    {
+        // Arrange: the code is mapped, but no audience is chosen, so nothing would reach Mailchimp.
+        using var context = new MailchimpTestContext();
+        var list = MailchimpTestContext.List(configure: settings =>
+        {
+            settings.AudienceId = null;
+            settings.MergeFields = new(StringComparer.OrdinalIgnoreCase) { ["WelcomeCode"] = "WELCOME" };
+        });
+
+        // Act
+        var maps = context.Provider.Maps(list, "WelcomeCode");
+        var destination = context.Provider.GetDestination(list);
+
+        // Assert
+        Assert.False(maps);
+        Assert.Null(destination);
+    }
+
+    [Fact]
+    public async Task PushAsync_AnUnsubscribeOfAMemberTheSiteCleaned_ThatMailchimpRefuses_CountsAsSent()
+    {
+        // Arrange: Mailchimp cleaned the address itself, so it refuses the change.
+        using var context = new MailchimpTestContext();
+        var list = MailchimpTestContext.List();
+        var member = MailchimpTestContext.Member("gone@example.com", MailingListMemberStatus.Cleaned);
+        context.Handler.Problem(HttpMethod.Patch, MailchimpTestContext.MemberPath("gone@example.com"), HttpStatusCode.BadRequest, "Member In Compliance State", "The member was cleaned and can't be changed.");
+
+        // Act
+        var result = await context.Provider.PushAsync(list, member, MailingListPushKind.Unsubscribe, TestContext.Current.CancellationToken);
+
+        // Assert: the address isn't mailed there either way, so the change isn't left failing.
+        Assert.True(result.Succeeded);
+        Assert.Single(context.Handler.CallsTo(HttpMethod.Patch, MailchimpTestContext.MemberPath("gone@example.com")));
+    }
+
+    [Fact]
+    public async Task PushAsync_AnUnsubscribeOfAMemberTheSiteCleaned_WithARevokedKey_Fails()
+    {
+        // Arrange: Mailchimp refuses the key, so the address may still be mailed there.
+        using var context = new MailchimpTestContext();
+        var list = MailchimpTestContext.List();
+        var member = MailchimpTestContext.Member("gone@example.com", MailingListMemberStatus.Cleaned);
+        context.Handler.Problem(HttpMethod.Patch, MailchimpTestContext.MemberPath("gone@example.com"), HttpStatusCode.Unauthorized, "API Key Invalid", "Your API key may be invalid, or you've attempted to access the wrong datacenter.");
+
+        // Act
+        var result = await context.Provider.PushAsync(list, member, MailingListPushKind.Unsubscribe, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(result.Succeeded);
+    }
 }

@@ -1,5 +1,6 @@
 using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Outreach;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Telemetry;
@@ -23,6 +24,7 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
     private readonly IMessagingBroadcastStore _broadcastStore;
     private readonly IOutreachEngine _outreachEngine;
     private readonly IEnumerable<IOutreachAudienceProvider> _audienceProviders;
+    private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -31,18 +33,22 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
     /// </summary>
     /// <param name="broadcastStore">The broadcast store.</param>
     /// <param name="outreachEngine">The outreach engine that sends the broadcasts.</param>
+    /// <param name="audienceProviders">The audiences a broadcast can be sent to, such as a mailing list.</param>
+    /// <param name="bulkSendChecks">The checks a sending address must pass to send bulk mail.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public MessagingBroadcastService(
         IMessagingBroadcastStore broadcastStore,
         IOutreachEngine outreachEngine,
         IEnumerable<IOutreachAudienceProvider> audienceProviders,
+        IEnumerable<IBulkSendCheck> bulkSendChecks,
         IClock clock,
         ILogger<MessagingBroadcastService> logger)
     {
         _broadcastStore = broadcastStore;
         _outreachEngine = outreachEngine;
         _audienceProviders = audienceProviders;
+        _bulkSendChecks = bulkSendChecks;
         _clock = clock;
         _logger = logger;
     }
@@ -79,6 +85,20 @@ public sealed class MessagingBroadcastService : IMessagingBroadcastService
 
             _logger.LogWarning("Broadcast {BroadcastId} failed: a channel, a sending address and a body are required.", broadcast.ItemId.SanitizeLogValue());
             MessagingTelemetry.RecordBroadcast(null, MessagingTelemetry.BroadcastResults.Rejected);
+
+            return;
+        }
+
+        // Checked again as the broadcast starts, not only when it was queued: the sending address may have moved since to
+        // a transport that can't add the one-click unsubscribe headers mailbox providers require of bulk mail.
+        if (await _bulkSendChecks.FindProblemAsync(broadcast.Channel, broadcast.ServiceAddress, cancellationToken) is { } problem)
+        {
+            broadcast.Status = MessagingBroadcastStatus.Failed;
+            broadcast.CompletedUtc = _clock.UtcNow;
+            await _broadcastStore.UpdateAsync(broadcast, cancellationToken);
+
+            _logger.LogWarning("Broadcast {BroadcastId} failed: {Problem}", broadcast.ItemId.SanitizeLogValue(), problem.SanitizeLogValue());
+            MessagingTelemetry.RecordBroadcast(broadcast.Channel, MessagingTelemetry.BroadcastResults.Rejected);
 
             return;
         }

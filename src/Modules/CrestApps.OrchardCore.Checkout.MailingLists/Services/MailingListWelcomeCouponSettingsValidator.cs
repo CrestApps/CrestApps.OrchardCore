@@ -67,7 +67,7 @@ internal sealed partial class MailingListWelcomeCouponSettingsValidator : IMaili
         if (settings.Delivery == MailingListCouponDelivery.Provider
             && _providers.Resolve(list)?.MapsProfileField(list, CheckoutMailingListsConstants.ProfileFields.WelcomeCode) != true)
         {
-            errors.Add(new ValidationResult(S["Only a list whose provider keeps the welcome code, such as Mailchimp with the code mapped to a merge field, can let its provider send the code."], [nameof(MailingListWelcomeCoupon.Delivery)]));
+            errors.Add(new ValidationResult(S["Only a list whose provider keeps the welcome code, such as Mailchimp with an audience chosen and the code mapped to a merge field, can let its provider send the code."], [nameof(MailingListWelcomeCoupon.Delivery)]));
         }
 
         return errors;

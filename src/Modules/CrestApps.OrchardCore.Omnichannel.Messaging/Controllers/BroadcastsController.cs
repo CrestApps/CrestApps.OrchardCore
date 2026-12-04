@@ -181,14 +181,18 @@ public sealed class BroadcastsController : Controller
             {
                 ModelState.AddModelError(nameof(model.Audience), S["{0} can't be sent to on {1}.", audienceProvider.DisplayName, channel.DisplayName]);
             }
-            else if (await BulkSendProblemAsync(channel.Name, endpoint.Value) is { } problem)
-            {
-                ModelState.AddModelError(nameof(model.EndpointId), problem);
-            }
         }
         else if (recipients.Count == 0)
         {
             ModelState.AddModelError(nameof(model.RecipientsText), S["At least one recipient is required."]);
+        }
+
+        // Every broadcast is bulk mail, to an audience or to the people picked, so the sending address must be able to send
+        // it the way mailbox providers require, such as with the one-click unsubscribe headers.
+        if (channel is not null && endpoint is not null
+            && await _bulkSendChecks.FindProblemAsync(channel.Name, endpoint.Value, HttpContext.RequestAborted) is { } problem)
+        {
+            ModelState.AddModelError(nameof(model.EndpointId), problem);
         }
 
         // A recipient who already has a conversation gets the message in it, and that conversation may belong to a
@@ -244,6 +248,12 @@ public sealed class BroadcastsController : Controller
 
         foreach (var provider in _audienceProviders.OrderBy(provider => provider.DisplayName, StringComparer.CurrentCultureIgnoreCase))
         {
+            // Some audiences, such as mailing lists, are only for the people allowed to send to them.
+            if (!await provider.CanSendAsync(User, HttpContext.RequestAborted))
+            {
+                continue;
+            }
+
             var group = new SelectListGroup { Name = provider.DisplayName };
 
             foreach (var option in await provider.ListAsync(HttpContext.RequestAborted))
@@ -271,22 +281,10 @@ public sealed class BroadcastsController : Controller
         var id = audience[(separator + 1)..];
         var provider = _audienceProviders.FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.Ordinal));
 
-        return provider is not null && await provider.FindAsync(id, HttpContext.RequestAborted) is { IsAvailable: true }
+        return provider is not null
+            && await provider.CanSendAsync(User, HttpContext.RequestAborted)
+            && await provider.FindAsync(id, HttpContext.RequestAborted) is { IsAvailable: true }
             ? (provider, id)
             : (null, null);
-    }
-
-    // Why the address can't send bulk mail as mailbox providers require, such as without the List-Unsubscribe header.
-    private async Task<string> BulkSendProblemAsync(string channel, string serviceAddress)
-    {
-        foreach (var check in _bulkSendChecks)
-        {
-            if (await check.CheckAsync(channel, serviceAddress, HttpContext.RequestAborted) is { } problem)
-            {
-                return problem;
-            }
-        }
-
-        return null;
     }
 }

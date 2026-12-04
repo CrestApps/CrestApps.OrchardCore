@@ -381,6 +381,10 @@ public sealed class CampaignsAdminController : Controller
             {
                 ModelState.AddModelError(nameof(model.AudienceKind), S["Campaigns go to a mailing list only while the Mailing Lists feature is on. Choose a segment."]);
             }
+            else if (!await _mailingLists.CanSendAsync(User, HttpContext.RequestAborted))
+            {
+                ModelState.AddModelError(nameof(model.AudienceKind), S["You are not allowed to send to mailing lists. Choose a segment."]);
+            }
             else if (string.IsNullOrEmpty(model.MailingListId) || await _mailingLists.FindAsync(model.MailingListId, HttpContext.RequestAborted) is not { IsAvailable: true })
             {
                 ModelState.AddModelError(nameof(model.MailingListId), S["Choose the mailing list it goes to."]);
@@ -440,8 +444,8 @@ public sealed class CampaignsAdminController : Controller
         model.HasBaseUrl = !string.IsNullOrWhiteSpace((await _siteService.GetSiteSettingsAsync()).BaseUrl);
         model.BulkSendProblem = await _campaignService.BulkSendProblemAsync(model.SenderAddress, HttpContext.RequestAborted);
         model.Segments = [.. (await _segments.ListAllAsync(HttpContext.RequestAborted)).Select(segment => new SelectListItem(segment.Name, segment.ItemId, segment.ItemId == model.SegmentId))];
-        model.CanSendToMailingLists = _mailingLists is not null;
-        model.MailingLists = _mailingLists is null
+        model.CanSendToMailingLists = _mailingLists is not null && await _mailingLists.CanSendAsync(User, HttpContext.RequestAborted);
+        model.MailingLists = !model.CanSendToMailingLists
             ? []
             : [.. (await _mailingLists.ListAsync(HttpContext.RequestAborted)).Select(list => new SelectListItem(list.DisplayText, list.Id, list.Id == model.MailingListId))];
 

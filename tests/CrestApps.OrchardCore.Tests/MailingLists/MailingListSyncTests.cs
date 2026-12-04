@@ -117,6 +117,44 @@ public sealed class MailingListSyncTests
     }
 
     [Fact]
+    public async Task RunBatchAsync_AListNotSetUpAtItsProvider_KeepsTheChangeWaiting_WithoutUsingAnAttempt()
+    {
+        // Arrange: the list moved to the provider, but its place there (a Mailchimp audience) isn't chosen yet.
+        var provider = Provider(configured: true);
+        provider.Setup(source => source.GetDestination(It.IsAny<MailingList>())).Returns((string)null);
+        var fixture = new ProcessorFixture(provider.Object);
+        var member = await fixture.ClaimAsync(MailingListPushKind.Upsert);
+
+        // Act
+        var result = await fixture.Processor.RunBatchAsync(TestContext.Current.CancellationToken);
+
+        // Assert: nothing is pushed or failed for good; the change goes out once the list is set up.
+        Assert.Equal(1, result.Waiting);
+        fixture.VerifyWaited(Times.Once());
+        provider.Verify(source => source.PushAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()), Times.Never());
+        Assert.Equal(MailingListSyncState.Pending, member.SyncState);
+        Assert.Equal(MailingListSyncWaits.ListNotSetUp(ProviderName), member.SyncError);
+    }
+
+    [Fact]
+    public async Task RunBatchAsync_AnErasureForAListNotSetUpAtItsProvider_IsCompleted_NotKeptWaiting()
+    {
+        // Arrange: nothing of the person can be at a place the list doesn't have yet.
+        var provider = Provider(configured: true);
+        provider.Setup(source => source.GetDestination(It.IsAny<MailingList>())).Returns((string)null);
+        var fixture = new ProcessorFixture(provider.Object);
+        await fixture.ClaimAsync(MailingListPushKind.Erase);
+
+        // Act
+        var result = await fixture.Processor.RunBatchAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal(0, result.Waiting);
+        provider.Verify(source => source.PushAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()), Times.Never());
+        fixture.Queue.Verify(work => work.CompleteAsync(It.IsAny<MailingListSyncItem>(), It.IsAny<Action<MailingListSyncItem>>(), It.IsAny<CancellationToken>()), Times.Once());
+    }
+
+    [Fact]
     public async Task RunBatchAsync_AnErasureForAProviderWhoseFeatureIsOff_Waits()
     {
         // Arrange
@@ -230,6 +268,7 @@ public sealed class MailingListSyncTests
         provider.SetupGet(source => source.Name).Returns(ProviderName);
         provider.SetupGet(source => source.Capabilities).Returns(MailingListProviderCapabilities.ReportsChanges);
         provider.Setup(source => source.IsConfiguredAsync(It.IsAny<CancellationToken>())).ReturnsAsync(configured);
+        provider.Setup(source => source.GetDestination(It.IsAny<MailingList>())).Returns("audience-1");
         provider.Setup(source => source.PushAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(MailingListPushResult.Success("mc-1"));
 

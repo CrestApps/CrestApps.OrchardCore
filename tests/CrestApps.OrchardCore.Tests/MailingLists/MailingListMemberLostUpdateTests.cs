@@ -106,6 +106,7 @@ public sealed class MailingListMemberLostUpdateTests : IAsyncLifetime
         provider.SetupGet(source => source.Name).Returns("Mailchimp");
         provider.SetupGet(source => source.Capabilities).Returns(MailingListProviderCapabilities.ReportsChanges);
         provider.Setup(source => source.IsConfiguredAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        provider.Setup(source => source.GetDestination(It.IsAny<MailingList>())).Returns("audience-1");
         provider.Setup(source => source.PushAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()))
             .Returns(async () =>
             {

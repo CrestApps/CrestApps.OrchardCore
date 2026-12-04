@@ -240,8 +240,9 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
     public Task<int> CleanAsync(string email, string source, string reason = null, CancellationToken cancellationToken = default)
         => EndMembershipsAsync(listId: null, email, MailingListMemberStatus.Cleaned, source, reason, cancellationToken);
 
-    // Unsubscribes or cleans the active memberships of an address, one list or every list. An unsubscribe goes to the
-    // provider; a clean doesn't, since a provider sees its own bounces and refuses to change an address it cleaned.
+    // Unsubscribes or cleans the active memberships of an address, one list or every list. Both go to the provider as an
+    // unsubscribe: a clean here comes from the site's own sending (a hard bounce, a suppression), which the provider never
+    // saw, and it must stop mailing the address too. A provider's own clean arrives as a provider change instead.
     private async Task<int> EndMembershipsAsync(string listId, string email, MailingListMemberStatus status, string source, string reason, CancellationToken cancellationToken)
     {
         var normalized = EmailAddresses.Normalize(email);
@@ -287,10 +288,7 @@ public sealed class DefaultMailingListMemberService : IMailingListMemberService
             MailingListMemberChanges.Move(member, status, _clock.UtcNow);
             member.UnsubscribeReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
 
-            if (status == MailingListMemberStatus.Unsubscribed)
-            {
-                await _syncQueue.QueueAsync(list, member, MailingListPushKind.Unsubscribe, cancellationToken);
-            }
+            await _syncQueue.QueueAsync(list, member, MailingListPushKind.Unsubscribe, cancellationToken);
 
             await _members.UpdateAsync(member, cancellationToken);
             await _observers.UnsubscribedAsync(MailingListMemberChanges.Context(member, list, previous, source, silent: true));

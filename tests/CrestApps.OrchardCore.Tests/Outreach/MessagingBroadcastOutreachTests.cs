@@ -272,6 +272,27 @@ public sealed class MessagingBroadcastOutreachTests
     }
 
     [Fact]
+    public async Task ABroadcastFromAnAddressThatCantSendBulkMailWhenItStarts_Fails_WithoutARun()
+    {
+        // Arrange: the address could send bulk mail when the broadcast was queued, but by the time it starts it sends
+        // through a transport that can't add the one-click unsubscribe headers.
+        var broadcast = NewBroadcast(["+15551110001"]);
+        var sentTo = new List<string>();
+        var check = new Mock<IBulkSendCheck>();
+        check.Setup(value => value.CheckAsync("SMS", "+15553334444", It.IsAny<CancellationToken>()))
+            .ReturnsAsync("The address can't add the List-Unsubscribe header.");
+        await using var harness = await CreateAsync(broadcast, sentTo, bulkSendCheck: check.Object);
+
+        // Act
+        await StartAsync(harness, broadcast);
+
+        // Assert
+        Assert.Equal(MessagingBroadcastStatus.Failed, broadcast.Status);
+        Assert.Null(broadcast.OutreachRunId);
+        Assert.Empty(sentTo);
+    }
+
+    [Fact]
     public async Task ABroadcastAlreadyOnTheEngine_IsNotStartedTwice()
     {
         // Arrange
@@ -361,7 +382,7 @@ public sealed class MessagingBroadcastOutreachTests
         Assert.False(string.IsNullOrEmpty(broadcast.OutreachRunId));
     }
 
-    private static Task<OutreachTestHarness> CreateAsync(MessagingBroadcast broadcast, List<string> sentTo, IConsentService consent = null, string refuse = null, string hold = null)
+    private static Task<OutreachTestHarness> CreateAsync(MessagingBroadcast broadcast, List<string> sentTo, IConsentService consent = null, string refuse = null, string hold = null, IBulkSendCheck bulkSendCheck = null)
     {
         var store = new Mock<IMessagingBroadcastStore>();
         store.Setup(value => value.FindByIdAsync(broadcast.ItemId, It.IsAny<CancellationToken>())).ReturnsAsync(broadcast);
@@ -419,6 +440,11 @@ public sealed class MessagingBroadcastOutreachTests
             if (consent is not null)
             {
                 services.AddSingleton(consent);
+            }
+
+            if (bulkSendCheck is not null)
+            {
+                services.AddSingleton(bulkSendCheck);
             }
 
             services.AddScoped<IMessagingBroadcastService, MessagingBroadcastService>();

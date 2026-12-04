@@ -40,6 +40,7 @@ public sealed class AdminController : Controller
     private readonly MessagingContactSearch _contactSearch;
     private readonly MessagingAttachmentUploads _attachmentUploads;
     private readonly MessagingSenderLines _senderLines;
+    private readonly IEnumerable<IBulkSendCheck> _bulkSendChecks;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly ILogger _logger;
@@ -60,6 +61,7 @@ public sealed class AdminController : Controller
         MessagingContactSearch contactSearch,
         MessagingAttachmentUploads attachmentUploads,
         MessagingSenderLines senderLines,
+        IEnumerable<IBulkSendCheck> bulkSendChecks,
         IAuthorizationService authorizationService,
         INotifier notifier,
         ILogger<AdminController> logger,
@@ -78,6 +80,7 @@ public sealed class AdminController : Controller
         _contactSearch = contactSearch;
         _attachmentUploads = attachmentUploads;
         _senderLines = senderLines;
+        _bulkSendChecks = bulkSendChecks;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _logger = logger;
@@ -276,6 +279,13 @@ public sealed class AdminController : Controller
             if (recipients.Count > 1 && !channel.Capabilities.SupportsBroadcast)
             {
                 ModelState.AddModelError(nameof(model.Recipients), S["{0} does not support group messages. Send to one recipient at a time.", channel.DisplayName]);
+            }
+            else if (recipients.Count > 1
+                && await _bulkSendChecks.FindProblemAsync(channel.Name, endpoint.Value, HttpContext.RequestAborted) is { } bulkProblem)
+            {
+                // A group message is sent as a broadcast, which is bulk mail: the address must send it the way mailbox
+                // providers require, such as with the one-click unsubscribe headers.
+                ModelState.AddModelError(nameof(model.EndpointId), bulkProblem);
             }
         }
 

@@ -58,7 +58,8 @@ var result = await memberService.SubscribeAsync(new MailingListSubscribeRequest
     Email = email,
     Source = "Checkout",
     SourceName = "checkout-page",
-    ClientAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+    // Orchard Core's IClientIPAddressAccessor gives the visitor's address behind a reverse proxy too.
+    ClientAddress = (await clientIPAddressAccessor.GetIPAddressAsync())?.ToString(),
     ConsentForm = "/checkout",
 });
 ```

@@ -499,13 +499,15 @@ public sealed class DefaultMailingListMemberServiceTests
         // Act
         var changed = await harness.Service.CleanAsync("Ada@Example.com", MailingListMemberSources.Bounce, "HardBounce", TestContext.Current.CancellationToken);
 
-        // Assert: both active memberships are cleaned, the one that left stays as it is, and no provider is told.
+        // Assert: both active memberships are cleaned, the one that left stays as it is, and the provider of each cleaned
+        // membership is told to stop mailing the address (an unsubscribe), since the bounce came from the site's sending.
         Assert.Equal(2, changed);
         Assert.Equal(MailingListMemberStatus.Cleaned, harness.Members.All.Single(member => member.ListId == subscribed.ItemId).Status);
         Assert.Equal(MailingListMemberStatus.Cleaned, harness.Members.All.Single(member => member.ListId == pending.ItemId).Status);
         Assert.Equal("HardBounce", harness.Members.All.Single(member => member.ListId == pending.ItemId).UnsubscribeReason);
         Assert.Equal(MailingListMemberStatus.Unsubscribed, harness.Members.All.Single(member => member.ListId == left.ItemId).Status);
-        harness.Sync.Verify(queue => queue.QueueAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsAny<MailingListPushKind>(), It.IsAny<CancellationToken>()), Times.Never());
+        harness.Sync.Verify(queue => queue.QueueAsync(It.IsAny<MailingList>(), It.Is<MailingListMember>(member => member.Status == MailingListMemberStatus.Cleaned), MailingListPushKind.Unsubscribe, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        harness.Sync.Verify(queue => queue.QueueAsync(It.IsAny<MailingList>(), It.IsAny<MailingListMember>(), It.IsNotIn(MailingListPushKind.Unsubscribe), It.IsAny<CancellationToken>()), Times.Never());
     }
 
     [Fact]

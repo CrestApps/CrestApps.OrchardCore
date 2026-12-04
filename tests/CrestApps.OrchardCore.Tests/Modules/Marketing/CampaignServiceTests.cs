@@ -134,7 +134,8 @@ public sealed class CampaignServiceTests
             conversationService: null,
             outreachEngine: null,
             progressReader: null,
-            bulkSendChecks: []);
+            bulkSendChecks: [],
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<CampaignService>.Instance);
     }
 
     private static Campaign Draft(int? hoursFromNow)

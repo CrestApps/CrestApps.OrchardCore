@@ -31,6 +31,7 @@ public sealed partial class MailingListHandler : AuditedCatalogEntryHandlerBase<
     private readonly MailingListStore _store;
     private readonly IEnumerable<IMailingListSettingsValidator> _settingsValidators;
     private readonly ResumableSteps _steps;
+    private readonly IMailingListProviderResolver _providers;
 
     internal readonly IStringLocalizer S;
 
@@ -39,6 +40,8 @@ public sealed partial class MailingListHandler : AuditedCatalogEntryHandlerBase<
     /// </summary>
     /// <param name="store">The list store, to keep names unique.</param>
     /// <param name="settingsValidators">The checks of the settings other modules keep on a list.</param>
+    /// <param name="steps">The resumable steps, to send a list's members to the place it moved to.</param>
+    /// <param name="providers">The providers, to tell where a list's members are sent.</param>
     /// <param name="httpContextAccessor">The accessor that gives the user making the change.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="stringLocalizer">The localizer.</param>
@@ -46,6 +49,7 @@ public sealed partial class MailingListHandler : AuditedCatalogEntryHandlerBase<
         MailingListStore store,
         IEnumerable<IMailingListSettingsValidator> settingsValidators,
         ResumableSteps steps,
+        IMailingListProviderResolver providers,
         IHttpContextAccessor httpContextAccessor,
         IClock clock,
         IStringLocalizer<MailingListHandler> stringLocalizer)
@@ -54,6 +58,7 @@ public sealed partial class MailingListHandler : AuditedCatalogEntryHandlerBase<
         _store = store;
         _settingsValidators = settingsValidators;
         _steps = steps;
+        _providers = providers;
         S = stringLocalizer;
     }
 
@@ -62,36 +67,57 @@ public sealed partial class MailingListHandler : AuditedCatalogEntryHandlerBase<
     {
         await base.CreatingAsync(context, cancellationToken);
 
-        context.Model.Put(new MailingListProviderMarker { ProviderName = context.Model.GetProviderName() });
+        context.Model.Put(new MailingListProviderMarker
+        {
+            ProviderName = context.Model.GetProviderName(),
+            Destination = MailingListDestinations.Of(context.Model, _providers, out _),
+        });
         MailingListConsentTextMarker.Apply(context.Model);
     }
 
     /// <inheritdoc/>
     public override async Task UpdatingAsync(UpdatingContext<MailingList> context, CancellationToken cancellationToken = default)
     {
-        // Read before the new values are applied: a recipe that sends the list's properties replaces the marker.
+        // Read before the new values are applied: a recipe or a deployment that sends the list's properties replaces the
+        // markers with the ones of the site it came from.
         var consentTextBefore = MailingListConsentTextMarker.Before(context.Model);
+        var consentVersionBefore = context.Model.ConsentTextVersion;
+        var markerBefore = context.Model.TryGet<MailingListProviderMarker>(out var stored) && stored is not null
+            ? stored
+            : new MailingListProviderMarker
+            {
+                // A list saved before the marker existed: where it sends is where its stored settings say.
+                ProviderName = context.Model.GetProviderName(),
+                Destination = MailingListDestinations.Of(context.Model, _providers, out _),
+            };
 
         await base.UpdatingAsync(context, cancellationToken);
 
         var list = context.Model;
-        var provider = list.GetProviderName();
+        var destination = MailingListDestinations.Of(list, _providers, out var known);
 
-        // A list that moved to another provider, from the editor or a recipe, sends its members there in the background,
-        // and the new provider's first reconciliation starts afresh.
-        if (list.TryGet<MailingListProviderMarker>(out var marker)
-            && marker is not null
-            && !string.Equals(marker.ProviderName, provider, StringComparison.Ordinal)
-            && !list.IsLocal())
+        if (!known)
         {
-            await _steps.RequestAsync(MailingListProviderResyncStep.StepName, new Dictionary<string, string> { [list.ItemId] = provider });
-            list.Put(new MailingListReconciliationState());
+            // The list's provider is off, so where it sends can't be told: the marker stays as it was until it's back.
+            list.Put(markerBefore);
         }
+        else
+        {
+            // A list that moved to another provider, or to another place at it (another Mailchimp audience), from the
+            // editor, a recipe or a deployment, sends its members there in the background, and the first reconciliation
+            // there starts afresh. A list not set up at its provider yet (no audience chosen) waits for it.
+            if (destination is not null && !string.Equals(markerBefore.Destination, destination, StringComparison.Ordinal))
+            {
+                await _steps.RequestAsync(MailingListProviderResyncStep.StepName, new Dictionary<string, string> { [list.ItemId] = destination });
+                list.Put(new MailingListReconciliationState());
+            }
 
-        list.Put(new MailingListProviderMarker { ProviderName = provider });
+            list.Put(new MailingListProviderMarker { ProviderName = list.GetProviderName(), Destination = destination });
+        }
 
         // A new wording is a new version, so the evidence of each member says which one they agreed to.
         MailingListConsentTextMarker.Apply(list, consentTextBefore);
+        MailingListConsentTextMarker.KeepFromGoingBack(list, consentVersionBefore, consentTextBefore);
     }
 
     public override async Task ValidatingAsync(ValidatingContext<MailingList> context, CancellationToken cancellationToken = default)

@@ -101,11 +101,12 @@ public sealed class MailchimpPushPlannerTests
     [InlineData(MailingListMemberStatus.Unsubscribed, MailchimpPushAction.Unsubscribe)]
     [InlineData(MailingListMemberStatus.Subscribed, MailchimpPushAction.Skip)]
     [InlineData(MailingListMemberStatus.Pending, MailchimpPushAction.Unsubscribe)]
-    [InlineData(MailingListMemberStatus.Cleaned, MailchimpPushAction.Skip)]
-    public void Plan_AQueuedUnsubscribe_IsSkippedOnlyOnceTheMemberConfirmedASignUpAgainOrWasCleaned(MailingListMemberStatus status, MailchimpPushAction expected)
+    [InlineData(MailingListMemberStatus.Cleaned, MailchimpPushAction.Unsubscribe)]
+    public void Plan_AQueuedUnsubscribe_IsSkippedOnlyOnceTheMemberConfirmedASignUpAgain(MailingListMemberStatus status, MailchimpPushAction expected)
     {
         // Arrange: an unsubscribe retried after the person signed up again finds them subscribed, or pending when they
-        // haven't confirmed yet. A pending sign-up is not consent, so the unsubscribe still goes out.
+        // haven't confirmed yet. A pending sign-up is not consent, so the unsubscribe still goes out. A member the site
+        // cleaned (its own sending bounced) is unsubscribed at Mailchimp, so Mailchimp stops mailing the address too.
         var list = MailchimpTestContext.List();
         var member = MailchimpTestContext.Member("a@example.com", status);
 
