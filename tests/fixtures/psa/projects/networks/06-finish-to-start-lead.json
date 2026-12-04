@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "description": "Finish-to-start dependencies with negative lag (lead).",
+  "cases": [
+    {
+      "id": "fs-lead-overlap",
+      "description": "b starts 240 working minutes before a finishes.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-07", "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": -240}]}]},
+      "expected": {
+        "projectFinishLocal": "2026-12-09T13:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-08", "finish": "2026-12-09", "startLocal": "2026-12-08T13:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "fs-lead-across-weekend",
+      "description": "A lead that reaches back over a weekend from a Monday-noon finish.",
+      "timeZone": "America/New_York",
+      "input": {"projectStart": "2026-12-09", "tasks": [{"id": "a", "minutes": 1680}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": -360}]}]},
+      "expected": {
+        "projectFinishLocal": "2026-12-14T15:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-09", "finish": "2026-12-14", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-14T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-11", "finish": "2026-12-14", "startLocal": "2026-12-11T15:00", "finishLocal": "2026-12-14T15:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "fs-lead-longer-than-predecessor",
+      "description": "A lead longer than the predecessor lets the successor start before the predecessor starts.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [{"id": "x", "minutes": 960}, {"id": "a", "minutes": 240, "dependsOn": [{"task": "x", "type": "FS", "lagMinutes": 0}]}, {"id": "b", "minutes": 480, "dependsOn": [{"task": "a", "type": "FS", "lagMinutes": -600}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-09T13:00",
+        "tasks": [
+          {"id": "x", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "a", "start": "2026-12-09", "finish": "2026-12-09", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-08", "finish": "2026-12-09", "startLocal": "2026-12-08T11:00", "finishLocal": "2026-12-09T11:00", "totalSlackMinutes": 120, "critical": false, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

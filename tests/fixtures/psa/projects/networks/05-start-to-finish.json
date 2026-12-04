@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "description": "Start-to-finish dependencies.",
+  "cases": [
+    {
+      "id": "sf-lag",
+      "description": "b must finish 480 working minutes after a starts.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [{"id": "x", "minutes": 960}, {"id": "a", "minutes": 480, "dependsOn": [{"task": "x", "type": "FS", "lagMinutes": 0}]}, {"id": "b", "minutes": 240, "dependsOn": [{"task": "a", "type": "SF", "lagMinutes": 480}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-09T17:00",
+        "tasks": [
+          {"id": "x", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "a", "start": "2026-12-09", "finish": "2026-12-09", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-09T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-09", "finish": "2026-12-09", "startLocal": "2026-12-09T13:00", "finishLocal": "2026-12-09T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    },
+    {
+      "id": "sf-clamped-and-negative",
+      "description": "An SF link with a negative lag and a successor longer than the gap is held at the project start.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "tasks": [{"id": "a", "minutes": 960}, {"id": "b", "minutes": 600, "dependsOn": [{"task": "a", "type": "SF", "lagMinutes": -60}]}, {"id": "c", "minutes": 300, "dependsOn": [{"task": "a", "type": "SF", "lagMinutes": 1200}]}]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-09T13:00",
+        "tasks": [
+          {"id": "a", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "b", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T11:00", "totalSlackMinutes": 600, "critical": false, "pinConflict": false},
+          {"id": "c", "start": "2026-12-08", "finish": "2026-12-09", "startLocal": "2026-12-08T16:00", "finishLocal": "2026-12-09T13:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ]
+      }
+    }
+  ]
+}

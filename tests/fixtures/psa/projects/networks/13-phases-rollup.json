@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "description": "Phase (summary) dates and effort roll up from the tasks under them, including nested phases.",
+  "cases": [
+    {
+      "id": "phases-rollup",
+      "description": "Two top-level phases, one nested phase, a milestone in a phase, and an empty phase.",
+      "timeZone": "America/New_York",
+      "input": {
+        "projectStart": "2026-12-07",
+        "phases": [{"id": "ph-plan"}, {"id": "ph-build"}, {"id": "ph-build-ui", "parent": "ph-build"}, {"id": "ph-empty", "parent": "ph-build"}],
+        "tasks": [
+          {"id": "req", "minutes": 960, "phase": "ph-plan"},
+          {"id": "plan-ok", "minutes": 0, "dependsOn": [{"task": "req", "type": "FS", "lagMinutes": 0}], "phase": "ph-plan"},
+          {"id": "api", "minutes": 1440, "dependsOn": [{"task": "plan-ok", "type": "FS", "lagMinutes": 0}], "phase": "ph-build"},
+          {"id": "ui", "minutes": 1200, "dependsOn": [{"task": "plan-ok", "type": "FS", "lagMinutes": 240}], "phase": "ph-build-ui"},
+          {"id": "ui-review", "minutes": 120, "dependsOn": [{"task": "ui", "type": "FS", "lagMinutes": 0}], "phase": "ph-build-ui"},
+          {"id": "release", "minutes": 240, "dependsOn": [{"task": "api", "type": "FS", "lagMinutes": 0}, {"task": "ui-review", "type": "FS", "lagMinutes": 0}]}
+        ]
+      },
+      "expected": {
+        "projectFinishLocal": "2026-12-14T15:00",
+        "tasks": [
+          {"id": "req", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "plan-ok", "start": "2026-12-08", "finish": "2026-12-08", "startLocal": "2026-12-08T17:00", "finishLocal": "2026-12-08T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "api", "start": "2026-12-09", "finish": "2026-12-11", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-11T17:00", "totalSlackMinutes": 120, "critical": false, "pinConflict": false},
+          {"id": "ui", "start": "2026-12-09", "finish": "2026-12-11", "startLocal": "2026-12-09T13:00", "finishLocal": "2026-12-11T17:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "ui-review", "start": "2026-12-14", "finish": "2026-12-14", "startLocal": "2026-12-14T09:00", "finishLocal": "2026-12-14T11:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false},
+          {"id": "release", "start": "2026-12-14", "finish": "2026-12-14", "startLocal": "2026-12-14T11:00", "finishLocal": "2026-12-14T15:00", "totalSlackMinutes": 0, "critical": true, "pinConflict": false}
+        ],
+        "phases": [
+          {"id": "ph-plan", "start": "2026-12-07", "finish": "2026-12-08", "startLocal": "2026-12-07T09:00", "finishLocal": "2026-12-08T17:00", "effortMinutes": 960},
+          {"id": "ph-build", "start": "2026-12-09", "finish": "2026-12-14", "startLocal": "2026-12-09T09:00", "finishLocal": "2026-12-14T11:00", "effortMinutes": 2760},
+          {"id": "ph-build-ui", "start": "2026-12-09", "finish": "2026-12-14", "startLocal": "2026-12-09T13:00", "finishLocal": "2026-12-14T11:00", "effortMinutes": 1320},
+          {"id": "ph-empty", "start": null, "finish": null, "startLocal": null, "finishLocal": null, "effortMinutes": 0}
+        ]
+      }
+    }
+  ]
+}
