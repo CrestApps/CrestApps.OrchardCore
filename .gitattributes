@@ -31,3 +31,6 @@ tests/CrestApps.OrchardCore.Tests/Telephony/Cassettes/** -text
 *.mp4 binary
 *.webm binary
 *.wasm binary
+
+# PSA golden fixtures are hashed by PsaGoldenFixtureManifestTests; keep LF endings.
+tests/fixtures/psa/** text eol=lf

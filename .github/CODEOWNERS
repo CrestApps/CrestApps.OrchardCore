@@ -1,0 +1,3 @@
+# Code owners. The PSA golden fixtures (plan decision D-18) are test oracles: changes need a maintainer review.
+# This only protects the folder when the branch protection of main requires code-owner review.
+/tests/fixtures/psa/ @MikeAlhayek
