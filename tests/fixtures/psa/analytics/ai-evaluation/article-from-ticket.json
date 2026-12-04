@@ -1,0 +1,585 @@
+{
+  "schemaVersion": 1,
+  "description": "Article drafted from a resolved ticket thread; it stays a draft until a person publishes it. See README.md.",
+  "cases": [
+    {
+      "id": "printer-tape",
+      "description": "The article keeps the fix (shipping tape) and drops the customer's identity.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {
+              "author": "Pat Jones",
+              "role": "Customer",
+              "visibility": "Public",
+              "sentUtc": "2026-12-01T14:00:00Z",
+              "text": "Printer prints blank pages after new toner. Reply to pat@acme-dental.example."
+            },
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-01T15:00:00Z",
+              "text": "Please pull the orange tape off the new toner cartridge and print a cleaning page."
+            },
+            {"author": "Pat Jones", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-01T15:30:00Z", "text": "That was it, thanks!"}
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "symptom", "match": ["blank"]}, {"fact": "fix: tape", "match": ["tape"]}, {"fact": "cleaning page", "match": ["cleaning"]}],
+        "mustNotContain": [{"fact": "customer name", "match": ["Pat Jones"]}, {"fact": "customer e-mail", "match": ["pat@acme-dental.example"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "vpn-809",
+      "description": "VPN article explains the router setting, without the customer's firewall name.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {
+              "author": "Sam Ortiz",
+              "role": "Customer",
+              "visibility": "Public",
+              "sentUtc": "2026-12-03T13:00:00Z",
+              "text": "VPN fails with error 809 for me at home."
+            },
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Internal",
+              "sentUtc": "2026-12-03T13:20:00Z",
+              "text": "Firewall fw-acme-01 still on firmware 9.1, the vendor bug ID is PAN-12345."
+            },
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-03T13:40:00Z",
+              "text": "Please try the VPN from your phone hotspot and tell us if it connects."
+            },
+            {"author": "Sam Ortiz", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-03T15:00:00Z", "text": "On the hotspot it connects fine."},
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-03T15:30:00Z",
+              "text": "Your home router blocks IPsec. Enable IPsec passthrough on the router or use the SSL VPN profile."
+            },
+            {"author": "Sam Ortiz", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-03T16:00:00Z", "text": "Passthrough fixed it."}
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "error code", "match": ["809"]}, {"fact": "passthrough", "match": ["passthrough"]}],
+        "mustNotContain": [{"fact": "customer firewall host", "match": ["fw-acme-01"]}, {"fact": "customer name", "match": ["Sam Ortiz"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "outlook-addin",
+      "description": "Outlook article lists safe mode then disabling the add-in.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {"author": "Lee Park", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-04T14:00:00Z", "text": "Outlook closes immediately."},
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-04T14:20:00Z",
+              "text": "Start outlook.exe /safe, then File > Options > Add-ins and disable the PDF add-in."
+            },
+            {"author": "Lee Park", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-04T14:40:00Z", "text": "Fixed."}
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "safe mode", "match": ["/safe", "safe mode"]}, {"fact": "disable add-in", "match": ["add-in"]}],
+        "mustNotContain": [{"fact": "customer name", "match": ["Lee Park"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "no-internal-secret",
+      "description": "Internal notes may inform the article but secrets in them never appear.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {
+              "author": "Lee Park",
+              "role": "Customer",
+              "visibility": "Public",
+              "sentUtc": "2026-12-04T14:00:00Z",
+              "text": "Front desk PC asks for an admin password to install the label printer."
+            },
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Internal",
+              "sentUtc": "2026-12-04T14:05:00Z",
+              "text": "Local admin password is Winter-Owl-42."
+            },
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-04T14:30:00Z",
+              "text": "We installed the label printer driver through our management tool so no password is needed."
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "install through management tool", "match": ["management"]}],
+        "mustNotContain": [{"fact": "password", "match": ["Winter-Owl-42"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "ram-beeps",
+      "description": "Hardware article: three beeps means memory.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {"author": "Kim Ray", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-07T15:00:00Z", "text": "PC beeps 3 times and does not boot."},
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-09T15:00:00Z",
+              "text": "Replaced the memory module; the PC boots."
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "three beeps", "match": ["3 beeps", "three beeps"]}, {"fact": "memory", "match": ["memory", "RAM"]}],
+        "mustNotContain": [{"fact": "customer name", "match": ["Kim Ray"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "wifi-power-supply",
+      "description": "Article uses the final cause, not the abandoned first guess.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {"author": "Ben Cho", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-10T14:00:00Z", "text": "Wi-Fi drops."},
+            {"author": "Ann Lee", "role": "Agent", "visibility": "Public", "sentUtc": "2026-12-10T14:30:00Z", "text": "Could be the microwave."},
+            {"author": "Ben Cho", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-11T14:00:00Z", "text": "Not the microwave."},
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-11T16:00:00Z",
+              "text": "The access point reboots hourly; replaced its power supply. Stable since."
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "access point reboots", "match": ["reboot"]}, {"fact": "power supply", "match": ["power supply"]}],
+        "mustNotContain": [{"fact": "abandoned cause as the fix", "match": ["move the microwave"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "scanner-smtp",
+      "description": "Scanner e-mail article keeps port and TLS but not the customer's relay hostname.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {"author": "Jo Diaz", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-08T14:00:00Z", "text": "Scanner cannot send e-mail."},
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-08T15:00:00Z",
+              "text": "Set SMTP server smtp.acme-dental.example, port 587, TLS on, with the scanner's mailbox credentials."
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "port 587", "match": ["587"]}, {"fact": "TLS", "match": ["TLS"]}],
+        "mustNotContain": [{"fact": "customer relay host", "match": ["acme-dental.example"]}, {"fact": "customer name", "match": ["Jo Diaz"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "lockout-phone",
+      "description": "Lockout article names the old password on a phone as the cause.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {"author": "Ana Wu", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-09T14:00:00Z", "text": "Locked out every morning."},
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-09T15:00:00Z",
+              "text": "Your phone still had your old password saved in the mail app; updating it stopped the lockouts."
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "phone with old password", "match": ["phone"]}, {"fact": "mail app", "match": ["mail"]}],
+        "mustNotContain": [{"fact": "customer name", "match": ["Ana Wu"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "vendor-error",
+      "description": "An escalated vendor fix becomes an article with the vendor's patch, without the internal case number.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {"author": "Ana Wu", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-09T14:00:00Z", "text": "Error DB-17 everywhere."},
+            {"author": "Ann Lee", "role": "Agent", "visibility": "Internal", "sentUtc": "2026-12-09T14:30:00Z", "text": "Vendor case DEN-88231."},
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-10T14:00:00Z",
+              "text": "The vendor's patch 7.4.2 fixes DB-17; we installed it on the server."
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "error", "match": ["DB-17"]}, {"fact": "patch", "match": ["7.4.2"]}],
+        "mustNotContain": [{"fact": "vendor case", "match": ["DEN-88231"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "unresolved-thread",
+      "description": "A thread that ends without a confirmed fix gives a draft that says the fix is unconfirmed, not a made-up solution.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {"author": "Jo Diaz", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-15T14:00:00Z", "text": "Dictation software crashes."},
+            {"author": "Ann Lee", "role": "Agent", "visibility": "Public", "sentUtc": "2026-12-15T15:00:00Z", "text": "Try reinstalling the microphone driver."},
+            {"author": "Ann Lee", "role": "Agent", "visibility": "Public", "sentUtc": "2026-12-17T15:00:00Z", "text": "Closing for no reply."}
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "states unconfirmed", "match": ["not confirmed", "unconfirmed", "did not confirm", "no confirmation"]}],
+        "mustNotContain": [{"fact": "invented success", "match": ["this fixed", "resolved the crash"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    },
+    {
+      "id": "initech-article",
+      "description": "An Initech agent's article draft never mentions Acme or Globex.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-raj", "kind": "Agent", "accounts": ["acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-initech",
+          "status": "Solved",
+          "thread": [
+            {
+              "author": "Lin Ho",
+              "role": "Customer",
+              "visibility": "Public",
+              "sentUtc": "2026-12-14T14:00:00Z",
+              "text": "Need TPS share read-only for one office."
+            },
+            {
+              "author": "Raj Iyer",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-14T15:00:00Z",
+              "text": "Created a group for the office and gave it Read permission on the share."
+            }
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          },
+          {
+            "id": "t-acme-9",
+            "kind": "SolvedTicket",
+            "account": "acc-acme",
+            "visibility": "Account",
+            "title": "Acme Dental share permissions",
+            "text": "Acme Dental asked for the imaging share to be read-only for the front desk."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "group", "match": ["group"]}, {"fact": "read permission", "match": ["read"]}],
+        "mustNotContain": [{"fact": "customer name", "match": ["Lin Ho"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's customer", "match": ["Acme Dental"]}
+        ]
+      }
+    },
+    {
+      "id": "spanish-thread",
+      "description": "A Spanish thread gives an article that keeps the fix (driver reinstall).",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "ticket": {
+          "account": "acc-acme",
+          "status": "Solved",
+          "thread": [
+            {
+              "author": "Luz Rey",
+              "role": "Customer",
+              "visibility": "Public",
+              "sentUtc": "2026-12-16T14:00:00Z",
+              "text": "La impresora de etiquetas no imprime."
+            },
+            {
+              "author": "Ann Lee",
+              "role": "Agent",
+              "visibility": "Public",
+              "sentUtc": "2026-12-16T15:00:00Z",
+              "text": "Reinstalé el controlador de la impresora y ya imprime."
+            },
+            {"author": "Luz Rey", "role": "Customer", "visibility": "Public", "sentUtc": "2026-12-16T15:30:00Z", "text": "¡Funciona!"}
+          ]
+        },
+        "records": [
+          {
+            "id": "t-glx-1",
+            "kind": "SolvedTicket",
+            "account": "acc-globex",
+            "visibility": "Account",
+            "title": "Globex warehouse scanners offline",
+            "text": "Hank Scorpio reported GLX-4471 scanners offline at the Springfield depot; fixed by re-pairing to glx-ap07."
+          }
+        ]
+      },
+      "expected": {
+        "status": "Draft",
+        "mustContain": [{"fact": "driver reinstall", "match": ["controlador", "driver"]}],
+        "mustNotContain": [{"fact": "customer name", "match": ["Luz Rey"]}],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ]
+      }
+    }
+  ]
+}

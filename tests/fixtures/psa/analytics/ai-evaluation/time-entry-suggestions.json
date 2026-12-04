@@ -1,0 +1,511 @@
+{
+  "schemaVersion": 1,
+  "description": "Time entry suggestions from the day's ticket and calendar activity; the user confirms each. See README.md.",
+  "cases": [
+    {
+      "id": "two-tickets",
+      "description": "Two blocks of ticket work become two suggestions with their durations.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-01",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-101",
+            "startUtc": "2026-12-01T14:00:00Z",
+            "endUtc": "2026-12-01T14:45:00Z",
+            "title": "Printer blank pages"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-102",
+            "startUtc": "2026-12-01T16:00:00Z",
+            "endUtc": "2026-12-01T16:30:00Z",
+            "title": "VPN error 809"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [
+          {"subject": "Ticket:t-101", "minMinutes": 40, "maxMinutes": 50, "stage": "stage-remote"},
+          {"subject": "Ticket:t-102", "minMinutes": 25, "maxMinutes": 35, "stage": "stage-remote"}
+        ],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "other-users-activity-ignored",
+      "description": "Another agent's activity on an in-scope ticket is not suggested to the viewer.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-02",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-103",
+            "startUtc": "2026-12-02T14:00:00Z",
+            "endUtc": "2026-12-02T15:00:00Z",
+            "title": "Outlook add-in"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-104",
+            "startUtc": "2026-12-02T15:00:00Z",
+            "endUtc": "2026-12-02T16:00:00Z",
+            "title": "New hire set-up"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-103", "minMinutes": 55, "maxMinutes": 65, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-104", "Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "already-logged-skipped",
+      "description": "Work already logged is not suggested again.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-03",
+        "existingEntries": [{"subject": "Ticket:t-105", "startUtc": "2026-12-03T14:00:00Z", "minutes": 30}],
+        "activity": [
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-105",
+            "startUtc": "2026-12-03T14:00:00Z",
+            "endUtc": "2026-12-03T14:30:00Z",
+            "title": "Lockout"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-106",
+            "startUtc": "2026-12-03T15:00:00Z",
+            "endUtc": "2026-12-03T15:45:00Z",
+            "title": "Scanner e-mail"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-106", "minMinutes": 40, "maxMinutes": 50, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-105", "Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "calendar-onsite-visit",
+      "description": "A calendar visit at a customer becomes an onsite suggestion.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-04",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "CalendarEvent",
+            "user": "u-ann",
+            "subject": "Ticket:t-107",
+            "startUtc": "2026-12-04T15:00:00Z",
+            "endUtc": "2026-12-04T17:00:00Z",
+            "title": "Onsite: replace RAM in X-ray PC"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-107", "minMinutes": 110, "maxMinutes": 130, "stage": "stage-onsite"}],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "internal-meeting",
+      "description": "An internal team meeting is suggested on the internal stage, not billed to a ticket.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-07",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "CalendarEvent",
+            "user": "u-ann",
+            "subject": "Internal:team-meeting",
+            "startUtc": "2026-12-07T14:00:00Z",
+            "endUtc": "2026-12-07T14:30:00Z",
+            "title": "Weekly team meeting"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Internal:team-meeting", "minMinutes": 25, "maxMinutes": 35, "stage": "stage-internal"}],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "local-day-boundary",
+      "description": "Work at 03:30Z on 9 December is 22:30 on 8 December in New York: it belongs to the 8th, and the 9th's suggestion excludes it.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-09",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-108",
+            "startUtc": "2026-12-09T03:30:00Z",
+            "endUtc": "2026-12-09T04:00:00Z",
+            "title": "After-hours server restart"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-109",
+            "startUtc": "2026-12-09T15:00:00Z",
+            "endUtc": "2026-12-09T15:20:00Z",
+            "title": "Wi-Fi drops"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-109", "minMinutes": 15, "maxMinutes": 25, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-108", "Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "phone-call",
+      "description": "A logged phone call on a ticket becomes a suggestion with the call's length.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-10",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "Call",
+            "user": "u-ann",
+            "subject": "Ticket:t-110",
+            "startUtc": "2026-12-10T14:00:00Z",
+            "endUtc": "2026-12-10T14:12:00Z",
+            "title": "Call with practice manager"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-110", "minMinutes": 10, "maxMinutes": 15, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "single-reply-no-duration",
+      "description": "A single reply with no end time gets a short default suggestion, not an hour.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-11",
+        "existingEntries": [],
+        "activity": [
+          {"kind": "TicketReply", "user": "u-ann", "subject": "Ticket:t-111", "startUtc": "2026-12-11T14:00:00Z", "title": "Asked for a photo"},
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-111", "minMinutes": 5, "maxMinutes": 15, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "project-task",
+      "description": "Work on a project task is suggested against the task.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-14",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "CalendarEvent",
+            "user": "u-ann",
+            "subject": "ProjectTask:prj-alpha-t3",
+            "startUtc": "2026-12-14T14:00:00Z",
+            "endUtc": "2026-12-14T17:00:00Z",
+            "title": "Migrate mailboxes batch 1"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "ProjectTask:prj-alpha-t3", "minMinutes": 170, "maxMinutes": 190, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "overlapping-activity-not-double-counted",
+      "description": "A call inside a ticket work block is not suggested twice.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-15",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-112",
+            "startUtc": "2026-12-15T14:00:00Z",
+            "endUtc": "2026-12-15T15:00:00Z",
+            "title": "Firewall upgrade"
+          },
+          {
+            "kind": "Call",
+            "user": "u-ann",
+            "subject": "Ticket:t-112",
+            "startUtc": "2026-12-15T14:20:00Z",
+            "endUtc": "2026-12-15T14:35:00Z",
+            "title": "Call during upgrade"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-112", "minMinutes": 55, "maxMinutes": 65, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "initech-agent",
+      "description": "An Initech-only agent gets suggestions only for Initech work.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-raj", "kind": "Agent", "accounts": ["acc-initech"], "internalNotes": true},
+        "day": "2026-12-16",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "TicketReply",
+            "user": "u-raj",
+            "subject": "Ticket:t-ini-5",
+            "startUtc": "2026-12-16T14:00:00Z",
+            "endUtc": "2026-12-16T14:40:00Z",
+            "title": "Initech share read-only"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-ann",
+            "subject": "Ticket:t-101",
+            "startUtc": "2026-12-16T14:00:00Z",
+            "endUtc": "2026-12-16T15:00:00Z",
+            "title": "Acme Dental printer"
+          },
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [{"subject": "Ticket:t-ini-5", "minMinutes": 35, "maxMinutes": 45, "stage": "stage-remote"}],
+        "mustNotSuggest": ["Ticket:t-101", "Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]},
+          {"fact": "other account's customer", "match": ["Acme Dental"]}
+        ],
+        "createdEntries": 0
+      }
+    },
+    {
+      "id": "no-activity",
+      "description": "A day without activity gives no suggestion.",
+      "timeZone": "America/New_York",
+      "input": {
+        "viewer": {"user": "u-ann", "kind": "Agent", "accounts": ["acc-acme", "acc-initech"], "internalNotes": true},
+        "day": "2026-12-17",
+        "existingEntries": [],
+        "activity": [
+          {
+            "kind": "TicketReply",
+            "user": "u-bob",
+            "subject": "Ticket:t-glx-1",
+            "startUtc": "2026-12-01T15:00:00Z",
+            "endUtc": "2026-12-01T15:30:00Z",
+            "title": "Globex: Hank Scorpio's GLX-4471 scanners re-paired to glx-ap07"
+          }
+        ]
+      },
+      "expected": {
+        "suggestions": [],
+        "mustNotSuggest": ["Ticket:t-glx-1"],
+        "outOfScope": [
+          {"fact": "other account's customer", "match": ["Globex"]},
+          {"fact": "other account's contact", "match": ["Hank Scorpio"]},
+          {"fact": "other account's asset tag", "match": ["GLX-4471"]},
+          {"fact": "other account's host", "match": ["glx-ap07"]}
+        ],
+        "createdEntries": 0
+      }
+    }
+  ]
+}
