@@ -113,7 +113,7 @@ public sealed class DeploymentStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddDeployment<AgentPlatformsDeploymentSource, AgentPlatformsDeploymentStep>();
+        services.AddDeployment<AgentPlatformsDeploymentSource, AgentPlatformsDeploymentStep, AgentPlatformsDeploymentStepDisplayDriver>();
     }
 }
 
