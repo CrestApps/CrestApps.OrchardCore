@@ -79,7 +79,7 @@ A pivot table turns the values of one column into columns across the top.
 *Example: the same counts, with one column per status.*
 
 1. Build the subtotals report above.
-2. Add a **Pivot table** visual. Set **Rows** to **Assigned to**, **Columns across** to **Status**, and **Value** to the number of rows. Check **Show totals**.
+2. Add a **Pivot table** visual. Set **Rows** to **Assigned to**, **Columns across** to **Status**, and **Values** to the number of rows. Check **Show totals**.
 
 ## Averages and calculated values
 
@@ -102,6 +102,8 @@ For a value the data does not hold, add a [calculated field](columns-and-formula
 4. Add a **Chart** with **Chart type** **Horizontal bar**, and **Metrics** for the total revenue.
 
 ## A dashboard
+
+<YouTube video="report-builder-visuals" title="Video of arranging visuals on the page with their width" start={200} end={242} />
 
 Put several visuals side by side with their **Width**: **Metrics** at **Full** across the top, then two charts at **Half**, then a **Table** at **Full**. Check **Show in the admin menu** on the **Settings** tab, and the dashboard is one click away under **Reports**. See [Share and run reports](share-and-run.md).
 

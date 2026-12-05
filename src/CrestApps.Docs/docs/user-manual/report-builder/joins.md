@@ -13,6 +13,8 @@ Watch the short video, then follow the steps below.
 
 <YouTube video="report-builder" title="Narrated video of what a join does, the inner, left, right and full join, and joining data sets on the Data model tab" start={347} end={462} />
 
+<YouTube video="report-builder-data-sets-and-joins" title="Video overview of adding data sets and joining them in the Report Builder" />
+
 | | |
 | --- | --- |
 | **Menu** | **Reports** → **Report Builder** → *a report* → **Data model** |
@@ -32,9 +34,11 @@ Content pickers, user pickers and lists are not joined for you: join them yourse
 
 Once a report has a data set, **Add data set** opens on **Related**, which lists the data sets linked to the ones you already have.
 
-When you add a second data set that is not linked this way, the builder suggests a pair of matching columns when it recognizes one, and opens the join so you can check it.
+When you add a second data set that is not linked this way, the builder suggests the best pair of matching columns it finds, and opens the join so you can check it. The suggestion is a guess, and it can be wrong when the two data sets have no related columns: always check the pair before you rely on the report.
 
 ## Join on the Data model tab
+
+<YouTube video="report-builder-data-sets-and-joins" title="Video of the Data model tab" start={172} end={202} />
 
 1. Open the **Data model** tab. Each data set is a card listing its columns; key columns are marked with a key and listed first. Drag a card by its title to move it.
 2. Drag a column from one card onto the matching column of another card, such as the order's *Customer* onto the customer's **Content item id**. A line now connects the two columns.
@@ -42,6 +46,8 @@ When you add a second data set that is not linked this way, the builder suggests
 4. Click the line or its badge to open the join on the right, then pick its **Join type**. The badge shows the join type, such as **Inner join**.
 
 ## Choose which rows to keep
+
+<YouTube video="report-builder-data-sets-and-joins" title="Video of choosing which rows a join keeps" start={202} end={241} />
 
 The **Join type** names each join the way databases do, followed by the rows it keeps. A data set added to a report is joined to the data sets it references with an inner join; change the type when you need the rows that don't match too.
 
@@ -55,6 +61,8 @@ The **Join type** names each join the way databases do, followed by the rows it 
 "Before" means the data sets added earlier: data sets are joined in the order you added them. Rows with an empty value in a matching column never match.
 
 ## Change a join on the Design tab
+
+<YouTube video="report-builder-data-sets-and-joins" title="Video of checking and changing a join on the Design tab" start={128} end={172} />
 
 On the **Design** tab, the **Joins** row above **Columns** lists every join; a red join still needs matching columns. Click a join there to change it in **Properties**:
 

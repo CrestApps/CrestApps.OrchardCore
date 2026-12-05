@@ -158,6 +158,8 @@ The colors also appear when the report is exported to Excel or PDF, and in repor
 
 ## Links
 
+<YouTube video="report-builder-links-sorting-and-run-on-request" title="Video of linking a column and writing an address" start={66} end={145} />
+
 A column can turn each of its values into a link, like a URL action in Tableau: a customer name that opens the customer, an email address that starts an email, or an order number that opens the order in another system. Click the column, or pick **Link…** in its menu, and set **Cells link to** under **Properties**:
 
 | Cells link to | Address |
@@ -167,7 +169,7 @@ A column can turn each of its values into a link, like a URL action in Tableau: 
 | **A call to the number in the cell** | `tel:{value}` |
 | **An address I write** | Any address you type, built from the row's values. |
 
-In the **Address**, `{value}` is the cell's value and `{id}` is the value of another column of the same row, where `id` is that column's identifier. Click a column's button under the address to add it. A column you hide from tables can still feed an address, so you can link a name to its record by its id, such as `/Admin/Contents/ContentItems/{orderId}/Edit` or `https://crm.example.com/accounts/{accountId}?tab=orders`. When a table lists only some columns, a column its links name still splits its rows, like a field on Tableau's **Detail** shelf, so each row keeps the value its link opens. A row that has no value for a column the address names shows plain text.
+In the **Address**, `{value}` is the cell's value and `{id}` is the value of another column of the same row, where `id` is that column's identifier. The buttons under **Address** are the way to add a column: click one to put that column in the address. A button is named by the column's identifier, such as `c3`, which the address then shows as `{c3}`. A column you hide from tables can still feed an address, so you can link a name to its record by its id, such as `/Admin/Contents/ContentItems/{orderId}/Edit` or `https://crm.example.com/accounts/{accountId}?tab=orders`. When a table lists only some columns, a column its links name still splits its rows, like a field on Tableau's **Detail** shelf, so each row keeps the value its link opens. A row that has no value for a column the address names shows plain text.
 
 Values placed in an address are encoded, so spaces and symbols are safe, except when the whole address is one placeholder, such as `{website}`. Only addresses on the site (starting with `/`) and `http`, `https`, `mailto` and `tel` addresses become links; any other address leaves the cell as plain text.
 

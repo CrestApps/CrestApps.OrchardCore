@@ -10,7 +10,7 @@ A view saves a prepared data set (joined, filtered and calculated) so other repo
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of building a reusable view, scheduling its refresh, and building a report on it" start={595} end={692} />
+<YouTube video="report-builder-views" title="Video overview of Report Builder views: create one, refresh it on a schedule, list and use it in a report" />
 
 | | |
 | --- | --- |
@@ -23,9 +23,11 @@ Watch the short video, then follow the steps below.
 ## Create a view
 
 1. Open **Reports** → **Report Views** and click **Add View**.
-2. On the **Settings** tab, enter a **View name** (other reports list the view by this name) and a **Description** that tells other report builders what the view prepares.
+2. On the **Settings** tab, enter a **View name** (required: other reports list the view by this name, and saving without one answers "Enter a name for the view.") and a **Description** that tells other report builders what the view prepares. You can also enter the name after designing the view.
 3. Design it like a report on the **Design** and **Data model** tabs: add data sets, joins, calculated fields, filters and columns. The columns are what reports can use.
 4. Click **Save**.
+
+<YouTube video="report-builder-views" title="Video of creating a view: its settings, data sets, join, calculated field and columns" start={74} end={110} />
 
 A view has no visuals, no sharing, no drafts and no versions: it is a building block for reports. Every report builder can use every view; only its owner, and the people who manage every report, can change or delete it.
 
@@ -34,6 +36,8 @@ A view has no visuals, no sharing, no drafts and no versions: it is a building b
 In any report, click **Add data set**, pick **Report views** as the data source, and pick your view. Its columns appear as fields. You can join a view to other data sets, filter it, and add more calculated fields, like any other data set.
 
 A view can also read other views. A view cannot use itself, directly or through other views, and a view that a report or another view uses cannot be deleted.
+
+<YouTube video="report-builder-views" title="Video of using a view as a data set in a report" start={184} end={211} />
 
 ## Refresh a view on a schedule
 
@@ -44,7 +48,11 @@ A view runs every time a report reads it. For a view over a lot of data, pick a 
 - Until its first refresh, and after you change its design, reports run the view live.
 - If a refresh fails, reports keep reading the rows of the last successful refresh, and the view says **The last refresh failed**.
 
+<YouTube video="report-builder-views" title="Video of choosing a refresh schedule and clicking Refresh now" start={110} end={160} />
+
 The **Report Views** list shows each view's schedule and when it last refreshed.
+
+<YouTube video="report-builder-views" title="Video of the Report Views list: its badges, Edit and Delete" start={160} end={184} />
 
 :::warning[A scheduled view reads data with its owner's access]
 A scheduled view refreshes on its own, with the access of the person who owns it. Everyone who uses the view sees what the owner may see. Schedule only views whose data everyone who can use the view may see.
