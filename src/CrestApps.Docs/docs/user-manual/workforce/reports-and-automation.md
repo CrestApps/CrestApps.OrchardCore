@@ -40,7 +40,11 @@ With **Reports** on, the report builder has a **Workforce** data source. Each da
 | **Time-off requests** | Request: dates, amount, status, when asked for and decided | Approve time off, with Time Off |
 | **Predictability pay** | Entry: the change, the notice, the premium and its status | Approve predictability pay, with Labor Rules |
 
-For example, a report of **Timesheet lines** grouped by team and pay code shows overtime hours by team for a pay period, and one of **Schedule changes** grouped by team, counting those the worker didn't ask for, shows how often each team's schedule changes after it is published.
+The main fields of the data sets are: **Punches**: Punch, When, From, At the site, Corrects a punch, Removes a punch and Reason; **Timesheet lines**: Day, Pay code ID, Hours, From, Period start and Status; **Attendance exceptions**: Exception, Day, Minutes, Points, Status and Raised; **Predictability pay**: Change, Shift start, Notice (hours), Premium (hours), Status and Recorded. Pay code ID shows the id of the code, not its name.
+
+<YouTube video="workforce-time-and-attendance-reports" title="Video of the Punches, Timesheet lines, Attendance exceptions and Predictability pay data sets" />
+
+For example, a report of **Timesheet lines** with **Team** and the sum of **Hours** shows the hours each team worked in a pay period; filter it on **Status** to keep approved or locked timesheets, and one of **Schedule changes** grouped by team, counting those the worker didn't ask for, shows how often each team's schedule changes after it is published.
 
 ## Workflows
 
