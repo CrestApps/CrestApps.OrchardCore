@@ -13,7 +13,7 @@ user_manual:
 | **Category** | Content Management |
 | **Depends on** | `OrchardCore.Contents`, `OrchardCore.Liquid` |
 
-The module adds to Orchard Core's SEO what search engines and AI agents need to understand the site. Today that is structured data: the site and its content items described with the [schema.org](https://schema.org) vocabulary, in JSON-LD. It has one engine, `IStructuredDataManager`, with two outputs:
+The module adds to Orchard Core's SEO what search engines and AI agents need to understand the site. It publishes structured data: the site and its content items described with the [schema.org](https://schema.org) vocabulary, in JSON-LD. It has one engine, `IStructuredDataManager`, with two outputs:
 
 - **Pages.** Every front-end page gets a single `<script type="application/ld+json">` in its head. The script is one `@graph`: the site's publisher (`Organization` or `Person`), the `WebSite`, and the content item the page displays or what code said about the page.
 - **Agents.** The same engine builds the schema.org object of a content item for an answer. [NLWeb](nlweb.md) returns these objects, so an agent always gets the data the page publishes.
@@ -21,6 +21,10 @@ The module adds to Orchard Core's SEO what search engines and AI agents need to 
 It builds on Orchard Core's SEO module and does not replace it. Orchard Core keeps the meta tags, Open Graph, Twitter cards and `robots.txt`. This module takes over the JSON-LD.
 
 How to set it up is described in the User Manual under [Advanced SEO](../user-manual/administration/advanced-seo.md).
+
+<YouTube video="advanced-seo" title="Video of Advanced SEO: the site, the publisher, a content type with the Schema.org part, and an item's details" />
+
+<YouTube video="advanced-seo-assistant-and-administration" title="Video of Advanced SEO with an AI assistant: the tools, the SEO part, the permission and a deployment plan" />
 
 ## One feature, with the rest switching on by itself
 
