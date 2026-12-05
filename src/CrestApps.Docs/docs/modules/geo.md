@@ -94,9 +94,13 @@ The Geo module's `_GeoMap` partial renders a map element with the site's tile se
 
 ## Recipes and deployment
 
+<YouTube video="field-service-administration" title="Video of copying the territories and map settings with a deployment plan" start={298} end={359} />
+
 The `Geo` recipe step creates or updates service territories by `ItemId` (`Territories`), parents first, with the same checks as the editor; the **Service territories** deployment step exports them. The **Maps and geocoding settings** deployment step exports `GeoSettings` (the providers chosen, the built-in estimate and the tiles) through Orchard Core's Settings step; provider keys stay on each site.
 
 ## Permissions
+
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
 
 | Permission | Allows |
 | --- | --- |

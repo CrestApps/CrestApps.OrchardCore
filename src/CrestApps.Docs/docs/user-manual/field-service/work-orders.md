@@ -11,7 +11,7 @@ A work order is a job done for a customer, such as a repair or an installation. 
 | | |
 | --- | --- |
 | **Menu** | **Field Service** → **Work Orders**, Work Order Types, Checklists, Service Levels, Sub-Statuses |
-| **Permission** | Manage work orders, or View work orders to see them; Manage work order settings for the types, checklists and sub-statuses; Manage service level policies for the service levels |
+| **Permission** | Manage work orders, or View work orders to see them; Manage work order types, checklists and service levels (the role editor's name for the settings permission) for the types, checklists and sub-statuses; Manage service level policies for the service levels |
 | **Feature** | Work Orders (it turns on Service Levels and Business Hours); Service Agreements for recurring visits; Inventory for parts, Invoicing (or Transactions) for invoices, Geo for territories, Assets for equipment |
 
 <AskYourAdmin />

@@ -11,6 +11,8 @@ The **OR-Tools** module (`CrestApps.OrchardCore.OrTools`) adds [Google OR-Tools]
 
 ## Features
 
+<YouTube video="field-service-administration" title="Video of the two OR-Tools features" start={359} end={391} />
+
 | Feature | Id | Depends on |
 | --- | --- | --- |
 | OR-Tools Shift Scheduling | `CrestApps.OrchardCore.OrTools.ShiftScheduling` | Workforce Shift Planning |
@@ -31,6 +33,8 @@ Each solver first runs the built-in one, gives its answer to OR-Tools as the sta
 It uses the problem's time limit less what the built-in solver took, up to eight threads, and the problem's seed. `TimedOut` is set when it didn't prove its schedule optimal.
 
 ### Dispatch
+
+<YouTube video="field-service-dispatch-board" title="Video of optimizing a dispatch day" start={292} end={331} />
 
 `OrToolsDispatchOptimizer` is an `IDispatchOptimizer` named `OR-Tools`, registered after the built-in one, so **Optimize the day** uses it. It builds a routing model:
 
