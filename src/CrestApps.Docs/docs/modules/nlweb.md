@@ -23,6 +23,10 @@ This module implements NLWeb for Orchard Core:
 
 The settings screen is described in the User Manual under [NLWeb](../user-manual/administration/nlweb.md).
 
+This video shows the settings, the AI options, the ask tool, the permissions and a deployment plan.
+
+<YouTube video="nlweb" title="Video of NLWeb: choosing what it answers from, AI, the ask tool, who can ask and a deployment plan" />
+
 ## One feature, with the rest switching on by itself
 
 | Enabled module | What it adds |
