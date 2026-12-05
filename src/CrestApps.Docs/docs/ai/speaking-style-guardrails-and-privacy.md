@@ -12,6 +12,8 @@ How to use these in the admin is in the User Manual under [Speaking style, guard
 
 The runtime of these features lives in CrestApps.Core: see [Speaking styles and guardrails](https://core.crestapps.com/docs/core/ai-speaking-styles-and-guardrails) and [Conversation privacy](https://core.crestapps.com/docs/core/ai-conversation-privacy). This page covers what the Orchard Core modules add.
 
+<YouTube video="ai-speaking-style-guardrails-privacy" title="Video overview of speaking styles, guardrails and privacy" />
+
 ## Speaking styles
 
 A speaking style is a System Prompt template (`AIProfileTemplate` with the `SystemPrompt` source) whose category is `AISpeakingStyles.Category` ("Speaking style"). The AI module calls `AddCoreAISpeakingStyles()`, which registers Core's `AISpeakingStyleCompletionContextBuilderHandler` and its eight default styles. So styles get the template admin, the **AIProfileTemplate** recipe step and the AI profile template deployment step for free. None are listable, so they stay out of the prompt template picker.
@@ -39,7 +41,7 @@ A refused customer message skips the completion, so no tool runs. A refused repl
 
 ## Privacy
 
-The AI module calls `AddCoreAIConversationPrivacy()`. The **Data Privacy** card of the profile editor (`AIProfileDataPrivacyDisplayDriver`, in AI Chat) edits `AIProfileDataPrivacySettings` and sets `StorageModeSinceUtc` when the mode changes.
+The AI module calls `AddCoreAIConversationPrivacy()`. The **Privacy** card of the profile editor (`AIProfileDataPrivacyDisplayDriver`, in AI Chat) edits `AIProfileDataPrivacySettings` and sets `StorageModeSinceUtc` when the mode changes.
 
 `AIConversationPrivacyBackgroundTask` runs every 10 minutes. For each chat profile it calls `AIConversationPrivacyService.ProcessAsync(profile, cursor)`, which applies the storage mode to the conversations that ended since the cursor and deletes those past the retention. The task keeps each profile's cursor in the `AIConversationPrivacyState` document, forgets it when `ProcessAsync` returns none, and commits.
 

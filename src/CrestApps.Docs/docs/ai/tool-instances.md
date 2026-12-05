@@ -17,6 +17,8 @@ This is the difference between a tool and a tool instance:
 | Tool instance source | Developer, in code | Blueprint only, never callable directly | `http-api-request` |
 | Tool instance | Administrator, in the admin UI | Many per source, one function each | `Order Lookup API`, `Shipping Rates API` |
 
+<YouTube video="ai-tool-instance-parameters" title="Video overview of the parameters of a tool instance" />
+
 ## Enabling the feature
 
 Enable the **AI Tool Instances** feature (`CrestApps.OrchardCore.AI.ToolInstances`). It depends on the **AI Services** feature and adds the **Artificial Intelligence** → **Tool Instances** admin menu entry.

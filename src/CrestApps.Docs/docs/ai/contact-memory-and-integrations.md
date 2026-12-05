@@ -10,6 +10,8 @@ user_manual:
 
 How to use these in the admin is in the User Manual under [Contact memory and integrations](../user-manual/ai/contact-memory-and-integrations.md).
 
+<YouTube video="ai-contact-memory-and-integrations" title="Video overview of contact memory and integrations" />
+
 ## Contact memory
 
 `AIContactMemory` keeps one note per contact (`ContactId`, `Text` of at most 2,000 characters, `UpdatedUtc`, `LastSessionId`) in the AI collection, indexed by `AIContactMemoryIndex.ContactId` and read through `IAIContactMemoryStore`. It is a record of its own rather than a part on the contact, so a rewrite after each conversation does not create a content item version.
