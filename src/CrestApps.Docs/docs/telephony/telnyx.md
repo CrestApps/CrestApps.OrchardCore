@@ -276,6 +276,10 @@ status code and Telnyx's reason instead.
 
 ## Outbound calls and caller id
 
+The numbers on the Telnyx account are listed, bought and released on the **Telnyx Numbers** page (**Settings** → **Communication** → **Telnyx Numbers**), described in [Buy a Telnyx number](../user-manual/channel-endpoints.md#buy-a-telnyx-number). The same operations are in the AI API under `api/ai/v1/carrier-numbers`.
+
+<YouTube video="telephony-telnyx-numbers" title="Video of the Telnyx Numbers page: the list, buying a number, the caller name and releasing" />
+
 Outbound calls are placed through `POST /v2/calls`. The caller id (`from`) is chosen **per call**: an agent
 can present their assigned direct dial number (see [DID → agent routing](#did--agent-routing)), a campaign
 number, or the tenant default. Present a number you **own on Telnyx** so calls earn STIR/SHAKEN
@@ -760,6 +764,8 @@ contact and injects its spoken audio on the same live leg. That endpoint must be
 public base URL, because Telnyx dials it after the streaming command starts. Without that feature the conversation is turn-based: each turn is spoken and transcribed with Telnyx commands, and no media stream is used.
 
 ## Telnyx SMS
+
+<YouTube video="messaging-telnyx-sms" title="Video of the Telnyx tab of the SMS settings, and of choosing Telnyx as the SMS provider" />
 
 The **Telnyx SMS** feature (`CrestApps.OrchardCore.Telnyx.Sms`) adds Telnyx as an Orchard Core **SMS
 provider**, so Telnyx numbers can send and receive text messages through the

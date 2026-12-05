@@ -66,6 +66,19 @@ Times on the calendar are in your time zone (the one on your user profile, or th
 
 Events another feature keeps, such as appointments and bookings, can't be moved or changed here: their details show who manages them.
 
+## Calendars on the dashboard
+
+With the admin **Dashboard** on next to **Calendars**, you can put a **Calendar** widget on the dashboard, so your day is the first thing you see after you sign in.
+
+1. Open the dashboard and choose **Manage Dashboard**, then **Add Widget** and **Calendar**.
+2. Give the widget a **Title**, and a **Position**, **Width** and **Height** on the dashboard.
+3. Under **Calendars to show**, choose **The viewer's own calendars** (each person sees their own), **Every calendar of a type**, such as every Room calendar, or **Chosen calendars**.
+4. Pick the view the widget **Opens on**: the agenda, a day, a week or a month. Choose **Publish**.
+
+<YouTube video="calendars-dashboard-follow-ups-and-reports" title="Video of adding a Calendar widget to the dashboard and using it" start={78} end={167} />
+
+Each person sees only the calendars they may open. In the widget, use the tabs to switch between the views, the arrows to move through the dates, and click an event to open it when you may change it. **Open the calendar** opens the full calendar with the widget's calendars ticked. A dashboard can hold several Calendar widgets, such as your own calendars next to every meeting room.
+
 ## Create a calendar
 
 <YouTube video="calendars-create-and-share" title="Video of creating a calendar and sharing it" start={18} end={122} />

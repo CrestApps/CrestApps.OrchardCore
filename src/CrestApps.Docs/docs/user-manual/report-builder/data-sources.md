@@ -55,6 +55,10 @@ Watch the short video, then read about each data source below.
 | **Calendars** | **Calendars** and **Calendar events**: only the calendars you can read, as on the calendar. A private event on a calendar you can't change shows its time but not its title. A repeating event is one row. | **Calendars** is on. | **Use calendars**. |
 | **Scheduling** | **Appointments** (with how far ahead each was booked), **Appointment resources** (one row for each staff member, room or piece of equipment an appointment books), **Appointment types**, **Scheduling resources** and the **Waitlist**. | **Scheduling** is on. | **View appointments**. The waitlist needs **Manage appointments**. |
 
+The video adds the **Calendars** and **Scheduling** data sets to a report and counts appointments by status.
+
+<YouTube video="calendars-dashboard-follow-ups-and-reports" title="Video of the Calendars and Scheduling data sets" start={223} end={257} />
+
 If a data source or data set is missing, your site may not use the feature that stores that data, or you may not have the permission it asks for. Ask your administrator.
 
 <YouTube video="omnichannel-reports" title="Video of the omnichannel and messaging data sets in the Report Builder" start={322} end={373} />
