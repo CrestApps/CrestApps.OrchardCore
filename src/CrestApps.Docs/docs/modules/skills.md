@@ -11,12 +11,14 @@ user_manual:
 The **Skills** module keeps one skill catalog for the site. Contact Center routing and workforce scheduling read the same skills, so a person's skills are set once. A skill is how good someone is at something (1 to 5); which pool someone belongs to, such as agent, technician or cashier, is a Staff capability instead (see [Capabilities](./staff.md#capabilities)). It adds:
 
 - **Skills**: a name, a category, a description and an optional required certification.
-- **Skill assignments**: a person holds a skill at a proficiency from 1 to 5, optionally between two dates. A person is an Orchard Core user, or a workforce worker who may have no user account.
+- **Skill assignments**: a person holds a skill at a proficiency from 1 to 5, optionally between two dates. A person is an Orchard Core user, or a staff member who may have no user account.
 - **Certifications** (shown as **Certification Types**): a licence that expires after a number of months, with reminder days before expiry.
 - **Certification records** (certificates): one person's certificate, with its number, issue and expiry dates, a copy in the media library, and a status (`Pending`, `Valid`, `Expired`, `Revoked`).
 - A **daily check** that raises reminders, marks certificates expired, and tells other modules about assignments that start or end that day.
 
 The admin screens are described in the User Manual: [Skills and Certifications](../user-manual/workforce/skills-and-certifications.md).
+
+<YouTube video="workforce-skills-and-certifications" title="Video overview of Skills and Certifications" />
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
@@ -102,6 +104,10 @@ The **Skills and certificates daily check** background task wakes every hour and
 With Workflows on, the module adds **Certificate Expiring** (`DaysBefore` in the input), **Certificate Expired**, **Skills Changed** and the **Assign Skill** task. The events start after the change is committed. Certificate events can be limited to some certifications; their input holds `CertificationRecordId`, `CertificationId`, `CertificationName`, `SubjectKind`, `SubjectId`, `SubjectName`, `Number` and `ExpiresOn`. **Skills Changed** holds `SubjectKind`, `SubjectId`, `SkillIds`, `ChangedSkillIds`, `RemovedSkillIds`, `EffectiveDatesOnly` and `Actor`.
 
 ## Recipes and deployment
+
+<YouTube video="staff-reports-workflows-and-deployment" title="Video of the Teams, Staff and Skills deployment steps" start={336} end={386} />
+
+In a deployment plan, **Skills and certifications** is in the **People setup** group; tick **Include the skills people hold** and **Include the certificates people hold** to carry them too.
 
 The `Skills` step imports certifications and skills (by id, or by name when the id is new), then assignments and certificates. A skill can name its certification with `RequiredCertificationName` and an assignment its skill with `skillName`, so a recipe written for one site works on another.
 

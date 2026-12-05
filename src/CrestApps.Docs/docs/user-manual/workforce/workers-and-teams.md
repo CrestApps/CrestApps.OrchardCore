@@ -10,32 +10,43 @@ Workforce keeps the people who work and how they are organized. A **worker** is 
 
 Every team gets a **Workforce calendar** that holds its published shifts and approved time off. You can open it from the team list.
 
+<YouTube video="workforce-workers" title="Video overview of Workforce workers and teams" />
+
+There is no separate list of workers: a worker is a [staff member](../../modules/staff.md), and everyone you schedule is listed under **Staff** → **All Staff**. Workforce's **Get Started With Workforce** page (at `/Admin/workforce/get-started`) walks through the team tree, adding staff members and planning shifts.
+
 | | |
 | --- | --- |
 | **Menu** | **Staff** → **All Staff**, **Staff** → **Capabilities**, Teams, **Workforce** → **Activity Codes** |
-| **Permission** | View workers, Manage workers, Manage workforce teams, Manage activity codes, View sensitive worker details, Manage the whole workforce |
+| **Permission** | Manage workers, Manage workforce teams, Manage activity codes, Manage the whole workforce (the **View workers** and **View sensitive worker details** permissions are listed but nothing needs them; **View sensitive staff data** of Staff shows the date of birth) |
 | **Feature** | Workforce (it needs Calendars, Skills and Teams) |
 
 <AskYourAdmin />
 
 ## Build the team tree
 
-Teams are kept by the **Teams** feature, so every feature uses the same tree. Open **Content** → **Teams** to add them; see [Teams](./teams.md) for the fields every team has. Workforce adds the **Workforce** card to the team editor, and **Staff**, **Add a staff member** and **Calendar** to each team's **Actions** menu.
+Teams are kept by the **Teams** feature, so every feature uses the same tree. Open **Content** → **Teams** to add them; see [Teams](./teams.md) for the fields every team has. Workforce adds the **Work Site**, **Time Clock**, **Shift Planning** and **Members** cards to the team editor, and **Staff**, **Add a Staff Member** and **Calendar** to each team's **Actions** menu. From a team's **Actions** menu, **Add a Team Under It** starts a team below it.
+
+<YouTube video="teams" title="Video of building the team tree" start={98} end={138} />
 
 ### The Workforce card
+
+<YouTube video="workforce-workers" title="Video of the Workforce settings of a team" start={94} end={136} />
 
 | Field | What it does |
 | --- | --- |
 | **Address** | The team's address, shown from its **Address** card. |
-| **Site coordinates**, **Time clock policy** | Shown when the Time Clock is on. Left empty, the site coordinates are found from the team's address. See [Time Clock](./time-clock.md). |
+| **Members** | The people who belong to the team, as listed on the **Members** card; people join a team on the **Teams** card of their staff record. |
+| **Site coordinates**, **Time clock policy** | Shown when the Time Clock is on, on the **Work Site** and **Time Clock** cards. Left empty, the site coordinates are found from the team's address. See [Time Clock](./time-clock.md). |
 | **Open shifts go to**, **Shift trades** | Shown when Shift Planning is on. See [Team settings](./shift-planning.md#team-settings). |
 | **Shifts under approved time off** | Shown when Shift Planning and Time Off are on. |
 
-The team's **Linked role** on the **Team** card is the role whose users can read the team's Workforce calendar, as the team's members can.
+The team's **Linked role** on the **General** card is the role whose users can read the team's Workforce calendar, as the team's members can.
 
-A team that still has teams under it, or current workers, can't be deleted. Move them first. Deleting a team keeps its calendar.
+A team that still has teams under it, or current staff members, can't be deleted. Move them first. Deleting a team keeps its calendar.
 
 ## Who can see what
+
+<YouTube video="workforce-workers" title="Video of who can see what and getting started" start={272} end={317} />
 
 - People with **Manage the whole workforce** see every team and every worker.
 - Anyone else sees the workers of the teams where they are a **Manager** or a **Scheduler**, and of the teams under those. They can only add workers to those teams.
@@ -43,17 +54,19 @@ A team that still has teams under it, or current workers, can't be deleted. Move
 
 ## Add a worker
 
-Workers are staff members: there is one list of the people who work, under **Staff** → **All Staff**, and Workforce schedules them. Managers who aren't allowed to see all staff see the staff of the teams they manage there. Choose **Add staff member**, or **Add a staff member** from a team's **Actions** menu.
+Workers are staff members: there is one list of the people who work, under **Staff** → **All Staff**, and Workforce schedules them. Managers who aren't allowed to see all staff see the staff of the teams they manage there. Choose **Add Staff Member**, or **Add a Staff Member** from a team's **Actions** menu, which starts the editor with the team already chosen.
 
-Each staff member has a profile (choose their name in the list). Its side menu shows **Overview**, **Teams**, **Skills** (with their certificates, which you add there), **Work** (their shift rules, **Time clock**, **Timesheets** and **Time off**), **Pay** and **Employment history**, each from the module that keeps it. **Edit Staff Member** opens the editor with the fields below.
+<YouTube video="staff" title="Video of adding a staff member" start={141} end={197} />
 
-**Worker**
+Each staff member has a profile (choose their name in the list). Its side menu shows **Overview**, **Teams**, **Skills** (with their certificates, which you add there), **Work** (their shift rules, **Time clock**, **Timesheets** and **Time off**), **Pay** and **Employment history**, each from the module that keeps it. **Edit Staff Member** opens the editor with the fields below. The cards are **Person**, **Employment**, **Place of Work**, **Teams**, **Skills**, **Capabilities** and Workforce's **Workforce Shifts**.
+
+**Person**
 
 | Field | What it does |
 | --- | --- |
 | **Name** | How the worker is shown. |
 | **User account** | Optional. The user the worker signs in as. Without one, the worker can still be scheduled but can't sign in to see their schedule. A user can be only one worker. A worker with an account takes its **Name** and **Email** from it, and they can't be changed here. |
-| **Job title**, **Email**, **Phone** | Contact details. |
+| **Job title**, **Work email**, **Work phone** | Contact details. |
 | **Employee number** | Optional, but two workers can't share one. |
 | **HR or payroll id** | The worker's id in another system, for exports. |
 
@@ -64,20 +77,38 @@ Each staff member has a profile (choose their name in the list). Its side menu s
 | **Employment** | **Full time**, **Part time**, **Seasonal**, **Temporary**, **Contractor** or **Subcontractor**. |
 | **Status** | **Active**, **On leave**, **Suspended** or **Terminated**. Only active workers are scheduled. |
 | **Hire date**, **Seniority date**, **Last day worked** | Employment dates. The seniority date, when set, is used instead of the hire date to award open shifts by seniority. |
-| **Date of birth** | Only shown to people with **View sensitive worker details**. It is only used for the rules about young workers. |
+| **Date of birth** | Only shown to people with **View sensitive staff data**. It is only used for the rules about young workers. |
+| **Contracted hours a week** | The hours of the person's contract. |
+
+<YouTube video="staff-employment-pay-and-badges" title="Video of more employment details" start={80} end={115} />
+
+<YouTube video="staff-employment-pay-and-badges" title="Video of leave and leaving" start={115} end={180} />
+
+Setting **Last day worked** terminates the person the day after it.
 
 **Teams**
 
 Each row is one team the worker belongs to, with their **Role** (**Member**, **Lead**, **Scheduler** or **Manager**) and, optionally, the days the membership starts and ends. The first team is the worker's main team. Leave a row on **(none)** to skip it. Save to get more empty rows.
 
-**Hours and availability**
+<YouTube video="teams" title="Video of members and managers" start={192} end={236} />
+
+**Place of Work**
+
+Shown when **Settings** → **Staff** → **Show where each person works** is on, a module such as Dispatch needs it, or the person already has a value.
 
 | Field | What it does |
 | --- | --- |
-| **Time zone** | The worker's time zone, when it isn't their main team's. |
-| **Contracted hours a week**, **Fewest hours a week**, **Most hours a week**, **Most hours a day** | Limits scheduling takes into account. |
-| **Availability** | When the worker can work, one line per day, such as *Monday 09:00-17:00*, *Tuesday 08:00-12:00 preferred, 13:00-17:00* or *Saturday unavailable*. A time can run past midnight, such as *Sunday 22:00-06:00*. Leave it empty when the worker can work any time. |
+| **Time zone** | The person's time zone, when it isn't their main team's. |
 | **Home base** | Where a field worker starts and ends the day. |
+
+**Workforce Shifts**
+
+<YouTube video="workforce-workers" title="Video of hours and availability" start={136} end={181} />
+
+| Field | What it does |
+| --- | --- |
+| **Fewest hours a week**, **Most hours a week**, **Most hours a day** | Limits scheduling takes into account. |
+| **Availability** | When the worker can work, one line per day, such as *Monday 09:00-17:00*, *Tuesday 08:00-12:00 preferred, 13:00-17:00* or *Saturday unavailable*. A time can run past midnight, such as *Sunday 22:00-06:00*. Leave it empty when the worker can work any time. |
 
 **Skills**
 
@@ -85,17 +116,19 @@ One line for each enabled skill: choose how well the worker holds it, from **1 -
 
 **Certificates**
 
-After the worker is saved, the editor lists their certificates. Add one with **Certification**, **Number**, **Issued on**, **Valid until** (leave it empty to work it out from the certification) and **Checked**, then choose **Add**. The certificate also appears in **Content** → **Certificates**.
+Certificates are on the **Skills** section of the person's profile. Add one with **Certification**, **Number**, **Issued on**, **Valid until** (leave it empty to work it out from the certification) and **Checked**, then choose **Add**. The certificate also appears in **Content** → **Certificates**.
 
 ## From the user editor
 
-People with an account are managed with their user too. With **Manage workers**, the user editor (**Access Control** → **Users** → **Edit**) has a **Workforce** card:
+<YouTube video="staff" title="Video of linking a user account" start={197} end={241} />
 
-- For a user who isn't a worker yet, tick **Make them a worker** and fill in their employee number, job title, employment, status, hire date, **Main team** and contracted hours. Saving the user makes the worker, with the user's name and email.
-- For a worker, the same fields change their worker. A new main team is joined from today, and the teams they were in stay. **Open their worker page** has the rest: teams and their dates, hours, availability, pay rates and certificates.
-- Whenever the user is saved, their worker takes the user's name and email.
+People with an account are managed with their user too. The user editor (**Access Control** → **Users** → **Edit**) has a **Staff** card, for anyone who may manage the person. It holds no employment fields:
 
-The **Workers** list stays, for workers without an account (such as people who clock in only at a kiosk) and for HR records kept after an account is closed.
+- For a user who isn't a staff member yet, tick **They work for us** to make them one, with the user's name and email.
+- For a staff member, the card says **A staff member** and offers **Open Their Staff Profile** and **Edit Employment**, where the employment details live.
+- Whenever the user is saved, their staff record takes the user's name and email.
+
+Staff members without an account (such as people who clock in only at a kiosk) stay in the list, and so do the records kept after an account is closed.
 
 ## Capabilities
 
@@ -115,9 +148,13 @@ A capability is a yes or no. How good someone is at something, from 1 to 5 with 
 
 ## Find workers
 
-**Workforce** → **Workers** lists the workers you can see. Search by name, email or employee number, and filter by team (a team includes the teams under it) or status. A badge shows workers with **No account**.
+<YouTube video="staff" title="Video of the staff directory" start={106} end={141} />
+
+**Staff** → **All Staff** lists the staff members you can see. Search by name, email, job title or employee number, and filter by team (a team includes the teams under it), status or capability. A badge shows staff members with **No account**.
 
 ## Activity codes
+
+<YouTube video="workforce-workers" title="Video of activity codes" start={181} end={230} />
 
 An activity code says what a worker does during part of a shift: work, a break, a meal, a meeting, training and so on. The usual codes are added the first time Workforce is turned on. Open **Workforce** → **Activity Codes** to change them or add your own. With the time clock on, each code also has the Time Tracker **stage** its clocked time is kept in.
 
