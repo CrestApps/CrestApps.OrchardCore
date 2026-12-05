@@ -157,6 +157,8 @@ The state and sign-out actions need the permission to take over calls; **Message
 
 ## Live AI calls
 
+<YouTube video="contact-center-live-ai-calls" title="Video overview of supervising live AI calls: the panel, follow, listen, message the AI, take over, and an assistant that watches with you" />
+
 The **Live AI calls** panel lists every phone call an AI voice agent is on right now: the customer, the AI profile, whether the customer called in or the AI called out, and how long the call has lasted. It refreshes every few seconds.
 
 - **Follow** opens the call's transcript under the list. New lines appear as the customer and the AI speak.
@@ -167,11 +169,17 @@ The **Live AI calls** panel lists every phone call an AI voice agent is on right
 
 A call leaves the list when it ends or a person takes it over.
 
+With the **Orchard Core AI Agent** feature on, an AI profile can watch the same calls: on its **Capabilities** tab, tick **List Live AI Voice Calls**, **Get Live AI Voice Call Transcript** and **Send Note to Live AI Voice Call**, which are in the **Contact Center** group of the **Tools** list. A supervisor can then ask the assistant, in a chat, which calls the AI is on right now. The tools follow the same two permissions as the buttons: listing a call and reading its transcript need the permission to monitor, and sending a note needs the permission to take over.
+
+<YouTube video="contact-center-live-ai-calls" title="Video of an AI profile with the live AI call tools answering which calls the AI is on" start={197} end={253} />
+
 :::note[More than one server]
 A live (speech-to-speech) AI call runs on the server that answered it. When the site runs on several servers, enable the **Redis** feature so **Message the AI**, **Take over** and the caller's keys reach that server from any other. Without Redis, they reach only calls held by the server your request lands on.
 :::
 
 ## Who can do what
+
+<YouTube video="contact-center-live-ai-calls" title="Video of the two Contact Center permissions in the Supervisor role" start={253} end={284} />
 
 <YouTube video="contact-center-live-dashboard" title="Video of the two permissions that decide what a supervisor can do" start={236} end={263} />
 
