@@ -18,7 +18,11 @@ The time clock records when workers start and stop work, turns their punches int
 
 <YouTube video="workforce-time-clock" title="Video overview of the time clock: policy, clocking in, timesheets and approval" />
 
+<YouTube video="workforce-roles-and-permissions" title="Video of the roles for payroll and planners" start={177} end={238} />
+
 ## Your day in Time Tracker
+
+<YouTube video="time-tracker-other-clocks" title="Video of the stages for the time clock" start={86} end={123} />
 
 Every punch of a worker who has a login also keeps their day in [Time Tracker](./time-tracker.md): each stretch of work, each meal and each break is an entry in a stage, and the time report counts it with everyone else's time. Time stays as punched there; rounding and meal rules are for pay, on the timesheet.
 

@@ -107,7 +107,9 @@ With [Time Tracker](./time-tracker.md) on, every day of approved time off of a w
 
 ## Requesting time off
 
-Open **Workforce** → **Time Management** → **Time-Off Requests** and choose **Request Time Off** to record a request for a worker of a team you manage. The page that lists the requests is titled **Time Off**.
+Open **Workforce** → **Time Management** → **Time-Off Requests** and choose **Request Time Off** to record a request for a worker of a team you manage. The page that lists the requests is titled **Time Off**. Workers ask for their own time off on the **Time Off** page of [My Work](./my-work-portal.md):
+
+<YouTube video="workforce-my-work" title="Video of asking for time off in My Work" start={177} end={219} />
 
 Here is how a request is made:
 
