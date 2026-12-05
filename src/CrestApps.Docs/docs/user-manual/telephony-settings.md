@@ -103,6 +103,8 @@ When you turn off the provider that is the default, the default is cleared and t
 
 ## Set what the carrier charges
 
+<YouTube video="ai-deployment-pricing-and-cost" title="Video of entering the carrier's price per minute on the Costs tab" start={239} end={268} />
+
 On the **Costs** tab of the same page, set what your phone carrier charges, so the AI voice usage report can estimate what each AI call cost.
 
 | Field | What it does |
