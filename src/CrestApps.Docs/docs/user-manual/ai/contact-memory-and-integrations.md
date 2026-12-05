@@ -10,13 +10,19 @@ The AI can remember each customer from one conversation to the next, on every ch
 
 | | |
 | --- | --- |
-| **Menu** | **Artificial Intelligence** → **AI Profiles**, **Design** → **Workflows**, and your contacts |
+| **Menu** | **Artificial Intelligence** → **Profiles**, **Design** → **Workflows**, **Settings** → **Webhooks**, and your contacts |
 | **Permission** | Manage AI profiles, Manage workflows, and edit contacts |
-| **Feature** | AI Services and Omnichannel Management. Workflows for the webhooks and integrations. |
+| **Feature** | AI Chat for the two profile options, and Omnichannel Management for contacts. AI Webhooks for webhook subscriptions. Workflows for the webhooks and integrations. |
 
 <AskYourAdmin />
 
+<YouTube video="ai-contact-memory-and-integrations" title="Video overview of contact memory and integrations" />
+
+The video covers why the AI needs to remember each contact, how the note, the profile options, the workflow tasks and the webhook subscriptions fit together, and each task below.
+
 ## Contact memory
+
+<YouTube video="ai-contact-memory-and-integrations" title="Video of turning on contact memory" start={95} end={147} />
 
 Each contact can have a short note, up to 2,000 characters, of what the AI remembers about them: preferences, facts that are still true, and anything still open, such as a refund they are waiting for. The note is shared by every AI profile and every channel, so a customer who texted last week is remembered when they call.
 
@@ -27,13 +33,17 @@ Turn it on for each AI profile, on the **Data Processing & Metrics** tab:
 | **Use contact memory** | When a call or a text is with a known contact, the AI starts with what it remembers about them. |
 | **Save to contact memory** | When a conversation with a known contact ends, the note is rewritten from it. Resolved matters are dropped and new ones added. |
 
-The note is rewritten when the conversation is closed: a phone call's as soon as the call ends, and a text or chat conversation's after the profile's session inactivity timeout (30 minutes by default). The post-session analysis and the **AI Chat Session Closed** workflow event run at the same moment. Website chats with anonymous visitors have no contact, so they neither read nor write memory.
+The note is rewritten when the conversation is closed: a phone call's as soon as the call ends, and a text or chat conversation's after the profile's **Session inactivity timeout (minutes)** (30 minutes by default). The post-session analysis and the **AI Chat Session Closed** workflow event run at the same moment. Website chats with anonymous visitors have no contact, so they neither read nor write memory.
 
 Memory works the same for leads: a call or text with a lead reads and writes the lead's note. When the lead is converted, its note moves to the contact it became, or is added to the note of the contact it was merged into.
+
+<YouTube video="ai-contact-memory-and-integrations" title="Video of seeing and correcting a note" start={147} end={190} />
 
 To see or correct a note, open the contact. **What the AI remembers** shows the note: edit it, or empty it to make the AI forget.
 
 To build a note from a contact's past conversations, for example after turning memory on, tick **Rebuild from past conversations** on the contact and save. The note is written again from the contact's past AI calls, texts and chats, oldest first, as if each had just ended (at most the 50 oldest). It runs after the save, so reload the contact a moment later to see it.
+
+<YouTube video="ai-contact-memory-and-integrations" title="Video of choosing what is remembered" start={190} end={215} />
 
 What the AI keeps in a note follows built-in instructions. To change them, for example to keep only open orders or to write the note in another language, go to **Settings** → **Artificial Intelligence** and write your own **Memory instructions** under **Contact memory**. Leave them empty to go back to the built-in ones. The note is kept to 2,000 characters either way.
 
@@ -43,9 +53,13 @@ The note is written by the utility model, which is told never to keep card numbe
 
 ### Update memory from a workflow
 
+<YouTube video="ai-contact-memory-and-integrations" title="Video of updating memory from a workflow" start={215} end={253} />
+
 The **Update Contact Memory** task (under **AI Conversations**) rewrites a contact's note from a finished conversation, whatever the profile's own setting. Use it when only some conversations should be remembered, for example after an **If/Else** on the disposition. **Conversation** defaults to the session the event was raised for, and **Contact** to the contact the call or text was with.
 
 ## Send signed webhooks
+
+<YouTube video="ai-contact-memory-and-integrations" title="Video of sending a signed webhook" start={253} end={307} />
 
 The **Send Signed Webhook** task (under **HTTP**) posts JSON to another system, signed with a secret you share with that system, so it can check that the request came from your site and is not an old one sent again.
 
@@ -74,7 +88,9 @@ For example, start a workflow with **AI Conversation Evaluated**, tick **Only co
 
 ## Webhook subscriptions
 
-With the **AI Webhooks** feature on, AI events are offered to the webhooks under **Configuration** → **Webhooks**, next to the commerce events, and are sent to another system without a workflow. Click **Add webhook**, enter the **URL** (HTTPS), and tick the events to send under **AI**; the webhook's page shows the **Signing secret** to copy into the receiver. Webhooks you had added under **Artificial Intelligence** → **Webhooks** were moved there, with the same secret:
+<YouTube video="ai-contact-memory-and-integrations" title="Video of webhook subscriptions" start={307} end={352} />
+
+With the **AI Webhooks** feature on, AI events are offered to the webhooks under **Settings** → **Webhooks**, next to the commerce events, and are sent to another system without a workflow. Click **Add Webhook**, enter a **Name** and the **URL** (HTTPS), and tick the events to send under **AI**, each listed by its label with its technical name beside it; the webhook's page shows the **Signing secret** to copy into the receiver. Webhooks you had added under **Artificial Intelligence** → **Webhooks** were moved there, with the same secret:
 
 | Event | Sent when |
 | --- | --- |
@@ -86,11 +102,13 @@ With the **AI Webhooks** feature on, AI events are offered to the webhooks under
 | `alert.triggered` | An AI alert rule crosses its threshold. |
 | `alert.resolved` | An AI alert rule is back within its threshold. |
 
-The body is JSON: `{ "id": "...", "event": "conversation.ended", "createdUtc": "...", "data": { ... } }`, signed with the same headers as the **Send Signed Webhook** task below. Events are sent once the conversation's work is saved, so a slow receiver never holds up a conversation.
+The body is JSON: `{ "id": "...", "event": "conversation.ended", "createdUtc": "...", "data": { ... } }`, signed with the same headers as the **Send Signed Webhook** task above. Events are sent once the conversation's work is saved, so a slow receiver never holds up a conversation.
 
 Click **Deliveries** to see what was sent: each event, the receiver's answer and the number of attempts. A delivery that isn't answered with a 2xx status is tried again after 1, 5 and 30 minutes, then 2, 6, 12 and 24 hours; an address on the site's own network is refused at once. **Send again** sends a delivery once more, and **Send a test event** sends `webhook.ping` to check the receiver.
 
 ## Calendars
+
+<YouTube video="ai-contact-memory-and-integrations" title="Video of connecting calendars and CRMs with workflows" start={352} end={397} />
 
 Workflows connect the AI to a booking service that has an API, such as Cal.com, Calendly or your own system:
 
