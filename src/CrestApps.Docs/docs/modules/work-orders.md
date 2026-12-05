@@ -105,12 +105,16 @@ Work Orders links up with three other features when they are on.
 
 ## Recipes and deployment
 
+<YouTube video="field-service-administration" title="Video of copying the work order setup with a deployment plan" start={298} end={359} />
+
 The `WorkOrders` recipe step creates or updates, by `ItemId`, checklists (`Checklists`), sub-statuses (`SubStatuses`), types (`Types`, which name their checklists and service level policy by id) and, with Service Agreements on, agreements with visits (`Agreements`, in the form Work Orders kept them, made as agreements of the Agreements module with their visits as terms). The **Work order settings** deployment step exports them, the agreements with visits only when asked, since their customers, places and assets must be on the other site too; the `Agreements` step of the Agreements module carries every agreement. Policies travel in the `ServiceLevelPolicies` step of [Service Levels](service-levels.md); put it before the `WorkOrders` step. A `ServiceLevels` section in an older `WorkOrders` step is still read and copied to shared policies. Work orders themselves aren't exported: they carry numbers and service level timers of the site they belong to.
 
 ## Permissions
 
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
+
 | Permission | Allows |
 | --- | --- |
-| `ManageWorkOrderSettings` (Manage work order settings) | Types, checklists and sub-statuses. Service level policies need `ManageServiceLevelPolicies`. |
+| `ManageWorkOrderSettings` (the role editor shows it as "Manage work order types, checklists and service levels") | Types, checklists and sub-statuses. Service level policies need `ManageServiceLevelPolicies`. |
 | `ManageWorkOrders` (Manage work orders) | Creating and working work orders. |
 | `ViewWorkOrders` (View work orders) | The work order list and pages. Implied by Manage work orders. |
