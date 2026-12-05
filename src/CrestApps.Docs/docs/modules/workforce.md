@@ -88,6 +88,10 @@ The shift planning pages are under the **Calendars** menu, after Scheduling's, s
 
 The **Workforce Shift Planning** feature (`CrestApps.OrchardCore.Workforce.ShiftPlanning`) plans schedules as drafts and publishes them to the team's Workforce calendar. Its services are registered by `AddWorkforceCore()`; the feature adds the index tables, the admin screens and the permissions.
 
+Watch a schedule planned, auto-scheduled and published in the admin:
+
+<YouTube video="workforce-shift-planning" title="Video of planning, auto-scheduling and publishing a team's shifts" />
+
 | Record | What it holds |
 | --- | --- |
 | `ShiftTemplate` | A reusable shift: name, color, start time of day, length in minutes (up to a day, so it may end after midnight), `Segments` (activity code, offset and length in minutes), the teams that may use it (empty for all) and the skills it needs. |
@@ -122,6 +126,10 @@ The **Workforce Shift Planning** feature (`CrestApps.OrchardCore.Workforce.Shift
 ## Time off
 
 The **Workforce Time Off** feature (`CrestApps.OrchardCore.Workforce.TimeOff`) registers its services with `AddWorkforceTimeOffCore()`, and adds the index tables, the admin screens, the permissions and the accrual task.
+
+Watch the types, policies and balances set up in the admin:
+
+<YouTube video="workforce-time-off" title="Video of time-off types, policies and balances" />
 
 | Record | What it holds |
 | --- | --- |
