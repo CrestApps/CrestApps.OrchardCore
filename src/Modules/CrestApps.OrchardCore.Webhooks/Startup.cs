@@ -73,7 +73,7 @@ public sealed class DeploymentStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
-        => services.AddDeployment<WebhookSubscriptionsDeploymentSource, WebhookSubscriptionsDeploymentStep>();
+        => services.AddDeployment<WebhookSubscriptionsDeploymentSource, WebhookSubscriptionsDeploymentStep, WebhookSubscriptionsDeploymentStepDisplayDriver>();
 }
 
 /// <summary>
