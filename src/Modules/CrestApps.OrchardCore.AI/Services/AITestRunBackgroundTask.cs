@@ -50,7 +50,7 @@ public sealed class AITestRunBackgroundTask : IBackgroundTask
             return;
         }
 
-        foreach (var run in queued)
+        foreach (var queuedRun in queued)
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -67,10 +67,24 @@ public sealed class AITestRunBackgroundTask : IBackgroundTask
 
             try
             {
+                // YesSql stops tracking a document once the session commits, and saving an untracked instance adds a
+                // second document with the same identifier. So each step loads the run again: the one listed above was
+                // loaded before an earlier run in this pass committed.
+                var run = await runStore.FindByIdAsync(queuedRun.ItemId, cancellationToken);
+
+                if (run is null || run.Status != AITestRunStatus.Queued)
+                {
+                    // Deleted, or taken by another node, since it was listed.
+                    continue;
+                }
+
                 // Marked first and saved, so the list shows it running and a second node never takes it.
                 run.Status = AITestRunStatus.Running;
                 await runStore.UpdateAsync(run, cancellationToken);
                 await session.SaveChangesAsync(cancellationToken);
+
+                // The save above ended the tracking of the run, so the finished state would be saved as a new document.
+                run = await runStore.FindByIdAsync(queuedRun.ItemId, cancellationToken);
 
                 await runner.RunAsync(run, cancellationToken);
                 await session.SaveChangesAsync(cancellationToken);
@@ -79,7 +93,7 @@ public sealed class AITestRunBackgroundTask : IBackgroundTask
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "AI test run '{RunId}' failed in the background.", run.ItemId.SanitizeLogValue());
+                logger.LogError(ex, "AI test run '{RunId}' failed in the background.", queuedRun.ItemId.SanitizeLogValue());
 
                 pass.AddItems(1, "failed");
                 pass.ReportError(ex);
