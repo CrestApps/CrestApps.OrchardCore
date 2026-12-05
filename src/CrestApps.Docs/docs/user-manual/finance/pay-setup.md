@@ -18,7 +18,7 @@ A **pay schedule** says how often people are paid and on which day. A **pay code
 
 ## Add a pay schedule
 
-1. Open **Payroll** → **Management** → **Pay Schedules** and choose **Add pay schedule**.
+1. Open **Payroll** → **Management** → **Pay Schedules** and choose **Add Pay Schedule**.
 2. Give it a **Name** and choose its **Periods**: every week, every two weeks, every four weeks, twice a month, every month, every quarter or every year.
 3. For weekly, every two weeks and every four weeks, set **A period starts on** to any day a period starts. For twice a month, set the day the **second period starts on** (the 16th unless you change it).
 4. Set the day the **overtime week starts on**.
@@ -40,7 +40,9 @@ When the time clock or payroll is first turned on, the usual codes are added: re
 | **Multiplier** | What the hourly rate is multiplied by, such as 1.5 for overtime. Type a dot for decimals. |
 | **Premium an hour** | Paid on top of the hours, such as for a shift differential. |
 | **Export code** | What an outside payroll system calls it, when that differs from the code. |
-| **Shift differential hours** | With the time clock: the hours a shift differential applies in, in the worker's time (an end before the start runs past midnight), and the days it starts on. |
+| **Shift Differential Hours** | With the time clock, a card with **Hours** (the window a shift differential applies in, in the worker's time; an end before the start runs past midnight) and **On** (the days it starts on). |
+
+<YouTube video="workforce-pay-codes-and-payroll-export" title="Video of a shift differential pay code" start={132} end={167} />
 
 ## How payroll calculates and taxes a code
 
