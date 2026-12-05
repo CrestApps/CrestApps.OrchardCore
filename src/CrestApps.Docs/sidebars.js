@@ -67,6 +67,7 @@ const sidebars = {
                 'user-manual/ai/tools-and-agents',
                 'user-manual/ai/mcp',
                 'user-manual/ai/webmcp',
+                'user-manual/ai/api-keys',
                 'user-manual/ai/a2a',
                 'user-manual/ai/memory',
                 'user-manual/ai/analytics',

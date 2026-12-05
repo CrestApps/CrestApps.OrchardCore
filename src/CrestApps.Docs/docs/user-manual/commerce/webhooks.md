@@ -18,7 +18,7 @@ Use webhooks to:
 
 | | |
 | --- | --- |
-| **Menu** | **Configuration** → **Webhooks** |
+| **Menu** | **Settings** → **Webhooks** |
 | **Permission** | **Manage webhooks** |
 | **Feature** | Commerce Webhooks (it turns on Webhooks) |
 
@@ -34,7 +34,7 @@ The system that receives the messages is called the **receiver**. Whoever builds
 
 <YouTube video="webhooks" title="Video of adding a webhook" start={81} end={132} />
 
-1. Open **Configuration** → **Webhooks** and click **Add webhook**.
+1. Open **Settings** → **Webhooks** and click **Add Webhook**.
 2. Fill in the fields (below).
 3. Click **Save**.
 
