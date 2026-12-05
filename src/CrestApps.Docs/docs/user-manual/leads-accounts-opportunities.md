@@ -161,7 +161,7 @@ When neither the subject action nor the disposition sets a lead status, the lead
 
 ## Accounts
 
-<YouTube video="omnichannel-accounts-opportunities" title="Video of the account page, its contacts and its activities" start={48} end={78} />
+<YouTube video="accounts" title="Video of the account's page, its contacts and its activities" start={184} end={274} />
 
 An account is the company or household your contacts and opportunities belong to. Open **Interaction Center** → **Accounts** to list them. Accounts are shared with the rest of the site, so the same account can also place orders or own equipment; see [Accounts](accounts.md).
 

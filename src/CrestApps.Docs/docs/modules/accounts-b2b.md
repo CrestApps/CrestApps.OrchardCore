@@ -14,6 +14,8 @@ user_manual: user-manual/commerce/b2b-accounts
 
 The **Accounts B2B** feature sells to businesses. The business is an [account](accounts.md), the same `Account` content item the CRM and Field Service use; the feature adds `B2BAccountPart` to it. An account that buys as a business has buyers, some of them admins (the account's [members](accounts.md#account-members)), the places it ships to (its [locations](accounts.md#account-locations)), the terms it pays on, a price list, limits and a monthly budget that send orders for approval, and a punchout key for its procurement system. The admin screens are described in the [User Manual](../user-manual/commerce/b2b-accounts.md).
 
+<YouTube video="b2b-accounts" title="Video overview of business accounts: turning on business buying, payment terms, the buyer's checkout and what the account owes" />
+
 ## Model
 
 The feature's migration defines `B2BAccountPart` and adds it to the `Account` type at position 10. Another account type can be given the part by hand.
@@ -79,6 +81,10 @@ Quotes are an Orders feature (see [Carts and Orders](carts-and-orders.md#quotes)
 
 ## Price lists
 
+<YouTube video="accounts-b2b-administration" title="Video of searching, editing and deleting price lists" start={214} end={249} />
+
+<YouTube video="b2b-price-lists-approvals-quotes" title="Video of adding a price list with its prices and attaching it to an account" start={87} end={156} />
+
 `PriceList`: `Name`, `PercentOff` (0 to 100, or none), `Currency` (the store's when saved) and `Entries` (`PriceListEntry`: `Sku`, `UnitPrice`), in the `PriceLists` YesSql collection, indexed by `PriceListIndex` (`Name`) through `IPriceListStore`.
 
 Products.Core has the seam:
@@ -137,6 +143,8 @@ The store's sign-in cookie is `SameSite=Lax`, so open the punchout in a top-leve
 
 ## Admin and permissions
 
+<YouTube video="accounts-b2b-administration" title="Video of the administrator side of Accounts and B2B: the features, permissions, price lists, the approval trail, reports and deployment" />
+
 | Screen | Permission | Default roles |
 | --- | --- | --- |
 | The **Business buying**, **Buyers** (order limits), **Payment terms** and **Punchout (OCI)** cards on the account editor, and the business buying cards on the account's page | `ManageB2BAccounts` (**Manage B2B accounts**) | Administrator |
@@ -148,6 +156,8 @@ The store's sign-in cookie is `SameSite=Lax`, so open the punchout in a top-leve
 The content list's `b2b:` term narrows any content list to the accounts that buy as a business (`b2b:true`) or that have the part turned off (`b2b:false`).
 
 ## Recipes and deployment
+
+<YouTube video="accounts-b2b-administration" title="Video of the Accounts and Price Lists deployment steps and the Account column of the export" start={346} end={398} />
 
 Accounts are content items, so the `ContentDefinition` and `Content` steps carry them with their `B2BAccountPart`. Price lists have a step of their own:
 
@@ -169,6 +179,8 @@ Accounts are content items, so the `ContentDefinition` and `Content` steps carry
 A list is matched by `ItemId`, then by name, so running the step again updates rather than duplicates. The **Price Lists** deployment step (`PriceListsDeploymentStep`, under Commerce) exports every list in this shape. With CrestApps Recipes on, both are described by a schema (`PriceListsRecipeStepSchema`, `PriceListsDeploymentStepSchema`).
 
 ## Report Builder data source
+
+<YouTube video="accounts-b2b-administration" title="Video of the B2B accounts data source in the Report Builder" start={286} end={346} />
 
 The **B2B accounts** data source (technical name `B2BAccounts`) lets the [Report Builder](report-builder/index.md) and Orchard Core data pipelines read the accounts that buy as a business, their buyers, and the price lists they buy on. It is registered when the Accounts B2B feature and **Data Pipelines Core** (`OrchardCore.DataPipelines.Core`) are both enabled. The Report Builder enables Data Pipelines Core. Every data set needs **Manage B2B accounts** (`ManageB2BAccounts`). A person without it does not see the data sets, and a report that reads them gets no rows.
 
