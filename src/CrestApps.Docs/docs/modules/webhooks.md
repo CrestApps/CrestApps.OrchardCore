@@ -10,7 +10,7 @@ description: The webhooks building block, both ways. Outbound, modules declare a
 | **Core** | `CrestApps.OrchardCore.Webhooks.Core` |
 | **Abstractions** | `CrestApps.OrchardCore.Webhooks.Abstractions` |
 | **Category** | Webhooks |
-| **Admin** | **Configuration** → **Webhooks** (permission **Manage webhooks**, `ManageCommerceWebhooks`) |
+| **Admin** | **Settings** → **Webhooks** (permission **Manage webhooks**, `ManageCommerceWebhooks`) |
 | **Depends on** | Nothing |
 
 The Webhooks module owns webhooks in both directions: [outbound events](#outbound-webhooks) the site posts to other
@@ -22,6 +22,10 @@ to the site.
 The **Webhooks** feature is the one outbound webhooks system of the solution. Commerce (orders, customers, stock,
 shipments) and AI (conversations, alerts) both publish through it; neither keeps subscriptions, signing or retries of
 its own.
+
+This video shows the AI side of it: adding a webhook, the AI events, the deliveries, and changing, moving and removing webhooks.
+
+<YouTube video="ai-webhooks" title="Video of AI Webhooks: adding a webhook, the AI events, the deliveries and managing them" />
 
 | Piece | Contract | Implementation |
 | --- | --- | --- |
@@ -129,7 +133,7 @@ AI Webhooks:
   nothing is rewritten on upgrade.
 - The `CrestApps.OrchardCore.Commerce.Webhooks` and `CrestApps.OrchardCore.AI.Webhooks` feature IDs are unchanged; both
   now depend on `CrestApps.OrchardCore.Webhooks`.
-- The admin moved from **Commerce** → **Webhooks** (`/Admin/commerce/webhooks`) to **Configuration** → **Webhooks**
+- The admin moved from **Commerce** → **Webhooks** (`/Admin/commerce/webhooks`) to **Settings** → **Webhooks**
   (`/Admin/webhooks`). The permission keeps its name, `ManageCommerceWebhooks`, so the roles that had it keep it.
 - The AI webhook subscriptions and their pending deliveries are moved into the Webhooks feature once (the
   `AIWebhookIndexMigrations` step 2), with their ids and secrets, and the old pending rows are settled so they are never
