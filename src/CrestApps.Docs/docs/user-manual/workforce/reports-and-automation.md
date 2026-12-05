@@ -10,17 +10,21 @@ This page covers what helps you set up Workforce and use what it records: the **
 
 | | |
 | --- | --- |
-| **Menu** | **Workforce** → **Workers** → **Get started**; Reports; Workflows; **Configuration** → **Recipes**; **Configuration** → **Import/Export** |
+| **Menu** | The **Get Started With Workforce** page; Reports; Workflows; **Tools** → **Recipes**; **Tools** → **Deployments** → **Plans** |
 | **Permission** | Manage workforce teams for Get Started; the permission of each data set for reports |
 | **Feature** | Workforce, and Reports, Workflows, AI or Workforce API for each part |
 
 <AskYourAdmin />
 
+<YouTube video="workforce-reports-and-automation" title="Video overview of Workforce reports and automation" />
+
 ## Get started
 
-Open **Workforce** → **Workers** and choose **Get started**. The page lists the steps of setting up Workforce in order: the team tree, workers, shift planning, time off, labor rules, the time clock and My Work. Each step shows what is there now, is marked **Done** once it is set up, and has a button to its page. A step whose feature is off says so, with a link to the features.
+<YouTube video="workforce-reports-and-automation" title="Video of the Get Started checklist and the Workforce sample" start={100} end={155} />
 
-To try Workforce with sample data, run **Workforce sample** under **Configuration** → **Recipes**. It adds a region with a clinic and two teams, six workers, early and late shift templates, vacation and sick time, an example rule set, and a time clock with pay periods every two weeks. Link the sample workers to user accounts under **Workforce** → **Workers** to try My Work as them.
+Open the **Get Started With Workforce** page at `/Admin/workforce/get-started`; no menu item links to it. The page lists the steps of setting up Workforce in order: the team tree, workers, shift planning, time off, labor rules, the time clock and My Work. Each step shows what is there now, is marked **Done** once it is set up, and has a button to its page. A step whose feature is off says so, with a link to the features.
+
+To try Workforce with sample data, run **Workforce sample** under **Tools** → **Recipes**. It adds a region with a clinic and two teams, six workers, early and late shift templates, vacation and sick time, an example rule set, and a time clock with pay periods every two weeks. Link the sample workers to user accounts under **Staff** → **All Staff** to try My Work as them.
 
 :::warning[The sample rule set is an example]
 The sample's labor rules show how rule sets work. Check the rules and numbers that apply where your teams work before you use them.
@@ -28,7 +32,9 @@ The sample's labor rules show how rule sets work. Check the rules and numbers th
 
 ## Reports
 
-With **Reports** on, the report builder has a **Workforce** data source. Each data set lists only the teams the reader manages, or all of them with **Manage the whole workforce**, and shows each row's worker and team by name.
+<YouTube video="workforce-reports-and-automation" title="Video of a Workforce report in the Report Builder" start={155} end={206} />
+
+With **Report Builder** on, the report builder has a **Workforce** data source. Each data set lists only the teams the reader manages, or all of them with **Manage the whole workforce**, and shows each row's worker and team by name.
 
 | Data set | One row per | Needs |
 | --- | --- | --- |
@@ -48,6 +54,8 @@ For example, a report of **Timesheet lines** with **Team** and the sum of **Hour
 
 ## Workflows
 
+<YouTube video="workforce-reports-and-automation" title="Video of starting a workflow from a Workforce event" start={206} end={282} />
+
 With **Workflows** on, workflows can start from Workforce events, in the **Workforce** group of the activities:
 
 | Event | Starts when |
@@ -62,9 +70,11 @@ With **Workflows** on, workflows can start from Workforce events, in the **Workf
 | **Time Off Waitlist Promoted** | A waitlisted time-off request gets a place because another was canceled |
 | **Open Shift Posted** | A shift with nobody is offered to the team; when someone gets it, **Shift Assigned** follows |
 
-Each event can be limited to some teams. The workflow's input has the worker and team, and the ids of what happened, so later activities can look it up. For example, an **Attendance Exception Raised** workflow can email a team's manager about each no-show.
+Each event can be limited to some teams; a parent team doesn't include its sub-teams here, unlike most team settings of Workforce. The workflow's input has the worker and team, and the ids of what happened, so later activities can look it up. For example, an **Attendance Exception Raised** workflow can email a team's manager about each no-show.
 
 ## The AI assistant
+
+<YouTube video="workforce-reports-and-automation" title="Video of the Workforce tools of an AI profile" start={282} end={347} />
 
 With **AI** on, these tools can be chosen for an AI profile, under **Workforce**. They run as the person chatting, with the same permissions and teams as in the admin:
 
@@ -79,4 +89,6 @@ With **AI** on, these tools can be chosen for an AI profile, under **Workforce**
 
 ## Moving settings between sites
 
-Under **Configuration** → **Import/Export** → **Deployment Plans**, add the **Workforce settings** step to export shift templates, time-off types, policies, allotments and blackout dates, and the time clock's pay periods, pay codes and policies, for the features that are on. Teams, activities and types are written by name, so they match the teams of the site you import into. Add the **Workforce teams and workers** step to bring the teams too.
+<YouTube video="workforce-reports-and-automation" title="Video of moving Workforce settings between sites" start={347} end={394} />
+
+Under **Tools** → **Deployments** → **Plans**, add the **Workforce settings** step to export shift templates, rotations and coverage requirements, time-off types, policies, allotments and blackout dates, the time clock's pay periods, pay codes, policies, kiosks and payroll CSV columns, and the labor rule sets, for the features that are on. Teams, activities, templates, skills and types are written by name, so they match the teams of the site you import into. Kiosk addresses are never exported: issue a new address on each kiosk after the import. Add the **Workforce teams and workers** step to bring the activity codes and every team too; tick **Include the workers** to bring the people as well. Sensitive details, such as the date of birth, are left out.

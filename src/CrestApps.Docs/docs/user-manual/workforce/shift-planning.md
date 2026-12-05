@@ -192,6 +192,10 @@ Here is how a trade is offered, accepted and approved:
 
 <YouTube video="workforce-open-shifts-and-trades" title="Video of offering, accepting and approving a shift trade" start={227} end={300} />
 
+Workers claim open shifts and trade their own shifts on the **Shifts** page of [My Work](./my-work-portal.md):
+
+<YouTube video="workforce-my-work" title="Video of claiming and trading shifts in My Work" start={219} end={264} />
+
 When the team's **Shift trades** setting needs a manager, an accepted trade waits for **Approve** or **Decline**. Otherwise it applies as soon as the colleague accepts. Applying a trade moves the shifts on the calendar and in the schedule, so publishing again leaves them alone, and the change log shows **Reassigned** or **Swapped** as the worker's request. A trade is checked again when it is approved, and refused if a shift changed since it was offered or a rule would now be broken.
 
 ## Team settings
