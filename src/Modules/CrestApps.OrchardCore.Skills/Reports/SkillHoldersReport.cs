@@ -5,15 +5,10 @@ using CrestApps.OrchardCore.Skills.Core;
 using CrestApps.OrchardCore.Skills.Core.Services;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
-using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Users.Indexes;
-using OrchardCore.Users.Models;
-using YesSql;
-using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Skills.Reports;
 
@@ -31,8 +26,7 @@ internal sealed class SkillHoldersReport : IReport, IReportFilterMetadata
 
     private readonly ISkillManager _skillManager;
     private readonly SkillAssignmentStore _assignments;
-    private readonly ISession _session;
-    private readonly IDisplayNameProvider _displayNameProvider;
+    private readonly IEnumerable<ISkillSubjectProvider> _subjectProviders;
     private readonly ILocalClock _localClock;
 
     internal readonly IStringLocalizer S;
@@ -40,15 +34,13 @@ internal sealed class SkillHoldersReport : IReport, IReportFilterMetadata
     public SkillHoldersReport(
         ISkillManager skillManager,
         SkillAssignmentStore assignments,
-        ISession session,
-        IDisplayNameProvider displayNameProvider,
+        IEnumerable<ISkillSubjectProvider> subjectProviders,
         ILocalClock localClock,
         IStringLocalizer<SkillHoldersReport> stringLocalizer)
     {
         _skillManager = skillManager;
         _assignments = assignments;
-        _session = session;
-        _displayNameProvider = displayNameProvider;
+        _subjectProviders = subjectProviders;
         _localClock = localClock;
         S = stringLocalizer;
     }
@@ -142,19 +134,23 @@ internal sealed class SkillHoldersReport : IReport, IReportFilterMetadata
     private async Task<Dictionary<string, string>> GetNamesAsync(IReadOnlyList<SkillAssignment> assignments, CancellationToken cancellationToken)
     {
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
-        var userIds = assignments
-            .Where(assignment => assignment.SubjectKind == SkillSubjectKind.User)
-            .Select(assignment => assignment.SubjectId)
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
 
-        foreach (var chunk in userIds.Chunk(500))
+        // Each kind of person (users, staff members, ...) is named by the module that owns it.
+        foreach (var group in assignments.GroupBy(assignment => assignment.SubjectKind, StringComparer.Ordinal))
         {
-            foreach (var user in await _session.Query<User, UserIndex>(index => index.UserId.IsIn(chunk)).ListAsync(cancellationToken))
+            if (_subjectProviders.FirstOrDefault(provider => provider.Kind == group.Key) is not { } provider)
             {
-                var displayName = await _displayNameProvider.GetAsync(user, cancellationToken);
+                continue;
+            }
 
-                names[SkillSubject.User(user.UserId).Key] = string.IsNullOrWhiteSpace(displayName) ? user.UserName : displayName;
+            var ids = group.Select(assignment => assignment.SubjectId).Distinct(StringComparer.Ordinal).ToArray();
+
+            foreach (var chunk in ids.Chunk(500))
+            {
+                foreach (var pair in await provider.GetNamesAsync(chunk, cancellationToken))
+                {
+                    names[new SkillSubject(group.Key, pair.Key).Key] = pair.Value;
+                }
             }
         }
 
