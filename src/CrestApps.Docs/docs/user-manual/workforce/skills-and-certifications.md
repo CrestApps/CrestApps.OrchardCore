@@ -10,6 +10,8 @@ Skills and certifications tell the site who can do what. A **skill** is somethin
 
 The same skills are used across the site. When Contact Center is on, the agents' skills are the same ones you see here, so you set an agent's skills once.
 
+<YouTube video="workforce-skills-and-certifications" title="Video overview of Skills and Certifications" />
+
 | | |
 | --- | --- |
 | **Menu** | **Content** → **Skills**, **Content** → **Certification Types**, **Content** → **Certificates** |
@@ -35,6 +37,8 @@ Use both together: the dispatch board offers the people with the **Technician** 
 
 ## Add a skill
 
+<YouTube video="workforce-skills-and-certifications" title="Video of adding a skill" start={94} end={133} />
+
 Open **Content** → **Skills** and choose **Add Skill**.
 
 | Field | What it does |
@@ -51,17 +55,21 @@ To add many skills at once, such as the competency frameworks of a Moodle site, 
 
 ## Give a person their skills
 
-Open the person under **Access Control** → **Users**, edit them, and find the **Skills** section. Choose a level for each skill they hold, from **1 - Trainee** to **5 - Expert**, or **Doesn't hold it**, and save. Only people who can assign skills see the section.
+<YouTube video="workforce-skills-and-certifications" title="Video of giving a person their skills" start={192} end={221} />
+
+Open **Staff** → **All Staff**, edit the staff member, and find the **Skills** card. Choose a level for each skill they hold, from **1 - Trainee** to **5 - Expert**, or **Doesn't hold it**, and save. Only people who can assign skills see the card. A user account who isn't a staff member gets the same **Skills** section on the user editor under **Access Control** → **Users**.
 
 Contact Center agents' skills are also set on **Interaction Center** → **Management** → **Agent Entitlements**. Both screens change the same skills.
 
 ## Add a certification
 
-Open **Content** → **Certification Types** and choose **Add certification type**. A certification type is a credential people can hold, such as *Gas safety*; a certificate is one person holding it.
+<YouTube video="workforce-skills-and-certifications" title="Video of adding a certification type" start={133} end={192} />
+
+Open **Content** → **Certification Types** and choose **Add Certification Type**. A certification type is a credential people can hold, such as *Gas safety*; a certificate is one person holding it.
 
 | Field | What it does |
 | --- | --- |
-| **Name** | The certification's name. Two certifications can't have the same name. |
+| **Certification type** (the name) | The certification type's name. Two certification types can't have the same name. |
 | **Issued by** | Who issues it. |
 | **Description** | What it covers. |
 | **Valid for (months)** | How long a certificate lasts after it is issued. A certificate entered with only an issue date gets its expiry date from this. Leave it empty when the certification never expires. |
@@ -71,7 +79,9 @@ Open **Content** → **Certification Types** and choose **Add certification type
 
 ## Record a certificate
 
-Open **Content** → **Certificates** and choose **Add certificate**.
+<YouTube video="workforce-skills-and-certifications" title="Video of recording a certificate" start={221} end={266} />
+
+Open **Content** → **Certificates** and choose **Add Certificate**. You can also record one from a person's profile: open them under **Staff** → **All Staff**, choose the **Skills** section, and choose **Add** next to their certificates. The form there has the same fields, with the person already chosen.
 
 | Field | What it does |
 | --- | --- |
@@ -86,7 +96,9 @@ Open **Content** → **Certificates** and choose **Add certificate**.
 
 ## Check, withdraw and find certificates
 
-In **Content** → **Certificates**, each certificate's menu has **Mark as checked** (for one waiting to be checked), **Withdraw** (for a valid one that should no longer count) and **Delete**.
+<YouTube video="workforce-skills-and-certifications" title="Video of checking, withdrawing and finding certificates" start={266} end={321} />
+
+In **Content** → **Certificates**, each certificate's menu has **Mark as Checked** (for one waiting to be checked), **Withdraw** (for a valid one that should no longer count) and **Delete**.
 
 Use the filters above the list to show one certification, one status, or **Expiring in 60 days**, which lists the valid certificates that run out in the next 60 days, soonest first. Search finds a person's name or a certificate number.
 
@@ -101,9 +113,17 @@ When the person renews it, edit the certificate with the new dates and the remin
 
 ## Workflows
 
+<YouTube video="staff-reports-workflows-and-deployment" title="Video of the Skills workflow events and the Assign Skill task" start={217} end={290} />
+
+In **Design** → **Workflows**, the events and the task are in the **Activities** list of the designer, under the Skills group. The **Certification types** box of the certificate events limits them to some certification types. The **Assign Skill** task has four fields: **Held by** (a user or a worker), **User or worker id**, **Skill** and **Proficiency**.
+
 | Workflow activity | What it does |
 | --- | --- |
 | **Certificate Expiring** (event) | Starts when a certificate reaches a reminder day. It can be limited to some certifications. |
 | **Certificate Expired** (event) | Starts when a certificate passes its expiry date. It can be limited to some certifications. |
 | **Skills Changed** (event) | Starts when the skills a person holds change. |
 | **Assign Skill** (task) | Gives a person a skill at a level, or takes it away when the level is 0. |
+
+## Reports
+
+With the Report Builder on, the **Skills** data source offers the **Certifications** and **Certificates** data sets, and **Reports** → **Operations** has a **Skill holders** report that counts how many people hold each skill and lists who holds it. Where a skill is held by a staff member, the holders list may show the staff member's id instead of a name.
