@@ -31,6 +31,10 @@ Registers and shifts live in the `PointOfSale` YesSql collection.
 
 ## Departments
 
+This video shows how to add departments, program a register's keys, set permissions and move departments and registers to another site:
+
+<YouTube video="point-of-sale-departments" title="Narrated video of departments and department keys" />
+
 A department is what a register rings an amount up in when there's no item to track, as on a cash register: $10.00 keyed in and **Candy** pressed is $10.00 of candy sales. Departments are records of the module (`IPosDepartmentStore`), not content items, so they never show in the online catalog, its search, feeds or agent catalogs.
 
 A sale line with a `DepartmentId` and an `Amount` (`PosSaleLine`) is checked by `PosDepartments.CheckAmount` (the department is on, the amount is more than zero, in whole cents, and within its limits) and priced as keyed in by `PosDepartmentLines.Price`, without `ICartService`. It joins the sale's product lines on the order as an `OrderLine` with:
@@ -341,6 +345,10 @@ A closed shift keeps the declared tips (`RegisterShift.CardTips`, `CashTips`); `
 
 ## Web register
 
+This video follows a shift at the web register, from opening it to closing it:
+
+<YouTube video="point-of-sale-web-register" title="Narrated video of a shift at the web register" />
+
 The **Point of Sale Web Register** feature (`CrestApps.OrchardCore.PointOfSale.WebRegister`) adds **Commerce** → **Point of Sale** → **Web Register** (`pos-register`, `WebRegisterController`, for **Sell at a register**). It lists the registers the user may sell at, or opens the only one, at `pos-register/Till/{registerId}`. The page calls the controller's JSON actions with the admin cookie and an antiforgery token (`RequestVerificationToken` header), and they call the same services as the API, so its sales are the same orders and checkouts:
 
 | Action | What it does |
@@ -362,6 +370,8 @@ Amounts are keyed in as on a cash register, cents first, and `×` multiplies. Th
 - **Commerce** → **Point of Sale** → **Shifts** (`point-of-sale/shifts`) lists shifts, newest first, with a register filter in the list toolbar; a shift's page shows its sales by tender and its cash drawer (float, put in less taken out, expected, counted, difference), its cash movements and its close note.
 
 ## Recipes and deployment
+
+<YouTube video="point-of-sale-departments" title="Video of moving departments and registers to another site" start={316} end={359} />
 
 The `PosDepartments` recipe step (`PosDepartmentsStep`) creates or updates departments, matched by `ItemId`, then by name, and checked as on the admin screen (a name, a unique number, a hex color, the least amount no more than the most). The **Register departments** deployment step (`PosDepartmentsDeploymentStep`, *Commerce*) writes every department. Import departments before the registers whose keys name them.
 
@@ -395,7 +405,7 @@ The `Registers` recipe step (`RegistersStep`) creates or updates registers, with
 | **Sell at a register** (`SellAtRegister`) | The point-of-sale API and the web register at the registers the user's roles may use: shifts, sales, payments, receipts and returns. The web register is an admin page, so its users also need **Access admin panel**. |
 | **Manage registers and shifts** (`ManageRegisters`) | The registers, shifts and departments admin pages, selling at every register, and pairing Stripe readers. |
 
-Administrators have both by default.
+Administrators and the **Store manager** role have both by default.
 
 ## Report Builder data source
 

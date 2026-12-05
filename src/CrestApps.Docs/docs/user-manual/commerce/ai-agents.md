@@ -18,9 +18,17 @@ The business that runs the agents is called an **agent platform**, such as Googl
 
 <AskYourAdmin />
 
+This video sets up a first agent platform, from the features and the website to the API key and a test purchase:
+
+<YouTube video="agentic-commerce-setup" title="Narrated video of setting up AI agents for your store" />
+
 ## How an agent buys
 
 Agents speak one of two open languages, called **protocols**. Google's agents use the **Universal Commerce Protocol** (UCP). ChatGPT uses the **Agentic Commerce Protocol** (ACP). Your administrator turns on the protocols of the platforms you sell through.
+
+This video explains the three protocols agents use, how to add a platform for each and which to turn on:
+
+<YouTube video="agentic-commerce-protocols" title="Narrated video of the protocols AI agents use" />
 
 1. The agent finds your products, in your product feeds or by searching your store.
 2. It starts a checkout with the items, the buyer's e-mail address and the address to ship to. Your store works out the prices, tax, shipping and discounts, and holds the stock.
@@ -31,6 +39,8 @@ Agents speak one of two open languages, called **protocols**. Google's agents us
 Sometimes only the buyer can finish a purchase: their bank asks them to approve the payment, or your checkout asks for something the agent can't give. Then the agent gives the buyer a link that opens your own checkout in their browser, with the items already in it.
 
 ## Before you start
+
+<YouTube video="agentic-commerce-setup" title="Video of what to set up before AI agents can buy" start={125} end={168} />
 
 Platforms ask for a few things before their agents may buy:
 
@@ -66,6 +76,8 @@ Click **Save**. Agents show these links to the buyer with every checkout.
 
 ## Add an agent platform
 
+<YouTube video="agentic-commerce-setup" title="Video of adding an agent platform" start={168} end={221} />
+
 1. Open **Commerce** → **AI Agents** and click **Add platform**.
 2. Fill in the fields (below). You need at least a **Name** and one **Protocol**.
 3. Click **Save**.
@@ -83,12 +95,15 @@ Click **Save**. Agents show these links to the buyer with every checkout.
 | **Its agents may buy** | Untick it to stop the platform's agents at once. Their open checkouts can't be completed. |
 | **Test mode** | Its agents may only pay with test credentials, which are never charged. Use it while the platform checks your store. See [Test a platform](#test-a-platform). |
 
+<YouTube video="agentic-commerce-protocols" title="Video of the Universal Commerce Protocol" start={88} end={145} />
+<YouTube video="agentic-commerce-protocols" title="Video of the Agentic Commerce Protocol" start={145} end={208} />
+
 ### How it signs in
 
 | Field | What it does |
 | --- | --- |
 | **API key** | The key the platform sends with each request. Shown after the first save. See [Give the platform its API key](#give-the-platform-its-api-key). |
-| **OAuth client ID** | For a platform that signs in through your site's OpenID Connect server instead of with an API key, and for buyers who link their store account to an agent. Your administrator creates the application under **Security** → **OpenID Connect** → **Applications** and gives you its client ID. |
+| **OAuth client ID** | For a platform that signs in through your site's OpenID Connect server instead of with an API key, and for buyers who link their store account to an agent. Your administrator creates the application under **Access Control** → **OpenID Connect** → **Applications** and gives you its client ID. |
 | **UCP profile** | The address of the platform's UCP profile, such as *https://platform.example/.well-known/ucp*. The platform gives it to you. Your store checks the platform's signed requests with the keys in it. |
 | **Allowed IP addresses** | One address, or one range such as *203.0.113.0/24*, per line. Requests from other addresses are refused. Leave it empty to allow any address. OpenAI asks stores to allow only the address ranges it publishes. |
 
@@ -121,6 +136,8 @@ Some ACP platforms sign each request with their own private key, so your store c
 
 ## Give the platform its API key
 
+<YouTube video="agentic-commerce-setup" title="Video of the API key and the signing secret" start={221} end={276} />
+
 1. Open the platform under **Commerce** → **AI Agents**.
 2. In **How it signs in**, click **New API key**, and confirm.
 3. A message shows the new key, which starts with *agk_*. Copy it now and give it to the platform in a safe way: it isn't shown again.
@@ -139,6 +156,10 @@ Until the platform has both an **Order updates address** and a signing secret, n
 
 ## Set how agents check out and pay
 
+This video explains every setting of how agents check out and pay, and what happens to their orders:
+
+<YouTube video="agentic-commerce-checkout-and-orders" title="Narrated video of how AI agents check out and pay" />
+
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Commerce** → **Agentic Commerce** |
@@ -151,6 +172,8 @@ Open **Settings** → **Commerce** → **Agentic Commerce**, change what you nee
 
 ### Agent checkouts
 
+<YouTube video="agentic-commerce-checkout-and-orders" title="Video of agent checkouts" start={80} end={118} />
+
 | Field | What it does |
 | --- | --- |
 | **Checkout lifetime (hours)** | How long an agent's checkout holds its items in stock before it expires, from 1 to 72 hours. 6 hours at first, the same as UCP's default. |
@@ -159,6 +182,8 @@ Open **Settings** → **Commerce** → **Agentic Commerce**, change what you nee
 | **Allow embedded checkout** | A UCP platform may show your checkout inside its own page, so the buyer finishes without leaving the agent. Only the pages a platform lists under **Embedding origins** may show its own checkouts; every other page of your site still refuses to be shown inside another site. Off at first. |
 
 ### How agents pay
+
+<YouTube video="agentic-commerce-checkout-and-orders" title="Video of how agents pay" start={118} end={191} />
 
 | Field | What it does |
 | --- | --- |
@@ -185,6 +210,8 @@ Agents that can't run 3-D Secure, and agents that use UCP, such as Google's, sti
 
 ## Test a platform
 
+<YouTube video="agentic-commerce-setup" title="Video of testing a platform" start={276} end={327} />
+
 Platforms check a store before they send it real buyers. While they do, tick **Test mode** on the platform: its agents may then only pay with test credentials, and nothing is charged.
 
 Test credentials need the **Test payments** feature, which your administrator turns on, usually on a test site only. While it is on, the store offers agents three test credentials:
@@ -203,6 +230,8 @@ Only a platform in test mode may pay with test credentials. A platform that isn'
 
 ## Orders from AI agents
 
+<YouTube video="agentic-commerce-checkout-and-orders" title="Video of orders from AI agents" start={191} end={246} />
+
 An agent's order is an ordinary order in **Commerce** → **Orders**: you fulfill, ship, cancel and refund it as usual, and its stock, tax and receipts work as for any order. To see only agent orders, choose **AI agents** in the order list's channel filter.
 
 - An agent's order is held as a draft while the agent's checkout is open, and is paid when the agent completes it. A checkout that is canceled, or that expires after the **Checkout lifetime**, releases the stock it held.
@@ -211,6 +240,8 @@ An agent's order is an ordinary order in **Commerce** → **Orders**: you fulfil
 - A buyer who opens the link an agent gave them finishes the checkout in your store's own checkout, like any buyer.
 
 ## Let buyers finish inside the agent
+
+<YouTube video="agentic-commerce-checkout-and-orders" title="Video of embedded checkout" start={246} end={285} />
 
 Some UCP platforms can show your checkout inside their own page instead of sending the buyer to your site (UCP calls it embedded checkout). The buyer sees your checkout, with your prices, shipping and payment methods, and finishes it there; the platform hears when the order is placed.
 
@@ -221,6 +252,9 @@ Some UCP platforms can show your checkout inside their own page instead of sendi
 Your store then tells the platform it can embed its checkouts. Your checkout only works inside the platform's page when your site uses *https://*. If the platform signs in with an OpenID Connect application, it can also prove it is the platform when it shows the checkout. To stop it, untick **Allow embedded checkout** or empty the platform's **Embedding origins**; the buyer then gets the ordinary link to your checkout.
 
 ## Let buyers link their account
+
+<YouTube video="agentic-commerce-checkout-and-orders" title="Video of letting buyers link their account" start={285} end={316} />
+<YouTube video="agentic-commerce-administration" title="Video of setting up account linking" start={242} end={313} />
 
 A buyer can link their account on your store to an agent, so the agent checks out as them, with their saved addresses, and can see their orders. This needs the **UCP Account Linking** feature and your site's OpenID Connect server, which your administrator sets up, and an OpenID Connect application for the platform. Enter that application's client ID in the platform's **OAuth client ID**. The buyer approves the link on your site's sign-in page. Agents find your sign-in server's details at */.well-known/oauth-authorization-server* on your site.
 
@@ -234,6 +268,9 @@ Some platforms send their agent to talk to an agent of your store, instead of ca
 
 ## Product feeds and your own AI assistant
 
+<YouTube video="agentic-commerce-product-feeds" title="Video of your own AI assistant and the feed tools" start={252} end={307} />
+<YouTube video="agentic-commerce-protocols" title="Video of product feeds and your own AI assistant" start={303} end={359} />
+
 AI agents also read your products from feeds. **Settings** → **Commerce** → **Agent Feeds** publishes them in OpenAI's format for ChatGPT and pushes them to the platforms that host a feed. See [Product listings](product-listings.md#feeds-for-ai-agents).
 
 Some agents use the Model Context Protocol (MCP) instead of plain web requests. Your administrator turns on **UCP over MCP** or **ACP over MCP** for them. Nothing changes on the platform: it signs in with the same key.
@@ -243,6 +280,8 @@ Your own AI assistant can sell too. When the AI features are on, your administra
 A shopper's own browser assistant can use the same tools on your store's pages, even when the shopper isn't signed in. Turn on **Offer storefront tools to visitors** on the **WebMCP** card and tick the tools. See [WebMCP](../ai/webmcp.md#let-shoppers-assistants-use-your-store).
 
 ## Stop or remove a platform
+
+<YouTube video="agentic-commerce-checkout-and-orders" title="Video of stopping or removing a platform" start={316} end={341} />
 
 - To pause a platform, untick **Its agents may buy** and click **Save**. Its agents can't start, change or complete checkouts until you tick it again.
 - To remove a platform, click **Delete** in the list and confirm. Its agents can't buy any more, and its key stops working.
