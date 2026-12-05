@@ -27,22 +27,22 @@ public sealed class ForecastingAdminMenu : AdminNavigationProvider
                 .Id("workforceForecasting")
                 .Add(S["Forecasts"], S["Forecasts"].PrefixPosition("10"), forecasts => forecasts
                     .Id("workforceForecasts")
-                    .Action("Index", "Forecasts", WorkforceContactCenterConstants.Features.Forecasting)
+                    .Action("Index", "Forecasts", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())
                 .Add(S["Planning Groups"], S["Planning Groups"].PrefixPosition("20"), groups => groups
                     .Id("workforcePlanningGroups")
-                    .Action("Index", "PlanningGroups", WorkforceContactCenterConstants.Features.Forecasting)
+                    .Action("Index", "PlanningGroups", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())
                 .Add(S["Capacity Plans"], S["Capacity Plans"].PrefixPosition("25"), plans => plans
                     .Id("workforceCapacityPlans")
-                    .Action("Index", "CapacityPlans", WorkforceContactCenterConstants.Features.Forecasting)
+                    .Action("Index", "CapacityPlans", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())
                 .Add(S["Forecast Events"], S["Forecast Events"].PrefixPosition("30"), events => events
                     .Id("workforceForecastEvents")
-                    .Action("Index", "ForecastEvents", WorkforceContactCenterConstants.Features.Forecasting)
+                    .Action("Index", "ForecastEvents", WorkforceContactCenterConstants.Features.ContactCenter)
                     .Permission(WorkforcePermissions.ManageForecasts)
                     .LocalNav())));
 
