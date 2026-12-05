@@ -180,11 +180,13 @@ The button always shows the range you picked in words, for example *From Jan 1, 
 
 ## Statistics in 15-minute intervals
 
+<YouTube video="contact-center-interval-statistics" title="Video of the Interval Statistics page, rebuilding days and the interval data sets" />
+
 With **Contact Center Interval Statistics** turned on, the site keeps the numbers of every queue and agent in 15-minute intervals: how much work was offered and answered, the service level, waits and handle time, and how long each agent was signed in and in each state. Workforce planning uses them, and you can build your own reports on them.
 
-1. Go to **Interaction Center** → **Management** → **Interval Statistics** to see how far they are computed and today's totals so far. Days are UTC days.
+1. Go to **Interaction Center** → **Management** → **Interval Statistics** to see how far they are computed and today's totals so far. Days are UTC days. The **Progress** card shows the **Last run**, the **Last 30 days computed**, **Today computed** and how long the statistics are **Kept for**, 760 days by default. The **Today So Far** card shows today's totals.
 2. In **Reports** → **Report Builder**, add the **Queue intervals** or **Agent intervals** data set. Group by **Half hour** or **Hour** to see longer intervals.
-3. After changing a queue's service level threshold, enter a range of days under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes.
+3. After changing a queue's service level threshold, enter the **First day** and **Last day** under **Rebuild** and select **Rebuild**. A few days are computed again every five minutes. Rebuilding needs the **Manage the Contact Center** permission.
 
 :::note[New sites]
 When the feature is first turned on, earlier days are filled in a few at a time, starting from today. Nothing before the first call or agent sign-in is computed.
