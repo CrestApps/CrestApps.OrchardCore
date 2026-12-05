@@ -41,6 +41,8 @@ Platforms ask for a few things before their agents may buy:
 
 ### Website and policies
 
+<YouTube video="store-profile" title="Video of the Website and policies links" start={126} end={162} />
+
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Commerce** → **Store** |

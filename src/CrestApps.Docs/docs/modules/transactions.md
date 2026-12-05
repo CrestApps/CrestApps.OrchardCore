@@ -648,6 +648,8 @@ It is also the only place a refund starts. **Refund** isn't offered on a payment
 
 **Commerce** → **Payment Issues** (`ManageRefunds`) lists the money operations that failed and must be finished by hand, open ones first: a refund the checkout could not issue while undoing a checkout it could not complete, a cancel, pause or resume the payment provider refused for a subscription (so the customer may still be billed), and a promotion code whose use was not counted after a settled payment. Each row says what to do, why it failed, the provider and its reference; **Mark resolved** records what the operator did. The code that hits the failure still logs it.
 
+<YouTube video="payments-issues" title="Video of the Payment Issues list and of marking an issue resolved" />
+
 A module records its own issue through `IPaymentIssueRecorder.RecordAsync(PaymentIssue)` (`Transactions.Abstractions`; `services.AddPaymentIssues()` in `Transactions.Core`, registered by Checkout). The kind is an open string; the built-in kinds are in `PaymentIssueKinds`. Recording never throws, so it is safe inside a failure handler.
 
 Both screens require the **Manage payments and refunds** permission.
