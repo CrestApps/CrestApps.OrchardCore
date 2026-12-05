@@ -12,6 +12,8 @@ Watch the short video, then read how it works below.
 
 <YouTube video="report-builder" title="Narrated video of drafts saving as you work, publishing, and restoring an earlier version" start={561} end={596} />
 
+<YouTube video="report-builder-managing-reports" title="Video overview of drafts, publishing, versions, copies, groups and moving reports to another site" />
+
 | | |
 | --- | --- |
 | **Menu** | **Reports** → **Report Builder** → *a report* → **Edit** |
@@ -22,6 +24,8 @@ Watch the short video, then read how it works below.
 
 ## Drafts save as you work
 
+<YouTube video="report-builder-managing-reports" title="Video of drafts saving as you work" start={103} end={135} />
+
 The builder saves your changes as you work, from the first change to a new report. The words next to the title say **Saving…**, then **Draft saved**, and you can close or refresh the page at any time. If a save fails, they say **Not saved**, and the builder tries again with your next change.
 
 Saved changes are a **draft**: people who run the report keep seeing the published version until you click **Publish**.
@@ -31,9 +35,11 @@ Saved changes are a **draft**: people who run the report keep seeing the publish
 
 ## Publish
 
+<YouTube video="report-builder-managing-reports" title="Video of publishing and the problems it lists" start={135} end={171} />
+
 Click **Publish** at the top, or press Ctrl+S.
 
-- The builder checks the title and the sharing settings first. A report without a title is not published.
+- The builder checks the title and the sharing settings first. A report without a title is not published: the builder says "The report was not published" and "Enter a title for the report."
 - It then checks the design. A report with problems, such as a join without matching columns, is still published, and the builder lists the problems. Until they are fixed, the report shows them instead of running.
 - When the report changed since the last version, a new version is kept, and the builder says **Published as version** and its number. When nothing changed, it says so and keeps no new version.
 
@@ -48,6 +54,8 @@ When a published report has a draft, a bar above the tabs shows that it has **Un
 
 ## Versions
 
+<YouTube video="report-builder-managing-reports" title="Video of previewing and restoring a version" start={171} end={193} />
+
 Each time you publish a change, the builder keeps a **version**.
 
 1. Click **Versions** at the top to list them, with who published each one and when. A version restored from an earlier one says so.
@@ -57,6 +65,8 @@ Each time you publish a change, the builder keeps a **version**.
 Restoring never changes what people run until you publish. Old versions are removed after a while; your administrator decides how many are kept.
 
 ## Work on a report with others
+
+<YouTube video="report-builder-managing-reports" title="Video of two people working on one report" start={213} end={245} />
 
 Two people can open the same report, but only one change can win, so the builder protects your work:
 

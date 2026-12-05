@@ -50,13 +50,15 @@ A report with nothing on **Rows** shows its columns side by side, as before. A t
 
 ## Add data sets
 
+<YouTube video="report-builder-data-sets-and-joins" title="Video of adding data sets to a report" start={72} end={128} />
+
 **Add data set** opens a window that lists every data set you may use:
 
 - The list on the left shows **All** data sets, then one entry per data source, with how many data sets each one has. Type in **Filter** to find a data set by its name or description.
 - Once your report has a data set, the window opens on **Related**, which lists the data sets linked to the ones you already have. Their cards say **Related to** and the data set they link to; they are joined for you when you add them.
 - A data set you already added says **Added**, and its button becomes **Add again**. Adding a data set twice is useful to report on the same data in two roles, such as the person who created an activity and the person it is assigned to.
 
-In the **Data** pane, each data set is a card with its fields. The first data set is marked **Base**, and the others are numbered in the order they are joined. A small sign before each field tells its type: **#** for numbers, **Date** for dates and times, and **T/F** for yes or no values. Use **Search fields** at the top to find a field across all data sets. Use the buttons on a data set's card to edit its join or to remove it.
+In the **Data** pane, each data set is a card with its fields. The first data set is marked **Base**, and the others are numbered in the order they are joined. A small sign before each field tells its type: **Abc** for text, **#** for numbers, **Date** for dates and times, and **T/F** for yes or no values. Use **Search fields** at the top to find a field across all data sets. Use the buttons on a data set's card to edit its join or to remove it.
 
 When a report reads more than one data set, the data sets must be joined. See [Join data sets](joins.md).
 

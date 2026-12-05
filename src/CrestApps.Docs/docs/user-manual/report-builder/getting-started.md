@@ -39,13 +39,15 @@ Everything is under **Reports** in the admin menu:
 | Menu | Who sees it | What it opens |
 | --- | --- | --- |
 | **Report Builder** | People who may build reports. | The list of every report you can open, and **New Report**. |
-| **Shared Reports** | People who may not build reports but can run at least one report. | The list of the reports shared with you. |
+| **Shared Reports** | People who may not build reports but can run at least one report. | The list of the reports shared with you. See [what a viewer sees](share-and-run.md#share-a-report). |
 | **Report Views** | People who may build reports. | The list of [reusable views](views.md). |
 | **Report Groups** | People who may manage report groups. | The list of [report groups](share-and-run.md#organize-reports-into-groups). |
 | *A group*, such as **Sales** | Everyone who can run a report pinned to the menu in that group. | The reports put in the admin menu in that group, and the groups nested in it. |
 | *A report* | Everyone who can run it. | A report put in the admin menu that is in no group. |
 
 ## Work with the list of reports
+
+<YouTube video="report-builder-managing-reports" title="Video of the list of reports and its badges" start={70} end={103} />
 
 The **Report Builder** page lists the reports you can open.
 

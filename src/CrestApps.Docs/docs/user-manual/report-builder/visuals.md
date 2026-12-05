@@ -12,6 +12,8 @@ Watch the short video, then follow the steps below.
 
 <YouTube video="report-builder" title="Narrated video of adding a table with subtotals, a chart, metrics and a pivot table to a report" start={301} end={348} />
 
+<YouTube video="report-builder-visuals" title="Video overview of Report Builder visuals: tables, charts, metrics, pivot tables and how to arrange the page" />
+
 | | |
 | --- | --- |
 | **Menu** | **Reports** → **Report Builder** → *a report* → **Design** |
@@ -34,6 +36,8 @@ You can also drag a field from the **Data** pane straight onto a visual's **Cate
 
 ## Table
 
+<YouTube video="report-builder-visuals" title="Video of adding a table with totals and subtotals" start={77} end={128} />
+
 A table shows the result rows.
 
 | Setting | What it does |
@@ -43,9 +47,13 @@ A table shows the result rows.
 | **Show subtotals** | Keeps rows together by their first dimensions and adds a subtotal after each group. |
 | **Let viewers sort by clicking a column header** | Each column header gets a sort button, like the sort controls of a Tableau sheet. A click sorts the table by that column from smallest to largest, the next from largest to smallest, and the next goes back to the report's own sort. Only the table reloads, and its sort is kept when viewers change filters or export the report. The sort applies to the rows the table shows, after **Top rows** keeps its rows. Cross-tabs keep their own order. The builder's **Preview** shows plain headers; sort buttons appear when the report runs. |
 
+<YouTube video="report-builder-links-sorting-and-run-on-request" title="Video of letting viewers sort a table by clicking a column header" start={145} end={185} />
+
 With subtotals on and columns *Role*, *User* and *Status* followed by a measure, the table shows a subtotal for each user within a role, then for each role, then the grand total. Put the dimensions in the order you want them grouped: the first column is the outermost group.
 
 ## Chart
+
+<YouTube video="report-builder-visuals" title="Video of adding a chart" start={128} end={173} />
 
 | Setting | What it does |
 | --- | --- |
@@ -85,6 +93,8 @@ For example, a bar chart of revenue per agent with an **Average** line and a **C
 Reference lines are drawn on screen and in PDF exports. Pie and doughnut charts draw none. A chart can have up to 10 reference lines.
 
 ## Metrics
+
+<YouTube video="report-builder-visuals" title="Video of metrics and pivot tables" start={173} end={200} />
 
 Metrics show headline numbers: the total of each value column over the whole report, such as the number of orders and the revenue. Pick the **Values** to show.
 

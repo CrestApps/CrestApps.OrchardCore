@@ -76,6 +76,8 @@ Some controls set the condition for you: a range uses **is between**, a list wit
 
 ### Recent periods
 
+<YouTube video="report-builder-viewer-filters" title="Video of the calendar periods a viewer can pick" start={74} end={114} />
+
 A recent period works like a relative date in Tableau. **Last 7 days** counts today and the 6 days before. The calendar periods cover whole periods in the site's time zone:
 
 | Period | Covers |
@@ -89,15 +91,23 @@ Weeks start on the first day of the week of the site's culture.
 
 ### Where a list takes its choices
 
+<YouTube video="report-builder-viewer-filters" title="Video of lists that take their choices from another data set" start={114} end={167} />
+
+<YouTube video="report-builder-viewer-filters" title="Video of a list you type" start={167} end={198} />
+
 A **Drop-down list** or a **List with several choices** lists the values found in the data by default. Under **Choices** you can pick another source:
 
 | Choices | What viewers see |
 | --- | --- |
 | **The values in the data** | The values of the field that the report's other fixed filters leave in, up to 500. |
-| **The rows of another data set** | Pick a **Data source**, a **Data set**, the **Value field** the filter compares and the **Text field** people see. For example, filter orders by *Owner* with the choices from the **Users** data set: **Value field** *User id*, **Text field** *User name*. Viewers pick names; the filter compares ids. The data set is read with the report owner's access, like the report's own data. |
+| **The rows of another data set** | Pick a **Data set** (the list groups them by data source), the **Value field** the filter compares and the **Text field** people see. For example, filter orders by *Owner* with the choices from the **Users** data set: **Value field** *User id*, **Text field** *User name*. Viewers pick names; the filter compares ids. The data set is read with the report owner's access, like the report's own data. The list shows every row of the data set, sorted by the text, even values the report's own data does not hold. |
 | **A list I type** | One choice per line, such as `NV = Nevada`: the value the filter compares, then optionally `=` and the text people see. |
 
 ### Let viewers exclude values
+
+<YouTube video="report-builder-viewer-filters" title="Video of letting viewers exclude values" start={198} end={218} />
+
+<YouTube video="report-builder-viewer-filters" title="Video of the filters on the report page" start={218} end={258} />
 
 For a **List with several choices**, check **Let viewers exclude the picked values**. An **Exclude** switch then shows next to the filter's label. When viewers turn it on, the report keeps every row except those with the values they picked, like **Exclude Values** in Tableau.
 
