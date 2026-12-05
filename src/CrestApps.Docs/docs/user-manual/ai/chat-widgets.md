@@ -38,6 +38,8 @@ Both widgets chat with an [AI profile](profiles.md) of type **Chat**. Create the
 
 **Display style**, **Max history sessions**, **Primary color** and **Tell the AI which page the user is on** appear once you pick a profile.
 
+<YouTube video="ai-chat-approvals-and-page-context" title="Video of the page context setting and of asking about the item you are editing" start={215} end={260} />
+
 The widget shows on every admin page for each signed-in user who is allowed to use that profile.
 
 :::tip
@@ -58,8 +60,11 @@ The widget remembers its position, its size, whether it was open and your curren
 
 ### Watch and approve what the assistant does
 
+<YouTube video="ai-chat-approvals-and-page-context" title="Video of the tool cards and of allowing or denying an action" start={79} end={169} />
+
 - Each step the assistant takes, such as reading a content item or opening a page, shows as a small card in its answer. Expand a card to see what it sent and what came back.
-- Before the assistant deletes, disables, imports or sends something, the card asks **Allow this action?** Click **Allow** to let it go ahead, or **Deny** to stop it. Nothing happens until you answer.
+- Before the assistant deletes something, sends something outside the site, or changes access, sign-in or settings, the card asks **Allow this action?** Click **Allow** to let it go ahead, or **Deny** to stop it. Nothing happens until you answer. Where nobody can answer, such as in a workflow or a voice call, a tool that asks does not run.
+- The cards and the question appear the same way on the chat page, in the website widget and on the profile test page, not only in this widget.
 - When the profile can use the page (**Allow page tools**), the assistant can read what the page shows, fill in form fields for you to review and save, and open other admin pages. When it opens a page, it carries on there by itself.
 
 ## Add a chat box to your website

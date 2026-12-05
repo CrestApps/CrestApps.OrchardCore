@@ -102,6 +102,8 @@ var completion = await completionService.CompleteAsync(deployment, messages, con
 
 ### Turning usage into cost
 
+<YouTube video="ai-deployment-pricing-and-cost" title="Video of setting a deployment's prices and reading the estimated cost" />
+
 Each AI deployment can carry its prices (**Artificial Intelligence** → **Deployments** → **Edit** → **Pricing**). The report then shows the **Est. cost** of every row of the metered, audio and chat completion tables, and the estimated total per currency above the metered table. Requests to a deployment without prices have no cost. See [Deployment pricing](#deployment-pricing).
 
 Multiplying a row by the provider's list prices gives an estimate. To match what was actually paid, take the cost
@@ -154,7 +156,7 @@ The **AIDeployment** deployment step exports the prices in a `Pricing` section o
 }
 ```
 
-The recipe schema of the **AIDeployment** step describes `Pricing` and its fields. Prices that were entered on the **Costs** card of **Settings** → **Artificial Intelligence** before this release are moved onto the matching deployments once, when the site starts after the upgrade.
+The recipe schema of the **AIDeployment** step describes `Pricing` and its fields.
 
 ## Audio usage
 
