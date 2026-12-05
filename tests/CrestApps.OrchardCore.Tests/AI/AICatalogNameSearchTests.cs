@@ -79,7 +79,7 @@ public sealed class AICatalogNameSearchTests : IAsyncLifetime
     {
         // Arrange
         await using var session = _store.CreateSession();
-        ICatalog<AITestCase> store = new AITestCaseStore(session, Options.Create(_options));
+        var store = new AITestCaseStore(session, Options.Create(_options));
 
         // Act
         var result = await store.PageAsync(1, 10, new QueryContext { Name = search, Sorted = true }, TestContext.Current.CancellationToken);
@@ -94,7 +94,7 @@ public sealed class AICatalogNameSearchTests : IAsyncLifetime
     {
         // Arrange
         await using var session = _store.CreateSession();
-        ICatalog<AIQACohort> store = new AIQACohortStore(session, Options.Create(_options));
+        var store = new AIQACohortStore(session, Options.Create(_options));
 
         // Act
         var result = await store.PageAsync(1, 10, new QueryContext { Name = "refund", Sorted = true }, TestContext.Current.CancellationToken);
@@ -108,7 +108,7 @@ public sealed class AICatalogNameSearchTests : IAsyncLifetime
     {
         // Arrange
         await using var session = _store.CreateSession();
-        ICatalog<AIAlertRule> store = new AIAlertRuleStore(session, Options.Create(_options));
+        var store = new AIAlertRuleStore(session, Options.Create(_options));
 
         // Act
         var result = await store.PageAsync(1, 10, new QueryContext { Name = "order" }, TestContext.Current.CancellationToken);
@@ -122,7 +122,7 @@ public sealed class AICatalogNameSearchTests : IAsyncLifetime
     {
         // Arrange
         await using var session = _store.CreateSession();
-        ICatalog<AITestCase> store = new AITestCaseStore(session, Options.Create(_options));
+        var store = new AITestCaseStore(session, Options.Create(_options));
 
         // Act
         var result = await store.PageAsync(1, 10, new QueryContext(), TestContext.Current.CancellationToken);
