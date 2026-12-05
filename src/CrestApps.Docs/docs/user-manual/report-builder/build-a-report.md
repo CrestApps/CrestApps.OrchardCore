@@ -10,7 +10,7 @@ A report starts with one or more **data sets**, such as your customers or the ac
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of building a report from a data set, with columns, sorting and a live preview" start={147} end={208} />
+<YouTube video="report-builder" title="Narrated video of building a report from a data set, with columns, sorting, a cross-tab on the Rows shelf and a live preview" start={103} end={156} />
 
 | | |
 | --- | --- |
@@ -30,17 +30,27 @@ Watch the short video, then follow the steps below.
 6. The **Preview** under the shelves refreshes as you work. Click **Refresh** to run it again.
 7. Click **Publish** (or press Ctrl+S). Unfinished designs can be published: the builder lists their problems, and the report shows them when it runs until they are fixed.
 
-Drag a column along the **Columns** shelf to move it. Click the cross on a column to remove it, or the arrow next to it (or right-click it) for its menu: make it a dimension or pick a measure such as **Sum** or **Count (distinct)**, transform it, sort by it, filter on it, move it to **Rows**, change its format and colors, hide it or remove it.
+Drag a column along the **Columns** shelf to move it. Click the cross on a column to remove it, or the arrow next to it (or right-click it) for its menu: make it a dimension or pick a measure such as **Sum** or **Count distinct**, transform it, sort by it, filter on it, move it to **Rows**, change its format and colors, hide it or remove it.
 
-Right-click a field in the **Data** pane, or click its **⋮** button, to add it to **Columns**, **Rows** or **Filters**, or to make a [calculated field](columns-and-formulas.md#calculated-fields) of it with a common formula, such as its sum or its number of distinct values.
+Right-click a field in the **Data** pane, or click its **More options** (⋮) button, to add it to **Columns**, **Rows** or **Filters**, or to make a [calculated field](columns-and-formulas.md#calculated-fields) of it with a common formula, such as its sum or its number of distinct values.
+
+The video below walks through the menu of a column and the menu of a field.
+
+<YouTube video="report-builder-cross-tabs-and-colors" title="Video of the menus of a column and of a field in the Report Builder" start={121} end={161} />
 
 ## Lay out rows and columns
+
+Watch the video for a cross-tab laid out on the **Rows** shelf, then the part about the **Rows** shelf.
+
+<YouTube video="report-builder-cross-tabs-and-colors" title="Video overview of Report Builder cross-tabs, menus, quick formulas and colors" />
+
+<YouTube video="report-builder-cross-tabs-and-colors" title="Video of laying out a cross-tab on the Rows shelf" start={79} end={121} />
 
 Fields dropped on **Columns** become the columns of the table, side by side. To lay out a cross-tab, drag the dimensions that should head the rows onto the **Rows** shelf instead:
 
 - the dimensions on **Rows** head the rows, down the side;
 - the dimensions on **Columns** spread their values across the top, under a header that names them;
-- the measures fill the cells, and the table ends with a total for each row and each column.
+- the measures fill the cells, and the report's own table ends with a total for each row and each column. A **Table** visual shows those totals when its **Show totals** is ticked.
 
 For example, *Agent* on **Rows**, *Disposition* on **Columns** and **Number of rows** shows how many calls each agent closed with each disposition: one row per agent, one column per disposition.
 
@@ -62,6 +72,10 @@ When a report reads more than one data set, the data sets must be joined. See [J
 
 ## Group and add up
 
+The video below shows how a column becomes a dimension or a measure, and how a measure is picked.
+
+<YouTube video="report-builder-columns-and-sorting" title="Video of dimensions and measures in the Report Builder" start={77} end={130} />
+
 A column is either a **dimension** or a **measure**:
 
 - A **dimension** shows values as they are, such as *Region* or *Status*.
@@ -72,6 +86,10 @@ A report without measures shows one row per record. As soon as a report has a me
 To count rows, drag **Number of rows** from **Calculated fields** in the **Data** pane onto **Columns**. It counts the rows of each group.
 
 ## Sort and keep the top rows
+
+The video below sorts a report and keeps its top rows.
+
+<YouTube video="report-builder-columns-and-sorting" title="Video of ordering, sorting and keeping the top rows of a report" start={213} end={241} />
 
 Under the shelves:
 
