@@ -169,6 +169,8 @@ Each is reported once. An order reported paid again confirms no booking twice, s
 
 ## Workflow events
 
+<YouTube video="bookings-workflows" title="Video of the booking events in the workflow editor and a workflow for paid bookings" />
+
 With `OrchardCore.Workflows` enabled, Bookings adds these events in the **Commerce** category. `BookingWorkflowHandler` (an `IBookingHandler`) picks them when a booking is saved and triggers them in a deferred task once the session commits, correlated by the booking id. A save can raise more than one, such as **Booking Created** and **Booking Confirmed** for a booking paid at once. The payment events come from `BookingPaymentWorkflowHandler` (an `IBookingPaymentHandler`), one for each booking the money is for, also in a deferred task once the session commits.
 
 | Event | Raised when |

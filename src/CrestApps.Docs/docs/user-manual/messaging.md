@@ -27,7 +27,7 @@ The **Messaging workspace** is a shared inbox for text conversations with custom
 3. Add each SMS number under **Interaction Center** → **Management** → **Omnichannel Addresses** with **Text messages (SMS)** ticked (see [Omnichannel addresses](channel-endpoints.md)), then add a **Text messages** entry point under **Interaction Center** → **Management** → **Inbound Entry Points** that sends its texts to an agent or a queue. See [Text entry points](entry-points-and-ivr.md#text-entry-points).
 4. Give the roles that staff the inbox the permissions in the table above. The permissions cover every channel; there is no separate permission per channel.
 
-Your administrator also connects the SMS provider to the site, so that customers' texts and delivery receipts reach the inbox. For Twilio, the address to give Twilio shows as **Webhook URL** on the Twilio tab of **Settings** → **Communication** → **SMS**. The [technical manual](../omnichannel/messaging-workspace.md#setting-up-sms) has the details.
+Your administrator also connects the SMS provider to the site, so that customers' texts and delivery receipts reach the inbox. For Twilio, the address to give Twilio shows as **Webhook URL** on the Twilio tab of **Settings** → **Communication** → **SMS**. The Telnyx tab has the same three parts: an API key, a public key that checks each delivery, and a webhook address (see [Set up SMS](telephony-settings.md#set-up-sms)). The [technical manual](../omnichannel/messaging-workspace.md#setting-up-sms) has the details.
 
 ## Work the inbox
 
