@@ -484,7 +484,7 @@ if (designer) {
     });
 
     outlineHost.addEventListener('dragstart', event => {
-        const item = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest('[data-question-id]'));
+        const item = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (event.target).closest('li[data-question-id]'));
 
         if (item) {
             draggedQuestion = item.dataset.questionId ?? null;
@@ -509,8 +509,8 @@ if (designer) {
 
         event.preventDefault();
 
-        const over = /** @type {HTMLElement | null} */ (target.closest('[data-question-id]'));
-        const items = Array.from(list.querySelectorAll('[data-question-id]')).filter(item => /** @type {HTMLElement} */ (item).dataset.questionId !== draggedQuestion);
+        const over = /** @type {HTMLElement | null} */ (target.closest('li[data-question-id]'));
+        const items = Array.from(list.querySelectorAll('li[data-question-id]')).filter(item => /** @type {HTMLElement} */ (item).dataset.questionId !== draggedQuestion);
         let index = items.length;
 
         if (over && over.dataset.questionId !== draggedQuestion) {
