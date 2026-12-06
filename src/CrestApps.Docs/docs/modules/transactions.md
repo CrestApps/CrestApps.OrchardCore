@@ -383,11 +383,15 @@ The request and the reminders pass `{{ PayUrl }}` (the link that pays it without
 
 ### Workflows
 
+<YouTube video="transactions-automation" title="Video of the workflow events and tasks of transactions" start={249} end={293} />
+
 With **Workflows** on, the ledger starts these events, all in the **Transactions** category: **Transaction Created**, **Transaction Payment Recorded**, **Transaction Settled** (nothing more is owed), **Transaction Overdue**, **Transaction Canceled**, **Transaction Refunded** and **Transaction Entry Taken Back** (a payment recorded by hand or an adjustment was taken back; its input adds `Reason`, `ReversedEventId` and `ReversedEventType`). Each can be limited to some sources and some reference types (comma-separated, without regard to case). The workflow input holds `TransactionId`, `Title`, `Source`, `Status`, `Currency`, `TotalAmount`, `AmountPaid`, `AmountAdjusted`, `AmountRefunded`, `OutstandingAmount`, `OwnerId`, `PayerKind`, `PayerId`, `ReferenceType`, `ReferenceId`, `InvoiceNumber` and `DueUtc`; a payment or a refund also gives `EventId`, `Amount`, `Method` and `Reference`, and a cancellation `Reason`. The events start after the request's work is saved, so a workflow that runs a command on the same transaction never waits on the lock of the command that raised the event.
 
 Three tasks run ledger commands: **Record Transaction Payment** (amount, payment method, reference, note), **Cancel Transaction** (reason) and **Adjust Transaction** (amount, kind `Discount`, `Waiver`, `Credit` or `WriteOff`, reason). Their fields are Liquid. Each ends with `Done`, `NotFound` or `Failed`, and writes the transaction and the command's `Errors` to the output named `Transaction` (or the name you give). The tasks have schemas for the CrestApps Recipes feature.
 
 ### Webhooks
+
+<YouTube video="transactions-automation" title="Video of the webhook events, the Report Builder data sets and the deployment step of transactions" start={293} end={335} />
 
 With **Commerce Webhooks** on, the ledger publishes `transaction.created`, `transaction.payment-recorded`, `transaction.settled`, `transaction.overdue`, `transaction.canceled`, `transaction.refunded` and `transaction.entry-reversed` (`TransactionsConstants.WebhookEvents`). The payload holds `transaction` (its id, title, source, status, currency, amounts, payer, reference, invoice number and dates) and, for a payment, a refund or a reversal, `entry` (the timeline entry, with its reason and document number); a reversal also has `reversedEntry`, the entry taken back, so a system that mirrored the payment learns it was withdrawn. Each delivery has a stable event id built from the transaction and the entry, so a receiver can drop a repeat.
 
@@ -556,7 +560,7 @@ A `PaymentTerm` (`CrestApps.OrchardCore.Transactions.Abstractions`, namespace `C
 | `EndOfMonth` | The last day of the issue month plus `Days`. |
 | `DayOfNextMonth` | Day `DayOfMonth` of the month after the issue month, or its last day when the month is shorter. |
 
-`DiscountPercent` with `DiscountDays` offers a discount for paying within that many days of the issue date, the last day included.
+`DiscountPercent` with `DiscountDays` records a discount for paying within that many days of the issue date, the last day included. `GetEarlyPaymentDiscount` works the amount out, but nothing in the product calls it yet: no invoice, pay page or transaction takes the discount off, so the term stores and lists it.
 
 Read the terms through `IPaymentTermManager` (a catalog manager with `GetEnabledAsync`) and turn one into dates with `IPaymentTermCalculator`:
 
@@ -625,6 +629,8 @@ public sealed class Startup : StartupBase
 The `name` must match the value the provider assigns to `Transaction.Source`. Registered sources populate the report's source filter; an unregistered source still appears in the table using its raw key.
 
 ## Configuring reminders
+
+<YouTube video="transactions-automation" title="Video of the reminder schedule and the customer pages" start={84} end={213} />
 
 Reminder settings appear only when the **Transaction Reminders** feature (`CrestApps.OrchardCore.Transactions.Notification`) is enabled. Under **Settings** → **Commerce** → **Transactions** (requires the **Manage transaction settings** permission) you can configure the scheduled reminder sweep:
 

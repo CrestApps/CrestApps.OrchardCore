@@ -200,6 +200,8 @@ A content editor can then leave the defaults or override the classification per 
 
 ### TaxationPart settings
 
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of the Taxation part's settings and a product that uses them" start={166} end={234} />
+
 | Setting | Description |
 |---------|-------------|
 | `DefaultTaxCategoryCode` | The category applied when the item does not specify one. Selected from the categories catalog. |
@@ -282,6 +284,8 @@ The `TaxName` is optional; when it is left empty the tax line falls back to the 
 Every item of an order to the jurisdiction whose items come to 150 or more is charged the duty. The checkout summary groups the invoice's tax lines by display name, rate and `IncludedInPrice` (`CheckoutInvoiceSummary.cshtml`), so the duty shows once, as its own line, such as *Import duty 5%*, and an included tax as *VAT 19% (included)*.
 
 ### Nexus vs. a jurisdiction having a tax
+
+<YouTube video="tax-registrations-and-filing-schedules" title="Video of how tax registrations are organized" start={51} end={90} />
 
 The engine distinguishes **a jurisdiction has a tax** from **the merchant is obligated to collect it**. When no `MerchantTaxRegistration` records exist, the engine operates in permissive manual-rule mode and collects the tax. As soon as registrations exist, a rule's tax is only collected when an active registration covers its jurisdiction and tax type.
 
@@ -402,6 +406,8 @@ var partial = refundCalculator.CalculateProportionalRefund(snapshot, refundTotal
 A refund at or above the snapshot total returns the full refund; a non-positive amount returns nothing. Refunds never introduce a second tax calculation — the historical snapshot is the single source of truth.
 
 ## Rounding
+
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of rounding, the tax origin, the Taxation part, TaxJar and use tax" />
 
 Rounding is one site setting, **Settings** → **Commerce** → **Tax Calculation** (`TaxCalculationSettings.RoundingLevel`, group `tax-calculation`, permission **Manage taxation**), that the checkout and [invoices](invoicing#tax) both read through `ITaxRoundingLevelProvider`, so a cart and an invoice with the same lines come to the same tax. A calculation can still name its own level (`TaxCalculationContext.RoundingLevel`); a host without site settings falls back to `TaxationOptions.RoundingLevel` (`Line`).
 
@@ -663,6 +669,8 @@ The **Tax Returns** feature (`CrestApps.OrchardCore.Taxation.Returns`) files sal
 
 ### Filing schedules
 
+<YouTube video="tax-registrations-and-filing-schedules" title="Video of tax registrations and their filing schedules" />
+
 A `MerchantTaxRegistration` has a `Filing` schedule (`TaxFilingSchedule`), or none when it files no return here:
 
 | Property | Meaning |
@@ -676,6 +684,8 @@ A `MerchantTaxRegistration` has a `Filing` schedule (`TaxFilingSchedule`), or no
 `TaxReturnPeriod` is a period (`Frequency`, `Start`, `End`) with its key (`2026-10`, `2026-Q3`, `2026`); `TaxReturnPeriod.Parse`, `For` and `Between` work periods out, and `TaxFilingSchedule.DueDateOf(period, annualReconciliation)` the due date. `ITaxReturnService.ListPeriodsAsync(from, to)` lists, for every active registration with a schedule, the periods that end in the span and that the registration is effective in, each with its due date and current return (`TaxReturnPeriodSummary`).
 
 ### Returns
+
+<YouTube video="tax-returns" title="Video of the periods and their returns" />
 
 A `TaxReturn` (YesSql collection `TaxReturns`) has its registration, jurisdiction, form, period and due date, the `Lines` the providers gave, the form's `Boxes`, the `AmountDue`, its `Payments`, `Notes`, and its status: `Draft`, `Ready`, `Filed` or `Amended`. One return per registration, form and period is current; an amendment is a new return with `AmendsId` and `Amendment` (1, 2...), and counts what was paid with the earlier one (`PaidWithEarlier`). `AmountPaid` and `Balance` are worked out.
 
@@ -826,6 +836,8 @@ The `TaxReturns` step (entries `TaxReturns`) and the **Tax returns** deployment 
 ```
 
 ## E-filing
+
+<YouTube video="tax-e-filing" title="Video of e-filing a return, a rejection, an acceptance and moving the tax records" />
 
 The **Tax E-Filing** feature (`CrestApps.OrchardCore.Taxation.EFiling`) files documents electronically. An `EFileSubmission` (YesSql collection `TaxReturns`) is one attempt: the target (`TargetType`, `TargetId`), the format, the channel, the file built (base64 `Content`), its status (`Created`, `Submitted`, `Accepted`, `Rejected`, `Failed`), whether it is a test (`IsTest`), the choices made when it was submitted (`Options`), the agency's `ExternalId`, `ConfirmationNumber` and `Messages`.
 
