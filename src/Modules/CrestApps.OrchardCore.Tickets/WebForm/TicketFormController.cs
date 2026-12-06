@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Parties.Models;
@@ -18,6 +19,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Routing;
 using OrchardCore.Contents;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.Modules;
@@ -85,11 +87,13 @@ public sealed class TicketFormController : Controller
     {
         var back = Url.IsLocalUrl(returnUrl) ? returnUrl : "~/";
 
-        if (await _contentManager.GetAsync(widgetId, VersionOptions.Published) is not { } widget
+        var (widget, owner) = await FindWidgetAsync(widgetId, back);
+
+        if (widget is null
             || !widget.TryGet<TicketFormPart>(out var part)
             || string.IsNullOrEmpty(part.TicketType)
             || await _desks.FindByIdAsync(part.DeskId) is not { } desk
-            || !await _authorizationService.AuthorizeAsync(User, CommonPermissions.ViewContent, widget))
+            || !await _authorizationService.AuthorizeAsync(User, CommonPermissions.ViewContent, owner))
         {
             // A form the visitor can't see, or one no longer published, takes no requests.
             return NotFound();
@@ -215,6 +219,72 @@ public sealed class TicketFormController : Controller
         httpContext.Response.Headers.Location = Location(url, url.IsLocalUrl(returnUrl) ? returnUrl : "~/", widgetId, ErrorQueryName, "busy");
 
         return ValueTask.CompletedTask;
+    }
+
+    /// <summary>
+    /// Finds the published widget a form was posted for. A widget on a layer is an item of its own; one in a page's
+    /// flow or bag is part of the page, so it is looked up in the page the visitor came from.
+    /// </summary>
+    /// <param name="widgetId">The widget.</param>
+    /// <param name="back">The local address of the page the form is on.</param>
+    /// <returns>The widget and the item whose visibility decides who may use it (the page, or the widget itself).</returns>
+    private async Task<(ContentItem Widget, ContentItem Owner)> FindWidgetAsync(string widgetId, string back)
+    {
+        if (await _contentManager.GetAsync(widgetId, VersionOptions.Published) is { } widget)
+        {
+            return (widget, widget);
+        }
+
+        var path = Url.Content(back);
+        var end = path.IndexOfAny(['?', '#']);
+
+        if (end >= 0)
+        {
+            path = path[..end];
+        }
+
+        if (HttpContext.RequestServices.GetService<IAutorouteEntries>() is not { } entries
+            || await entries.TryGetEntryByPathAsync(path) is not (true, { } entry)
+            || await _contentManager.GetAsync(entry.ContentItemId, VersionOptions.Published) is not { } page)
+        {
+            return (null, null);
+        }
+
+        return (FindContained(page.Content, widgetId), page);
+    }
+
+    private static ContentItem FindContained(JsonNode node, string contentItemId)
+    {
+        switch (node)
+        {
+            case JsonObject item:
+                if (item["ContentItemId"]?.GetValue<string>() == contentItemId && item["ContentType"] is not null)
+                {
+                    return item.ToObject<ContentItem>();
+                }
+
+                foreach (var property in item)
+                {
+                    if (FindContained(property.Value, contentItemId) is { } found)
+                    {
+                        return found;
+                    }
+                }
+
+                break;
+            case JsonArray items:
+                foreach (var child in items)
+                {
+                    if (FindContained(child, contentItemId) is { } found)
+                    {
+                        return found;
+                    }
+                }
+
+                break;
+        }
+
+        return null;
     }
 
     private LocalRedirectResult Back(string url, string widgetId, string key, string value)
