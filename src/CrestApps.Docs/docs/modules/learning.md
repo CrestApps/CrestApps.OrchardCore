@@ -12,6 +12,8 @@ The **Learning** module (`CrestApps.OrchardCore.Learning`, with `Learning.Abstra
 
 The admin screens and learner pages are described in the User Manual: [Courses](../user-manual/learning/courses.md), [Enrollments](../user-manual/learning/enrollments.md) and [Learner pages](../user-manual/learning/learner-pages.md).
 
+<YouTube video="learning-setup" title="Video of turning Learning on and how it is organized" />
+
 ## Features
 
 | Feature | Id | Depends on |
@@ -40,6 +42,8 @@ It works with other features when they are on:
 
 ## Content types
 
+<YouTube video="learning-lessons" title="Video of the lesson types" />
+
 The migration creates these types. Each lesson type has the **Course item** part; change its settings to set the kind and the default way an item is completed.
 
 | Type | Parts and fields | Kind |
@@ -56,13 +60,21 @@ The migration creates these types. Each lesson type has the **Course item** part
 
 Lessons are contained in their course through Orchard's List part, so **New** on the course's list creates a lesson in it. The **Course outline** card orders them into sections; an item that is in the course but not in a section is listed under the outline as not yet placed.
 
+<YouTube video="learning-course-outline-and-release-rules" title="Video of the outline and the release rules" />
+
 ### Course part
+
+<YouTube video="learning-courses" title="Video of the enrollment settings" start={157} end={207} />
+
+<YouTube video="learning-course-grades" title="Video of the course grade" />
 
 `Code`, `Summary`, `Level`, `EstimatedMinutes`, `NeverCompletes` (a course without completion criteria: it never completes, while the progress is kept), `EnrollmentMode` (`Closed`, `Open`, `Key`, `Approval`), the enrollment key (stored as a salted hash outside the content item, in `LearningSecretStore`, never shown again; five wrong keys for one course within 15 minutes lock that person out of it for 15 minutes), `AccessDays` (how long a self enrollment gives access, counted from the day the learner enrolls; empty for no end; other enrollments, such as those made by staff or by an order, keep the access end their source gives, if any), `PassMark`, `GradeCategories` (gradebook categories with a weight and a number of lowest scores to drop; see [Learning Assessments](./learning-assessments#gradebook)), `Prerequisites` (other courses to complete first), `CompletionCriteria` and `Staff` (a user and a role: `Instructor`, `Assistant`, `Grader` or `Observer`).
 
 The admin's course pickers (the prerequisites, the courses of a learning path set, the courses of a Learning workflow event and the course of a learning product's grant row) use the `ItemSelector` component with the course search `/Admin/learning/course-picker/search?query=&exceptId=` (route `LearningCourseSearch`, `CoursePickerController`, backed by `CourseLookup.SearchCoursesAsync`): the latest version of each course whose title contains the text, 50 at most, titles only. It needs **Manage the courses you teach**, **View enrollments** or **View learning reports**. The editors render only the chosen courses, so a site with hundreds of courses never lists them all.
 
 ### Course item part
+
+<YouTube video="learning-lessons" title="Video of a page lesson" start={72} end={131} />
 
 `CompletionMode` (`Viewed`, `MarkedDone`, `MinimumTime`, `Watched`, `Acknowledged`, and the modes other kinds add, such as `MinimumScore` for learning packages: the score reaches the pass mark whatever the package reports about passing), `MinimumMinutes`, `EstimatedMinutes`, `Gradable`, `Weight`, `GradeCategoryId` (the gradebook category of its course), `PassMark` (not used, and not offered by the editor, for a kind that decides its own pass, such as a quiz: `CourseItemKindDescriptor.DecidesPass`), `FreePreview` (anyone may open it), `AllowSelfReported` and `ReleaseRules`.
 
@@ -144,6 +156,8 @@ Some Orchard Core features list or read content without asking `ViewContent` for
 
 ### Lesson files
 
+<YouTube video="learning-setup" title="Video of the lesson files and the catalog" start={273} end={318} />
+
 Turn on **Secure Media** (the **Learning setup** recipe does). A file attached to a lesson through a media field is stored under `mediafields/{type}/{contentItemId}/`, and each request for it asks `ViewContent` on the lesson, so a person who is not enrolled gets 404.
 
 Learners see each file of a course item under its original name: the text the author gave it, else the name it had when uploaded (the attached media editor keeps it in the field's `AttachedFileNames`), else the stored name without a leading GUID (`LearningFileNames.GetDisplayName`). The `MediaField-LearningFiles` template does this for the media fields of every type with `CourseItemPart`, in every display but Summary (`CourseItemFileShapes`).
@@ -193,6 +207,8 @@ The **catalog** is Orchard Core search: the **Learning course catalog** recipe c
 
 ## Course dates
 
+<YouTube video="learning-courses" title="Video of the course dates" start={133} end={157} />
+
 A course may have a start date and an end date (`CoursePart.StartsUtc` and `EndsUtc`), entered on the course editor's **Dates** card in the person's time zone (`ILocalClock`, `ToUtcLenientAsync`) and kept in UTC. `CourseSchedules.Of(part, utcNow)` says whether a course is `NotStarted`, `Open` or `Ended`.
 
 - **Before the start**, learners see the course and may enroll, but `ICourseAccessService` refuses its items: `NotReleased` with the `CourseNotStarted` refusal ("The course has not started yet.") and the start date as `AvailableFromUtc`. Staff and free previews are not affected, and the player locks every item until the start.
@@ -202,6 +218,8 @@ A course may have a start date and an end date (`CoursePart.StartsUtc` and `Ends
 The dates show on the course page, in the course summary display and in the catalog, through the `DateTime` shape, never as UTC.
 
 ## Course categories
+
+<YouTube video="learning-setup" title="Video of the course categories" start={211} end={273} />
 
 The **Course Categories** feature gives courses a category tree from Orchard Core **Taxonomies**, the building block that owns categorizing content:
 
@@ -220,6 +238,8 @@ With **Learner Pages** on, `/learning/catalog` (route `LearningCatalog`, for peo
 `CoursePart.SourceIdentifier` and `CourseItemPart.SourceIdentifier` keep where a course or a course item was imported from, such as `moodle:1a2b3c4d5e6f:course:12` and `...:cm:345`, and `LearningSourceIndex` (migration step 5) finds the latest version by it, so an importer updates what an earlier import made. The [Moodle import](./learning-assessments#moodle-import) uses them.
 
 ## Permissions
+
+<YouTube video="learning-setup" title="Video of the roles and permissions" start={128} end={211} />
 
 | Permission | Administrator | Default |
 | --- | --- | --- |
