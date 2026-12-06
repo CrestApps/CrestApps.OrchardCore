@@ -8,6 +8,10 @@ technical_manual:
 
 A board shows tickets as cards in columns, one column for each stage of the work, such as **New**, **Open**, **Pending** and **Solved**. A board shows only the tickets you may already see, whoever made it.
 
+Watch the short video of reading a board, moving cards and building a board for a team, then follow the steps below.
+
+<YouTube video="service-desk-boards" title="Narrated video of ticket boards" />
+
 | | |
 | --- | --- |
 | **Menu** | **Service Desk** → **Boards** |
@@ -18,17 +22,22 @@ A board shows tickets as cards in columns, one column for each stage of the work
 
 ## Work tickets on a board
 
+<YouTube video="service-desk-boards" title="Video of reading a board and moving cards" start={107} end={206} />
+
 Go to **Service Desk** → **Boards** and open a board.
 
 - **Drag a card** to another column to change the ticket's status. When the column holds several statuses and has no default, you're asked which one.
 - To move a card without dragging (with the keyboard, or on a phone), select **⋮** on the card and choose the status.
 - If the move isn't allowed, for example because the ticket is closed or waiting for approval, the card goes back and the board says why.
-- Search by number or subject, or show only **My tickets** or **Unassigned tickets**. The board keeps up by itself: when someone changes a ticket's status elsewhere, its card moves within half a minute.
+- Search by number or subject, or show only **My tickets** or **Unassigned tickets**. The board keeps up by itself: when someone changes a ticket's status elsewhere, its card moves at once with **SignalR** on (see [SignalR](../administration/signalr.md)), and otherwise within 20 seconds.
+- A card shows its status only in a column that holds several statuses, and leaves out its desk on a board that shows one desk.
 - A column's count turns red when it holds more tickets than its limit. A column shows at most 50 cards, with how many there are in all.
 
 A new site starts with a **Service desk** board, with a column for each kind of status.
 
 ## Make a board
+
+<YouTube video="service-desk-boards" title="Video of changing the columns of a board and building a board for a team" start={206} end={345} />
 
 1. Go to **Service Desk** → **Boards** and select **Add Board**.
 2. Enter a **Name** and, if you want, a **Description** and a **Position** (lower comes first in the list of boards).
@@ -42,5 +51,7 @@ Tickets in a status that is in no column don't show on that board.
 To change a board later, open it and select **Edit Board**. A board you share can be changed by anyone with **Manage shared ticket boards**; a personal board only by you.
 
 ## Pin a board to your menu
+
+<YouTube video="service-desk-boards" title="Video of pinning a board and deleting one" start={345} end={372} />
 
 To open a board you use often straight from the menu, select **Pin to Menu** on the board, or in the **Boards** list. It then shows under **Service Desk**, after **Boards**, in your menu only, in the order you pinned your boards. Select **Unpin** to take it off.
