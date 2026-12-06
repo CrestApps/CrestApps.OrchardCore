@@ -18,6 +18,8 @@ The site needs an AI connection and a deployment first. Without one, the pages s
 
 <AskYourAdmin />
 
+<YouTube video="learning-ai-tutor" title="Video of the learning tutor" />
+
 ## Set up the tutor
 
 1. Go to **Artificial Intelligence** → **AI Profiles** and select **Add Profile**.
@@ -32,9 +34,13 @@ What the tutor can use:
 - Never a question, a quiz, a question bank or an answer key. This holds even when a learner asks for the answers, and on every AI profile of the site, not only the tutor.
 - The learner's own progress and next lesson, and their own quiz results. A result is explained only as far as the quiz's review setting lets the learner see it: when the quiz shows the score only, the tutor gives the score and does not say which answers were right.
 
+<YouTube video="learning-ai-tutor" title="Video of creating the tutor profile and turning the tutor on for a course" start={83} end={164} />
+
 ## AI tools for staff
 
 Any AI profile can also use two staff tools: **Overdue learners** and **Learners whose access ends soon**. They list the learner, the course, the date and the progress, never answers or grades, and only for the learners the person may see: everyone for people with View learner records, the learners of the courses they teach, or the people they manage.
+
+<YouTube video="learning-ai-tools-for-staff" title="Video of the AI tools for training staff" />
 
 ## Draft with the authoring assistant
 
@@ -45,6 +51,8 @@ Go to **Learning** → **Authoring Assistant**. Each card makes drafts that you 
 - **Draft a rubric**: describe the work it grades. You get a draft rubric with criteria and levels.
 - **Translate a lesson**: pick a lesson and a language. You get a draft copy with the translated title and text; the lesson itself does not change. Add the copy to the course outline when it is ready.
 
+<YouTube video="learning-authoring-assistant-and-scoring-help" title="Video of the authoring assistant" />
+
 ## Use scoring help while grading
 
 1. Open a coursework submission from **Learning** → **Grading**.
@@ -52,3 +60,5 @@ Go to **Learning** → **Authoring Assistant**. Each card makes drafts that you 
 3. Read the work yourself, change anything you disagree with, and save the grade as usual.
 
 The grade then shows **AI-assisted**, on the submission and in its history. Quiz answers, such as essays, are graded on the Surveys grading page, which has its own AI scoring help when the Surveys AI feature is on. A suggestion is never saved on its own, and a certificate or credential only ever follows the grade you save. Work handed in only as files gets no suggestion.
+
+<YouTube video="learning-authoring-assistant-and-scoring-help" title="Video of scoring help while grading" start={206} end={257} />
