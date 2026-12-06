@@ -16,17 +16,23 @@ Disbursements are the payments the business sends out: pay deposits, vendor paym
 
 <AskYourAdmin />
 
+<YouTube video="banking-disbursements" title="Video overview of disbursements: recording a payment, the list, batching, releasing a batch and who sees which payments" />
+
 ## Set up bank files
 
+<YouTube video="banking-direct-deposit" title="Video of setting up bank files on the business account" start={86} end={143} />
+
 1. Open **Banking** → **Bank Accounts** and the business's account payments leave from.
-2. In **Bank file (ACH)**, tick **Send bank files from this account** and fill in what your bank gave you: company name, company identification, immediate origin, and the bank that receives the file if it isn't this account's bank.
+2. In **Bank File (ACH)**, tick **Send bank files from this account** and fill in what your bank gave you: **Company name**, **Company identification**, **Entry description** (such as PAYROLL), **Immediate origin** and its name, and the bank that receives the file (**Immediate destination** and its name) if it isn't this account's bank. Tick **Add an offset entry** only when your bank asks for it.
 3. Choose **Save**.
 
 ## Record a payment
 
+<YouTube video="banking-disbursements" title="Video of recording a disbursement" start={96} end={146} />
+
 Payments from features such as Payroll appear on their own. To record one by hand:
 
-1. Open **Banking** → **Disbursements** and choose **Record a disbursement**.
+1. Open **Banking** → **Disbursements** and choose **Record a Disbursement**.
 2. Choose how it is sent, the account it leaves from, the amount and, for a bank file, the payee's verified bank account.
 3. Choose **Record**.
 
@@ -34,20 +40,26 @@ Recording the same payment twice gives the same disbursement, so a feature that 
 
 ## Send a batch
 
+<YouTube video="banking-disbursements" title="Video of batching payments" start={173} end={212} />
+
 1. In **Banking** → **Disbursements**, tick the pending payments. Leave **Arrives** empty to keep their own date, such as a pay run's pay date, or set the date the money should reach the payees. A batch arrives on one day: payments due on different days arrive on the last of them, so batch them apart to keep each day.
 2. Choose **Batch to send by** and how they are sent. Payments sent another way, or from another account, stay pending.
 3. Open **Banking** → **Disbursement Batches**, and in the batch's menu choose **Release**.
 
-For a bank file, choose **Download the bank file** and send it to your bank, or let your administrator set up a data pipeline that delivers it. The file holds account numbers: keep it safe. For checks, print them from **Banking** → **Checks**.
+For a bank file, choose **Download the Bank File** and send it to your bank, or let your administrator set up a data pipeline that delivers it. The file holds account numbers: keep it safe. For checks, print them from **Banking** → **Checks**.
 
 ## When the bank pays or returns a payment
 
-- After the bank's return window, choose **Mark paid** in the batch's menu, or have your administrator run the **Settle Disbursement Batches** workflow task every day. Workflows can also start when a batch is made, released, reopened, cancelled or settled, and when a returns file is applied.
-- When the bank sends a return file, choose **Import a return file** in **Disbursement Batches**. Returned payments are marked **Returned** with the bank's reason. A notice of change corrects the payee's bank account, which must then be verified again before money goes to it.
+<YouTube video="banking-direct-deposit" title="Video of importing the bank return file" start={306} end={357} />
+
+- After the bank's return window, choose **Mark Paid** in the batch's menu, or have your administrator run the **Settle Disbursement Batches** workflow task every day. Workflows can also start when a batch is made, released, reopened, cancelled or settled, and when a returns file is applied.
+- When the bank sends a return file, choose **Import a Return File** in **Disbursement Batches**. Returned payments are marked **Returned** with the bank's reason. A notice of change corrects the payee's bank account, which must then be verified again before money goes to it.
 
 ## Check a payee's bank account with a test entry
 
-On a payee's bank account, choose **Check with** and **Test entry (prenote)**. A zero-amount entry goes in the next bank file. If the bank doesn't return it, the account becomes **Verified** when its batch is marked paid; if the bank returns it, the account is **Failed**.
+<YouTube video="banking-direct-deposit" title="Video of checking an account with a test entry" start={143} end={170} />
+
+On a payee's bank account, choose **Check With Test entry (prenote)**. A zero-amount entry goes in the next bank file. If the bank doesn't return it, the account becomes **Verified** when its batch is marked paid; if the bank returns it, the account is **Failed**.
 
 ## What happens to a payment
 
@@ -60,6 +72,7 @@ On a payee's bank account, choose **Check with** and **Test entry (prenote)**. A
 | **Returned** | The bank sent it back. |
 | **Failed** | It couldn't be sent, or its check was voided. |
 | **Cancelled** | Cancelled before it was sent. |
+| **Reversed** | A settled payment that was taken back. |
 
 ## Who sees which payments
 

@@ -14,13 +14,15 @@ The **Plaid** module links a person's bank with [Plaid](https://plaid.com) so a 
 
 Projects: `CrestApps.OrchardCore.Plaid.Abstractions` (the contracts other modules use: `IPlaidClient`, `IPlaidWebhookHandler`, `IPlaidCredentialsProvider`, `IPlaidLinkSite`, the Plaid models, `PlaidApiException` and `PlaidConstants`), `CrestApps.OrchardCore.Plaid.Core` (the HTTP client, the webhook check, the webhook fan-out, the link provider, the item store, the observer and the bank account webhook handler) and `CrestApps.OrchardCore.Plaid` (settings, the Plaid Link shape, the webhook endpoint, the migration). There is no new NuGet package: Plaid publishes no official .NET library, so the module calls Plaid's JSON API with a named `HttpClient`.
 
+<YouTube video="banking-plaid" title="Video overview of Plaid: setting it up, where linking appears, what linking does, Plaid Transfer settings and sending a batch" />
+
 ## Set it up
 
 1. In the Plaid dashboard, copy the client id and the secret of the environment (**Developers** → **Keys**). Ask Plaid for Auth in Production.
-2. Under **Security** → **Secrets**, add a text secret, such as `Plaid.Secret`, holding the Plaid secret.
-3. Under **Configuration** → **Settings** → **Plaid**, choose the environment, enter the client id, choose the secret and save. **Test the connection** asks Plaid for a link token with the saved settings.
+2. Under **Tools** → **Security** → **Secrets**, add a text secret, such as `Plaid.Secret`, holding the Plaid secret.
+3. Under **Settings** → **Plaid**, choose the environment, enter the client id, choose the secret and save. **Test the Connection** asks Plaid for a link token with the saved settings.
 
-When the host supplies the keys (an `IPlaidCredentialsProvider` registered with `AddPlaidCredentialsProvider<T>()`), the settings page says so instead of showing the fields, saving it changes nothing, and **Test the connection** tries the host's keys.
+When the host supplies the keys (an `IPlaidCredentialsProvider` registered with `AddPlaidCredentialsProvider<T>()`), the settings page says so instead of showing the fields, saving it changes nothing, and **Test the Connection** tries the host's keys.
 
 The settings (`PlaidSettings`: `Environment`, `ClientId`, `SecretName`) hold no secret, only the secret's name, so they can go in a recipe:
 
@@ -68,6 +70,8 @@ Some banks (Chase, PNC, US Bank) give Plaid an account number made for it, which
 4. The module's own handler, `PlaidBankAccountWebhookHandler`, acts on `ITEM: USER_PERMISSION_REVOKED`, and `ITEM: USER_ACCOUNT_REVOKED` for a linked account: each kept item's bank account goes from `Verified` back to `Unverified` with a reason (only when Plaid verified it) and its item is dropped. It ignores every other webhook. Replaying does nothing more: the items are gone after the first.
 
 ## Plaid Transfer
+
+<YouTube video="banking-plaid" title="Video of the Plaid Transfer settings" start={285} end={341} />
 
 The **Plaid Transfer** feature sends ACH disbursements, such as net pay, straight to each payee's bank through [Plaid Transfer](https://plaid.com/docs/transfer/), instead of a bank file to download and upload. It is a second ACH provider of Banking's Disbursements (`IDisbursementProvider`, named `PlaidTransfer`), next to the bank file, so nothing in Payroll changes: on **Banking** → **Disbursements**, choose **Batch to send by Plaid Transfer (ACH)**, then release the batch. Another provider is added the same way, with `AddDisbursementProvider<T>()`.
 
