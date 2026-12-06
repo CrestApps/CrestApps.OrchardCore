@@ -5,7 +5,11 @@ description: "The Tickets data source and its data sets for the Report Builder a
 user_manual: user-manual/service-desk/reports
 ---
 
+<YouTube video="service-desk-reports" title="Video overview of the service desk reports and the Tickets data source" />
+
 ## Data sets
+
+<YouTube video="service-desk-reports" title="Video of the Tickets data source in the Report Builder" start={230} end={272} />
 
 With Data Pipelines Core on, the **Tickets** data source serves the [Report Builder](../report-builder/data-sources) and data pipelines. Every data set shows only the tickets in the reader's scope.
 

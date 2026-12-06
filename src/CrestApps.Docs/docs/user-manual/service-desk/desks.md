@@ -68,7 +68,9 @@ The priority a ticket gets for each impact and urgency. When an agent sets a tic
 
 ### Time on tickets
 
-With Time Tracker on, the **Time tracking** card has:
+<YouTube video="service-desk-time-agreements-and-work-orders" title="Video of turning on time on tickets for a desk" start={78} end={118} />
+
+With Time Tracker on, the **Time Tracking** card has:
 
 | Field | What it does |
 | --- | --- |
