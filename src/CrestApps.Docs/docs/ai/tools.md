@@ -48,6 +48,8 @@ This catalog only lists functions registered in code. Functions created by admin
 | `viewAIConversation` | Reads a conversation's transcript, variables, extracted fields, analysis, evaluations and flow stages. |
 | `getAIContactMemory` | Reads what the AI remembers about a contact. |
 
+The profile, conversation and contact memory tools act for the signed-in person in the chat and check the permission the matching admin page or API checks: `listAIProfiles` and `viewAIProfile` need **Manage AI profiles**, as the AI profiles page does, and `listAIConversations`, `viewAIConversation` and `getAIContactMemory` need **Manage AI profiles**, as the conversations and contact memory API does. Being allowed to use the tool (the **Access AI tool** permission) is not enough on its own. A caller who is not signed in, or who does not hold the permission, gets a refusal and reads nothing.
+
 ### AI quality tools
 
 With the **AI Quality** feature on, the admin AI agent can also look at QA results and run tests, so an admin can ask questions such as "why did calls fail yesterday?" and get proposed fixes to review.
@@ -58,6 +60,8 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 | `listAITestCases` | Lists the simulation test cases. |
 | `runAITests` | Queues test cases to run in the background and returns the batch. |
 | `listAIAlerts` | Lists the alert rules and which are open. |
+
+These four tools need **Manage AI tests, QA cohorts and alert rules**, the permission of the AI quality report and of the tests and alert rules pages, for the signed-in person in the chat. A caller without it gets a refusal.
 
 ### Recipe tools
 

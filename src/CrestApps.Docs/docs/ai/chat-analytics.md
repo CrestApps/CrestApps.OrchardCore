@@ -357,6 +357,8 @@ Queries aggregated chat session metrics from the analytics index. Returns statis
 | `startDateUtc` | string | Optional. Start date in ISO 8601 format. |
 | `endDateUtc` | string | Optional. End date in ISO 8601 format. |
 
+The tool needs **View AI Chat Analytics**, the permission of the chat analytics reports, for the signed-in person in the chat; a caller without it gets a refusal.
+
 :::tip
 Combine this tool with the **Generate Chart** tool to create visual dashboards. The AI model can query metrics and then render them as Chart.js visualizations.
 :::
@@ -368,7 +370,7 @@ Combine this tool with the **Generate Chart** tool to create visual dashboards. 
 | **Tool Name** | `listAIProfiles` |
 | **Category** | AI Profiles |
 
-Lists AI profiles with optional filters for type and enabled features.
+Lists AI profiles with optional filters for type and enabled features. It needs **Manage AI profiles**, as the AI profiles page does.
 
 **Parameters:**
 
@@ -386,7 +388,7 @@ Lists AI profiles with optional filters for type and enabled features.
 | **Tool Name** | `viewAIProfile` |
 | **Category** | AI Profiles |
 
-Retrieves detailed configuration for a specific AI profile including analytics settings, data extraction entries, and post-session processing tasks.
+Retrieves detailed configuration for a specific AI profile including analytics settings, data extraction entries, and post-session processing tasks. It needs **Manage AI profiles**, as the AI profiles page does.
 
 **Parameters:**
 

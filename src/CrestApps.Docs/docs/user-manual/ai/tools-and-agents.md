@@ -162,7 +162,7 @@ Being allowed to chat with an assistant does not give a person its agents. Each 
 - A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile.
 - An agent set to **Always available** is not ticked anywhere, so it has no permission of its own and runs for everyone.
 
-You set permissions per agent, not per tool. The tools inside an agent still check that the person may change the item they work on, so there is nothing else to set up.
+You set permissions per agent, not per tool. The tools inside an agent still check that the person may see or change the records they work on, with the permission of the matching admin page. For example, the **AI Operations Agent** reads AI conversations and what the AI remembers about a contact only for people with **Manage AI profiles**, and chat figures only for people with **View AI Chat Analytics**.
 
 **Access any AI agent** is a powerful permission and is given only to administrators by default; prefer granting the individual agents.
 
