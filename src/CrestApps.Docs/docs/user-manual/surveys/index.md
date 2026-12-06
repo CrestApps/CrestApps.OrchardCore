@@ -16,6 +16,8 @@ Surveys lets you build surveys, polls, forms and quizzes, share them, and read t
 
 <AskYourAdmin />
 
+<YouTube video="surveys-create-a-survey" title="Video overview of surveys: why use them, how the pages are organized, creating a survey from a template, the survey list and the site defaults" />
+
 ## What you can do
 
 - [Create a survey](./create-a-survey.md) from a template or from a blank page.
