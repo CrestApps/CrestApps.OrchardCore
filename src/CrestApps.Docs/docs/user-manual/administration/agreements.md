@@ -38,7 +38,9 @@ Each entry is rounded up as the agreement says. The account's page lists its agr
 
 ## Tickets and their agreement
 
-A new ticket of the account on a desk and of a type the agreement covers works under it: the ticket's **Agreement** shows under **Planning**, and the agreement's service level runs the ticket before the account's own. An agent can choose another of the account's agreements, or none; the change is in the ticket's **History**.
+<YouTube video="service-desk-time-agreements-and-work-orders" title="Video of an agreement covering the tickets of an account and its hours used" start={206} end={302} />
+
+A new ticket of the account on a desk and of a type the agreement covers works under it: the ticket's **Planning** card shows its **Agreement** and **Billing type** (the hours used and left are on a card of their own, **Agreement**), and the agreement's service level runs the ticket before the account's own. An agent can choose another of the account's agreements, or none; the change is in the ticket's **History**.
 
 ## Reports
 
