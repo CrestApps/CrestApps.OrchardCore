@@ -19,7 +19,7 @@
                 <div class="col-auto">
                     <a class="btn btn-primary" role="button" asp-action="Invite" asp-route-collectorId="@Model.Collector.ItemId">@T["Invite People"]</a>
                     <button type="submit" class="btn btn-secondary" asp-action="Send" asp-route-collectorId="@Model.Collector.ItemId">@T["Send Invitations Not Sent Yet"]</button>
-                    <button type="submit" class="btn btn-secondary" asp-action="Remind" asp-route-collectorId="@Model.Collector.ItemId" data-url-af="UnsafeUrl" data-title="@T["Remind"]" data-message="@T["Remind everyone invited who has not completed the survey now?"]" data-ok-text="@T["Yes"]" data-cancel-text="@T["Cancel"]">@T["Send Reminders Now"]</button>
+                    <button type="submit" class="btn btn-secondary" asp-action="Remind" asp-route-collectorId="@Model.Collector.ItemId" data-url-af="RemoveUrl" data-title="@T["Remind"]" data-message="@T["Remind everyone invited who has not completed the survey now?"]" data-ok-text="@T["Yes"]" data-cancel-text="@T["Cancel"]">@T["Send Reminders Now"]</button>
                     <a class="btn btn-secondary" role="button" asp-action="Settings" asp-route-collectorId="@Model.Collector.ItemId">@T["Settings"]</a>
                 </div>
             </div>
