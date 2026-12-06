@@ -23,8 +23,6 @@ On its own, an AI model only knows what it learned in general. To answer questio
 
 The video covers why a general model needs your knowledge, the four ways to add it, creating the documents index, uploading a document to a profile and asking about it, and letting people attach files to a chat.
 
-<YouTube video="ai-walkthroughs" title="Video of an Elasticsearch-backed AI data source grounding answers on Article content" start={260} end={351} />
-
 ## Choose how to add your knowledge
 
 <YouTube video="ai-knowledge" title="Video of the four ways to add knowledge" start={57} end={95} />

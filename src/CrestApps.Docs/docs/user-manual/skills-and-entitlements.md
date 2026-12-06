@@ -19,8 +19,6 @@ technical_manual:
 
 <YouTube video="contact-center-skills-entitlements" title="Video overview of skills and agent entitlements: creating a skill, and giving an agent queues, campaigns and skills" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a skill and granting an agent queues, campaigns and skills on the agent entitlements screen" start={343} end={389} />
-
 ## Create a skill
 
 <YouTube video="contact-center-routing-explained" title="Video of skill requirements, Relax after, agent skills, capacity and queue preferences" start={137} end={210} />

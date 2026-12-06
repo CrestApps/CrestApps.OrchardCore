@@ -215,11 +215,11 @@ The Agent-to-Agent (A2A) protocol lets AI agents on different systems work toget
 
 ## Share your tools with other AI apps
 
-With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the site, such as a desktop AI assistant, can use selected tools of this site. You choose the **Authentication type** and tick the tools to share in the **MCP Server** section of **Settings** → **Artificial Intelligence**, and you can offer reusable prompts and files as well. See [Share your tools with other AI apps](mcp.md#share-your-tools-with-other-ai-apps), [Share prompts](mcp.md#share-prompts) and [Share resources](mcp.md#share-resources).
+With the **Model Context Protocol (MCP) Server** feature on, AI apps outside the site, such as a desktop AI assistant, can use selected tools of this site. You choose the **Authentication type** and tick the tools to share in the **Authentication** and **Exposed Tools** cards of **Settings** → **Artificial Intelligence**, and you can offer reusable prompts and files as well. See [Share your tools with other AI apps](mcp.md#share-your-tools-with-other-ai-apps), [Share prompts](mcp.md#share-prompts) and [Share resources](mcp.md#share-resources).
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat working with content and tools through the MCP server integration" start={425} end={500} />
+<YouTube video="ai-mcp" title="Video of the MCP Server section of the AI settings: the authentication type and the tools to share" start={267} end={324} />
 
-1. Open **Settings** → **Artificial Intelligence** and find the **MCP Server** section.
+1. Open **Settings** → **Artificial Intelligence** and find the **Authentication** and **Exposed Tools** cards.
 2. Choose the **Authentication type** your technical team asks for: **OpenID Connect**, **API key** or **None (Anonymous access)**. Use **None** only for testing.
 3. Tick the tools and tool instances to share under **Tools** and **Tool Instances**. Nothing is shared until you pick it. **Expose all tools** shares every tool; use it only when you trust every app that connects.
 4. Click **Save**. The site reloads its settings.

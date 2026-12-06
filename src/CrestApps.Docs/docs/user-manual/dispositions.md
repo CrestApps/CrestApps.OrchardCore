@@ -20,8 +20,6 @@ A **disposition** is the outcome of an activity: *No answer*, *Call back*, *Lead
 
 <YouTube video="contact-center-dispositions" title="Video overview of dispositions: why they exist, creating them, outcomes, and which disposition the platform uses" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating three dispositions with descriptions" start={567} end={609} />
-
 ## Create a disposition
 
 <YouTube video="contact-center-dispositions" title="Video of creating three dispositions" start={60} end={118} />

@@ -21,8 +21,6 @@ Calls and texts go through a provider account. This page covers the settings an 
 
 <YouTube video="telephony" title="Video overview of Telephony: providers, the default provider, extensions and the soft phone" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of the Telephony settings tabs and the SMS provider settings" start={38} end={72} />
-
 Each provider you turn on adds its own tab to **Settings** → **Communication** → **Telephony**. The **Soft Phone** tab holds the settings that apply whichever provider you use.
 
 ## Connect Telnyx for calls

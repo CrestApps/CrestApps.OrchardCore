@@ -17,13 +17,13 @@ A **subject flow** is the list of actions a subject takes for each disposition. 
 
 <AskYourAdmin />
 
-The two screencasts below build the flows for a pair of subjects that work together. The outbound *Test Drive Follow-up* call finishes when a drive is booked or the customer is not interested, and tries again when nobody answers or the customer asks for a call back:
+Two subjects can work together. The outbound *Test Drive Follow-up* call finishes when a drive is booked or the customer is not interested, and tries again when nobody answers or the customer asks for a call back:
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of building an outbound subject flow with Finish and Try Again actions for four dispositions" start={824} end={903} />
+<YouTube video="omnichannel-subject-flows" title="Video overview of subject flows: Finish, Try Again, New Activity and Convert Lead actions" />
 
 The inbound *Sales Inquiry* call finishes when the question is answered, and when the caller books a test drive it creates a **New Activity** for the *Test Drive Follow-up* subject, scheduled 48 hours later with a higher urgency:
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of building an inbound subject flow whose disposition creates an outbound follow-up activity for another subject" start={772} end={821} />
+<YouTube video="omnichannel-subject-flows" title="Video of a New Activity action that creates a Test Drive Follow-up activity 48 hours later" start={124} end={160} />
 
 ## Add actions to a flow
 
@@ -46,10 +46,6 @@ To change or remove an action, use **Edit** or **Delete** on its row. Subjects w
 | *Follow up 30 days* | **New Activity** | **Target subject type** *Lead Generation - 30 day follow-up*, 720 hours later. |
 | *Lead won* | **New Activity** | **Target subject type** *New Customer - Welcome*, 72 hours later. |
 | *Do not call* | **Finish** | **Set do not call** ticked, so the contact is never called again. |
-
-The screencast below builds this flow for the *Spring Lead Drive* campaign of a made-up *X Company*:
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of configuring a subject flow with disposition actions" start={906} end={957} />
 
 ## Action types
 

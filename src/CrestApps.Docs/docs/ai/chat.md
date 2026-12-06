@@ -143,7 +143,7 @@ This linked citation rendering applies consistently across the admin chat UI, th
 
 The admin chat page is served at `ai/chat/session/{profileId}/{sessionId?}`, and the chat history at the profile's **View chat history** action. Deleting one session requires `DeleteChatSession`; deleting all of a profile's sessions requires `DeleteAllChatSessions`. Both are granted to the Administrator role by default.
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat" start={78} end={98} />
+<YouTube video="ai-chat" title="Video of opening a chat with a profile on the admin chat page, asking a question and a follow-up, and finding it in Chat History" start={108} end={163} />
 
 ### Invoking Utility and Agent Profiles
 

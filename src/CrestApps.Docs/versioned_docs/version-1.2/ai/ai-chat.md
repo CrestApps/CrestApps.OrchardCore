@@ -18,8 +18,12 @@ The **AI Chat** feature builds upon the **AI Services** feature by adding AI cha
 
 ### Admin Chat User Interface
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat" start={78} end={98} />
+<YouTube video="ai-chat" title="Video of chatting with a profile on the admin chat page (recorded on a later version)" start={108} end={163} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### Frontend Widget Interface
 
-<YouTube video="ai-walkthroughs" title="Video of adding the website chat widget and chatting with it" start={577} end={615} />
+<YouTube video="ai-chat" title="Video of placing the AI chat widget on a layer and chatting from the website (recorded on a later version)" start={258} end={326} />
+
+This video was recorded on a later version; some names and screens differ.

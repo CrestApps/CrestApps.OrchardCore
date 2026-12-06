@@ -19,8 +19,6 @@ The **soft phone** makes and takes calls in the browser. Agents usually run it i
 
 <YouTube video="telephony" title="Video of the soft phone: the Keypad, extension dialing, Recent and Voicemail tabs" start={405} end={468} />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the soft phone window: the Keypad, Recent, Voicemail and Work tabs, the presence menu and the audio settings" start={81} end={104} />
-
 ## The header
 
 - The **status** on the left tells you what the phone is doing: *Ready*, *Connecting...*, *Ringing...*, *In call*, *In conference*, *On hold*, *Call ended*, *Call failed*, *Reconnecting...* or *Poor connection*. *Not Ready* shows for a moment while the phone starts.

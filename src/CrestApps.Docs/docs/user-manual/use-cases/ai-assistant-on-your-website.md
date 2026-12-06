@@ -18,7 +18,7 @@ When it is done:
 - the same kind of assistant can sit on every admin page for your staff, if you want;
 - reports show how visitors use the chat.
 
-<YouTube video="ai-walkthroughs" title="Video of adding the AI chat widget to the website with an always-on layer and chatting with it from the home page" start={577} end={615} />
+<YouTube video="ai-chat" title="Video of placing the Artificial Intelligence Chat widget on the Always layer and chatting from the website" start={258} end={326} />
 
 ## Before you start
 

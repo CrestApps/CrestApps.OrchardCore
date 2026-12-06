@@ -19,9 +19,11 @@ This is the difference between a tool and a tool instance:
 
 Enable the **AI Tool Instances** feature (`CrestApps.OrchardCore.AI.ToolInstances`). It depends on the **AI Services** feature and adds the **Artificial Intelligence** → **Tool Instances** admin menu entry.
 
-The screencast below enables the feature, then creates an HTTP API Request tool instance named **Order Lookup API** — the function name the AI model calls is derived automatically from that name.
+The video below shows creating an HTTP API Request tool instance.
 
-<YouTube video="ai-walkthroughs" title="Video of enabling AI Tool Instances and creating an HTTP API Request instance" start={354} end={385} />
+<YouTube video="ai-tools-and-tool-instances" title="Video of creating an HTTP API Request tool instance (recorded on a later version)" start={170} end={249} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Managing tool instances
 

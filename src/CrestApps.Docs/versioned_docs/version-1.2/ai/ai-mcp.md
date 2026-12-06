@@ -140,7 +140,9 @@ Prefer configuration through code? Here's how to define the same connection usin
 
 ### Admin Chat UI with Time MCP Server Integration (MCP Demonstration)
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat calling tools on an MCP server" start={425} end={500} />
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of a chat that calls the tools of an MCP server (recorded on a later version)" start={218} end={258} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ---
 

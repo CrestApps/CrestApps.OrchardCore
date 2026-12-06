@@ -37,9 +37,11 @@ The **AI Chat Session Analytics** feature captures detailed metrics about every 
 
 The analytics dashboard provides a comprehensive view of your AI chat performance through multiple report sections. Use the **Filters** panel to narrow results by date range and AI profile.
 
-The screencast below enables the feature, confirms **Enable session metrics** on the profile, then opens the dashboard and runs a report showing conversation counts and usage distribution across time of day and day of week.
+The video below shows turning on session metrics on a profile and running the AI Chat Session Analytics report.
 
-<YouTube video="ai-walkthroughs" title="Video of enabling session metrics and running the AI chat analytics report" start={659} end={690} />
+<YouTube video="ai-chat-analytics" title="Video of turning on session metrics on a profile and running the AI Chat Session Analytics report (recorded on a later version)" start={53} end={177} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### Filters
 
