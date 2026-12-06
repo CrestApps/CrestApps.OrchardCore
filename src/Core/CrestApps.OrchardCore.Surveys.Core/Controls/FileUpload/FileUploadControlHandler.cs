@@ -126,13 +126,15 @@ public sealed class FileUploadControlHandler : SurveyControlHandlerBase<FileUplo
 
     private static bool IsAllowed(string fileName, FileUploadSettings settings)
     {
-        if (settings.AllowedFormats is not { Count: > 0 })
+        var formats = settings.GetAllowedFormats();
+
+        if (formats.Count == 0)
         {
             return true;
         }
 
         var extension = Path.GetExtension(fileName ?? string.Empty);
 
-        return settings.AllowedFormats.Any(format => string.Equals(format?.Trim().TrimStart('.'), extension.TrimStart('.'), StringComparison.OrdinalIgnoreCase));
+        return formats.Any(format => string.Equals(format.Trim().TrimStart('.'), extension.TrimStart('.'), StringComparison.OrdinalIgnoreCase));
     }
 }
