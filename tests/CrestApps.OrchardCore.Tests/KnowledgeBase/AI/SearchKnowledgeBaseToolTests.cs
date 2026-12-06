@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Tests.KnowledgeBase.AI;
 public sealed class SearchKnowledgeBaseToolTests
 {
     [Fact]
-    public async Task Search_RefusesACallerWhoIsNotSignedIn()
+    public async Task Search_FindsOnlyTheArticlesForEveryone_WhenNobodyIsSignedIn()
     {
         // Arrange
         await using var harness = await SeedAsync();
@@ -26,13 +26,11 @@ public sealed class SearchKnowledgeBaseToolTests
             harness.Caller = caller;
 
             // Act
-            var result = await harness.InvokeAsync(new SearchKnowledgeBaseTool(), new() { ["query"] = "password" });
+            var visitor = Ids(await harness.InvokeAsync(new SearchKnowledgeBaseTool(), new() { ["query"] = "password" }));
 
-            // Assert
-            Assert.Equal(KnowledgeBaseAIToolBase.NotSignedInMessage, result);
+            // Assert: a visitor is answered from a1 only, not from the article for signed-in people (a2) or for staff (a3).
+            Assert.Equal(["a1"], visitor);
         }
-
-        harness.ContentManager.Verify(manager => manager.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()), Times.Never);
     }
 
     [Fact]
