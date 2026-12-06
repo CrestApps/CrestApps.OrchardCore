@@ -20,6 +20,8 @@ The projects follow the solution's three-layer split:
 - **`CrestApps.OrchardCore.BusinessDocuments.Core`** holds the template store and manager, the HTML renderer and `AddBusinessDocumentsCore()`.
 - **`CrestApps.OrchardCore.BusinessDocuments`** holds the admin pages, the shape, the PDF renderer, the recipe and deployment steps and the number series settings page.
 
+<YouTube video="business-documents" title="Video overview of business documents: templates, the look, number series, an invoice printed as a PDF and managing templates" />
+
 ## The document model
 
 Every value in a `BusinessDocument` is text that is already written for the reader: amounts carry their currency (use `IMoneyFormatter`), and dates are in the reader's time zone (use `ILocalClock`). The renderers never format money or dates and never compute anything; they lay the document out and encode it.

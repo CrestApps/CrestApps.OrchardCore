@@ -63,6 +63,8 @@ The page says instead:
 
 <YouTube video="invoices-receipts" title="Video of sending, printing and copying the link of an invoice" start={119} end={166} />
 
+<YouTube video="business-documents" title="Video of an invoice issued with its number and printed with its template" start={249} end={300} />
+
 The invoice page shows the invoice exactly as it prints.
 
 1. Open the transaction: **Commerce** → **Transactions** for an administrator, **Commerce** → **My Transactions** for a customer.
