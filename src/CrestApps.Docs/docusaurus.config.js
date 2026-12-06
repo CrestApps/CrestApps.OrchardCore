@@ -155,6 +155,11 @@ const config = {
             label: 'Technical Manual',
           },
           {
+            to: '/docs/user-manual/videos',
+            position: 'left',
+            label: 'Videos',
+          },
+          {
             type: 'docsVersionDropdown',
             position: 'right',
             dropdownActiveClassDisabled: true,
