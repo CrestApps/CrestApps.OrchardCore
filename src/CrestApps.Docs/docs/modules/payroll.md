@@ -25,6 +25,8 @@ Projects: `CrestApps.OrchardCore.Payroll.Abstractions` (models, managers, `IPayS
 
 ## Pay schedules
 
+<YouTube video="payroll-pay-schedules-and-pay-codes" title="Video of pay schedules and pay codes" />
+
 A `PaySchedule` (catalog entry, `IPayScheduleManager`) says how often people are paid and when:
 
 | Member | Meaning |
@@ -122,9 +124,13 @@ The `PayrollEmployers` recipe step (`Employers`, matched by id then name) and th
 
 ### The company
 
+<YouTube video="payroll-company-setup" title="Video of setting up the company" />
+
 The Payroll feature is the company's own payroll. `IPayrollCompanyService.GetCompanyAsync()` returns the site's company: the employer `PayrollSettings.CompanyEmployerId` names, or the oldest employer. **Payroll** → **Management** → **Company** (`CompanyController`, `ManagePayrollSettings`) edits it with the employer editor; its first save adds the employer and sets `CompanyEmployerId`. `PayRunCompanyEmployerHandler` and `PayProfileCompanyEmployerHandler` give a new run or profile the company as its `EmployerId` when nothing chose one (on initialize, validate and create, before the handlers that check the employer), so the base feature's editors never show an employer and a recipe, workflow or import may leave it out.
 
 ### Multiple Employers
+
+<YouTube video="payroll-multiple-employers" title="Video of Multiple Employers" />
 
 The **Multiple Employers** feature (`CrestApps.OrchardCore.Payroll.MultipleEmployers`) is for a site that pays the people of more than one employer. It adds nothing to the data, only the UI, through drivers and shapes the base feature leaves room for:
 
@@ -137,6 +143,8 @@ The **Multiple Employers** feature (`CrestApps.OrchardCore.Payroll.MultipleEmplo
 `PayrollMultipleEmployersMigrations` turns the feature on, after the request that ran the migration, for a site that already has more than one employer.
 
 ## Permissions per employer
+
+<YouTube video="payroll-multiple-employers" title="Video of the permissions of one employer" start={235} end={282} />
 
 `PayrollPermissions` holds the Payroll feature's permissions. Every one in `PayrollPermissions.PerEmployer` also exists per employer through `PayrollPermissionTemplates.For(permission, employerId)` (named `{Permission}_{employerId}`, implied by the global permission; a per-employer "view" is also implied by the same employer's "do" permissions). With Multiple Employers on, `PayrollEmployerPermissionProvider` lists each employer's copies, so the role editor shows a group per employer, such as **Payroll: Contoso**.
 
@@ -161,6 +169,8 @@ The recipe **Payroll: sample roles** adds Payroll administrator, Payroll clerk (
 
 ## Pay profiles and pay items
 
+<YouTube video="payroll-pay-profiles" title="Video of pay profiles" />
+
 An `EmployeePayProfile` is what one employer needs to pay one staff member: there is one per staff member and employer (`IPayProfileManager`, the store refuses a second). It holds the pay schedule, the worker type (employee or contractor), the overtime status, the status (active, on leave, terminated), a legal name and home address for forms, a work site team, where the cost goes when an input says nothing (`DefaultAllocation`), how far retro pay may reach back, the tax elections and the split of net pay.
 
 - **What they're paid.** The rate or salary is not on the profile: it is on the staff member's **Pay** card (Staff Compensation), because time clocks, time off and labor costing read it too, without payroll. The profile's **Pay** card (`PayProfilePayDisplayDriver`, shape `PayProfilePay_Edit`) shows it read-only: the pay type, the hourly rate or yearly salary in force and since when, the next dated change, all in the employer's currency, and **Change Pay**, which opens the staff member. It says when nothing has started yet, and that a contractor needs no rate. Like the staff Pay card it needs **Manage staff pay** and a confirmed password; on a new profile opened from the staff member it shows their pay before the profile is saved.
@@ -172,6 +182,8 @@ An `EmployeePayProfile` is what one employer needs to pay one staff member: ther
 - **Separation of duties.** `MayChangePayOfAsync` refuses a user changing the pay of the staff member linked to their own user, unless **Settings** → **Payroll** allows it.
 
 An `EmployeePayItem` is a standing amount on a profile: a pay code, an amount or a percent (one of them), the first and last day, a goal (such as a loan) with what was paid toward it, a period and a year limit, an employer match and its limit, and arrears. `AppliesOn(day)` is false before the first day, after the last and once the goal is paid. An item copies its profile's staff member and employer; a profile with items, and a pay code or employer that profiles or items use, can't be deleted.
+
+<YouTube video="payroll-pay-items" title="Video of pay items and the pay preview" />
 
 Pay profiles are reached from the staff member: the **Pay** section of the staff profile has a **Payroll** card listing the person's profiles of the employers the user may see (`ViewPayProfiles`), with their blockers and **Add pay profile**; **Pay items** opens from a profile's row and page. There is no separate employees list: blockers also show on each pay run.
 
@@ -198,7 +210,9 @@ The **Employees** data set (`PayrollEmployees`) reads profiles for `ViewPayrollR
 
 ## Pay code rules
 
-The Payroll feature adds a **Payroll** card to the pay code editor (shown to `ManagePayrollSettings` for every employer) that keeps `PayrollPayCodeSettings` in the code's properties. `code.GetPayrollSettings()` returns them, or the defaults for the code's class and kind (`PayrollPayCodeSettingsExtensions.DefaultsFor`) when none are stored:
+<YouTube video="payroll-pay-schedules-and-pay-codes" title="Video of how a pay code is calculated and taxed" start={246} end={306} />
+
+The Payroll feature adds four cards to the pay code editor, **Calculation**, **Taxes**, **Limits** and **Rules** (shown to `ManagePayrollSettings` for every employer), that keep `PayrollPayCodeSettings` in the code's properties. `code.GetPayrollSettings()` returns them, or the defaults for the code's class and kind (`PayrollPayCodeSettingsExtensions.DefaultsFor`) when none are stored:
 
 | Setting | Meaning |
 | --- | --- |
@@ -406,15 +420,19 @@ Neither tool returns a tax id or a bank account number, and both run as the sign
 
 ## Payroll journal
 
+<YouTube video="payroll-settings-teams-and-access" title="Video of the journal accounts" start={166} end={243} />
+
 Payroll keeps no ledger: it turns each line of a final statement into a debit and a credit (`PayrollJournal.EntriesFor`) and offers them as the **Journal entries** data set of the `Payroll` data source, for the employers in the user's `ExportPayrollData` scope, filtered by pay date. An earning debits wages expense and credits net pay owed; a deduction debits net pay owed and credits deductions payable; an employee's tax debits net pay owed and credits taxes payable; an employer's tax debits its expense and credits taxes payable; an employer contribution debits benefits expense and credits benefits payable; a reimbursement debits its expense and credits net pay owed. Imputed income and memo lines move no money and have no entry. A void's reversing statement has negative amounts, which swap the sides, so it cancels the original entries. Each entry carries the ledger code of the line's department team (`PayrollTeamSettings.LedgerCode`).
 
-The accounts are `PayrollJournalSettings` under **Settings** → **Payroll** (card **Journal accounts**, for `ManagePayrollSettings`): one per kind, and rows that give a pay code (by its code) or a tax (by its tax code) other accounts, an empty side keeping the default. The settings travel with Orchard's `Settings` recipe step (schema `PayrollJournalSettings`). The **Payroll: export the payroll journal to a CSV file** recipe adds a draft data pipeline that groups the entries by pay date, employer, account and department and writes a CSV file; add the delivery (SFTP, web API, email) and a workflow timer.
+The accounts are `PayrollJournalSettings` under **Settings** → **Payroll** (cards **Journal Accounts** and **Pay Code and Tax Accounts**, for `ManagePayrollSettings`): one per kind, and rows that give a pay code (by its code) or a tax (by its tax code) other accounts, an empty side keeping the default. The settings travel with Orchard's `Settings` recipe step (schema `PayrollJournalSettings`). The **Payroll: export the payroll journal to a CSV file** recipe adds a draft data pipeline that groups the entries by pay date, employer, account and department and writes a CSV file; add the delivery (SFTP, web API, email) and a workflow timer.
 
 ## Teams and settings
 
+<YouTube video="payroll-settings-teams-and-access" title="Video of the payroll settings and the Payroll card on a team" />
+
 With Teams on, people with `ManagePayrollSettings` get a **Payroll** card on the team editor: `PayrollTeamSettings` with the team's `LedgerCode` and a work site's `Jurisdictions`.
 
-`PayrollSettings` (**Settings** → **Payroll**): `AllowPreparerToApprove` and `AllowChangingOwnPay` (both off: separation of duties; a run submitted to the **Pay run approval** policy takes `AllowPreparerToApprove` as the settings are at that moment, whether they were saved on the page, by the `Settings` recipe step, by a deployment or by code), the tax provider and the least net pay, and the default country pack and currency of a new employer.
+`PayrollSettings` (**Settings** → **Payroll**): `AllowPreparerToApprove` and `AllowChangingOwnPay` (both off: separation of duties; a run submitted to the **Pay run approval** policy takes `AllowPreparerToApprove` as the settings are at that moment, whether they were saved on the page, by the `Settings` recipe step, by a deployment or by code), the employee review of the coming pay in **My Pay** before the run is submitted, the tax provider and the least net pay, the minimum wage of tipped people and the most tips that count an hour, and the default country pack and currency of a new employer.
 
 ## Index table names
 
