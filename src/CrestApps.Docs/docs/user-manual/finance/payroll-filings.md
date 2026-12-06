@@ -16,6 +16,10 @@ Payroll works out what you owe and prepares the forms; you deposit the money and
 
 <AskYourAdmin />
 
+The video prepares a quarterly form, marks it as filed, amends it and prepares the yearly returns.
+
+<YouTube video="payroll-filings" title="Video of preparing, filing and amending a form" />
+
 ## Liabilities and deposits
 
 1. Open **Payroll** → **Liabilities and Filings** → **Liabilities**, choose the employer and the year, and choose **Show**.
@@ -29,20 +33,76 @@ The forms are tax forms you can change or add to under **Commerce** → **Taxati
 ## Prepare and file a form
 
 1. Open **Filings**, choose the employer and choose **Show**.
-2. Under **Prepare a filing**, choose the form, the year and, for a quarterly form, the quarter, then choose **Prepare**. The totals come from the final pay statements with pay dates in the period and the deposits you recorded.
-3. Check the boxes on the filing's page. For wage statements, each person's statement is listed with a **PDF** to print or check. A W-2 shows the state and local wages and income tax withheld (boxes 15 to 20) of each state and city whose income tax the person paid, with your account id from the employer's registration for that state or city. Correct the pay if needed and choose **Prepare again**.
-4. File the form with the agency, then enter the day and the confirmation number and choose **Mark as filed**. A filed form never changes, and each person with a statement in it is told it is ready under **My pay**.
+2. Under **Prepare a filing**, choose the **Form**, the **Year** and, for a quarterly form, the **Quarter**, then choose **Prepare**. The quarters are **Whole year** and 1 to 4: a quarterly form such as Form 941 takes a quarter, and a yearly form takes **Whole year**. The totals come from the final pay statements with pay dates in the period and the deposits you recorded.
 
-To correct a filed form, open it and choose **Amend**: a new draft is prepared from the statements as they are now. File it, then mark it as filed; the first one is then marked amended.
+   Here is how a form is prepared:
+
+   <YouTube video="payroll-filings" title="Video of preparing a filing" start={102} end={136} />
+3. Check the boxes on the filing's page. For wage statements, each person's statement is listed with a **PDF** to print or check. A W-2 shows the state and local wages and income tax withheld (boxes 15 to 20) of each state and city whose income tax the person paid, with your account id from the employer's registration for that state or city. Correct the pay if needed and choose **Prepare Again**, which works the draft out again.
+
+   Here is how a filing is reviewed:
+
+   <YouTube video="payroll-filings" title="Video of reviewing a filing" start={136} end={185} />
+
+   Here is how the wage statements of a year look:
+
+   <YouTube video="payroll-year-end" title="Video of the wage statements of Forms W-2 and W-3" start={163} end={223} />
+4. File the form with the agency. Then, under **Mark as filed**, enter **Filed on** and the **Confirmation number**, and choose **Mark as Filed**. A filed form never changes. Each person with a statement in it is told it is ready: the notification's link downloads the PDF, and the statement is listed under **Tax forms** on the **My pay** card in the **Pay** section of their staff profile.
+
+   Here is how a form is marked as filed:
+
+   <YouTube video="payroll-filings" title="Video of marking a filing as filed" start={185} end={218} />
+
+   Here is how the people are told:
+
+   <YouTube video="payroll-year-end" title="Video of filing a form and telling the people" start={250} end={278} />
+
+To correct a filed form, open it and choose **Amend**: a new draft that says *Corrects the filing of* the period, with a link to the filing, is prepared from the statements as they are now. File it and mark it as filed: only then is the first filing marked **Amended**, and the list tags the correction **Amendment**.
+
+Here is how a form is amended:
+
+<YouTube video="payroll-filings" title="Video of amending a filed form" start={218} end={249} />
+
+Only a draft can be deleted. A filed form is kept; amend it to correct it.
+
+A yearly form, such as Form 940, Form 945 or Forms W-2 and W-3, is prepared with the **Quarter** set to **Whole year**: a quarterly form without a quarter, or a yearly form with one, is refused.
+
+Here is how a yearly return is prepared:
+
+<YouTube video="payroll-filings" title="Video of the yearly returns" start={249} end={297} />
 
 For the Social Security Administration's wage report, run **United States Payroll: W-2 wage records as an SSA EFW2 file** from **Tools** → **Recipes**, then publish the pipeline it adds with a delivery step that keeps the file private, such as an SFTP server. Add a registration to the employer with the agency **SSA** and your SSA user id as its account id. Only a user who may see full tax ids gets the social security numbers in the file, and each one read is recorded. Canadian T4 slips have their own file: see [Canadian payroll](./canada-payroll.md).
 
 ## Contractors and Form 1099-NEC
 
-Pay contractors with a pay run of type **Contractors** and an amount for each invoice; their profile's worker type is **Contractor**. Nothing is withheld, unless the contractor has no tax id on file or you checked **Withhold on a contractor's payments** on their profile because the IRS told you to: then backup withholding (24%) is taken. At year end, prepare **Forms 1099-NEC and 1096** like the wage statements: each contractor paid at least 2,000 in the year (600 before 2026), or withheld on, has a 1099-NEC with a PDF. Backup withholding is reported on **Form 945** for the year, never on Form 941: prepare it like the other returns.
+Pay contractors with a pay run of type **Contractors** and an amount for each invoice; their profile's worker type is **Contractor**. Nothing is withheld, unless the contractor has no tax id on file or you checked **Withhold on a contractor's payments** on their profile because the IRS told you to: then backup withholding (24%) is taken. At year end, prepare **Forms 1099-NEC and 1096** like the wage statements: each contractor paid at least the form's reporting threshold in the year, or withheld on, has a 1099-NEC with a PDF. The threshold is the yearly value *ReportingThreshold* of the form (see [Yearly values](tax-forms.md#yearly-values)): 600 before 2026 and 2,000 from 2026. A reported contractor with no tax id on file gets the note `{name}: no tax id on file.` on the filing. Backup withholding is reported on **Form 945** for the year, never on Form 941: prepare it like the other returns.
+
+Here is how contractors are paid and reported:
+
+<YouTube video="payroll-year-end" title="Video of contractors and Form 1099-NEC" start={223} end={250} />
 
 ## Close a year
 
-1. Open **Year end**, choose the employer and the year, and choose **Show**.
-2. The page lists any pay run of the year that is not paid or cancelled; process or cancel each one.
-3. Choose **Close the year**. The year's wage statements are prepared under **Filings**, and no pay run with a pay date in the year can be opened, calculated or processed any more, nor any statement of it voided. Correct a closed year's pay in the next year's run and amend the wage statement. **Reopen the year** undoes the close.
+The video checks a year, closes it and reopens it.
+
+<YouTube video="payroll-year-end" title="Video of closing a payroll year" />
+
+1. Open **Year End**. The page opens on last year: choose the employer and, under **Year**, another year if you need it, and choose **Show**.
+2. The page lists any pay run of the year that is not paid or cancelled, with its pay date and its status, and tells you to process or cancel it. Do so for each one: **Close the Year** stays off until none is left.
+
+   Here is how a year is checked:
+
+   <YouTube video="payroll-year-end" title="Video of checking a year before it closes" start={102} end={132} />
+3. Choose **Close the Year**. The year's wage statements are prepared under **Filings**: closing prepares the yearly forms that give each person a statement, such as Forms W-2 and W-3 and Forms 1099-NEC and 1096, not Forms 940 and 945, and leaves a form that was already filed as it is. No pay run with a pay date in the year can be opened, calculated or processed any more, nor any statement of it voided. Correct a closed year's pay in the next year's run and amend the wage statement. **Reopen the Year** undoes the close.
+
+   Here is how a year is closed:
+
+   <YouTube video="payroll-year-end" title="Video of closing a year" start={132} end={163} />
+
+   Here is how a year is reopened:
+
+   <YouTube video="payroll-year-end" title="Video of reopening a year" start={364} end={381} />
+
+Here is how the wage file for the Social Security Administration is made:
+
+<YouTube video="payroll-year-end" title="Video of the wage file" start={278} end={364} />

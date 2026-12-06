@@ -315,13 +315,19 @@ The **My Pay** feature (`CrestApps.OrchardCore.Payroll.SelfService`, depends on 
 
 ## Integration
 
+<YouTube video="payroll-reports-and-history" title="Video of payroll reports, subscriptions, the audit trail and pay history" />
+
 - **Observers.** `IPayRunObserver` hears each step of a run (Opened through `IPayRunService.OpenAsync`, Calculated, Submitted, Approved, Rejected, Paid, PartiallyPaid, Failed, Canceled) after it is saved; `IPayStatementObserver` hears issued and voided statements; `IPayProfileObserver` profile changes. Workflows, webhooks and the audit trail hang off them.
 - **Workflows** (with Workflows on): the events Pay Run Opened, Calculated, Submitted for Approval, Approved, Rejected, Processed, Paid, Failed and Canceled (`Note` is the reason), Pay Statement Issued and Voided, and Pay Profile Changed, started after the change is committed; the tasks Open Pay Run (once per employer, schedule, type and period: `Exists` otherwise), Add Pay Input (as a file row, through `PayRunInputImporter`), Calculate Pay Run (`Blocked` when a person has a blocker; with **Write the run's amounts to the output** (`IncludeTotals`), Gross, Net and CashNeeded are written only when the workflow's user may view the employer's payroll reports, never for a timer; the run events carry no amounts), Submit Pay Run for Approval, Approve and Reject Pay Run (as the person the workflow runs for, under the policy) and Process Pay Run (`Paid`, `PartiallyPaid`, `Failed`). A returned deposit starts Disbursements' **Disbursement Returned** event (source kind `PayStatement`) and a changed bank account Banking's **Bank Account Changed** event. The **Automation: open and calculate pay runs on schedule** recipe adds, turned off, a workflow that opens, calculates and submits the period's run every weekday morning and tells the payroll administrators when it has blockers. Stubs are not stored by a task: they hold people's pay and are written on request (the media library serves its files publicly).
+
+  <YouTube video="payroll-automation-and-deployment" title="Video of the payroll events and tasks" start={172} end={218} />
 - **Data source** `Payroll` (with Data Pipelines Core): the data sets Pay inputs, Employees, Pay runs, Pay statements, Earnings, Deductions, Taxes, Employer contributions, Payments of net pay (no bank account) and Year-to-date balances, read by `PayrollReportReader` for the employers in the user's `ViewPayrollReports` scope (implied by `ExportPayrollData`; seeing runs on their pages is not enough), filtered by pay date, and Journal entries for the user's `ExportPayrollData` scope (see [Payroll journal](#payroll-journal)).
 - **Reports** (Workforce & Payroll, with Reports on): Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings, for `ViewPayRuns`, exported or attached to a subscription only with `ExportPayrollData` (an export reads only the employers of both scopes). A report runs for `ReportContext.User` when it has one (a subscription runs as its owner, and is not sent once the owner may no longer view it) and otherwise for the request's user; with neither it reads nothing. The dashboard widgets **Payroll Cash Requirement** and **Payroll Summary**.
 - **Webhooks** (with Webhooks on): `payroll.payrun.approved`, `payroll.payrun.processed` (ids, dates, status and the number of statements, never an amount), `payroll.statement.issued` and `payroll.statement.voided` (ids and dates, never a person's pay).
+
+  <YouTube video="payroll-automation-and-deployment" title="Video of webhooks and deployment" start={346} end={404} />
 - **Calendar** (with Calendars on): the `Payroll.PayDates` source shows the pay date of each run of the employers a person may see, and a staff member's own coming pay dates on their personal calendar; all day and not busy.
-- **Audit Trail**: pay run submitted, approved or rejected, processed, cancelled, and pay statement voided, with the run or statement number; never a person's pay.
+- **Audit Trail**, category **Payroll**: tax id shown (also when it is written to an export), tax id changed, tax election changed, net pay split changed and pay profile saved (the one event off by default), then pay run submitted, approved or rejected, processed, cancelled, and pay statement voided, with the run or statement number; never a person's pay.
 - **Notification types**: Pay statement ready, Pay details changed, Deposit of pay returned (with Banking's Direct Deposit) and Bank account changed (a staff member's account added or its number changed, with Banking on). None carries an amount or an account number.
 - **Personal data**: a person's pay profiles (the last characters of the tax id, never an account number) and final statements are exported; anonymizing changes none of them, since the employer must keep payroll records as long as tax law requires.
 - **Pay history**: the opt-in `PayrollPayHistory` deployment step exports final statements (without runs, bank accounts, disbursements and checks) and the recipe step imports them into a historical run per employer and pay date, paid and read-only (a statement imported as history can't be voided or paid again), skipping statements already there. The step calls `IPayHistoryImporter` (`CrestApps.OrchardCore.Payroll.Abstractions`; `PayHistoryImporter` in Core), which an app calls from code too, such as a background job that brings over another system's statements: `ImportAsync(IEnumerable<PayHistoryEntry> entries, string importedBy = null, CancellationToken)`, each entry a `PayStatement` with an optional `EmployeeNumber`, returns a `PayHistoryImportResult` (`Imported`, `Skipped`, `Errors`). It writes to the stores directly, so pay run and statement observers aren't told, and the changes are saved with the unit of work.
@@ -358,6 +364,10 @@ A pay profile of worker type **Contractor** is paid by a **Contractors** pay run
 
 ## Liabilities, filings and year end
 
+<YouTube video="payroll-filings" title="Video of payroll filings" />
+
+<YouTube video="payroll-year-end" title="Video of the payroll year end" />
+
 Payroll calculates and prepares; the business deposits and files (decision 4).
 
 - **Liabilities** (`ITaxLiabilityService`, derived, never stored): the tax lines of the final statements (both sides, reversals with their pay date) by the jurisdiction they are remitted to (`RemittedTo`, else their own) and group (`TaxLiabilityGroups.Withholding`, `Unemployment`) into periods of the registration's `DepositFrequency` (`DepositSchedules.Monthly`, by the 15th of the next month; `SemiWeekly`, Wednesday to Friday by the next Wednesday and Saturday to Tuesday by the next Friday; `Quarterly`, by the end of the next month; `QuarterlyMidMonth`, by the 15th; `TwiceMonthly`, the 1st to the 15th by the 25th and the rest by the next 10th; `FourTimesMonthly`, by the third working day after each part; `Annual`; US unemployment, category `Unemployment`, always by quarter), with the `TaxDeposit` records the business enters (`ITaxDepositManager`), the balance and the due date. Due dates are not moved off weekends and holidays, except that the working days of `FourTimesMonthly` skip weekends.
@@ -384,6 +394,8 @@ Payroll's forms are Taxation [tax forms](taxation.md#tax-forms) whose source is 
 
 ## Canada
 
+<YouTube video="payroll-canada" title="Video of Canadian payroll" />
+
 **Canada Payroll Filings** (`CrestApps.OrchardCore.Payroll.Canada`) depends on Taxation's **Canada Income Tax**, which works out federal, provincial and territorial tax, Quebec tax, CPP, CPP2, EI, QPP, QPP2 and QPIP (see [Taxation: Country packs](./taxation.md#country-packs)).
 
 - **Province of employment**: an employee of an employer registered in `CA` needs exactly one province of employment, from their work site's jurisdictions (`CanadaProvinceOfEmploymentBlockers`, a pay profile blocker, with Taxation's Canada Income Tax on). Taxes never fall back to where the person lives.
@@ -409,7 +421,9 @@ With **Employees review their coming pay before the run is submitted** (`Payroll
 
 ## AI tools
 
-The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on Payroll and AI Services) is off by default: once on, pay goes to the site's AI provider whenever a profile uses a tool. It registers two tools with `AddCoreAITool`, in the **Payroll** category of an AI profile's tools:
+<YouTube video="payroll-automation-and-deployment" title="Video of the AI assistant" start={404} end={473} />
+
+The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on Payroll and AI Services) is off by default: once on, pay goes to the site's AI provider whenever a profile uses a tool. The tools are registered only with the AI Agent feature on (`AIFeatureIds.Agent`), and are chosen on the **Capabilities** tab of an AI profile. It registers two tools with `AddCoreAITool`, in the **Payroll** category of an AI profile's tools:
 
 | Tool | Name | Mirrors | Answers |
 | --- | --- | --- | --- |
@@ -421,6 +435,8 @@ Neither tool returns a tax id or a bank account number, and both run as the sign
 ## Payroll journal
 
 <YouTube video="payroll-settings-teams-and-access" title="Video of the journal accounts" start={166} end={243} />
+
+<YouTube video="payroll-automation-and-deployment" title="Video of exporting the payroll journal" start={218} end={346} />
 
 Payroll keeps no ledger: it turns each line of a final statement into a debit and a credit (`PayrollJournal.EntriesFor`) and offers them as the **Journal entries** data set of the `Payroll` data source, for the employers in the user's `ExportPayrollData` scope, filtered by pay date. An earning debits wages expense and credits net pay owed; a deduction debits net pay owed and credits deductions payable; an employee's tax debits net pay owed and credits taxes payable; an employer's tax debits its expense and credits taxes payable; an employer contribution debits benefits expense and credits benefits payable; a reimbursement debits its expense and credits net pay owed. Imputed income and memo lines move no money and have no entry. A void's reversing statement has negative amounts, which swap the sides, so it cancels the original entries. Each entry carries the ledger code of the line's department team (`PayrollTeamSettings.LedgerCode`).
 

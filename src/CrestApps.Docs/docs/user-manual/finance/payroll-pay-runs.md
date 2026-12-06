@@ -78,13 +78,50 @@ A final statement never changes. On its page, someone who voids pay statements f
 
 ## Reports, automation and history
 
-- **Reports** → **Workforce & Payroll** has the Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings reports; export them or e-mail them on a schedule (an export or an attachment needs **Export payroll data**; a subscription stops sending once the person who saved it may no longer view the report). The Payroll Cash Requirement and Payroll Summary widgets can go on the dashboard.
+The first video shows the payroll reports, subscriptions, the audit trail and pay history:
+
+<YouTube video="payroll-reports-and-history" title="Video of payroll reports, subscriptions, the audit trail and pay history" />
+
+The second shows pay runs on a schedule, events and tasks, the journal export, webhooks, deployment and the AI assistant:
+
+<YouTube video="payroll-automation-and-deployment" title="Video of payroll automation and deployment" />
+
+- **Reports** → **Workforce & Payroll** has the Payroll Register, Payroll Summary, Cash Requirement, Deductions and Contributions, Labor Distribution and Year-to-date Earnings reports. Seeing a report needs **View pay runs**; exporting one, or attaching it to a subscription, needs **Export payroll data** as well. To email a report on a schedule, add a subscription under **Reports** → **Subscriptions**: its cards are **General** (a name and the report), **Schedule** and **Delivery** (who it is emailed to, and the file to attach). A subscription stops sending once the person who saved it may no longer view the report. The Payroll Cash Requirement and Payroll Summary widgets can go on the dashboard.
+
+  Here are the reports and the subscriptions:
+
+  <YouTube video="payroll-reports-and-history" title="Video of the payroll reports" start={94} end={160} />
+
+  <YouTube video="payroll-reports-and-history" title="Video of subscriptions, the dashboard and the calendar" start={160} end={225} />
 - Data pipelines read the **Payroll** data source (pay runs, statements, earnings, deductions, taxes, contributions, payments, year-to-date balances) for people who may view payroll reports, for example to send a file to an accounting system.
 - **From other modules.** A regular run also takes, for its people and period: time off paid out on a balance (Workforce Time Off: the hours on the time-off type's pay code), tips cashiers declared when closing a register shift (Point of Sale: tips added on card are paid, cash tips kept are reported for tax), and commission on the orders a staff member made (Orders: their **Commission on sales** percent, set on the staff member's Pay card, of what the order came to after discounts and refunds). Each is paid once; voiding the statement gives it back. Statements show time-off balances as of the pay date.
 - **Employee review.** With **Employees review their coming pay before the run is submitted** (**Settings** → **Payroll**), each employee with a user is told to look at their pay in My pay once the run is calculated. The register shows each answer (**Employee says it's right**, **Employee asked about it**, or **Pay changed since review**), the run lists open questions, and **Submit for approval** asks you to confirm while one is open.
-- **AI assistant.** With **Payroll AI Tools** turned on (**Tools** → **Features**) and an AI profile that uses them, people can ask an assistant to explain their own pay statement, and payroll staff to say what changed in a pay run since the last one; each answer shows only what the person may see on the pages. Turn it on only if pay may go to your AI provider.
-- **Payroll journal.** Under **Settings** → **Payroll**, **Journal accounts**, enter the ledger account of each kind of amount (net pay owed, wages expense, deductions payable, taxes payable and so on) and, if a pay code or a tax goes elsewhere, a row with its code and its accounts. Then run the **Payroll: export the payroll journal to a CSV file** recipe (**Tools** → **Recipes**): it adds a draft data pipeline that writes the journal, a row per pay date, account and department with the debit and the credit. Add how the file reaches your accounting system, publish it and schedule it. A voided statement reverses its entries.
-- The **Automation: open and calculate pay runs on schedule** recipe (**Tools** → **Recipes**) adds a workflow, turned off, that opens and calculates the period's run every weekday morning and submits it for approval; set its employer and pay schedule and turn it on. Workflows can also start when a run is opened, calculated, submitted, approved, rejected, processed or cancelled.
+- **AI assistant.** With **Payroll AI Tools** turned on (**Tools** → **Features**) and the AI Agent feature on, choose the tools **Explain my pay statement** and **What changed since the last pay run** under the **Capabilities** tab of an AI profile, in the category **Payroll**. People can then ask an assistant to explain their own pay statement, and payroll staff to say what changed in a pay run since the last one; each answer shows only what the person may see on the pages. Turn it on only if pay may go to your AI provider.
+
+  Here is how the assistant is set up and asked:
+
+  <YouTube video="payroll-automation-and-deployment" title="Video of the AI assistant" start={404} end={473} />
+- **Payroll journal.** Under **Settings** → **Payroll**, **Journal Accounts**, enter the ledger account of each kind of amount (net pay owed, wages expense, deductions payable, taxes payable and so on) and, if a pay code or a tax goes elsewhere, a row with its code and its accounts. Then run the **Payroll: export the payroll journal to a CSV file** recipe (**Tools** → **Recipes**): it adds a draft data pipeline that writes the journal, a row per pay date, account and department with the debit and the credit. Add how the file reaches your accounting system, publish it and schedule it. A voided statement reverses its entries.
+
+  Here is how the journal is exported:
+
+  <YouTube video="payroll-automation-and-deployment" title="Video of exporting the payroll journal" start={218} end={346} />
+- The **Automation: open and calculate pay runs on schedule** recipe (**Tools** → **Recipes**) adds a workflow, turned off, that opens and calculates the period's run every weekday morning and submits it for approval; set its employer and pay schedule and turn it on.
+
+  Here is how the workflow is set up:
+
+  <YouTube video="payroll-automation-and-deployment" title="Video of pay runs on a schedule" start={91} end={172} />
+- **Workflow events and tasks.** Under **Design** → **Workflows**, a workflow can start when a run is opened, calculated, submitted for approval, approved, rejected, processed, paid, failed or canceled; when a pay statement is issued or voided; when a pay profile changes; when a filing is prepared, filed or amended; when a year is closed or reopened; when a tax deposit is recorded; and on a garnishment order's creation, withholding, voided remittance or completion. The tasks are Open Pay Run, Add Pay Input, Calculate Pay Run, Submit Pay Run for Approval, Approve Pay Run, Reject Pay Run and Process Pay Run. Approve Pay Run and Reject Pay Run act as the person the workflow runs for, under the same approval rules as the run's page.
+- **Webhooks and deployment.** Under **Settings** → **Webhooks**, the **Events** card of a webhook has a **Payroll** group: **Pay run approved**, **Pay run processed**, **Pay statement issued** and **Pay statement voided**. They carry ids and dates, never a person's pay. In a deployment plan (**Tools** → **Deployments**), the **Payroll** steps are Employers, Pay schedules, Pay codes, Pay profiles and pay items, Garnishment orders, Tax deposits and filings, and Pay history. Pay profiles leave the tax ids out unless you tick **Include the tax ids**.
 - Pay dates show on the calendar: the runs of your employers, and each person's own pay dates on their calendar.
+- **Audit trail.** Under **Settings** → **Audit Trail**, the category **Payroll** lists **Tax id shown**, **Tax id changed**, **Tax election changed**, **Net pay split changed** and **Pay profile saved** (off by default: tick it to record it), and the pay run events **Pay run submitted**, **Pay run approved or rejected**, **Pay run processed**, **Pay run cancelled** and **Pay statement voided**. Each entry says who did it and when, with the run's or statement's number; none shows a person's pay.
+
+  Here is how the audit trail is set up and read:
+
+  <YouTube video="payroll-reports-and-history" title="Video of the audit trail" start={225} end={278} />
 - To start the year's totals from another system, import its pay statements with the **Pay history** step of a recipe; they land in historical pay runs that can't be changed.
+
+  Here is how pay history travels in a deployment plan:
+
+  <YouTube video="payroll-reports-and-history" title="Video of pay history" start={278} end={336} />
 

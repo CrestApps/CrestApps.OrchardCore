@@ -17,6 +17,10 @@ A tax form is the list of boxes and lines an agency asks for, such as Form 941, 
 
 <AskYourAdmin />
 
+The video shows the list of forms, the forms that come ready, the cards of a form and how to turn a form off or delete it.
+
+<YouTube video="tax-forms" title="Video of tax forms" />
+
 ## Forms that come ready
 
 You don't have to build the common forms yourself:
@@ -25,43 +29,67 @@ You don't have to build the common forms yourself:
 - **Canada Payroll Filings** adds the T4 slips and T4 Summary, and the RL-1 slips and RL-1 Summary.
 - **Tax Returns** adds the **Generic return (totals by kind)**, the return a tax registration files with when its filing schedule names no other form.
 
-They're also recipes under **Configuration** → **Recipes**: **United States Payroll: federal tax forms**, **Canada Payroll: T4 and RL-1 tax forms** and **Tax Returns: generic return form**. Running one again puts the shipped fields and formulas back, replacing your changes to those forms, and leaves your other forms alone. Check the figures, such as yearly maximums and rates, against the agency's current instructions before you file.
+They're also recipes under **Tools** → **Recipes**: **United States Payroll: federal tax forms**, **Canada Payroll: T4 and RL-1 tax forms** and **Tax Returns: generic return form**. Running one again puts the shipped fields and formulas back, replacing your changes to those forms, and leaves your other forms alone. Check the figures, such as yearly maximums and rates, against the agency's current instructions before you file.
+
+The chapter shows the forms that come ready and the recipes that add them:
+
+<YouTube video="tax-forms" title="Video of the forms that come ready" start={138} end={200} />
 
 ## Build a form
 
-1. Open **Commerce** → **Taxation** → **Tax Forms** and choose **Add tax form**, or **Edit** on a form to change it. When more than one module prepares forms, **Add tax form** asks which one first, such as **Prepared from Payroll** or **Prepared from Sales tax returns**: the page then shows what that kind of form has.
-2. Under **The form**:
+1. Open **Commerce** → **Taxation** → **Tax Forms** and choose **Add Tax Form**, or **Edit** on a form to change it. When more than one module prepares forms, **Add Tax Form** is a menu with a choice for each, such as **Prepared From Payroll** or **Prepared From Sales tax returns**: the page that opens shows what that kind of form has.
+2. Under **The Form**:
    - **Title** is what people see, such as *Form 941 (quarterly federal return)*.
    - **Name** is the short name filings keep, such as `US-941`: letters, digits and dashes. Once a filing has been prepared from the form, the name can't change.
    - **Jurisdiction**: a filer registered in this jurisdiction files the form, such as `US`, `CA` or `CA-QC`. For Payroll, that's the employer's registrations. A sales tax return may leave it empty: a registration chooses its return form itself.
    - **Prepared from**: the module that prepares and files the form, such as **Payroll** or **Sales tax returns**. It decides which functions the formulas can call (see [Functions](#functions)). On a new form, choosing another one opens the page for it.
    - **Filed for**: a year or a quarter. A sales tax return has none: the registration's filing frequency decides its periods.
    - **Filers can prepare it**: untick it to stop offering the form. Turn a form off rather than deleting it once filings have been prepared from it; a form in use can't be deleted.
+
+   The chapter shows this card:
+
+   <YouTube video="tax-forms" title="Video of the card The Form" start={200} end={252} />
 3. Under **Recipients** (for forms with a statement for each person or payee; a sales tax return has none):
    - **Each recipient gets a statement**: a W-2, a 1099 or a T4 slip. Each statement is kept on the filing, printed, and given to the recipient once the form is filed. Without it, recipient fields are worked out only to be added up on the filing (Form 940 does this for the pay over each person's wage base).
    - **A statement for each jurisdiction under the form's**: a T4 slip for each province a person was employed in.
    - **A recipient is reported when**: a formula over the recipient fields, such as `[1] >= VALUE('ReportingThreshold') OR [4] > 0`. Leave it empty to report anyone with a field that isn't zero.
    - **Note for no tax id**: added to the filing for a reported recipient with no tax id on file. `{0}` is their name, such as `{0}: no tax id on file.`
-4. The source's own card, such as **Payroll**, holds what only it needs. For Payroll that's whose pay the form reports (employees, contractors or both), **Only people taxed in** a jurisdiction (`CA-QC` reports people with a Quebec tax line), **List the income taxes below the country** (a W-2's state and local boxes 15 to 20), and the **Pay code prefix** pay codes use to report to the form's fields (`W2:` for `W2:12D`). For a sales tax return, the **Sales tax return** card names the **Amount due field** (see [Sales tax returns](#sales-tax-returns)).
-5. Add the **Fields**, the **Yearly values** and the **Checks** (below), and fill in **A recipient's statement**.
+
+   The chapter shows this card:
+
+   <YouTube video="tax-form-statements-and-checks" title="Video of the recipients of a form" start={82} end={140} />
+4. The source's own card, such as **Payroll**, holds what only it needs. For Payroll that's whose pay the form reports (employees, contractors or both), **Only people taxed in** a jurisdiction (`CA-QC` reports people with a Quebec tax line), **List the income taxes below the country** (a W-2's state and local boxes 15 to 20), and the **Pay code prefix** pay codes use to report to the form's fields (`W2:` for `W2:12D`). For a sales tax return, the **Sales Tax Return** card names the **Amount due field** (see [Sales tax returns](#sales-tax-returns)).
+5. Add the **Fields**, the **Yearly Values** and the **Checks** (below), and fill in **A Recipient's Statement**.
 6. Choose **Save**. A form whose formulas don't work isn't saved: the page says which field is wrong and why.
 
 ## Fields
+
+The video builds a sales tax return field by field, with the answer the editor gives under each formula.
+
+<YouTube video="tax-form-fields-and-formulas" title="Video of adding fields and formulas to a form" />
 
 A field is one of the form's boxes or lines. Fields are in two lists:
 
 - **On each recipient's statement**: worked out from that recipient's records, such as one person's pay statements for the year. W-2 box 1, T4 box 14.
 - **On the filing**: worked out from every reported recipient's records, such as all the pay statements of the quarter. Form 941 line 2, the T4 Summary's line 82.
 
-Choose **Add field**, or **Edit** on a field, to open its dialog:
+The chapter shows the two lists and what each one is for:
+
+<YouTube video="tax-form-statements-and-checks" title="Video of statement fields and filing fields" start={140} end={185} />
+
+Choose **Add Field**, or **Edit** on a field, to open its dialog:
 
 - **Box or line**: the agency's number, such as `1`, `5a`, `12D` or `B.A`. Other formulas read the field by this number in brackets, `[5a]`. No brackets or colons in the number.
 - **Label**: what's printed and shown, such as *5a Taxable social security wages*.
 - **On**: each recipient's statement, or the filing.
-- **Formula**: how the field is worked out. Click a function name under the box to insert it. As you type, the dialog checks the formula against the form's other fields: *✓ The formula works.* or what's wrong, such as *✗ 3: The field [ZZ] does not exist.*
+- **Formula**: how the field is worked out. Click a function name under the box to insert its name and the opening parenthesis, then type the rest. As you type, the dialog checks the formula against the form's other fields: *✓ The formula works.* or what's wrong, such as *✗ 3: The field [ZZ] does not exist.*
 - **Add up on the filing** (recipient fields): the filing gets the total of everyone's field under the same number. That's how a W-3 totals the W-2s and the T4 Summary totals the slips.
 - **Pay codes report to it** (Payroll): pay codes can name the field under **Tax form fields** on the pay code, and their amounts are added to the formula's. A field with no formula is then just the amounts of those pay codes, such as W-2 box 12D for 401(k) deferrals. Such a field is left off a statement when no pay code reported to it.
-- **On the printed statement** (recipient fields): never, always, or only when it isn't zero.
+- **On the printed statement** (recipient fields): **Not printed**, **Always printed** or **Printed when not zero**.
+
+The chapter shows the fields that pay codes report to:
+
+<YouTube video="tax-form-statements-and-checks" title="Video of the fields that pay codes report to" start={185} end={232} />
 
 The order of the lists is only how they're shown and printed: use the arrows to move a field. Fields are worked out in the order their formulas need, so a field can read one listed after it. A field can't read itself, directly or through other fields.
 
@@ -80,6 +108,8 @@ A formula works out a number from the source's records, other fields and yearly 
 | Conditions | `AND`, `OR`, `NOT` | `[1] >= 600 OR [4] > 0` |
 
 A missing value, such as a yearly value with no year yet, makes the result missing, and a field whose result is missing is zero. Use `COALESCE` to fall back: `COALESCE(RULE('US-FUTA', 'WageBase'), 7000)`.
+
+In the field dialog, the buttons under the **Formula** box insert only a function's name and its opening parenthesis, so type the arguments and the closing parenthesis yourself. The buttons are for the functions of the form's source and of tax forms; type the general ones, such as `IF`, `ROUND` and `LEAST`.
 
 Functions everyone uses most:
 
@@ -111,6 +141,10 @@ The field dialog's **Every function a formula can call** lists them all, includi
 
 These read pay statements: a recipient field reads that person's statements (or the ones of that jurisdiction, for a statement per jurisdiction), a filing field reads every reported person's statements. A voided statement and its reversal cancel out.
 
+The chapter shows these functions in Form 941:
+
+<YouTube video="tax-form-fields-and-formulas" title="Video of Payroll's functions in Form 941" start={332} end={389} />
+
 | Function | What it gives | Example |
 | --- | --- | --- |
 | `WAGES(category)` | The wages of a tax category from the pay code lines: earnings taxed for it, less deductions taken before the tax. The categories are `'IncomeTax'`, `'SocialInsurance'` and `'Unemployment'` (and any a country adds, such as `'InsurableEarnings'`) | `WAGES('IncomeTax')`: W-2 box 1, with a 401(k) taken off |
@@ -134,6 +168,10 @@ These read the return being worked out: the figures the modules gave for the per
 
 In `AMOUNT`, `TAX` and `HASLINES`, leave a filter out, or give `''` or `'*'`, to match anything; `*` matches any characters, such as `'us-*'`. A line with no jurisdiction counts as the return's own.
 
+The chapter types these functions into the fields of a sales tax return:
+
+<YouTube video="tax-form-fields-and-formulas" title="Video of the functions of a sales tax return" start={180} end={259} />
+
 | Function | What it gives | Example |
 | --- | --- | --- |
 | `AMOUNT(kind, [jurisdiction], [taxType], [category])` | The amounts of the lines of a kind | `AMOUNT('GrossSales')`; `AMOUNT('ExemptSales', '', '', 'Resale')`: sales for resale |
@@ -154,12 +192,20 @@ In `AMOUNT`, `TAX` and `HASLINES`, leave a filter out, or give `''` or `'*'`, to
 
 ## Sales tax returns
 
-A tax registration's returns (**Commerce** → **Taxation** → **Tax Returns**) are worked out by a tax form prepared from **Sales tax returns**. Its fields are the return's boxes; they're all on the filing, since a return has no recipients. The registration's **Return form** and **Annual return form**, in its filing schedule, say which form its returns use; with none chosen, it uses the **Generic return (totals by kind)**.
+The chapter shows where a form is used: in the forms a payroll filer can prepare, and in the returns of a registration.
 
-- **Amount due field**, on the **Sales tax return** card: the box that is what the return says is due, after credits, discounts, penalty and interest, such as `21`. It's `AmountDue` unless you name another. Payments recorded on the return are taken off it for the return's balance, so don't take `PAID()` off in that field.
+<YouTube video="tax-form-statements-and-checks" title="Video of where a form is used" start={384} end={412} />
+
+A tax registration's returns (**Commerce** → **Taxation** → **Tax Returns**) are worked out by a tax form prepared from **Sales tax returns**. Its fields are the return's boxes; they're all on the filing, since a return has no recipients. The **Return form** and **Annual return form** on the **Returns** card of the registration (**Commerce** → **Taxation** → **Tax Registrations**) say which form its returns use; with none chosen, it uses the **Generic return (totals by kind)**.
+
+- **Amount due field**, on the **Sales Tax Return** card: the box that is what the return says is due, after credits, discounts, penalty and interest, such as `21`. It's `AmountDue` unless you name another: a new form starts with `AmountDue`, so the first save is refused until a field has that number or you name another one here. Payments recorded on the return are taken off it for the return's balance, so don't take `PAID()` off in that field.
 - A draft past its due date is worked out as filed today, so it shows its penalty and interest, and a return marked as filed is worked out again as filed that day.
 - A check that fails adds its note to the return.
 - Changing a form changes drafts when they're prepared again. Returns marked ready or filed keep their boxes.
+
+The chapter names the amount due field and saves the form:
+
+<YouTube video="tax-form-fields-and-formulas" title="Video of the amount due and saving a form" start={294} end={332} />
 
 A form that a module adds in code still works, and a tax form with the same name is used instead of it.
 
@@ -180,19 +226,34 @@ A form that a module adds in code still works, and a tax form with the same name
 
 With 552 of tax and 20 of credits, filed on time, the discount is 2.76 and 529.24 is due. Filed 45 days late, there's no discount, the penalty is 55.20 (two months begun), the interest 2.48, and 589.68 is due. A check of `ISACCOUNT(REGISTRATION('Number'), '##-#######')` notes a registration number that isn't the state's shape.
 
+The chapter types the late penalty of a return:
+
+<YouTube video="tax-form-fields-and-formulas" title="Video of a late penalty" start={259} end={294} />
+
 ## Yearly values
 
-Figures that change by year go under **Yearly values**, so a formula doesn't need editing every January. Each value has a **Name**, the first **year** it applies to, and the **value**. A filing uses the latest year at or before its own: with *MaximumInsurableEarnings* at 65,700 from 2025 and 68,900 from 2026, a 2027 filing still uses 68,900 until you add 2027.
+Figures that change by year go under **Yearly Values**, so a formula doesn't need editing every January. Each value has a **Name**, the first **year** it applies to, and the **value**. A filing uses the latest year at or before its own: with *MaximumInsurableEarnings* at 65,700 from 2025 and 68,900 from 2026, a 2027 filing still uses 68,900 until you add 2027.
+
+The chapter shows the card:
+
+<YouTube video="tax-form-statements-and-checks" title="Video of yearly values" start={232} end={287} />
 
 ## Checks
 
 A check is a formula over the filing fields that must be true; when it isn't, its note is added to the filing, before the notes about recipients. The note doesn't stop the filing from being prepared. It tells whoever files it what to fix first.
 
-| Must be true | Note when it isn't |
+| Must be true | Note when it is not |
 | --- | --- |
 | `ISACCOUNT(ACCOUNT('CA'), '#########RP####')` | The employer's CA registration needs the CRA business number with its payroll program account. |
 | `IN(DENTALCODE(), 1, 2, 3, 4, 5)` | The employer needs its dental benefits code. |
+| `ISACCOUNT(REGISTRATION('Number'), '#########')` | The Washington registration number has nine digits: correct it on the registration. |
 | `[15] = 0 OR [14] = 0` | A balance and an overpayment can't both be shown. |
+
+`ACCOUNT` and `DENTALCODE` are Payroll's functions, so those two checks work only on a payroll form. A sales tax return reads its registration with `REGISTRATION`, as in the third check.
+
+The chapter types a check:
+
+<YouTube video="tax-form-statements-and-checks" title="Video of checks" start={287} end={333} />
 
 ## A recipient's statement
 
@@ -205,6 +266,10 @@ How each recipient's statement is printed (the PDF they get, and the file name):
 - **File name**: the start of the PDF's name, such as `W-2` for *W-2-2026.pdf*.
 
 The statement prints the recipient fields you marked as printed, two to a row, in the order of the list.
+
+The chapter shows the card **A Recipient's Statement**:
+
+<YouTube video="tax-form-statements-and-checks" title="Video of a recipient's statement" start={333} end={384} />
 
 ## Worked examples
 
@@ -234,6 +299,6 @@ The statement prints the recipient fields you marked as printed, two to a row, i
 | *Two recipient fields are numbered 1* | Numbers must be unique within a list | Renumber one |
 | Preparing a filing says the form's formulas don't work | A function's feature was turned off after the form was saved | Turn the feature back on, or edit the form |
 | A field shows 0 | A yearly value has no year at or before the filing's, or the records have nothing for it | Add the year's value; check the tax codes and categories |
-| *A return's amount due is read from field AmountDue* | A sales tax return has no filing field with the number its **Amount due field** names | Add the field, or name the right one on the **Sales tax return** card |
+| *A return's amount due is read from field AmountDue* | A sales tax return has no filing field with the number its **Amount due field** names | Add the field, or name the right one on the **Sales Tax Return** card |
 | *A form prepared from Sales tax returns has no recipients* | A sales tax return has a field on each recipient's statement | Make every field a filing field |
 | A return's notes say its form's formulas don't work | A formula broke after the form was saved | Edit the form; the return has no boxes until it's prepared again |
