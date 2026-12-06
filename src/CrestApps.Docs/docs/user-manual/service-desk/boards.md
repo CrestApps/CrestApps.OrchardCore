@@ -30,17 +30,17 @@ A new site starts with a **Service desk** board, with a column for each kind of 
 
 ## Make a board
 
-1. Go to **Service Desk** → **Boards** and select **Add board**.
+1. Go to **Service Desk** → **Boards** and select **Add Board**.
 2. Enter a **Name** and, if you want, a **Description** and a **Position** (lower comes first in the list of boards).
-3. Choose **Who it is for**: **Only me**, **A team**, or **Everybody who works on tickets**. Sharing a board needs **Manage shared ticket boards**; with **Manage my own ticket boards** you can keep boards for yourself.
-4. Under **Which tickets it shows**, choose desks, teams and ticket types to keep the board to, say, IT; leave them empty to show everything you may see. Choose whose tickets (**Assigned to**) and the order of the cards (**Cards in order of**).
-5. Shape the **Columns**. A new board starts with a column per status category. Rename columns, tick the statuses each one holds (a status can be in one column only), choose what a card dropped on a column with several statuses gets (**Ask which status**, or one of them), and set a limit if you want. Add columns with **Add column**, remove them with the bin, and drag the handle or use the arrows to put them in order.
+3. Choose **Who It Is For**: **Only me**, **A team**, or **Everybody who works on tickets**. Sharing a board needs **Manage shared ticket boards**; with **Manage my own ticket boards** you can keep boards for yourself.
+4. Under **Which Tickets It Shows**, choose desks, teams and ticket types to keep the board to, say, IT; leave them empty to show everything you may see. Choose whose tickets (**Assigned to**) and the order of the cards (**Cards in order of**).
+5. Shape the **Columns**. A new board starts with a column per status category. Rename columns, tick the statuses each one holds (a status can be in one column only), choose what a card dropped on a column with several statuses gets (**Ask which status**, or one of them), and set a limit if you want. Add columns with **Add Column**, remove them with the bin, and drag the handle or use the arrows to put them in order.
 6. Select **Save**.
 
 Tickets in a status that is in no column don't show on that board.
 
-To change a board later, open it and select **Edit board**. A board you share can be changed by anyone with **Manage shared ticket boards**; a personal board only by you.
+To change a board later, open it and select **Edit Board**. A board you share can be changed by anyone with **Manage shared ticket boards**; a personal board only by you.
 
 ## Pin a board to your menu
 
-To open a board you use often straight from the menu, select **Pin to menu** on the board, or in the **Boards** list. It then shows under **Service Desk**, after **Boards**, in your menu only, in the order you pinned your boards. Select **Unpin** to take it off.
+To open a board you use often straight from the menu, select **Pin to Menu** on the board, or in the **Boards** list. It then shows under **Service Desk**, after **Boards**, in your menu only, in the order you pinned your boards. Select **Unpin** to take it off.

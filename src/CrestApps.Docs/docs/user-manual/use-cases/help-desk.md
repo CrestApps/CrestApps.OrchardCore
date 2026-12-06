@@ -7,6 +7,10 @@ technical_manual:
   - modules/knowledge-base
 ---
 
+Watch the short video of setting up a service desk, then follow the steps below.
+
+<YouTube video="service-desk-getting-started" title="Narrated video of setting up a service desk" />
+
 ## Who it's for and what you get
 
 For **administrators** and **desk managers** setting up a help desk for customers, employees or both, and the **agents** who work it.
@@ -54,5 +58,5 @@ When it is done:
 - **Start with one desk**, try it end to end, and add desks after.
 - Keep internal desks, such as IT and HR, apart from customer desks with **Serves**, so customers never see them.
 - Give agents **View the tickets of my teams** rather than **View all tickets** so each team sees its own work.
-- Pin the boards you use every day to your menu with **Pin to menu**.
+- Pin the boards you use every day to your menu with **Pin to Menu**.
 - To have agents answer from the AI's drafts, see [AI assistant](../service-desk/ai-assistant.md).

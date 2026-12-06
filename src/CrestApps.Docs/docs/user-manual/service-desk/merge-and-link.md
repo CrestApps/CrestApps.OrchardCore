@@ -7,6 +7,10 @@ technical_manual:
   - modules/tickets/assignment-and-life-cycle
 ---
 
+Watch the short video of planning, linking and merging tickets, then follow the steps below.
+
+<YouTube video="service-desk-plan-link-and-merge-tickets" title="Narrated video of linking tickets, problems and incidents, and merging a duplicate" />
+
 | | |
 | --- | --- |
 | **Menu** | **Service Desk** → **Tickets**, then a ticket |
@@ -17,15 +21,23 @@ technical_manual:
 
 ## Merge a duplicate
 
+<YouTube video="service-desk-plan-link-and-merge-tickets" title="Video of merging a duplicate into the ticket you keep" start={289} end={341} />
+
 **Merge** moves a duplicate into another ticket by its number. The duplicate becomes read only and points to the ticket it was merged into. Its files, and its protected information, move to the ticket it's merged into, and the assignee of that ticket is told.
 
-To merge several at once, select them in the ticket list and choose **Merge**: they go into the oldest one.
+On a ticket, **Merge** opens **Merge Into Another Ticket**: enter the **Number of the ticket to keep**. The requester and the participants of the merged ticket join the one you keep, and the merged ticket is closed.
+
+To merge several at once, select them in the ticket list and choose **Merge into the oldest**: they go into the oldest one.
 
 ## Link tickets and records
 
-**Links** relate a ticket to another ticket or to any record, such as an order or a work order, with a relation such as **Related** or **Duplicate**. To link two tickets you must be able to see both.
+<YouTube video="service-desk-plan-link-and-merge-tickets" title="Video of linking a ticket to other records" start={172} end={230} />
+
+**Links** relate a ticket to another ticket or to any record, such as an order or a work order, with a relation: **Related**, **Parent of this ticket**, **Part of this ticket**, **Duplicate** or **Its problem**. Choose the record and the relation, then select **Add Link**. To link two tickets you must be able to see both.
 
 ## Problems and incidents
+
+<YouTube video="service-desk-plan-link-and-merge-tickets" title="Video of a problem ticket and its incidents" start={230} end={289} />
 
 When many people report the same outage, open one ticket for the cause and link each report to it with **Its problem** under **Links**. The cause's page lists its incidents (the ones you may see by name, the others counted), and solving it solves every open incident, telling each requester. An incident already solved, merged or only related stays as it is.
 

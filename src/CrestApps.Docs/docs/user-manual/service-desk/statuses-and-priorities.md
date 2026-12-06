@@ -6,6 +6,10 @@ technical_manual:
   - modules/tickets/desks-and-settings
 ---
 
+Watch the short video of naming the statuses and priorities and saving views, then follow the steps below.
+
+<YouTube video="service-desk-statuses-priorities-and-views" title="Narrated video of statuses, priorities and saved views" />
+
 | | |
 | --- | --- |
 | **Menu** | **Service Desk** → **Statuses**, **Service Desk** → **Priorities** |
@@ -16,7 +20,9 @@ technical_manual:
 
 ## Statuses
 
-A status is where a ticket stands, such as **Open** or **Waiting for the requester**. Go to **Service Desk** → **Statuses** and select **Add ticket status**, or a status to edit it.
+<YouTube video="service-desk-statuses-priorities-and-views" title="Video of adding a status" start={80} end={155} />
+
+A status is where a ticket stands, such as **Open** or **Waiting for the requester**. Go to **Service Desk** → **Statuses** and select **Add Ticket Status**, or a status to edit it.
 
 | Field | What it does |
 | --- | --- |
@@ -27,9 +33,13 @@ A status is where a ticket stands, such as **Open** or **Waiting for the request
 | **Color** | A color or a color name for the badge |
 | **Order** | Lower comes first; the first status of the New category is the one new tickets start in |
 
+In the list, a status's **Actions** menu has **Copy**, which makes another status with the same settings, and **Delete**. A status that tickets still have can't be deleted.
+
 ## Priorities
 
-Go to **Service Desk** → **Priorities** and select **Add ticket priority**, or a priority to edit it.
+<YouTube video="service-desk-statuses-priorities-and-views" title="Video of adding a priority" start={155} end={195} />
+
+Go to **Service Desk** → **Priorities** and select **Add Ticket Priority**, or a priority to edit it.
 
 | Field | What it does |
 | --- | --- |
@@ -37,6 +47,10 @@ Go to **Service Desk** → **Priorities** and select **Add ticket priority**, or
 | **Rank** | Higher is more urgent; lists sorted by priority put the highest first |
 | **Color** | A color or a color name for the badge |
 
+A priority's **Actions** menu has **Copy** and **Delete** too. A priority that tickets still have can't be deleted.
+
 ## The priority matrix
+
+<YouTube video="service-desk-desks" title="Video of the priority matrix" start={249} end={284} />
 
 Agents set a ticket's **Impact** (how much of the business it touches) and **Urgency** (how soon it must be dealt with) under **Planning** on the ticket. A desk's **Priority matrix** gives the priority for each pair: edit the desk and choose a priority in each cell. When an agent sets a ticket's impact and urgency, it gets the priority of their cell, unless they choose a priority themselves; a new ticket with both gets it too. A cell left empty leaves the priority alone. See [Desks](./desks.md#priority-matrix).

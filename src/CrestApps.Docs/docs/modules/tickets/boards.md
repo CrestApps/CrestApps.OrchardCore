@@ -26,4 +26,4 @@ Opening a board needs no board permission, only the right to view tickets on som
 
 ## Pinned boards
 
-Each user may pin boards to their own admin menu (**Pin to menu** on the board and in the **Boards** list): `ITicketBoardPins` keeps them on the user record (`TicketBoardPinsPart` in the user's properties), and `TicketsAdminMenu` adds each pinned board the user may still see under **Service Desk**, after **Boards**, in the order pinned.
+Each user may pin boards to their own admin menu (**Pin to Menu** on the board and in the **Boards** list): `ITicketBoardPins` keeps them on the user record (`TicketBoardPinsPart` in the user's properties), and `TicketsAdminMenu` adds each pinned board the user may still see under **Service Desk**, after **Boards**, in the order pinned.

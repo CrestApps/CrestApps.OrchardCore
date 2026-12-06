@@ -13,7 +13,9 @@ user_manual:
 
 ## Accounts
 
-With Accounts on, an account's **Service** tab has a **Service level** card (`AccountServiceLevelDisplayDriver`, for users who may view tickets): the policy of each agreement in force that names one, for the tickets it covers, then the account's own (`TicketAccountPart`), with **Change** to edit the account and links to the policies for those who manage them. An account's page also has a **Tickets** tab with its latest 25 tickets in the user's scope, **New ticket** for the account, and **View all in the ticket list**, which opens the list filtered to the account (`?accountId=`, every state). The list shows the filter as an **Account** chip that removes it; the account's name shows to a user who may view the account.
+<YouTube video="service-desk-ticket-list-and-new-tickets" title="Video of an account's tickets" start={325} end={361} />
+
+With Accounts on, an account's **Service** tab has a **Service level** card (`AccountServiceLevelDisplayDriver`, for users who may view tickets): the policy of each agreement in force that names one, for the tickets it covers, then the account's own (`TicketAccountPart`), with **Change** to edit the account and links to the policies for those who manage them. An account's page also has a **Tickets** tab with its latest 25 tickets in the user's scope, **New Ticket** for the account, and **View all in the ticket list**, which opens the list filtered to the account (`?accountId=`, every state). The list shows the filter as an **Account** chip that removes it; the account's name shows to a user who may view the account.
 
 How an account's policy and e-mail domains apply to new tickets is described in [Service levels](./service-levels#accounts).
 
@@ -33,7 +35,7 @@ With Time Tracker on, a desk's editor has **Time on tickets**: the Time Tracker 
 
 ## From a messaging conversation
 
-With the [messaging workspace](../../omnichannel/messaging-workspace) on, each conversation row has **Open a ticket**. It opens **New ticket** with the customer as requester (their contact, or their address as a name), a subject and the latest 30 messages, oldest first, with who wrote each, as the first message, for an agent who may read the conversation (`TicketConversationSource`). The new ticket links back to the conversation (`MessagingConversation:{id}`, Related).
+With the [messaging workspace](../../omnichannel/messaging-workspace) on, each conversation row has **Open a ticket**. It opens **New Ticket** with the customer as requester (their contact, or their address as a name), a subject and the latest 30 messages, oldest first, with who wrote each, as the first message, for an agent who may read the conversation (`TicketConversationSource`). The new ticket links back to the conversation (`MessagingConversation:{id}`, Related).
 
 ## Contact Center routing
 

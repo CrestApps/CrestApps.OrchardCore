@@ -8,6 +8,10 @@ technical_manual:
 
 A saved view is a ready-made filter of the ticket list, such as **My open tickets** or **Unassigned**. Views show above the list, and selecting one fills in the list's filters.
 
+Watch the short video of saving views, then follow the steps below.
+
+<YouTube video="service-desk-statuses-priorities-and-views" title="Video of saving views of the ticket list" start={195} end={268} />
+
 | | |
 | --- | --- |
 | **Menu** | **Service Desk** → **Views** |
@@ -18,7 +22,7 @@ A saved view is a ready-made filter of the ticket list, such as **My open ticket
 
 ## Add or edit a view
 
-Go to **Service Desk** → **Views** and select **Add ticket view**, or a view to edit it.
+Go to **Service Desk** → **Views** and select **Add Ticket View**, or a view to edit it.
 
 | Field | What it does |
 | --- | --- |
@@ -32,5 +36,7 @@ Go to **Service Desk** → **Views** and select **Add ticket view**, or a view t
 | **Tickets in order of** | **Recently updated first**, **Newest first**, **Soonest due first** or **Most urgent first** |
 
 A view never shows more than the person looking may see: it only narrows their own list.
+
+**Still being worked on**, the first pill above the list, is the list's own and not a saved view: it can't be edited or deleted. A view's **Actions** menu has **Copy**, which makes another view with the same filters, and **Delete**.
 
 A new site starts with views such as **My open tickets** and **Unassigned**.

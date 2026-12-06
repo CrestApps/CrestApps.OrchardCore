@@ -11,7 +11,7 @@ With AI turned on, an AI profile can draft replies for your agents and triage ne
 | | |
 | --- | --- |
 | **Menu** | **Settings** → **Service Desk**; **Service Desk** → **Desks for each desk** |
-| **Permission** | Manage ticket settings to choose the profile; **Reply to tickets** for **Suggest a reply**; **Edit tickets** for **Triage** |
+| **Permission** | Manage ticket settings to choose the profile; **Reply to tickets** for **Suggest a Reply**; **Edit tickets** for **Triage** |
 | **Feature** | Tickets, with AI |
 
 <AskYourAdmin />
@@ -26,7 +26,7 @@ With AI turned on, an AI profile can draft replies for your agents and triage ne
 
 Tickets on a desk with a profile show an **AI assistant** panel:
 
-- **Suggest a reply** writes a reply into the reply box from the conversation. Read it, change it, then send it; nothing is sent until you do, and it stays a public reply or an internal note as you had chosen.
+- **Suggest a Reply** writes a reply into the reply box from the conversation. Read it, change it, then send it; nothing is sent until you do, and it stays a public reply or an internal note as you had chosen.
 - **Triage** adds an internal note with a short summary and a suggested priority. When the desk lets it, it may lower the priority, or raise it at most one step above the ticket type's default; anything higher is only noted for an agent, so a requester can't talk their way to the top.
 
 When the profile, its model or the connection fails, the panel says the assistant isn't available, and the rest of the page works as usual.
