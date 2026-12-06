@@ -33,6 +33,8 @@ Signed-in people find **Requests** under **My account**:
 
 While they write, matching [Knowledge Base](../knowledge-base/index.md) articles show as suggestions, so they may find the answer before they send.
 
+<YouTube video="knowledge-base-feedback-and-suggestions" title="Video of article suggestions on the portal's New request form" start={185} end={223} />
+
 ## Guests and links
 
 Someone without a login follows **View your request** in their e-mails to read and answer their request. The link works for 90 days, and only for that request: a new requester, a merge or an erasure makes earlier links stop working.

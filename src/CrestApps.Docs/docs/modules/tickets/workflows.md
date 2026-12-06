@@ -18,4 +18,8 @@ With Workflows on, these events start workflows. Each can be narrowed to desks, 
 
 Tasks: Create Ticket, Update Ticket, Assign Ticket, Add Ticket Reply, Add Ticket Note, Escalate Ticket, Get Ticket, Find Tickets, Check Ticket Service Level, Link Tickets and Notify about a Ticket, and, with Work Orders on, Create Work Order From Ticket and, with AI on, Triage Ticket With AI. Changes a workflow makes are marked, and a chain of workflow-caused changes stops starting workflows at depth 3, so rules can't loop.
 
+## Service-level events and the check task
+
+<YouTube video="service-levels-warnings-and-escalation" title="Video of the service-level warning event, the breach event and the Check Ticket Service Level task" start={143} end={239} />
+
 The **Ticket Rated** event, with Tickets Portal ratings, is described in [Portal and web form](./portal-and-web-form#ratings).

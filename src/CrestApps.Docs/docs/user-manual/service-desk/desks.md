@@ -41,6 +41,8 @@ Only members who can take work now, and who hold the skills the ticket type asks
 
 ### Business hours and service level
 
+<YouTube video="service-levels-policies" title="Video of choosing a service level policy for tickets: the ticket type, the desk and the category" start={257} end={298} />
+
 | Field | What it does |
 | --- | --- |
 | **Business hours** | The hours the desk counts in, such as for workflows that wait a number of business hours |
