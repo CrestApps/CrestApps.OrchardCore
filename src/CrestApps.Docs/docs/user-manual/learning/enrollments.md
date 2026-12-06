@@ -28,6 +28,8 @@ Enrolling someone who is already enrolled in the course changes nothing.
 
 ## Enroll a cohort
 
+<YouTube video="learning-paths" title="Video of linking a cohort to a learning path" start={144} end={177} />
+
 With the **Enrollment by Cohort** feature on, a course can enroll everyone in some [cohorts](../administration/users.md#cohorts) and keep them enrolled as the cohorts change. A learning path can too.
 
 1. Edit the course (or the learning path) and find the **Cohorts** card. You need **Manage enrollments** to see it.
