@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -73,7 +74,7 @@ internal sealed class GetCallRecordingTool : ContactCenterSetupToolBase
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var id = reader.GetString("id");
         var includeTranscript = reader.GetBool("includeTranscript") != false;
 

@@ -138,7 +138,8 @@ public sealed class OmnichannelCatalogToolTests
         var result = await AgentToolTestContext.InvokeAsync(new DeleteOmnichannelRecordTool(), _harness.Build(), new() { ["kind"] = "campaign", ["id"] = "campaign-1" });
 
         // Assert
-        Assert.Contains("campaigns, campaign groups and addresses cannot be deleted", result);
+        Assert.Contains("campaigns and campaign groups cannot be deleted", result);
+        Assert.Contains("deleteOmnichannelAddress", result);
     }
 
     [Fact]

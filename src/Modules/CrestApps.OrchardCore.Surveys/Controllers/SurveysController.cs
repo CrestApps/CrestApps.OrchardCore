@@ -1,8 +1,6 @@
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.OrchardCore.Surveys.Core.Access;
-using CrestApps.OrchardCore.Surveys.Core.Invitations;
 using CrestApps.OrchardCore.Surveys.Core.Services;
-using CrestApps.OrchardCore.Surveys.Drivers;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Surveys.ViewModels;
@@ -11,7 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -36,10 +33,8 @@ public sealed class SurveysController : Controller
     private readonly SurveyListService _listService;
     private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IDisplayManager<Survey> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
-    private readonly IEnumerable<ISurveyTemplateProvider> _templateProviders;
-    private readonly ISurveyDefinitionValidator _validator;
+    private readonly SurveyTemplateCatalog _templateCatalog;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -53,10 +48,8 @@ public sealed class SurveysController : Controller
         SurveyListService listService,
         ISurveyAuthorizationService surveyAuthorization,
         IAuthorizationService authorizationService,
-        IDisplayManager<Survey> displayManager,
         IUpdateModelAccessor updateModelAccessor,
-        IEnumerable<ISurveyTemplateProvider> templateProviders,
-        ISurveyDefinitionValidator validator,
+        SurveyTemplateCatalog templateCatalog,
         INotifier notifier,
         IHtmlLocalizer<SurveysController> htmlLocalizer,
         IStringLocalizer<SurveysController> stringLocalizer)
@@ -65,10 +58,8 @@ public sealed class SurveysController : Controller
         _listService = listService;
         _surveyAuthorization = surveyAuthorization;
         _authorizationService = authorizationService;
-        _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
-        _templateProviders = templateProviders;
-        _validator = validator;
+        _templateCatalog = templateCatalog;
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
@@ -232,13 +223,14 @@ public sealed class SurveysController : Controller
             ModelState.AddModelError(nameof(model.Template), S["Pick a template."]);
         }
 
-        if (!string.IsNullOrWhiteSpace(model.Name) && !SurveyNames.IsValidName(model.Name.Trim()))
+        switch (await _templateCatalog.CheckNameAsync(model.Name, HttpContext.RequestAborted))
         {
-            ModelState.AddModelError(nameof(model.Name), S["The technical name may hold only lowercase letters, digits and dashes."]);
-        }
-        else if (!string.IsNullOrWhiteSpace(model.Name) && await _manager.FindByNameAsync(model.Name.Trim()) is not null)
-        {
-            ModelState.AddModelError(nameof(model.Name), S["Another survey uses this technical name."]);
+            case SurveyNameProblem.Invalid:
+                ModelState.AddModelError(nameof(model.Name), S["The technical name may hold only lowercase letters, digits and dashes."]);
+                break;
+            case SurveyNameProblem.Taken:
+                ModelState.AddModelError(nameof(model.Name), S["Another survey uses this technical name."]);
+                break;
         }
 
         if (!ModelState.IsValid)
@@ -248,13 +240,7 @@ public sealed class SurveysController : Controller
             return View(model);
         }
 
-        var survey = await _manager.CreateSurveyAsync(new SurveyCreateRequest
-        {
-            Title = model.Title.Trim(),
-            Name = model.Name?.Trim(),
-            Kind = template.Kind,
-            Template = template.Name,
-        }, HttpContext.RequestAborted);
+        var survey = await _templateCatalog.CreateAsync(template, model.Title, model.Name, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H["The survey has been created."]);
 
@@ -381,9 +367,10 @@ public sealed class SurveysController : Controller
     /// Shows the access and settings page.
     /// </summary>
     /// <param name="id">The survey.</param>
+    /// <param name="accessEditor">The access and settings editor.</param>
     /// <returns>The page.</returns>
     [Admin("surveys/{id}/access", "SurveysAccess")]
-    public async Task<IActionResult> Access(string id)
+    public async Task<IActionResult> Access(string id, [FromServices] SurveyAccessEditor accessEditor)
     {
         var survey = await _manager.FindByIdAsync(id);
 
@@ -400,7 +387,7 @@ public sealed class SurveysController : Controller
         return View(new SurveyEditorPageViewModel
         {
             Survey = survey,
-            Editor = await _displayManager.BuildEditorAsync(survey, _updateModelAccessor.ModelUpdater, false, SurveyDetailsDisplayDriver.GroupId),
+            Editor = await accessEditor.BuildEditorAsync(survey, _updateModelAccessor.ModelUpdater),
         });
     }
 
@@ -408,12 +395,12 @@ public sealed class SurveysController : Controller
     /// Saves the access and settings page.
     /// </summary>
     /// <param name="id">The survey.</param>
-    /// <param name="auditTrail">The audit trail.</param>
+    /// <param name="accessEditor">The access and settings editor.</param>
     /// <returns>The page, or a redirect.</returns>
     [HttpPost]
     [ActionName(nameof(Access))]
     [Admin("surveys/{id}/access", "SurveysAccess")]
-    public async Task<IActionResult> AccessPost(string id, [FromServices] ISurveyAuditTrail auditTrail)
+    public async Task<IActionResult> AccessPost(string id, [FromServices] SurveyAccessEditor accessEditor)
     {
         var survey = await _manager.FindByIdAsync(id);
 
@@ -427,29 +414,15 @@ public sealed class SurveysController : Controller
             return Forbid();
         }
 
-        var wasAnonymous = SurveyAnonymity.IsAnonymous(survey);
-        var editor = await _displayManager.UpdateEditorAsync(survey, _updateModelAccessor.ModelUpdater, false, SurveyDetailsDisplayDriver.GroupId);
+        // The access editor saves only once every editor of the page validated, clears the numbers of the test responses
+        // of a survey that becomes anonymous and records the change in the audit trail.
+        var (editor, saved) = await accessEditor.UpdateAsync(survey, _updateModelAccessor.ModelUpdater, SurveyUserIds.Of(User), HttpContext.RequestAborted);
 
-        if (!ModelState.IsValid)
+        if (!saved)
         {
             return View(new SurveyEditorPageViewModel { Survey = survey, Editor = editor });
         }
 
-        // A survey that becomes anonymous has only test responses (the editor refuses the change otherwise), and they
-        // lose their site-wide numbers, which an anonymous survey never shows next to a named response's number. Only
-        // once every editor has validated, so a refused save changes no response.
-        if (!wasAnonymous && SurveyAnonymity.IsAnonymous(survey))
-        {
-            await SurveyAnonymousNumbers.ClearAsync(HttpContext.RequestServices.GetRequiredService<SurveyResponseStore>(), survey.ItemId, HttpContext.RequestAborted);
-        }
-
-        await _manager.UpdateAsync(survey, null, HttpContext.RequestAborted);
-        await auditTrail.RecordAsync(SurveyAuditEvents.AccessChanged, new SurveyAuditEntry
-        {
-            ActorId = SurveyUserIds.Of(User),
-            SurveyId = survey.ItemId,
-            SurveyName = survey.Name,
-        }, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The settings have been saved."]);
 
         return RedirectToAction(nameof(Access), new { id });
@@ -461,11 +434,11 @@ public sealed class SurveysController : Controller
     /// invitations' stored token hashes are re-issued so sending them again sends working links.
     /// </summary>
     /// <param name="id">The survey.</param>
-    /// <param name="auditTrail">The audit trail.</param>
+    /// <param name="secretReset">The anonymity secret reset.</param>
     /// <returns>A redirect to the access and settings page.</returns>
     [HttpPost]
     [Admin("surveys/{id}/reset-anonymity-secret", "SurveysResetAnonymitySecret")]
-    public async Task<IActionResult> ResetAnonymitySecret(string id, [FromServices] ISurveyAuditTrail auditTrail)
+    public async Task<IActionResult> ResetAnonymitySecret(string id, [FromServices] SurveyAnonymitySecretReset secretReset)
     {
         var survey = await _manager.FindByIdAsync(id);
 
@@ -479,29 +452,13 @@ public sealed class SurveysController : Controller
             return Forbid();
         }
 
-        var services = HttpContext.RequestServices;
-        var secrets = services.GetRequiredService<SurveyAnonymitySecrets>();
-
-        if (secrets.CanReveal(survey))
+        if (!await secretReset.ResetAsync(survey, SurveyUserIds.Of(User), HttpContext.RequestAborted))
         {
             await _notifier.InformationAsync(H["The anonymity secret can be read, so it was kept."]);
 
             return RedirectToAction(nameof(Access), new { id });
         }
 
-        await secrets.ResetAsync(survey, HttpContext.RequestAborted);
-
-        if (services.GetService<SurveyInvitationService>() is { } invitations)
-        {
-            await invitations.ReissueTokensAsync(survey, HttpContext.RequestAborted);
-        }
-
-        await auditTrail.RecordAsync(SurveyAuditEvents.AccessChanged, new SurveyAuditEntry
-        {
-            ActorId = SurveyUserIds.Of(User),
-            SurveyId = survey.ItemId,
-            SurveyName = survey.Name,
-        }, HttpContext.RequestAborted);
         await _notifier.WarningAsync(H["The anonymity secret was reset. Per-person limits start over, and invitation links sent before no longer work: send the invitations again."]);
 
         return RedirectToAction(nameof(Access), new { id });
@@ -511,9 +468,10 @@ public sealed class SurveysController : Controller
     /// Shows the logic of a survey's draft in plain words.
     /// </summary>
     /// <param name="id">The survey.</param>
+    /// <param name="logicDescriber">The logic describer.</param>
     /// <returns>The page.</returns>
     [Admin("surveys/{id}/logic", "SurveysLogic")]
-    public async Task<IActionResult> Logic(string id)
+    public async Task<IActionResult> Logic(string id, [FromServices] SurveyLogicDescriber logicDescriber)
     {
         var survey = await _manager.FindByIdAsync(id);
 
@@ -527,76 +485,16 @@ public sealed class SurveysController : Controller
             return Forbid();
         }
 
-        var definition = survey.Draft ?? new SurveyDefinition();
-        var describer = new SurveyRuleDescriber(definition, S);
-        var model = new SurveyLogicViewModel { Survey = survey };
-
-        for (var i = 0; i < definition.Pages.Count; i++)
-        {
-            var page = definition.Pages[i];
-            var logic = new SurveyLogicPageViewModel { Title = string.IsNullOrWhiteSpace(page.Title) ? S["Page {0}", i + 1] : page.Title };
-
-            if (page.Visibility is { Mode: not VisibilityMode.Always } visibility)
-            {
-                logic.Lines.Add(visibility.Mode == VisibilityMode.ShowWhen
-                    ? S["The page shows when {0}.", describer.Describe(visibility.Rule)]
-                    : S["The page hides when {0}.", describer.Describe(visibility.Rule)]);
-            }
-
-            foreach (var question in page.Questions.Where(question => question.Visibility is { Mode: not VisibilityMode.Always }))
-            {
-                var title = string.IsNullOrWhiteSpace(question.Title) ? question.Name : question.Title;
-
-                logic.Lines.Add(question.Visibility.Mode == VisibilityMode.ShowWhen
-                    ? S["“{0}” shows when {1}.", title, describer.Describe(question.Visibility.Rule)]
-                    : S["“{0}” hides when {1}.", title, describer.Describe(question.Visibility.Rule)]);
-            }
-
-            foreach (var branch in page.Branches)
-            {
-                var target = branch.TargetKind == BranchTargetKind.Ending
-                    ? definition.Endings.FirstOrDefault(ending => ending.Id == branch.TargetId)?.Title ?? S["an ending"]
-                    : definition.Pages.FirstOrDefault(other => other.Id == branch.TargetId)?.Title ?? S["a later page"];
-
-                logic.Lines.Add(S["When {0}, the survey goes to {1}.", describer.Describe(branch.Rule), target]);
-            }
-
-            if (logic.Lines.Count == 0)
-            {
-                logic.Lines.Add(S["Every question shows, and the next page follows."]);
-            }
-
-            model.Pages.Add(logic);
-        }
-
-        foreach (var ending in definition.Endings)
-        {
-            var title = string.IsNullOrWhiteSpace(ending.Title) ? ending.Name : ending.Title;
-
-            model.Endings.Add(ending.IsDefault
-                ? S["“{0}” is the default ending.", title]
-                : S["“{0}” ends the survey when {1}.", title, describer.Describe(ending.Condition?.Rule)]);
-        }
-
-        model.Problems = (await _validator.ValidateAsync(survey, definition, HttpContext.RequestAborted)).Messages;
+        // The logic describer writes each page's, question's, branch's and ending's rules in plain words, with the draft's
+        // problems.
+        var model = await logicDescriber.DescribeAsync(survey, HttpContext.RequestAborted);
 
         return View(model);
     }
 
-    private async Task<List<SurveyTemplateDescriptor>> TemplatesAsync()
-    {
-        var templates = new List<SurveyTemplateDescriptor>();
-
-        foreach (var provider in _templateProviders)
-        {
-            templates.AddRange(await provider.GetTemplatesAsync(HttpContext.RequestAborted));
-        }
-
-        return templates
-            .OrderBy(template => template.Position)
-            .ThenBy(template => template.Title, StringComparer.CurrentCulture)
-            .ToList();
-    }
+    // The templates of every provider, in the order the new survey page shows them.
+    private Task<IReadOnlyList<SurveyTemplateDescriptor>> TemplatesAsync()
+        => _templateCatalog.ListAsync(HttpContext.RequestAborted);
 
     private string CurrentUserId()
         => SurveyUserIds.Of(User);

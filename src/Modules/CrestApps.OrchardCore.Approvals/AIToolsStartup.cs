@@ -11,10 +11,12 @@ namespace CrestApps.OrchardCore.Approvals;
 
 /// <summary>
 /// Registers the approvals AI tools when the Orchard Core AI Agent feature is on: listing the requests waiting for the user (and the user's
-/// own, and every request with View approval requests), reading one, and approving or rejecting one, which asks for
-/// approval because a decision cannot be undone. Approval policies are exposed to the generic record tools as the
-/// read-only <c>approvalPolicy</c> kind: their editor posts stages with lists of approver rules, which the editor replay
-/// cannot post, and who may approve is a security-critical setting changed on Approvals › Policies.
+/// own, and every request with View approval requests), reading one, approving or rejecting one and withdrawing one,
+/// which ask for approval because neither can be undone. Approval policies are exposed to the generic record tools as
+/// the read-only <c>approvalPolicy</c> kind: their editor posts stages with lists of approver rules, which the editor
+/// replay cannot post, and a new policy's type comes from the page's address. So they are saved and deleted by the
+/// dedicated <c>saveApprovalPolicy</c> and <c>deleteApprovalPolicy</c> tools, which ask for approval: who may approve is
+/// a security-critical setting.
 /// </summary>
 [Feature(ApprovalsConstants.Features.Approvals)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -42,7 +44,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<GetApprovalRequestTool>(GetApprovalRequestTool.TheName)
             .WithTitle(S["Get Approval Request"])
-            .WithDescription(S["Gets one approval request by id, as its page shows it: what is asked, the policy and its stages with the approvals each has, every decision with its note, the status, and whether the signed-in user may decide it now (and why not) or withdraw it. Use it before deciding."])
+            .WithDescription(S["Gets one approval request by id, as its page shows it: what is asked, the policy and its stages with the approvals each has, every decision with its note, the status, and whether the signed-in user may decide it now (and why not) or withdraw it (withdrawApprovalRequest). Use it before deciding or withdrawing."])
             .WithCategory(S["Approvals"])
             .Selectable();
 
@@ -53,13 +55,36 @@ public sealed class AIToolsStartup : StartupBase
             .AsDestructive()
             .Selectable();
 
+        services.AddCoreAITool<WithdrawApprovalRequestTool>(WithdrawApprovalRequestTool.TheName)
+            .WithTitle(S["Withdraw Approval Request"])
+            .WithDescription(S["Withdraws one undecided approval request with a reason, as the Withdraw button on its page does: its requester may, and so may someone who manages approval requests and may act on its record. The request closes as withdrawn and can't be reopened."])
+            .WithCategory(S["Approvals"])
+            .AsDestructive()
+            .Selectable();
+
+        // Dedicated save and delete tools, an exception to "no dedicated CRUD for setup records": the approvalPolicy
+        // kind can't be written, because a new policy's type comes from the page's address and its stages are lists.
+        services.AddCoreAITool<SaveApprovalPolicyTool>(SaveApprovalPolicyTool.TheName)
+            .WithTitle(S["Save Approval Policy"])
+            .WithDescription(S["Creates or changes an approval policy, as Approvals › Policies does: its approval type, the amount, currency and scope conditions, its stages with who may approve each and how many must, the built-in rules and the hours until a request is due. It changes who may approve money."])
+            .WithCategory(S["Approvals"])
+            .AsSecurity()
+            .Selectable();
+
+        services.AddCoreAITool<DeleteApprovalPolicyTool>(DeleteApprovalPolicyTool.TheName)
+            .WithTitle(S["Delete Approval Policy"])
+            .WithDescription(S["Deletes an approval policy, as Approvals › Policies does. Requests already made keep the stages they were made with. It can't be undone."])
+            .WithCategory(S["Approvals"])
+            .AsDestructive()
+            .Selectable();
+
         services.AddAIRecordKind<ApprovalPolicy>("approvalPolicy", kind => kind
             .WithTitle(S["Approval policy"])
-            .WithDescription(S["an approval policy: the approval type it serves (such as PayRun), the amount, currency and scope conditions that choose it, its stages with who may approve each (a permission, a role, named users, the manager or named staff) and how many must, the built-in rules (whether the requester or the person it is about may decide, and whether one person may decide several stages) and the hours until a request is due. Read-only: changed on Approvals › Policies"])
+            .WithDescription(S["an approval policy: the approval type it serves (such as PayRun), the amount, currency and scope conditions that choose it, its stages with who may approve each (a permission, a role, named users, the manager or named staff) and how many must, the built-in rules (whether the requester or the person it is about may decide, and whether one person may decide several stages) and the hours until a request is due. Saved with saveApprovalPolicy and deleted with deleteApprovalPolicy"])
             .WithPermission(ApprovalsPermissions.ManageApprovalPolicies)
             .UseCatalogManager<INamedCatalogManager<ApprovalPolicy>>()
             .WithProjection(ProjectPolicy)
-            .ReadOnly());
+            .ReadOnly(saveWith: SaveApprovalPolicyTool.TheName, deleteWith: DeleteApprovalPolicyTool.TheName));
     }
 
     // The policy's own fields; the conditions an approval type keeps on it with its own driver are not shown. A policy

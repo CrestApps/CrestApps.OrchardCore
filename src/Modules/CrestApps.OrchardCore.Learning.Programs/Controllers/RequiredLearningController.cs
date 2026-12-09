@@ -32,6 +32,7 @@ public sealed class RequiredLearningController : Controller
 
     private readonly IAuthorizationService _authorizationService;
     private readonly IRequiredLearningService _requiredLearning;
+    private readonly RequiredLearningAdmin _admin;
     private readonly IEnumerable<IRequiredLearningTarget> _targets;
     private readonly IUserAudienceService _audiences;
     private readonly LearnerUserLookup _users;
@@ -47,6 +48,7 @@ public sealed class RequiredLearningController : Controller
     public RequiredLearningController(
         IAuthorizationService authorizationService,
         IRequiredLearningService requiredLearning,
+        RequiredLearningAdmin admin,
         IEnumerable<IRequiredLearningTarget> targets,
         IUserAudienceService audiences,
         LearnerUserLookup users,
@@ -60,6 +62,7 @@ public sealed class RequiredLearningController : Controller
     {
         _authorizationService = authorizationService;
         _requiredLearning = requiredLearning;
+        _admin = admin;
         _targets = targets;
         _audiences = audiences;
         _users = users;
@@ -119,22 +122,22 @@ public sealed class RequiredLearningController : Controller
                 return NotFound();
             }
 
-            var names = await _users.GetUserNamesAsync(rule.UserIds);
+            var values = await _admin.DescribeAsync(rule);
 
             model = new RequiredLearningEditViewModel
             {
                 Id = rule.ItemId,
-                Name = rule.Name,
-                Enabled = rule.Enabled,
-                TargetKind = rule.TargetKind,
-                TargetId = rule.TargetId,
-                AudienceName = rule.AudienceName,
-                UserNames = string.Join(", ", rule.UserIds.Select(userId => names.TryGetValue(userId, out var name) ? name : userId)),
-                DueRule = rule.DueRule,
-                DueDate = rule.DueDate,
-                DueDays = rule.DueDays,
-                ReminderDays = string.Join(", ", rule.ReminderDays),
-                EscalateAfterDays = rule.EscalateAfterDays,
+                Name = values.Name,
+                Enabled = values.Enabled,
+                TargetKind = values.TargetKind,
+                TargetId = values.TargetId,
+                AudienceName = values.AudienceName,
+                UserNames = values.UserNames,
+                DueRule = values.DueRule,
+                DueDate = values.DueDate,
+                DueDays = values.DueDays,
+                ReminderDays = values.ReminderDays,
+                EscalateAfterDays = values.EscalateAfterDays,
             };
         }
 
@@ -169,50 +172,24 @@ public sealed class RequiredLearningController : Controller
 
         model.Editor = await _editDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(model.Id));
 
-        var userIds = new List<string>();
-
-        foreach (var userName in (model.UserNames ?? string.Empty).Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var error in await _admin.ApplyAsync(rule, new RequiredLearningInput(
+            model.Name,
+            model.Enabled,
+            model.TargetKind,
+            model.TargetId,
+            model.AudienceName,
+            model.UserNames,
+            model.DueRule,
+            model.DueDate,
+            model.DueDays,
+            model.ReminderDays,
+            model.EscalateAfterDays)))
         {
-            var userId = await _users.FindUserIdAsync(userName);
-
-            if (userId is null)
-            {
-                ModelState.AddModelError(nameof(model.UserNames), S["No user is named '{0}'.", userName]);
-            }
-            else
-            {
-                userIds.Add(userId);
-            }
-        }
-
-        var reminders = new List<int>();
-
-        foreach (var value in (model.ReminderDays ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            if (int.TryParse(value, out var days) && days > 0)
-            {
-                reminders.Add(days);
-            }
-            else
-            {
-                ModelState.AddModelError(nameof(model.ReminderDays), S["'{0}' is not a number of days.", value]);
-            }
+            ModelState.AddModelError(error.Key, error.Value);
         }
 
         if (ModelState.IsValid)
         {
-            rule.Name = model.Name;
-            rule.Enabled = model.Enabled;
-            rule.TargetKind = model.TargetKind;
-            rule.TargetId = model.TargetId;
-            rule.AudienceName = model.AudienceName;
-            rule.UserIds = userIds;
-            rule.DueRule = model.DueRule;
-            rule.DueDate = model.DueRule == RequiredLearningDueRule.FixedDate ? model.DueDate : null;
-            rule.DueDays = model.DueDays;
-            rule.ReminderDays = reminders;
-            rule.EscalateAfterDays = model.EscalateAfterDays;
-
             var errors = await _requiredLearning.SaveAsync(rule, HttpContext.RequestAborted);
 
             foreach (var error in errors)
@@ -245,7 +222,7 @@ public sealed class RequiredLearningController : Controller
     /// </summary>
     [HttpPost]
     [Admin("learning/required/delete/{id}", "RequiredLearningDelete")]
-    public async Task<IActionResult> Delete(string id, [FromServices] IProtectedFileStore<RequiredLearningEvidence> files)
+    public async Task<IActionResult> Delete(string id)
     {
         if (!await _authorizationService.AuthorizeAsync(User, LearningProgramsPermissions.ManageRequiredLearning))
         {
@@ -253,28 +230,9 @@ public sealed class RequiredLearningController : Controller
         }
 
         // The evidence of the rule's exemptions goes with the rule.
-        var evidence = new List<string>();
-
-        for (var skip = 0; ; skip += 500)
-        {
-            var (_, page) = await _requiredLearning.PageAsync(id, RequiredLearningState.Exempt, skip, 500, HttpContext.RequestAborted);
-
-            evidence.AddRange(page.Select(assignment => assignment.Exemption?.EvidenceFileId).Where(fileId => !string.IsNullOrEmpty(fileId)));
-
-            if (page.Count < 500)
-            {
-                break;
-            }
-        }
-
-        if (!await _requiredLearning.DeleteAsync(id, HttpContext.RequestAborted))
+        if (!await _admin.DeleteAsync(id, HttpContext.RequestAborted))
         {
             return NotFound();
-        }
-
-        foreach (var fileId in evidence)
-        {
-            await files.DeleteAsync(fileId, HttpContext.RequestAborted);
         }
 
         await _notifier.SuccessAsync(H["The rule has been deleted. The enrollments it made stay."]);
@@ -325,23 +283,16 @@ public sealed class RequiredLearningController : Controller
             return NotFound();
         }
 
-        var userIds = await _requiredLearning.PreviewAsync(rule, HttpContext.RequestAborted);
-        var shown = userIds.Take(500).ToArray();
-        var names = await _users.GetUserNamesAsync(shown);
-        var already = (await _requiredLearning.ListForUsersAsync(shown, HttpContext.RequestAborted))
-            .Where(assignment => assignment.RequirementId == rule.ItemId && assignment.State != RequiredLearningState.NotRequired)
-            .Select(assignment => assignment.UserId)
-            .ToHashSet(StringComparer.Ordinal);
+        var preview = await _admin.PreviewAsync(rule, 500, HttpContext.RequestAborted);
 
         return View(new RequiredLearningPreviewViewModel
         {
             Requirement = rule,
-            Count = userIds.Count,
+            Count = preview.Count,
             List = new AdminListContext<RequiredLearningPreviewRow>
             {
-                Source = shown
-                    .Select(userId => new RequiredLearningPreviewRow { UserId = userId, UserName = names.TryGetValue(userId, out var name) ? name : userId, AlreadyRequired = already.Contains(userId) })
-                    .OrderBy(row => row.UserName, StringComparer.CurrentCultureIgnoreCase)
+                Source = preview.People
+                    .Select(person => new RequiredLearningPreviewRow { UserId = person.UserId, UserName = person.UserName, AlreadyRequired = person.AlreadyRequired })
                     .ToList(),
             },
         });
@@ -375,12 +326,10 @@ public sealed class RequiredLearningController : Controller
             routeValues["state"] = state.ToString();
         }
 
-        var target = _targets.FirstOrDefault(candidate => candidate.Kind == rule.TargetKind);
-
         return View(new RequiredLearningPeopleViewModel
         {
             Requirement = rule,
-            TargetName = target is null ? rule.TargetId : await target.GetDisplayTextAsync(rule.TargetId, HttpContext.RequestAborted) ?? rule.TargetId,
+            TargetName = await _admin.GetTargetNameAsync(rule, HttpContext.RequestAborted),
             State = state,
             CanExempt = await _authorizationService.AuthorizeAsync(User, LearningProgramsPermissions.ExemptFromRequiredLearning),
             LastRun = await ProgramsDatesFormat(rule.LastRunUtc),
@@ -424,7 +373,7 @@ public sealed class RequiredLearningController : Controller
     [HttpPost]
     [ActionName(nameof(Exempt))]
     [Admin("learning/required/exempt/{id}", "RequiredLearningExempt")]
-    public async Task<IActionResult> ExemptPost(string id, RequiredLearningExemptViewModel model, IFormFile evidence, [FromServices] IProtectedFileStore<RequiredLearningEvidence> files)
+    public async Task<IActionResult> ExemptPost(string id, RequiredLearningExemptViewModel model, IFormFile evidence)
     {
         if (!await _authorizationService.AuthorizeAsync(User, LearningProgramsPermissions.ExemptFromRequiredLearning))
         {
@@ -457,37 +406,26 @@ public sealed class RequiredLearningController : Controller
             return View(model);
         }
 
-        var exemption = new RequiredLearningExemption { Reason = model.Reason, GrantedBy = User.Identity?.Name };
-        var previousEvidence = assignment.Exemption?.EvidenceFileId;
+        RequiredLearningExemptResult result;
 
         if (evidence is { Length: > 0 })
         {
             await using var stream = evidence.OpenReadStream();
-            var saved = await files.SaveAsync(evidence.FileName, stream, HttpContext.RequestAborted);
 
-            exemption.EvidenceFileId = saved.FileId;
-            exemption.EvidenceFileName = saved.FileName;
-        }
-
-        if (await _requiredLearning.ExemptAsync(id, exemption, HttpContext.RequestAborted) is null)
-        {
-            // The exemption was refused: the file uploaded for it belongs to nothing.
-            if (exemption.EvidenceFileId is { } orphan)
-            {
-                await files.DeleteAsync(orphan, HttpContext.RequestAborted);
-            }
-
-            await _notifier.ErrorAsync(H["A completed or no longer required person can't be exempted."]);
+            result = await _admin.ExemptAsync(id, model.Reason, User.Identity?.Name, evidence.FileName, stream, HttpContext.RequestAborted);
         }
         else
         {
-            // A new file replaces the evidence of the exemption it replaces.
-            if (exemption.EvidenceFileId is not null && previousEvidence is not null && previousEvidence != exemption.EvidenceFileId)
-            {
-                await files.DeleteAsync(previousEvidence, HttpContext.RequestAborted);
-            }
+            result = await _admin.ExemptAsync(id, model.Reason, User.Identity?.Name, cancellationToken: HttpContext.RequestAborted);
+        }
 
+        if (result.Succeeded)
+        {
             await _notifier.SuccessAsync(H["The person is exempt."]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["A completed or no longer required person can't be exempted."]);
         }
 
         return RedirectToAction(nameof(People), new { id = assignment.RequirementId });
@@ -498,25 +436,19 @@ public sealed class RequiredLearningController : Controller
     /// </summary>
     [HttpPost]
     [Admin("learning/required/unexempt/{id}", "RequiredLearningRemoveExemption")]
-    public async Task<IActionResult> RemoveExemption(string id, [FromServices] IProtectedFileStore<RequiredLearningEvidence> files)
+    public async Task<IActionResult> RemoveExemption(string id)
     {
         if (!await _authorizationService.AuthorizeAsync(User, LearningProgramsPermissions.ExemptFromRequiredLearning))
         {
             return Forbid();
         }
 
-        var evidence = (await _requiredLearning.FindAssignmentAsync(id, HttpContext.RequestAborted))?.Exemption?.EvidenceFileId;
-        var assignment = await _requiredLearning.RemoveExemptionAsync(id, User.Identity?.Name, HttpContext.RequestAborted);
+        // The evidence of an exemption taken back is not kept.
+        var assignment = await _admin.RemoveExemptionAsync(id, User.Identity?.Name, HttpContext.RequestAborted);
 
         if (assignment is null)
         {
             return NotFound();
-        }
-
-        // The evidence of an exemption taken back is not kept.
-        if (evidence is not null)
-        {
-            await files.DeleteAsync(evidence, HttpContext.RequestAborted);
         }
 
         await _notifier.SuccessAsync(H["The exemption has been taken back."]);

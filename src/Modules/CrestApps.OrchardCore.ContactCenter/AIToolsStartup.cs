@@ -94,7 +94,7 @@ public sealed class EntryPointsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SaveContactCenterEntryPointTool>(SaveContactCenterEntryPointTool.TheName)
             .WithTitle(S["Save Contact Center Entry Point"])
-            .WithDescription(S["Creates or updates an entry point, including its phone menu. The menu is validated (root node, duplicate node ids, missing prompt or options, invalid or duplicate digits, missing action target, unknown sub-menu). A saved change takes effect on the next inbound call or message to those numbers. Read the entry point first with getRecord (kind contactCenterEntryPoint), which returns these field names."])
+            .WithDescription(S["Creates or updates an entry point that routes to a queue, an agent or an AI agent, including its phone menu. The menu is validated (root node, duplicate node ids, missing prompt or options, invalid or duplicate digits, missing action target, unknown sub-menu). A saved change takes effect on the next inbound call or message to those numbers. Read the entry point first with getRecord (kind contactCenterEntryPoint), which returns these field names."])
             .WithCategory(S["Contact Center"])
             .Selectable();
 
@@ -105,53 +105,6 @@ public sealed class EntryPointsAIToolsStartup : StartupBase
             .UseCatalogManager<IContactCenterEntryPointManager>()
             .WithProjection(ContactCenterRecordKinds.DescribeEntryPoint)
             .ReadOnly(saveWith: SaveContactCenterEntryPointTool.TheName, deleteWith: DeleteContactCenterRecordTool.TheName));
-    }
-}
-
-/// <summary>
-/// Registers the Contact Center business hours tools whenever the Orchard Core AI Agent feature is on, and the read-only
-/// <c>businessHoursCalendar</c> record kind: the calendar editor posts the weekly schedule as a list of objects the
-/// editor replay cannot post, so <c>saveBusinessHoursCalendar</c> writes calendars.
-/// </summary>
-[RequireFeatures(AIFeatureIds.Agent)]
-[Feature(ContactCenterConstants.Feature.BusinessHours)]
-public sealed class BusinessHoursAIToolsStartup : StartupBase
-{
-    internal readonly IStringLocalizer S;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="BusinessHoursAIToolsStartup"/> class.
-    /// </summary>
-    /// <param name="stringLocalizer">The string localizer.</param>
-    public BusinessHoursAIToolsStartup(IStringLocalizer<BusinessHoursAIToolsStartup> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddCoreAITool<SaveBusinessHoursCalendarTool>(SaveBusinessHoursCalendarTool.TheName)
-            .WithTitle(S["Save Business Hours Calendar"])
-            .WithDescription(S["Creates or updates a business-hours calendar (time zone, up to two opening windows per weekday, holidays, and special days with their own hours, each with an optional name). Queues, entry points and automated sends that use it follow the change at once, and a calendar may be a dialer profile's calling window, so wider hours or another time zone change when customers are called."])
-            .WithCategory(S["Contact Center"])
-            .AsWrite()
-            .RequireApproval()
-            .Selectable();
-
-        services.AddCoreAITool<CheckBusinessHoursTool>(CheckBusinessHoursTool.TheName)
-            .WithTitle(S["Check Business Hours"])
-            .WithDescription(S["Tells whether a calendar is open now or at a given date and time. Use it to explain why calls are treated as after hours."])
-            .WithCategory(S["Contact Center"])
-            .Selectable();
-
-        services.AddAIRecordKind<BusinessHoursSchedule>(ContactCenterRecordKinds.BusinessHoursCalendarKind, kind => kind
-            .WithTitle(S["Business hours calendar"])
-            .WithDescription(S["a business-hours calendar (time zone, weekly hours, holidays and special days with their own hours)"])
-            .WithPermission(BusinessHoursPermissions.ManageBusinessHoursSchedules)
-            .UseCatalogManager<INamedCatalogManager<BusinessHoursSchedule>>()
-            .WithProjection(ContactCenterRecordKinds.DescribeCalendar)
-            .ReadOnly(saveWith: SaveBusinessHoursCalendarTool.TheName, deleteWith: DeleteContactCenterRecordTool.TheName));
     }
 }
 
@@ -254,6 +207,13 @@ public sealed class DialerAIToolsStartup : StartupBase
             .WithCategory(S["Contact Center"])
             .Selectable();
 
+        services.AddCoreAITool<ScheduleContactCenterCallbackTool>(ScheduleContactCenterCallbackTool.TheName)
+            .WithTitle(S["Schedule Contact Center Callback"])
+            .WithDescription(S["Schedules a callback to a phone number or contact for a queue, campaign or agent at a due time; when due, it becomes a call activity. A number that opted out of calls is refused. Needs Manage dialer."])
+            .WithCategory(S["Contact Center"])
+            .AsExternal()
+            .Selectable();
+
         services.AddAIRecordKind<DialerProfile>(ContactCenterRecordKinds.DialerProfileKind, kind => kind
             .WithTitle(S["Dialer profile"])
             .WithDescription(S["an outbound dialer profile (mode, attempts, caller ID, compliance rules)"])
@@ -352,6 +312,12 @@ public sealed class RecordingAIToolsStartup : StartupBase
             .WithDescription(S["Permanently erases a recording and its media with a stated reason. Refused when the interaction is under legal hold. Cannot be undone."])
             .WithCategory(S["Contact Center"])
             .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<SetMyCallRecordingPausedTool>(SetMyCallRecordingPausedTool.TheName)
+            .WithTitle(S["Set My Call Recording Paused"])
+            .WithDescription(S["Pauses or resumes recording on the calling agent's own live call, for example while a card number is read out. Needs Secure pause recording; the site may require a reason and resumes a long pause by itself."])
+            .WithCategory(S["Contact Center"])
             .Selectable();
     }
 }
@@ -459,6 +425,13 @@ public sealed class SupervisionAIToolsStartup : StartupBase
             .WithDescription(S["Shows a short message from the supervisor on an agent's desktop."])
             .WithCategory(S["Contact Center"])
             .Selectable();
+
+        services.AddCoreAITool<ControlLiveAIVoiceCallTool>(ControlLiveAIVoiceCallTool.TheName)
+            .WithTitle(S["Control Live AI Voice Call"])
+            .WithDescription(S["Ends a live AI voice call, or hands it to another AI profile that carries on the conversation. Only calls of campaigns whose queue the caller supervises; needs Intervene in calls."])
+            .WithCategory(S["Contact Center"])
+            .AsDestructive()
+            .Selectable();
     }
 }
 
@@ -561,6 +534,104 @@ public sealed class HealthAIToolsStartup : StartupBase
             .WithTitle(S["Get Contact Center Health"])
             .WithDescription(S["Runs the Contact Center dependency health checks (storage, outbox, active calls, queue backlog, dialer pacing, provider ingress, distributed lock, backplane) and returns each status. Use it first when calls or routing misbehave."])
             .WithCategory(S["Contact Center"])
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers, whenever the Orchard Core AI Agent and Contact Center voice features are on, the tools of the agent's own
+/// calls (deleting a voicemail of their inbox, setting their voicemail greeting, transferring or consulting on their
+/// live call) and the tool that sets who dials out from one of the business's numbers. Each acts on the caller's own
+/// calls only, except the outbound line tool, which needs Manage channel endpoints.
+/// </summary>
+[RequireFeatures(AIFeatureIds.Agent)]
+[Feature(ContactCenterConstants.Feature.Voice)]
+public sealed class VoiceAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="VoiceAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public VoiceAIToolsStartup(IStringLocalizer<VoiceAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<DeleteMyVoicemailTool>(DeleteMyVoicemailTool.TheName)
+            .WithTitle(S["Delete My Voicemail"])
+            .WithDescription(S["Deletes a voicemail from the calling user's own soft-phone inbox and erases its recording. Cannot be undone; a voicemail under legal hold is kept."])
+            .WithCategory(S["Contact Center"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<SetMyVoicemailGreetingTool>(SetMyVoicemailGreetingTool.TheName)
+            .WithTitle(S["Set My Voicemail Greeting"])
+            .WithDescription(S["Sets the calling agent's own voicemail greeting from an audio file in the media library, or clears it so callers hear the default greeting."])
+            .WithCategory(S["Contact Center"])
+            .Selectable();
+
+        services.AddCoreAITool<TransferMyContactCenterCallTool>(TransferMyContactCenterCallTool.TheName)
+            .WithTitle(S["Transfer My Contact Center Call"])
+            .WithDescription(S["Transfers the calling agent's own live contact center call to a queue, an agent or a number, or starts, completes or cancels a consult with an agent or a number. External numbers need the external transfer permission."])
+            .WithCategory(S["Contact Center"])
+            .AsExternal()
+            .Selectable();
+
+        services.AddCoreAITool<SetOutboundLineAgentsTool>(SetOutboundLineAgentsTool.TheName)
+            .WithTitle(S["Set Outbound Line Agents"])
+            .WithDescription(S["Sets which agents dial out from one of the business's phone numbers (its outbound line). The list replaces the line's agents; an agent can be on one line only. Needs Manage channel endpoints."])
+            .WithCategory(S["Contact Center"])
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers the tool that answers the call ringing the agent now, whenever the Orchard Core AI Agent and Contact Center
+/// inbound voice features are on: the pending offer is read by the inbound voice feature.
+/// </summary>
+[RequireFeatures(AIFeatureIds.Agent)]
+[Feature(ContactCenterConstants.Feature.InboundVoice)]
+public sealed class InboundVoiceAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="InboundVoiceAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public InboundVoiceAIToolsStartup(IStringLocalizer<InboundVoiceAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<RespondToMyCallOfferTool>(RespondToMyCallOfferTool.TheName)
+            .WithTitle(S["Respond to My Call Offer"])
+            .WithDescription(S["Accepts, declines or sends to voicemail the call ringing the calling agent right now. Accepting needs the soft phone open to connect the call."])
+            .WithCategory(S["Contact Center"])
+            .Selectable();
+    }
+}
+
+[Feature(ContactCenterConstants.Feature.Voice)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class ExternalDestinationToolsStartup(IStringLocalizer<ExternalDestinationToolsStartup> S) : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SaveContactCenterExternalDestinationsTool>(SaveContactCenterExternalDestinationsTool.TheName)
+            .WithTitle(S["Save Contact Center External Destinations"])
+            .WithDescription(S["Reads or replaces approved external transfer numbers and controls whether agents can transfer to unlisted numbers."])
+            .WithCategory(S["Contact Center"])
+            .AsSecurity()
+            .RequireApproval()
             .Selectable();
     }
 }

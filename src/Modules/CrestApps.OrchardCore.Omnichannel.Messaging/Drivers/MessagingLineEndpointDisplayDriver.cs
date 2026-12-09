@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -77,14 +78,7 @@ internal sealed class MessagingLineEndpointDisplayDriver : DisplayDriver<Omnicha
 
         // That an agent texts from one number per channel is enforced by MessagingLineEndpointRule, so a recipe is held
         // to it too.
-        endpoint.Put(new MessagingLineSettings
-        {
-            UserIds = (model.TextingUserIds ?? [])
-                .Where(userId => !string.IsNullOrWhiteSpace(userId))
-                .Select(userId => userId.Trim())
-                .Distinct(StringComparer.Ordinal)
-                .ToList(),
-        });
+        MessagingSetupRules.ApplyTextingAgents(endpoint, model.TextingUserIds);
 
         return Edit(endpoint, context);
     }
@@ -92,14 +86,5 @@ internal sealed class MessagingLineEndpointDisplayDriver : DisplayDriver<Omnicha
     // The card applies to an address that can be used on a messaging channel: one with a messaging capability, or of a
     // type a messaging channel is offered for, so ticking SMS on a new number shows it straight away.
     private List<string> GetMessagingCapabilities(OmnichannelChannelEndpoint endpoint)
-    {
-        var addressType = endpoint.GetAddressType();
-
-        return _channelResolver.GetAll()
-            .Select(channel => channel.Name)
-            .Where(name => endpoint.HasCapability(name) ||
-                (_addressOptions.Capabilities.TryGetValue(name, out var capability) &&
-                    string.Equals(capability.AddressType, addressType, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
-    }
+        => MessagingSetupRules.GetMessagingCapabilities(endpoint, _channelResolver, _addressOptions);
 }

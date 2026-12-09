@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -75,26 +76,7 @@ internal sealed class TaxTableDisplayDriver : DisplayDriver<TaxTable>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (context.IsNew)
-        {
-            table.Name = model.Name?.Trim();
-        }
-
-        table.EffectiveFromUtc = model.EffectiveFromUtc;
-        table.EffectiveToUtc = model.EffectiveToUtc;
-
-        table.Rows = model.Rows?
-            .Where(row => row is not null)
-            .OrderBy(row => row.Minimum)
-            .Select(row => new TaxTableRow
-            {
-                Minimum = row.Minimum,
-                Maximum = row.Maximum,
-                Rate = row.Rate,
-                FixedAmount = row.FixedAmount,
-                BaseAmount = row.BaseAmount,
-            })
-            .ToList() ?? [];
+        TaxRuleEditorRules.ApplyTable(table, model, context.IsNew);
 
         return Edit(table, context);
     }

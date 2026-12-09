@@ -72,6 +72,11 @@ internal sealed class ContactCenterOperationsToolHarness
     /// </summary>
     public HashSet<string> OverseenQueueIds { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Gets or sets more services a test adds before the provider is built.
+    /// </summary>
+    public Action<IServiceCollection> Configure { get; set; }
+
     public IServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
@@ -110,6 +115,8 @@ internal sealed class ContactCenterOperationsToolHarness
         services.AddSingleton(CreateAgentManager());
         services.AddSingleton(CreateQueueAuthorization());
         services.AddScoped<SupervisorCallAccess>();
+
+        Configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

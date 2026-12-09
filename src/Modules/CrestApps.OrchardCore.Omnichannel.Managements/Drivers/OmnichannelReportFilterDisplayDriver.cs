@@ -110,7 +110,7 @@ public sealed class OmnichannelReportFilterDisplayDriver : DisplayDriver<ReportF
 
         // Until the filter form has been submitted once, nothing has been chosen, and a report may start with its
         // own defaults. Once it has, an empty value is a choice ("All sources") and is kept.
-        if (!WasSubmitted() && _reportManager.GetReport(filter.ReportName) is IOmnichannelReportFilterDefaults defaults)
+        if (!filter.HasExplicitFilters && !WasSubmitted() && _reportManager.GetReport(filter.ReportName) is IOmnichannelReportFilterDefaults defaults)
         {
             defaults.ApplyDefaults(filter);
         }

@@ -29,6 +29,32 @@ internal sealed class LearnerRecordSummaryService
     }
 
     /// <summary>
+    /// Lists one person's enrollments, newest first, as the learner record card and the getLearnerRecord tool show them.
+    /// </summary>
+    /// <param name="userId">The person's user id.</param>
+    /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <returns>The enrollments.</returns>
+    public async Task<IReadOnlyList<Enrollment>> ListAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(userId))
+        {
+            return [];
+        }
+
+        return (await _enrollmentStore.ListByUserAsync(userId, cancellationToken))
+            .OrderByDescending(enrollment => enrollment.CreatedUtc)
+            .ToArray();
+    }
+
+    /// <summary>
+    /// Gets the title of an enrollment's course, or the title it had at completion when the course is gone.
+    /// </summary>
+    /// <param name="enrollment">The enrollment.</param>
+    /// <returns>The title.</returns>
+    public async Task<string> GetCourseTitleAsync(Enrollment enrollment)
+        => (await _courseStructure.GetCourseAsync(enrollment.CourseId))?.DisplayText ?? enrollment.Completion?.CourseTitle ?? enrollment.CourseId;
+
+    /// <summary>
     /// Builds the section of a user.
     /// </summary>
     /// <param name="model">The view model to fill.</param>
@@ -43,11 +69,9 @@ internal sealed class LearnerRecordSummaryService
             return;
         }
 
-        var enrollments = (await _enrollmentStore.ListByUserAsync(userId))
-            .OrderByDescending(enrollment => enrollment.CreatedUtc)
-            .ToArray();
+        var enrollments = await ListAsync(userId);
 
-        model.Total = enrollments.Length;
+        model.Total = enrollments.Count;
         model.Completed = enrollments.Count(enrollment => enrollment.Status == EnrollmentStatus.Completed);
         model.Open = enrollments.Count(enrollment => enrollment.IsOpen);
 
@@ -57,7 +81,7 @@ internal sealed class LearnerRecordSummaryService
             {
                 EnrollmentId = enrollment.ItemId,
                 Number = enrollment.Number,
-                CourseTitle = (await _courseStructure.GetCourseAsync(enrollment.CourseId))?.DisplayText ?? enrollment.Completion?.CourseTitle ?? enrollment.CourseId,
+                CourseTitle = await GetCourseTitleAsync(enrollment),
                 Status = enrollment.Status,
                 ProgressPercent = enrollment.ProgressPercent,
                 Due = await FormatAsync(enrollment.DueUtc),

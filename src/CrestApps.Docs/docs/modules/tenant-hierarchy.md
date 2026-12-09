@@ -113,6 +113,8 @@ The child validates a delegated session with the parent at the policy's interval
 
 In a child, users who entered through delegated access see a switcher in the admin navbar with the parent's name, a link back to the parent and a **Switch** link. The list of other children is always served by the parent: the hosted mode links to the parent's picker page, and the embedded mode frames the parent's picker, which is served with `frame-ancestors` set to that child only. The child's page never contains another child's name or address.
 
+With AI on, the parent's tenant-hierarchy agent has two tools for the signed-in user alone: **List My Child Tenants** (`listMyChildTenants`, Enter child tenants) lists what the switcher lists, favorites first, with the link that opens each, and **End My Child Tenant Sessions** (`endMyChildTenantSessions`) does what **Sign out of every child tenant** does.
+
 ### Child tenant life cycle
 
 Creating a child validates the slug (a DNS label of 3 to 40 lowercase letters, digits and inner hyphens, not reserved), checks the quota under a distributed lock, builds the host from the parent policy, places the database through a provisioner, writes the shell settings and the registry entry, and runs the setup after the request with a bootstrap administrator whose password is never stored and which is disabled right after setup. The Child feature is forced on through the tenant's `Features` configuration after setup succeeds.

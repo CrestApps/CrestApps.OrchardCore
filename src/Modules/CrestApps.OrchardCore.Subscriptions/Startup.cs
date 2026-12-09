@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Commerce.Core;
 using CrestApps.OrchardCore.Customers.PersonalData;
 using CrestApps.OrchardCore.Payments;
 using CrestApps.OrchardCore.Products.Core.Listing;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Subscriptions.Core;
@@ -63,6 +64,7 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddScoped<IProductBillingEditor, SubscriptionBillingEditor>();
         services.AddDataMigration<SubscriptionPartMigrations>()
             .AddContentPart<SubscriptionPart>()
             .UseDisplayDriver<SubscriptionPartDisplayDriver>();
@@ -90,6 +92,7 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<SubscriptionsAdminMenu>();
         services.AddNavigationProvider<SubscriptionsAccountMenu>();
         services.AddScoped<SubscriptionDisplayText>();
+        services.AddScoped<CustomerSubscriptionService>();
 
         // The rows of the agreements report and of the customer's own plans.
         services

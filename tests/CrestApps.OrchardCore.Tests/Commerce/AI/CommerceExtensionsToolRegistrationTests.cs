@@ -99,6 +99,9 @@ public sealed class CommerceExtensionsToolRegistrationTests
         { ChargeBookingBalanceTool.TheName, true },
         { ListBookingDatesTool.TheName, false },
         { SaveBookingDateTool.TheName, false },
+        { SetProductBookingTool.TheName, false },
+        { FindBookingAvailabilityTool.TheName, false },
+        { AddBookingToCartTool.TheName, false },
         { ListAgentCheckoutsTool.TheName, false },
         { GetAgentFeedStatusTool.TheName, false },
         { PushAgentFeedsTool.TheName, true },
@@ -126,18 +129,18 @@ public sealed class CommerceExtensionsToolRegistrationTests
     }
 
     [Fact]
-    public void TheArea_RegistersThirtySixTools()
+    public void TheArea_RegistersThirtyNineTools()
     {
         // Act
         var (tools, _) = Register(_startups);
 
         // Assert
-        Assert.Equal(36, tools.Count);
+        Assert.Equal(39, tools.Count);
     }
 
     [Theory]
-    [InlineData("vendor", false)]
-    [InlineData("marketingSegment", false)]
+    [InlineData("vendor", true)]
+    [InlineData("marketingSegment", true)]
     [InlineData("marketingCampaign", false)]
     [InlineData("agentPlatform", true)]
     public void RecordKind_IsRegisteredWithItsWriteAccess(string kindName, bool canWrite)
@@ -163,7 +166,7 @@ public sealed class CommerceExtensionsToolRegistrationTests
     [InlineData(typeof(DownloadsAIToolsStartup), 2, DownloadsConstants.Feature)]
     [InlineData(typeof(ReviewsAIToolsStartup), 3, ReviewsConstants.Feature)]
     [InlineData(typeof(MarketingAIToolsStartup), 4, MarketingConstants.Feature)]
-    [InlineData(typeof(BookingsAIToolsStartup), 7, BookingsConstants.Feature)]
+    [InlineData(typeof(BookingsAIToolsStartup), 10, BookingsConstants.Feature)]
     [InlineData(typeof(AdminAIToolsStartup), 1, AgenticCommerceConstants.Features.AgenticCommerce)]
     [InlineData(typeof(FeedsAIToolsStartup), 2, AgenticCommerceConstants.Features.Feeds)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)

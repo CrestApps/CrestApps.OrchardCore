@@ -14,9 +14,10 @@ namespace CrestApps.OrchardCore.Shipping;
 /// Registers the shipping AI tools when the Shipping and AI features are on: the shipment and label tools need
 /// <c>FulfillOrders</c>, as the Shipments card of an order and a shipment's label page; <c>testShippingRates</c> needs
 /// <c>ManageShipping</c>, as Try your rates. Shipping, removing a shipment and buying a label ask for approval; buying a
-/// label needs a quote of <c>getShipmentLabelRates</c>, its price and an idempotency key. Shipping zones are exposed
-/// read-only to the generic record tools as the <c>shippingZone</c> kind: their methods are a list of objects the
-/// editor replay cannot post yet.
+/// label needs a quote of <c>getShipmentLabelRates</c>, its price and an idempotency key. Shipping zones are the
+/// <c>shippingZone</c> kind of the generic record tools: a save replays the zone editor (name, position, countries,
+/// regions, rest of the world) and a delete removes the zone with its methods, as the zone pages do. A zone's methods are
+/// changed with <c>saveShippingMethod</c> and <c>deleteShippingMethod</c> (<see cref="ShippingSetupAIToolsStartup"/>).
 /// </summary>
 [Feature(ShippingConstants.Features.Shipping)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -89,7 +90,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddAIRecordKind<ShippingZone>("shippingZone", kind => kind
             .WithTitle(S["Shipping zone"])
-            .WithDescription(S["a shipping zone: the countries and regions it covers (or the rest of the world), in order, with its shipping methods (flat rate, table rate, free shipping, local delivery or carrier rates) and their rate settings. Read-only here; zones and methods are changed on Commerce › Shipping or with the ShippingZones recipe step"])
+            .WithDescription(S["a shipping zone: the countries and regions it covers (or the rest of the world), in order, with its shipping methods (flat rate, table rate, free shipping, local delivery or carrier rates) and their rate settings. saveRecord changes the zone's name, position, countries, regions and rest of the world; deleteRecord deletes the zone with its methods. Its methods are changed with saveShippingMethod and deleteShippingMethod"])
             .WithPermission(ShippingPermissions.ManageShipping)
             .UseCatalogManager<INamedCatalogManager<ShippingZone>>()
             .WithProjection(zone => new
@@ -126,6 +127,44 @@ public sealed class AIToolsStartup : StartupBase
                             : null,
                     }),
             })
-            .ReadOnly());
+            .UseEditorReplay());
+    }
+}
+
+/// <summary>
+/// Registers the shipping method tools when the Shipping and AI features are on. Both need <c>ManageShipping</c>, as a
+/// method's page; deleting a method asks for approval. They are exceptions to "no dedicated CRUD for setup records": a
+/// method is a row of its zone, with its provider's settings, which the <c>shippingZone</c> record kind cannot post.
+/// </summary>
+[Feature(ShippingConstants.Features.Shipping)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class ShippingSetupAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ShippingSetupAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ShippingSetupAIToolsStartup(IStringLocalizer<ShippingSetupAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SaveShippingMethodTool>(SaveShippingMethodTool.TheName)
+            .WithTitle(S["Save Shipping Method"])
+            .WithDescription(S["Adds a shipping method to a zone (flat rate, table rate, free shipping, local delivery or carrier rates) or changes one: name, description, enabled, position, currency, tax category, surcharges by shipping class and the provider's rate settings, with the method editor's checks. Fields left out keep their values. Find the zone and its methods with listRecords and getRecord (kind shippingZone); check the result with testShippingRates."])
+            .WithCategory(S["Shipping"])
+            .Selectable();
+
+        services.AddCoreAITool<DeleteShippingMethodTool>(DeleteShippingMethodTool.TheName)
+            .WithTitle(S["Delete Shipping Method"])
+            .WithDescription(S["Removes a shipping method from its zone, so buyers there can no longer choose it. Orders that used it keep their shipping. To delete a whole zone with its methods, use deleteRecord with the kind shippingZone."])
+            .WithCategory(S["Shipping"])
+            .AsDestructive()
+            .Selectable();
     }
 }

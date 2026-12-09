@@ -5,7 +5,10 @@ using CrestApps.OrchardCore.Timeline.Services;
 namespace CrestApps.OrchardCore.Timeline.Services;
 
 /// <summary>
-/// Deletes the files attached to a timeline entry when the entry is deleted with its record: the files belong to it.
+/// Deletes the files attached to a timeline entry when the entry is deleted with its record, or redacted: the files
+/// belong to it, and what was written and what was attached go together. Every way to redact an entry (the timeline
+/// card's Redact button, the <c>redactTimelineEntry</c> AI tool) goes through <see cref="ITimelineService.RedactAsync"/>,
+/// so each one removes the files.
 /// </summary>
 internal sealed class TimelineEntryFilesCleanup : ITimelineEntryHandler
 {
@@ -21,7 +24,14 @@ internal sealed class TimelineEntryFilesCleanup : ITimelineEntryHandler
     }
 
     /// <inheritdoc/>
-    public async Task DeletedAsync(TimelineEntry entry, CancellationToken cancellationToken = default)
+    public Task RedactedAsync(TimelineEntry entry, CancellationToken cancellationToken = default)
+        => DeleteFilesAsync(entry, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task DeletedAsync(TimelineEntry entry, CancellationToken cancellationToken = default)
+        => DeleteFilesAsync(entry, cancellationToken);
+
+    private async Task DeleteFilesAsync(TimelineEntry entry, CancellationToken cancellationToken)
     {
         foreach (var attachmentId in entry?.AttachmentIds ?? [])
         {

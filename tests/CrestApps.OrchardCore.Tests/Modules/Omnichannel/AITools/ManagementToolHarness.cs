@@ -61,6 +61,9 @@ internal sealed class ManagementToolHarness
 
     public HashSet<string> DoNotCallListAddresses { get; } = new(StringComparer.Ordinal);
 
+    // Addresses that stopped all marketing: only a question asked for the marketing purpose finds them.
+    public HashSet<string> MarketingOptedOutAddresses { get; } = new(StringComparer.Ordinal);
+
     public List<(string Channel, string Address, ConsentChange Change)> RecordedConsent { get; } = [];
 
     public Mock<INotInServiceNumberService> NotInService { get; } = new();
@@ -72,6 +75,11 @@ internal sealed class ManagementToolHarness
     public SubjectActionOptions ActionOptions { get; } = new();
 
     public OmnichannelAddressOptions AddressOptions { get; } = new();
+
+    /// <summary>
+    /// Gets or sets more services a test adds before the provider is built.
+    /// </summary>
+    public Action<IServiceCollection> Configure { get; set; }
 
     public ManagementToolHarness()
     {
@@ -105,6 +113,9 @@ internal sealed class ManagementToolHarness
         var dispositionCatalog = new Mock<INamedCatalog<OmnichannelDisposition>>();
         dispositionCatalog.Setup(catalog => catalog.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .Returns((string id, CancellationToken _) => ValueTask.FromResult(Dispositions.Items.FirstOrDefault(item => item.ItemId == id)));
+        dispositionCatalog.Setup(catalog => catalog.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<CancellationToken>()))
+            .Returns((IEnumerable<string> ids, CancellationToken _) => ValueTask.FromResult<IReadOnlyCollection<OmnichannelDisposition>>(
+                Dispositions.Items.Where(item => ids.Contains(item.ItemId)).ToList()));
         dispositionCatalog.Setup(catalog => catalog.GetAllAsync(It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult<IReadOnlyCollection<OmnichannelDisposition>>(Dispositions.Items.ToList()));
         services.AddSingleton(dispositionCatalog.Object);
@@ -196,7 +207,9 @@ internal sealed class ManagementToolHarness
                     ? ConsentStatus.OptedOutBy(ConsentSourceNames.ContactPreferences)
                     : query.Address is not null && DoNotCallListAddresses.Contains(query.Address)
                         ? ConsentStatus.OptedOutBy(ConsentSourceNames.DoNotCallLists)
-                        : ConsentStatus.NotOptedOut);
+                        : query.Address is not null && query.Purpose == ConsentPurposes.Marketing && MarketingOptedOutAddresses.Contains(query.Address)
+                            ? ConsentStatus.OptedOutBy(ConsentSourceNames.AddressOptOuts)
+                            : ConsentStatus.NotOptedOut);
         consent.Setup(service => service.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()))
             .Returns((string channel, string address, ConsentChange change, CancellationToken _) =>
             {
@@ -205,6 +218,8 @@ internal sealed class ManagementToolHarness
                 return Task.CompletedTask;
             });
         services.AddSingleton(consent.Object);
+
+        Configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

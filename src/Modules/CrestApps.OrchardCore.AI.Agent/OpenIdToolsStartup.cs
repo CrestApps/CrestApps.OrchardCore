@@ -44,5 +44,69 @@ public sealed class OpenIdToolsStartup : StartupBase
             .WithDescription(S["Lists the OpenID scopes with name, display name, description and resources."])
             .WithCategory(S["OpenID Connect"])
             .Selectable();
+
+        services.AddCoreAITool<SaveOpenIdApplicationTool>(SaveOpenIdApplicationTool.TheName)
+            .WithTitle(S["Save OpenID Application"])
+            .WithDescription(S["Creates or changes an OpenID client: type, flows, endpoints, redirect URIs, scopes, roles, PKCE and consent. Lists replace the current ones. The client secret is never set from the chat: an existing client keeps it, and a new confidential client is created on the Applications page."])
+            .WithCategory(S["OpenID Connect"])
+            .AsSecurity()
+            .Selectable();
+
+        services.AddCoreAITool<DeleteOpenIdApplicationTool>(DeleteOpenIdApplicationTool.TheName)
+            .WithTitle(S["Delete OpenID Application"])
+            .WithDescription(S["Deletes an OpenID client; every app that signs in with it stops working. It cannot be undone."])
+            .WithCategory(S["OpenID Connect"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<SaveOpenIdScopeTool>(SaveOpenIdScopeTool.TheName)
+            .WithTitle(S["Save OpenID Scope"])
+            .WithDescription(S["Creates or changes an OpenID scope: name, display name, description and resources."])
+            .WithCategory(S["OpenID Connect"])
+            .AsSecurity()
+            .Selectable();
+
+        services.AddCoreAITool<DeleteOpenIdScopeTool>(DeleteOpenIdScopeTool.TheName)
+            .WithTitle(S["Delete OpenID Scope"])
+            .WithDescription(S["Deletes an OpenID scope; clients that ask for it can no longer get it. It cannot be undone."])
+            .WithCategory(S["OpenID Connect"])
+            .AsDestructive()
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers the tools that read and change the OpenID server and validation settings, through Orchard Core's
+/// deployment and recipe steps, when OpenID and Deployment are on (issue 1412, O10).
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.OpenId, OrchardCoreFeatureIds.Deployment)]
+public sealed class OpenIdServerSettingsToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OpenIdServerSettingsToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public OpenIdServerSettingsToolsStartup(IStringLocalizer<OpenIdServerSettingsToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<GetOpenIdServerSettingsTool>(GetOpenIdServerSettingsTool.TheName)
+            .WithTitle(S["Get OpenID Server Settings"])
+            .WithDescription(S["Reads the OpenID server settings (endpoints, flows, token formats, certificates, authority) or the validation settings (authority, audience, metadata address, tenant)."])
+            .WithCategory(S["OpenID Connect"])
+            .Selectable();
+
+        services.AddCoreAITool<SaveOpenIdServerSettingsTool>(SaveOpenIdServerSettingsTool.TheName)
+            .WithTitle(S["Save OpenID Server Settings"])
+            .WithDescription(S["Changes the OpenID server or validation settings: send only the settings to change, by the names getOpenIdServerSettings returns. A wrong value can stop every app from signing in."])
+            .WithCategory(S["OpenID Connect"])
+            .AsSecurity()
+            .Selectable();
     }
 }

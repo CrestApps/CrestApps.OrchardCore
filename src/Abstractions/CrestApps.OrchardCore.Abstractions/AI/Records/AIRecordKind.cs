@@ -29,6 +29,17 @@ public abstract class AIRecordKind
     public string Name { get; }
 
     /// <summary>
+    /// Gets whether writes must use the approval-gated record tool.
+    /// </summary>
+    public bool RequiresSaveApproval { get; internal set; }
+
+    /// <summary>
+    /// Gets the optional check run before any tool reads or changes records of this kind.
+    /// A non-null result explains the refusal to the caller.
+    /// </summary>
+    public Func<IServiceProvider, CancellationToken, Task<string>> CheckAccessAsync { get; internal set; }
+
+    /// <summary>
     /// Gets the type of the records.
     /// </summary>
     public Type RecordType { get; }
@@ -64,6 +75,9 @@ public abstract class AIRecordKind
     /// Gets the settings group of the editor the writes replay, or <see langword="null"/> for the default editor.
     /// </summary>
     public string EditorGroupId { get; internal set; }
+
+    /// <summary>Gets the HTML field prefix supplied to the record's display drivers during replay.</summary>
+    public string EditorPrefix { get; internal set; } = string.Empty;
 
     /// <summary>
     /// Gets a value indicating whether the kind can be written. Writes replay the record's admin editor through its

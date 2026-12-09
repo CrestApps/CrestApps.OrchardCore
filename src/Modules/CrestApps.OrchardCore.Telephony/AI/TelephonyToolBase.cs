@@ -157,6 +157,27 @@ internal abstract class TelephonyToolBase : AIFunction
                 : null;
 
         /// <summary>
+        /// Reads a yes/no argument, given as a boolean or as the text true or false.
+        /// </summary>
+        /// <returns>The value, or <see langword="null"/> when it is missing or not a yes/no value.</returns>
+        public bool? GetBool(string key)
+        {
+            if (!_values.TryGetPropertyValue(key, out var node) || node is not JsonValue value)
+            {
+                return null;
+            }
+
+            if (value.TryGetValue<bool>(out var flag))
+            {
+                return flag;
+            }
+
+            return value.TryGetValue<string>(out var text) && bool.TryParse(text, out flag)
+                ? flag
+                : null;
+        }
+
+        /// <summary>
         /// Reads a whole number argument.
         /// </summary>
         /// <returns>The number, or <see langword="null"/> when it is missing or not a whole number.</returns>

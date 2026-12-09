@@ -36,6 +36,7 @@ internal static class StoreCartJson
             {
                 var item = new JsonObject
                 {
+                    ["line_id"] = line.Line.LineId,
                     ["id"] = resolver.GetItemId(line.Line.ContentItemId, line.Line.VariantId, line.Product?.Sku),
                     ["title"] = line.Title,
                     ["quantity"] = line.Line.Quantity,

@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core;
@@ -56,7 +57,7 @@ internal sealed class FreeContactCenterAgentTool : ContactCenterSetupToolBase
             return NotAllowedMessage;
         }
 
-        var agentText = new ContactCenterToolArguments(arguments).GetString("agentId");
+        var agentText = new CatalogToolArguments(arguments).GetString("agentId");
 
         if (agentText is null)
         {

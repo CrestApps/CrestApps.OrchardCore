@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Learning.Certifications.Core;
+using CrestApps.OrchardCore.Learning.Certifications.Core.Services;
 using CrestApps.OrchardCore.Learning.Certifications.Models;
 using CrestApps.OrchardCore.Learning.Certifications.Services;
 using CrestApps.OrchardCore.Learning.Certifications.ViewModels;
@@ -20,7 +21,7 @@ public sealed class EducationCreditTypesController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly IEducationCreditService _credits;
     private readonly INotifier _notifier;
-    private readonly IDisplayManager<EducationCreditTypeEditViewModel> _displayManager;
+    private readonly IDisplayManager<EducationCreditType> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
@@ -29,7 +30,7 @@ public sealed class EducationCreditTypesController : Controller
         IAuthorizationService authorizationService,
         IEducationCreditService credits,
         INotifier notifier,
-        IDisplayManager<EducationCreditTypeEditViewModel> displayManager,
+        IDisplayManager<EducationCreditType> displayManager,
         IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<EducationCreditTypesController> htmlLocalizer)
     {
@@ -65,21 +66,21 @@ public sealed class EducationCreditTypesController : Controller
             return Forbid();
         }
 
-        var model = new EducationCreditTypeEditViewModel();
+        var type = new EducationCreditType();
 
         if (!string.IsNullOrEmpty(id))
         {
-            var type = await _credits.FindTypeAsync(id, HttpContext.RequestAborted);
+            type = await _credits.FindTypeAsync(id, HttpContext.RequestAborted);
 
             if (type is null)
             {
                 return NotFound();
             }
-
-            model = new EducationCreditTypeEditViewModel { Id = type.ItemId, Name = type.Name, Unit = type.Unit, Description = type.Description, AllowExternalLearning = type.AllowExternalLearning };
         }
 
-        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(id));
+        var model = new EducationCreditTypeEditViewModel { Id = type.ItemId, Name = type.Name };
+
+        model.Editor = await _displayManager.BuildEditorAsync(type, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(id));
 
         return View(model);
     }
@@ -101,12 +102,7 @@ public sealed class EducationCreditTypesController : Controller
             return NotFound();
         }
 
-        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(model.Id));
-
-        type.Name = model.Name;
-        type.Unit = model.Unit;
-        type.Description = model.Description?.Trim();
-        type.AllowExternalLearning = model.AllowExternalLearning;
+        model.Editor = await _displayManager.UpdateEditorAsync(type, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(model.Id));
 
         var errors = await _credits.SaveTypeAsync(type, HttpContext.RequestAborted);
 
@@ -127,11 +123,19 @@ public sealed class EducationCreditTypesController : Controller
 
     [HttpPost]
     [Admin("learning/credit-types/delete/{id}", "LearningCreditTypesDelete")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(string id, [FromServices] EducationCreditTypeUsage usage)
     {
         if (!await _authorizationService.AuthorizeAsync(User, LearningCertificationsPermissions.ManageEducationCredits))
         {
             return Forbid();
+        }
+
+        // A type a certification requires or a course awards stays: they would require or award nothing.
+        if (await usage.DescribeInUseAsync(id, HttpContext.RequestAborted) is { } inUse)
+        {
+            await _notifier.ErrorAsync(H["{0}", inUse]);
+
+            return RedirectToAction(nameof(Index));
         }
 
         if (!await _credits.DeleteTypeAsync(id, HttpContext.RequestAborted))

@@ -53,6 +53,8 @@ internal static class AgentToolTestContext
 
         var services = new ServiceCollection();
 
+        services.AddSingleton<global::OrchardCore.Modules.IClock>(Mock.Of<global::OrchardCore.Modules.IClock>(
+            clock => clock.UtcNow == new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc)));
         services.AddSingleton(httpContextAccessor.Object);
         services.AddSingleton(new FakeAuthorizationService(authorize ?? ((_, _) => true)));
         services.AddSingleton<IAuthorizationService>(provider => provider.GetRequiredService<FakeAuthorizationService>());

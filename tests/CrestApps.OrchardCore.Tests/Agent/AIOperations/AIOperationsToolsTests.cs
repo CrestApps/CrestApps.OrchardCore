@@ -217,10 +217,13 @@ public sealed class AIOperationsToolsTests
     }
 
     [Fact]
-    public async Task DeleteAIConversation_RefusesTheRunningConversationAndOtherUsersConversations()
+    public async Task DeleteAIConversation_RefusesTheRunningConversation_AndOtherUsersConversationsWithoutDeleteAll()
     {
         // Arrange
-        var harness = new AIOperationsToolHarness();
+        var harness = new AIOperationsToolHarness
+        {
+            Authorize = (permission, _) => permission.Name != AIPermissions.DeleteAllChatSessions.Name,
+        };
         harness.AddProfile("profile-1", "support");
         var running = new AIChatSession { SessionId = "session-1", ProfileId = "profile-1", UserId = AgentToolTestContext.UserId };
         harness.Sessions.Add(running);
@@ -236,11 +239,58 @@ public sealed class AIOperationsToolsTests
         }
 
         var otherResult = await AgentToolTestContext.InvokeAsync(new DeleteAIConversationTool(), services, new() { ["sessionId"] = "session-2" });
+        var allResult = await AgentToolTestContext.InvokeAsync(new DeleteAIConversationTool(), services, new() { ["profileId"] = "profile-1", ["allOfProfile"] = true });
 
         // Assert
         Assert.StartsWith("Nothing was deleted: this is the conversation you are chatting in now", runningResult, StringComparison.Ordinal);
         Assert.StartsWith("Nothing was deleted: this is not one of your own conversations", otherResult, StringComparison.Ordinal);
+        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, allResult);
         Assert.Empty(harness.DeletedSessions);
+        Assert.Empty(harness.DeletedAllProfiles);
+    }
+
+    [Fact]
+    public async Task DeleteAIConversation_WithDeleteAll_DeletesAnotherUsersConversation_AndAllOfAProfile()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        harness.AddProfile("profile-1", "support");
+        harness.AddProfile("profile-2", "sales");
+        harness.Sessions.Add(new AIChatSession { SessionId = "session-2", ProfileId = "profile-1", UserId = AIOperationsToolHarness.OtherUserId });
+        using var services = harness.Build();
+
+        // Act
+        var one = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new DeleteAIConversationTool(), services, new() { ["sessionId"] = "session-2" }));
+        var all = await AgentToolTestContext.InvokeAsync(new DeleteAIConversationTool(), services, new() { ["profileId"] = "profile-2", ["allOfProfile"] = true });
+
+        // Assert
+        Assert.Equal("session-2", one.GetProperty("deleted").GetProperty("sessionId").GetString());
+        Assert.Contains("session-2", harness.DeletedSessions);
+        Assert.Contains("profile-2", harness.DeletedAllProfiles);
+        Assert.Contains("deletedCount", all, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DeleteAIConversation_AllOfTheProfileOfTheRunningChat_IsRefused()
+    {
+        // Arrange
+        var harness = new AIOperationsToolHarness();
+        harness.AddProfile("profile-1", "support");
+        var running = new AIChatSession { SessionId = "session-1", ProfileId = "profile-1", UserId = AgentToolTestContext.UserId };
+        harness.Sessions.Add(running);
+        using var services = harness.Build();
+
+        // Act
+        string result;
+
+        using (AIOperationsToolHarness.BeginTurn(session: running))
+        {
+            result = await AgentToolTestContext.InvokeAsync(new DeleteAIConversationTool(), services, new() { ["profileId"] = "profile-1", ["allOfProfile"] = true });
+        }
+
+        // Assert
+        Assert.StartsWith("Nothing was deleted: the conversation you are chatting in now belongs to", result, StringComparison.Ordinal);
+        Assert.Empty(harness.DeletedAllProfiles);
     }
 
     [Fact]

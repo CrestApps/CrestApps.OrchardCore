@@ -29,6 +29,7 @@ public sealed class FeedsStartup : StartupBase
         services.AddEgressGuardedHttpClient(AcpFeedApiClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddScoped<IContentHandler, AgentFeedProductHandler>();
         services.AddSingleton<IBackgroundTask, AgentFeedPushBackgroundTask>();
+        services.AddScoped<AcpFeedTargetRules>();
         services.AddSiteDisplayDriver<AgentFeedSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(AgentFeedSettingsDisplayDriver.GroupId, AgentFeedPermissions.ManageAgentFeeds);
         services.AddPermissionProvider<AgentFeedPermissionProvider>();

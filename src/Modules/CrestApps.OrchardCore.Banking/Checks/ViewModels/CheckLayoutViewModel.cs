@@ -109,18 +109,24 @@ public class CheckLayoutViewModel
     public IFormFile MicrFontFile { get; set; }
 
     /// <summary>
-    /// Gets or sets whether to remove the signature image.
+    /// Gets or sets whether to remove the signature image. Marked sensitive so the AI record tools never set it: the files
+    /// that sign and encode checks are changed only on the page.
     /// </summary>
+    [SensitiveValue]
     public bool RemoveSignature { get; set; }
 
     /// <summary>
-    /// Gets or sets whether to remove the second signature image.
+    /// Gets or sets whether to remove the second signature image. Marked sensitive so the AI record tools never set it: the files
+    /// that sign and encode checks are changed only on the page.
     /// </summary>
+    [SensitiveValue]
     public bool RemoveSecondSignature { get; set; }
 
     /// <summary>
-    /// Gets or sets whether to remove the check line font.
+    /// Gets or sets whether to remove the check line font. Marked sensitive so the AI record tools never set it: the files
+    /// that sign and encode checks are changed only on the page.
     /// </summary>
+    [SensitiveValue]
     public bool RemoveMicrFont { get; set; }
 
     /// <summary>

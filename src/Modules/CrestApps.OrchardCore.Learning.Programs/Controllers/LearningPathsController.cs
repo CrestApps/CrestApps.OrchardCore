@@ -1,17 +1,13 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Learning.Core.Services;
-using CrestApps.OrchardCore.Learning.Programs.Core.Services;
 using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Learning.Programs.ViewModels;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.ContentManagement;
-using OrchardCore.Contents;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
@@ -23,23 +19,20 @@ namespace CrestApps.OrchardCore.Learning.Programs.Controllers;
 /// </summary>
 public sealed class LearningPathsController : Controller
 {
-    private readonly IAuthorizationService _authorizationService;
     private readonly ILearningPathService _paths;
-    private readonly IContentManager _contentManager;
+    private readonly LearningPathAdmin _pathAdmin;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
 
     public LearningPathsController(
-        IAuthorizationService authorizationService,
         ILearningPathService paths,
-        IContentManager contentManager,
+        LearningPathAdmin pathAdmin,
         INotifier notifier,
         IHtmlLocalizer<LearningPathsController> htmlLocalizer)
     {
-        _authorizationService = authorizationService;
         _paths = paths;
-        _contentManager = contentManager;
+        _pathAdmin = pathAdmin;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -51,17 +44,14 @@ public sealed class LearningPathsController : Controller
     [Admin("learning/paths/{id}/people", "LearningPathPeople")]
     public async Task<IActionResult> People(string id, LearningPathState? state, PagerParameters pagerParameters, [FromServices] IOptions<PagerOptions> pagerOptions, [FromServices] IShapeFactory shapeFactory)
     {
-        var path = await _contentManager.GetAsync(id, VersionOptions.Latest);
+        var (path, refusal) = await _pathAdmin.FindManagedAsync(User, id, VersionOptions.Latest);
 
-        if (path is null || !path.Has<LearningPathPart>())
+        if (refusal == LearningPathRefusal.NotFound)
         {
             return NotFound();
         }
 
-        // Listing who is on a path and starting people enrolls them in its courses: it needs the right to manage the
-        // enrollments of each of them, not only to edit the path.
-        if (!await _authorizationService.AuthorizeAsync(User, CommonPermissions.EditContent, path)
-            || !await LearningPathAccess.CanManageEnrollmentsAsync(_authorizationService, User, path.TryGet<LearningPathPart>(out var pathPart) ? pathPart : new LearningPathPart()))
+        if (refusal != LearningPathRefusal.None)
         {
             return Forbid();
         }
@@ -95,17 +85,14 @@ public sealed class LearningPathsController : Controller
     [Admin("learning/paths/{id}/start", "LearningPathStart")]
     public async Task<IActionResult> Start(string id, string userName, [FromServices] LearnerUserLookup users)
     {
-        var path = await _contentManager.GetAsync(id, VersionOptions.Published);
+        var (_, refusal) = await _pathAdmin.FindManagedAsync(User, id, VersionOptions.Published);
 
-        if (path is null || !path.Has<LearningPathPart>())
+        if (refusal == LearningPathRefusal.NotFound)
         {
             return NotFound();
         }
 
-        // Listing who is on a path and starting people enrolls them in its courses: it needs the right to manage the
-        // enrollments of each of them, not only to edit the path.
-        if (!await _authorizationService.AuthorizeAsync(User, CommonPermissions.EditContent, path)
-            || !await LearningPathAccess.CanManageEnrollmentsAsync(_authorizationService, User, path.TryGet<LearningPathPart>(out var pathPart) ? pathPart : new LearningPathPart()))
+        if (refusal != LearningPathRefusal.None)
         {
             return Forbid();
         }
@@ -119,11 +106,11 @@ public sealed class LearningPathsController : Controller
             return RedirectToAction(nameof(People), new { id });
         }
 
-        var result = await _paths.StartAsync(new LearningPathStartRequest { PathId = id, UserId = userId, Actor = User.Identity?.Name, Source = ProgramsConstants.PathSource }, HttpContext.RequestAborted);
+        var (result, _) = await _pathAdmin.StartForUserAsync(User, id, userId, HttpContext.RequestAborted);
 
-        if (result.Progress is null)
+        if (result?.Progress is null)
         {
-            await _notifier.ErrorAsync(H["{0}", result.Error ?? string.Empty]);
+            await _notifier.ErrorAsync(H["{0}", result?.Error ?? string.Empty]);
         }
         else
         {
@@ -141,31 +128,23 @@ public sealed class LearningPathsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> StartSelf(string id, string returnUrl)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrEmpty(userId))
+        if (User.Identity?.IsAuthenticated != true)
         {
             return Challenge();
         }
 
-        var path = await _contentManager.GetAsync(id, VersionOptions.Published);
+        var (result, refusal) = await _pathAdmin.StartSelfAsync(User, id, HttpContext.RequestAborted);
 
-        if (path is null || !path.TryGet<LearningPathPart>(out var part) || !part.AllowSelfStart || !await _authorizationService.AuthorizeAsync(User, CommonPermissions.ViewContent, path))
+        if (refusal == LearningPathRefusal.NotFound)
         {
             return NotFound();
         }
 
-        // Starting a path on one's own must not enter a course that needs a key or an approval.
-        if (!await LearningPathAccess.AllCoursesOpenAsync(_contentManager, part))
+        if (refusal == LearningPathRefusal.CourseNotOpen)
         {
             await _notifier.ErrorAsync(H["This path holds a course you can't enroll in yourself. Ask a learning administrator to start you on it."]);
-
-            return Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : Redirect("~/learning/required");
         }
-
-        var result = await _paths.StartAsync(new LearningPathStartRequest { PathId = id, UserId = userId, Actor = User.Identity?.Name, Source = ProgramsConstants.PathSource }, HttpContext.RequestAborted);
-
-        if (result.Progress is null)
+        else if (result.Progress is null)
         {
             await _notifier.ErrorAsync(H["{0}", result.Error ?? string.Empty]);
         }

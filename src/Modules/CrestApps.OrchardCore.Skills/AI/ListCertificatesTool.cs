@@ -12,7 +12,7 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// Lists the certificates people hold through <see cref="ICertificationRecordService.PageAsync"/>, with the filters of
 /// the Certificates page: text (the holder's name or the number), certification type, status and expiring within a number
 /// of days (the page's "Expiring soon" is 60 days, and like it, only valid certificates unless a status is given), plus
-/// one person. It needs <see cref="SkillsPermissions.ViewSkills"/>.
+/// one person, or the certificate with a verification code. Each certificate the site issued shows its verification code. It needs <see cref="SkillsPermissions.ViewSkills"/>.
 /// </summary>
 internal sealed class ListCertificatesTool : SkillsAIToolBase
 {
@@ -27,7 +27,11 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
       "type": "object",
       "properties": {
     """ + SubjectProperties + """
-        ,"search": {
+        ,"verificationCode": {
+          "type": "string",
+          "description": "The verification code printed on a certificate the site issued, such as ABCD-EFGH-JKLM-NPQR; returns that certificate only."
+        },
+        "search": {
           "type": "string",
           "description": "Part of the holder's name or of the certificate number."
         },
@@ -64,7 +68,7 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the certificates people hold, filtered by person, certification type, status or expiring soon, with paging. Give subjectKind and subjectId together to filter by person.";
+    public override string Description => "Lists the certificates people hold, filtered by person, certification type, status or expiring soon, with paging, or the one certificate with a verification code. Each certificate the site issued shows its verification code, which proves it on the public verification page. Give subjectKind and subjectId together to filter by person.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -118,14 +122,29 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
         }
 
         var (page, pageSize) = ReadPage(arguments);
-        var (count, records) = await services.GetRequiredService<ICertificationRecordService>().PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+        int count;
+        IReadOnlyList<CertificationRecord> records;
+
+        // A certificate the site issued is found by the code printed on it, as on the public verification page.
+        if (ReadString(arguments, "verificationCode") is { } code)
+        {
+            var found = await services.GetRequiredService<ICertificateIssuer>().FindByVerificationCodeAsync(code, cancellationToken);
+
+            records = found is null || (!query.Subject.IsEmpty && found.Subject != query.Subject) ? [] : [found];
+            count = records.Count;
+        }
+        else
+        {
+            (count, records) = await services.GetRequiredService<ICertificationRecordService>().PageAsync(query, (page - 1) * pageSize, pageSize, cancellationToken);
+        }
+
         var certifications = await SkillsToolResults.GetCertificationsAsync(services, cancellationToken);
         var names = await GetSubjectNamesAsync(services, records.Select(record => record.Subject), cancellationToken);
         var items = new List<object>();
 
         foreach (var record in records)
         {
-            items.Add(await SkillsToolResults.CertificateAsync(services, record, certifications, names, today));
+            items.Add(await SkillsToolResults.CertificateAsync(services, record, certifications, names, today, includeVerificationCode: true));
         }
 
         return Json(new

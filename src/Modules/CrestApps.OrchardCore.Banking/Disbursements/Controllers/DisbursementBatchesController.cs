@@ -180,6 +180,14 @@ public sealed class DisbursementBatchesController : Controller
             return NotFound();
         }
 
+        // A provider that settles its own batches from its events, such as Plaid Transfer, is never settled by hand.
+        if (DisbursementBatchRules.SettlesItself(_disbursementService, batch))
+        {
+            await _notifier.ErrorAsync(H["This batch is settled by its provider as the bank reports each payment. It can't be settled by hand."]);
+
+            return RedirectToAction(nameof(Index));
+        }
+
         var count = await _disbursementService.SettleBatchAsync(batch, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H["{0} disbursements of the batch are recorded as paid.", count]);

@@ -38,5 +38,19 @@ public sealed class RateLimitsToolsStartup : StartupBase
             .WithCategory(S["Rate Limits"])
             .AsSecurity()
             .Selectable();
+
+        services.AddCoreAITool<SaveRateLimitPolicyTool>(SaveRateLimitPolicyTool.TheName)
+            .WithTitle(S["Save Rate Limit Policy"])
+            .WithDescription(S["Creates, changes or copies a rate-limit policy: scope (global, endpoint or group), path or group, enabled state and its limiters. Limiters given replace them all; a change that removes sign-in protection, or a new global policy, needs confirm."])
+            .WithCategory(S["Rate Limits"])
+            .AsSecurity()
+            .Selectable();
+
+        services.AddCoreAITool<DeleteRateLimitPolicyTool>(DeleteRateLimitPolicyTool.TheName)
+            .WithTitle(S["Delete Rate Limit Policy"])
+            .WithDescription(S["Deletes a rate-limit policy. It cannot be undone; deleting one that protects sign-in needs confirmRemovesSignInProtection."])
+            .WithCategory(S["Rate Limits"])
+            .AsDestructive()
+            .Selectable();
     }
 }

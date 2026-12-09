@@ -56,9 +56,7 @@ internal static class StripeTerminalApiEndpoints
 
         try
         {
-            var readers = await new ReaderService(stripeClient).ListAsync(new ReaderListOptions { Limit = 100 }, cancellationToken: httpContext.RequestAborted);
-
-            return TypedResults.Ok<IReadOnlyList<ApiStripeReader>>(readers.Data.Select(ToApi).ToList());
+            return TypedResults.Ok(await StripeTerminalReaders.ListAsync(stripeClient, httpContext.RequestAborted));
         }
         catch (StripeException exception)
         {
@@ -89,36 +87,7 @@ internal static class StripeTerminalApiEndpoints
 
         try
         {
-            var locationId = request.StripeLocationId;
-
-            // A reader belongs to a location in Stripe; one is made from the store's address when none is named.
-            if (string.IsNullOrEmpty(locationId))
-            {
-                var location = await new LocationService(stripeClient).CreateAsync(new LocationCreateOptions
-                {
-                    DisplayName = string.IsNullOrWhiteSpace(request.Label) ? request.Address.AddressLine1 : request.Label.Trim(),
-                    Address = new AddressOptions
-                    {
-                        Line1 = request.Address.AddressLine1,
-                        Line2 = request.Address.AddressLine2,
-                        City = request.Address.City,
-                        State = request.Address.Region,
-                        PostalCode = request.Address.PostalCode,
-                        Country = request.Address.Country,
-                    },
-                }, cancellationToken: httpContext.RequestAborted);
-
-                locationId = location.Id;
-            }
-
-            var reader = await new ReaderService(stripeClient).CreateAsync(new ReaderCreateOptions
-            {
-                RegistrationCode = request.RegistrationCode.Trim(),
-                Label = string.IsNullOrWhiteSpace(request.Label) ? null : request.Label.Trim(),
-                Location = locationId,
-            }, cancellationToken: httpContext.RequestAborted);
-
-            return TypedResults.Ok(ToApi(reader));
+            return TypedResults.Ok(await StripeTerminalReaders.PairAsync(stripeClient, request, httpContext.RequestAborted));
         }
         catch (StripeException exception)
         {
@@ -156,7 +125,7 @@ internal static class StripeTerminalApiEndpoints
         }
     }
 
-    private static ApiStripeReader ToApi(Reader reader)
+    internal static ApiStripeReader ToApi(Reader reader)
         => new(reader.Id, reader.Label, reader.DeviceType, reader.Status, reader.LocationId, reader.Action?.Type, reader.Action?.Status);
 }
 

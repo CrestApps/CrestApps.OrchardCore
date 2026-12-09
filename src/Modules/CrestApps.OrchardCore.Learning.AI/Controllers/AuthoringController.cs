@@ -32,12 +32,7 @@ public sealed class AuthoringController : Controller
 {
     private const int MaxListed = 100;
 
-    private static readonly string[] _lessonTypes =
-    [
-        LearningConstants.ContentTypes.PageLesson,
-        LearningConstants.ContentTypes.VideoLesson,
-        LearningConstants.ContentTypes.FileLesson,
-    ];
+    private static readonly string[] _lessonTypes = [.. LearningAuthoringAssistant.LessonTypes];
 
     private readonly IAuthorizationService _authorizationService;
     private readonly IContentManager _contentManager;

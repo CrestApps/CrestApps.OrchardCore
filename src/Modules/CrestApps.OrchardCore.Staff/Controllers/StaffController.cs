@@ -92,26 +92,9 @@ public sealed class StaffController : Controller
 
         // Those who may see all staff see everyone; a manager (of a team, or through another module such as a
         // Workforce team manager) sees the staff they manage: the members of their teams, else their reports.
-        if (!await _authorizationService.AuthorizeAsync(User, StaffPermissions.ViewStaff))
+        if (!await StaffDirectoryViews.ApplyListScopeAsync(_authorizationService, _scopeService, User, query, HttpContext.RequestAborted))
         {
-            var scope = await _scopeService.GetScopeAsync(User, HttpContext.RequestAborted);
-
-            if (scope.IsEmpty)
-            {
-                return Forbid();
-            }
-
-            if (!scope.All)
-            {
-                if (scope.TeamIds.Count > 0)
-                {
-                    query.TeamIds = [.. scope.TeamIds];
-                }
-                else
-                {
-                    query.Ids = [.. scope.StaffMemberIds];
-                }
-            }
+            return Forbid();
         }
 
         var (count, people) = await _staffManager.SearchAsync(query, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
@@ -323,11 +306,12 @@ public sealed class StaffController : Controller
             return Forbid();
         }
 
-        var (count, people) = await _staffManager.SearchAsync(new StaffQuery { TeamId = string.IsNullOrEmpty(teamId) ? null : teamId }, 0, 2000, HttpContext.RequestAborted);
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        var working = people.Where(person => person.IsEmployedOn(today)).ToList();
+
+        // The chart's people and lines are shared with the getStaffOrgChart AI tool.
+        var chart = await StaffDirectoryViews.BuildOrgChartAsync(_staffManager, teamId, today, HttpContext.RequestAborted);
+        var working = chart.Entries.Select(entry => entry.Person).ToList();
         var teams = (await _teamManager.ListTreeAsync(HttpContext.RequestAborted)).ToDictionary(item => item.Team.ItemId, item => item.Team.Name, StringComparer.Ordinal);
-        var shown = working.Select(person => person.ItemId).ToHashSet(StringComparer.Ordinal);
 
         // The pictures come from the user accounts, through Users, when a picture provider is on.
         var avatars = (await _userSearchService.GetAsync(working.Select(person => person.UserId).Where(id => !string.IsNullOrEmpty(id)), HttpContext.RequestAborted))
@@ -335,14 +319,14 @@ public sealed class StaffController : Controller
             .ToDictionary(user => user.UserId, user => Url.Content(user.AvatarUrl), StringComparer.Ordinal);
         var nodes = new List<StaffOrgChartNode>(working.Count);
 
-        foreach (var person in working.OrderBy(person => person.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var (person, parentId) in chart.Entries)
         {
             nodes.Add(new StaffOrgChartNode
             {
                 Id = person.ItemId,
 
                 // A manager outside the chart (another team, or no longer working) puts the person at the top.
-                ParentId = !string.IsNullOrEmpty(person.ManagerId) && shown.Contains(person.ManagerId) ? person.ManagerId : null,
+                ParentId = parentId,
                 Name = person.DisplayName,
                 JobTitle = person.JobTitle,
                 TeamName = person.PrimaryTeamId is { } team ? teams.GetValueOrDefault(team) : null,

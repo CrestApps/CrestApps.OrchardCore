@@ -6,6 +6,8 @@ using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.Products.Core.Models;
+using CrestApps.OrchardCore.Products.Core.Services;
+using CrestApps.OrchardCore.Products.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -16,7 +18,6 @@ using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
-using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Products.AI;
 
@@ -47,7 +48,7 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <summary>
     /// The description of the <c>publish</c> argument of the tools that change a product.
     /// </summary>
-    protected const string PublishDescription = "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once.";
+    protected const string PublishDescription = ProductChangeService.PublishDescription;
 
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -139,18 +140,8 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <param name="services">The services of the tool invocation.</param>
     /// <param name="contentItemId">The product's content item id.</param>
     /// <returns>The product and its type, or the sentence that says why it cannot be used.</returns>
-    protected static async Task<(ContentItem Product, ContentTypeDefinition Type, string Error)> LoadProductAsync(IServiceProvider services, string contentItemId)
-    {
-        var item = contentItemId is null ? null : await services.GetRequiredService<IContentManager>().GetAsync(contentItemId, VersionOptions.Latest);
-        var type = item is null ? null : await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(item.ContentType);
-
-        if (item is null || type is null || !type.Parts.Any(part => part.PartDefinition?.Name == nameof(ProductPart)))
-        {
-            return (null, null, $"Nothing was done: no product has the content item id '{contentItemId}'. Use listProducts to find it.");
-        }
-
-        return (item, type, null);
-    }
+    protected static Task<(ContentItem Product, ContentTypeDefinition Type, string Error)> LoadProductAsync(IServiceProvider services, string contentItemId)
+        => ProductChangeService.From(services).LoadAsync(contentItemId);
 
     /// <summary>
     /// Saves a change to a product as the content editor's buttons do. The change is saved in a draft unless publishing
@@ -167,94 +158,13 @@ internal abstract class ProductsAIToolBase : AIFunction
     /// <param name="publish">Whether the caller asked to publish the change.</param>
     /// <param name="alter">The change.</param>
     /// <returns>The saved version and whether it was published, or the sentence that says why nothing was saved.</returns>
-    protected static async Task<(ContentItem Item, bool Published, string Error)> SaveProductAsync(
+    protected static Task<(ContentItem Item, bool Published, string Error)> SaveProductAsync(
         IServiceProvider services,
         ClaimsPrincipal caller,
         ContentItem latest,
         bool publish,
         Action<ContentItem> alter)
-    {
-        ArgumentNullException.ThrowIfNull(latest);
-        ArgumentNullException.ThrowIfNull(alter);
-
-        var contentManager = services.GetRequiredService<IContentManager>();
-        var published = latest.Published ? latest : await contentManager.GetAsync(latest.ContentItemId, VersionOptions.Published);
-        var hasPendingDraft = published is not null && published.ContentItemVersionId != latest.ContentItemVersionId;
-
-        // A type that is not versionable keeps one version: asking for a draft of its published product unpublishes
-        // that version (GetAsync with DraftRequired), which takes the product out of the shop. Its change can only be
-        // published.
-        var definition = latest.Published
-            ? await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync(latest.ContentType)
-            : null;
-        var keepsNoDrafts = definition is not null && !definition.IsVersionable();
-
-        if (keepsNoDrafts && !publish)
-        {
-            return (null, false, $"Nothing was changed: the product type '{latest.ContentType}' keeps no drafts, so a change to a published product is published at once. Pass publish: true to make the change, which needs the permission to publish this product.");
-        }
-
-        // A product never published has only its draft: publishing the change would make the whole unfinished draft
-        // live, so the change stays in the draft.
-        publish = publish && published is not null;
-
-        if (publish && hasPendingDraft)
-        {
-            return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or leave publish out to save the change in the draft.");
-        }
-
-        if (publish && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
-        {
-            return (null, false, keepsNoDrafts
-                ? $"Nothing was changed: publishing the change needs the permission to publish this product, and the product type '{latest.ContentType}' keeps no drafts to save it in."
-                : "Nothing was changed: publishing the change needs the permission to publish this product. Leave publish out to save it in a draft that a publisher can publish.");
-        }
-
-        // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
-        // refused below undoes only itself.
-        var session = services.GetService<ISession>();
-
-        if (session is not null)
-        {
-            await session.SaveChangesAsync();
-        }
-
-        var item = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
-
-        alter(item);
-
-        await contentManager.UpdateAsync(item);
-
-        var validation = await contentManager.ValidateAsync(item);
-
-        if (!validation.Succeeded)
-        {
-            // Undo only this change: what earlier calls saved is already written, and the session stays usable for the
-            // calls after this one. The content manager still caches the changed version, so forget it as well.
-            if (session is not null)
-            {
-                await session.ResetAsync();
-            }
-
-            services.GetService<IContentManagerSession>()?.Clear();
-
-            return (null, false, $"Nothing was saved: the product is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}");
-        }
-
-        if (!publish)
-        {
-            await contentManager.SaveDraftAsync(item);
-
-            return (item, false, null);
-        }
-
-        if (!await contentManager.PublishAsync(item))
-        {
-            return (null, false, "The change was saved in a draft but not published: a publishing rule of the site stopped it. Publish the product from its editor.");
-        }
-
-        return (item, true, null);
-    }
+        => ProductChangeService.From(services).SaveAsync(caller, latest, publish, alter);
 
     /// <summary>
     /// Gets a part of a content item.
@@ -480,6 +390,131 @@ internal abstract class ProductsAIToolBase : AIFunction
             JsonValueKind.String => decimal.TryParse(element.GetString(), NumberStyles.Number & ~NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out number),
             _ => false,
         };
+    }
+
+    /// <summary>
+    /// Says what is wrong with a product's prices, as the product editor's messages do.
+    /// </summary>
+    /// <param name="problems">The problems <see cref="ProductPricingRules.Check"/> found.</param>
+    /// <param name="price">The price the sale price is compared with.</param>
+    /// <returns>The sentence that says nothing was changed and why.</returns>
+    protected static string DescribePriceProblems(IEnumerable<ProductPriceProblem> problems, decimal? price)
+        => "Nothing was changed: " + string.Join(" ", problems.Select(problem => problem switch
+        {
+            ProductPriceProblem.PriceRequired => "Price is required for a product that can be bought or shows its price.",
+            ProductPriceProblem.NegativePrice => "The price cannot be below zero.",
+            ProductPriceProblem.NegativeCompareAtPrice => "The compare-at price cannot be below zero.",
+            ProductPriceProblem.NegativeSalePrice => "The sale price cannot be below zero.",
+            ProductPriceProblem.SaleNotBelowPrice => $"The sale price has to be lower than the price ({price?.ToString(CultureInfo.InvariantCulture)}); change it with updateProductPricing.",
+            _ => "The sale has to end after it starts.",
+        }));
+
+    /// <summary>
+    /// Writes a name in camel case, as the results name enum values.
+    /// </summary>
+    /// <param name="value">The name.</param>
+    /// <returns>The name with a lower-case first letter.</returns>
+    protected static string ToCamel(string value)
+        => string.IsNullOrEmpty(value) ? value : char.ToLowerInvariant(value[0]) + value[1..];
+
+    /// <summary>
+    /// Gets whether a product is a grouped product with products chosen: it sells them, not itself, so it needs no price
+    /// of its own.
+    /// </summary>
+    /// <param name="item">The product.</param>
+    /// <returns><see langword="true"/> when the product groups other products.</returns>
+    protected static bool HasGroupedProducts(ContentItem item)
+        => GetPart<ProductGroupPart>(item)?.ProductIds?.Exists(id => !string.IsNullOrWhiteSpace(id)) == true;
+
+    /// <summary>
+    /// Reads a list of texts, such as content item ids.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="name">The argument's name.</param>
+    /// <param name="values">The trimmed texts, without blanks; empty when the argument is missing or null.</param>
+    /// <returns><see langword="null"/> when the argument is a list of texts (or missing), or the sentence that says it is
+    /// not.</returns>
+    protected static string ReadTextList(AIFunctionArguments arguments, string name, out List<string> values)
+    {
+        values = [];
+
+        if (ReadJson(arguments, name) is not { } element)
+        {
+            return null;
+        }
+
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            return $"Nothing was changed: {name} must be a list, such as [\"4k2x...\", \"4k2y...\"].";
+        }
+
+        foreach (var entry in element.EnumerateArray())
+        {
+            if (entry.ValueKind is not (JsonValueKind.String or JsonValueKind.Number))
+            {
+                return $"Nothing was changed: every entry of {name} must be a text.";
+            }
+
+            if (ToText(entry) is { } text)
+            {
+                values.Add(text);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Loads the latest versions of the products a picker chooses (bundle items, grouped products, upsells...). Each id
+    /// must be a content item whose type has the Product part.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="ids">The content item ids.</param>
+    /// <returns>The products by content item id, or the sentence that names an id that is not a product.</returns>
+    protected static async Task<(Dictionary<string, ContentItem> Products, string Error)> LoadPickedProductsAsync(IServiceProvider services, IEnumerable<string> ids)
+    {
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var definitions = services.GetRequiredService<IContentDefinitionManager>();
+        var products = new Dictionary<string, ContentItem>(StringComparer.Ordinal);
+
+        foreach (var id in (ids ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).Distinct(StringComparer.Ordinal))
+        {
+            var item = await contentManager.GetAsync(id, VersionOptions.Latest);
+            var type = item is null ? null : await definitions.GetTypeDefinitionAsync(item.ContentType);
+
+            if (item is null || !ProductChangeService.HasPart(type, nameof(ProductPart)))
+            {
+                return (null, $"Nothing was changed: no product has the content item id '{id}'. Use listProducts to find it.");
+            }
+
+            products[id] = item;
+        }
+
+        return (products, null);
+    }
+
+    /// <summary>
+    /// Names products for a result: their content item id and title, in the order given; a product deleted since keeps
+    /// its id as its title.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="ids">The content item ids.</param>
+    /// <returns>The products' ids and titles.</returns>
+    protected static async Task<List<object>> NameProductsAsync(IServiceProvider services, IEnumerable<string> ids)
+    {
+        var wanted = (ids ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToArray();
+
+        if (wanted.Length == 0)
+        {
+            return [];
+        }
+
+        var found = (await services.GetRequiredService<IContentManager>().GetAsync(wanted, VersionOptions.Latest))
+            .Where(item => item is not null)
+            .GroupBy(item => item.ContentItemId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().DisplayText, StringComparer.Ordinal);
+
+        return [.. wanted.Select(id => (object)new { contentItemId = id, title = found.GetValueOrDefault(id) ?? id })];
     }
 
     /// <summary>

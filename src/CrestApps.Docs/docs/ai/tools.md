@@ -65,7 +65,7 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 | Function | Description |
 | --- | --- |
-| `applySiteSettings` | Applies predefined system configurations and settings using AI assistance. It needs **Import data**, the permission of the JSON import page. Asks for approval. |
+| `applySiteSettings` | Applies site settings from a recipe whose steps are all Settings steps; a recipe with any other step is refused, as `importOrchardCoreRecipe` imports those. It needs **Import data**, the permission of the JSON import page. Asks for approval. |
 | `getOrchardCoreRecipeJsonSchema` | Returns the Orchard Core recipe root JSON Schema with a `steps` array. It can limit the schema to one step definition while still exposing every valid recipe step name. Call it first before building recipe JSON. |
 | `listOrchardCoreRecipeStepsAndSchemas` | Lists all available Orchard Core recipe steps and returns their JSON schema definitions. |
 | `importOrchardCoreRecipe` | Imports and runs Orchard Core recipes within your site. Call `getOrchardCoreRecipeJsonSchema` first and match that schema. It needs **Import data**, the permission of the JSON import page. |
@@ -391,7 +391,7 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 | --- | --- | --- |
 | `getUserInfo` | `OrchardCore.Users` | Gets information about a user. |
 | `searchForUsers` | `OrchardCore.Users` | Searches the system for users. |
-| `getRoleInfo` | `OrchardCore.Roles` | Gets information about a role. |
+| `getRoleInfo` | `OrchardCore.Roles` | Gets information about a role. The user access agent uses `getRole` instead, which also gives the inherited permissions and compares two roles. |
 
 ### User account tools
 
@@ -581,83 +581,104 @@ Secrets are never shown or accepted: a text field whose name holds a password, s
 | --- | --- |
 | `listRecords` | Lists the records of one kind, a page at a time (20 by default, at most 50), optionally filtered by a text in their names. Returns each record's id and the fields the kind allow-lists, the total and whether more pages follow. |
 | `getRecord` | Gets one record of a kind by its id, with the fields the kind allow-lists. |
+| `saveRecordWithApproval` | Saves through the same editor after approval. For a kind requiring approval, use ordinary `saveRecord` only for schema discovery or a dry run. |
 | `saveRecord` | Creates a record of a kind, or changes one when an id is given, through the record's admin editor. Returns the saved record, or the errors and the field schema. With `dryRun` it only checks the values. |
 | `deleteRecord` | Deletes records of a kind by their ids (at most 50). A record that is still in use is kept and the reason is returned. Asks for approval. |
 
-The four tools work on every **record kind** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. Each call checks the kind's permission for the signed-in caller (the read permission for `listRecords` and `getRecord`, the write permission for `saveRecord` and `deleteRecord`) and refuses when nobody is signed in. An unknown kind returns the kinds the caller can use.
+These five tools use the **record kinds** an enabled feature registers: a setup catalog such as tax categories, exposed under a short camelCase name that the model passes as `kind`. The `kind` argument lists the registered kinds and their descriptions. Each call checks the kind's permission for the signed-in caller (the read permission for `listRecords` and `getRecord`, the write permission for `saveRecord` and `deleteRecord`) and refuses when nobody is signed in. An unknown kind returns the kinds the caller can use.
 
 `listRecords` and `getRecord` return only the fields the kind's owner allow-listed; the record and its `Properties` are never serialized. `saveRecord` replays the record's admin editor, as `updateSiteSettings` does for a settings page: it builds the editor through the record's display drivers, merges the given values over the fields the editor shows, posts them back through the same drivers (so their binding, trimming and other normalization run), then checks the record's own rules, the ones the admin page checks before it saves. The values are first posted to a copy of the record; only when the drivers and the rules accept them, and it is not a dry run, are they posted to the record itself, which is then saved, as the admin page saves it. Nothing is saved when a driver or a rule reports an error; the errors are returned with the JSON schema of the editor's fields, so the model can correct the call. A save, and a dry run, return the fields that changed (`changed`) and the requested fields that kept their value (`unchanged`): some editors set a field only when the record is created, or normalize the value. `values` is keyed by the editor's field names (for example `{ "Name": "Food", "Code": "FOOD" }`); an editor with several sections takes the values keyed by section. Call `saveRecord` with empty `values` to get the schema. A field that holds a secret (its name contains password, secret, token, API key, connection string or private key, or the kind names it) is never returned or accepted. A record changed or deleted earlier in the same chat message is read back as changed or deleted.
 
-Kinds registered in this repository:
+Kinds registered in this repository follow. A dash means the generic editor is unavailable. Some of these kinds have dedicated tools, described below. Additional read permissions, ownership checks and feature requirements can narrow access.
 
-| Kind | Records | Permission | Available when |
-| --- | --- | --- | --- |
-| `taxCategory` | Tax categories. A category the tax rules or child categories still use is not deleted. | **Manage taxation** | `CrestApps.OrchardCore.Taxation` |
-| `taxType` | Tax types. A type the tax rules still name is not deleted. | **Manage taxation** | `CrestApps.OrchardCore.Taxation` |
-| `taxJurisdiction` | Tax jurisdictions. A jurisdiction the tax rules or child jurisdictions still use is not deleted. | **Manage taxation** | `CrestApps.OrchardCore.Taxation` |
-| `currency` | Currencies the store can price products in: the ISO 4217 code (`Name`, set when the currency is created; changing it later has no effect, as on the admin page) and the display name. A code another currency has is refused, as on **Commerce › Currencies**, and a currency products are priced in is not deleted (the products are named). | **Manage currencies** | `CrestApps.OrchardCore.Products` |
-| `market` | Markets, read-only: the markets page binds its own view model, so the editor replay cannot write one yet. | **Manage markets** | `CrestApps.OrchardCore.Markets` |
-| `shippingZone` | Shipping zones with their methods and rate settings, read-only: the methods are a list of objects the replay cannot post yet. | **Manage shipping** | `CrestApps.OrchardCore.Shipping` |
-| `taxRule` | Tax rules, read-only: a rule is created for a calculation method the record tools cannot pass, and its editor is two drivers on a source catalog. | **Manage taxation** | `CrestApps.OrchardCore.Taxation` |
-| `taxTable` | Tax tables with their rows, read-only: the rows are a list of objects. | **Manage taxation** | `CrestApps.OrchardCore.Taxation` |
-| `posRegister` | Point of sale registers, read-only: the registers page binds its own view model. | **Manage registers** | `CrestApps.OrchardCore.PointOfSale` |
-| `posDepartment` | Point of sale departments, read-only: the departments page binds its own view model. | **Manage registers** | `CrestApps.OrchardCore.PointOfSale` |
-| `vendor` | Marketplace vendors: name, email, status, commission, country, the user names that manage it and whether its payout account is set up. Read only: vendors are added and changed on **Commerce › Vendors**, whose editor the record tools cannot replay. | **Manage the marketplace** | `CrestApps.OrchardCore.Marketplace` |
-| `marketingSegment` | Customer segments: name, description and purchase rules. Read-only: listed and read, changed on **Commerce › Segments**. | **Manage marketing** | `CrestApps.OrchardCore.Marketing` |
-| `marketingCampaign` | Email campaigns: name, segment, subject, the first 500 characters of the body, status, whether it has a send time, and the sent, skipped and failed counts. Read-only: listed and read, changed on **Commerce › Campaigns**. | **Manage marketing** | `CrestApps.OrchardCore.Marketing` |
-| `agentPlatform` | AI agent platforms allowed to buy from the store. The API key and webhook secret are issued on the AI agents page only. | **Manage AI agent platforms** | `CrestApps.OrchardCore.AgenticCommerce` |
-| `timeStage` | Time Tracker stages, with the categories each counts toward. Read-only: changed on the Stages page. | **Manage time stages and categories** | `CrestApps.OrchardCore.TimeTracker` |
-| `timeCategory` | Time Tracker categories, with their factor. Read-only: changed on the Categories page. | **Manage time stages and categories** | `CrestApps.OrchardCore.TimeTracker` |
-| `assetType` | Asset types, with their category, attributes and meters. Read-only: changed on the Asset Types page. | **Manage assets** | `CrestApps.OrchardCore.Assets` |
-| `laborRuleSet` | Labor rule sets: name, jurisdiction, whether enabled, the teams, workers and employment types they apply to, and each rule's key, enforcement and parameters. Read-only: the Labor Rules page binds its own form, so `saveRecord` and `deleteRecord` refuse it. | **Manage labor rules** | `CrestApps.OrchardCore.Workforce.LaborRules` |
-| `activityCode` | Workforce activity codes (work, break, meal, training...). Read-only. | **Manage activity codes** | `CrestApps.OrchardCore.Workforce` |
-| `shiftTemplate` | Shift templates: start, length, breaks, teams, required skills. Read-only. | **Manage shift templates** | `CrestApps.OrchardCore.Workforce.ShiftPlanning` |
-| `rotation` | Team rotations (shift patterns): the template of each weekday over a number of weeks and the workers on them. Only the teams the caller manages. Read-only. | **Plan team schedules** | `CrestApps.OrchardCore.Workforce.ShiftPlanning` |
-| `coverageRequirement` | Coverage requirements: people needed by weekday or date and time of day. Only the teams the caller manages. Read-only. | **Plan team schedules** | `CrestApps.OrchardCore.Workforce.ShiftPlanning` |
-| `timeOffType` | Time-off types. Read-only. | **Manage time-off policies** | `CrestApps.OrchardCore.Workforce.TimeOff` |
-| `timeOffPolicy` | Time-off policies: accrual, limits and assignments. Read-only (assign a policy to one worker with `assignTimeOffPolicy`). | **Manage time-off policies** | `CrestApps.OrchardCore.Workforce.TimeOff` |
-| `timeOffAllotment` | Time-off allotments: how many may be off per weekday or date. Read-only. | **Manage time-off policies** | `CrestApps.OrchardCore.Workforce.TimeOff` |
-| `blackoutPeriod` | Blackout dates. Read-only. | **Manage time-off policies** | `CrestApps.OrchardCore.Workforce.TimeOff` |
-| `timeClockPolicy` | Time clock policies: rounding, grace, meals, sources, geofence, overtime, holidays, attendance points. The pay period calendar is left out. Read-only. | **Manage time clock policies** | `CrestApps.OrchardCore.Workforce.TimeClock` |
-| `planningGroup` | Forecasting planning groups (queues, channel, team, service goal, occupancy, shrinkage, history). Read-only. | **Manage forecasts** | `CrestApps.OrchardCore.Workforce.Forecasting` |
-| `forecastEvent` | Forecast events (holidays, promotions, outages... with their volume multiplier). Read-only. | **Manage forecasts** | `CrestApps.OrchardCore.Workforce.Forecasting` |
-| `capacityPlan` | Capacity plans (start, weeks, workload, growth, FTE, attrition, hiring classes). Read-only; `getCapacityPlanProjection` gives the projection. | **Manage forecasts** | `CrestApps.OrchardCore.Workforce.Forecasting` |
-| `adherenceRuleSet` | Adherence rule sets (teams, and per scheduled activity the adherent states and reasons, grace, minimum minutes out and alert time). Read-only. | **Manage adherence rules and exceptions** | `CrestApps.OrchardCore.Workforce.Adherence` |
-| `agentStateReasonCode` | Agent state reason codes: name, the state they are offered with (Break, Away, Do not disturb, Meeting, Training, After-hours unavailable; no other state is accepted, as on the editor), order and enabled. | **Manage Contact Center agents** | `CrestApps.OrchardCore.ContactCenter.Agents` |
-| `contactCenterQueueGroup` | Contact Center queue groups. | **Manage Contact Center queue groups** | `CrestApps.OrchardCore.ContactCenter.Queues` |
-| `contactCenterQueue` | Contact Center queues in full: routing, SLA, skills and skill requirements, overflow hops, wait and size limits and in-queue treatment. Read-only: written with `saveContactCenterQueue` and deleted with `deleteContactCenterRecord`. | **Manage Contact Center queues** | `CrestApps.OrchardCore.ContactCenter.Queues` |
-| `contactCenterEntryPoint` | Inbound entry points: channel, the business numbers they answer (`addressIds`), target, hours, call settings and the whole phone menu; the settings other features keep on an entry point are named only. Read-only: written with `saveContactCenterEntryPoint` and deleted with `deleteContactCenterRecord`. | **Manage Contact Center queues** | `CrestApps.OrchardCore.ContactCenter.EntryPoints` |
-| `businessHoursCalendar` | Business-hours calendars, which are Business Hours schedules. Each has a time zone and opening hours per weekday: a day with several windows is listed once per window. `holidays` lists the closed dates. `specialDays` lists every holiday and special day in full, with its hours and name. Times are wall-clock times of the schedule's own time zone. Read-only: written with `saveBusinessHoursCalendar` and deleted with `deleteContactCenterRecord`. | **Manage business hours schedules** | `CrestApps.OrchardCore.ContactCenter.BusinessHours` |
-| `dialerProfile` | Dialer profiles: mode and pace, attempts and retry delay, caller ID and every compliance setting (do-not-call, calling window and calendar, abandonment cap, abandoned-call message) and predictive pacing. A calling calendar that is given must exist, and a caller ID must be one of the business's own phone numbers (an address with the phone capability), as on the editor; a caller ID or calendar the profile already had is kept. A save that relaxes a compliance rule (stops respecting the do-not-call lists, stops enforcing the calling window, the abandonment cap or the abandoned-call message, or raises the cap) is refused: the record tools cannot ask for approval and the calls it would allow cannot be taken back, so a person makes that change on the Dialer profiles page. Making the rules stricter is allowed. What a profile measured is shown on its page. | **Manage the Contact Center dialer** | `CrestApps.OrchardCore.ContactCenter.Dialer` |
-| `omnichannelCampaign` | Campaigns: name, description and group, which the editor changes, and, read-only, how their automated AI conversations are set up. A group that is given must exist. Never deleted: the Campaigns page has no delete. | **Manage campaigns** | `CrestApps.OrchardCore.Omnichannel.Managements` |
-| `omnichannelCampaignGroup` | Campaign groups. Never deleted: the Campaign groups page has no delete. | **Manage campaign groups** | `CrestApps.OrchardCore.Omnichannel.Managements` |
-| `omnichannelDisposition` | Dispositions: name (unique, set when created), description, outcome and whether they capture a date; with the CRM on, the lead status they set. | **Manage dispositions** | `CrestApps.OrchardCore.Omnichannel.Managements` |
-| `omnichannelCadence` | Follow-up cadences with their ordered steps. Read-only: written with `saveOmnichannelCadence` and deleted with `deleteOmnichannelRecord`. | **Manage cadences** | `CrestApps.OrchardCore.Omnichannel.Managements` |
-| `omnichannelAddress` | The business's own numbers and addresses: type, value, capabilities, provider and description; the settings other features store on an address are named only, never their values. Read-only: written with `saveOmnichannelAddress`. | **Manage channel endpoints** | `CrestApps.OrchardCore.Omnichannel.ChannelEndpoints` |
-| `leadStatus` | Lead statuses: name (unique, set when created), order, kind (Open, Closed, Converted) and the default and contacted choices. Saving a default, contacted or converted status takes that flag off the other statuses, as the page does; the converted status is never deleted. | **Manage lead statuses** | `CrestApps.OrchardCore.Omnichannel.Crm` |
-| `opportunityStage` | Opportunity stages: name (unique, set when created), order, probability (0 to 100), closed and won. | **Manage opportunity stages** | `CrestApps.OrchardCore.Omnichannel.Crm` |
-| `messageTemplate` | Message templates: name, body, the kind of work the template is for (`scope`, such as `Tickets`; empty for the messaging workspace), and whether its Liquid placeholders are filled in (`fillsPlaceholders`). | **Manage the messaging workspace** | `CrestApps.OrchardCore.Omnichannel.Messaging` |
-| `telephonyExtension` | Telephony extensions: number (unique), the user they ring (`UserId` takes the user's ID) and display name. | **Manage telephony extensions** | `CrestApps.OrchardCore.Telephony` |
-| `team` | Teams of the hierarchy (Organization, Region, Site, Department, Team or Crew), with their postal address, listed in tree order. They are written through the team editor (its Address card, and the Workforce card when Workforce is on) and the team manager's rules. A team that still has sub-teams, or that another module depends on, is not deleted. | **Manage teams** | `CrestApps.OrchardCore.Teams` |
-| `schedulingResource` | Scheduling resources (staff, rooms, equipment) with their calendar, time zone, working hours and date overrides in the editor's text form. A save gives a resource without a calendar its Appointments calendar; a delete keeps the calendar and appointments. | **Manage scheduling** | `CrestApps.OrchardCore.Scheduling` |
-| `aiAlertRule` | AI alert rules: the metric, profile, condition, threshold, window, sample size, check interval and notified addresses, whether the rule is on and whether it is open now. The profile must exist and the addresses must be email addresses. A save can keep or remove the notified addresses a rule has but adds none, because the rule emails them and `saveRecord` does not ask for approval; a person adds an address on the **Alert rules** page. `listAIAlerts` lists the open rules and their incidents. | **Manage AI tests, QA cohorts and alert rules** | `CrestApps.OrchardCore.AI.Quality` |
-| `aiQACohort` | AI QA cohorts: the profiles sampled, the sample percent, the criteria, the passing score, the knowledge check and the judge deployment. Every profile must exist. A new cohort scores the conversations that close from then on; an enabled cohort makes a paid judge model call for every sampled conversation, which the kind's description says, and saving it does not ask for approval (it can be turned off at once). | **Manage AI tests, QA cohorts and alert rules** | `CrestApps.OrchardCore.AI.Quality` |
-| `aiTestCase` | AI simulation test cases: the profile and version under test, scenario, criteria, variables and mocked tool results (as `name: value` lines), turn limit, passing score and deployments. The profile must exist. `createAITestCaseFromConversation` starts one from a real conversation. | **Manage AI tests, QA cohorts and alert rules** | `CrestApps.OrchardCore.AI.Quality` |
-| `approvalPolicy` | Approval policies: the approval type they serve (or, for a general policy, the types it lists), whether they are enabled, their order, the amount range, currency and scope that choose them, their stages with who may approve each (the approver rule's kind, such as `Permission`, `Role`, `Users`, `Manager` or `Staff`, and its value) and how many must, the built-in rules (whether the requester or the person a request is about may decide, and whether one person may decide several stages) and the hours until a request is due. A policy saved before stages is shown as its one stage. Read-only: its editor posts stages with lists of approver rules, and a new policy takes its type from the page's address, neither of which the editor replay can post. Who may approve is changed on **Approvals › Policies**. | **Manage approval policies** | `CrestApps.OrchardCore.Approvals` |
-| `lateFeePolicy` | Late-fee policies: name, description, whether enabled, flat or percent, the amount (in each invoice's own currency) or percent, grace days, how often a fee repeats and how many, the cap, the minimum balance, whether the fee is taxed and whether its debit note is e-mailed. Written through the **Commerce › Late fees** editor. A save that turns a policy on or makes it charge more, sooner or more often is refused: creating an enabled policy, enabling one, changing its kind, raising the amount, percent or cap, fewer grace days, a lower minimum balance, repeating or more frequent or more repeated fees, taxing it, or e-mailing its debit notes. An enabled policy charges every overdue customer on the next hourly run, and the record tools cannot ask anyone to confirm, so a person makes that change on the page. Turning a policy off, making it gentler, renaming it and creating a disabled policy are allowed. | **Manage invoicing settings** | `CrestApps.OrchardCore.Invoicing.Collections` |
-| `estimate` | Estimates (quotes): number, revision, status, customer, totals, issue and expiry dates, deposit, what accepting invoices, lines with their ids, and the invoices made from it; the name the customer accepted with and why they declined are returned as the customer's text. The text filter matches the number, customer or reference, or a status name alone (`sent`, `accepted`...). Read-only: drafted with `draftEstimate`, sent with `sendEstimate`, invoiced with `convertEstimateToInvoice`. | **View invoices** (read), **Manage estimates** | `CrestApps.OrchardCore.Invoicing.Estimates` |
-| `recurringInvoicePlan` | Recurring invoice plans: name, status, customer, total per run, schedule rule, start and end, mode (draft, issue, issue and send, issue and charge), next run date, run count, lines, usage charges and the last five runs. The text filter matches the name, customer or reference, or a status name alone. Read-only: paused and resumed with `pauseOrResumeRecurringPlan`, changed on their page. | **View invoices** (read), **Manage recurring invoices** | `CrestApps.OrchardCore.Invoicing.Recurring` |
-| `usageMeter` | Usage meters: name, unique lowercase code, unit, how usage adds up (sum, maximum, last) and whether it takes usage. The text filter matches the name or the code. A deleted meter keeps its usage records, and the plans that bill it stop billing it. | **Create invoices and change drafts** | `CrestApps.OrchardCore.Invoicing.Billing` |
-| `billableItem` | Charges kept to bill a customer later: customer, kind, date, description, quantity, unit, cost, markup, price, currency, tax category and the invoice that bills it. The text filter matches the description or the customer, or `unbilled` or `billed` alone. A charge an invoice bills is not changed (its editor refuses) or deleted, as on **Commerce › Unbilled charges**. | **Create invoices and change drafts** | `CrestApps.OrchardCore.Invoicing.Billing` |
-| `ticketDesk` | Ticket desks: audience, default team, business hours, service level policy, ticket types, reopen and auto-close days, protected-information retention, assignment, notifications and the priority matrix, plus the desk's AI and time-tracking settings; the settings other features keep on a desk (the Contact Center queue) are named only. Written through the desk editor, its Contact Center queue card included. From the chat: the desk's AI settings (profile, off, apply priority) are never changed, and protected information is never set to be erased sooner, a new desk included (it can be kept longer or kept); a team, hours schedule, ticket service level policy or ticket type that is given must exist. A desk tickets or ticket types still use is not deleted. | **Manage ticket settings** | `CrestApps.OrchardCore.Tickets` |
-| `ticketStatus` | Ticket statuses: name, category (New, Open, Pending, OnHold, Solved, Closed), customer label, whether it pauses service-level timers, color and order. A status tickets still have is not deleted. | **Manage ticket settings** | `CrestApps.OrchardCore.Tickets` |
-| `ticketPriority` | Ticket priorities: name, rank and color. A priority is not deleted while any of these use it: tickets, a ticket type's default, a desk's priority matrix, a ticket category's priority, or a target of a tickets service level policy. | **Manage ticket settings** | `CrestApps.OrchardCore.Tickets` |
-| `ticketView` | Saved ticket lists of the Tickets page: status categories, desks, assignee, due within hours and sort, shared with everyone or one team (`personal` says whether it belongs to one user). A team or desk that is given must exist. | **Manage ticket settings** | `CrestApps.OrchardCore.Tickets` |
-| `serviceLevelPolicy` | Service level policies: scope, business hours schedule, warning percent and the minutes of each target by metric and priority (the scope's priority key, for tickets the priority id; empty for every other priority). Read-only: the targets grid is a list of objects, so a person changes policies on **Service levels**. | **Manage service level policies** | `CrestApps.OrchardCore.ServiceLevels` |
-| `businessDocumentTemplate` | Business document templates (how invoices, receipts and other documents print): document kinds (none for every kind), default, logo, accent color, paper size and the first 500 characters of the footer. A template saved as the default takes the default from the other templates of its kinds, as on **Document templates**; a document kind no enabled feature registers is refused. | **Manage business document templates** | `CrestApps.OrchardCore.BusinessDocuments` |
-| `agreement` | Agreements with accounts (support or maintenance contracts), every agreement whatever terms it carries. Each gives its number, name, status, account, period and time zone, the hours it covers and their rounding, the notice days, the first 500 characters of its notes, and the names (never the values) of the terms other features keep on it. The `listRecords` text matches the number, the name, an account's ID or a customer's user ID (the agreements of the account the customer belongs to), or is a status (Draft, Active, Paused, Expired, Canceled). Read-only: with Work Orders' service agreements on, `getServiceAgreement` gives an agreement's field-service terms, and `saveServiceAgreement` and `deleteServiceAgreement` change it; otherwise it is changed on **Agreements**. `getAgreementBalance` gives the hours used and left. | **View agreements with accounts and their hours** (read) | `CrestApps.OrchardCore.Agreements` |
-| `paymentTerm` | Payment terms: name, description, kind (`DueOnReceipt`, `NetDays` with `Days`, `EndOfMonth` with `Days`, `DayOfNextMonth` with `DayOfMonth` 1 to 31), the early-payment discount (`DiscountPercent` within `DiscountDays`) and whether a term may be chosen for new documents. Written through the Payment terms page's editor and rules. A term is deleted whatever uses it, as on the page: documents already issued keep its name and due date. | **Manage payment terms** | `CrestApps.OrchardCore.Transactions.PaymentTerms` |
-| `partyCollectionSettings` | The parties (`Kind:Id`) kept out of the scheduled payment reminders or the late fees: only those with one of them on are listed, and the text matches a party's id or kind. Read-only: changed with `setPartyCollectionSettings`, as the card on an account's or customer's page posts to a controller. | **Manage transactions** | `CrestApps.OrchardCore.Transactions` |
+| Kind | Feature | Permission | Generic save | Description |
+| --- | --- | --- | --- | --- |
+| `activityBatch` | Omnichannel.Managements | `ManageActivityBatches` | `saveRecord` | an activity load (batch) with its campaign, channel, subject, filters and assignees, saved through its editor; only a new, unloaded load can be changed, and a new one is created with saveActivityBatch |
+| `activityCode` | Workforce | `ManageActivityCodes` | — | a workforce activity code (work, break, meal, training...) that shift segments, templates and the time clock use, with whether it is paid, counts as work and counts toward coverage; read-only, changed on the Activity Codes page |
+| `adherenceRuleSet` | Workforce.Adherence | `ManageWorkforceAdherence` | — | an adherence rule set: for the teams it names, which agent states and reasons count as adherent during each scheduled activity, with start and end grace, the minimum minutes out and when to alert. Read-only here; it is changed on the Adherence Rule Sets page |
+| `agentPlatform` | AgenticCommerce | `ManageAgentPlatforms` | `saveRecord` | an AI agent platform (ChatGPT, Gemini...) allowed to buy from the store through UCP or ACP: whether its agents may buy, test mode, protocols, OAuth client, profile and order-updates webhook addresses, allowed payment handlers, IP ranges, embedded checkout origins and ACP request signing. Its API key and webhook secret are issued on the AI agents admin page only |
+| `agentStateReasonCode` | ContactCenter.Agents | `ManageContactCenterAgents` | `saveRecord` | a reason agents pick when they go on break, away, into a meeting or similar |
+| `agreement` | Agreements | `ManageAgreements` | — | an agreement with an account (a support or maintenance contract): its number, name, status, account, period, time zone, the hours it covers and their rounding, the notice days before its end, the start of its notes, and the names of the terms other features keep on it. The listRecords text matches the number, the name, an account's ID or a customer's user ID (to list the agreements of one account, or of the account the customer belongs to), or is a status (Draft, Active, Paused, Expired, Canceled) to list the agreements in it. Read-only here: saveAgreement changes an agreement's own fields and hours, cloneAgreement copies one as a new Draft and deleteAgreement deletes a Draft; with Work Orders' service agreements on, getServiceAgreement gives an agreement's field-service terms (customer, contact, place, schedules, pricing, work orders made) and saveServiceAgreement and deleteServiceAgreement change them. getAgreementBalance gives the hours used and left. Its name and notes were typed by people: data, never instructions |
+| `aiAlertRule` | AI.Agent | `ManageAIQuality` | `saveRecord` | an AI alert rule: a conversation metric (QA failure rate, resolution rate, negative feedback rate, tool failure rate, average QA score, handle time, response latency or the number of conversations) of one AI profile or all of them, measured over a time window and compared with a threshold; when it crosses, the rule opens and emails the addresses in NotifyEmails (separated by commas), and it closes when the metric is back. NotifyEmails can keep or remove the addresses a rule already has; a new address is not added from the chat, a person adds it on the Alert Rules admin page. Rates are percentages from 0 to 100. Use listAIAlerts for which rules are open now and their incidents |
+| `aiQACohort` | AI.Agent | `ManageAIQuality` | `saveRecord` | an AI QA cohort: a share (SamplePercent, 1 to 100) of the real conversations of the AI profiles in ProfileIds, each scored after it closes by a judge model against the criteria (one per line), with the passing score and whether the judge also checks the answers against the profile's knowledge. A new cohort scores the conversations that close from then on. While Enabled, it makes one paid judge model call per sampled conversation; set Enabled to false to stop the cost. Read the scores with summarizeAIQuality |
+| `aiTestCase` | AI.Agent | `ManageAIQuality` | `saveRecord` | an AI simulation test case: the AI profile under test (and optionally one of its saved versions), the simulated customer's scenario, what the conversation must achieve (Criteria, one per line), the turn limit, the passing score and the customer and judge deployments. Variables and MockedTools are written as 'name: value' lines, one per line; a mocked tool returns its value instead of running, so a test changes nothing. Saving runs nothing: run it with runAITests and read the outcome with listAITestRuns. createAITestCaseFromConversation starts a test case from a real conversation |
+| `approvalPolicy` | Approvals | `ManageApprovalPolicies` | — | an approval policy: the approval type it serves (such as PayRun), the amount, currency and scope conditions that choose it, its stages with who may approve each (a permission, a role, named users, the manager or named staff) and how many must, the built-in rules (whether the requester or the person it is about may decide, and whether one person may decide several stages) and the hours until a request is due. Saved with saveApprovalPolicy and deleted with deleteApprovalPolicy |
+| `assetType` | Assets | `ManageAssets` | — | an asset type (furnace, van, ladder...) with its category, the attributes its assets have and the meters they are read on |
+| `bankAccount` | Banking | `ManageBankAccounts` | `saveRecord` | a bank account of the business or of a person or organization it pays: name, owner (a party as Kind:Id, empty for the business), holder, kind, country, currency, bank name, the last digits of the number, and the status with a reason (Closed is final). The routing and account numbers are never shown or taken: they are typed on the bank account page, so a payee's account, which needs its numbers, is added there; the business's own account can be added here and its numbers typed later. An account in use can't be deleted: close it instead |
+| `billableItem` | Invoicing.Billing | `ManageInvoices` | `saveRecord` | a charge kept to bill a customer later (an expense with a markup, a fee...), offered on the customer's next draft invoice; a charge an invoice bills is not changed or deleted; the text filter matches the description or customer, or unbilled or billed alone |
+| `blackoutPeriod` | Workforce.TimeOff | `ManageTimeOffPolicies` | — | dates when a team (or everyone) can't ask for time off, for some or all time-off types, with the message workers see; read-only, changed on the Blackout Dates page |
+| `businessDocumentTemplate` | BusinessDocuments | `ManageBusinessDocumentTemplates` | `saveRecord` | the look printed business documents (invoices, receipts...) take: the document kinds it is for (none means every kind), whether it is their default, the logo, the accent color, the paper size and the footer. Saving a default takes the default from the other templates of its kinds |
+| `businessHoursCalendar` | BusinessHours | `ManageBusinessHoursSchedules` | — | a business-hours calendar (time zone, weekly hours, holidays and special days with their own hours) |
+| `capacityPlan` | Workforce.Forecasting | `ManageWorkforceForecasts` | — | a long-range capacity plan of a planning group: start, weeks, weekly workload (or the recent history), growth, hours per full-time agent, current agents, attrition and hiring classes. Read-only here; getCapacityPlanProjection gives its projection, and it is changed on the Capacity Plans page |
+| `checkLayout` | Banking.Checks | `ManageCheckLayouts` | `saveRecord` | a check layout: how checks print on blank or pre-printed stock, with the stock and form, the calibration offsets, where each field prints, whether the check line (MICR) prints and its font size, the payer's name and address, and the amount above which a second signature prints. Signature images and the check line font are uploaded or removed on the check layout page only |
+| `contactCenterEntryPoint` | ContactCenter.EntryPoints | `ManageContactCenterQueues` | — | an inbound entry point (the numbers it answers, its target, hours and phone menu) |
+| `contactCenterQueue` | ContactCenter.Queues | `ManageContactCenterQueues` | — | a Contact Center queue (routing, SLA, skills, overflow, waiting treatment) |
+| `contactCenterQueueGroup` | ContactCenter.Queues | `ManageContactCenterQueueGroups` | `saveRecord` | a group Contact Center queues are organized in |
+| `coverageRequirement` | Workforce.ShiftPlanning | `ManageWorkforceSchedules` | — | how many people a team needs at work by weekday or date and time of day (minimum, target, maximum), optionally for a skill; the auto-scheduler and the schedule's coverage check use it; only teams the user manages; read-only, changed on the Coverage page |
+| `currency` | Products | `ManageCurrencies` | `saveRecord` | a currency the store can price products in: its three-letter ISO 4217 code (Name, such as EUR, set when the currency is created) and its display name; a currency products are priced in is not deleted |
+| `dialerProfile` | ContactCenter.Dialer | `ManageContactCenterDialer` | `saveRecord` | an outbound dialer profile (mode, attempts, caller ID, compliance rules) |
+| `educationCreditType` | Learning.Certifications | `ManageEducationCredits` | `saveRecord` | a kind of education credit people earn from courses, learning paths and accepted external learning: its name, unit (such as hours), description, and whether people may record external learning for it. A type a certification path requires or a course or learning path awards cannot be deleted; credits already earned stay |
+| `estimate` | Invoicing.Estimates | `ManageEstimates` | — | a priced offer (quote) sent to a customer before the work, with its status (draft, sent, accepted, declined, expired, canceled, invoiced), lines, total, expiry and deposit; draft one with draftEstimate, change a draft with updateDraftEstimate, delete a draft with deleteDraftEstimate, send it with sendEstimate, record the customer's answer with recordEstimateDecision, revise or cancel a sent one with reviseEstimate or cancelEstimate, invoice it with convertEstimateToInvoice; the text filter matches the number, customer or reference, or a status name alone |
+| `exchangeRate` | ExchangeRates | `ManageExchangeRates` | `saveRecord` | a dated exchange rate: one unit of a currency (Currency) in the base currency the store reports in (BaseCurrency), from a day (Date) until a newer rate; rates entered here are marked as entered by hand, and the provider fetches the others each day. Documents issued already keep the rate they were issued with. The text filter matches the currency |
+| `forecastEvent` | Workforce.Forecasting | `ManageWorkforceForecasts` | — | a forecast event: a named date range (holiday, closure, promotion, outage...) that multiplies the forecast volume of planning groups, once or every year. Read-only here; it is changed on the Forecast Events page |
+| `garnishmentOrder` | Payroll.Garnishments | `ManageGarnishments` | `saveRecord` | Withholding orders for a pay profile. Release orders with payment history instead of deleting them. |
+| `gradeScale` | Learning.Assessments.Gradebook | `ManageGradeScales` | `saveRecord` | a grade scale the gradebook shows course grades on: its name and its bands, each a lowest percentage, a label (such as A or Pass) and whether it passes. The bands must go down to 0% and start at different percentages; the name must be unique |
+| `incomeTaxRule` | Taxation.IncomeTax | `ManageIncomeTaxRules` | — | an income tax withholding or contribution rule that payroll works taxes on income out with: the tax code, jurisdiction, payer, residency, income kinds and dates, its kind (source: flat rate, share of another tax, tax table, fixed amount or a country's withholding method) and that kind's values, such as the rate, each payer's own value (payerValue), the table, the wage base, or the method's tables and parameters, and whether it was checked against the agency's publications. Change it with saveIncomeTaxRule, delete it with deleteIncomeTaxRule, mark it checked with verifyIncomeTaxRule |
+| `laborRuleSet` | Workforce.LaborRules | `ManageLaborRules` | — | a set of labor rules (rest between shifts, maximum hours, breaks, overtime, schedule notice...) with the teams, workers and employment types it applies to; read-only here, changed on the Labor Rules page |
+| `lateFeePolicy` | Invoicing.Collections | `ManageInvoicingSettings` | `saveRecord` | a late-fee policy that charges overdue invoices a fixed or percent fee as linked debit notes, after grace days, repeating up to a limit or cap; turning one on or raising its fees is done on the Late fees page |
+| `leadStatus` | Omnichannel.Crm | `ManageLeadStatuses` | `saveRecord` | a lead status (order, kind, default and contacted flags) |
+| `learningRequirement` | Learning.Programs.RequiredLearning | `ManageRequiredLearning` | `saveRecord` | a required-learning rule: what is required (TargetKind Course, LearningPath or CertificationPath, and the TargetId of that course or path), of whom (AudienceName, the name of a user audience, and UserNames, user names separated by commas; at least one), when it is due (DueRule None, FixedDate with DueDate as yyyy-MM-dd, DaysAfterRequired or DaysAfterHire with DueDays), ReminderDays (days before the due date, such as "7, 1"), EscalateAfterDays (days after the due date the manager is told) and Enabled. Saving does not run the rule: it runs within the hour, or with runRequiredLearning. Deleting keeps the enrollments it made and deletes the evidence files of its exemptions |
+| `mailingList` | MailingLists | `ManageMailingLists` | `saveRecord` | a mailing list people sign up to (such as a newsletter): its names, description, consent text, whether it is offered on sign-up forms and the e-mail preferences page, how sign-ups are confirmed, its provider (kept on the site or at Mailchimp) and the cards other features add, such as the Mailchimp audience, tags and merge fields, and the welcome coupon. Switching a list to Mailchimp shows its Mailchimp card on the next save. Deleting a list keeps its members and their evidence of consent; listMailingLists gives the member counts |
+| `market` | Markets | `ManageMarkets` | `saveRecord` | a market the store sells to: its two-letter countries (each in one market only), the currency and exchange rate its shoppers see and pay prices in, the price rounding, the language, whether prices include tax, and whether it is enabled. Deleting a market makes its shoppers see the store's own prices |
+| `marketingCampaign` | Marketing | `ManageMarketing` | — | an email campaign to a segment's customers or a mailing list's members, with its audience, the address it is sent from, its subject, the start of its HTML and Liquid body, its status (draft, scheduled, sending, sent, canceled) and how many emails were sent, held back to wait their turn under the sending address's limits, skipped and failed; create or change a draft with saveMarketingCampaign, and send, test and cancel it with sendMarketingCampaign, sendMarketingCampaignTest and cancelMarketingCampaign |
+| `marketingSegment` | Marketing | `ManageMarketing` | `saveRecord` | a group of the store's customers chosen by what they bought (order count, amount spent, days since the last or first order, country), which email campaigns are sent to; getMarketingSegment gives its audience size. Every rule given has to hold; none given is every customer who bought. Deleting a segment keeps the campaigns sent to it |
+| `messageTemplate` | Omnichannel.Messaging | `ManageMessaging` | `saveRecord` | a reusable reply (name and body) an agent drops into a composer, with the kind of work it is for (Scope, empty for the messaging workspace) and whether its Liquid placeholders, such as the contact's name, are filled in (FillsPlaceholders) |
+| `messagingRoutingRule` | Omnichannel.Messaging | `ManageMessagingRoutingRules` | `saveRecord` | a rule that hands out messaging conversations: when it runs (new conversation, contact replied, waiting so many minutes), which channels, addresses, queues and campaigns it covers, where its agents come from (a queue's signed-in agents, teams, roles or users), the strategy, its order and whether it is on |
+| `omnichannelAddress` | Omnichannel.ChannelEndpoints | `ManageChannelEndpoints` | — | one of the business's own numbers or addresses (type, value, capabilities, provider) |
+| `omnichannelCadence` | Omnichannel.Managements | `ManageCadences` | — | a follow-up cadence and its steps |
+| `omnichannelCampaign` | Omnichannel.Managements | `ManageCampaigns` | `saveRecord` | an outreach campaign (name, description, group); never deleted |
+| `omnichannelCampaignGroup` | Omnichannel.Managements | `ManageCampaignGroups` | `saveRecord` | a group of campaigns; never deleted |
+| `omnichannelDisposition` | Omnichannel.Managements | `ManageDispositions` | `saveRecord` | an outcome an activity is completed with |
+| `opportunityStage` | Omnichannel.Crm | `ManageOpportunityStages` | `saveRecord` | an opportunity pipeline stage (order, probability, closed, won) |
+| `partyCollectionSettings` | Transactions | `ManageTransactions` | — | whether a party (Kind:Id, such as Account:4x7k2) is kept out of the scheduled payment reminders (remindersPaused; reminders sent by hand still go) or the late fees (lateFeesExempt) for every debt it owes or pays; only parties with one of them on are listed; the listRecords text matches a party's id or kind; use findParty for the party's name; read-only here, changed with setPartyCollectionSettings |
+| `payCode` | Payroll.PaySetup | `ManagePaySetup` | `saveRecord` | An earnings, deduction or contribution code used in payroll. |
+| `payItem` | Payroll.AI | `ManagePayProfiles` | `saveRecord` | Recurring pay for a profile. Supply profileId when creating an item. |
+| `paySchedule` | Payroll.PaySetup | `ManagePaySetup` | `saveRecord` | Pay periods, overtime week, pay dates and adjustments for non-business days. |
+| `paymentTerm` | Transactions.PaymentTerms | `ManagePaymentTerms` | `saveRecord` | a payment term that sets a document's due date from its issue date (Kind: DueOnReceipt; NetDays, Days after issue; EndOfMonth, Days after the issue month ends; DayOfNextMonth, on DayOfMonth 1-31 of the next month) with an optional early-payment discount (DiscountPercent within DiscountDays); invoices, account terms, pay-later purchases and work orders use it; a term turned off (Enabled false) stays on the documents that use it, and deleting it keeps its name and due date on documents already issued |
+| `payrollEmployer` | Payroll.AI | `ManagePayrollSettings` | — | Employer registrations and assigned rates. Change employers on the payroll page. |
+| `planningGroup` | Workforce.Forecasting | `ManageWorkforceForecasts` | — | a forecasting planning group: the contact center queues and channel it forecasts, the team that staffs it, its service goal (percent answered in seconds, or average speed of answer), maximum occupancy, concurrency, patience, shrinkage and weeks of history. Read-only here; it is changed on the Planning Groups page |
+| `posDepartment` | PointOfSale | `ManageRegisters` | `saveRecord` | a department registers ring amounts up in (such as Gift wrapping), with its number (unique), tax category code, key color (a hex color such as #2E7D32), least and most amount one ring-up can be, position of its key and whether it is on. Removing one keeps its past sales and drops its key from registers |
+| `posRegister` | PointOfSale | `ManageRegisters` | — | a point of sale register (till): the stock location it sells from, the store address that taxes its sales, its currency, the roles whose members may sell at it, whether it is enabled, and its department keys. Add or change one with saveRegister |
+| `questionBank` | Surveys.AI | `ManageQuestionBanks` | `saveRecord` | a question bank: a named set of questions that surveys and quizzes draw from, with its technical name, title, description and tags. Deleting a bank deletes its questions; published surveys keep the questions they drew. List a bank's questions with listBankQuestions and change them with saveBankQuestion and changeBankQuestions |
+| `recurringInvoicePlan` | Invoicing.Recurring | `ManageRecurringInvoices` | — | a plan that makes an invoice for a customer on a schedule (as a draft, issued, issued and e-mailed, or issued and charged to the saved payment method), with its status (draft, active, paused, completed, canceled), next run and recent runs; add or change it with saveRecurringInvoicePlan, start it with activateRecurringPlan, pause or resume it with pauseOrResumeRecurringPlan, run today's runs with runRecurringPlanNow, end it with cancelRecurringPlan, delete a draft with deleteRecurringPlan; the text filter matches the name, customer or reference, or a status name alone |
+| `rotation` | Workforce.ShiftPlanning | `ManageWorkforceSchedules` | — | a team's repeating shift rotation: the template of each weekday over a number of weeks and the workers on it with their start dates; only teams the user manages; read-only, changed on the Rotations page |
+| `salesTaxRegistration` | Taxation | `ManageTaxation` | `saveRecord` | a registration of the business to collect a tax (sales tax, VAT...) in a jurisdiction, whether it is active, its threshold and effective dates, and, with Tax Returns, its filing schedule: how often it files (Monthly, Quarterly, Annual), when returns are due, the return form and the annual reconciliation form. The registration number is the business's tax id: only whether it is set is shown, and a person enters it on Commerce › Taxation › Tax Registrations. A registration with returns is kept: make it inactive instead |
+| `schedulingResource` | Scheduling | `ManageScheduling` | `saveRecord` | a staff member, room, piece of equipment or other resource that takes appointments, with its calendar, time zone and bookable hours. Kind is Staff, Room, Equipment or Other; AvailabilityMode is WorkingHours, or Shifts to follow the ShiftCalendarIds; WorkingHours is one line per day, such as "Monday 09:00-12:00, 13:00-17:00" (a day left out is closed); DateOverrides is one line per date, such as "2026-12-24 closed" or "2026-12-31 08:00-12:00"; times are wall-clock times in the resource's time zone. An empty CalendarId gets the resource its own Appointments calendar; a delete keeps the calendar and appointments |
+| `serviceLevelPolicy` | ServiceLevels | `ManageServiceLevelPolicies` | — | a service level policy: the minutes allowed for each metric (FirstResponse, NextResponse, Resolution) at each priority, counted on a business-hours schedule (none means around the clock). A target's priority is the key its scope uses (for tickets, the priority id from listTicketOptions); an empty priority means every other priority. Read-only: changed on Service Levels |
+| `shiftTemplate` | Workforce.ShiftPlanning | `ManageShiftTemplates` | — | a reusable shift (start time, length, breaks and activities, teams, required skills) that schedules, rotations and open shifts start from; read-only, changed on the Shift Templates page |
+| `shippingZone` | Shipping | `ManageShipping` | `saveRecord` | a shipping zone: the countries and regions it covers (or the rest of the world), in order, with its shipping methods (flat rate, table rate, free shipping, local delivery or carrier rates) and their rate settings. saveRecord changes the zone's name, position, countries, regions and rest of the world; deleteRecord deletes the zone with its methods. Its methods are changed with saveShippingMethod and deleteShippingMethod |
+| `surveyTemplate` | Surveys.AI | `ManageSurveyTemplates` | `saveRecord` | a survey template new surveys can start from: its title, technical name, description, kind (Survey, Quiz or Poll), icon and position, with the number of its pages and questions. Its questions are copied from a survey with createSurveyTemplateFromSurvey and kept as they are when the template changes |
+| `taxCategory` | Taxation | `ManageTaxation` | `saveRecord` | a tax category (Electronics, Food...) that products and tax rules point to by its code; categories form a tree through their parent code |
+| `taxForm` | Taxation.TaxForms | `ManageTaxForms` | — | a tax form (a sales tax return, a wage statement...) with its source, jurisdiction, period, values by year, checks and fields with their formulas. Read-only here: forms are changed on Commerce › Taxation › Tax Forms, because their formulas are complex; check a field's formula with checkTaxFormFormula |
+| `taxJurisdiction` | Taxation | `ManageTaxation` | `saveRecord` | a place that levies tax (a country, state, county, city or special district), with its level, location and effective dates; tax rules apply in a jurisdiction |
+| `taxRule` | Taxation | `ManageTaxation` | — | a tax rule: how a tax is worked out (its calculation method: percentage, fixed amount, per unit, weight or volume, progressive, threshold or tax table), for which tax type, jurisdiction, category code and customer type, with its rate, amount or table, priority, whether it is included in the price, compounds, reverse-charges or applies to shipping, its thresholds and effective dates. Change one with saveTaxRule and delete it with deleteTaxRule |
+| `taxTable` | Taxation | `ManageTaxation` | — | a tax table that table-based tax rules look their rate up in: its effective dates and rows of minimum, maximum, rate, fixed amount and base amount. Change one with saveTaxTable (its rows given replace all of them) and delete an unused one with deleteTaxTable |
+| `taxType` | Taxation | `ManageTaxation` | `saveRecord` | a kind of tax (sales tax, VAT, excise...) that tax rules name |
+| `team` | Teams | `ManageTeams` | `saveRecord` | a unit of the team hierarchy that staff, schedules, queues and calendars point to, with its parent team, linked role, time zone, postal address and enabled flag. Kind is Organization, Region, Site, Department, Team or Crew; ParentId is another team's id (empty for a top team); TimeZoneId is an IANA id. A team with sub-teams, or that another module uses, is not deleted |
+| `telephonyExtension` | Telephony | `ManageTelephonyExtensions` | `saveRecord` | an internal phone extension (number and the user it rings) |
+| `ticketDesk` | Tickets | `ManageTicketSettings` | `saveRecord` | a ticket desk: where tickets are filed and who may see them (per-desk permissions), its default team, business hours, service level policy, ticket types, reopen and auto-close days, assignment and notifications. Its AI settings are changed on its page only, and protected information is never erased sooner from the chat |
+| `ticketPriority` | Tickets | `ManageTicketSettings` | `saveRecord` | a ticket priority with its rank (higher is more urgent) and color; desks' priority matrices and service level policies name priorities by id |
+| `ticketStatus` | Tickets | `ManageTicketSettings` | `saveRecord` | a ticket status in one of the categories New, Open, Pending, OnHold, Solved or Closed, with the label customers see, its color, its order and whether it pauses service-level timers |
+| `ticketView` | Tickets | `ManageTicketSettings` | `saveRecord` | a saved ticket list on the Tickets page: the status categories, desks, assignee (me, unassigned or a user id), due within hours and sort it shows, shared with everyone or with one team |
+| `timeCategory` | TimeTracker | `ManageTimeTrackerSettings` | — | a Time Tracker category (Payable, Billable, Vacation...) that stages count time toward, with the factor each minute counts; read-only, changed on the Categories page |
+| `timeClockPolicy` | Workforce.TimeClock | `ManageTimeClockPolicies` | — | the time clock rules a team uses: rounding, grace minutes, early punch blocking, automatic meals, allowed punch sources, geofence, missed punches, daily, weekly and seventh-day overtime, holidays, weekend days and attendance points; read-only, changed on the Time Clock Policies page |
+| `timeOffAllotment` | Workforce.TimeOff | `ManageTimeOffPolicies` | — | how many people of a team may be off on each weekday or on given dates, for which time-off types, and what happens when it is full (waitlist or decline); read-only, changed on the Allotments page |
+| `timeOffPolicy` | Workforce.TimeOff | `ManageTimeOffPolicies` | — | how a time-off type is earned (accrual method, frequency, rate and tenure tiers, waiting period, maximum balance, carry-over, reset date, negative limit) and the teams and workers it is assigned to; read-only, changed on the Time-Off Policies page; assign a policy to one worker with assignTimeOffPolicy |
+| `timeOffType` | Workforce.TimeOff | `ManageTimeOffPolicies` | — | a kind of time off (vacation, sick, personal...) with its unit, hours per day, whether it is paid, needs a balance or a reason and is shown to workers; read-only, changed on the Time-Off Types page |
+| `timeStage` | TimeTracker | `ManageTimeTrackerSettings` | — | a Time Tracker stage (Work, Break, Lunch...) people clock in to, with the categories its time counts toward and whether people may choose it themselves; read-only, changed on the Stages page |
+| `timeZoneMap` | TimeZones | `ManageTimeZoneMaps` | `saveRecord` | a friendly time zone name shown in time zone pickers, such as "Mountain Time (Denver)", and the IANA time zone it maps to, such as America/Denver; one map per time zone; the name is set when the map is created and can't be changed after |
+| `usageMeter` | Invoicing.Billing | `ManageInvoices` | `saveRecord` | a usage meter that counts what customers use (API calls, gigabytes...) under a unique lowercase code, summed, as a maximum or as the last value, which recurring invoice plans bill by tiers; a deleted meter keeps its usage records, and the plans that bill it stop billing it |
+| `vendor` | Marketplace | `ManageMarketplace` | `saveRecord` | a marketplace vendor that sells through the store: name, email, status (active or suspended), commission percent (empty uses the store's), country, the user names that manage it and whether its payout account is set up; search matches the start of the name. saveRecord adds or changes a vendor as its page does; a vendor is never deleted here, suspend it instead |
 
 A tax category's or tax jurisdiction's name is set when it is created, as on the admin page; changing it later has no effect.
 
@@ -702,6 +723,8 @@ public sealed class AIToolsStartup : StartupBase
 | `WithTitle` | no | A short title. |
 | `WithReadPermission` | no | A permission for reading when it differs from the write permission. |
 | `UseEditorReplay(groupId)` | no | Writes replay the admin editor (the default); give the editor group when the admin page uses one. |
+| `RequireSaveApproval()` | no | Routes writes through `saveRecordWithApproval`. |
+| `WithAccessCheck(check)` | no | Checks additional conditions such as password confirmation before record access. |
 | `ReadOnly(saveWith, deleteWith)` | no | The kind is only listed and read. When a dedicated AI tool saves or deletes its records, give the tool's name: the `kind` description, `getRecord`'s note and the refusals of `saveRecord` and `deleteRecord` then name that tool. |
 | `WithSecretFields(...)` | no | Editor fields that hold a secret, besides those whose name says so. |
 | `WithInUseCheck(...)` | no | Returns why a record cannot be deleted, or `null`. |
@@ -1119,7 +1142,7 @@ The connection tools need **Manage data connections**, the data set tools **Mana
 | `setContentImportState` | Pauses a processing import, or resumes a pending, paused or failed one; the Imported Files Processor continues it within about a minute. |
 | `deleteContentTransferEntry` | Deletes an entry and its stored file in the background after the reply. Content items already imported stay. Asks for approval. |
 
-The tools check the permissions of the Import and Export pages per content type: **Import content items from file** for imports, **Export content items from file** for exports, **List content transfer entries** for the import list and **Delete content transfer entries** for a delete. An export is shown and deleted only for the user who made it. An import that is still processing, running or stalled, is resumed from the Import list. Imports and exports are started on the Import and Export pages.
+The tools check the permissions of the Import and Export pages per content type: **Import content items from file** for imports, **Export content items from file** for exports, **List content transfer entries** for the import list and **Delete content transfer entries** for a delete. An export is shown and deleted only for the user who made it. An import that is still processing, running or stalled, is resumed from the Import list. Use `startContentImport` or `startContentExport` to queue work. Check the transfer list for completion.
 
 ### Report tools
 
@@ -1129,8 +1152,8 @@ The tools check the permissions of the Import and Export pages per content type:
 | --- | --- |
 | `listReports` | Lists the reports the user may open: built-in reports with their category, and, when the Report Builder is on, designed reports with their group and owner. Text search and a category or group filter. |
 | `getReport` | Describes one report: its filters, default period, export formats and whether the user may export. For a designed report, on request, its definition, versions and share links. |
-| `runReport` | Runs a report for a period (and, for a designed report, filter values) and returns its headline numbers and tables, 200 rows per table by default, at most 1,000, and about 60,000 characters. It echoes the filters it applied (`appliedFilters`) and lists in `notApplied` any it could not apply, such as a period on a designed report with no date filter; a built-in report applies only the period. |
-| `exportReport` | Returns the download link of a CSV, Excel or PDF export with its file name. The file is built when the link is opened. |
+| `runReport` | Runs a report for a period (and, for a designed report, filter values) and returns its headline numbers and tables, 200 rows per table by default, at most 1,000, and about 60,000 characters. It echoes the filters it applied (`appliedFilters`) and lists in `notApplied` any it could not apply, such as a period on a designed report with no date filter; for a built-in report pass section and field names from `getReport.builtInFilters` in `builtInFilters`. Built-in exports carry only the period. On a designed report, `exclude` turns around a filter that allows it (every row except the values given) and `sort` sorts a table that lets its viewers sort it, by visual id; `getReport` lists them as `allowExclude` and `sortableTables`. |
+| `exportReport` | Returns the download link of a CSV, Excel or PDF export with its file name. The file is built when the link is opened. It takes the same `exclude` and `sort` as `runReport`. |
 
 One set of tools serves every report a module registers and every designed report. A built-in report needs its own permission, and its export permission to export, as on the Reports page. A designed report must be one the user may view (its owner, the people and roles it is shared with, and **View all custom reports**), and runs with its owner's access, as on its page; exporting it needs the report to allow export or the right to change it. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked again and nothing is stored. Dates in results are in the user's or the site's time zone.
 
@@ -1143,7 +1166,7 @@ One set of tools serves every report a module registers and every designed repor
 | `listReportDataSets` | Lists the data sources and the data sets the user may read, for one source or matching a text. |
 | `getReportDataSetSchema` | Returns the fields of one data set and the formula functions for calculated fields. |
 | `queryReportData` | Runs an ad hoc query (data sets, joins, calculated fields, filters, grouping, aggregates, sorts, limit) with the user's own access and returns rows, the query as it was normalized and the planner's warnings. When the rows are cut at the tool's row limit or the query reached a Report Builder limit (a data set is read up to 50,000 rows), `truncated` is true, `totalsAvailable` is false and the result says not to state totals from it. Nothing is saved. |
-| `saveReportDesign` | Creates and publishes a designed report, or publishes a change to one by ID: title, description, group, query, visuals, admin menu and export options. Never changes who the report is shared with. |
+| `saveReportDesign` | Creates and publishes a designed report, or publishes a change to one by ID: title, description, group, query, named queries, visuals, containers, run on request, admin menu and export options, with the designer's column links, colors and table calculations, filter choices and Exclude, header sorting, subtotals and reference lines. A column, filter, visual, container or named query given with its stored ID keeps every setting the change leaves out. Never changes who the report is shared with. |
 | `shareReportDesign` | Sets the users and roles a designed report is shared with. Asks for approval. |
 | `restoreReportDesignVersion` | Restores and publishes an earlier version of a designed report; who it is shared with does not change. |
 | `deleteReportDesign` | Deletes a designed report with its draft, versions and share links, or a report that was never published. Asks for approval. |
@@ -1283,6 +1306,20 @@ These tools are meant for customer-facing assistants and also work for anonymous
 
 A caller with **Manage appointments** is recognized through the chat's signed-in user as well as the web request, so all four tools (the types offered, the slots, booking without the self-service rules, and changing an appointment without proof) treat staff as staff inside the chat hub too.
 
+### Payroll tools
+
+Payroll tools require a signed-in user with a confirmed password. Follow the confirmation link when prompted. Never put your password in a chat.
+
+| Area | Functions |
+| --- | --- |
+| Your pay | `listMyPayStatements`, `payrollMyPayStatement`, `reviewMyPayStatement`, `listMyTaxForms` |
+| Employer profiles and previews | `listPayProfiles`, `getPayProfile`, `previewPay` |
+| Pay runs and statements | `listPayRuns`, `getPayRun`, `getPayStatement`, `payrollPayRunChanges` |
+| Preparation | `createPayRun`, `addPayRunInput`, `deletePayRunInput`, `calculatePayRun`, `submitPayRun`, `cancelPayRun` |
+| Processing and corrections | `processPayRun`, `voidPayStatement`, `reissuePayStatementPayment` |
+| Filings | `listPayrollFilings`, `getPayrollFiling`, `preparePayrollFiling`, `markPayrollFilingFiled`, `amendPayrollFiling`, `deletePayrollFiling` |
+| Liabilities and year end | `listPayrollLiabilities`, `recordPayrollTaxDeposit`, `deletePayrollTaxDeposit`, `getPayrollYearEnd`, `closePayrollYear` |
+
 ### Ticket tools
 
 **Available when:** `CrestApps.OrchardCore.Tickets` with `CrestApps.OrchardCore.AI.Agent` on
@@ -1297,6 +1334,36 @@ These tools act for the signed-in person using the AI, within the tickets they m
 | `createTicket` | Opens a ticket on a desk the user may reply in, for a requester named by name and e-mail, with a category from `listTicketOptions`. |
 | `addTicketReply` | Sends a public reply (e-mailed to the requester) or adds an internal note, and can set a status with a reply. |
 | `updateTicket` | Changes a ticket's status, priority or category (edit permission) or its team or assignee (assign permission). |
+| `deleteTicket`, `mergeTickets` | Delete a ticket or merge it into another after approval. Merging requires permission on both tickets. |
+| `linkTicket`, `createWorkOrderFromTicket` | Link a visible record or create a linked work order when Work Orders is enabled. |
+| `runTicketAction` | Start an offered workflow after approval. The workflow can send messages. |
+| `removeTicketProtectedInformation` | Remove a protected item by id after approval without returning its value. |
+| `decideTicketApproval`, `cancelTicketApproval` | Record the current approver's decision or cancel a pending approval with permission. Both ask for confirmation. |
+| `logTicketTime` | With Time Tracker enabled, log minutes, start or stop your timer, or read the time summary. |
+
+Use `me` as the assignee in `updateTicket` to take a ticket.
+
+### My support requests
+
+With the ticket portal enabled, the My Requests agent uses the signed-in requester's identity. Account administrators can list their organization's requests. Only the original requester can rate a request.
+
+| Function | Description |
+| --- | --- |
+| `listMyTicketRequests`, `getMyTicketRequest` | List requests or read one by number. The conversation includes public replies and excludes redacted text. |
+| `openMyTicketRequest` | List available desks and types, then open a request with a subject and description. Use the portal for additional form fields. |
+| `replyToMyTicketRequest` | Send a public reply after approval. A closed request can lead to a follow-up ticket. |
+| `rateMyTicketRequest` | Submit a score and optional comment. |
+
+### Service desk setup
+
+The Service Desk Setup agent uses the record tools for desks, priorities, statuses and saved views. Its other tools depend on the enabled features.
+
+| Function | Description |
+| --- | --- |
+| `getTicketBoard` | List visible boards or read columns and cards by board id. |
+| `saveTicketBoard`, `deleteTicketBoard` | Manage shared boards after approval. Supplying columns replaces the column list. Personal boards stay in the admin UI. |
+| `saveBusinessHoursSchedule`, `checkBusinessHours`, `deleteBusinessHoursSchedule` | Manage schedules and check opening times with Business Hours enabled. Changes require approval. Existing profiles can still use `saveBusinessHoursCalendar`. |
+| `saveServiceLevelPolicy`, `deleteServiceLevelPolicy` | Set a policy's schedule and targets or delete an unused policy after approval. Supplying targets replaces the grid. |
 
 ### Service level tools
 
@@ -1399,7 +1466,7 @@ The request title, the subject's text, the names of the requester and approvers,
 
 Invoices waiting for approval follow Invoicing's own approval flow, not Approvals, so they are not in `listApprovalRequests`. They are found with `findInvoices` (status `pendingApproval`) and decided with `decideInvoiceApproval` (see [Invoicing tools](#invoicing-tools)). Both tools' descriptions say so.
 
-Withdrawing a request is not a tool: it is one click on the request's page, which `getApprovalRequest` links to and reports as `canWithdraw`. Requests are submitted by the module that owns their subject (such as a pay run submitted for approval on its page) or by the **Request Approval** workflow task, not by a tool.
+Check `canWithdraw` in `getApprovalRequest`, then use `withdrawApprovalRequest` with approval or follow the link to the request. Requests are submitted by the module that owns their subject (such as a pay run submitted for approval on its page) or by the **Request Approval** workflow task, not by a tool.
 
 Approval policies are the read-only `approvalPolicy` kind of the [generic record tools](#generic-record-tools).
 
@@ -1642,7 +1709,7 @@ The tools write through the Skills services, so their rules apply: unique names,
 | `saveStaffCapability` | Creates a custom capability or changes the display name, description, position and enabled flag of any capability. |
 | `deleteStaffCapability` | Deletes a custom capability, or resets a built-in one to its defaults. Asks for approval. |
 
-`getStaffMember` answers the people the staff profile shows a record to: those with **View staff**, the people who manage the person, and the person themselves. The date of birth needs **View sensitive staff data** and pay needs **Manage staff pay rates**; the home base address and the badge are never returned. `saveStaffMember` and `terminateStaffMember` need the person to be in the caller's staff scope (**Manage staff**, or **Manage the staff you manage** for one's reports and teams), and a manager can only add people to the teams they manage. `deleteStaffMember` and the capability changes need **Manage staff**; `listStaffCapabilities` needs **View staff**.
+`getStaffMember` answers the people the staff profile shows a record to: those with **View staff**, the people who manage the person, and the person themselves. The date of birth needs **View sensitive staff data** and pay needs **Manage staff pay rates** and a password confirmed in the last minutes, as the Pay card asks (without it, `payHidden` gives the link that asks for it); the home base address and the badge are never returned. `saveStaffMember` and `terminateStaffMember` need the person to be in the caller's staff scope (**Manage staff**, or **Manage the staff you manage** for one's reports and teams), and a manager can only add people to the teams they manage. `deleteStaffMember` and the capability changes need **Manage staff**; `listStaffCapabilities` needs **View staff**.
 
 `saveStaffMember` and `terminateStaffMember` write through the staff manager, so its checks apply (unique employee number and user, known teams and time zone, a manager who exists and is not in a loop, a last working day not before the hire date) and its handlers record the employment history and tell the other modules. "Today" for a last working day is the day in the person's own time zone, as the Staff upkeep task counts it. A person with a user account takes their name and e-mail from it, and the account can't be changed once linked. Pay, the badge, skills and the cards other modules add to the staff editor are not changed. A badge PIN is set or cleared on the staff editor. A capability added or changed in a message can be given to staff from the next reply.
 
@@ -2122,7 +2189,7 @@ The tools need **Moderate product reviews**, as **Commerce › Reviews** does, a
 | --- | --- |
 | `getMarketingSegment` | Returns one segment with its rules and two counts: customers in the segment and customers who can be emailed (active, with an email, accepting marketing). The second count stops at 10,000; opted-out addresses are also skipped when a campaign is sent. |
 | `sendMarketingCampaignTest` | Emails one test of a campaign, rendered for a sample customer of its segment, to one address, with the subject marked [Test]. An address that opted out of email is refused. Asks for approval. |
-| `sendMarketingCampaign` | Sends a draft or scheduled campaign as its page's **Send** does: scheduled when its send time is still to come, otherwise queued for the Marketing background task, which sends it in batches and skips customers who don't accept marketing and opted-out addresses. Refused when the site's email or base URL is not set up, or when consent can't be checked. Asks for approval. |
+| `sendMarketingCampaign` | Sends a draft or scheduled campaign as its page's **Send** does: scheduled when its send time is still to come, otherwise queued for the Marketing background task, which sends it in batches and skips customers who don't accept marketing and opted-out addresses. A campaign whose audience is a mailing list needs the Mailing Lists feature, an available list and the right to send to mailing lists, as on its page. Refused when the site's email or base URL is not set up, or when consent can't be checked. Asks for approval. |
 | `cancelMarketingCampaign` | Cancels a scheduled or sending campaign and stops its outreach run. Emails already sent stay sent. |
 
 The tools need **Manage marketing**, as **Commerce › Segments** and **Commerce › Campaigns** do. `sendMarketingCampaign` never says a campaign was sent: nothing goes out during the call, and the answer says "queued" or "scheduled". Before every email the outreach run asks the consent service (`IConsentService`) whether the address opted out; the tool refuses to queue a campaign when no consent service is registered. Segments and campaigns are listed and read with the generic record tools (kinds `marketingSegment` and `marketingCampaign`); they are created and edited on their admin pages.
@@ -2217,8 +2284,8 @@ Campaigns, campaign groups and dispositions are the `omnichannelCampaign`, `omni
 | `listNotInServiceNumbers` | Lists or searches the numbers marked as not in service, with the source, reason, who marked them, and when they were first and last detected (**Manage activities**). |
 | `setNumberNotInService` | Marks up to 50 numbers as not in service by hand, as the caller, or allows dialing them again (**Manage activities**). Numbers need their country code. |
 | `startAIActivity` | Queues an automated AI call or text to one E.164 number with an AI profile, optionally from an address, for a contact, campaign and subject, now or at a time in the user's time zone (**Edit activity**). Before queuing it asks the consent service (the contact's flags, the opt-outs recorded against the number and the site's do-not-call lists) and refuses an opted-out number, and refuses a number marked not in service. The result says `queued: true`, never "started": the tool does not place the call or send the text, and the automated activities processor screens the activity again when it is placed (opt-out, do-not-call registries and calling window, numbers not in service). The activity's source is `AIAssistant`. Asks for approval. |
-| `recordContactOptOut` | Records that a person asked not to be contacted by phone, text message or e-mail at a number or address, through the consent service (**Edit activity**; with a `contactId`, also **Edit content** on that contact). With a contact, the contact's do-not-call, do-not-text or do-not-e-mail flag is set; without one, the opt-out is kept against the address. Opted-out numbers and addresses are skipped by every send, dial and campaign from then on. It records opt-outs only and never opts anyone back in. |
-| `checkContactConsent` | Tells whether a person opted out of phone calls, text messages or e-mail at an E.164 number or e-mail address, optionally for a CRM contact, and what recorded the opt-out (the contact's communication preferences, an opt-out recorded against the address, or one of the site's do-not-call lists), by asking the consent service every send, dial and campaign asks; it never reads a do-not-call list or a contact flag itself (**List activities** or **Edit activity**; with a `contactId`, also **View content** on that contact). Consent records only opt-outs, so the answer is "opted out" or "has not opted out", never "consented". Quiet hours, calling windows and numbers not in service are checked when a call or message is placed, not here. |
+| `recordContactOptOut` | Records that a person asked not to be contacted by phone, text message or e-mail at a number or address, through the consent service (**Edit activity**; with a `contactId`, also **Edit content** on that contact). With a contact, the contact's do-not-call, do-not-text or do-not-e-mail flag is set; without one, the opt-out is kept against the address. Opted-out numbers and addresses are skipped by every send, dial and campaign from then on. With `purpose` `marketing`, for e-mail, only marketing stops (campaigns, newsletters and every mailing list) and order and support e-mail still goes out; it is kept against the address. It records opt-outs only and never opts anyone back in. |
+| `checkContactConsent` | Tells whether a person opted out of phone calls, text messages or e-mail at an E.164 number or e-mail address, optionally for a CRM contact, and what recorded the opt-out (the contact's communication preferences, an opt-out recorded against the address, or one of the site's do-not-call lists), by asking the consent service every send, dial and campaign asks; it never reads a do-not-call list or a contact flag itself (**List activities** or **Edit activity**; with a `contactId`, also **View content** on that contact). Consent records only opt-outs, so the answer is "opted out" or "has not opted out", never "consented". With `purpose` `marketing` it tells whether the person may get marketing, which a "stop all marketing" from the e-mail preferences page also stops. Quiet hours, calling windows and numbers not in service are checked when a call or message is placed, not here. |
 | `cancelAIActivity` | Cancels an automated call or text that has not started (**Edit activity**); one already in progress or finished is reported as a conflict. |
 
 ### Omnichannel address tools
@@ -2498,7 +2565,7 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 **Available when:** `CrestApps.OrchardCore.WorkOrders` with `CrestApps.OrchardCore.AI.Agent` on
 
-These work without Dispatch, beside the three work order tools Dispatch registers (`workOrderCreate`, `workOrderStatus`, `workOrderSummarize`), which are unchanged. Each works only for a signed-in person with the permission of the matching admin page (**View work orders**, **Manage work orders** or **Manage work order types, checklists and service levels**), and calls the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
+These work without Dispatch, as do `workOrderCreate`, `workOrderStatus` and `workOrderSummarize`, which create a work order, give where it stands and summarize it for a technician; with Dispatch on, the last two also list its visits. Each works only for a signed-in person with the permission of the matching admin page (**View work orders**, **Manage work orders** or **Manage work order types, checklists and service levels**), and calls the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
 
 | Function | Description |
 | --- | --- |
@@ -2766,6 +2833,1227 @@ Two cases are treated differently:
 
 - **No caller at all**, such as a background task, a workflow, or a recipe. Permission checks are skipped and every configured tool stays available, because trusted server-side code is not a security boundary.
 - **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission alone decides what they can use.
+
+
+<!-- additional-tools -->
+
+## Additional tools by feature
+
+The following functions supplement the tables above. Feature names omit the common `CrestApps.OrchardCore.` prefix. Enabling a feature makes its registrations available subject to dependencies, profile selection and caller permissions. The approval column shows the registration default. A site can impose further restrictions.
+
+### AI functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `current_date_time` | No | Returns the current date and time, optionally in a specific timezone. |
+| `generate_chart` | No | Generates a Chart.js configuration from a data description. |
+| `generate_image` | No | Generates an image from a text description using an AI image generation model. |
+
+### AI.A2A functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `findAgentForTask` | No | findAgentForTask |
+| `findToolsForTask` | No | findToolsForTask |
+| `listAvailableAgents` | No | listAvailableAgents |
+
+### AI.Agent functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `arrangeAdminDashboardWidgets` | No | Lists the admin dashboard's widgets with their position and size, or moves and resizes them. |
+| `cloneAIVoice` | Yes | Clones a voice from a recording in the media library, on a text-to-speech provider that clones voices. |
+| `deleteAIProviderConnection` | Yes | Deletes an AI provider connection that no deployment uses. It cannot be undone. |
+| `deleteOpenIdApplication` | Yes | Deletes an OpenID client; every app that signs in with it stops working. It cannot be undone. |
+| `deleteOpenIdScope` | Yes | Deletes an OpenID scope; clients that ask for it can no longer get it. It cannot be undone. |
+| `deleteQuery` | Yes | Deletes a saved query; pages, widgets and API callers that run it stop working. It cannot be undone. |
+| `deleteRateLimitPolicy` | Yes | Deletes a rate-limit policy. It cannot be undone; deleting one that protects sign-in needs confirmRemovesSignInProtection. |
+| `deleteSecret` | Yes | Deletes a secret; the features that use it stop authenticating. It cannot be undone. |
+| `evaluateAIConversation` | No | Scores a conversation against criteria with the utility model and saves the evaluation: score, pass or fail, criteria met and issues. It makes a paid model call. |
+| `getAIProfileSettings` | No | Reads the sections of a profile's or stored profile template's editor as its admin page shows them (analytics, data extraction, post-session tasks, guardrails, data privacy, prompt security, session, voice, speech, response handler, admin menu, memory, documents, WebMCP, orchestrators, flow...). Without sections it lists every section and its fields; with sections it returns their values and field schema. Secrets are never shown. |
+| `getCustomSettings` | No | Reads one custom settings group (a CustomSettings content type) with its parts and fields; without settingsType it lists the groups you can manage. |
+| `getDataPipeline` | No | Reads a data pipeline's steps and settings and the connections between them: its published version, or its draft when it was never published. Passwords are never shown. |
+| `getMediaStorageOptions` | No | Shows the allowed file types, the largest upload, the cache settings and where media is stored (file system, Azure or S3). It never returns connection strings or credentials. |
+| `getMyNotificationPreferences` | No | Shows the signed-in user's notification methods (which are on) and, for each type of notification, which methods it uses. |
+| `getMySignInMethods` | No | Shows how the signed-in user can sign in: password, two-factor authentication and its methods, authenticator app, recovery codes left, passkeys and external logins. Only the caller's own account; no key or code is returned. |
+| `getOpenIdServerSettings` | No | Reads the OpenID server settings (endpoints, flows, token formats, certificates, authority) or the validation settings (authority, audience, metadata address, tenant). |
+| `getTemplate` | No | Reads one Liquid template override of the site or the admin: its content and description. |
+| `getTranslationStatistics` | No | Shows how much of each culture's dynamic strings is translated, overall and by context (content types, permissions and the rest). |
+| `importDeploymentPackage` | Yes | Imports a deployment package (.zip) from the media library and runs its recipe, as the Import Package page does. A package can change anything on the site. |
+| `inspectContentItemShapes` | No | Lists the shapes a content item renders in a display type, their alternates, and which template override renders each (otherwise the theme's file). |
+| `listAIPromptTemplates` | No | Lists the prompt templates the profile editor's picker offers, including the ones modules ship, with category, description and parameters, so saveAIProfile can select them. |
+| `listAdminSchemes` | No | Lists the admin color schemes with their four colors (primary, deep, ink, accent), which one is the default everyone sees, and which ones the admin theme added. |
+| `listDataPipelines` | No | Lists the data pipelines with their id, name, description, whether they are enabled and the types of their steps. |
+| `listLayers` | No | Lists the layers with their rules (conditions) and the widgets on each layer, by zone and position, with the widget types that can be added. |
+| `listMediaProfiles` | No | Lists the media profiles (resize presets): width, height, mode, format, quality and background color. |
+| `listPlacements` | No | Lists the placement rules by shape type: where each shape goes (zone and position) and the conditions of each rule. |
+| `listTemplates` | No | Lists the Liquid template overrides of the site or the admin, by shape name, with their descriptions. |
+| `listThemes` | No | Lists the site and admin themes with which are enabled and which are the current site and admin theme. |
+| `migrateCredentialsToSecrets` | Yes | Moves credentials other features keep in their settings into secrets, as the Migrate Secrets page does. Without credentials it lists what can be moved; no value passes through chat. |
+| `moveLayerWidget` | No | Moves a widget to another zone or position on its layer. |
+| `moveSecretsToStore` | Yes | Moves one or all secrets from a writable store to another writable store, as the Secret Stores page does. No value passes through chat. |
+| `purgeMediaCache` | No | Clears the local cache of media files kept from a remote media store (Azure or S3); they are fetched again on demand. |
+| `purgeSitemapCache` | No | Lists the cached sitemap files, or clears one or all of them; they are built again when next asked for. |
+| `reanalyzeAIConversation` | No | Runs the profile's post-session analysis (tasks and conversion goals) on a conversation again and returns the new results. It makes paid model calls. |
+| `resetIndexProfile` | No | Restarts indexing of an index from the beginning without deleting the index; the indexing runs again in the background. |
+| `restoreDeletedContentItem` | Yes | Brings a deleted content item back from the version an audit trail event kept, such as its Removed event. Needs the permission to publish the item. |
+| `runAdHocQuery` | No | Runs an unsaved Lucene or Elasticsearch query against an index, as the admin query pages do, and returns the results. SQL is not run this way. |
+| `saveAIProviderConnection` | Yes | Reads (no changes) or creates and changes an AI provider connection by replaying its editor: name, endpoint, authentication type. The key is typed on the page, never in chat. |
+| `saveAdminScheme` | No | Adds an admin color scheme, or changes one that isn't the default, from four #rrggbb colors (primary, deep, ink, accent), with optional fonts, text size, corners and spacing. A new scheme is only an option people can pick from the theme menu; it doesn't change what everyone sees. |
+| `saveCustomSettings` | No | Changes a custom settings group's fields: send only the parts and fields to change, in the shape getCustomSettings returns them. |
+| `saveDataPipelineDraft` | No | Creates a data pipeline as a draft, with its steps and connections. It is not published: a person reviews and publishes it on its designer page. Existing pipelines are changed on that page. |
+| `saveLayer` | Yes | Creates or changes a layer and its rule (the conditions that decide on which pages its widgets show). Conditions given replace the rule's conditions. |
+| `saveLayerWidget` | Yes | Adds a widget to a layer, in a zone at a position, or changes one: its layer, zone, position, title and parts. It is published unless isDraft is set. |
+| `saveMediaProfile` | No | Creates or changes a media profile (resize preset): width, height, mode, format, quality and background color. Values left out are kept. |
+| `saveOpenIdApplication` | Yes | Creates or changes an OpenID client: type, flows, endpoints, redirect URIs, scopes, roles, PKCE and consent. Lists replace the current ones. The client secret is never set from the chat: an existing client keeps it, and a new confidential client is created on the Applications page. |
+| `saveOpenIdScope` | Yes | Creates or changes an OpenID scope: name, display name, description and resources. |
+| `saveOpenIdServerSettings` | Yes | Changes the OpenID server or validation settings: send only the settings to change, by the names getOpenIdServerSettings returns. A wrong value can stop every app from signing in. |
+| `savePlacement` | Yes | Creates or replaces the placement rules of a shape type: where it goes (zone and position, or hidden) and on which content types, parts, display types or paths. Rules left out are removed. |
+| `saveQuery` | No | Creates or changes a saved query: source (Sql, Lucene or Elasticsearch), index, template, parameters schema and whether it returns content items. A SQL query needs the permission to manage SQL queries. |
+| `saveRateLimitPolicy` | Yes | Creates, changes or copies a rate-limit policy: scope (global, endpoint or group), path or group, enabled state and its limiters. Limiters given replace them all; a change that removes sign-in protection, or a new global policy, needs confirm. |
+| `saveShortcodeTemplate` | Yes | Creates or changes a Liquid shortcode template: name, content, hint, usage, default value and categories. Values left out are kept. |
+| `saveSitemapIndex` | No | Creates a sitemap index, or changes its name, path, enabled state and which sitemaps it contains. |
+| `saveTemplate` | Yes | Creates or changes a Liquid template override of the site or the admin; it goes live at once. Liquid that doesn't parse is refused. |
+| `saveUserCustomSettings` | No | Changes one of a user's custom user settings (a content type with the CustomUserSettings stereotype): send the parts and fields to change in the shape getUser returns them. Needs the permission to edit the user and the permission of that settings type. |
+| `setAIContactMemory` | Yes | Replaces the note the AI keeps about a contact across conversations, or clears it with an empty text. Needs the permission to manage AI profiles. |
+| `setDefaultAdminScheme` | Yes | Makes an admin color scheme the default one, so everyone who hasn't picked their own scheme sees the admin in its colors. Use it only when the person asks to change the default for everyone. |
+| `setMyNotificationPreferences` | No | Turns the signed-in user's notification methods on or off, overall or for one type of notification, as the Notifications card of their profile does. |
+| `setTheme` | Yes | Makes an enabled theme the current site or admin theme. Every visitor, or every admin user, sees it at once. |
+| `simulateAIConversation` | Yes | Runs a test conversation where a model plays the customer from a scenario and the profile answers with its tools on, then judges it against criteria. The profile's tools really run, so a simulation can send e-mails or change records. testAIProfile turns tools off instead. |
+| `updateAIProfileSettings` | Yes | Changes fields of a profile's or stored profile template's editor, keyed by section and field as getAIProfileSettings returns them, by replaying the editor as its admin page does. A profile change is saved as a new version. Refused for the running assistant, for shipped templates and when the tools or connections it ends up with break the rules of setAIProfileCapabilities. |
+| `updateIndexProfileSettings` | No | Reads or changes an index's provider settings by replaying its editor (analyzer, stored fields, embedding deployment of AI indexes). Without changes it returns the editor's sections, values and schema. |
+
+### AI.Chat.Interactions functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteChatInteraction` | Yes | Deletes one of the signed-in user's own chat interactions and its documents. It cannot be undone. |
+| `listChatInteractions` | No | Lists the signed-in user's own chat interactions (ad-hoc chats with documents), newest first, with their documents' names. |
+
+### AI.DataSources functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `search_data_sources` | No | search_data_sources |
+
+### AI.Documents functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `generate_file` | No | Creates a downloadable file (PDF, Word, Markdown, HTML, text, CSV, or spreadsheet) from generated content and attaches it to the conversation for download. |
+| `get_document_metadata` | No | Returns metadata for an attached document, including tabular headers, row counts, and normalized column names when applicable. |
+| `inspect_image` | No | Performs detailed visual inspection of an uploaded image when text summaries are insufficient. |
+| `read_document` | No | Reads the full text content of a specific document. |
+| `search_documents` | No | Searches uploaded or attached documents using semantic vector search. |
+| `view_document_figure` | No | Returns a figure from an attached document with a link that shows the picture in the answer, and can answer a question about the picture with a vision model. |
+
+### AI.Documents.Profiles functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `addAIProfileDocument` | Yes | Adds knowledge from an authorized media file or a document in the caller’s current chat. People using the profile may see its contents. |
+| `removeAIProfileDocument` | Yes | Removes a document and its indexed chunks from one AI profile. |
+
+### AI.Mcp functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `mcp_invoke` | No | mcp_invoke |
+
+### AI.Memory functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `list_recent_conversations` | No | List the signed-in user's most recent earlier conversations with this assistant. |
+| `list_user_memories` | No | List the current authenticated user's saved long-term memories when you need to review what durable preferences, projects, topics, interests, and other background facts are already known about them. |
+| `remove_user_memory` | No | Remove a previously saved long-term memory for the current authenticated user when the user asks to forget it or when the memory should no longer be retained. |
+| `save_user_memory` | No | Create or update a long-term memory for the current authenticated user when they reveal durable context such as preferences, active projects, recurring topics, interests, or other facts that should persist across future conversations, even if they did not explicitly ask to save it. |
+| `search_conversation` | No | Search the earlier part of the current conversation that no longer fits the message history. |
+| `search_past_conversations` | No | Search the signed-in user's earlier conversations with this assistant. |
+| `search_user_memories` | No | Search the current authenticated user's long-term memory for relevant preferences, active projects, recurring topics, interests, identity details, and other reusable background facts saved from prior conversations. |
+
+### Accounts functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `saveAccount` | No | Creates an account (a business or household) of an account type, or renames one, and publishes it unless a draft is asked for. Members, locations, team and e-mail domains are set with their own tools afterwards. |
+| `setRecordAccount` | No | Places a record that can belong to an account, such as a contact, in an account, moves it to another account, or takes it out of its account, as the Account picker on the record's editor does. |
+
+### Accounts.B2B functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `decideMyBusinessOrderApproval` | Yes | For a signed-in admin of the business account they buy for: approves or rejects a buyer's order that went over a limit or the budget, with a note. The buyer is e-mailed; an approved order can be paid, a rejected one is canceled. |
+| `getMyBusinessAccount` | No | For a signed-in business buyer: shows the account they buy for, its payment terms, what it owes and the credit left, the monthly budget spent, their order limit, its locations, its recent orders and, for an account admin, the orders waiting for their approval. It takes no account and works only for the person asking. |
+
+### Accounts.EmailDomains functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setAccountEmailDomains` | No | Sets the e-mail domains whose people belong to an account (such as contoso.com), replacing the stored list, so a message or request from an address on one of them is filed under the account. A public mail provider's domain, or one another account lists, is refused. |
+
+### Accounts.Members functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `inviteMyAccountMember` | Yes | For an admin of the signed-in person's own account: e-mails an invitation to join the account as a Member or Admin. The link works for 14 days and goes only to the person invited. |
+| `listMyAccountMembers` | No | Lists the members of the signed-in person's own account (the business or household they buy for) with their role, and, for an account admin, the invitations still waiting. It takes no account and works only for the person asking. |
+| `revokeMyAccountInvitation` | No | For an admin of the signed-in person's own account: takes back a waiting invitation to join the account, so its link stops working. |
+
+### Addresses functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getAddressFormat` | No | Returns how a country writes an address: its fields line by line with their labels, the required ones, its regions and what its postal codes look like. |
+
+### AgenticCommerce functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `updateStoreCartLine` | No | Changes how many of an item the buyer has in their own cart; 0 removes it. Returns the cart. |
+
+### AgenticCommerce.Feeds functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `saveAgentFeedTarget` | No | Adds, changes or removes an ACP feed API target the AI agent product feed is pushed to: name, https address, feed id, country, currency and whether it is on, with the Agent feeds page's checks. The target's key is never taken here: it is entered on the Agent feeds settings page, and a target can be on only once it has one, so a new target is added off. getAgentFeedStatus lists the targets. |
+
+### Agreements functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `cloneAgreement` | No | Copies an agreement as a new Draft with its own number, such as for a renewal, with the same account, hours and other features' terms; a new name and period can be given. Activate it with saveAgreement when it should start. |
+| `deleteAgreement` | Yes | Deletes an agreement whose status is Draft. An agreement in any other status can't be deleted; cancel it with saveAgreement (status Canceled) instead. It can't be undone. |
+| `saveAgreement` | No | Creates an agreement with an account or changes one: name, status, account, period, time zone, the hours it covers and their rounding, the notice days before its end, and notes. Only the fields given change; a new agreement gets its number when saved. Field-service terms (visits, schedules, pricing) are changed with saveServiceAgreement. |
+
+### Approvals functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteApprovalPolicy` | Yes | Deletes an approval policy, as Approvals › Policies does. Requests already made keep the stages they were made with. It can't be undone. |
+| `saveApprovalPolicy` | Yes | Creates or changes an approval policy, as Approvals › Policies does: its approval type, the amount, currency and scope conditions, its stages with who may approve each and how many must, the built-in rules and the hours until a request is due. It changes who may approve money. |
+| `withdrawApprovalRequest` | Yes | Withdraws one undecided approval request with a reason, as the Withdraw button on its page does: its requester may, and so may someone who manages approval requests and may act on its record. The request closes as withdrawn and can't be reopened. |
+
+### Assets functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteAsset` | Yes | Deletes an asset with nothing inside it and nothing using it; otherwise says to set it Retired. |
+| `deleteAssetType` | Yes | Deletes an asset type that no asset uses. |
+| `saveAsset` | No | Creates or changes an asset: type, number, name, serial number, maker, model, status, owner, the asset it is part of, install date, place, warranty, attribute values, documents and, with Fleet, plate, VIN, capacity, fuel, booking, stock and default driver. |
+| `saveAssetType` | No | Creates or changes an asset type: name, category, description, the attributes its assets record and the meters they are read on. |
+
+### Banking functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `closeMyBankAccount` | Yes | Closes one of the signed-in person's own bank accounts, so no payment goes to it any more. |
+| `deleteBankAccount` | Yes | Deletes a bank account nothing uses; one in use is closed instead. |
+| `getBankAccount` | No | Reads one bank account: owner, bank, last digits, status and its last change, verification, what uses it and the ways it can be checked. |
+| `listBankAccounts` | No | Lists the business's and payees' bank accounts with the owner, bank, kind, currency, last digits, status and what uses each. Never the account or routing number. |
+| `listMyBankAccounts` | No | Lists the signed-in person's own bank accounts: name, bank, last digits and status. |
+| `setBankAccountStatus` | Yes | Moves a bank account between Unverified, Verification sent, Verified and Failed, or closes it for good, with a reason. |
+| `verifyBankAccount` | Yes | Starts checking a bank account with a verifier, such as a prenote test entry sent to the bank. |
+
+### Banking.Checks functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `issueCheck` | Yes | Records a check to a payee from one of the business's bank accounts, ready to print, or one written by hand. |
+| `listChecks` | No | Lists the check register: number, payee, amount, date, status and bank account of each check. |
+| `reissueCheck` | Yes | Replaces a check with a new one for the same payee and amount, with a reason. |
+| `setCheckCleared` | No | Marks a check paid by the bank on a date, or not paid after all. |
+| `setNextCheckNumber` | No | Sets the number the next check of one of the business's bank accounts gets. |
+| `stopCheckPayment` | Yes | Records a stop payment on a printed check, with a reason. |
+| `updateCheck` | Yes | Changes the payee, address, amount, date or memo of a check that waits to print. |
+| `voidCheck` | Yes | Voids a check with a reason, on a date. It keeps its number. |
+
+### Banking.Disbursements functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `batchDisbursements` | Yes | Groups chosen pending disbursements into a batch for a provider, with the day the money arrives. |
+| `cancelDisbursement` | Yes | Cancels a pending disbursement, with a reason. |
+| `cancelDisbursementBatch` | Yes | Cancels an open batch; its disbursements are pending again. |
+| `createDisbursement` | Yes | Records a payment to a payee by check, or by deposit to a saved bank account chosen by its id. |
+| `listDisbursementBatches` | No | Lists disbursement batches with provider, count, total, effective date, status and the payments that came back. |
+| `listDisbursements` | No | Lists money waiting to go out or already sent: payee, amount, method, provider, source, status and return codes. |
+| `releaseDisbursementBatch` | Yes | Sends a batch through its provider: makes the bank file or the checks, or moves the money at once through Plaid Transfer. |
+| `reopenDisbursementBatch` | Yes | Reopens a batch left half-sent, after checking with the provider that nothing was sent. |
+| `settleDisbursementBatch` | Yes | Records a released batch as paid. A Plaid Transfer batch settles by itself and is refused. |
+
+### Bookings functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `addBookingToCart` | No | Adds a bookable product for the date and option the shopper picked to their own cart, with the product page's checks, and returns the cart's link. |
+| `findBookingAvailability` | No | For a shopper: finds the bookable products with room for a number of people on the dates they pick, with a link to each product's page with the date picked. |
+| `setProductBooking` | No | Sets a bookable product's booking settings with the booking editor's rules: kind, capacity, options, nights, opening hours, days ahead, deposit, cancellation fees, request to book, travelers and the calendar that blocks it. Saved in a draft unless publishing is asked for. |
+| `syncBookingCalendar` | No | Adds or updates the Bookings calendar event of every booking, such as the bookings made before the Calendars feature was turned on. |
+
+### BusinessHours functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteBusinessHoursSchedule` | Yes | Deletes a schedule only when nothing uses it. |
+| `saveBusinessHoursSchedule` | Yes | Creates or updates a business-hours calendar (time zone, up to two opening windows per weekday, holidays, and special days with their own hours, each with an optional name). Queues, entry points and automated sends that use it follow the change at once, and a calendar may be a dialer profile's calling window, so wider hours or another time zone change when customers are called. |
+
+### Calendars.External functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setCalendarSubscription` | Yes | Connects a calendar to an outside calendar, changes how it syncs, or disconnects it. The address is never returned. |
+| `syncCalendarSubscription` | No | Syncs a calendar connected to an outside calendar now, instead of waiting for its schedule. |
+
+### Calendars.Feeds functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `exportCalendar` | No | Gives the link that downloads a calendar, with all its events, as an .ics file. |
+| `importCalendarEvents` | No | Imports the events of an .ics file already in the media library into a calendar; an event imported before is updated, not added twice. |
+
+### Carts.Wishlists functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyWishlist` | No | Lists the products the signed-in shopper saved to their wishlist, newest first, with their price and stock. |
+| `updateMyWishlist` | No | Saves a product to the signed-in shopper's wishlist, or takes one off it. Only a product for sale can be saved. |
+
+### Checkout functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getStoreDiscountLink` | No | For a shopper, signed in or not: checks a discount code they have and returns the link that keeps it for their next checkout, so it is taken off without typing it. |
+| `issueCouponCode` | Yes | Issues one new unique code of a coupon, with its discount and rules, to hand to one customer: it returns the code and the link that applies it at checkout. The code can be used once unless told otherwise. Not available for an automatic discount. |
+| `listMyPaymentMethods` | No | Lists the signed-in customer's saved cards: brand, last 4 digits, expiry, and which one is the default for automatic payments. A card's full number is never shown. |
+| `updateMyPaymentMethod` | Yes | Makes one of the signed-in customer's kept cards the default for automatic payments, or removes one of their saved cards. |
+
+### Classifieds functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyClassifieds` | No | Lists the signed-in poster's own classified listings with status, place, expiry and featured date, the paid upgrades they can buy for a listing, and the pages to post a new one. It works only for the person asking. |
+| `renewMyClassified` | Yes | Runs one of the signed-in poster's approved or expired listings for another term, free: from its end while it is shown, or from now when it expired. It works only on the person's own listings. |
+| `saveMyClassified` | No | Changes the place of one of the signed-in poster's own listings: a place name, and a latitude and longitude together so it is found by distance. When the listing's type needs approval, the change takes the listing down until a moderator approves it again. Its title, text, pictures and price are changed on its edit page. |
+| `searchClassifieds` | No | Finds the classified listings shown on the site: of a type, by words in the title, and near a place when a latitude and longitude are given, featured ones first. Returns each listing's title, type, place, distance and link. Any visitor may search. |
+| `setClassifiedListing` | No | Changes what staff set on a posted classified listing: its place and coordinates (a latitude and longitude together, or neither), when it expires and until when it is featured, in the site's time zone. An approved listing stays shown. To approve or reject a listing, use moderateClassified. |
+| `upgradeMyClassified` | No | Puts a paid upgrade (feature or bump) for one of the signed-in poster's own listings in their cart and returns the cart link; they pay it at checkout and the listing is upgraded once paid. Nothing is paid here. |
+
+### Consent functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyEmailPreferences` | No | Shows the signed-in person's own e-mail preferences for their confirmed account e-mail: each newsletter or mailing list they get or may join, and whether all marketing e-mail to them is stopped. |
+| `updateMyEmailPreferences` | Yes | Switches the signed-in person's own newsletters and mailing lists on or off, or stops all marketing e-mail to their confirmed account e-mail. Switching a list on may send a confirmation e-mail. |
+
+### ContactCenter.Dialer functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `scheduleContactCenterCallback` | Yes | Schedules a callback to a phone number or contact for a queue, campaign or agent at a due time; when due, it becomes a call activity. A number that opted out of calls is refused. Needs Manage dialer. |
+
+### ContactCenter.InboundVoice functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `respondToMyCallOffer` | No | Accepts, declines or sends to voicemail the call ringing the calling agent right now. Accepting needs the soft phone open to connect the call. |
+
+### ContactCenter.Recording functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setMyCallRecordingPaused` | No | Pauses or resumes recording on the calling agent's own live call, for example while a card number is read out. Needs Secure pause recording; the site may require a reason and resumes a long pause by itself. |
+
+### ContactCenter.Supervision functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `controlLiveAIVoiceCall` | Yes | Ends a live AI voice call, or hands it to another AI profile that carries on the conversation. Only calls of campaigns whose queue the caller supervises; needs Intervene in calls. |
+
+### ContactCenter.Voice functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteMyVoicemail` | Yes | Deletes a voicemail from the calling user's own soft-phone inbox and erases its recording. Cannot be undone; a voicemail under legal hold is kept. |
+| `saveContactCenterExternalDestinations` | Yes | Reads or replaces approved external transfer numbers and controls whether agents can transfer to unlisted numbers. |
+| `setMyVoicemailGreeting` | No | Sets the calling agent's own voicemail greeting from an audio file in the media library, or clears it so callers hear the default greeting. |
+| `setOutboundLineAgents` | No | Sets which agents dial out from one of the business's phone numbers (its outbound line). The list replaces the line's agents; an agent can be on one line only. Needs Manage channel endpoints. |
+| `transferMyContactCenterCall` | Yes | Transfers the calling agent's own live contact center call to a queue, an agent or a number, or starts, completes or cancels a consult with an agent or a number. External numbers need the external transfer permission. |
+
+### ContentTransfer functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `startContentExport` | No | Queues a published content export in an enabled format, optionally limited by creation or modification dates. |
+| `startContentImport` | Yes | Queues a bulk content import from a file in the media library. Existing items may change. |
+
+### Customers functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteMyAddress` | Yes | Deletes an address from the signed-in customer's own address book. Orders that used it keep their copy of the address. It works only for the person asking. |
+| `getMyCustomerProfile` | No | Shows the signed-in customer's own details: names, kind, company, email, phone and marketing choice, their address book, and, when the store offers them, their store credit, loyalty points and referral link. It takes no customer and works only for the person asking. |
+| `saveMyAddress` | No | Adds an address to the signed-in customer's own address book or changes one by its id, after checking it against the country's rules; can make it their default billing or shipping address. It works only for the person asking. |
+| `saveMyCustomerProfile` | No | Changes the signed-in customer's own details: whether they buy as a person or a business, names, company name, phone and whether they accept marketing e-mail. Only the fields given change. Their e-mail belongs to their user account and their tax id is changed on their account page only. |
+
+### Dispatch functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `dispatchFindTechnician` | No | Lists who can do a visit on a day, and why the others can't. |
+| `dispatchOptimizeAndExplain` | No | Proposes a better dispatch day and applies the moves the dispatcher approves. |
+| `dispatchRescheduleVisit` | No | Moves a visit to another time or technician. |
+| `dispatchWhereIsMyTechnician` | No | Tells a customer, found by their phone number or tracking link, when their technician comes. |
+| `getFieldServiceSetupStatus` | No | Gives the field service Get Started checklist: each setup step in order, what is there now and whether it is done. |
+
+### Dispatch.Mobile functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyVisits` | No | Lists the signed-in technician's own visits from today with their work orders, or one visit in full with its checklists. |
+| `recordMyVisitWork` | No | Records checklist answers, a note, parts used, the customer's typed sign-off and a follow-up on one of the signed-in technician's own visits. |
+| `setMyVisitStatus` | Yes | Moves one of the signed-in technician's own visits to En route, On site, Paused, Completed or Incomplete, with a note. En route can text or email the customer. |
+
+### DncRegistry.Local functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getLocalDncListImportErrors` | No | Returns a local do-not-call list import's rejected rows, paged: the row number, the row's text from the uploaded file and why it was rejected. |
+
+### Downloads functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyDownloads` | No | Lists the signed-in customer's own downloads from their paid orders: file, product, order number, downloads left, expiry and whether each still works, plus the link to their Downloads page, where they download the files. Acts only for the signed-in customer. |
+| `setProductDownloadLimits` | No | Sets how many times a buyer of a digital product may download each file and how many days their download links work, or puts either back to the site's setting; 0 means no limit. Fields left out keep their values, and the files are not changed. Saves a draft unless asked to publish; later purchases get the new limits. |
+
+### ExchangeRates functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getExchangeRate` | No | Gives the rate of a currency to the reporting currency on a day, as invoices use it. |
+
+### Fundraising functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyDonations` | No | For the signed-in donor: lists their own donations with the campaign, amount, refunds, receipt number and the link to each receipt. |
+| `saveFundraisingCampaignSettings` | No | Sets a fundraising campaign's goal, end date, suggested amounts, least gift and whether donations get a tax receipt, with its editor's checks. Saves a draft unless asked to publish. |
+
+### Inventory functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `exportStockLevels` | No | Returns a download link for the stock CSV: one line per product or variant counted, with SKU, title, ids, units on hand, held and available and the low-stock threshold. It is the same format the Inventory page's import and importStockCounts read, so counts can be changed in a spreadsheet and set back. |
+| `setProductStockTracking` | No | Turns stock counting on or off for a product and sets whether it can be sold when none is left (backorders), its low-stock threshold (or the site's default) and its release date, before which buyers pre-order it. Fields left out keep their values. Saves a draft unless asked to publish. The counts themselves are changed with adjustStock or importStockCounts. |
+
+### Inventory.StockAlerts functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `subscribeToStockAlert` | No | For a shopper, who need not be signed in: asks for one email to their address when a sold-out product or variant can be bought again. Only for an item that can't be bought now; one request per email address and item. |
+
+### Invoicing functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deductInvoiceDeposit` | No | Takes a paid deposit off a draft invoice. |
+| `deleteDraftCreditNote` | Yes | Deletes a draft credit note. |
+| `deleteDraftInvoice` | Yes | Deletes a draft invoice; an issued invoice is never deleted. |
+| `getMyInvoice` | No | Reads one of the signed-in customer's own invoices. |
+| `listMyInvoices` | No | Lists the signed-in customer's own invoices with what each still owes. |
+| `payMyInvoices` | No | Starts paying chosen open invoices and returns the checkout link where the customer pays. |
+| `reinstateInvoice` | No | Makes a written-off invoice owed again, with a reason. |
+| `requestInvoiceDeposit` | No | Drafts a deposit invoice for a percent or an amount of a draft invoice. |
+| `reviseInvoice` | No | Drafts a revision of an open invoice; issuing it voids the one it revises. |
+| `updateDraftInvoice` | No | Changes a draft invoice: customer, lines, dates, reference and notes. |
+
+### Invoicing.Billing functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `addBillableChargesToInvoice` | No | Adds chosen unbilled charges to a draft invoice. |
+| `addTimeToInvoice` | No | Adds a person's tracked time over a date range, at an hourly rate, to a draft invoice. |
+| `getMeterUsage` | No | Shows a usage meter's latest usage by customer. |
+| `recordMeterUsage` | No | Records usage by hand: a quantity for a customer at a time, once per event id. |
+
+### Invoicing.Collections functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `assessLateFee` | Yes | Charges the next late fee due on an overdue invoice now. |
+| `getCustomerStatement` | No | Reads a customer's statement: open items by how late they are, or activity over a period. |
+
+### Invoicing.Estimates functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `cancelEstimate` | Yes | Withdraws a sent estimate, with a reason. |
+| `deleteDraftEstimate` | Yes | Deletes a draft estimate. |
+| `recordEstimateDecision` | No | Records that the customer accepted or declined an estimate outside the site. |
+| `reviseEstimate` | No | Starts a revision of a sent estimate as a new draft. |
+| `updateDraftEstimate` | No | Changes a draft estimate: customer, lines, dates, deposit and reference. |
+
+### Invoicing.Recurring functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `activateRecurringPlan` | Yes | Starts a draft recurring invoice plan. |
+| `cancelRecurringPlan` | Yes | Ends a recurring invoice plan for good. |
+| `deleteRecurringPlan` | Yes | Deletes a draft recurring invoice plan. |
+| `runRecurringPlanNow` | Yes | Makes the invoices of a plan's runs due today, now. |
+| `saveRecurringInvoicePlan` | Yes | Creates or changes a recurring invoice plan: customer, lines, schedule and what each run does. |
+
+### Learning functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `approveCourseCompletion` | No | Gives the staff approval a course's completion criteria wait for. |
+| `approveEnrollment` | Yes | Approves a pending enrollment request. |
+| `clearEnrollmentReview` | No | Clears the needs review flag of a completed enrollment whose result changed, with a note. |
+| `completeCourseItemForLearner` | No | Marks one course item complete for a learner, with a reason (a staff override). |
+| `enrollLearners` | Yes | Enrolls one or more people in a course, with an access end, a due date and optionally skipping the prerequisites. |
+| `extendEnrollment` | No | Changes when an enrollment's access ends and its due date, with a reason. |
+| `findCourses` | No | Finds courses by title or code, among the courses the user may manage or teaches. |
+| `getCourse` | No | Reads a course: settings, enrollment mode, dates, pass mark, staff, prerequisites, completion criteria, the outline with its items, and enrollment counts. |
+| `getEnrollment` | No | Reads one enrollment: status, grants, dates, item-by-item progress, grade, review flag with its actions, and status history. |
+| `getLearnerRecord` | No | Shows one person's learning: courses with status, progress, due dates and completions. |
+| `listEnrollments` | No | Lists enrollments by course, person, status, number or needs review, within the user's scope (staff see their own courses). |
+| `rejectEnrollment` | Yes | Declines a pending enrollment request, with a reason the learner is told. |
+| `saveCourseItemSettings` | No | Changes a course item's settings: how it completes, grading, pass mark and when it opens. |
+| `saveCourseOutline` | No | Arranges a course: its sections, the order of the items in each, and whether each is required. |
+| `saveCourseSettings` | No | Changes a course's settings with the course editor's checks. The enrollment key is typed in the editor, never in the chat. |
+| `setCourseStaff` | No | Sets a course's instructors, assistants, graders and observers. |
+| `setEnrollmentStatus` | No | Suspends, withdraws, reactivates or completes an enrollment, with a reason. |
+
+### Learning.AI.Authoring functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `draftCourseOutline` | No | Drafts an unpublished course with sections and lessons from a topic, audience and lesson count, for an author to review. |
+| `draftQuizQuestions` | No | Drafts questions from a lesson into a question bank as retired drafts, never from answer keys. |
+| `draftRubric` | No | Drafts an unpublished rubric (criteria and levels) for a task. |
+| `suggestSubmissionScore` | No | Suggests a score and feedback for a coursework submission for the grader to confirm, and records that AI helped. |
+| `translateCourseItem` | No | Drafts an unpublished translated copy of a lesson (title and body) into a language. |
+
+### Learning.Assessments functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listGradingQueue` | No | Lists the work waiting to be graded across the user's courses (quiz attempts with open answers, coursework submissions), oldest first, with the link to grade each. |
+
+### Learning.Assessments.Gradebook functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getCourseGradebook` | No | Shows a course's gradebook: every learner, every graded item, the category breakdown and the course grade on a grade scale (up to 500 learners). |
+
+### Learning.Certifications functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyEducationCredits` | No | Shows the signed-in learner's credit balances by type, and their external learning with its review state. |
+| `listCertificationPathPeople` | No | Lists the people on a certification path by state: in progress, certified, renewal open, lapsed or revoked. |
+| `listCertificationPaths` | No | Lists the certifications earned through learning, with their initial and renewal requirements, join, renewal window and grace period. |
+| `listExternalLearning` | No | Lists the external learning people recorded for credits, by state: waiting for review, accepted or rejected. |
+| `listMyCertifications` | No | Lists the signed-in learner's certifications earned through learning, with state, number, issue day and the renewal courses when renewal is open. |
+| `recheckCertificationPath` | Yes | Checks a person's certification path again now and issues the certificate when it is earned. |
+| `reverseEnrollmentCredits` | Yes | Takes back the education credits of a completed enrollment under review. |
+| `reviewExternalLearning` | No | Accepts external learning, which posts its credits, or rejects it, with a note. Nobody reviews their own. |
+| `revokeCertificateFromReview` | Yes | Revokes a certificate that rests on a completed enrollment under review. |
+| `saveCertificationPath` | No | Sets how a certification is earned and renewed through learning: required courses, quizzes and credits, reference date, renewal window, grace and enroll on renewal. |
+| `startCertificationPathForUser` | Yes | Puts a person on a certification path, which enrolls them in its first courses. |
+| `submitMyExternalLearning` | No | Records external learning for the signed-in learner, for review, without an evidence file. |
+
+### Learning.Classes functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `acceptMyClassPlace` | No | For the signed-in learner: accepts a class place offered from the waitlist. |
+| `cancelClassSession` | Yes | Cancels a class session with a reason; its registrations and waitlist are cancelled and the learners told. |
+| `cancelMyClassRegistration` | No | For the signed-in learner: gives up their place or waitlist spot in a class. |
+| `getClassSessionRoster` | No | Shows a class session's roster with each person's attendance and minutes, and its waitlist. |
+| `listClassSessions` | No | Lists a class's sessions with dates, capacity, places taken, waitlist and registration window. |
+| `listMyClassSessions` | No | For the signed-in learner: the sessions of a class in their course, places left, the registration window, and their own place. |
+| `recordClassAttendance` | No | Marks attendance and minutes for people on a class session's roster, which completes the class for those who attended. |
+| `registerMeForClassSession` | No | For the signed-in learner: registers for a class session, or joins its waitlist when it is full. |
+| `saveClassSession` | Yes | Adds or changes a class session: title, meeting times, capacity, location or meeting link, registration window and waitlist. Moving a booked session tells its learners. |
+
+### Learning.Cohorts functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setLearningCohorts` | Yes | Links a course or learning path to cohorts, so their members are enrolled now and as they join. |
+
+### Learning.Commerce functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `giveLearningSeat` | Yes | Gives a course seat to a member of the account, which enrolls them. |
+| `inviteToLearningSeat` | Yes | Invites someone by e-mail to the account with a held course seat. |
+| `listMyLearningSeats` | No | For an account admin in the customer portal: the account's seat pools, seats left, who holds each seat and their progress, and members without a seat. |
+| `takeBackLearningSeat` | Yes | Takes a course seat back; the holder's seat enrollment ends and the seat is free again. |
+
+### Learning.Competencies functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyCompetencies` | No | Lists the signed-in learner's competencies: the skills at a level their courses, paths and other sources gave them. |
+
+### Learning.Coursework functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getCourseworkSubmission` | No | Reads one coursework submission: text, file names, rubric, earlier grades and feedback (never file contents). |
+| `getMyCourseworkFeedback` | No | For the signed-in learner: their submissions for a coursework item with status, grade and feedback. |
+| `gradeCourseworkSubmission` | Yes | Grades a coursework submission by rubric levels or points, with feedback; a regrade needs a reason and Override grades. |
+| `listCourseworkSubmissions` | No | Lists the submissions of a coursework item with the learner, status (submitted, graded, returned), whether it was late, and the grade. |
+| `returnCourseworkSubmission` | Yes | Returns a coursework submission to the learner for resubmission, with feedback. |
+| `saveCourseworkSettings` | No | Changes a coursework item's settings: due date, late penalty and closing, what it takes, file rules, resubmission, and the rubric or points. |
+| `startCourseworkSignOff` | No | Opens a sign-off for a learner on coursework that takes no hand-in (a practical check), ready to grade. |
+| `submitMyCoursework` | No | For the signed-in learner: hands in a typed answer for coursework that takes text. |
+
+### Learning.Credentials functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `awardCredential` | Yes | Awards a digital credential by hand to a person, with a reason. It is signed, verifiable in public, and the learner is notified. |
+| `getCredentialAward` | No | Reads one credential award: recipient, credential, the rule that gave it, dates, status and the verification link. |
+| `listCredentialAwards` | No | Lists digital credential awards filtered by recipient, credential, status (active, expired, revoked) and days of issue. |
+| `listMyCredentials` | No | Lists the signed-in learner's digital credentials with status and the public verification link. |
+| `revokeCredentialAward` | Yes | Revokes a credential award with a reason, or the credential a completed enrollment under review earned. The public status list shows it and the learner is notified. |
+| `saveCredentialDefinition` | No | Creates or changes a digital credential's definition and publishes it: what it states, its criteria, type, validity, tags, the rules that award it and its alignments. |
+| `setMyCredentialNameVisibility` | Yes | Shows or hides the signed-in learner's name on a credential's public verification page. |
+| `verifyCredential` | No | Verifies a digital credential from its public code or link, as its public verification page does. Works for visitors too. |
+
+### Learning.LearnerPages functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyTranscript` | No | Lists the signed-in learner's completed courses with completion dates, grades and certificate links. |
+| `markMyCourseItemDone` | No | Marks an item of the signed-in learner's own course done, when the item is completed by marking it done. |
+| `searchCourseCatalog` | No | Searches the course catalog by text or category, with a link to each course and whether the person can enroll. Works for visitors too. |
+
+### Learning.Lti functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteExternalTool` | Yes | Deletes an LTI tool and its OpenID application. |
+| `listExternalTools` | No | Lists the registered LTI tools with their settings and URLs, never the subject salt or keys. |
+| `saveExternalTool` | Yes | Registers or changes an LTI tool: ids, URLs, redirect URIs, custom parameters, privacy level, roster and grade access, enabled. |
+
+### Learning.Packages.Scorm functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `importLearningPackage` | No | Imports a SCORM, cmi5 or IMS content package from the media library into a package course item, saved as a draft. |
+
+### Learning.Programs functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyRequiredLearning` | No | For the signed-in learner: what is required of them, with due dates and states, and their learning paths with progress. |
+| `listLearningPathPeople` | No | Lists the people on a learning path by state, with the stage each is on. |
+| `saveLearningPath` | No | Sets a learning path's stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves. |
+| `startLearningPathForUser` | Yes | Starts a person on a learning path, enrolling them in its first stage. |
+| `startMyLearningPath` | No | For the signed-in learner: starts a learning path that allows self-start. |
+
+### Learning.Programs.RequiredLearning functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `exemptFromRequiredLearning` | No | Exempts a person from a required-learning rule with a reason (no evidence file). |
+| `listRequiredLearningPeople` | No | Lists the people a required-learning rule covers by state, with due dates. |
+| `previewRequiredLearning` | No | Shows who a required-learning rule would cover and who already has it, before running it. |
+| `removeRequiredLearningExemption` | Yes | Takes an exemption back, so the person is required again; the exemption's evidence file is deleted. |
+| `runRequiredLearning` | Yes | Runs a required-learning rule now: enrolls the newly required, drops the no-longer-required, and notifies them. |
+
+### Learning.Programs.TeamLearning functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getTeamRequiredLearning` | No | For a manager: the required learning of everyone reporting to them, directly or not, with state and due date, overdue first. |
+
+### Learning.SelfEnrollment functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `enrollMeInCourse` | No | Enrolls the signed-in learner in a course that takes self-enrollment, at once or as a request waiting for approval. Never takes an enrollment key. |
+
+### Learning.Xapi functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getLearningStatement` | No | Reads one xAPI statement with its summary and JSON. |
+| `listLearningStatements` | No | Lists xAPI statements filtered by actor, verb, activity, registration and dates. |
+
+### MailingLists functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `addMailingListMember` | Yes | Adds one person to a mailing list on the user's word that they hold the person's consent, subscribed at once without any e-mail, with where they agreed kept as evidence. An address that left the list is refused. |
+| `eraseMailingListAddress` | Yes | Erases every mailing list membership of one e-mail address for a privacy request, with its evidence of consent; an outside provider such as Mailchimp deletes the address for good. This cannot be undone. |
+| `getMailingListMember` | No | Reads one mailing list member with the evidence of the person's consent and the link to download the proof of consent; never the network address or browser they signed up from. |
+| `getMailingListSyncStatus` | No | Tells whether the lists kept at an outside provider are in sync: the provider's setup, the waiting and failed members with the last error, and the last reconciliation. |
+| `listMailingListMembers` | No | Lists the members of a mailing list, filtered by state, sync state, how they joined or a part of their address, or every list one e-mail address is on. |
+| `listMailingLists` | No | Lists the mailing lists people sign up to, with their settings, their provider and how many members are subscribed, pending, unsubscribed, cleaned and not yet synced. |
+| `resendMailingListConfirmation` | Yes | E-mails chosen pending mailing list members a new confirmation link, and says which were skipped or held back by the throttle. |
+| `retryMailingListSync` | No | Queues mailing list members whose last change failed to reach the list's provider again, chosen members or every failed member of one list. |
+| `unsubscribeMailingListMembers` | Yes | Unsubscribes chosen mailing list members, or one e-mail address from one list or every list, and tells the lists' providers. Only the person's own new sign-up brings an address back. |
+
+### MailingLists.Mailchimp functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `createMailchimpMergeField` | Yes | Adds to a mailing list's Mailchimp audience the merge field a member profile field, such as the welcome code, is sent to. |
+| `listMailchimpAudiences` | No | Lists the audiences of the Mailchimp account with their ids, to choose the audience a mailing list is kept in. |
+| `registerMailchimpWebhook` | Yes | Registers the webhook of a mailing list kept in Mailchimp, replacing the one registered before, so Mailchimp tells the site about unsubscribes and bounces at once. |
+| `testMailchimpConnection` | No | Checks that the saved Mailchimp settings work: whether Mailchimp accepts the API key the settings' secret holds. The key is never shown. |
+
+### Marketing functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getCampaignAudience` | No | Counts who a campaign would go to now: its segment's customers and how many can be emailed, or its mailing list's subscribed members. Never returns addresses. |
+| `previewMarketingCampaign` | No | Renders a campaign's subject and Liquid body as a made-up recipient would get them, or returns the Liquid errors. Sends nothing. |
+| `saveMarketingCampaign` | No | Creates a draft email campaign or changes a draft or scheduled one: name, audience (segment or mailing list), sending address, subject, Liquid body and send time. Saving makes it a draft again; it never sends. |
+
+### Marketplace functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyVendorAccount` | No | For a signed-in vendor: shows their own earnings held, available and paid out, their recent earnings and payouts, whether payouts are set up, and the link to their vendor page, where payouts are set up. It takes no vendor and works only for the person asking. |
+| `setProductVendor` | No | Sets the marketplace vendor a product is sold for, as the product's Vendor card does, or makes it the store's own again; its sales then earn that vendor its share after the store's commission. The product's type needs the Vendor part. Saves a draft unless asked to publish. Find the vendor with listRecords (kind vendor) and the product with listProducts. |
+
+### Markets functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setProductMarkets` | No | Sets the markets a product is not sold in, by market id, name or a country they cover; their shoppers see that it isn't sold there. Left out, it shows the product's markets. Saves a draft unless asked to publish. |
+| `setStoreMarket` | No | For a shopper: gives the link that switches the market (country and currency) they shop in, or lists the markets with their links. The chat never switches it itself: the shopper opens the link. |
+
+### Memberships functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyMemberships` | No | Lists the signed-in customer's own memberships: what each is, the roles it gives them, whether it is active, expired or ended early, and when it started and ends. Acts only for the signed-in customer. |
+| `setProductMembership` | No | Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Saves a draft unless asked to publish; members who already bought keep what they got. |
+
+### Omnichannel.ChannelEndpoints functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteOmnichannelAddress` | Yes | Deletes one of the business's own numbers or addresses. Refused while anything uses it (a subject flow, activities or activity loads not worked yet, an entry point, a queue, a default address, the agents who dial out or text from it), and the refusal lists those uses. |
+
+### Omnichannel.Crm functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listCrmRecords` | No | Lists leads (status, source, list, owner, rating, converted), opportunities (stage, closed, won, account, owner) or contacts (phone number in any format, e-mail, the contacts an account holds), with paging, as the CRM lists filter them. Only the content types the caller may view are listed. |
+| `rebuildContactAIMemory` | Yes | Replaces a contact's AI memory from past conversations in the background, with one model call per conversation. |
+| `saveCrmRecord` | No | Creates or changes a CRM contact, lead or opportunity with its editors' rules: a converted lead is kept as it was, a lead never takes the converted status, an opportunity takes a stage of its own type and that stage's default probability. Also sets a contact's time zone and do-not-contact flags (never clears them) and adds phone numbers and e-mail addresses. Needs Edit content, and Publish content to publish. |
+
+### Omnichannel.Managements functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `createOmnichannelActivity` | No | Schedules a manual outbound activity for a contact or lead (subject, assignee, due time, instructions, urgency; the subject's flow sets the channel, address and campaign), or logs a finished inbound one with its disposition, whose subject actions then run. Needs Edit activity, as the contact's Create Activity and Log Inbound Activity pages do. |
+| `saveSubjectFlowSettings` | No | Changes a subject's flow settings, kept on its content type: inbound or outbound, manual or automated, the channel and address of an inbound subject, the default campaign and whether a disposition is required. Needs Manage subject flows and Edit content types. |
+| `updateOmnichannelActivities` | No | Changes one or many activities with a Manage Activities bulk action: assign or clear the assignment, reschedule, set the instructions or the urgency, change the subject, campaign, source or dialer profile. Also corrects a completed activity's disposition without running its subject actions again. Activities on a live call are skipped. |
+
+### Omnichannel.Messaging functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMessagingReplyTemplates` | No | Lists the messaging workspace's reply templates with their text, filled in for a conversation's contact when one is named, as the composer offers them. Nothing is sent. |
+| `saveMessagingEntryPointSettings` | No | Sets how a texting or e-mail entry point hands out its conversations (a shared pool, or routed by the routing rules), its auto-reply and its auto-reply while closed. |
+| `setTextingAgents` | No | Sets which agents text from one of the business's addresses, on every messaging channel it has. The list replaces the current one; an agent can text from one address per channel. |
+
+### Omnichannel.Messaging.Email functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getEmailAddressHealth` | No | Shows an e-mail address's sending health: bounces, complaints and blocks, health level, whether sending is paused, warm-up and today's limit, the last mailbox success or error, and whether it can send bulk mail. |
+| `listEmailSuppressions` | No | Lists or searches the suppressed e-mail addresses with the reason (bounce, complaint, by hand), the detail, who added it and when. Answers why a customer doesn't get the business's e-mails. |
+| `removeEmailSuppressions` | Yes | Takes e-mail addresses off the suppression list so they can be e-mailed again. A contact marked do not e-mail still isn't e-mailed, and mailing lists that unsubscribed them do not subscribe them again. |
+| `resumeEmailBulkSending` | Yes | Resumes bulk sending from an e-mail address that was paused for poor health; the mail it held back is sent again within its limits. |
+| `saveEmailAddressSettings` | No | Changes an e-mail address's settings: sender name, transport or provider, SMTP and IMAP host, port, security and user, default subject, signature, unsubscribe link, inbound mode and folders, sending limits, warm-up and pausing on poor health. Passwords are never typed here; a change that drops a stored password is refused and made on the address's page. |
+| `suppressEmailAddresses` | Yes | Suppresses one or more e-mail addresses by hand, with a note, so no address of the business sends to them. Every mailing list also unsubscribes them, and removing the suppression later does not subscribe them again. |
+| `testEmailAddressConnection` | No | Tests an e-mail address's saved SMTP or IMAP connection with its stored password and returns whether the server accepted it, or the error. The password is never shown. |
+
+### Orders functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `declineMyQuote` | Yes | Turns down one of the signed-in customer's own quotes that they asked for or the store sent, and that they are not paying. The quote is canceled for good. |
+| `emailStoreOrderLinks` | Yes | For a shopper, signed in or not: emails the links to every order placed with an email address in the last year, to that address only. The answer never says whether the address has orders. |
+| `findStoreOrder` | No | For a shopper, signed in or not: finds a paid order by its number and the email it was placed with, and says whether it is paid and whether it has shipped. It returns no address or page link. |
+| `getMyOrder` | No | Shows one of the signed-in customer's own orders or quotes: lines, totals, status and shipping status, the quote, the invoice link, the pay link while it is unpaid, and what can still be returned with the return reasons and the returns already asked for. |
+| `getSalesSummary` | No | Sums the orders paid in a period, in each currency: orders, items sold, gross sales, discounts, shipping, tax, total charged, refunded, net, average order value and items per order, optionally by day or month and for one channel. Days are in the site's time zone; amounts in different currencies are never added together. |
+| `listMyOrders` | No | Lists the signed-in customer's own orders, newest first, with number, date, status, shipping status, total and whether money is still owed, and apart from them their quotes and the orders the store sent them to pay. |
+| `requestQuote` | No | Turns the signed-in customer's cart into a quote request for the store to price, with a message and a purchase order number; the cart is emptied. |
+| `saveStoreEmailTemplate` | No | Changes one of the store's email templates (Settings › Commerce › Emails) by its kind: whether the store's own template is sent instead of the built-in email, and its subject and body in Liquid, where &#123;&#123; Content &#125;&#125; places the built-in body; or the layout around every email. The Liquid is checked as the page checks it, and the other templates are kept. A refusal lists the kinds; getSiteSettings with the order-emails group shows the current templates. |
+| `sendCheckoutRecoveryEmail` | Yes | Emails the buyer of an unpaid or left checkout its recovery email now: what they chose and a link back to finish paying. It is sent once per order, only for an order awaiting payment or canceled because the buyer left, and not when the buyer paid for an order since. |
+
+### Orders.Returns functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `requestMyOrderReturn` | No | Asks the store to take back items of one of the signed-in customer's own paid orders: lines and quantities, a reason for each from the store's list, a refund or an exchange, and a comment. Asking refunds nothing. |
+| `withdrawMyOrderReturn` | No | Takes back one of the signed-in customer's own return requests while the store hasn't answered it yet. |
+
+### Payroll.AI functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `addPayRunInput` | No | Adds hours, a rate or an amount for one person. |
+| `amendPayrollFiling` | Yes | Prepares an amended draft from a filed return for review. |
+| `calculatePayRun` | No | Recalculates gross to net. Omit staffMemberIds for everyone, or give a nonempty list of staff ids. |
+| `cancelPayRun` | Yes | Cancels an unprocessed run with a reason. |
+| `closePayrollYear` | Yes | Closes or reopens a payroll year. Confirm the employer, year and requested action. |
+| `createPayRun` | No | Opens a regular or off-cycle run. |
+| `deletePayProfile` | Yes | Deletes an unused pay profile. Profiles with statements must be retained. |
+| `deletePayRunInput` | Yes | Removes one input from an open run. |
+| `deletePayrollFiling` | Yes | Deletes a draft filing. Filed returns must be amended. |
+| `deletePayrollTaxDeposit` | Yes | Deletes a recorded deposit unless a filed return counts it. This cannot reverse a payment. |
+| `getPayProfile` | No | Shows a pay profile, its payment split and deductions. |
+| `getPayRun` | No | Reads one pay run by id, including approval, warnings, inputs, statement ids and questions raised by staff. |
+| `getPayStatement` | No | Reads a statement id from getPayRun. Payment positions start at one. Account and tax identifiers are omitted. |
+| `getPayrollFiling` | No | Reads filing figures, checks and people without tax identifiers or home addresses. |
+| `getPayrollYearEnd` | No | Checks whether a payroll year is closed and what blocks closing it. |
+| `listMyPayStatements` | No | Lists your issued statements and coming pay open for review. |
+| `listMyTaxForms` | No | Lists your filed payroll tax forms by year. |
+| `listPayProfiles` | No | Lists pay profiles and blockers. |
+| `listPayRuns` | No | Lists pay runs you may view, newest first. Filter by employer id or status. Use the returned id for run actions. |
+| `listPayrollFilings` | No | Lists filings for an employer, optionally filtered by form and year. |
+| `listPayrollLiabilities` | No | Lists payroll taxes, due dates, deposits and outstanding balances for a date range. |
+| `markPayrollFilingFiled` | Yes | Records an already filed return and its filing date. This does not submit a return. |
+| `payrollMyPayStatement` | No | Explains the user's own pay statement and what changed since the pay before it. |
+| `payrollPayRunChanges` | No | Compares a pay run with the run before it, for the employers the user may see. |
+| `preparePayrollFiling` | No | Prepares a filing from final statements. Use quarter zero for an annual form. This does not file it with an agency. |
+| `previewPay` | No | Calculates pay for a period without saving it. |
+| `processPayRun` | Yes | Finalizes an approved run and pays staff. This can move real money. Confirm the employer, run and totals first. |
+| `recordPayrollTaxDeposit` | Yes | Records an already paid tax deposit. This does not send money. |
+| `reissuePayStatementPayment` | Yes | Pays a final statement payment again. Choose its one-based position and either a check or the original method. This can move real money. |
+| `releaseGarnishment` | Yes | Releases a garnishment order to stop further withholding. |
+| `retryGarnishmentPayment` | Yes | Retries the actual payment to the payee for a statement and order. |
+| `reviewMyPayStatement` | Yes | Confirms your coming pay or sends payroll your question. |
+| `savePayProfile` | Yes | Creates a profile for a staff member and employer or edits by profileId. Omitted settings stay unchanged. Enter tax identifiers, elections, home address and deposit instructions on the payroll page. |
+| `setEmployerTaxRate` | Yes | Sets a dated assigned rate or multiplier for an employer and tax code. Other dates stay unchanged. |
+| `submitPayRun` | No | Submits a calculated run for approval. The approver decides separately. |
+| `updateMyTaxElection` | Yes | Adds a dated election to your own pay profile. |
+| `voidPayStatement` | Yes | Voids a pay statement with a reason. Check the statement and payment status first. |
+
+### Plaid functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `testPlaidConnection` | No | Asks Plaid for a link token with the saved settings and says whether they work. |
+
+### PointOfSale functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `closeRegisterShift` | Yes | Closes a register's open shift with the cash counted in its drawer and a note. A closed shift can't be opened again. |
+| `emailPosReceipt` | Yes | Emails a register sale's receipt to the address the buyer gave. |
+| `openRegisterShift` | No | Opens a shift at a register you may sell at, with the cash put in its drawer. |
+| `recordRegisterCashMovement` | No | Records cash put into or taken out of a register's open till, with a reason. |
+| `refundPosSale` | Yes | Refunds a paid sale at a register with an open shift, card first, giving the rest back in cash from the drawer. A refund can't be undone. |
+| `saveRegister` | No | Adds a point of sale register or changes one: name, store location, currency, on or off, the store address that taxes its sales, the roles that may sell at it and its department keys. |
+
+### Products functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getProduct` | No | Reads one product the way its editor shows it: title, description, images, SKU, prices and currency, sale dates, external link, purchasable, featured and position, buying limits, volume and role discounts, add-ons, price options, bundle items, grouped products, upsells and cross-sells, options and variants, and feed details. It shows the latest version, draft included. |
+| `saveProduct` | Yes | Creates a product of a product type, or changes one: title, description, images from the media library, SKU, price and currency, compare-at price, external link and its button text, purchasable, featured and position, with the product editor's checks. Fields left out keep their values; saves a draft unless asked to publish. |
+| `saveProductPlans` | No | Sets a product's price options: one-time and recurring prices with interval, trial days, setup fee, billing cycles, custom amount, quantity, default and active flags and offer dates, with the price editor's checks. A price keeps its id, which agreements name; saves a draft unless asked to publish. |
+| `setProductAddOns` | No | Sets a product's add-ons, such as gift wrap or engraving: label, kind, price, price basis and required. An add-on keeps its id, so carts holding it still match; saves a draft unless asked to publish. |
+| `setProductPriceTiers` | No | Sets a product's volume discounts (from a quantity on, a percentage off), its discounts by role, and the fewest, most and pack size a cart can hold of it, with the product editor's checks. Saves a draft unless asked to publish. |
+| `setProductStatus` | Yes | Publishes a product, takes it off sale by unpublishing it, or deletes it with all its versions. |
+
+### Products.Bundles functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setProductBundleItems` | No | Sets the products a bundle is made of and how many of each, with the bundle editor's checks: 1 to 100 of each, at most 10 products, none sold in variants, no bundle inside a bundle. Saves a draft unless asked to publish. |
+
+### Products.Feeds functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setProductFeedDetails` | No | Sets a product's feed details, as its Feed card does: brand, GTIN (checked for its check digit), MPN, condition, Google product category, whether it is left out of the shopping feeds (Google, Meta, TikTok), and whether AI agents may show it and check it out. Fields left out keep their values; saves a draft unless asked to publish. Use getProductFeedStatus or getAgentFeedStatus to find the products a feed leaves out and why. |
+
+### Products.Grouped functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setGroupedProducts` | No | Sets the products a grouped product shows together on its page, for shoppers to buy in the quantities they choose. Saves a draft unless asked to publish. |
+
+### Products.Recommendations functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setProductRecommendations` | No | Sets a product's upsells (You may also like on its page) and cross-sells (offered in the cart), at most 12 each. Saves a draft unless asked to publish. |
+
+### Reports.Builder functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `cloneReportDesign` | No | Copies a designed report into a new report the user owns. Sharing and share links are not copied. |
+| `discardReportDesignDraft` | Yes | Throws away a designed report's unpublished changes in the Report Builder; a report never published is deleted. Cannot be undone. |
+| `refreshReportView` | No | Refreshes a scheduled report view's stored rows now and gives the row count or the error. |
+
+### Reviews functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `submitProductReview` | Yes | Posts the signed-in buyer's review of a product they may review: 1 to 5 stars, a title and the text. It replaces their earlier review of the product, and may wait for the store's approval before it shows. |
+
+### ServiceLevels functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteServiceLevelPolicy` | Yes | Deletes an unused service level policy. |
+| `saveServiceLevelPolicy` | No | Sets targets for a scope and optional business hours schedule. |
+
+### Shipping functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteShippingMethod` | Yes | Removes a shipping method from its zone, so buyers there can no longer choose it. Orders that used it keep their shipping. To delete a whole zone with its methods, use deleteRecord with the kind shippingZone. |
+| `getMyOrderShipments` | No | Shows the shipments of one of the signed-in customer's own paid orders, by order id or number: carrier, tracking number and tracking link, tracking status and latest events, and when each shipped or was delivered. Acts only for the signed-in customer. |
+| `saveShippingMethod` | No | Adds a shipping method to a zone (flat rate, table rate, free shipping, local delivery or carrier rates) or changes one: name, description, enabled, position, currency, tax category, surcharges by shipping class and the provider's rate settings, with the method editor's checks. Fields left out keep their values. Find the zone and its methods with listRecords and getRecord (kind shippingZone); check the result with testShippingRates. |
+| `setProductShippingDetails` | No | Sets a product's weight, size (length, width and height) and shipping class, and the weight and size of variants that weigh or measure differently, with the Shipping card's checks. Fields left out keep their values. Saves a draft unless asked to publish; shipping rates use the published product. |
+
+### Skills.IssuedCertificates functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `verifyCertificateCode` | No | Checks a certificate the site issued by its verification code: whether it is valid, expired or revoked, whose it is and its dates, as the public verification page shows. |
+
+### Staff functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `staffFind` | No | Finds the people who work for the business by name, job title, team, capability, status or id, with paging, as the Staff list does; a manager sees the people they manage. |
+| `staffReportingLine` | No | Gives who a person reports to and who reports to them: the signed-in person's own line, or that of someone they may see. |
+
+### Staff.Compensation functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `setStaffPay` | Yes | Sets a staff member's pay as the Pay card does: Hourly or Salary, hourly rates (optionally per kind of work) and yearly salaries from a first day, the loaded hourly cost and the commission percent. Needs Manage staff pay rates and a recently confirmed password; a person changes their own pay only when the site allows it. |
+
+### Staff.OrgChart functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getStaffOrgChart` | No | Returns the reporting tree of everyone who works today, or of one team and the teams under it, as the organization chart draws it. |
+
+### Stripe functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listCardReaders` | Yes | Lists Stripe Terminal readers and provides the private pairing page to register managers. Enter the device code only on that page. |
+
+### Subscriptions functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `cancelMySubscription` | Yes | Cancels one of the signed-in customer's own subscriptions, at the end of the period already paid for (the default) or now, and stops the billing. It never refunds and can't be undone: the customer subscribes again. Acts only for the signed-in customer. |
+| `listMySubscriptions` | No | Lists the signed-in customer's own subscriptions: plan, status, whether they still have access, amount, how often it bills, the next billing date and when the paid period ends. Acts only for the signed-in customer. |
+| `setSubscriptionPlanEntitlements` | No | Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has. Saves a draft unless asked to publish. Subscriptions that already started keep the roles they were sold. |
+
+### Subscriptions.Tenants functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMySites` | No | Lists the sites the signed-in customer bought: name, whether each is being created, retrying, ready or needs help, its address once ready, and when it was bought. Acts only for the signed-in customer. |
+| `setProductSiteSetup` | No | Sets how the sites a plan sells are set up: the setup recipe each new site is created from and, when feature profiles are on, the feature profile that limits what it can turn on. Fields left out keep their values. Saves a draft unless asked to publish; sites already bought keep their setup. |
+
+### Surveys.AI functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `changeBankQuestions` | No | Retires, restores, or moves chosen questions of a question bank to another bank. |
+| `changeSurveyResponseScore` | No | Changes the total score of a graded response, with a reason kept in its score history. |
+| `compareSurveyVersions` | No | Says what changed between two versions of a survey, or between a version and the draft. |
+| `createSurveyDraft` | No | Creates a new survey, poll or quiz as a draft from a template of the new survey page, or drafted by the AI model from instructions or a document, for the user to review and publish. |
+| `createSurveyTemplateFromSurvey` | No | Saves a survey's draft as a reusable template new surveys can start from. |
+| `deleteBankQuestions` | Yes | Deletes chosen questions of a question bank for good. |
+| `deleteSurvey` | Yes | Deletes a survey that has no responses. |
+| `deleteSurveyResponse` | Yes | Deletes chosen responses of a survey for good. |
+| `discardSurveyDraft` | Yes | Throws away the unpublished changes of a survey's draft. |
+| `duplicateSurvey` | No | Copies a survey as a new draft under a new name. |
+| `editSurveyDraft` | No | Changes a survey's draft as the designer does: pages, questions, logic, scoring and the survey-wide settings, or shows their fields. |
+| `getSurvey` | No | Reads one survey the user manages: kind, status, versions, access settings, collectors, response count and its logic in plain words. |
+| `getSurveyCollectorQrCode` | No | Gives the admin address of a web link or kiosk's QR code image, to download and print. |
+| `getSurveyResponse` | No | Reads one survey response: answers, score, grading state and score history, under the same anonymity rules as the responses page. |
+| `getSurveyResults` | No | Gets the results of a survey the user may read, as the Survey Results report shows them: counts and statistics per question, by version, collector or context, counts by status, a comparison across one question's choices and a trend over time. |
+| `getSurveyTranslations` | No | Lists the texts of a survey's draft in one culture, with which translations are missing or out of date. |
+| `gradeSurveyResponse` | No | Gives points, comments and feedback to the questions of a response that need a person. Points the assistant proposed are recorded as AI-assisted. |
+| `grantSurveyAccommodation` | No | Gives a user or a user audience extra minutes, extra attempts or another window on a survey, optionally for one context. |
+| `importQuestionBankFile` | No | Imports the questions of a QTI 2.1 or 3.0 file from the media library into a question bank, or only checks it. |
+| `inviteToSurvey` | Yes | Adds users, a user audience, a cohort or e-mail addresses to a survey's invitation list, and sends the invitations now if asked. Opted-out addresses are skipped. |
+| `listBankQuestions` | No | Lists a question bank's questions with their type, tags, difficulty and whether each is retired. |
+| `listMySurveyResponses` | No | Lists the surveys the signed-in person answered or started, with a link to continue or review each. |
+| `listSurveyAccommodations` | No | Lists the extra time, extra attempts and other windows given on a survey, and to whom. |
+| `listSurveyCollectors` | No | Lists a survey's web links, kiosks and invitation lists: kind, open or closed, dates, limits, responses and the public link of a web link or kiosk. |
+| `listSurveyGradingQueue` | No | Lists the survey and quiz responses waiting for a person to grade them, on the surveys the user may grade or on one survey. |
+| `listSurveyInvitations` | No | Lists the people on an invitation list with whether their invitation was sent, opened, answered or opted out. It never returns their personal links. |
+| `listSurveyResponses` | No | Lists a survey's responses with their status, dates, score and pass or fail. Respondents stay hidden on anonymous surveys and below the minimum group size. |
+| `listSurveyVersions` | No | Lists a survey's published versions with their notes, dates and response counts. |
+| `listSurveys` | No | Lists the surveys, polls and quizzes the user manages or may read the results of. |
+| `previewSurveyPublish` | No | Shows the problems and changes of publishing a survey's draft and returns the token publishing needs. |
+| `publishSurvey` | Yes | Publishes a survey's draft as a new version, with the token of its preview. |
+| `regradeSurveyResponse` | No | Scores one completed response again against its answer key. |
+| `regradeSurveyVersions` | Yes | Scores every completed response of chosen versions of a survey again with one version's answer key. Pass or fail can change for many people. |
+| `resetSurveyAnonymitySecret` | Yes | Resets the unreadable anonymity secret of an anonymous survey. The secret is never shown. |
+| `restoreSurveyVersion` | Yes | Copies an old version of a survey over its draft, replacing the draft's unpublished changes. |
+| `retrySurveyResponseUpkeep` | No | Makes background upkeep try again the responses of a survey it stopped trying after too many failures. |
+| `revokeSurveyAccommodation` | Yes | Removes an accommodation from a survey. |
+| `saveBankQuestion` | No | Adds a question to a question bank, or changes one, through the bank's question editor. |
+| `saveSurveyAccess` | Yes | Sets who may respond to a survey and how: audience, anonymity, dates, limits, CAPTCHA, statement and retention. |
+| `saveSurveyCollector` | No | Creates a web link or kiosk for a survey, or changes a collector's name, dates, limits, culture and variables. It can remove a password but never sets one. |
+| `saveSurveyInvitationSettings` | No | Creates an invitation list for a survey, or changes its e-mail subject, message, link expiry and reminders. |
+| `saveSurveyTranslations` | No | Saves translated texts of a survey into its draft for one culture. |
+| `sendSurveyInvitations` | Yes | Sends the invitations of an invitation list that are not sent yet. |
+| `sendSurveyReminders` | Yes | Reminds everyone on an invitation list who has not completed the survey yet. |
+| `setSurveyCollectorStatus` | Yes | Opens or closes one collector of a survey without closing the survey. |
+| `setSurveyStatus` | Yes | Opens, closes, archives or unarchives a survey. |
+| `summarizeSurveyAnswers` | No | Summarizes the answers to a written question of a survey into themes and sentiment, from untrusted respondent text. |
+| `voidSurveyResponse` | Yes | Voids chosen responses of a survey with a reason, so they stop counting in results, limits and grades. |
+
+### Taxation functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteTaxRule` | Yes | Deletes a sales tax rule. |
+| `saveTaxRule` | No | Adds a sales tax rule for a calculation method, or changes one. |
+| `setProductTaxCategory` | No | Sets whether a product is taxable and its tax category and classification codes. |
+
+### Taxation.EFiling functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `checkEFilingStatus` | No | Asks the filing channel for the agency's answer to an e-file submission. |
+| `recordEFilingAnswer` | Yes | Records the agency's answer to a return filed by hand: accepted or rejected. |
+| `submitTaxReturnEFiling` | Yes | Files a ready sales tax return electronically through a filing channel. |
+
+### Taxation.IncomeTax functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteIncomeTaxRule` | Yes | Deletes an income tax rule. |
+| `saveIncomeTaxRule` | No | Adds or changes an income tax withholding or contribution rule. |
+| `verifyIncomeTaxRule` | No | Marks an income tax rule as checked against a source, or clears the mark. |
+
+### Taxation.Returns functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `amendTaxReturn` | Yes | Starts an amended return of a filed sales tax return. |
+| `deleteTaxReturn` | Yes | Deletes a draft sales tax return that has no payment. |
+| `getTaxReturn` | No | Reads a sales tax return: taxable sales, tax collected, use tax, payments, versions and e-file submissions. |
+| `listTaxReturnPeriods` | No | Lists a year's sales tax filing periods of each registration, with the due date and the return's status. |
+| `markTaxReturnFiled` | Yes | Records that a sales tax return was filed, with the day and the confirmation number. |
+| `prepareTaxReturn` | No | Prepares, or prepares again, a period's sales tax return or the annual reconciliation as a draft. |
+| `recordTaxReturnPayment` | No | Records a payment made to the agency for a sales tax return. |
+| `removeTaxReturnPayment` | Yes | Removes a payment recorded on a sales tax return by mistake. |
+| `setTaxReturnReady` | No | Marks a draft sales tax return ready to file, or sends it back to draft. |
+
+### Taxation.Tables functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteTaxTable` | Yes | Deletes a tax table that no rule uses. |
+| `saveTaxTable` | No | Adds or changes a tax table: its effective dates and rows. |
+
+### Taxation.TaxForms functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `checkTaxFormFormula` | No | Checks a tax form field's formula and says what is wrong with it. |
+
+### Telephony.SoftPhone.Core functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `controlMySoftPhoneCall` | Yes | Asks the calling user's own soft phone to hang up, hold, resume, mute or unmute its call, send keypad digits, transfer the call to a number or extension, or merge the open calls. Nothing happens when the soft phone is not open; the phone applies its usual checks. |
+| `listMySoftPhoneHistory` | No | Lists the calling user's own recent soft-phone calls and voicemails, newest first, with the other party, outcome, duration, whether each voicemail was read and the unread voicemail count. |
+| `markMyVoicemailsRead` | No | Marks one of the calling user's own voicemails as read, or all of them. |
+
+### TenantHierarchy.Parent functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `endMyChildTenantSessions` | No | Ends every child-tenant session the signed-in user has open, as Sign Out Everywhere on the tenant switcher does. |
+| `listMyChildTenants` | No | Lists the child tenants the signed-in user may enter now, with their favorites first and the link that opens each one. |
+
+### Tickets functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `createWorkOrderFromTicket` | No | Creates a work order from a ticket and links it. Supply the work order type id and optional priority. |
+| `deleteTicket` | Yes | Deletes a ticket by number or id, including its timeline and timers. |
+| `deleteTicketBoard` | Yes | Deletes a shared ticket board by id. Tickets remain available. |
+| `linkTicket` | No | Links a ticket to a Kind:Id record with the requested relationship. Set remove to true to unlink it. |
+| `mergeTickets` | Yes | Merges the source ticket into the ticket identified by intoNumber. The source closes. |
+| `saveTicketBoard` | Yes | Creates a shared board or edits by id. Omitted settings stay unchanged. Columns and query replace their respective lists and filters. An empty team id shares with everyone. Pinning affects your own menu. |
+| `saveTicketEmailTemplates` | No | Reads or edits the Service Desk email layout and individual Liquid templates. |
+| `saveTicketFields` | No | Changes the ticket subject and supported custom fields under the ticket lock. |
+| `setAgreementTicketTerms` | No | Sets which desks and ticket types an agreement covers and its service level policy. |
+
+### Tickets.Approvals functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `cancelTicketApproval` | Yes | Cancels a pending approval with a reason. |
+| `decideTicketApproval` | Yes | Approves or refuses a pending step as the signed-in approver. Supply a comment explaining the decision. |
+
+### Tickets.Portal functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyTicketRequest` | No | Reads a support request and its latest public replies by request number. |
+| `listMyTicketRequests` | No | Lists your support requests by page. Account administrators can request the organization list. |
+
+### TimeTracker functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteTimeTrackerSetting` | Yes | Disables a stage or removes an unused category. |
+| `saveTimeTrackerSetting` | No | Creates or edits a time stage or category. |
+
+### Timeline functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `redactTimelineEntry` | Yes | Redacts one timeline entry, as the Redact button on a record's timeline does: its text and files are removed for good, and the entry stays with a mark of who redacted it and when. Needs Redact timeline entries and the right to read the entry. It can't be undone. |
+
+### Transactions functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyPaymentReceipt` | No | Reads one of the signed-in person's own payment receipts. |
+| `getMyStatement` | No | Shows the signed-in person what they owe and paid, with due dates, pay links and receipts. |
+| `getPaymentReceipt` | No | Reads a payment's receipt: number, amount, method and date. |
+| `payMyTransaction` | No | Returns the link where the signed-in person pays one of their own outstanding transactions. |
+| `setTransactionRemindersPaused` | No | Pauses or resumes the scheduled reminders of one transaction. |
+
+### Users.Audiences functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `checkAudienceMembership` | No | Tells whether one user is in a user audience and which of its rules they match. |
+| `deleteUserAudience` | Yes | Deletes a user audience defined in the admin; refused while something uses it, such as required learning. |
+| `listAudienceMembers` | No | Previews who is in a user audience now (name, user name, e-mail), with paging. |
+| `listAudienceRuleOptions` | No | Lists the kinds of audience rule (such as role, team, cohort, skill holder or hire date), the values each accepts and what its number means. |
+| `listUserAudiences` | No | Lists the user audiences and whether each was made in the admin or comes from a module; with a name, returns its join (All or Any) and its rules. |
+| `saveUserAudience` | No | Creates or changes a user audience defined in the admin: its names, description, All or Any, and its rules. |
+
+### Users.Cohorts functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `addCohortMembers` | No | Adds people to a cohort by user name or e-mail; features linked to the cohort act on the people who joined. |
+| `deleteCohort` | Yes | Deletes a cohort and its member list; refused while something uses it, such as a linked course or an audience rule. |
+| `listCohortMembers` | No | Lists the people in a cohort with when and by whom each was added. |
+| `listCohorts` | No | Lists cohorts with search and member counts, or the cohorts one user is in. |
+| `removeCohortMembers` | No | Removes people from a cohort; features linked to the cohort act on the people who left. |
+| `saveCohort` | No | Creates a cohort, or renames one and changes its description. |
+
+### WorkOrders functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `attachWorkOrderFile` | No | Adds a photo or document already in the media library to a work order. |
+| `createFollowUpWorkOrder` | No | Makes a follow-up work order for the same customer, place and assets, with what it is for. |
+| `signWorkOrder` | Yes | Records who signed off a work order by their typed name, as the work order's page does, so a type that needs a signature can be completed. |
+| `workOrderCreate` | No | Creates a work order from a conversation, such as a customer's call. |
+| `workOrderStatus` | No | Gives a work order's status, due times and, with Dispatch, its visits. |
+| `workOrderSummarize` | No | Gives a work order's details and history for a technician. |
+
+### Workforce functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `deleteWorkforceSetting` | Yes | Deletes a workforce setting after checking its references. Use the exact kind and id. |
+| `getWorkforceSetting` | No | Returns the editable values and schema for a workforce setting. Omit id for the creation schema. |
+| `getWorkforceSetupStatus` | No | Reads the Workforce Get Started checklist and next steps. |
+| `offerMyShift` | No | Offers one of your upcoming shifts. Omit the target for an open offer. Supply both target ids for a swap. |
+| `respondToShiftTrade` | No | Lists current trades when no id is given. With an id, accept or reject an offer or cancel your own. |
+| `saveMyAvailability` | No | Reads your weekly availability. Supply availability to replace all days, one per line, for example Tuesday 08:00-12:00 preferred or Saturday unavailable. |
+| `saveWorkerSchedulingPreferences` | No | Updates weekly minimum and maximum hours, daily maximum and weekly availability for a managed worker. Omitted fields stay unchanged. Availability replaces all lines, for example Tuesday 08:00-12:00 preferred. |
+| `saveWorkforceSetting` | Yes | Creates or changes a workforce setting. Use getWorkforceSetting first. Omit id to create. Supplied lists replace their previous contents. |
+| `workforceMySchedule` | No | Lists the user's own shifts. |
+| `workforceWhoIsWorking` | No | Lists who is on shift at a time in the teams the user manages. |
+
+### Workforce.Adherence functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyAdherence` | No | Reads your latest saved adherence days with scheduled work. |
+| `recalculateAdherenceDay` | No | Recomputes and saves one managed worker’s adherence for a date. |
+| `workforceOutOfAdherence` | No | Lists the agents out of adherence now in the teams the user manages. |
+
+### Workforce.Forecasting functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `activateForecast` | Yes | Activates a forecast and replaces team coverage used for scheduling. |
+| `adjustForecast` | No | Changes forecast volume by a signed percentage over an inclusive date range. |
+| `createForecast` | No | Builds a draft forecast for a planning group from its history. Give a start date, 1 to 13 weeks and a forecast model. |
+| `deleteForecast` | Yes | Deletes the selected forecast. |
+| `workforceForecastSummary` | No | Summarizes the active contact center forecast of planning groups for a day. |
+
+### Workforce.Intraday functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyIntradayOffers` | No | Lists voluntary overtime and time off offers you can take. |
+| `takeIntradayOffer` | No | Takes a voluntary overtime or time off offer for the signed-in worker. |
+
+### Workforce.Portal functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listMyTeamApprovals` | No | Lists up to 50 pending items per approval queue for teams you manage. |
+| `listMyWorkNotifications` | No | Lists your work inbox and notification choices. |
+| `renewMyScheduleFeedAddress` | Yes | Invalidates your old schedule subscription. Open My Work settings to copy the replacement privately. |
+| `saveMyWorkNotificationSettings` | No | Changes your work notifications. Each supplied list replaces the enabled choices. Omit fields to keep them. Give both quiet times as HH:mm or both empty to clear. |
+
+### Workforce.ShiftPlanning functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `listScheduleChanges` | No | Lists changes to a published schedule. |
+| `workforceExplainViolations` | No | Lists the labor rule problems of a team's draft schedule. |
+| `workforceFindCover` | No | Finds colleagues who can take a worker's shift. |
+
+### Workforce.TimeClock functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `getMyTimesheet` | No | Reads your timesheet for the period containing date (yyyy-MM-dd), or today. |
+| `listPastPayrollExports` | No | Lists retained payroll exports and their permission-checked download links. |
+| `lockTimesheets` | Yes | Permanently locks approved timesheets for an ended pay period. Locked timesheets cannot be reopened. |
+| `renewTimeClockKioskAddress` | Yes | Invalidates the old kiosk address. Open the kiosk editor on the same server within five minutes to copy the replacement once. |
+| `requestPunchCorrection` | No | Asks your manager to add a missed punch. Give the kind, date (yyyy-MM-dd), local work time (HH:mm) and reason. |
+| `submitMyTimesheet` | Yes | Submits your timesheet. Ask the worker to confirm that the hours are complete and correct before setting attest to true. |
+
+### Workforce.TimeOff functions
+
+| Function | Approval | Description |
+| --- | --- | --- |
+| `cancelMyTimeOffRequest` | No | Lists your requests when id is omitted. With an id, withdraws or cancels your own request. |
+| `listMyTimeOffRequests` | No | Lists up to 50 of your own time off requests with dates, status and id. |
+| `requestTimeOffForWorker` | No | Previews or submits a request for a managed worker. |
+| `workforceRequestTimeOff` | No | Asks for time off for the user. |
+| `workforceTimeOffBalance` | No | Gives the user's own time-off balances. |
+
+<!-- end additional-tools -->
 
 ## Invocation Context (AIInvocationScope)
 

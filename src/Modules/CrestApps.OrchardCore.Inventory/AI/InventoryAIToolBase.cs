@@ -59,9 +59,16 @@ internal abstract class InventoryAIToolBase : AIFunction
     };
 
     /// <summary>
-    /// Gets the permission the caller needs.
+    /// Gets the permission the caller needs, or <see langword="null"/> for a tool that checks its own, such as one on a
+    /// product, which needs <c>EditContent</c> on it.
     /// </summary>
     protected abstract Permission Permission { get; }
+
+    /// <summary>
+    /// Gets whether a shopper who is not signed in may use the tool, as on the store's own pages. Such a tool runs with
+    /// no caller when nobody is signed in, and needs no <see cref="Permission"/>.
+    /// </summary>
+    protected virtual bool ForShoppers => false;
 
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
@@ -73,7 +80,8 @@ internal abstract class InventoryAIToolBase : AIFunction
         var caller = GetCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (!ForShoppers &&
+            (caller is null || authorizationService is null || (Permission is not null && !await authorizationService.AuthorizeAsync(caller, Permission))))
         {
             return NotAllowedMessage;
         }
@@ -371,6 +379,23 @@ internal abstract class InventoryAIToolBase : AIFunction
             JsonValueKind.String when int.TryParse(element.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) => number,
             _ => null,
         };
+
+    /// <summary>
+    /// Reads a yes or no argument.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="name">The argument's name.</param>
+    /// <returns>The value, or <see langword="null"/> when it is missing or not true or false.</returns>
+    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+        => ReadJson(arguments, name) is { } element
+            ? element.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.String when bool.TryParse(element.GetString(), out var parsed) => parsed,
+                _ => null,
+            }
+            : null;
 
     /// <summary>
     /// Reads the page and page size arguments, with the page size capped.

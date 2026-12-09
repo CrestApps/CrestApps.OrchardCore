@@ -84,6 +84,18 @@ public sealed class StripeToolTests
         _connect.Verify(connect => connect.DisconnectAsync(It.IsAny<bool>()), Times.Never);
     }
 
+    [Fact]
+    public async Task CardReadersRefusePairingCodesAndUnauthorizedCallersBeforeContactingStripe()
+    {
+        var tool = new ListCardReadersTool();
+        var refused = await AgentToolTestContext.InvokeAsync(tool, Build(), new() { ["code"] = SecretCanary });
+        Assert.Contains("without arguments", refused);
+        Assert.DoesNotContain(SecretCanary, refused);
+
+        var denied = await AgentToolTestContext.InvokeAsync(tool, Build(authorize: (_, _) => false), []);
+        Assert.Contains("cannot access", denied);
+    }
+
     private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);

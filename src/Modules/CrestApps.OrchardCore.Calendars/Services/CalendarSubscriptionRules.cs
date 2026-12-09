@@ -48,6 +48,48 @@ internal static class CalendarSubscriptionRules
     }
 
     /// <summary>
+    /// Gets the address a subscription keeps: the trimmed address for a provider that uses one (or an unknown provider),
+    /// and none for a provider that connects another way.
+    /// </summary>
+    /// <param name="provider">The provider, or <see langword="null"/> when it is not available.</param>
+    /// <param name="url">The address given.</param>
+    /// <returns>The address to keep, or <see langword="null"/>.</returns>
+    public static string NormalizeAddress(ICalendarProvider provider, string url)
+    {
+        return provider?.UsesAddress ?? true ? (string.IsNullOrWhiteSpace(url) ? null : url.Trim()) : null;
+    }
+
+    /// <summary>
+    /// Checks a subscription before it is stored, as the Subscription card does: an enabled subscription needs an available
+    /// provider, and an address with an accepted scheme.
+    /// </summary>
+    /// <param name="provider">The provider, or <see langword="null"/> when it is not available.</param>
+    /// <param name="url">The address, as <see cref="NormalizeAddress"/> keeps it.</param>
+    /// <param name="enabled">Whether the subscription should run.</param>
+    /// <returns>What is wrong, or <see cref="CalendarSubscriptionProblem.None"/>.</returns>
+    public static CalendarSubscriptionProblem Check(ICalendarProvider provider, string url, bool enabled)
+    {
+        var problem = CalendarSubscriptionProblem.None;
+
+        if (!enabled)
+        {
+            return problem;
+        }
+
+        if (provider is null)
+        {
+            problem |= CalendarSubscriptionProblem.ProviderNotAvailable;
+        }
+
+        if ((provider?.UsesAddress ?? true) && !string.IsNullOrEmpty(url) && !HasAllowedScheme(url))
+        {
+            problem |= CalendarSubscriptionProblem.AddressScheme;
+        }
+
+        return problem;
+    }
+
+    /// <summary>
     /// Stores a subscription on a calendar. Changing the provider or the address starts the synchronization over; saving again
     /// is how someone says a disconnected account was reconnected. The caller saves the calendar.
     /// </summary>

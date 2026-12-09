@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Tests.WorkOrders;
 /// <summary>
 /// The work order and service agreement AI tools are registered by the Work Orders module, on the feature of the page
 /// each mirrors, with a title, a description and the Field Service category, and ask for approval where they close or
-/// complete work, delete, or can lead to customer notices. The seven field service tools Dispatch registers are unchanged.
+/// complete work, record a sign-off, delete, or can lead to customer notices. The seven field service tools Dispatch registers are unchanged.
 /// </summary>
 public sealed class WorkOrderAIToolRegistrationTests
 {
@@ -27,6 +27,9 @@ public sealed class WorkOrderAIToolRegistrationTests
         (RecordWorkOrderPartUsedTool.ToolName, false, WorkOrdersPermissions.ManageWorkOrders.Name, typeof(WorkOrdersAIToolsStartup)),
         (AnswerWorkOrderChecklistTool.ToolName, false, WorkOrdersPermissions.ManageWorkOrders.Name, typeof(WorkOrdersAIToolsStartup)),
         (CompleteWorkOrderTool.ToolName, true, WorkOrdersPermissions.ManageWorkOrders.Name, typeof(WorkOrdersAIToolsStartup)),
+        (CreateFollowUpWorkOrderTool.ToolName, false, WorkOrdersPermissions.ManageWorkOrders.Name, typeof(WorkOrdersAIToolsStartup)),
+        (SignWorkOrderTool.ToolName, true, WorkOrdersPermissions.ManageWorkOrders.Name, typeof(WorkOrdersAIToolsStartup)),
+        (AttachWorkOrderFileTool.ToolName, false, WorkOrdersPermissions.ManageWorkOrders.Name, typeof(WorkOrdersAIToolsStartup)),
         (ListWorkOrderSettingsTool.ToolName, false, WorkOrdersPermissions.ManageWorkOrderSettings.Name, typeof(WorkOrdersAIToolsStartup)),
         (GetWorkOrderSettingTool.ToolName, false, WorkOrdersPermissions.ManageWorkOrderSettings.Name, typeof(WorkOrdersAIToolsStartup)),
         (SaveWorkOrderSettingTool.ToolName, false, WorkOrdersPermissions.ManageWorkOrderSettings.Name, typeof(WorkOrdersAIToolsStartup)),
@@ -76,7 +79,7 @@ public sealed class WorkOrderAIToolRegistrationTests
     }
 
     [Fact]
-    public void Startups_RegisterFifteenToolsWithSixApprovals_OnTheirFeatures_AndTheDispatchToolsAreUnchanged()
+    public void Startups_RegisterTwentyOneToolsWithSevenApprovals_OnTheirFeatures_AndTheDispatchToolsAreUnchanged()
     {
         // Act
         var workOrderTools = GetTools(typeof(WorkOrdersAIToolsStartup));
@@ -84,9 +87,13 @@ public sealed class WorkOrderAIToolRegistrationTests
         var dispatchTools = GetTools(typeof(CrestApps.OrchardCore.Dispatch.AIToolsStartup));
 
         // Assert
-        Assert.Equal(11, workOrderTools.Count);
+        // The tools that create, follow and summarize a work order are Work Orders' own, so they work without Dispatch.
+        Assert.Equal(17, workOrderTools.Count);
+        Assert.Contains("workOrderCreate", workOrderTools.Keys);
+        Assert.Contains("workOrderStatus", workOrderTools.Keys);
+        Assert.Contains("workOrderSummarize", workOrderTools.Keys);
         Assert.Equal(4, agreementTools.Count);
-        Assert.Equal(6, workOrderTools.Values.Concat(agreementTools.Values).Count(tool => tool.RequiresApproval));
+        Assert.Equal(7, workOrderTools.Values.Concat(agreementTools.Values).Count(tool => tool.RequiresApproval));
         Assert.Equal(WorkOrdersConstants.Features.WorkOrders, FeatureOf(typeof(WorkOrdersAIToolsStartup)));
         Assert.Equal(WorkOrdersConstants.Features.Agreements, FeatureOf(typeof(ServiceAgreementsAIToolsStartup)));
 
@@ -98,11 +105,10 @@ public sealed class WorkOrderAIToolRegistrationTests
         }
 
         Assert.Equal(
-            ["dispatchFindTechnician", "dispatchOptimizeAndExplain", "dispatchRescheduleVisit", "dispatchWhereIsMyTechnician", "workOrderCreate", "workOrderStatus", "workOrderSummarize"],
+            ["dispatchFindTechnician", "dispatchOptimizeAndExplain", "dispatchRescheduleVisit", "dispatchWhereIsMyTechnician"],
             dispatchTools.Keys.Order(StringComparer.Ordinal));
         Assert.Empty(workOrderTools.Keys.Concat(agreementTools.Keys).Intersect(dispatchTools.Keys));
         Assert.DoesNotContain("addWorkOrderNote", workOrderTools.Keys);
-        Assert.DoesNotContain("createFollowUpWorkOrder", workOrderTools.Keys);
     }
 
     internal static AIFunction Create(string toolName)
@@ -115,6 +121,9 @@ public sealed class WorkOrderAIToolRegistrationTests
             RecordWorkOrderPartUsedTool.ToolName => new RecordWorkOrderPartUsedTool(),
             AnswerWorkOrderChecklistTool.ToolName => new AnswerWorkOrderChecklistTool(),
             CompleteWorkOrderTool.ToolName => new CompleteWorkOrderTool(),
+            CreateFollowUpWorkOrderTool.ToolName => new CreateFollowUpWorkOrderTool(),
+            SignWorkOrderTool.ToolName => new SignWorkOrderTool(),
+            AttachWorkOrderFileTool.ToolName => new AttachWorkOrderFileTool(),
             ListWorkOrderSettingsTool.ToolName => new ListWorkOrderSettingsTool(),
             GetWorkOrderSettingTool.ToolName => new GetWorkOrderSettingTool(),
             SaveWorkOrderSettingTool.ToolName => new SaveWorkOrderSettingTool(),

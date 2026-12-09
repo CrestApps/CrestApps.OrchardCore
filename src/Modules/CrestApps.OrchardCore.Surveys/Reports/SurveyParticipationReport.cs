@@ -16,12 +16,10 @@ namespace CrestApps.OrchardCore.Surveys.Reports;
 /// </summary>
 internal sealed class SurveyParticipationReport : IReport
 {
-    private const int MaxMembers = 5000;
-
     private readonly SurveyReportData _data;
-    private readonly SurveyResultsQueries _queries;
     private readonly SurveyRespondentNames _names;
     private readonly IServiceProvider _serviceProvider;
+    private readonly SurveyAudienceParticipation _participation;
 
     internal readonly IStringLocalizer S;
 
@@ -33,9 +31,9 @@ internal sealed class SurveyParticipationReport : IReport
         IStringLocalizer<SurveyParticipationReport> stringLocalizer)
     {
         _data = data;
-        _queries = queries;
         _names = names;
         _serviceProvider = serviceProvider;
+        _participation = new SurveyAudienceParticipation(queries, serviceProvider);
         S = stringLocalizer;
     }
 
@@ -69,7 +67,7 @@ internal sealed class SurveyParticipationReport : IReport
 
         var audienceName = context.Filter.GetOrDefault<string>(SurveyReportKeys.AudienceId);
 
-        if (string.IsNullOrEmpty(audienceName) || _serviceProvider.GetService<IUserAudienceService>() is not { } audiences)
+        if (string.IsNullOrEmpty(audienceName) || _serviceProvider.GetService<IUserAudienceService>() is null)
         {
             return Message(scope.Survey.Title, S["Choose a user audience."].Value);
         }
@@ -81,30 +79,15 @@ internal sealed class SurveyParticipationReport : IReport
             return Message(scope.Survey.Title, S["Choose one of the survey's own audiences."].Value);
         }
 
-        var members = new List<string>();
-        int count;
-
-        do
-        {
-            (count, var page) = await audiences.GetMembersAsync(audienceName, members.Count, SurveysConstants.PageSize, cancellationToken);
-            members.AddRange(page);
-
-            if (page.Count == 0)
-            {
-                break;
-            }
-        }
-        while (members.Count < count && members.Count < MaxMembers);
-
-        scope.ResultsScope.CompletedOnly = true;
-        var completed = (await _queries.ListRowsAsync(scope.ResultsScope, cancellationToken))
-            .Where(row => !string.IsNullOrEmpty(row.UserId))
-            .GroupBy(row => row.UserId, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Max(row => row.CompletedUtc), StringComparer.Ordinal);
-
+        // The members (up to SurveyAudienceParticipation.MaxMembers) and when each last completed the survey, as the AI
+        // results tool reads them.
+        var participation = await _participation.ReadAsync(audienceName, scope.ResultsScope, cancellationToken);
+        var count = participation.Count;
+        var members = participation.Members;
+        var completed = participation.Completed;
         var rows = new List<ReportRow>();
 
-        foreach (var member in members.Distinct(StringComparer.Ordinal))
+        foreach (var member in members)
         {
             var done = completed.TryGetValue(member, out var when);
 

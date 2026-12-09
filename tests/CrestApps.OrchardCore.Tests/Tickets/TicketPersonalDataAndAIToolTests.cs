@@ -1,4 +1,7 @@
 using System.Security.Claims;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.Tickets.Controllers;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Parties.Models;
@@ -145,6 +148,87 @@ public sealed class TicketPersonalDataAndAIToolTests
         Assert.Equal("The user may not assign this ticket.", assign?.ToString());
         tickets.Verify(service => service.UpdateAsync(It.IsAny<string>(), It.IsAny<TicketUpdate>(), It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()), Times.Never);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MergeRequiresPermissionOnBothTickets(bool mayMergeTarget)
+    {
+        var source = Ticket("source", "Printer", default, null);
+        var target = Ticket("target", "Printer jams", default, null);
+        var user = CalendarTestHarness.User("ana");
+        var tickets = new Mock<ITicketService>();
+        tickets.Setup(service => service.GetAsync("source")).ReturnsAsync(source);
+        tickets.Setup(service => service.FindByNumberAsync("T-2")).ReturnsAsync(target);
+        tickets.Setup(service => service.MergeAsync("source", "target", It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketResult { Ticket = target });
+        var access = new Mock<ITicketAccessService>();
+        access.Setup(service => service.CanAsync(user, source, TicketOperation.ViewAssigned, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        access.Setup(service => service.CanAsync(user, source, TicketOperation.Merge, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        access.Setup(service => service.CanAsync(user, target, TicketOperation.Merge, It.IsAny<CancellationToken>())).ReturnsAsync(mayMergeTarget);
+        using var services = new ServiceCollection()
+            .AddSingleton(tickets.Object)
+            .AddSingleton(access.Object)
+            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user } })
+            .BuildServiceProvider();
+
+        var result = await new MergeTicketsTool().InvokeAsync(Arguments(services, ("ticket", "source"), ("intoNumber", "T-2")), TestContext.Current.CancellationToken);
+
+        Assert.Equal(mayMergeTarget ? "Tickets merged." : "Choose another ticket you may merge into.", result?.ToString());
+        tickets.Verify(service => service.MergeAsync("source", "target", It.IsAny<TicketActor>(), It.IsAny<CancellationToken>()),
+            mayMergeTarget ? Times.Once() : Times.Never());
+    }
+
+    [Theory]
+    [InlineData("true", "may not add notes")]
+    [InlineData("null", "Nothing was posted")]
+    [InlineData("{}", "Nothing was posted")]
+    public async Task PrivateOrInvalidVisibilityNeverSendsAPublicReply(string value, string expected)
+    {
+        var ticket = Ticket("t1", "Printer", default, null);
+        var tickets = new Mock<ITicketService>();
+        tickets.Setup(service => service.GetAsync("t1")).ReturnsAsync(ticket);
+        var access = new Mock<ITicketAccessService>();
+        access.Setup(service => service.CanAsync(It.IsAny<ClaimsPrincipal>(), ticket, It.IsAny<TicketOperation>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ClaimsPrincipal _, ContentItem _, TicketOperation op, CancellationToken _) => op is TicketOperation.ViewAssigned or TicketOperation.Reply);
+        using var services = new ServiceCollection()
+            .AddSingleton(tickets.Object)
+            .AddSingleton(access.Object)
+            .AddSingleton<IHttpContextAccessor>(new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = CalendarTestHarness.User("ana") } })
+            .BuildServiceProvider();
+
+        var result = await new AddTicketReplyTool().InvokeAsync(Arguments(services, ("ticket", "t1"), ("body", "Private"), ("internal", JsonElement.Parse(value))), TestContext.Current.CancellationToken);
+
+        Assert.Contains(expected, result.ToString());
+        tickets.Verify(service => service.ReplyAsync(It.IsAny<string>(), It.IsAny<TicketReply>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task TemplatePreservesExplicitStatusAndCannotReassignWithoutPermission()
+    {
+        var ticket = Ticket("t1", "Printer", default, null);
+        var user = CalendarTestHarness.User("ana");
+        var access = new Mock<ITicketAccessService>();
+        access.Setup(service => service.CanAsync(user, ticket, TicketOperation.Edit, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        var tickets = new Mock<ITicketService>(MockBehavior.Strict);
+        tickets.Setup(service => service.UpdateAsync(ticket.ContentItemId,
+            It.Is<TicketUpdate>(update => update.StatusId == null && update.PriorityId == "urgent" && update.TeamId == null),
+            null, It.IsAny<CancellationToken>())).ReturnsAsync(new TicketResult());
+        var template = new TicketReplyTemplate { StatusId = "closed", PriorityId = "urgent", TeamId = "other" };
+
+        Assert.Empty(await TicketChoices.ApplyTemplateAsync(access.Object, tickets.Object, user, ticket, template, true, null, TestContext.Current.CancellationToken));
+        tickets.VerifyAll();
+    }
+
+    [Theory]
+    [InlineData("Date", "\"2026-02-29\"", false)]
+    [InlineData("Date", "\"2028-02-29\"", true)]
+    [InlineData("Boolean", "true", true)]
+    [InlineData("Boolean", "\"true\"", false)]
+    [InlineData("Value", "2.5", true)]
+    [InlineData("Text", "{}", false)]
+    public void TicketFieldsRequireTheDeclaredScalarType(string property, string json, bool valid)
+        => Assert.Equal(valid, SaveTicketFieldsTool.Valid(property, JsonNode.Parse(json)));
 
     private static AIFunctionArguments Arguments(IServiceProvider services, params (string Name, object Value)[] values)
         => new(values.ToDictionary(value => value.Name, value => value.Value)) { Services = services };

@@ -68,6 +68,32 @@ public sealed class DefaultRequiredLearningService : IRequiredLearningService
     {
         ArgumentNullException.ThrowIfNull(requirement);
 
+        var errors = await ValidateAsync(requirement, cancellationToken);
+
+        if (errors.Count > 0)
+        {
+            return errors;
+        }
+
+        if (string.IsNullOrEmpty(requirement.ItemId) || await _requirements.FindByIdAsync(requirement.ItemId, cancellationToken) is null)
+        {
+            requirement.CreatedUtc = _clock.UtcNow;
+            await _requirements.CreateAsync(requirement, cancellationToken);
+        }
+        else
+        {
+            requirement.ModifiedUtc = _clock.UtcNow;
+            await _requirements.UpdateAsync(requirement, cancellationToken);
+        }
+
+        return errors;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> ValidateAsync(LearningRequirement requirement, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(requirement);
+
         var errors = new List<string>();
 
         requirement.Name = requirement.Name?.Trim();
@@ -115,22 +141,6 @@ public sealed class DefaultRequiredLearningService : IRequiredLearningService
         if (requirement.EscalateAfterDays < 0)
         {
             errors.Add(S["The days before escalation can't be negative."]);
-        }
-
-        if (errors.Count > 0)
-        {
-            return errors;
-        }
-
-        if (string.IsNullOrEmpty(requirement.ItemId) || await _requirements.FindByIdAsync(requirement.ItemId, cancellationToken) is null)
-        {
-            requirement.CreatedUtc = _clock.UtcNow;
-            await _requirements.CreateAsync(requirement, cancellationToken);
-        }
-        else
-        {
-            requirement.ModifiedUtc = _clock.UtcNow;
-            await _requirements.UpdateAsync(requirement, cancellationToken);
         }
 
         return errors;

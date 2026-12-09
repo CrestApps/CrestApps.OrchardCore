@@ -91,6 +91,8 @@ So an API client is never placed in a market by a browser cookie or its language
 
 The picker posts `marketId` and `returnUrl` to `POST /market` (`MarketController.Choose`, antiforgery-validated). It sets `orchard-market` to the market id (one year, `HttpOnly`, `SameSite=Lax`, `IsEssential`, `Secure` on HTTPS, path the tenant's `PathBase`), and, when the market has a supported `Culture`, Orchard Core's culture cookie (`CookieRequestCultureProvider.DefaultCookieName`). An empty or unknown `marketId` deletes the market cookie ("Everywhere else") and leaves the culture alone. It redirects to `returnUrl` when local, else to the home page.
 
+The same switch is a link: `GET /market/switch?marketId=…&returnUrl=…` (`MarketController.Switch`, route name `MarketsConstants.SwitchRouteName`) sets or deletes the same cookies and redirects the same way, as Orchard Core's culture picker link switches the language. The store's assistant gives a shopper this link through the `setStoreMarket` AI tool, which never sets a cookie from the chat.
+
 ## Prices
 
 `DefaultPriceResolver` takes `IShopperCurrency` (a second constructor; the old one still works without conversion). When `ProductSnapshotContext.Currency` differs from the price's currency:

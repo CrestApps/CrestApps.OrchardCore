@@ -197,6 +197,16 @@ internal sealed class UserRoleToolHarness
     public List<string> Disabled { get; } = [];
 
     /// <summary>
+    /// Gets the users the user service created, in order.
+    /// </summary>
+    public List<User> Created { get; } = [];
+
+    /// <summary>
+    /// Gets the IDs of the features on besides Contents. The default has the user time zone and localization features.
+    /// </summary>
+    public List<string> MoreFeatureIds { get; } = ["OrchardCore.Users.TimeZone", "OrchardCore.Users.Localization"];
+
+    /// <summary>
     /// Gets the permissions the enabled features provide.
     /// </summary>
     public List<Permission> Permissions { get; }
@@ -278,12 +288,17 @@ internal sealed class UserRoleToolHarness
 
         var clock = new Mock<IClock>();
         clock.Setup(c => c.UtcNow).Returns(new DateTime(2026, 11, 19, 12, 0, 0, DateTimeKind.Utc));
+        clock.Setup(c => c.GetTimeZones()).Returns(() => [.. new[] { "Europe/Paris", "America/New_York" }.Select(id => Mock.Of<ITimeZone>(zone => zone.TimeZoneId == id))]);
+
+        var localizationService = new Mock<ILocalizationService>();
+        localizationService.Setup(service => service.GetSupportedCulturesAsync()).ReturnsAsync(["en-US", "fr-FR"]);
+        services.AddSingleton(localizationService.Object);
         services.AddSingleton(clock.Object);
         services.AddSingleton(_session.Object);
         services.AddSingleton(_documentStore.Object);
 
         AddUsersAdminList(services);
-        AddFeatures(services);
+        AddFeatures(services, MoreFeatureIds);
         AddCustomUserSettings(services);
 
         var provider = services.BuildServiceProvider();
@@ -375,6 +390,28 @@ internal sealed class UserRoleToolHarness
                 return (await userManager.UpdateAsync(user)).Succeeded;
             });
 
+        // As Orchard Core's: a user without a password is created through the user manager, which validates it.
+        userService
+            .Setup(service => service.CreateUserAsync(It.IsAny<IUser>(), It.IsAny<string>(), It.IsAny<Action<string, string>>()))
+            .Returns(async (IUser user, string password, Action<string, string> reportError) =>
+            {
+                var result = string.IsNullOrEmpty(password) ? await userManager.CreateAsync(user) : await userManager.CreateAsync(user, password);
+
+                if (!result.Succeeded)
+                {
+                    foreach (var error in result.Errors)
+                    {
+                        reportError(string.Empty, error.Description);
+                    }
+
+                    return null;
+                }
+
+                Created.Add((User)user);
+
+                return user;
+            });
+
         userService
             .Setup(service => service.DisableAsync(It.IsAny<IUser>()))
             .Returns(async (IUser user) =>
@@ -423,7 +460,7 @@ internal sealed class UserRoleToolHarness
         services.AddSingleton(queryService.Object);
     }
 
-    private static void AddFeatures(ServiceCollection services)
+    private static void AddFeatures(ServiceCollection services, List<string> moreFeatureIds)
     {
         var feature = new Mock<IFeatureInfo>();
         feature.SetupGet(info => info.Id).Returns("OrchardCore.Contents");
@@ -434,8 +471,10 @@ internal sealed class UserRoleToolHarness
         var typeFeatureProvider = new Mock<ITypeFeatureProvider>();
         typeFeatureProvider.Setup(provider => provider.GetFeaturesForDependency(It.IsAny<Type>())).Returns(features);
 
+        IEnumerable<IFeatureInfo> enabled = [feature.Object, .. moreFeatureIds.Select(id => Mock.Of<IFeatureInfo>(info => info.Id == id && info.Name == id))];
+
         var shellFeaturesManager = new Mock<IShellFeaturesManager>();
-        shellFeaturesManager.Setup(manager => manager.GetEnabledFeaturesAsync()).ReturnsAsync(features);
+        shellFeaturesManager.Setup(manager => manager.GetEnabledFeaturesAsync()).ReturnsAsync(enabled);
 
         services.AddSingleton(typeFeatureProvider.Object);
         services.AddSingleton(shellFeaturesManager.Object);

@@ -178,7 +178,7 @@ public sealed class SaveDeploymentPlanTool : AIFunction
             name,
             stepCount = planSteps.Count,
             stepTypes = planSteps.Select(step => step["Type"]?.GetValue<string>()).ToList(),
-            note = "The plan is saved. Use listDeploymentPlans with includeSteps to check its steps, and exportDeploymentPlan or the plan page to run it.",
+            note = "The plan is saved. Use listDeploymentPlans with includeSteps to check its steps, and run it from the plan's page in the admin.",
         });
     }
 

@@ -373,11 +373,7 @@ public sealed class ActivitiesController : Controller
         }
 
         // An account holds its contacts through the list part, so its activities are those of the items it contains.
-        var memberIds = (await _session.QueryIndex<ContainedPartIndex>(index => index.ListContentItemId == contentItemId)
-            .ListAsync())
-            .Select(index => index.ContentItemId)
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
+        var memberIds = await CrmAccountActivities.GetMemberIdsAsync(_session, contentItemId);
 
         var scheduledPager = new Pager(WithSharedPageSize(scheduledPagerParameters, pagerParameters), pagerOptions.Value);
         var completedPager = new Pager(pagerParameters, pagerOptions.Value);
@@ -466,38 +462,10 @@ public sealed class ActivitiesController : Controller
     }
 
     private static bool IsConvertedLead(ContentItem contact)
-        => contact.TryGet<LeadPart>(out var leadPart) && leadPart.IsConverted;
+        => OmnichannelActivityCreationService.IsConvertedLead(contact);
 
-    private async Task<PageResult<OmnichannelActivity>> PageAccountActivitiesAsync(string[] contactIds, bool completed, Pager pager)
-    {
-        if (contactIds.Length == 0)
-        {
-            return new PageResult<OmnichannelActivity> { Count = 0, Entries = [] };
-        }
-
-        var query = completed
-            ? _session.Query<OmnichannelActivity, OmnichannelActivityIndex>(index =>
-                index.ContactContentItemId.IsIn(contactIds) &&
-                index.Status == ActivityStatus.Completed,
-                collection: OmnichannelConstants.CollectionName)
-                .OrderByDescending(index => index.CompletedUtc)
-                .ThenBy(index => index.Id)
-            : _session.Query<OmnichannelActivity, OmnichannelActivityIndex>(index =>
-                index.ContactContentItemId.IsIn(contactIds) &&
-                index.Status == ActivityStatus.NotStated &&
-                index.InteractionType == ActivityInteractionType.Manual,
-                collection: OmnichannelConstants.CollectionName)
-                .OrderBy(index => index.ScheduledUtc)
-                .ThenBy(index => index.Id);
-
-        var skip = (Math.Max(pager.Page, 1) - 1) * pager.PageSize;
-
-        return new PageResult<OmnichannelActivity>
-        {
-            Count = await query.CountAsync(),
-            Entries = (await query.Skip(skip).Take(pager.PageSize).ListAsync()).ToArray(),
-        };
-    }
+    private Task<PageResult<OmnichannelActivity>> PageAccountActivitiesAsync(string[] contactIds, bool completed, Pager pager)
+        => CrmAccountActivities.PageAsync(_session, contactIds, completed, pager.Page, pager.PageSize);
 
     /// <summary>
     /// Creates a new outbound (scheduled) activity.
@@ -613,8 +581,12 @@ public sealed class ActivitiesController : Controller
     /// </summary>
     /// <param name="contentItemId">The contact content item id.</param>
     /// <param name="subjectContentType">The optional selected inbound subject content type.</param>
+    /// <param name="activityRules">The rules of a new activity.</param>
     [Admin("omnichannel/activities/create-inbound/{contentItemId}")]
-    public async Task<IActionResult> CreateInbound(string contentItemId, string subjectContentType)
+    public async Task<IActionResult> CreateInbound(
+        string contentItemId,
+        string subjectContentType,
+        [FromServices] OmnichannelActivityCreationService activityRules)
     {
         var contact = await _contentManager.GetAsync(contentItemId, VersionOptions.Published);
 
@@ -652,7 +624,7 @@ public sealed class ActivitiesController : Controller
         var selectedSubjectContentType = ResolveInboundSubjectContentType(subjectContentType, inboundSubjects);
         model.SubjectContentType = selectedSubjectContentType;
 
-        var activity = await BuildInboundActivityAsync(contact, selectedSubjectContentType);
+        var activity = await activityRules.BuildInboundAsync(contact, selectedSubjectContentType, User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name);
 
         var subject = string.IsNullOrEmpty(selectedSubjectContentType)
             ? null
@@ -679,6 +651,8 @@ public sealed class ActivitiesController : Controller
     /// <param name="subjectContentType">The selected inbound subject content type.</param>
     /// <param name="actionScheduleDates">The subject-action schedule dates submitted with the disposition.</param>
     /// <param name="actionPreparationNotes">The subject-action preparation notes submitted with the disposition.</param>
+    /// <param name="activityRules">The rules of a new activity.</param>
+    /// <param name="actionAddToCalendar">The subject actions whose follow-up goes on the calendar.</param>
     [HttpPost]
     [ActionName(nameof(CreateInbound))]
     [Admin("omnichannel/activities/create-inbound/{contentItemId}")]
@@ -687,6 +661,7 @@ public sealed class ActivitiesController : Controller
         string subjectContentType,
         [Bind(Prefix = "ActionScheduleDates")] Dictionary<string, DateTime?> actionScheduleDates,
         [Bind(Prefix = "ActionPreparationNotes")] Dictionary<string, string> actionPreparationNotes,
+        [FromServices] OmnichannelActivityCreationService activityRules,
         [Bind(Prefix = "ActionAddToCalendar")] Dictionary<string, bool> actionAddToCalendar = null)
     {
         var contact = await _contentManager.GetAsync(contentItemId, VersionOptions.Published);
@@ -737,7 +712,7 @@ public sealed class ActivitiesController : Controller
             : ResolveInboundSubjectContentType(subjectContentType, inboundSubjects);
         model.SubjectContentType = selectedSubjectContentType;
 
-        var activity = await BuildInboundActivityAsync(contact, selectedSubjectContentType);
+        var activity = await activityRules.BuildInboundAsync(contact, selectedSubjectContentType, User.FindFirstValue(ClaimTypes.NameIdentifier), User.Identity?.Name);
 
         var subject = string.IsNullOrEmpty(selectedSubjectContentType)
             ? null
@@ -801,51 +776,6 @@ public sealed class ActivitiesController : Controller
         return inboundSubjects.Count == 1
             ? inboundSubjects[0].Name
             : null;
-    }
-
-    private async Task<OmnichannelActivity> BuildInboundActivityAsync(ContentItem contact, string subjectContentType)
-    {
-        var now = _clock.UtcNow;
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var username = User.Identity?.Name;
-
-        var activity = await _omnichannelActivityManager.NewAsync();
-
-        activity.ContactContentItemId = contact.ContentItemId;
-        activity.ContactContentType = contact.ContentType;
-        activity.ContactResolutionStatus = ContactResolutionStatus.Resolved;
-        activity.Source = ActivitySources.Inbound;
-        activity.Status = ActivityStatus.NotStated;
-        activity.InteractionType = ActivityInteractionType.Manual;
-        activity.CreatedById = userId;
-        activity.CreatedByUsername = username;
-        activity.CreatedUtc = now;
-        activity.AssignedToId = userId;
-        activity.AssignedToUsername = username;
-        activity.AssignedToUtc = now;
-        activity.ScheduledUtc = now;
-
-        if (!string.IsNullOrEmpty(subjectContentType))
-        {
-            activity.SubjectContentType = subjectContentType;
-
-            var flowSettings = await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(subjectContentType);
-
-            if (flowSettings is not null)
-            {
-                activity.CampaignId = flowSettings.CampaignId;
-                activity.Channel = flowSettings.Channel;
-                activity.InteractionType = flowSettings.InteractionType;
-                activity.ChannelEndpointId = flowSettings.ChannelEndpointId;
-
-                if (!string.IsNullOrEmpty(flowSettings.Channel))
-                {
-                    activity.PreferredDestination = OmnichannelHelper.GetPreferredDestenation(contact, _contactMethods.Get(contact), flowSettings.Channel);
-                }
-            }
-        }
-
-        return activity;
     }
 
     /// <summary>
@@ -1444,8 +1374,7 @@ public sealed class ActivitiesController : Controller
         BulkManageActivitiesViewModel viewModel,
         PagerParameters pagerParameters,
         [FromServices] IDisplayManager<BulkManageActivityFilter> filterDisplayManager,
-        [FromServices] IOptions<ActivitySourceOptions> activitySourceOptions,
-        [FromServices] ICatalogManager<OmnichannelCampaign> campaignManager)
+        [FromServices] ActivityBulkChangeService bulkChanges)
     {
         var requiredPermission = viewModel.BulkAction == BulkActivityAction.Purge
             ? OmnichannelConstants.Permissions.PurgeActivity
@@ -1479,125 +1408,42 @@ public sealed class ActivitiesController : Controller
             return RedirectToAction(nameof(ManageActivities), filter.RouteValues);
         }
 
-        ActivitySourceEntry newSourceEntry = null;
+        var activities = applyToAllMatching
+            ? (await _omnichannelActivityManager.GetBulkManageableAsync(filter)).ToList()
+            : await bulkChanges.LoadManageableAsync(viewModel.ItemIds, HttpContext.RequestAborted);
 
-        // Only the sources no other feature owns may be set by hand. A dialer mode is set through the dialer
-        // profile, and a value that is not registered at all would leave activities no screen can find again.
-        if (viewModel.BulkAction == BulkActivityAction.ChangeSource &&
-            !activitySourceOptions.Value.TryGetManuallyAssignableSource(viewModel.NewSource, out newSourceEntry))
+        var result = await bulkChanges.ApplyAsync(new ActivityBulkChangeRequest
         {
-            await _notifier.WarningAsync(H["The selected source cannot be set by hand. Choose one of the listed sources."]);
+            Action = viewModel.BulkAction,
+            Activities = activities,
+            AssignToUserIds = viewModel.AssignToUserIds,
+            ScheduledUtc = await ParseScheduledDateAsync(viewModel.NewScheduledDate),
+            Instructions = viewModel.Instructions,
+            UrgencyLevel = viewModel.NewUrgencyLevel,
+            SubjectContentType = viewModel.NewSubjectContentType,
+            NewSource = viewModel.NewSource,
+            InteractionType = viewModel.NewInteractionType,
+            ClearCurrentAssignment = viewModel.ClearCurrentAssignment,
+            DialerProfileId = viewModel.NewDialerProfileId,
+            CampaignId = viewModel.BulkAction == BulkActivityAction.ChangeDialerProfile
+                ? viewModel.NewDialerCampaignId
+                : viewModel.NewCampaignId,
+            ActorId = User.FindFirstValue(ClaimTypes.NameIdentifier),
+            ActorUsername = User.Identity?.Name,
+        }, HttpContext.RequestAborted);
 
-            return RedirectToAction(nameof(ManageActivities), filter.RouteValues);
+        foreach (var warning in result.Warnings)
+        {
+            await _notifier.WarningAsync(H["{0}", warning.Value]);
         }
 
-        var targetCampaignId = viewModel.BulkAction switch
+        if (result.Refusal is not null)
         {
-            BulkActivityAction.ChangeCampaign => NormalizeId(viewModel.NewCampaignId),
-            BulkActivityAction.ChangeDialerProfile => NormalizeId(viewModel.NewDialerCampaignId),
-            _ => null,
-        };
-
-        if (targetCampaignId is not null && await campaignManager.FindByIdAsync(targetCampaignId) is null)
-        {
-            await _notifier.WarningAsync(H["The selected campaign no longer exists. Choose another one."]);
-
-            return RedirectToAction(nameof(ManageActivities), filter.RouteValues);
+            await _notifier.WarningAsync(H["{0}", result.Refusal.Value]);
         }
-
-        List<OmnichannelActivity> activities;
-
-        if (applyToAllMatching)
+        else if (result.Processed > 0)
         {
-            activities = (await _omnichannelActivityManager.GetBulkManageableAsync(filter)).ToList();
-        }
-        else
-        {
-            activities = [];
-
-            foreach (var itemId in viewModel.ItemIds)
-            {
-                var activity = await _omnichannelActivityManager.FindByIdAsync(itemId);
-
-                if (IsBulkManageableActivity(activity))
-                {
-                    activities.Add(activity);
-                }
-            }
-        }
-
-        // Work the dialer is dialing, ringing an agent with, or an agent is on a call for belongs to that call until it
-        // ends: purging, reassigning or requeueing it would pull the record out from under a live customer.
-        var inFlightCount = await RemoveDialerWorkInFlightAsync(activities);
-
-        if (inFlightCount > 0)
-        {
-            await _notifier.WarningAsync(H["{0} activities were left unchanged because the dialer is dialing them or an agent is on their call right now. Try again once those calls end.", inFlightCount]);
-        }
-
-        if (activities.Count == 0)
-        {
-            await _notifier.WarningAsync(H["No valid activities were found for the selected action."]);
-
-            return RedirectToAction(nameof(ManageActivities), filter.RouteValues);
-        }
-
-        var processedCount = 0;
-
-        switch (viewModel.BulkAction)
-        {
-            case BulkActivityAction.Assign:
-                processedCount = await BulkAssignAsync(activities, viewModel.AssignToUserIds);
-                break;
-
-            case BulkActivityAction.Reschedule:
-                processedCount = await BulkRescheduleAsync(activities, viewModel.NewScheduledDate);
-                break;
-
-            case BulkActivityAction.Purge:
-                var purgedAtUtc = _clock.UtcNow;
-                var purgedById = User.FindFirstValue(ClaimTypes.NameIdentifier);
-                var purgedByUsername = User.Identity?.Name;
-
-                processedCount = await BulkPurgeAsync(
-                    activities,
-                    purgedAtUtc,
-                    purgedById,
-                    purgedByUsername);
-                break;
-
-            case BulkActivityAction.SetInstructions:
-                processedCount = await BulkSetInstructionsAsync(activities, viewModel.Instructions);
-                break;
-
-            case BulkActivityAction.SetUrgencyLevel:
-                processedCount = await BulkSetUrgencyLevelAsync(activities, viewModel.NewUrgencyLevel);
-                break;
-
-            case BulkActivityAction.ChangeSubject:
-                processedCount = await BulkChangeSubjectAsync(activities, viewModel.NewSubjectContentType);
-                break;
-
-            case BulkActivityAction.ClearAssignment:
-                processedCount = await BulkClearAssignmentAsync(activities);
-                break;
-
-            case BulkActivityAction.ChangeSource:
-                processedCount = await BulkChangeSourceAsync(activities, newSourceEntry.Source, viewModel.NewInteractionType, viewModel.ClearCurrentAssignment);
-                break;
-
-            case BulkActivityAction.ChangeDialerProfile:
-                processedCount = await BulkChangeDialerProfileAsync(activities, viewModel.NewDialerProfileId, targetCampaignId);
-                break;
-
-            case BulkActivityAction.ChangeCampaign:
-                processedCount = await BulkChangeCampaignAsync(activities, targetCampaignId);
-                break;
-        }
-
-        if (processedCount > 0)
-        {
-            await _notifier.SuccessAsync(H["Successfully processed {0} activities.", processedCount]);
+            await _notifier.SuccessAsync(H["Successfully processed {0} activities.", result.Processed]);
         }
         else
         {
@@ -1605,6 +1451,23 @@ public sealed class ActivitiesController : Controller
         }
 
         return RedirectToAction(nameof(ManageActivities), filter.RouteValues);
+    }
+
+    // The page's date box posts a date; it is the user's local midnight.
+    private async Task<DateTime?> ParseScheduledDateAsync(string newScheduledDate)
+    {
+        if (string.IsNullOrEmpty(newScheduledDate))
+        {
+            return null;
+        }
+
+        if (!DateTime.TryParseExact(newScheduledDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var scheduledDate) &&
+            !DateTime.TryParse(newScheduledDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out scheduledDate))
+        {
+            return null;
+        }
+
+        return await _localClock.ConvertToUtcAsync(scheduledDate);
     }
 
     private static void AddPagerRouteValues(RouteValueDictionary routeValues, PagerParameters pagerParameters)
@@ -1624,595 +1487,12 @@ public sealed class ActivitiesController : Controller
             PageSize = pagerParameters.PageSize,
         };
 
-    private async Task<int> BulkAssignAsync(List<OmnichannelActivity> activities, string[] assignToUserIds)
-    {
-        if (assignToUserIds is null || assignToUserIds.Length == 0)
-        {
-            return 0;
-        }
-
-        var users = await _session.Query<User, UserIndex>(index => index.UserId.IsIn(assignToUserIds))
-            .ListAsync();
-
-        var userList = users.ToArray();
-
-        if (userList.Length == 0)
-        {
-            return 0;
-        }
-
-        var now = _clock.UtcNow;
-        var processedCount = 0;
-
-        for (var i = 0; i < activities.Count; i++)
-        {
-            var activity = activities[i];
-            var user = userList[i % userList.Length];
-
-            activity.AssignedToId = user.UserId;
-            activity.AssignedToUsername = user.UserName;
-            activity.AssignedToUtc = now;
-            activity.AssignmentStatus = ActivityAssignmentStatus.Assigned;
-            ClearReservationState(activity);
-            ApplyInitialStatus(activity, hasAssignedUser: true);
-
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        return processedCount;
-    }
-
-    private async Task<int> BulkRescheduleAsync(List<OmnichannelActivity> activities, string newScheduledDate)
-    {
-        if (string.IsNullOrEmpty(newScheduledDate))
-        {
-            return 0;
-        }
-
-        if (!DateTime.TryParseExact(newScheduledDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var scheduledDate) &&
-            !DateTime.TryParse(newScheduledDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out scheduledDate))
-        {
-            return 0;
-        }
-
-        var scheduledUtc = await _localClock.ConvertToUtcAsync(scheduledDate);
-
-        var processedCount = 0;
-
-        foreach (var activity in activities)
-        {
-            activity.ScheduledUtc = scheduledUtc;
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        return processedCount;
-    }
-
-    private async Task<int> BulkPurgeAsync(
-        List<OmnichannelActivity> activities,
-        DateTime purgedAtUtc,
-        string purgedById,
-        string purgedByUsername)
-    {
-        var processedCount = 0;
-
-        foreach (var activity in activities)
-        {
-            ActivityPurgeHelper.Purge(activity, purgedAtUtc, purgedById, purgedByUsername);
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        return processedCount;
-    }
-
-    private async Task<int> BulkSetInstructionsAsync(List<OmnichannelActivity> activities, string instructions)
-    {
-        if (instructions is null)
-        {
-            return 0;
-        }
-
-        var processedCount = 0;
-
-        foreach (var activity in activities)
-        {
-            activity.Instructions = instructions;
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        return processedCount;
-    }
-
-    private async Task<int> BulkSetUrgencyLevelAsync(List<OmnichannelActivity> activities, ActivityUrgencyLevel? urgencyLevel)
-    {
-        if (!urgencyLevel.HasValue)
-        {
-            return 0;
-        }
-
-        var processedCount = 0;
-
-        foreach (var activity in activities)
-        {
-            activity.UrgencyLevel = urgencyLevel.Value;
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        return processedCount;
-    }
-
-    private async Task<int> BulkChangeSubjectAsync(List<OmnichannelActivity> activities, string newSubjectContentType)
-    {
-        if (string.IsNullOrEmpty(newSubjectContentType))
-        {
-            return 0;
-        }
-
-        var contentTypeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(newSubjectContentType);
-
-        if (contentTypeDefinition is null)
-        {
-            return 0;
-        }
-
-        var flowSettings = await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(newSubjectContentType);
-
-        if (flowSettings is null)
-        {
-            return 0;
-        }
-
-        var processedCount = 0;
-
-        foreach (var activity in activities)
-        {
-            activity.SubjectContentType = newSubjectContentType;
-            activity.CampaignId = flowSettings.CampaignId;
-            activity.Channel = flowSettings.Channel;
-            activity.InteractionType = flowSettings.InteractionType;
-            activity.ChannelEndpointId = flowSettings.ChannelEndpointId;
-            activity.Subject = null;
-            activity.Source = ResolveSourceForChangedSubject(activity.Source, flowSettings.InteractionType);
-
-            var contact = await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
-
-            if (contact is not null)
-            {
-                activity.PreferredDestination = OmnichannelHelper.GetPreferredDestenation(contact, _contactMethods.Get(contact), flowSettings.Channel);
-            }
-
-            ApplyInitialStatus(activity, hasAssignedUser: !string.IsNullOrEmpty(activity.AssignedToId));
-
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        return processedCount;
-    }
-
-    private async Task<int> BulkClearAssignmentAsync(List<OmnichannelActivity> activities)
-    {
-        var processedCount = 0;
-
-        foreach (var activity in activities)
-        {
-            ResetAssignment(activity);
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        return processedCount;
-    }
-
-    private async Task<int> BulkChangeSourceAsync(
-        List<OmnichannelActivity> activities,
-        string newSource,
-        ActivityInteractionType? newInteractionType,
-        bool clearCurrentAssignment)
-    {
-        if (string.IsNullOrWhiteSpace(newSource))
-        {
-            return 0;
-        }
-
-        var processedCount = 0;
-        var dialerContributor = _dialerContributors.FirstOrDefault();
-        var leftOnCallCount = 0;
-        var committed = false;
-        newSource = newSource.Trim();
-
-        foreach (var loaded in activities)
-        {
-            var activity = loaded;
-
-            // Once a record was taken out of the dialer queue the unit of work was committed, and a committed session no
-            // longer tracks what it loaded before, so saving an activity read earlier would store a second copy.
-            if (committed)
-            {
-                activity = await _omnichannelActivityManager.FindByIdAsync(loaded.ItemId);
-
-                if (activity is null)
-                {
-                    continue;
-                }
-            }
-
-            // A dialer record given a source the dialer does not drive leaves the dialer: it used to keep its place in the
-            // campaign's dialer queue under its new label, and the dialer called it anyway.
-            if (dialerContributor is not null &&
-                ActivitySources.IsDialer(activity.Source) &&
-                !ActivitySources.IsDialer(newSource))
-            {
-                var withdrawn = await dialerContributor.WithdrawAsync(activity.ItemId, HttpContext.RequestAborted);
-                committed = true;
-
-                if (withdrawn == ActivityDialerWithdrawResult.InFlight)
-                {
-                    leftOnCallCount++;
-
-                    continue;
-                }
-
-                activity = await _omnichannelActivityManager.FindByIdAsync(loaded.ItemId);
-
-                if (activity is null)
-                {
-                    continue;
-                }
-
-                activity.DialerProfileId = null;
-            }
-
-            activity.Source = newSource;
-
-            if (newInteractionType.HasValue)
-            {
-                activity.InteractionType = newInteractionType.Value;
-
-                if (activity.InteractionType == ActivityInteractionType.Manual)
-                {
-                    activity.AISessionId = null;
-                }
-            }
-
-            if (clearCurrentAssignment)
-            {
-                ResetAssignment(activity);
-            }
-            else if (string.IsNullOrEmpty(activity.AssignedToId))
-            {
-                activity.AssignmentStatus = ActivityAssignmentStatus.Available;
-                ApplyInitialStatus(activity, hasAssignedUser: false);
-            }
-
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        if (leftOnCallCount > 0)
-        {
-            await _notifier.WarningAsync(H["{0} activities were left unchanged because the dialer took them while they were being changed.", leftOnCallCount]);
-        }
-
-        return processedCount;
-    }
-
-    internal async Task<int> BulkChangeDialerProfileAsync(
-        List<OmnichannelActivity> activities,
-        string dialerProfileId,
-        string targetCampaignId = null)
-    {
-        if (string.IsNullOrWhiteSpace(dialerProfileId))
-        {
-            return 0;
-        }
-
-        var dialerContributor = _dialerContributors.FirstOrDefault();
-
-        if (dialerContributor is null)
-        {
-            return 0;
-        }
-
-        var profile = await dialerContributor.FindByIdAsync(dialerProfileId);
-
-        if (profile is null)
-        {
-            return 0;
-        }
-
-        // A campaign picked with the profile moves every record to it; otherwise each keeps its own.
-        string CampaignOf(OmnichannelActivity activity)
-            => targetCampaignId ?? NormalizeId(activity.CampaignId);
-
-        // Dialer work waits on its campaign's queue, which is what agents sign in to, so a record without a campaign
-        // cannot be dialed. It used to be relabeled with the dialer's source anyway and then sat where nothing found it.
-        var withoutCampaignCount = activities.Count(activity => CampaignOf(activity) is null);
-
-        if (withoutCampaignCount > 0)
-        {
-            await _notifier.WarningAsync(H["{0} activities have no campaign, so they cannot be dialed and were left unchanged. Pick a campaign with the dialer profile, or set their campaign first.", withoutCampaignCount]);
-        }
-
-        var processedCount = 0;
-        var noDestinationCount = 0;
-
-        foreach (var campaignActivities in activities
-            .Where(activity => CampaignOf(activity) is not null)
-            .GroupBy(CampaignOf, StringComparer.Ordinal))
-        {
-            var activityIds = campaignActivities
-                .Select(activity => activity.ItemId)
-                .ToHashSet(StringComparer.Ordinal);
-
-            var conflicts = await DialerCampaignProfileGuard.FindConflictsAsync(
-                dialerContributor,
-                campaignActivities.Key,
-                profile.ProfileId,
-                activityIds,
-                HttpContext.RequestAborted);
-
-            if (conflicts.Count > 0)
-            {
-                await _notifier.WarningAsync(H["{0} activities were left unchanged: their campaign already has records waiting under {1}. A campaign's waiting records must all use one dialer profile, so include those records in the change or move these to another campaign.", activityIds.Count, DialerCampaignProfileGuard.Describe(conflicts)]);
-
-                continue;
-            }
-
-            foreach (var activityId in activityIds)
-            {
-                // Queueing a record commits the unit of work, and a committed session no longer tracks what it loaded
-                // before, so saving an activity read earlier would store a second copy. Each is read as the last commit left it.
-                var activity = await _omnichannelActivityManager.FindByIdAsync(activityId);
-
-                if (!IsBulkManageableActivity(activity))
-                {
-                    continue;
-                }
-
-                // The dialer calls the activity's number, which is copied from the contact when the activity is created.
-                // A record loaded by hand on a subject with no phone channel has none, and one loaded for SMS or email
-                // has an address the dialer cannot call, so the contact's phone number is looked up now. Those records
-                // used to be queued without it, offered once, and failed with "The activity has no destination to dial".
-                var destination = await FindDialableDestinationAsync(activity);
-
-                // Queueing a record with no number to dial only hands agents an offer that fails, so it is left as it is.
-                if (string.IsNullOrWhiteSpace(destination))
-                {
-                    noDestinationCount++;
-
-                    continue;
-                }
-
-                var campaignId = campaignActivities.Key;
-
-                // A record waiting in another campaign's dialer queue moves with it. One the dialer took in the meantime
-                // stays where it is: it is on a call now, and its follow-ups can be moved once it ends.
-                if (!string.Equals(activity.CampaignId, campaignId, StringComparison.Ordinal))
-                {
-                    if (await dialerContributor.MoveToCampaignAsync(activity.ItemId, campaignId, HttpContext.RequestAborted) == ActivityDialerCampaignMoveResult.InFlight)
-                    {
-                        continue;
-                    }
-
-                    // A move commits the unit of work, so the activity is read again as that commit left it.
-                    activity = await _omnichannelActivityManager.FindByIdAsync(activityId);
-
-                    if (!IsBulkManageableActivity(activity))
-                    {
-                        continue;
-                    }
-                }
-
-                // The profile does not own a campaign: the activity keeps its own unless one was picked with the profile.
-                activity.CampaignId = campaignId;
-                activity.Source = profile.ActivitySource;
-                activity.DialerProfileId = profile.ProfileId;
-                activity.InteractionType = ActivityInteractionType.Manual;
-
-                // A dialer record is a phone call, as a dialer load makes it.
-                activity.Channel = OmnichannelConstants.Channels.Phone;
-                activity.Kind = ActivityKind.Call;
-                activity.PreferredDestination = destination;
-                activity.AISessionId = null;
-
-                // The dialer offers each record to whichever agent signed in to the campaign is free, so an assignee
-                // routes nothing. Keeping one left the record in that user's own list as well, where it could be
-                // called by hand while the dialer offered it to someone else.
-                ResetAssignment(activity);
-
-                await _omnichannelActivityManager.UpdateAsync(activity);
-
-                // The change used to stop at the label: a record loaded by hand was never queued for the dialer, and a
-                // queued one kept its old profile, so neither was dialed under the new one. It is queued on its
-                // campaign now, or keeps its place there under the new profile.
-                await dialerContributor.EnqueueAsync(activity.ItemId, activity.CampaignId, profile, HttpContext.RequestAborted);
-
-                processedCount++;
-            }
-        }
-
-        if (noDestinationCount > 0)
-        {
-            await _notifier.WarningAsync(H["{0} activities have no number to dial, so they were left unchanged and not queued for the dialer.", noDestinationCount]);
-        }
-
-        return processedCount;
-    }
-
-    internal async Task<int> BulkChangeCampaignAsync(
-        List<OmnichannelActivity> activities,
-        string targetCampaignId)
-    {
-        var dialerContributor = _dialerContributors.FirstOrDefault();
-
-        // Dialer work is the work tagged with a dialer profile: it waits on its campaign's queue, so its campaign moves
-        // its place in the dialer too.
-        var dialerActivities = activities
-            .Where(activity => !string.IsNullOrWhiteSpace(activity.DialerProfileId))
-            .ToList();
-
-        var refusedIds = new HashSet<string>(StringComparer.Ordinal);
-
-        if (dialerActivities.Count > 0)
-        {
-            if (targetCampaignId is null)
-            {
-                await _notifier.WarningAsync(H["{0} dialer activities were left unchanged: the dialer needs a campaign to queue them on, so they cannot be moved to no campaign.", dialerActivities.Count]);
-                refusedIds.UnionWith(dialerActivities.Select(activity => activity.ItemId));
-            }
-            else if (dialerContributor is not null)
-            {
-                var profileIds = dialerActivities
-                    .Select(activity => activity.DialerProfileId.Trim())
-                    .Distinct(StringComparer.Ordinal)
-                    .ToArray();
-
-                if (profileIds.Length > 1)
-                {
-                    // A campaign's waiting records must all use one dialer profile, and these would arrive with several.
-                    await _notifier.WarningAsync(H["{0} dialer activities were left unchanged: they use {1} different dialer profiles, and a campaign's waiting records must all use one. Move one profile's records at a time, or change their dialer profile with the campaign.", dialerActivities.Count, profileIds.Length]);
-                    refusedIds.UnionWith(dialerActivities.Select(activity => activity.ItemId));
-                }
-                else
-                {
-                    var conflicts = await DialerCampaignProfileGuard.FindConflictsAsync(
-                        dialerContributor,
-                        targetCampaignId,
-                        profileIds[0],
-                        dialerActivities.Select(activity => activity.ItemId).ToHashSet(StringComparer.Ordinal),
-                        HttpContext.RequestAborted);
-
-                    if (conflicts.Count > 0)
-                    {
-                        await _notifier.WarningAsync(H["{0} dialer activities were left unchanged: the campaign already has records waiting under {1}. A campaign's waiting records must all use one dialer profile, so include those records in the change or pick another campaign.", dialerActivities.Count, DialerCampaignProfileGuard.Describe(conflicts)]);
-                        refusedIds.UnionWith(dialerActivities.Select(activity => activity.ItemId));
-                    }
-                }
-            }
-        }
-
-        var activityIds = activities
-            .Where(activity => !refusedIds.Contains(activity.ItemId))
-            .Select(activity => activity.ItemId)
-            .ToArray();
-
-        var processedCount = 0;
-        var leftOnCallCount = 0;
-
-        foreach (var activityId in activityIds)
-        {
-            // Moving a waiting record commits the unit of work, and a committed session no longer tracks what it loaded
-            // before, so saving an activity read earlier would store a second copy. Each is read as the last commit left it.
-            var activity = await _omnichannelActivityManager.FindByIdAsync(activityId);
-
-            if (!IsBulkManageableActivity(activity) ||
-                string.Equals(NormalizeId(activity.CampaignId), targetCampaignId, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            if (dialerContributor is not null &&
-                targetCampaignId is not null &&
-                !string.IsNullOrWhiteSpace(activity.DialerProfileId))
-            {
-                var moved = await dialerContributor.MoveToCampaignAsync(activity.ItemId, targetCampaignId, HttpContext.RequestAborted);
-
-                if (moved == ActivityDialerCampaignMoveResult.InFlight)
-                {
-                    leftOnCallCount++;
-
-                    continue;
-                }
-
-                if (moved == ActivityDialerCampaignMoveResult.Moved)
-                {
-                    activity = await _omnichannelActivityManager.FindByIdAsync(activityId);
-
-                    if (activity is null)
-                    {
-                        continue;
-                    }
-                }
-            }
-
-            activity.CampaignId = targetCampaignId;
-
-            await _omnichannelActivityManager.UpdateAsync(activity);
-            processedCount++;
-        }
-
-        if (leftOnCallCount > 0)
-        {
-            await _notifier.WarningAsync(H["{0} activities were left in their campaign because the dialer took them while they were being moved.", leftOnCallCount]);
-        }
-
-        return processedCount;
-    }
-
-    private Task<int> RemoveDialerWorkInFlightAsync(List<OmnichannelActivity> activities)
-        => ActivityBulkRules.RemoveDialerWorkInFlightAsync(_dialerContributors, activities, HttpContext?.RequestAborted ?? default);
-
-    private static string NormalizeId(string id)
-        => string.IsNullOrWhiteSpace(id) ? null : id.Trim();
-
-    private static bool IsBulkManageableActivity(OmnichannelActivity activity)
-        => ActivityBulkRules.IsBulkManageable(activity);
-
     private static bool IsContactScheduledActivity(OmnichannelActivity activity, string contactContentItemId)
     {
         return activity is not null &&
             activity.Status == ActivityStatus.NotStated &&
             activity.InteractionType == ActivityInteractionType.Manual &&
             string.Equals(activity.ContactContentItemId, contactContentItemId, StringComparison.Ordinal);
-    }
-
-    private Task<string> FindDialableDestinationAsync(OmnichannelActivity activity)
-        => ActivityDialDestinations.FindAsync(activity, _contentManager, _contactMethods);
-
-    private static void ResetAssignment(OmnichannelActivity activity)
-    {
-        activity.AssignedToId = null;
-        activity.AssignedToUsername = null;
-        activity.AssignedToUtc = null;
-        activity.AssignmentStatus = ActivityAssignmentStatus.Available;
-        ApplyInitialStatus(activity, hasAssignedUser: false);
-        ClearReservationState(activity);
-    }
-
-    private static void ApplyInitialStatus(OmnichannelActivity activity, bool hasAssignedUser)
-    {
-        activity.Status = OmnichannelAutomationHelper.GetInitialActivityStatus(activity.InteractionType, hasAssignedUser);
-
-        // Re-arming an existing activity to a due status starts a fresh automated-processing budget so a previously
-        // exhausted activity is not immediately re-failed by the background processor on its first transient error.
-        activity.ProcessingAttempts = 0;
-    }
-
-    private static void ClearReservationState(OmnichannelActivity activity)
-    {
-        activity.ReservationId = null;
-        activity.ReservedById = null;
-        activity.ReservedByUsername = null;
-        activity.ReservedUtc = null;
-        activity.ReservationExpiresUtc = null;
-    }
-
-    private static string ResolveSourceForChangedSubject(string currentSource, ActivityInteractionType interactionType)
-    {
-        if (interactionType == ActivityInteractionType.Automated)
-        {
-            return ActivitySources.Automatic;
-        }
-
-        return string.Equals(currentSource, ActivitySources.Automatic, StringComparison.Ordinal)
-            ? ActivitySources.Manual
-            : currentSource;
     }
 
     private async Task<string> GetCurrentUserDisplayNameAsync()

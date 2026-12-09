@@ -43,7 +43,7 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Books an appointment at an open time. Read the time back to the customer and get a clear yes first. If the result says it waits for confirmation, tell the customer it is requested, not booked.";
+    public override string Description => "Books an appointment at an open time, for a visitor or, for someone who may manage appointments, on a customer's behalf. Read the time back to the customer and get a clear yes first. If the result says it waits for confirmation, tell the customer it is requested, not booked. Only a visitor booking for themselves gets a manage code back.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -60,6 +60,7 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
             return "Give a bookable appointmentTypeId and the startUtc of an open time.";
         }
 
+        var canManage = await CanManageAsync(arguments.Services);
         var result = await arguments.Services.GetRequiredService<IAppointmentService>().BookAsync(new AppointmentRequest
         {
             AppointmentTypeId = type.ItemId,
@@ -70,7 +71,7 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
             Notes = Read(arguments, "notes"),
             Source = "AI",
             Actor = "AI",
-            SelfService = !await CanManageAsync(arguments.Services),
+            SelfService = !canManage,
         }, cancellationToken);
 
         if (!result.Succeeded)
@@ -80,13 +81,15 @@ public sealed class BookAppointmentTool : SchedulingAIToolBase
 
         var resources = await arguments.Services.GetRequiredService<SchedulingResourceStore>().GetAsync(result.Appointment.ResourceIds, cancellationToken);
 
-        return JsonSerializer.Serialize(new
-        {
-            appointmentId = result.Appointment.ItemId,
-            with = result.Appointment.ResourceIds.Select(id => resources.FirstOrDefault(resource => resource.ItemId == id)?.Name).Where(name => name is not null).ToList(),
-            manageCode = result.Appointment.ManageToken,
-            status = result.Appointment.Status == AppointmentStatus.Requested ? "Requested: waits for confirmation" : result.Appointment.Status.ToString(),
-            start = await LocalAsync(arguments.Services, result.Appointment.StartUtc),
-        }, JsonOptions);
+        var appointmentId = result.Appointment.ItemId;
+        var with = result.Appointment.ResourceIds.Select(id => resources.FirstOrDefault(resource => resource.ItemId == id)?.Name).Where(name => name is not null).ToList();
+        var status = result.Appointment.Status == AppointmentStatus.Requested ? "Requested: waits for confirmation" : result.Appointment.Status.ToString();
+        var localStart = await LocalAsync(arguments.Services, result.Appointment.StartUtc);
+
+        // The manage code is a visitor's proof to change their own booking. Someone who may manage appointments books on a
+        // customer's behalf and changes it without proof, so the code never reaches an admin's chat.
+        return canManage
+            ? JsonSerializer.Serialize(new { appointmentId, with, status, start = localStart }, JsonOptions)
+            : JsonSerializer.Serialize(new { appointmentId, with, manageCode = result.Appointment.ManageToken, status, start = localStart }, JsonOptions);
     }
 }

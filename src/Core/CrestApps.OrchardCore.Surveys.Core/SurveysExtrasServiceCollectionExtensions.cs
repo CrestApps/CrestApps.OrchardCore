@@ -45,6 +45,7 @@ public static class SurveysExtrasServiceCollectionExtensions
         services.TryAddScoped<SurveyInvitationService>();
         services.RemoveAll<ISurveyInvitationService>();
         services.AddScoped<ISurveyInvitationService>(provider => provider.GetRequiredService<SurveyInvitationService>());
+        services.TryAddScoped<SurveyInvitationListManager>();
         services.RemoveAll<ISurveyPersonalLinkFactory>();
         services.AddScoped<ISurveyPersonalLinkFactory, SurveyInvitationPersonalLinkFactory>();
 

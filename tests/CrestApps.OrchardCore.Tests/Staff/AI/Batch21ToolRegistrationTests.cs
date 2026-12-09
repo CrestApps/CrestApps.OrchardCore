@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Tests.Staff.AI;
 /// The tools of batch 21 (skills and certificates, staff records, badges and capabilities) are registered with a title, a
 /// description and a category, can be picked on a profile, ask for approval as the catalog says (the deletes), and are
 /// registered by the startup of the feature they belong to, which requires the AI feature.
-/// <c>setStaffPay</c> is deferred and must not be registered. <c>terminateStaffMember</c>, added after the review, asks for
+/// <c>setStaffPay</c> is registered by the Compensation feature's own startup, not by these. <c>terminateStaffMember</c>, added after the review, asks for
 /// approval.
 /// </summary>
 public sealed class Batch21ToolRegistrationTests

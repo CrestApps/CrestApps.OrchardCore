@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Addresses.Core;
 using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Customers;
 using CrestApps.OrchardCore.Customers.AI;
 using CrestApps.OrchardCore.Customers.Core.Models;
@@ -43,6 +44,7 @@ public sealed class CustomerToolTests
     private readonly List<StoreCreditAccount> _credit = [];
     private readonly List<LoyaltyAccount> _points = [];
     private readonly List<string> _erased = [];
+    private readonly List<(string Channel, string Address, ConsentChange Change)> _consent = [];
 
     public CustomerToolTests()
     {
@@ -147,6 +149,30 @@ public sealed class CustomerToolTests
         Assert.Equal(10m, Assert.Single(json.GetProperty("storeCredit").EnumerateArray()).GetProperty("balance").GetDecimal());
         Assert.Equal(0, json.GetProperty("loyalty").GetProperty("points").GetInt32());
         Assert.StartsWith("Nothing was done: no customer has the id 'nobody'.", missing, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveCustomer_RecordsAMarketingChangeThroughConsent_AsTheCustomerPageDoes()
+    {
+        // Arrange: Dana accepts marketing; a new customer has nothing to withdraw.
+        _customers.Customers[0].AcceptsMarketing = true;
+
+        // Act
+        await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["acceptsMarketing"] = false });
+        await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["customerId"] = "c-dana", ["firstName"] = "Dana" });
+        await InvokeAsync(SaveCustomerTool.TheName, Build(), new() { ["firstName"] = "Ana", ["email"] = "ana@example.com", ["acceptsMarketing"] = true });
+
+        // Assert: one opt-out recorded for Dana's address, as marketing, so her mailing lists hear it too.
+        var (channel, address, change) = Assert.Single(_consent);
+
+        Assert.Equal(ConsentChannels.Email, channel);
+        Assert.Equal("dana@example.com", address);
+        Assert.True(change.OptedOut);
+        Assert.Equal(ConsentPurposes.Marketing, change.Purpose);
+        Assert.Equal(ConsentContactKinds.Customer, change.ContactKind);
+        Assert.Equal("c-dana", change.ContactId);
+        Assert.False(_customers.Customers[0].AcceptsMarketing);
+        Assert.True(Assert.Single(_customers.Customers, customer => customer.Email == "ana@example.com").AcceptsMarketing);
     }
 
     [Fact]
@@ -414,6 +440,12 @@ public sealed class CustomerToolTests
         services.AddSingleton(Mock.Of<IShapeFactory>());
         services.AddScoped<CustomerAddressBook>();
         services.AddSingleton<ICustomerStore>(_customers);
+
+        var consent = new Mock<IConsentService>();
+        consent.Setup(value => value.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()))
+            .Callback((string channel, string address, ConsentChange change, CancellationToken _) => _consent.Add((channel, address, change)))
+            .Returns(Task.CompletedTask);
+        services.AddSingleton(consent.Object);
         services.AddSingleton<LinkGenerator>(new TemplateLinkGenerator((name, values) => name == "CustomersExport" ? $"/Admin/customers/{values["customerId"]}/export" : null));
 
         var clock = new Mock<IClock>();

@@ -48,5 +48,12 @@ public sealed class DeploymentToolsStartup : StartupBase
             .WithCategory(S["Deployment"])
             .AsDestructive()
             .Selectable();
+
+        services.AddCoreAITool<ImportDeploymentPackageTool>(ImportDeploymentPackageTool.TheName)
+            .WithTitle(S["Import Deployment Package"])
+            .WithDescription(S["Imports a deployment package (.zip) from the media library and runs its recipe, as the Import Package page does. A package can change anything on the site."])
+            .WithCategory(S["Deployment"])
+            .AsSecurity()
+            .Selectable();
     }
 }

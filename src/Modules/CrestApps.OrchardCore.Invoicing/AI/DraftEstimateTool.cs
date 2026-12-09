@@ -107,7 +107,7 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
             return NotAllowedMessage;
         }
 
-        var (lines, linesError) = ReadLines(arguments);
+        var (lines, linesError) = EstimateToolSupport.ReadLines(arguments, "Nothing was drafted", MaxLines);
 
         if (linesError is not null)
         {
@@ -241,46 +241,5 @@ internal sealed class DraftEstimateTool : InvoiceAIToolBase
             adminUrl = EstimateToolSupport.AdminPath(services, "EstimatesAdmin", estimate.ItemId),
             message = $"Estimate drafted for {Format(estimate.Totals?.Total ?? 0m, estimate.Currency)}. It is a draft: nothing was sent. Check it, then send it with sendEstimate or from its page.",
         });
-    }
-
-    private static (List<(string Description, decimal Quantity, decimal UnitPrice)> Lines, string Error) ReadLines(AIFunctionArguments arguments)
-    {
-        var items = InvoicingToolArguments.ReadArray(arguments, "lines");
-
-        if (items is null || items.Count == 0)
-        {
-            return (null, "Nothing was drafted: give at least one line with a description and a unit price.");
-        }
-
-        if (items.Count > MaxLines)
-        {
-            return (null, $"Nothing was drafted: an estimate takes at most {MaxLines} lines from a chat.");
-        }
-
-        var lines = new List<(string, decimal, decimal)>();
-
-        foreach (var item in items)
-        {
-            if (item.ValueKind != JsonValueKind.Object ||
-                !item.TryGetProperty("description", out var description) || description.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(description.GetString()) ||
-                !item.TryGetProperty("unitPrice", out var price) || !InvoicingToolArguments.TryGetDecimal(price, out var unitPrice))
-            {
-                return (null, "Nothing was drafted: every line needs a description and a unit price.");
-            }
-
-            var quantity = 1m;
-
-            if (item.TryGetProperty("quantity", out var quantityValue) && quantityValue.ValueKind != JsonValueKind.Null)
-            {
-                if (!InvoicingToolArguments.TryGetDecimal(quantityValue, out quantity) || quantity <= 0m)
-                {
-                    return (null, $"Nothing was drafted: the quantity of \"{description.GetString().Trim()}\" must be more than zero.");
-                }
-            }
-
-            lines.Add((description.GetString().Trim(), quantity, unitPrice));
-        }
-
-        return (lines, null);
     }
 }

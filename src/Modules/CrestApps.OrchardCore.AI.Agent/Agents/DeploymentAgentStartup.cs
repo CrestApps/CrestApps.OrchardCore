@@ -37,14 +37,13 @@ public sealed class DeploymentAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Deployment Agent"];
-            agent.Description = S["Works with recipes, deployment plans and bulk content imports and exports: lists and runs the site's recipes, builds and imports a recipe from its JSON schema, applies site settings from a recipe, lists, creates, changes and deletes deployment plans, lists the columns of a bulk import or export, and tracks, pauses, resumes and deletes bulk import and export jobs. It does not list or run background tasks. Hand it any job about recipes, deployment plans, importing site configuration, or the progress of a bulk content import or export. Pass the recipe or plan name, the steps or settings, and the content type or file the user named."];
+            agent.Description = S["Works with recipes and deployment: lists and runs the site's recipes, builds and imports a recipe from its JSON schema, applies site settings from a recipe, lists, creates, changes and deletes deployment plans, and imports a deployment package from the media library. It does not list or run background tasks, and bulk content imports and exports belong to the Content Transfer Agent. Hand it any job about recipes, deployment plans or importing site configuration. Pass the recipe or plan name, the steps or settings, and the package file the user named."];
             agent.Instructions = """
-                You work with the site's recipes, deployment plans and bulk content imports and exports.
+                You work with the site's recipes and deployment plans.
                 - Before importOrchardCoreRecipe or applySiteSettings, call getOrchardCoreRecipeJsonSchema, or listOrchardCoreRecipeStepsAndSchemas for the steps, and build the recipe JSON to match it exactly.
                 - To run one of the site's own recipes, find its name with listNonStartupRecipes and run it with executeNonStartupRecipe.
                 - saveDeploymentPlan replaces the plan's steps: read the plan with listDeploymentPlans first and send every step to keep.
-                - For a bulk import or export, listContentTransferTypes gives the columns, and listContentTransferEntries and getContentTransferEntry give the progress and the failed rows. setContentImportState pauses an import or resumes it from its last saved row.
-                - deleteContentTransferEntry removes the entry and its file, but not the items already imported.
+                - importDeploymentPackage runs a package's recipe, which can change anything on the site: import only the file the job names, from the media library.
                 """;
 
             agent.AddTools(
@@ -57,11 +56,7 @@ public sealed class DeploymentAgentStartup : StartupBase
                 ListDeploymentPlansTool.TheName,
                 SaveDeploymentPlanTool.TheName,
                 DeleteDeploymentPlanTool.TheName,
-                "listContentTransferTypes",
-                "listContentTransferEntries",
-                "getContentTransferEntry",
-                "setContentImportState",
-                "deleteContentTransferEntry");
+                ImportDeploymentPackageTool.TheName);
         });
     }
 }

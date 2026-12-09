@@ -1,5 +1,37 @@
 # CrestApps: platform building blocks and parties
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| Accounts | `getAccount`, `listAccounts`, `saveAccount`, `setRecordAccount` | `account-agent`, `agreements-agent` |
+| Accounts.B2B | `configureB2BPunchout`, `decideMyBusinessOrderApproval`, `deletePriceList`, `getB2BAccountSummary`, `getMyBusinessAccount`, `listPriceLists`, `saveB2BAccountSettings`, `savePriceList` | `account-agent`, `my-account-agent` |
+| Accounts.EmailDomains | `setAccountEmailDomains` | `account-agent` |
+| Accounts.Locations | `deleteAccountLocation`, `saveAccountLocation` | `account-agent` |
+| Accounts.Members | `inviteMyAccountMember`, `listMyAccountMembers`, `revokeMyAccountInvitation`, `setAccountMembers` | `account-agent`, `my-account-agent` |
+| Accounts.Team | `setAccountTeam` | `account-agent` |
+| Addresses | `getAddressFormat` | `customer-agent` |
+| Agreements | `cloneAgreement`, `deleteAgreement`, `getAgreementBalance`, `saveAgreement` | `agreements-agent` |
+| Approvals | `decideApprovalRequest`, `deleteApprovalPolicy`, `getApprovalRequest`, `listApprovalRequests`, `saveApprovalPolicy`, `withdrawApprovalRequest` | `admin-inbox-agent`, `security-agent` |
+| Assets | `deleteAsset`, `deleteAssetType`, `getAsset`, `listAssets`, `recordAssetMeterReading`, `saveAsset`, `saveAssetType` | `assets-agent`, `work-orders-agent` |
+| Customers | `deleteCustomerAddress`, `deleteMyAddress`, `eraseCustomerData`, `exportCustomerData`, `getCustomer`, `getMyCustomerProfile`, `listCustomers`, `saveCustomer`, `saveCustomerAddress`, `saveMyAddress`, `saveMyCustomerProfile` | `customer-agent`, `my-account-agent` |
+| Customers.Loyalty | `adjustCustomerLoyaltyPoints` | `payments-agent` |
+| Customers.StoreCredit | `adjustCustomerStoreCredit` | `payments-agent` |
+| Geo | `deleteServiceTerritory`, `findServiceTerritory`, `listServiceTerritories`, `saveServiceTerritory` | `dispatch-agent`, `field-service-setup-agent` |
+| Skills | `deleteCertificate`, `deleteCertificationType`, `deleteSkill`, `findSkillHolders`, `getSubjectSkills`, `listCertificates`, `listSkills`, `saveCertificate`, `saveCertificationType`, `saveSkill`, `saveSkillAssignment`, `setCertificateStatus` | `skills-agent` |
+| Skills.IssuedCertificates | `verifyCertificateCode` | `skills-agent` |
+| Staff | `deleteStaffCapability`, `deleteStaffMember`, `getStaffMember`, `listStaffCapabilities`, `saveStaffCapability`, `saveStaffMember`, `staffFind`, `staffReportingLine`, `terminateStaffMember` | `staff-agent`, `work-orders-agent` |
+| Staff.Compensation | `setStaffPay` | `staff-agent` |
+| Staff.OrgChart | `getStaffOrgChart` | `staff-agent` |
+| Teams | `listTeamMembers` | `staff-agent` |
+| Timeline | `addTimelineNote`, `getTimeline`, `redactTimelineEntry` | `admin-inbox-agent`, `mailing-lists-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts C1, C5, C11 and M9. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: 28 module folders under `CrestApps.OrchardCore/src/Modules`. Three of them (`CrestApps.OrchardCore.Companies`, `CrestApps.OrchardCore.SignalR.Azure`, `CrestApps.OrchardCore.SignalR.Redis`) contain only stale `bin/` and `obj/` folders: no source, no project file. Everything below was read from code (manifests, startups, controllers, drivers, permission providers, recipe steps); doc pages were used only to confirm.

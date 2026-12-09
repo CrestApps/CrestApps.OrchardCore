@@ -39,7 +39,7 @@ internal static class AIRecordEditor
         bool isNew)
         where TModel : CatalogItem, new()
     {
-        var shape = await displayManager.BuildEditorAsync(kind.Copy(record), new FormValuesModelUpdater(services, httpContext, null), isNew, kind.EditorGroupId ?? string.Empty, string.Empty);
+        var shape = await displayManager.BuildEditorAsync(kind.Copy(record), new FormValuesModelUpdater(services, httpContext, null), isNew, kind.EditorGroupId ?? string.Empty, kind.EditorPrefix);
 
         return EditorReplay.Capture(services, shape, new EditorModel(), GetCaptureOptions(kind));
     }
@@ -70,7 +70,7 @@ internal static class AIRecordEditor
         where TModel : CatalogItem, new()
     {
         var updater = new FormValuesModelUpdater(services, httpContext, formValues);
-        var shape = await displayManager.UpdateEditorAsync(record, updater, isNew, kind.EditorGroupId ?? string.Empty, string.Empty);
+        var shape = await displayManager.UpdateEditorAsync(record, updater, isNew, kind.EditorGroupId ?? string.Empty, kind.EditorPrefix);
 
         // As the admin pages do after binding: the record's own rules, reported against the editor.
         var validation = await kind.ValidateAsync(services, record, cancellationToken);

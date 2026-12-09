@@ -49,6 +49,7 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<XapiPermissionProvider>();
         services.AddNavigationProvider<XapiAdminMenu>();
         services.TryAddScoped<LearnerUserLookup>();
+        services.AddScoped<XapiStatementBrowser>();
         services.AddDisplayDriver<XapiStatementRow, XapiStatementRowDisplayDriver>();
         services.AddPersonalDataContributor<XapiPersonalDataContributor>();
     }

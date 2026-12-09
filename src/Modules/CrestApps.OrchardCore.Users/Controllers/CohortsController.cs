@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Users.Cohorts;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.Users.Core.Cohorts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -22,8 +23,6 @@ namespace CrestApps.OrchardCore.Users.Controllers;
 /// </summary>
 public sealed class CohortsController : Controller
 {
-    private const int MaxBulkLines = 2_000;
-
     private readonly IAuthorizationService _authorizationService;
     private readonly ICohortService _cohorts;
     private readonly INotifier _notifier;
@@ -299,32 +298,19 @@ public sealed class CohortsController : Controller
         }
 
         var userIds = new List<string>(model.UserIds?.Where(value => !string.IsNullOrWhiteSpace(value)) ?? []);
-        var unknown = new List<string>();
-        var lines = (model.People ?? string.Empty)
-            .Split(['\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        var lines = CohortPeople.Split(model.People);
 
-        if (lines.Length > MaxBulkLines)
+        if (lines.Length > CohortPeople.MaxPerChange)
         {
-            await _notifier.ErrorAsync(H["Add at most {0} people at once.", MaxBulkLines]);
+            await _notifier.ErrorAsync(H["Add at most {0} people at once.", CohortPeople.MaxPerChange]);
 
             return RedirectToAction(nameof(Members), new { id });
         }
 
-        foreach (var line in lines)
-        {
-            var user = await userManager.FindByNameAsync(line) ?? (line.Contains('@') ? await userManager.FindByEmailAsync(line) : null);
+        var match = await CohortPeople.FindAsync(userManager, lines);
+        var unknown = match.Unknown;
 
-            if (user is null)
-            {
-                unknown.Add(line);
-
-                continue;
-            }
-
-            userIds.Add(await userManager.GetUserIdAsync(user));
-        }
+        userIds.AddRange(match.Found.Select(person => person.UserId));
 
         var added = await _cohorts.AddMembersAsync(cohort.CohortId, userIds, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 

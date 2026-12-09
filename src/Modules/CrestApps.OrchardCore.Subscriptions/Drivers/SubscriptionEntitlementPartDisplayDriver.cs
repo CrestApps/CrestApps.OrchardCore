@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
@@ -60,10 +61,11 @@ public sealed class SubscriptionEntitlementPartDisplayDriver : ContentPartDispla
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        part.RoleNames = [.. (model.Roles ?? [])
-            .Where(role => role.IsSelected && !string.IsNullOrWhiteSpace(role.RoleName))
-            .Select(role => role.RoleName.Trim())
-            .Distinct(StringComparer.OrdinalIgnoreCase)];
+        // Only roles the site has, each once (SubscriptionEntitlementRules, which setSubscriptionPlanEntitlements applies too).
+        part.RoleNames = SubscriptionEntitlementRules.Normalize(
+            (model.Roles ?? []).Where(role => role.IsSelected).Select(role => role.RoleName),
+            [.. _roleManager.Roles.Select(role => role.RoleName)],
+            out _);
 
         return Edit(part, context);
     }

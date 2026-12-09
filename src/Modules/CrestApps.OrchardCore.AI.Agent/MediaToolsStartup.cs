@@ -66,5 +66,54 @@ public sealed class MediaToolsStartup : StartupBase
             .WithCategory(S["Media Management"])
             .AsDestructive()
             .Selectable();
+
+        services.AddCoreAITool<GetMediaStorageOptionsTool>(GetMediaStorageOptionsTool.TheName)
+            .WithTitle(S["Get Media Storage Options"])
+            .WithDescription(S["Shows the allowed file types, the largest upload, the cache settings and where media is stored (file system, Azure or S3). It never returns connection strings or credentials."])
+            .WithCategory(S["Media"])
+            .Selectable();
+
+        services.AddCoreAITool<PurgeMediaCacheTool>(PurgeMediaCacheTool.TheName)
+            .WithTitle(S["Purge Media Cache"])
+            .WithDescription(S["Clears the local cache of media files kept from a remote media store (Azure or S3); they are fetched again on demand."])
+            .WithCategory(S["Media"])
+            .AsWrite()
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers the media profile tools when Media and Deployment are on (issue 1412, O14). The profiles are read and
+/// saved through Orchard Core's media profiles deployment and recipe steps.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Media, OrchardCoreFeatureIds.Deployment)]
+public sealed class MediaProfilesToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MediaProfilesToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public MediaProfilesToolsStartup(IStringLocalizer<MediaProfilesToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<ListMediaProfilesTool>(ListMediaProfilesTool.TheName)
+            .WithTitle(S["List Media Profiles"])
+            .WithDescription(S["Lists the media profiles (resize presets): width, height, mode, format, quality and background color."])
+            .WithCategory(S["Media"])
+            .Selectable();
+
+        services.AddCoreAITool<SaveMediaProfileTool>(SaveMediaProfileTool.TheName)
+            .WithTitle(S["Save Media Profile"])
+            .WithDescription(S["Creates or changes a media profile (resize preset): width, height, mode, format, quality and background color. Values left out are kept."])
+            .WithCategory(S["Media"])
+            .AsWrite()
+            .Selectable();
     }
 }

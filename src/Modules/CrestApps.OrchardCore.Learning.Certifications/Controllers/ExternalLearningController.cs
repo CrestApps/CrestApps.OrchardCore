@@ -109,7 +109,7 @@ public sealed class ExternalLearningController : Controller
     [HttpPost]
     [ActionName(nameof(Review))]
     [Admin("learning/external-learning/{id}", "LearningExternalLearningReview")]
-    public async Task<IActionResult> ReviewPost(string id, ExternalLearningReviewViewModel model, string decision)
+    public async Task<IActionResult> ReviewPost(string id, ExternalLearningReviewViewModel model, string decision, [FromServices] CertificationsText text)
     {
         if (!await _authorizationService.AuthorizeAsync(User, LearningCertificationsPermissions.ReviewExternalLearning))
         {
@@ -123,25 +123,20 @@ public sealed class ExternalLearningController : Controller
             ? await _credits.AcceptExternalAsync(id, reviewerId, User.Identity?.Name, model.Note, HttpContext.RequestAborted)
             : await _credits.RejectExternalAsync(id, reviewerId, User.Identity?.Name, model.Note, HttpContext.RequestAborted);
 
-        switch (result.Outcome)
+        if (result.Outcome == ExternalLearningReviewOutcome.NotFound)
         {
-            case ExternalLearningReviewOutcome.Reviewed:
-                await _notifier.SuccessAsync(result.Submission.State == ExternalLearningState.Accepted ? H["Accepted: the credits are posted."] : H["Rejected."]);
-                break;
-            case ExternalLearningReviewOutcome.OwnLearning:
-                await _notifier.ErrorAsync(H["You can't review your own external learning. Ask another reviewer."]);
-                break;
-            case ExternalLearningReviewOutcome.CreditsPosted:
-                await _notifier.ErrorAsync(H["Credits were already posted for this external learning, so it can't be rejected."]);
-                break;
-            case ExternalLearningReviewOutcome.Busy:
-                await _notifier.ErrorAsync(H["Someone else is reviewing this external learning. Try again in a moment."]);
-                break;
-            case ExternalLearningReviewOutcome.NotFound:
-                return NotFound();
-            default:
-                await _notifier.ErrorAsync(H["This external learning was already reviewed."]);
-                break;
+            return NotFound();
+        }
+
+        var message = text.ReviewOutcome(result);
+
+        if (result.Succeeded)
+        {
+            await _notifier.SuccessAsync(H["{0}", message]);
+        }
+        else
+        {
+            await _notifier.ErrorAsync(H["{0}", message]);
         }
 
         return RedirectToAction(nameof(Index));

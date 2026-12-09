@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Learning.Programs.ViewModels;
 using CrestApps.OrchardCore.Learning.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -27,21 +26,20 @@ internal sealed class LearningPathPartDisplayDriver : ContentPartDisplayDriver<L
     private readonly ILearningPathService _paths;
     private readonly IEnrollmentStore _enrollments;
     private readonly IHttpContextAccessor _httpContextAccessor;
-
-    internal readonly IStringLocalizer S;
+    private readonly LearningPathAdmin _pathAdmin;
 
     public LearningPathPartDisplayDriver(
         IContentManager contentManager,
         ILearningPathService paths,
         IEnrollmentStore enrollments,
         IHttpContextAccessor httpContextAccessor,
-        IStringLocalizer<LearningPathPartDisplayDriver> stringLocalizer)
+        LearningPathAdmin pathAdmin)
     {
         _contentManager = contentManager;
         _paths = paths;
         _enrollments = enrollments;
         _httpContextAccessor = httpContextAccessor;
-        S = stringLocalizer;
+        _pathAdmin = pathAdmin;
     }
 
     public override IDisplayResult Display(LearningPathPart part, BuildPartDisplayContext context)
@@ -112,40 +110,10 @@ internal sealed class LearningPathPartDisplayDriver : ContentPartDisplayDriver<L
 
         await context.Updater.TryUpdateModelAsync(model, Prefix, value => value.Sets, value => value.AllowSelfStart);
 
-        var sets = new List<LearningPathCourseSet>();
-
-        foreach (var set in model.Sets ?? [])
+        foreach (var error in _pathAdmin.ApplySets(part, model.Sets, model.AllowSelfStart))
         {
-            var courseIds = set.CourseIds?.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal).ToList() ?? [];
-
-            if (courseIds.Count == 0 && string.IsNullOrWhiteSpace(set.Title))
-            {
-                continue;
-            }
-
-            if (courseIds.Count == 0)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Sets), S["The set '{0}' has no courses.", set.Title]);
-            }
-
-            if (set.Join == LearningPathSetJoin.AtLeast && (set.MinimumCount < 1 || set.MinimumCount > courseIds.Count))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Sets), S["The set '{0}' asks for between 1 and {1} courses.", set.Title ?? string.Empty, courseIds.Count]);
-            }
-
-            sets.Add(new LearningPathCourseSet
-            {
-                Id = string.IsNullOrWhiteSpace(set.Id) ? IdGenerator.GenerateId() : set.Id,
-                Title = set.Title?.Trim(),
-                Connector = sets.Count == 0 ? LearningPathConnector.Then : set.Connector,
-                Join = set.Join,
-                MinimumCount = set.Join == LearningPathSetJoin.AtLeast ? set.MinimumCount : 0,
-                CourseIds = courseIds,
-            });
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Sets), error);
         }
-
-        part.Sets = sets;
-        part.AllowSelfStart = model.AllowSelfStart;
 
         return Edit(part, context);
     }

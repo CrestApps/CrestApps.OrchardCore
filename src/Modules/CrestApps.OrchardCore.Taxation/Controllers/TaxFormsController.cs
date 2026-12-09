@@ -137,33 +137,9 @@ public sealed class TaxFormsController : CatalogAdminController<TaxForm>
             return Forbid();
         }
 
-        if (string.IsNullOrWhiteSpace(request?.Formula))
-        {
-            return Json(new { ok = true, message = S["No formula: the field is zero, plus what the source's records report to it."].Value });
-        }
+        var (ok, message) = TaxFormFormulaChecker.Check(request, _functions, S);
 
-        var level = string.Equals(request.Level, nameof(TaxFormFieldLevel.Filing), StringComparison.Ordinal) ? TaxFormFieldLevel.Filing : TaxFormFieldLevel.Recipient;
-        var form = new TaxForm { Name = "CHECK", DisplayName = "Check", Source = request.Source, Jurisdiction = "XX" };
-
-        foreach (var number in (request.RecipientNumbers ?? []).Where(number => !string.IsNullOrWhiteSpace(number)).Distinct(StringComparer.Ordinal))
-        {
-            form.Fields.Add(new TaxFormField { Number = number.Trim(), Level = TaxFormFieldLevel.Recipient, AddToFiling = request.TotaledNumbers?.Contains(number) == true });
-        }
-
-        foreach (var number in (request.FilingNumbers ?? []).Where(number => !string.IsNullOrWhiteSpace(number)).Distinct(StringComparer.Ordinal))
-        {
-            form.Fields.Add(new TaxFormField { Number = number.Trim(), Level = TaxFormFieldLevel.Filing });
-        }
-
-        // The field itself, so a formula that reads it through others is caught too.
-        var self = string.IsNullOrWhiteSpace(request.Number) ? "__field" : request.Number.Trim();
-
-        form.Fields = [.. form.Fields.Where(field => !(field.Level == level && field.Number == self))];
-        form.Fields.Add(new TaxFormField { Number = self, Level = level, Formula = request.Formula });
-
-        return TaxFormFormulas.Compile(form, _functions.For(request.Source), S, out var errors) is null
-            ? Json(new { ok = false, message = string.Join(" ", errors.Select(error => error.Message).Distinct(StringComparer.Ordinal)) })
-            : Json(new { ok = true, message = S["The formula works."].Value });
+        return Json(new { ok, message });
     }
 
     [HttpPost]

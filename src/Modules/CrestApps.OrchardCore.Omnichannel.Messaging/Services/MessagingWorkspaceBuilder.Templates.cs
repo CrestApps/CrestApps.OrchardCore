@@ -9,7 +9,7 @@ public sealed partial class MessagingWorkspaceBuilder
     /// Returns the workspace's reply templates (those without a scope), with their placeholders filled in for the
     /// conversation's contact.
     /// </summary>
-    private async Task<MessageTemplate[]> GetTemplatesAsync(string contactName, CancellationToken cancellationToken)
+    internal async Task<MessageTemplate[]> GetTemplatesAsync(string contactName, CancellationToken cancellationToken)
     {
         var models = new Dictionary<string, object>(StringComparer.Ordinal)
         {

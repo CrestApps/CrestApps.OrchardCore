@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using CrestApps.OrchardCore.DncRegistry;
 using CrestApps.OrchardCore.DncRegistry.AI;
 using CrestApps.OrchardCore.DncRegistry.Models;
@@ -8,6 +9,7 @@ using CrestApps.OrchardCore.Tests.Agent;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.FileStorage;
 using OrchardCore.Media;
 using OrchardCore.Security.Permissions;
 
@@ -25,6 +27,7 @@ public sealed class DncRegistryAIToolTests
     private readonly Mock<INationalDoNotCallRegistry> _national = new();
     private readonly Mock<IPhoneNumberService> _phoneNumbers = new();
     private readonly Mock<IMediaFileStore> _media = new();
+    private readonly Mock<ILocalDncFileStore> _files = new();
 
     public DncRegistryAIToolTests()
     {
@@ -42,6 +45,7 @@ public sealed class DncRegistryAIToolTests
             ImportLocalDncListTool.TheName,
             SetLocalDncListImportStateTool.TheName,
             DeleteLocalDncListTool.TheName,
+            GetLocalDncListImportErrorsTool.TheName,
         };
 
     [Theory]
@@ -212,12 +216,115 @@ public sealed class DncRegistryAIToolTests
         _lists.Verify(manager => manager.MarkAsDeletingAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Fact]
+    public async Task GetLocalDncListImportErrors_ReturnsAPageOfRejectedRowsWithTheirTextFromTheUpload()
+    {
+        _lists.Setup(manager => manager.FindByIdAsync("list-1", It.IsAny<CancellationToken>())).ReturnsAsync(new LocalDncList
+        {
+            ListId = "list-1",
+            Name = "State list",
+            CountryCode = "US",
+            Status = LocalDncListStatus.Completed,
+            StoredFileName = "list-1.csv",
+            ErrorMessages = new() { [5] = "Not a phone number", [3] = "Not a valid number for US", [2] = "Missing number" },
+        });
+        UseUpload("list-1.csv", "PhoneNumber\n\n+1702555\n+17025550124\nabc\n");
+
+        var text = await AgentToolTestContext.InvokeAsync(new GetLocalDncListImportErrorsTool(), Build(), new Dictionary<string, object>
+        {
+            ["listId"] = "list-1",
+            ["page"] = 1,
+            ["pageSize"] = 2,
+        });
+        var result = AgentToolTestContext.ReadJson(text);
+        var rows = result.GetProperty("items").EnumerateArray().ToList();
+
+        Assert.Equal(3, result.GetProperty("total").GetInt32());
+        Assert.True(result.GetProperty("truncated").GetBoolean());
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(2, rows[0].GetProperty("row").GetInt32());
+        Assert.Equal(string.Empty, rows[0].GetProperty("value").GetString());
+        Assert.Equal("Missing number", rows[0].GetProperty("reason").GetString());
+        Assert.Equal(3, rows[1].GetProperty("row").GetInt32());
+        Assert.Equal("+1702555", rows[1].GetProperty("value").GetString());
+        Assert.Equal(JsonValueKind.Null, result.GetProperty("note").ValueKind);
+    }
+
+    [Fact]
+    public async Task GetLocalDncListImportErrors_ReturnsTheReasonsAloneWhenTheUploadIsNoLongerKept()
+    {
+        _lists.Setup(manager => manager.FindByIdAsync("list-1", It.IsAny<CancellationToken>())).ReturnsAsync(new LocalDncList
+        {
+            ListId = "list-1",
+            Name = "State list",
+            ErrorMessages = new() { [4] = "Not a phone number" },
+        });
+
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new GetLocalDncListImportErrorsTool(), Build(), new Dictionary<string, object>
+        {
+            ["listId"] = "list-1",
+        }));
+
+        var row = Assert.Single(result.GetProperty("items").EnumerateArray());
+        Assert.Equal(4, row.GetProperty("row").GetInt32());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("value").ValueKind);
+        Assert.Contains("no longer kept", result.GetProperty("note").GetString());
+        _files.Verify(store => store.GetFileInfoAsync(It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetLocalDncListImportErrors_SaysWhenAListHasNoRejectedRows()
+    {
+        _lists.Setup(manager => manager.FindByIdAsync("list-1", It.IsAny<CancellationToken>())).ReturnsAsync(new LocalDncList { ListId = "list-1", Name = "State list", ErrorMessages = [] });
+
+        var result = await AgentToolTestContext.InvokeAsync(new GetLocalDncListImportErrorsTool(), Build(), new Dictionary<string, object> { ["listId"] = "list-1" });
+
+        Assert.Equal("The list 'State list' has no rejected rows.", result);
+    }
+
+    [Fact]
+    public async Task GetLocalDncListImportErrors_RefusesAListThatDoesNotExist()
+    {
+        var result = await AgentToolTestContext.InvokeAsync(new GetLocalDncListImportErrorsTool(), Build(), new Dictionary<string, object> { ["listId"] = "missing" });
+
+        Assert.StartsWith("Nothing was read: no local do-not-call list has the id 'missing'.", result);
+    }
+
+    [Fact]
+    public async Task LocalDncListRejectedRows_ReadsEveryRowForTheDownload()
+    {
+        UseUpload("list-1.csv", "PhoneNumber\n+1702555\n+17025550124\n");
+        var list = new LocalDncList
+        {
+            ListId = "list-1",
+            StoredFileName = "list-1.csv",
+            ErrorMessages = new() { [2] = "Not a valid number for US", [9] = "Not a phone number" },
+        };
+
+        var (rows, hasValues) = await new LocalDncListRejectedRows(_files.Object).ReadAsync(list);
+
+        Assert.True(hasValues);
+        Assert.Collection(
+            rows,
+            row => Assert.Equal((2, "+1702555", "Not a valid number for US"), (row.Row, row.Value, row.Reason)),
+            row => Assert.Equal((9, (string)null, "Not a phone number"), (row.Row, row.Value, row.Reason)));
+    }
+
+    private void UseUpload(string fileName, string content)
+    {
+        var entry = new Mock<IFileStoreEntry>();
+        entry.SetupGet(file => file.Length).Returns(content.Length);
+        _files.Setup(store => store.GetFileInfoAsync(fileName)).ReturnsAsync(entry.Object);
+        _files.Setup(store => store.GetFileStreamAsync(entry.Object)).ReturnsAsync(() => new MemoryStream(Encoding.UTF8.GetBytes(content)));
+    }
+
     private static AIFunction CreateTool(string toolName)
         => toolName switch
         {
             ListLocalDncListsTool.TheName => new ListLocalDncListsTool(),
             ImportLocalDncListTool.TheName => new ImportLocalDncListTool(),
             SetLocalDncListImportStateTool.TheName => new SetLocalDncListImportStateTool(),
+            GetLocalDncListImportErrorsTool.TheName => new GetLocalDncListImportErrorsTool(),
             _ => new DeleteLocalDncListTool(),
         };
 
@@ -240,6 +347,8 @@ public sealed class DncRegistryAIToolTests
         services.AddSingleton(_national.Object);
         services.AddSingleton(_phoneNumbers.Object);
         services.AddSingleton(_media.Object);
+        services.AddSingleton(_files.Object);
+        services.AddScoped<LocalDncListRejectedRows>();
 
         return services.BuildServiceProvider();
     }

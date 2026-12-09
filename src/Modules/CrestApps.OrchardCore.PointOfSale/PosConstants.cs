@@ -2,7 +2,7 @@ namespace CrestApps.OrchardCore.PointOfSale;
 
 public static class PosConstants
 {
-    public const string Feature = "CrestApps.OrchardCore.PointOfSale";
+    public const string Feature = Commerce.CommerceConstants.Features.PointOfSale;
 
     /// <summary>
     /// The feature that lets staff ring up sales in the browser, on the site's own register page.

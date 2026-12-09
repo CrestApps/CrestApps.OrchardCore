@@ -20,6 +20,33 @@ public sealed class ListAIProfileDocumentsToolTests
     private readonly InMemoryProfileManager _profiles = new();
 
     [Fact]
+    public void Copy_RequiresTheCurrentChatItsOwnerAndTheMatchingReferenceType()
+    {
+        var interaction = new ChatInteraction { ItemId = "chat", OwnerId = "owner" };
+        var session = new AIChatSession { SessionId = "chat", UserId = "owner" };
+        var source = new AIDocument { ReferenceId = "chat", ReferenceType = AIConstants.DocumentReferenceTypes.ChatInteraction };
+
+        Assert.True(AddAIProfileDocumentTool.BelongsToCaller(source, "owner", interaction, null));
+        Assert.False(AddAIProfileDocumentTool.BelongsToCaller(source, "other", interaction, null));
+        Assert.False(AddAIProfileDocumentTool.BelongsToCaller(source, "owner", new AIProfile(), session));
+        source.ReferenceType = AIConstants.DocumentReferenceTypes.ChatSession;
+        Assert.True(AddAIProfileDocumentTool.BelongsToCaller(source, "owner", new AIProfile(), session));
+        Assert.False(AddAIProfileDocumentTool.BelongsToCaller(source, "other", new AIProfile(), session));
+        source.ReferenceId = "other";
+        Assert.False(AddAIProfileDocumentTool.BelongsToCaller(source, "owner", new AIProfile(), session));
+    }
+
+    [Fact]
+    public async Task Changes_RefuseAnAnonymousCallerBeforeOpeningFiles()
+    {
+        var services = BuildServices(signedIn: false);
+        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage,
+            await AgentToolTestContext.InvokeAsync(new AddAIProfileDocumentTool(), services, new() { ["profileId"] = "support", ["mediaPath"] = "a.pdf" }));
+        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage,
+            await AgentToolTestContext.InvokeAsync(new RemoveAIProfileDocumentTool(), services, new() { ["profileId"] = "support", ["documentId"] = "doc" }));
+    }
+
+    [Fact]
     public async Task List_RefusesACallerWhoIsNotSignedIn()
     {
         // Arrange

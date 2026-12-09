@@ -248,42 +248,21 @@ internal static class AIConversationsApiEndpoints
         string sessionId,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        IAIChatSessionManager sessionManager,
-        IAIChatSessionPromptStore promptStore,
-        IAIProfileManager profileManager,
-        AIChatSessionPostCloseProcessor postCloseProcessor)
+        AIConversationReanalysisService reanalysisService)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Conversations, AIPermissions.ManageAIProfiles))
         {
             return Forbidden();
         }
 
-        var conversation = await sessionManager.FindByIdAsync(sessionId);
-        var profile = string.IsNullOrEmpty(conversation?.ProfileId) ? null : await profileManager.FindByIdAsync(conversation.ProfileId);
+        var result = await reanalysisService.ReanalyzeAsync(sessionId, httpContext.RequestAborted);
 
-        if (conversation is null || profile is null)
+        return result.Status switch
         {
-            return NotFound();
-        }
-
-        RerunConversationAnalysisTask.Reset(conversation);
-
-        if (!postCloseProcessor.QueueIfNeeded(profile, conversation))
-        {
-            return TypedResults.Problem("The profile has no post-session analysis to run.", statusCode: StatusCodes.Status409Conflict, title: "Nothing to analyze");
-        }
-
-        try
-        {
-            await postCloseProcessor.ProcessAsync(profile, conversation, await promptStore.GetPromptsAsync(conversation.SessionId), httpContext.RequestAborted);
-        }
-        finally
-        {
-            // Whatever was redone is kept; what failed is retried by the session close task like any other.
-            await sessionManager.SaveAsync(conversation);
-        }
-
-        return TypedResults.Ok<IReadOnlyDictionary<string, string>>(conversation.PostSessionResults.ToDictionary(result => result.Key, result => result.Value?.Value));
+            AIConversationReanalysisStatus.NotFound => NotFound(),
+            AIConversationReanalysisStatus.NothingToAnalyze => TypedResults.Problem("The profile has no post-session analysis to run.", statusCode: StatusCodes.Status409Conflict, title: "Nothing to analyze"),
+            _ => TypedResults.Ok<IReadOnlyDictionary<string, string>>(result.Session.PostSessionResults.ToDictionary(entry => entry.Key, entry => entry.Value?.Value)),
+        };
     }
 
     private static async Task<Results<Ok<ApiAISimulation>, ValidationProblem, ProblemHttpResult>> SimulateAsync(

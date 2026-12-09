@@ -113,6 +113,11 @@ public sealed class MailingListMemberStore : DocumentCatalog<MailingListMember, 
             members = members.Where(index => index.SyncState != MailingListSyncState.Synced);
         }
 
+        if (query.SyncState is { } syncState)
+        {
+            members = members.Where(index => index.SyncState == syncState);
+        }
+
         if (search is not null)
         {
             members = members.Where(index => index.NormalizedEmail.Contains(search));

@@ -1,0 +1,312 @@
+using CrestApps.Core.AI.Tooling;
+using CrestApps.OrchardCore.Learning;
+using CrestApps.OrchardCore.Learning.AITools;
+using CrestApps.OrchardCore.Learning.Core.AI;
+using CrestApps.OrchardCore.Learning.Models;
+using Microsoft.Extensions.AI;
+using OrchardCore.ContentManagement;
+using OrchardCore.Contents;
+using static CrestApps.OrchardCore.Tests.Learning.Tools.LearningToolTestKit;
+
+namespace CrestApps.OrchardCore.Tests.Learning.Tools.Authoring;
+
+/// <summary>
+/// The course authoring tools act as the course editors do: for someone who may edit the course, with the editors'
+/// checks, the enrollment mode and staff changed only by someone who may change them (refused plainly, Fix first #4), and
+/// the change published when the course is published and the person may publish.
+/// </summary>
+public sealed class CourseAuthoringToolsTests
+{
+    private static readonly string _edit = CommonPermissions.EditContent.Name;
+    private static readonly string _publish = CommonPermissions.PublishContent.Name;
+    private static readonly string _manageCourses = LearningPermissions.ManageCourses.Name;
+    private static readonly string _manageOwn = LearningPermissions.ManageOwnCourses.Name;
+
+    internal static readonly (string Name, Func<AIFunction> Create)[] Tools =
+    [
+        (FindCoursesTool.TheName, () => new FindCoursesTool()),
+        (GetCourseTool.TheName, () => new GetCourseTool()),
+        (SaveCourseSettingsTool.TheName, () => new SaveCourseSettingsTool()),
+        (SetCourseStaffTool.TheName, () => new SetCourseStaffTool()),
+        (SaveCourseOutlineTool.TheName, () => new SaveCourseOutlineTool()),
+        (SaveCourseItemSettingsTool.TheName, () => new SaveCourseItemSettingsTool()),
+    ];
+
+    public static TheoryData<string> ToolNames
+    {
+        get
+        {
+            var data = new TheoryData<string>();
+
+            foreach (var (name, _) in Tools)
+            {
+                data.Add(name);
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ToolNames))]
+    public async Task Tool_RefusesSomeoneWhoIsNotSignedIn_OrMayNotEditTheCourse_AndChangesNothing(string toolName)
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var tool = Tools.Single(candidate => candidate.Name == toolName).Create();
+        var arguments = new Dictionary<string, object>
+        {
+            ["courseId"] = "course1",
+            ["itemId"] = "item1",
+            ["passMark"] = 70,
+            ["instructors"] = new[] { "ann" },
+            ["sections"] = new[] { new { title = "Intro", items = new[] { new { itemId = "item1" } } } },
+        };
+
+        // Act
+        var anonymous = await InvokeAsync(kit.Harness, tool, Anonymous, arguments);
+        var lacking = await InvokeAsync(kit.Harness, tool, User("eve"), arguments);
+
+        // Assert
+        Assert.Equal(LearningToolBase.SignInRequired, anonymous);
+        Assert.StartsWith("Nothing was", Assert.IsType<string>(lacking), StringComparison.Ordinal);
+        Assert.Null(kit.Items["course1"].Get<CoursePart>(nameof(CoursePart)).PassMark);
+        Assert.Empty(kit.Items["course1"].Get<CoursePart>(nameof(CoursePart)).Staff);
+        Assert.Empty(kit.PublishedIds);
+        Assert.Empty(kit.DraftIds);
+    }
+
+    [Fact]
+    public async Task FindCourses_FindsByTitleOrCode_AndAnInstructorSeesOnlyTheirCourses()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        await kit.AddCourseAsync("forklift", "Forklift basics", part =>
+        {
+            part.Code = "FL-101";
+            part.Staff = [new CourseStaffMember { UserId = "ann", Role = LearningConstants.CourseStaffRoles.Instructor }];
+        });
+        await kit.AddCourseAsync("firstaid", "First aid", part => part.Code = "FA-1");
+
+        // Act
+        var manager = Parse(await InvokeAsync(kit.Harness, new FindCoursesTool(), User("admin", _manageCourses), new() { ["text"] = "fa-1" }));
+        var all = Parse(await InvokeAsync(kit.Harness, new FindCoursesTool(), User("admin", _manageCourses)));
+        var instructor = Parse(await InvokeAsync(kit.Harness, new FindCoursesTool(), User("ann", _manageOwn)));
+
+        // Assert
+        Assert.Equal("firstaid", Assert.Single(manager.GetProperty("courses").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Equal(3, all.GetProperty("total").GetInt32());
+        var own = Assert.Single(instructor.GetProperty("courses").EnumerateArray());
+        Assert.Equal("forklift", own.GetProperty("id").GetString());
+        Assert.Equal("FL-101", own.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task GetCourse_ReadsSettingsStaffOutlineItemsAndEnrollmentCounts()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        kit.Items["course1"].Alter<CoursePart>(part =>
+        {
+            part.PassMark = 80;
+            part.EnrollmentMode = EnrollmentMode.Approval;
+            part.StartsUtc = new DateTime(2026, 12, 1, 14, 0, 0, DateTimeKind.Utc);
+            part.Staff = [new CourseStaffMember { UserId = "ann", Role = LearningConstants.CourseStaffRoles.Instructor }];
+        });
+        await kit.AddItemAsync("course1", "item2", sectionId: null);
+        await kit.EnrollAsync("bob");
+
+        // Act
+        var course = Parse(await InvokeAsync(kit.Harness, new GetCourseTool(), User("admin", _edit), new() { ["courseId"] = "course1" }));
+
+        // Assert
+        Assert.Equal("Safety", course.GetProperty("title").GetString());
+        Assert.Equal(80, course.GetProperty("passMark").GetDecimal());
+        Assert.Equal("Approval", course.GetProperty("enrollmentMode").GetString());
+        Assert.Equal("2026-12-01 09:00", course.GetProperty("starts").GetString());
+        Assert.False(course.GetProperty("hasEnrollmentKey").GetBoolean());
+        Assert.Equal("Ann Lee", Assert.Single(course.GetProperty("staff").EnumerateArray()).GetProperty("person").GetString());
+        var section = Assert.Single(course.GetProperty("sections").EnumerateArray());
+        Assert.Equal("item1", Assert.Single(section.GetProperty("items").EnumerateArray()).GetProperty("itemId").GetString());
+        Assert.Equal("Page lesson", section.GetProperty("items")[0].GetProperty("type").GetString());
+        Assert.Equal("item2", Assert.Single(course.GetProperty("unplacedItems").EnumerateArray()).GetProperty("itemId").GetString());
+        Assert.Equal(1, course.GetProperty("enrollments").GetProperty("Active").GetInt32());
+        Assert.False(course.GetProperty("canChangeEnrollmentSettings").GetBoolean());
+    }
+
+    [Fact]
+    public async Task SaveCourseSettings_PublishesTheChangeWithTheEditorsChecks_AndTakesDatesInTheUsersTimeZone()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var author = User("admin", _edit, _publish, _manageCourses);
+
+        // Act
+        var badPassMark = await InvokeAsync(kit.Harness, new SaveCourseSettingsTool(), author, new() { ["courseId"] = "course1", ["passMark"] = 150 });
+        var afterRefusal = kit.Items["course1"].Get<CoursePart>(nameof(CoursePart)).PassMark;
+        var saved = Parse(await InvokeAsync(kit.Harness, new SaveCourseSettingsTool(), author, new()
+        {
+            ["courseId"] = "course1",
+            ["passMark"] = 70,
+            ["starts"] = "2027-01-04T09:00",
+            ["enrollmentMode"] = "Open",
+            ["requireStaffApproval"] = true,
+        }));
+        var part = kit.Items["course1"].Get<CoursePart>(nameof(CoursePart));
+
+        // Assert
+        Assert.Equal("Nothing was saved: The pass mark is a percentage from 0 to 100.", badPassMark);
+        Assert.Null(afterRefusal);
+        Assert.Equal("The change is published.", saved.GetProperty("message").GetString());
+        Assert.Equal(["course1"], kit.PublishedIds);
+        Assert.Equal(70, part.PassMark);
+        Assert.Equal(EnrollmentMode.Open, part.EnrollmentMode);
+        Assert.Equal(new DateTime(2027, 1, 4, 14, 0, 0, DateTimeKind.Utc), part.StartsUtc);
+        Assert.Contains(part.CompletionCriteria, rule => rule.Name == LearningRuleNames.StaffApproval);
+    }
+
+    [Fact]
+    public async Task SaveCourseSettings_RefusesPlainlyAnEnrollmentModeChangeThePolicyForbids_AndAKeyCourse()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var assistant = User("bob", _edit, _publish, _manageOwn);
+        kit.Items["course1"].Alter<CoursePart>(part => part.Staff = [new CourseStaffMember { UserId = "bob", Role = LearningConstants.CourseStaffRoles.Assistant }]);
+
+        // Act
+        var mode = await InvokeAsync(kit.Harness, new SaveCourseSettingsTool(), assistant, new() { ["courseId"] = "course1", ["enrollmentMode"] = "Open", ["passMark"] = 60 });
+        var key = await InvokeAsync(kit.Harness, new SaveCourseSettingsTool(), User("admin", _edit, _manageCourses), new() { ["courseId"] = "course1", ["enrollmentMode"] = "Key" });
+        var other = Parse(await InvokeAsync(kit.Harness, new SaveCourseSettingsTool(), assistant, new() { ["courseId"] = "course1", ["passMark"] = 60 }));
+        var part = kit.Items["course1"].Get<CoursePart>(nameof(CoursePart));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the user may not change the enrollment mode", Assert.IsType<string>(mode), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: a course that needs an enrollment key needs a key", Assert.IsType<string>(key), StringComparison.Ordinal);
+        Assert.Equal("The change is published.", other.GetProperty("message").GetString());
+        Assert.Equal(EnrollmentMode.Closed, part.EnrollmentMode);
+        Assert.Equal(60, part.PassMark);
+    }
+
+    [Fact]
+    public async Task SetCourseStaff_SetsTheRolesGiven_ForAManager_AndRefusesSomeoneWhoMayNot()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+
+        // Act
+        var refused = await InvokeAsync(kit.Harness, new SetCourseStaffTool(), User("carl", _edit, _manageOwn), new() { ["courseId"] = "course1", ["instructors"] = new[] { "carl" } });
+        var unknown = await InvokeAsync(kit.Harness, new SetCourseStaffTool(), User("admin", _edit, _publish, _manageCourses), new() { ["courseId"] = "course1", ["graders"] = new[] { "zed" } });
+        var set = Parse(await InvokeAsync(kit.Harness, new SetCourseStaffTool(), User("admin", _edit, _publish, _manageCourses), new() { ["courseId"] = "course1", ["instructors"] = new[] { "ann@contoso.com" }, ["graders"] = new[] { "bob" } }));
+        var staff = kit.Items["course1"].Get<CoursePart>(nameof(CoursePart)).Staff;
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: the user may not change the staff", Assert.IsType<string>(refused), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was changed: no single person", Assert.IsType<string>(unknown), StringComparison.Ordinal);
+        Assert.Equal(2, set.GetProperty("staff").GetArrayLength());
+        Assert.Contains(staff, member => member.UserId == "ann" && member.Role == LearningConstants.CourseStaffRoles.Instructor);
+        Assert.Contains(staff, member => member.UserId == "bob" && member.Role == LearningConstants.CourseStaffRoles.Grader);
+        Assert.DoesNotContain(staff, member => member.UserId == "carl");
+    }
+
+    [Fact]
+    public async Task SaveCourseOutline_PlacesTheCoursesItemsInSections_AndRefusesAnItemOfAnotherCourse()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        await kit.AddItemAsync("course1", "item2");
+        await kit.AddCourseAsync("other", "Other");
+        await kit.AddItemAsync("other", "foreign");
+        var author = User("admin", _edit, _publish);
+
+        // Act
+        var foreign = await InvokeAsync(kit.Harness, new SaveCourseOutlineTool(), author, new()
+        {
+            ["courseId"] = "course1",
+            ["sections"] = new[] { new { title = "Intro", items = new[] { new { itemId = "foreign" } } } },
+        });
+        var saved = Parse(await InvokeAsync(kit.Harness, new SaveCourseOutlineTool(), author, new()
+        {
+            ["courseId"] = "course1",
+            ["sections"] = new object[]
+            {
+                new { title = "Start here", opensDaysAfterEnrollment = 0, items = new object[] { new { itemId = "item2" } } },
+                new { title = "Then", opensDaysAfterEnrollment = 7, items = new object[] { new { itemId = "item1", required = false } } },
+            },
+        }));
+        var sections = kit.Items["course1"].Get<CourseOutlinePart>(nameof(CourseOutlinePart)).Sections;
+
+        // Assert
+        Assert.StartsWith("Nothing was changed: these are not items of the course: foreign", Assert.IsType<string>(foreign), StringComparison.Ordinal);
+        Assert.Equal("The change is published.", saved.GetProperty("message").GetString());
+        Assert.Equal(["Start here", "Then"], sections.Select(section => section.Title));
+        Assert.Equal("item2", Assert.Single(sections[0].Items).ContentItemId);
+        Assert.False(Assert.Single(sections[1].Items).Required);
+        Assert.Contains(sections[1].ReleaseRules, rule => rule.Name == LearningRuleNames.DaysAfterEnrollment);
+    }
+
+    [Fact]
+    public async Task SaveCourseItemSettings_ChangesHowAnItemCompletes_AndKeepsTheEditorsChecks()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var author = User("admin", _edit, _publish);
+
+        // Act
+        var missing = await InvokeAsync(kit.Harness, new SaveCourseItemSettingsTool(), author, new() { ["itemId"] = "course1" });
+        var noMinutes = await InvokeAsync(kit.Harness, new SaveCourseItemSettingsTool(), author, new() { ["itemId"] = "item1", ["completionMode"] = CompletionModes.MinimumTime });
+        var saved = Parse(await InvokeAsync(kit.Harness, new SaveCourseItemSettingsTool(), author, new()
+        {
+            ["itemId"] = "item1",
+            ["completionMode"] = CompletionModes.MarkedDone,
+            ["passMark"] = 75,
+            ["opensDaysAfterEnrollment"] = 3,
+            ["freePreview"] = true,
+        }));
+        var part = kit.Items["item1"].Get<CourseItemPart>(nameof(CourseItemPart));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved", Assert.IsType<string>(missing), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: Give the minimum time, in minutes.", Assert.IsType<string>(noMinutes), StringComparison.Ordinal);
+        Assert.Equal("The change is published.", saved.GetProperty("message").GetString());
+        Assert.Equal(CompletionModes.MarkedDone, part.CompletionMode);
+        Assert.Equal(75, part.PassMark);
+        Assert.True(part.FreePreview);
+        Assert.Contains(part.ReleaseRules, rule => rule.Name == LearningRuleNames.DaysAfterEnrollment);
+    }
+
+    [Fact]
+    public void AuthoringStartup_RegistersTheSixToolsOnTheLearningFeature_AndTheAgentCarriesFifteen()
+    {
+        // Act
+        var tools = GetTools(typeof(AuthoringAIToolsStartup));
+        var features = GetFeatures(typeof(AuthoringAIToolsStartup));
+        var agent = GetAgents(typeof(AuthoringAgentStartup))[AuthoringAgentStartup.AgentName];
+
+        // Assert
+        Assert.Equal(Tools.Select(tool => tool.Name).Order(StringComparer.Ordinal), tools.Keys.Order(StringComparer.Ordinal));
+        Assert.All(tools.Values, tool =>
+        {
+            Assert.Equal("Learning", tool.Category);
+            Assert.True(tool.IsSelectable());
+            Assert.False(tool.RequiresApproval);
+            Assert.False(string.IsNullOrWhiteSpace(tool.Title));
+            Assert.False(string.IsNullOrWhiteSpace(tool.Description));
+        });
+        Assert.Equal(LearningConstants.Features.Learning, features.Feature);
+        Assert.Contains(AIFeatureIds.Agent, features.Required);
+        Assert.Equal("Learning Authoring Agent", agent.DisplayText);
+        Assert.Equal(15, agent.ToolNames.Count);
+        Assert.All(Tools, tool => Assert.Contains(tool.Name, agent.ToolNames));
+        Assert.Contains("saveCourseworkSettings", agent.ToolNames);
+        Assert.Contains("importLearningPackage", agent.ToolNames);
+        Assert.Contains(AIFeatureIds.Agent, GetFeatures(typeof(AuthoringAgentStartup)).Required);
+    }
+}

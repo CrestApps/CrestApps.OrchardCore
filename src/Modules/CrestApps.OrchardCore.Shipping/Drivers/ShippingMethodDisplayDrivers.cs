@@ -16,9 +16,8 @@ namespace CrestApps.OrchardCore.Shipping.Drivers;
 /// </summary>
 internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod>
 {
-    private const decimal MaxAmount = 1_000_000;
-
     private readonly IEnumerable<IShippingRateProvider> _providers;
+    private readonly ShippingMethodRules _rules;
     private readonly IProductCurrencyProvider _currencyProvider;
     private readonly ISiteService _siteService;
 
@@ -26,11 +25,13 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 
     public ShippingMethodDisplayDriver(
         IEnumerable<IShippingRateProvider> providers,
+        ShippingMethodRules rules,
         IProductCurrencyProvider currencyProvider,
         ISiteService siteService,
         IStringLocalizer<ShippingMethodDisplayDriver> stringLocalizer)
     {
         _providers = providers;
+        _rules = rules;
         _currencyProvider = currencyProvider;
         _siteService = siteService;
         S = stringLocalizer;
@@ -77,34 +78,9 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (string.IsNullOrWhiteSpace(model.Name))
+        foreach (var (field, message) in _rules.ApplyGeneral(model, method))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Name), S["Enter the name buyers see, such as Standard."]);
-        }
-
-        method.Name = model.Name?.Trim();
-        method.Description = string.IsNullOrWhiteSpace(model.Description) ? null : model.Description.Trim();
-        method.Enabled = model.Enabled;
-        method.Position = model.Position;
-        method.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
-        method.TaxCategoryCode = string.IsNullOrWhiteSpace(model.TaxCategoryCode) ? null : model.TaxCategoryCode.Trim();
-        method.ClassSurcharges = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var surcharge in model.Surcharges ?? [])
-        {
-            if (string.IsNullOrWhiteSpace(surcharge.ShippingClass) || surcharge.Amount is not { } amount || amount == 0)
-            {
-                continue;
-            }
-
-            if (amount is < 0 or > MaxAmount)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.Surcharges), S["Enter surcharges from 0 to {0}.", MaxAmount]);
-
-                continue;
-            }
-
-            method.ClassSurcharges[surcharge.ShippingClass.Trim()] = amount;
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
         }
 
         return Edit(method, context);
@@ -116,11 +92,16 @@ internal sealed class ShippingMethodDisplayDriver : DisplayDriver<ShippingMethod
 /// </summary>
 internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<FlatRateSettings, FlatRateSettingsViewModel>
 {
+    private readonly ShippingMethodRules _rules;
+
     internal readonly IStringLocalizer S;
 
-    public FlatRateMethodDisplayDriver(IStringLocalizer<FlatRateMethodDisplayDriver> stringLocalizer)
+    public FlatRateMethodDisplayDriver(
+        ShippingMethodRules rules,
+        IStringLocalizer<FlatRateMethodDisplayDriver> stringLocalizer)
         : base(ShippingConstants.Providers.Flat, "FlatRateSettings_Edit")
     {
+        _rules = rules;
         S = stringLocalizer;
     }
 
@@ -137,12 +118,15 @@ internal sealed class FlatRateMethodDisplayDriver : ShippingMethodSettingsDispla
 
     protected override FlatRateSettings BuildSettings(FlatRateSettingsViewModel model, UpdateEditorContext context)
     {
-        if (model.Amount < 0 || model.PerItemAmount < 0)
+        var errors = new List<(string Field, string Message)>();
+        var settings = _rules.BuildFlatRate(model, errors);
+
+        foreach (var (field, message) in errors)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Amount), S["Amounts can't be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
         }
 
-        return new FlatRateSettings { Amount = model.Amount, PerItemAmount = model.PerItemAmount };
+        return settings;
     }
 }
 
@@ -154,13 +138,18 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
     private const int BlankRows = 3;
 
     private readonly ISiteService _siteService;
+    private readonly ShippingMethodRules _rules;
 
     internal readonly IStringLocalizer S;
 
-    public TableRateMethodDisplayDriver(ISiteService siteService, IStringLocalizer<TableRateMethodDisplayDriver> stringLocalizer)
+    public TableRateMethodDisplayDriver(
+        ISiteService siteService,
+        ShippingMethodRules rules,
+        IStringLocalizer<TableRateMethodDisplayDriver> stringLocalizer)
         : base(ShippingConstants.Providers.Table, "TableRateSettings_Edit")
     {
         _siteService = siteService;
+        _rules = rules;
         S = stringLocalizer;
     }
 
@@ -183,35 +172,15 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
 
     protected override TableRateSettings BuildSettings(TableRateSettingsViewModel model, UpdateEditorContext context)
     {
-        var rows = (model.Rows ?? [])
-            .Where(row => row.From.HasValue && row.Amount.HasValue)
-            .Select(row => new TableRateRow { From = row.From.Value, Amount = row.Amount.Value })
-            .ToList();
+        var errors = new List<(string Field, string Message)>();
+        var settings = _rules.BuildTableRate(model, errors);
 
-        if (rows.Any(row => row.From < 0 || row.Amount < 0))
+        foreach (var (field, message) in errors)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Rows), S["Values and amounts can't be negative."]);
-        }
-        else if (rows.GroupBy(row => row.From).Any(group => group.Count() > 1))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Rows), S["Each row needs its own starting value."]);
-        }
-        else if (rows.Count == 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Rows), S["Add at least one row, such as from 0."]);
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
         }
 
-        if (model.Maximum is < 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Maximum), S["The limit can't be negative."]);
-        }
-
-        return new TableRateSettings
-        {
-            Basis = Enum.IsDefined(model.Basis) ? model.Basis : TableRateBasis.Weight,
-            Maximum = model.Maximum,
-            Rows = [.. rows.OrderBy(row => row.From)],
-        };
+        return settings;
     }
 }
 
@@ -220,11 +189,16 @@ internal sealed class TableRateMethodDisplayDriver : ShippingMethodSettingsDispl
 /// </summary>
 internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<FreeShippingSettings, FreeShippingSettingsViewModel>
 {
+    private readonly ShippingMethodRules _rules;
+
     internal readonly IStringLocalizer S;
 
-    public FreeShippingMethodDisplayDriver(IStringLocalizer<FreeShippingMethodDisplayDriver> stringLocalizer)
+    public FreeShippingMethodDisplayDriver(
+        ShippingMethodRules rules,
+        IStringLocalizer<FreeShippingMethodDisplayDriver> stringLocalizer)
         : base(ShippingConstants.Providers.Free, "FreeShippingSettings_Edit")
     {
+        _rules = rules;
         S = stringLocalizer;
     }
 
@@ -240,12 +214,15 @@ internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDi
 
     protected override FreeShippingSettings BuildSettings(FreeShippingSettingsViewModel model, UpdateEditorContext context)
     {
-        if (model.MinimumSubtotal < 0)
+        var errors = new List<(string Field, string Message)>();
+        var settings = _rules.BuildFreeShipping(model, errors);
+
+        foreach (var (field, message) in errors)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MinimumSubtotal), S["The subtotal can't be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
         }
 
-        return new FreeShippingSettings { MinimumSubtotal = model.MinimumSubtotal };
+        return settings;
     }
 }
 
@@ -254,13 +231,16 @@ internal sealed class FreeShippingMethodDisplayDriver : ShippingMethodSettingsDi
 /// </summary>
 internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<LocalDeliverySettings, LocalDeliverySettingsViewModel>
 {
-    private const int MaxPostalCodes = 1000;
+    private readonly ShippingMethodRules _rules;
 
     internal readonly IStringLocalizer S;
 
-    public LocalDeliveryMethodDisplayDriver(IStringLocalizer<LocalDeliveryMethodDisplayDriver> stringLocalizer)
+    public LocalDeliveryMethodDisplayDriver(
+        ShippingMethodRules rules,
+        IStringLocalizer<LocalDeliveryMethodDisplayDriver> stringLocalizer)
         : base(ShippingConstants.Providers.LocalDelivery, "LocalDeliverySettings_Edit")
     {
+        _rules = rules;
         S = stringLocalizer;
     }
 
@@ -279,35 +259,20 @@ internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsD
 
     protected override LocalDeliverySettings BuildSettings(LocalDeliverySettingsViewModel model, UpdateEditorContext context)
     {
-        var postalCodes = ParsePostalCodes(model.PostalCodes);
+        var errors = new List<(string Field, string Message)>();
+        var settings = _rules.BuildLocalDelivery(model, errors);
 
-        if (postalCodes.Count == 0)
+        foreach (var (field, message) in errors)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.PostalCodes), S["Enter the postal codes you deliver to."]);
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
         }
 
-        if (model.Amount < 0 || model.FreeFromSubtotal < 0 || model.MinimumSubtotal < 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Amount), S["Amounts can't be negative."]);
-        }
-
-        return new LocalDeliverySettings
-        {
-            PostalCodes = postalCodes,
-            Amount = model.Amount,
-            FreeFromSubtotal = model.FreeFromSubtotal,
-            MinimumSubtotal = model.MinimumSubtotal,
-        };
+        return settings;
     }
 
     // One or more per line, separated by commas; a trailing * covers every code starting with what's before it.
     internal static List<string> ParsePostalCodes(string text)
-        => (text ?? string.Empty)
-            .Split(['\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(code => code != "*")
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .Take(MaxPostalCodes)
-            .ToList();
+        => ShippingMethodRules.ParsePostalCodes(text);
 }
 
 /// <summary>
@@ -315,16 +280,19 @@ internal sealed class LocalDeliveryMethodDisplayDriver : ShippingMethodSettingsD
 /// </summary>
 internal sealed class CarrierRateMethodDisplayDriver : ShippingMethodSettingsDisplayDriver<CarrierRateSettings, CarrierRateSettingsViewModel>
 {
-    private const int MaxCarriers = 20;
-
     private readonly ICarrierProviderResolver _carriers;
+    private readonly ShippingMethodRules _rules;
 
     internal readonly IStringLocalizer S;
 
-    public CarrierRateMethodDisplayDriver(ICarrierProviderResolver carriers, IStringLocalizer<CarrierRateMethodDisplayDriver> stringLocalizer)
+    public CarrierRateMethodDisplayDriver(
+        ICarrierProviderResolver carriers,
+        ShippingMethodRules rules,
+        IStringLocalizer<CarrierRateMethodDisplayDriver> stringLocalizer)
         : base(ShippingConstants.Providers.Carrier, "CarrierRateSettings_Edit")
     {
         _carriers = carriers;
+        _rules = rules;
         S = stringLocalizer;
     }
 
@@ -344,22 +312,14 @@ internal sealed class CarrierRateMethodDisplayDriver : ShippingMethodSettingsDis
 
     protected override CarrierRateSettings BuildSettings(CarrierRateSettingsViewModel model, UpdateEditorContext context)
     {
-        if (model.MarkupAmount < 0 || model.FallbackAmount < 0 || model.MaxRates < 0)
+        var errors = new List<(string Field, string Message)>();
+        var settings = _rules.BuildCarrierRate(model, errors);
+
+        foreach (var (field, message) in errors)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MarkupAmount), S["Amounts can't be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
         }
 
-        return new CarrierRateSettings
-        {
-            Carriers = (model.Carriers ?? string.Empty)
-                .Split([',', ';', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Take(MaxCarriers)
-                .ToList(),
-            MaxRates = Math.Max(0, model.MaxRates),
-            MarkupPercent = model.MarkupPercent,
-            MarkupAmount = Math.Max(0, model.MarkupAmount),
-            FallbackAmount = model.FallbackAmount is >= 0 ? model.FallbackAmount : null,
-        };
+        return settings;
     }
 }

@@ -50,6 +50,17 @@ public sealed class AIAgentStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddAIAgent("workforce-setup-agent", agent =>
+        {
+            agent.DisplayText = S["Workforce Setup Agent"];
+            agent.Description = S["Checks workforce setup and helps configure teams, scheduling, time off and attendance."];
+            agent.Instructions = """
+                Start with getWorkforceSetupStatus. Explain which steps are complete and which features are disabled.
+                Read existing records before making requested changes. Ask for the team when several match.
+                """;
+            agent.AddTools("saveWorkerSchedulingPreferences", "getWorkforceSetting", "saveWorkforceSetting", "deleteWorkforceSetting", "getWorkforceSetupStatus", "saveTimeTrackerSetting", "deleteTimeTrackerSetting", "renewTimeClockKioskAddress", "listPastPayrollExports", "getContactCenterTimeStages", "saveContactCenterTimeStages", "createWorkersForAgents", "listRecords", "getRecord", "saveRecord", "deleteRecord");
+        });
+
         services.AddAIAgent(WorkforceSchedulingAgentName, agent =>
         {
             agent.DisplayText = S["Workforce Scheduling Agent"];
@@ -61,10 +72,11 @@ public sealed class AIAgentStartup : StartupBase
                 - Run workforceExplainViolations before publishShiftSchedule, and give an override reason only when the job states one.
                 - Once a schedule is published, change or remove its shifts only with changePublishedShift; the worker is notified and a late change can owe predictability pay.
                 - workforceFindCover only finds who can take a shift; give the shift to them with changePublishedShift.
-                - For shift templates, rotations, coverage requirements, activity codes and labor rule sets, use listRecords and getRecord with the record kind (shiftTemplate, rotation, coverageRequirement, activityCode, laborRuleSet); listRecords with no kind lists the kinds. They are read-only here.
+                - For shift templates, rotations, coverage requirements, activity codes and labor rule sets, use listRecords and getRecord with the record kind (shiftTemplate, rotation, coverageRequirement, activityCode, laborRuleSet); listRecords with no kind lists the kinds. For changes, use the workforce setup agent.
                 """;
 
             agent.AddTools(
+                "listScheduleChanges",
                 "listShiftSchedules",
                 "getShiftSchedule",
                 "createShiftSchedule",
@@ -96,10 +108,13 @@ public sealed class AIAgentStartup : StartupBase
                 - Use workforceFindCover for a shift an approved request leaves open. Find a schedule period with listShiftSchedules and read it with getShiftSchedule.
                 - adjustTimeOffBalance writes to the ledger and can't be edited afterwards, only offset by another adjustment, so use it only with the amount, date and note the job gives.
                 - To offer a shift with createShiftTrade, leave out the shift id first to get the worker's shifts with their ids. Find a trade with listShiftTrades before you decide it with decideShiftTrade.
-                - For time-off types, policies, allotments and blackout dates, use listRecords and getRecord with the record kind (timeOffType, timeOffPolicy, timeOffAllotment, blackoutPeriod); listRecords with no kind lists the kinds. They are read-only here; assign a policy to a worker with assignTimeOffPolicy.
+                - For time-off types, policies, allotments and blackout dates, use listRecords and getRecord with the record kind (timeOffType, timeOffPolicy, timeOffAllotment, blackoutPeriod); listRecords with no kind lists the kinds. For setup changes use the workforce setup agent. Assign a policy to a worker with assignTimeOffPolicy.
                 """;
 
             agent.AddTools(
+                "listMyTeamApprovals",
+                "getMyAdherence",
+                "requestTimeOffForWorker",
                 "listTimeOffRequests",
                 "decideTimeOffRequest",
                 "getWorkerTimeOff",
@@ -108,6 +123,7 @@ public sealed class AIAgentStartup : StartupBase
                 "listShiftTrades",
                 "createShiftTrade",
                 "decideShiftTrade",
+                "listScheduleChanges",
                 "listShiftSchedules",
                 "getShiftSchedule",
                 "workforceFindCover",
@@ -118,14 +134,14 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(TimeAndAttendanceAgentName, agent =>
         {
             agent.DisplayText = S["Time and Attendance Agent"];
-            agent.Description = S["Works with timesheets, punches, attendance and tracked time: lists, prepares and reads timesheets, approves them, sends them back or reopens them, adds, corrects and removes punches and manual lines, decides punch corrections, confirms or excuses attendance exceptions such as late, absent or missed punches, reads a worker's time clock setup, and approves or waives predictability pay. It also lists, totals, adds, changes and deletes Time Tracker entries, and compares a pay run with the one before it. Hand it any job about timesheets, punches, clock-ins, attendance, hours worked or what changed in a pay run. Pass the worker and team names, the pay period or dates, the times and the reasons the user gave."];
+            agent.Description = S["Works with timesheets, punches, attendance and tracked time: lists, prepares and reads timesheets, approves them, sends them back or reopens them, adds, corrects and removes punches and manual lines, decides punch corrections, confirms or excuses attendance exceptions such as late, absent or missed punches, reads a worker's time clock setup, and approves or waives predictability pay. It also lists, totals, adds, changes and deletes Time Tracker entries. Hand it any job about timesheets, punches, clock-ins, attendance, hours worked. Pass the worker and team names, the pay period or dates, the times and the reasons the user gave."];
             agent.Instructions = """
                 You work with timesheets, punches, attendance and tracked time.
                 - Find a timesheet with listTimesheets and read it with getTimesheet before you change its punches or lines. When a pay period has no timesheets yet, create them with prepareTimesheets.
                 - Give every punch and time entry change the reason the job states. saveTimesheetPunch and removeTimesheetPunch change the hours the worker is paid for.
                 - Time clock punches live on timesheets; Time Tracker entries are kept apart and are read and changed with listTimeEntries, saveTimeEntry and deleteTimeEntry. Use getTimeTotals for "how many hours did someone work".
                 - Find attendance exceptions with listAttendanceExceptions and predictability pay with listPredictabilityPay before you decide them; a predictability pay decision can't be undone.
-                - Use payrollPayRunChanges to explain what changed in a pay run. No tool locks a pay period, exports payroll or changes pay rates.
+                - Lock only an ended pay period the caller explicitly identifies. Explain that locked timesheets cannot be reopened. Refer pay run comparisons to the Payroll agent.
                 """;
 
             agent.AddTools(
@@ -147,19 +163,19 @@ public sealed class AIAgentStartup : StartupBase
                 "getTimeTotals",
                 "saveTimeEntry",
                 "deleteTimeEntry",
-                "payrollPayRunChanges");
+                "lockTimesheets");
         });
 
         services.AddAIAgent(MyWorkAgentName, agent =>
         {
             agent.DisplayText = S["My Work Agent"];
-            agent.Description = S["Works with the signed-in staff member's own work: clocks them in or out or onto a break and says whether they are clocked in, lists their own shifts, gives their time-off balances and asks for time off for them, lists the open shifts they can pick up and claims one or withdraws a claim, and explains their own pay statement. Hand it any job a person asks about their own time clock, schedule, time off, open shifts or pay. Pass the dates, the time-off type, the shift and the pay statement number the user gave."];
+            agent.Description = S["Works with the signed-in staff member's own work: clocks them in or out or onto a break and says whether they are clocked in, lists their own shifts, gives their time-off balances and asks for time off for them, lists the open shifts they can pick up and claims one or withdraws a claim, handles availability, shift trades and timesheets. Hand it any job a person asks about their own time clock, schedule, time off, open shifts or timesheets. Pass the dates, the time-off type, the shift and the timesheet the user gave."];
             agent.Instructions = """
-                You work with the signed-in person's own time clock, shifts, time off and pay; your tools never act for anyone else.
+                You work with the signed-in person's own time clock, shifts, time off and timesheets; your tools never act for anyone else.
                 - Check getMyTimeStatus before clockMyTime, so you clock in, switch stage or clock out as the person meant.
                 - Check workforceTimeOffBalance before workforceRequestTimeOff, and ask only for the type and days the job gives.
                 - Find the shift with listMyOpenShifts before claimOpenShift. With first come, first served the shift is theirs at once; otherwise a manager decides.
-                - payrollMyPayStatement explains the latest pay statement unless the job names one by number.
+                - Read the timesheet before submission. Ask the worker to confirm the hours are complete and correct. Refer pay statements to the My Pay agent.
                 """;
 
             agent.AddTools(
@@ -170,7 +186,14 @@ public sealed class AIAgentStartup : StartupBase
                 "workforceRequestTimeOff",
                 "listMyOpenShifts",
                 "claimOpenShift",
-                "payrollMyPayStatement");
+                "listMyIntradayOffers", "takeIntradayOffer",
+                "listMyWorkNotifications", "saveMyWorkNotificationSettings", "renewMyScheduleFeedAddress",
+                "saveMyAvailability", "offerMyShift", "respondToShiftTrade",
+                "getMyTimesheet",
+                "submitMyTimesheet",
+                "requestPunchCorrection",
+                "listMyTimeOffRequests",
+                "cancelMyTimeOffRequest");
         });
     }
 }

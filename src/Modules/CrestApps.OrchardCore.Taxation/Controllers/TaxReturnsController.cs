@@ -1,6 +1,7 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Taxation.Core;
+using CrestApps.OrchardCore.Taxation.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
@@ -253,7 +254,7 @@ public sealed class TaxReturnsController : Controller
         }
 
         // A return ready, filed or amended is a record of what the business filed, and a draft with payments holds them.
-        if (taxReturn.Status != TaxReturnStatus.Draft || taxReturn.Payments.Count > 0)
+        if (!TaxReturnRules.CanDelete(taxReturn))
         {
             await _notifier.ErrorAsync(H["Only a draft with no payment is removed."]);
 

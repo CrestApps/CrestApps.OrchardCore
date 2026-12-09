@@ -60,4 +60,38 @@ internal static class InvoicingToolArguments
             _ => false,
         };
     }
+
+    /// <summary>
+    /// Reads a whole number argument.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="name">The argument's name.</param>
+    /// <param name="value">The number, or <see langword="null"/> when it is missing or null.</param>
+    /// <returns><see langword="false"/> when it is given but is not a whole number.</returns>
+    public static bool TryReadInt(AIFunctionArguments arguments, string name, out int? value)
+    {
+        value = null;
+
+        if (arguments is null || !arguments.TryGetValue(name, out var raw) || raw is null)
+        {
+            return true;
+        }
+
+        var element = raw is JsonElement json ? json : JsonSerializer.SerializeToElement(raw);
+
+        if (element.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+        {
+            return true;
+        }
+
+        if ((element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var number)) ||
+            (element.ValueKind == JsonValueKind.String && int.TryParse(element.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out number)))
+        {
+            value = number;
+
+            return true;
+        }
+
+        return false;
+    }
 }

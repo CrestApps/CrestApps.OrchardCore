@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI;
@@ -71,7 +72,7 @@ internal sealed class SendNoteToLiveAIVoiceCallTool : ContactCenterSetupToolBase
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var note = reader.GetString("note");
 
         if (note is null)

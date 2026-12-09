@@ -52,8 +52,10 @@ public sealed class CreditNoteAIToolsStartup : StartupBase
 
 /// <summary>
 /// Registers the estimate AI tools and the <c>estimate</c> record kind when Invoicing Estimates and the Orchard Core AI Agent feature are on:
-/// draft an estimate, send it (asks for approval: it e-mails the customer and locks the offer) and turn it into a draft
-/// invoice. Estimates are read with the generic record tools, read-only, because their editor is a controller form.
+/// draft an estimate, change or delete a draft (deleting asks for approval), send it (asks for approval: it e-mails the
+/// customer and locks the offer), record the customer's answer, revise it, cancel it (asks for approval: it can't be
+/// reopened) and turn it into a draft invoice. Estimates are read with the generic record tools, and written with these
+/// tools, because their editor is a controller form.
 /// </summary>
 [Feature(InvoicingConstants.Features.Estimates)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -92,24 +94,56 @@ public sealed class EstimateAIToolsStartup : StartupBase
             .WithCategory(S["Invoicing"])
             .Selectable();
 
+        services.AddCoreAITool<UpdateDraftEstimateTool>(UpdateDraftEstimateTool.TheName)
+            .WithTitle(S["Update Draft Estimate"])
+            .WithDescription(S["Changes a draft estimate: customer, lines, dates, deposit and reference."])
+            .WithCategory(S["Invoicing"])
+            .Selectable();
+
+        services.AddCoreAITool<DeleteDraftEstimateTool>(DeleteDraftEstimateTool.TheName)
+            .WithTitle(S["Delete Draft Estimate"])
+            .WithDescription(S["Deletes a draft estimate."])
+            .WithCategory(S["Invoicing"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<CancelEstimateTool>(CancelEstimateTool.TheName)
+            .WithTitle(S["Cancel Estimate"])
+            .WithDescription(S["Withdraws a sent estimate, with a reason."])
+            .WithCategory(S["Invoicing"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<RecordEstimateDecisionTool>(RecordEstimateDecisionTool.TheName)
+            .WithTitle(S["Record Estimate Decision"])
+            .WithDescription(S["Records that the customer accepted or declined an estimate outside the site."])
+            .WithCategory(S["Invoicing"])
+            .Selectable();
+
+        services.AddCoreAITool<ReviseEstimateTool>(ReviseEstimateTool.TheName)
+            .WithTitle(S["Revise Estimate"])
+            .WithDescription(S["Starts a revision of a sent estimate as a new draft."])
+            .WithCategory(S["Invoicing"])
+            .Selectable();
+
         services.AddAIRecordKind<Estimate>(InvoicingRecordKinds.EstimateKind, kind => kind
             .WithTitle(S["Estimate"])
-            .WithDescription(S["a priced offer (quote) sent to a customer before the work, with its status (draft, sent, accepted, declined, expired, canceled, invoiced), lines, total, expiry and deposit; draft one with draftEstimate, send it with sendEstimate, invoice it with convertEstimateToInvoice; the text filter matches the number, customer or reference, or a status name alone"])
+            .WithDescription(S["a priced offer (quote) sent to a customer before the work, with its status (draft, sent, accepted, declined, expired, canceled, invoiced), lines, total, expiry and deposit; draft one with draftEstimate, change a draft with updateDraftEstimate, delete a draft with deleteDraftEstimate, send it with sendEstimate, record the customer's answer with recordEstimateDecision, revise or cancel a sent one with reviseEstimate or cancelEstimate, invoice it with convertEstimateToInvoice; the text filter matches the number, customer or reference, or a status name alone"])
             .WithPermission(InvoicingPermissions.ManageEstimates)
             .WithReadPermission(InvoicingPermissions.ViewInvoices)
             .UseCatalogManager<IEstimateManager>()
             .FindUsing(InvoicingRecordKinds.FindEstimateAsync)
             .ListUsing(InvoicingRecordKinds.ListEstimatesAsync)
             .WithProjection(InvoicingRecordKinds.DescribeEstimate)
-            .ReadOnly());
+            .ReadOnly(UpdateDraftEstimateTool.TheName, DeleteDraftEstimateTool.TheName));
     }
 }
 
 /// <summary>
-/// Registers the recurring plan AI tool and the <c>recurringInvoicePlan</c> record kind when Invoicing Recurring and the
-/// AI feature are on: plans are read with the generic record tools, read-only, because their editor is a controller form,
-/// and paused or resumed with <c>pauseOrResumeRecurringPlan</c>, which asks for approval: resuming a plan lets the
-/// recurring task issue, e-mail or charge its next invoice as soon as it is due, with nobody asked again.
+/// Registers the recurring plan AI tools and the <c>recurringInvoicePlan</c> record kind when Invoicing Recurring and the
+/// AI feature are on: plans are read with the generic record tools and written with these tools, because their editor is a
+/// controller form. Saving, starting, running now and resuming ask for approval: each lets the recurring task issue,
+/// e-mail or charge an invoice with nobody asked again; canceling and deleting ask because they can't be undone.
 /// </summary>
 [Feature(InvoicingConstants.Features.Recurring)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -137,16 +171,54 @@ public sealed class RecurringPlanAIToolsStartup : StartupBase
             .RequireApproval()
             .Selectable();
 
+        services.AddCoreAITool<SaveRecurringInvoicePlanTool>(SaveRecurringInvoicePlanTool.TheName)
+            .WithTitle(S["Save Recurring Invoice Plan"])
+            .WithDescription(S["Creates or changes a recurring invoice plan: customer, lines, schedule and what each run does."])
+            .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequireApproval()
+            .Selectable();
+
+        services.AddCoreAITool<ActivateRecurringPlanTool>(ActivateRecurringPlanTool.TheName)
+            .WithTitle(S["Activate Recurring Plan"])
+            .WithDescription(S["Starts a draft recurring invoice plan."])
+            .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequireApproval()
+            .Selectable();
+
+        services.AddCoreAITool<RunRecurringPlanNowTool>(RunRecurringPlanNowTool.TheName)
+            .WithTitle(S["Run Recurring Plan Now"])
+            .WithDescription(S["Makes the invoices of a plan's runs due today, now."])
+            .WithCategory(S["Invoicing"])
+            .AsWrite()
+            .RequireApproval()
+            .Selectable();
+
+        services.AddCoreAITool<CancelRecurringPlanTool>(CancelRecurringPlanTool.TheName)
+            .WithTitle(S["Cancel Recurring Plan"])
+            .WithDescription(S["Ends a recurring invoice plan for good."])
+            .WithCategory(S["Invoicing"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<DeleteRecurringPlanTool>(DeleteRecurringPlanTool.TheName)
+            .WithTitle(S["Delete Recurring Plan"])
+            .WithDescription(S["Deletes a draft recurring invoice plan."])
+            .WithCategory(S["Invoicing"])
+            .AsDestructive()
+            .Selectable();
+
         services.AddAIRecordKind<RecurringPlan>(InvoicingRecordKinds.RecurringPlanKind, kind => kind
             .WithTitle(S["Recurring invoice plan"])
-            .WithDescription(S["a plan that makes an invoice for a customer on a schedule (as a draft, issued, issued and e-mailed, or issued and charged to the saved payment method), with its status (draft, active, paused, completed, canceled), next run and recent runs; pause or resume it with pauseOrResumeRecurringPlan, change it on its page; the text filter matches the name, customer or reference, or a status name alone"])
+            .WithDescription(S["a plan that makes an invoice for a customer on a schedule (as a draft, issued, issued and e-mailed, or issued and charged to the saved payment method), with its status (draft, active, paused, completed, canceled), next run and recent runs; add or change it with saveRecurringInvoicePlan, start it with activateRecurringPlan, pause or resume it with pauseOrResumeRecurringPlan, run today's runs with runRecurringPlanNow, end it with cancelRecurringPlan, delete a draft with deleteRecurringPlan; the text filter matches the name, customer or reference, or a status name alone"])
             .WithPermission(InvoicingPermissions.ManageRecurringInvoices)
             .WithReadPermission(InvoicingPermissions.ViewInvoices)
             .UseCatalogManager<IRecurringPlanManager>()
             .FindUsing(InvoicingRecordKinds.FindRecurringPlanAsync)
             .ListUsing(InvoicingRecordKinds.ListRecurringPlansAsync)
             .WithProjection(InvoicingRecordKinds.DescribeRecurringPlan)
-            .ReadOnly());
+            .ReadOnly(SaveRecurringInvoicePlanTool.TheName, DeleteRecurringPlanTool.TheName));
     }
 }
 

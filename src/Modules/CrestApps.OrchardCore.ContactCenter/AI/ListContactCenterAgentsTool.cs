@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core;
@@ -67,7 +68,7 @@ internal sealed class ListContactCenterAgentsTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
         var search = reader.GetString("user");
         var queueId = reader.GetString("queueId");

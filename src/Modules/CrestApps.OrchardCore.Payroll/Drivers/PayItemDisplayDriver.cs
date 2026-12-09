@@ -56,6 +56,7 @@ internal sealed class PayItemDisplayDriver : DisplayDriver<EmployeePayItem>
 
         void Fill(PayItemViewModel model)
         {
+            model.ProfileId = item.ProfileId;
             model.PayCodeId = item.PayCodeId;
             model.Amount = Text(item.Amount);
             model.Percent = Text(item.Percent);
@@ -90,6 +91,12 @@ internal sealed class PayItemDisplayDriver : DisplayDriver<EmployeePayItem>
         var model = new PayItemViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
+
+        // The admin route already sets the parent. Only a new, unbound record needs it from the editor.
+        if (context.IsNew && string.IsNullOrEmpty(item.ProfileId))
+        {
+            item.ProfileId = model.ProfileId;
+        }
 
         item.PayCodeId = model.PayCodeId;
         item.Amount = Read(model.Amount, nameof(model.Amount), context);

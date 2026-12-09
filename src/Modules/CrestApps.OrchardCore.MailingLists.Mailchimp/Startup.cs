@@ -27,6 +27,7 @@ public sealed class Startup : StartupBase
         services.AddHttpContextAccessor();
         services.AddSignedLinks();
         services.AddScoped<IMailchimpCredentialsProvider, MailchimpCredentialsProvider>();
+        services.AddScoped<MailchimpAdminService>();
 
         services.AddSiteDisplayDriver<MailchimpSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(MailingListsConstants.SettingsGroupId, MailingListsPermissions.ManageMailingListSettings);

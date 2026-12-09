@@ -277,14 +277,13 @@ public sealed class BroadcastsController : Controller
             return (null, null);
         }
 
-        var name = audience[..separator];
-        var id = audience[(separator + 1)..];
-        var provider = _audienceProviders.FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.Ordinal));
+        var (provider, found) = await MessagingBroadcastAudiences.ResolveAsync(
+            _audienceProviders,
+            User,
+            audience[..separator],
+            audience[(separator + 1)..],
+            HttpContext.RequestAborted);
 
-        return provider is not null
-            && await provider.CanSendAsync(User, HttpContext.RequestAborted)
-            && await provider.FindAsync(id, HttpContext.RequestAborted) is { IsAvailable: true }
-            ? (provider, id)
-            : (null, null);
+        return (provider, found?.Id);
     }
 }

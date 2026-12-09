@@ -20,6 +20,14 @@ public interface IEducationCreditService
     Task<EducationCreditType> FindTypeAsync(string typeId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Checks a credit type as saving it does (a name that no other type has), after trimming its name and unit.
+    /// </summary>
+    /// <param name="type">The credit type.</param>
+    /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <returns>The reasons it would be refused; empty when it can be saved.</returns>
+    Task<IReadOnlyList<string>> ValidateTypeAsync(EducationCreditType type, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Creates or updates a credit type.
     /// </summary>
     /// <returns>The reasons it was refused; empty when it was saved.</returns>

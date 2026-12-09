@@ -24,7 +24,7 @@ public sealed partial class AIAgentRosterTests
     public void TheFeatures_AddEveryAgentOfTheRoster()
     {
         // Every module that adds an agent is loaded here, so a missing agent means a module was left out of the check.
-        Assert.Equal(59, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(105, _roster.Value.Agents.Select(agent => agent.Definition.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public sealed partial class AIAgentRosterTests
     {
         // The tools an AI call adds while it runs, the older look-alikes of tools the agents carry, and CrestApps.Core's
         // general helper that belongs on the assistant itself.
-        string[] leftOut = ["endCall", "pressKeys", "collectSecureDigits", "transferToLiveAgent", "getContentItemById", "getUserInfo", "getRole", "current_date_time"];
+        string[] leftOut = ["endCall", "pressKeys", "collectSecureDigits", "transferToLiveAgent", "getContentItemById", "getUserInfo", "getRoleInfo", "current_date_time"];
 
         var inAgents = _roster.Value.Agents
             .SelectMany(agent => agent.Definition.ToolNames)

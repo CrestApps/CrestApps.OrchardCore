@@ -404,6 +404,7 @@ public static class AIModuleTools
             {
                 null => null,
                 JsonNode node => node.DeepClone(),
+                System.Collections.IDictionary dictionary => JsonSerializer.SerializeToNode(dictionary),
                 JsonElement { ValueKind: JsonValueKind.Object } element => JsonObject.Create(element),
                 JsonElement { ValueKind: JsonValueKind.Array } element => JsonArray.Create(element),
                 JsonElement { ValueKind: JsonValueKind.String } element => ParseObjectText(element.GetString()),

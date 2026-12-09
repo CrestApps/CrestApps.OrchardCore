@@ -284,10 +284,10 @@ public sealed class LocalDncRegistryAdminController : Controller
     /// Downloads a CSV file containing all rejected records with their original values and error reasons.
     /// </summary>
     /// <param name="listId">The list identifier.</param>
-    /// <param name="fileStore">The local DNC file store.</param>
+    /// <param name="rejectedRows">The reader of a list's rejected rows.</param>
     public async Task<IActionResult> DownloadErrors(
         string listId,
-        [FromServices] ILocalDncFileStore fileStore)
+        [FromServices] LocalDncListRejectedRows rejectedRows)
     {
         if (string.IsNullOrWhiteSpace(listId))
         {
@@ -316,40 +316,11 @@ public sealed class LocalDncRegistryAdminController : Controller
         var csv = new StringBuilder();
         CsvWriter.AppendRow(csv, "Row", "Value", "Reason");
 
-        var hasFileData = false;
+        var (rows, _) = await rejectedRows.ReadAsync(list, cancellationToken: HttpContext.RequestAborted);
 
-        if (!string.IsNullOrWhiteSpace(list.StoredFileName))
+        foreach (var row in rows)
         {
-            var fileInfo = await fileStore.GetFileInfoAsync(list.StoredFileName);
-
-            if (fileInfo != null && fileInfo.Length > 0)
-            {
-                await using var stream = await fileStore.GetFileStreamAsync(fileInfo);
-                using var reader = new StreamReader(stream);
-                var rowIndex = 0;
-
-                while (await reader.ReadLineAsync() is { } line)
-                {
-                    rowIndex++;
-
-                    if (!list.ErrorMessages.TryGetValue(rowIndex, out var reason))
-                    {
-                        continue;
-                    }
-
-                    CsvWriter.AppendRow(csv, rowIndex.ToString(CultureInfo.InvariantCulture), line.Trim(), reason);
-                }
-
-                hasFileData = true;
-            }
-        }
-
-        if (!hasFileData)
-        {
-            foreach (var error in list.ErrorMessages.OrderBy(x => x.Key))
-            {
-                CsvWriter.AppendRow(csv, error.Key.ToString(CultureInfo.InvariantCulture), null, error.Value);
-            }
+            CsvWriter.AppendRow(csv, row.Row.ToString(CultureInfo.InvariantCulture), row.Value, row.Reason);
         }
 
         var bytes = Encoding.UTF8.GetBytes(csv.ToString());

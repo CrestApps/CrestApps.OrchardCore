@@ -1,0 +1,52 @@
+<h1>@T["Pair Card Reader"]</h1>
+@if (TempData["ReaderPaired"] is true)
+{
+    <p class="alert alert-success">@T["The reader was paired."]</p>
+}
+@if (ViewData["Invalid"] is true)
+{
+    <p class="alert alert-danger">@T["Enter the reader code and either a Stripe location ID or the store address."]</p>
+}
+@if (ViewData["Failed"] is true)
+{
+    <p class="alert alert-danger">@T["Stripe could not pair the reader. Check the code, location and connection."]</p>
+}
+<form asp-action="Pair" method="post" autocomplete="off">
+    <div class="mb-3">
+        <label class="form-label" for="code">@T["Code shown on the reader"]</label>
+        <input class="form-control" id="code" name="code" type="password" autocomplete="off" required />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="label">@T["Reader label"]</label>
+        <input class="form-control" id="label" name="label" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label" for="location">@T["Existing Stripe location ID"]</label>
+        <input class="form-control" id="location" name="location" />
+    </div>
+    <fieldset>
+        <legend>@T["New location"]</legend>
+        <p>@T["If you leave the location ID empty, pairing creates a Stripe location using this address."]</p>
+        <div class="mb-3">
+            <label class="form-label" for="line">@T["Street address"]</label>
+            <input class="form-control" id="line" name="line" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="city">@T["City"]</label>
+            <input class="form-control" id="city" name="city" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="region">@T["Region"]</label>
+            <input class="form-control" id="region" name="region" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="postalCode">@T["Postal code"]</label>
+            <input class="form-control" id="postalCode" name="postalCode" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="country">@T["Two-letter country code"]</label>
+            <input class="form-control" id="country" name="country" />
+        </div>
+    </fieldset>
+    <button class="btn btn-primary" type="submit">@T["Pair Reader"]</button>
+</form>

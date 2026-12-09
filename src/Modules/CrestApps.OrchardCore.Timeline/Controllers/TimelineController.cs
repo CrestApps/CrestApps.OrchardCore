@@ -252,16 +252,9 @@ public sealed class TimelineController : Controller
             return Forbid();
         }
 
+        // A redacted entry keeps no files either: what was written and what was attached go together. The Attachments
+        // feature's entry handler (TimelineEntryFilesCleanup) deletes them, so the AI tool redacts the same way.
         await _timelineService.RedactAsync(id, CurrentUser(), HttpContext.RequestAborted);
-
-        // A redacted entry keeps no files either: what was written and what was attached go together.
-        if (entry.AttachmentIds.Count > 0 && HttpContext.RequestServices.GetService<IAttachmentService>() is { } attachments)
-        {
-            foreach (var attachmentId in entry.AttachmentIds)
-            {
-                await attachments.DeleteAsync(attachmentId, HttpContext.RequestAborted);
-            }
-        }
 
         await _notifier.SuccessAsync(H["The entry was redacted."]);
 

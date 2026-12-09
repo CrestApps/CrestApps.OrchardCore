@@ -21,9 +21,8 @@ public sealed class LearnerController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
     private readonly LearnerPageService _pageService;
-    private readonly IEnrollmentStore _enrollmentStore;
+    private readonly LearnerOwnRecords _ownRecords;
     private readonly ILearnerProgressService _progressService;
-    private readonly ICourseAccessService _courseAccess;
     private readonly ICourseStructureService _courseStructure;
     private readonly ISelfEnrollmentService _selfEnrollment;
     private readonly IContentManager _contentManager;
@@ -37,9 +36,8 @@ public sealed class LearnerController : Controller
     /// </summary>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="pageService">The learner page builder.</param>
-    /// <param name="enrollmentStore">The enrollment store.</param>
+    /// <param name="ownRecords">The learner's own records.</param>
     /// <param name="progressService">The progress service.</param>
-    /// <param name="courseAccess">The course access decision.</param>
     /// <param name="courseStructure">The course structure reader.</param>
     /// <param name="selfEnrollment">The self enrollment service.</param>
     /// <param name="contentManager">The content manager.</param>
@@ -49,9 +47,8 @@ public sealed class LearnerController : Controller
     public LearnerController(
         IAuthorizationService authorizationService,
         LearnerPageService pageService,
-        IEnrollmentStore enrollmentStore,
+        LearnerOwnRecords ownRecords,
         ILearnerProgressService progressService,
-        ICourseAccessService courseAccess,
         ICourseStructureService courseStructure,
         ISelfEnrollmentService selfEnrollment,
         IContentManager contentManager,
@@ -62,9 +59,8 @@ public sealed class LearnerController : Controller
         _refusalText = refusalText;
         _authorizationService = authorizationService;
         _pageService = pageService;
-        _enrollmentStore = enrollmentStore;
+        _ownRecords = ownRecords;
         _progressService = progressService;
-        _courseAccess = courseAccess;
         _courseStructure = courseStructure;
         _selfEnrollment = selfEnrollment;
         _contentManager = contentManager;
@@ -207,16 +203,7 @@ public sealed class LearnerController : Controller
         }
         else
         {
-            await _notifier.ErrorAsync(result.ErrorCode switch
-            {
-                EnrollmentErrors.InvalidKey => H["The enrollment key is not right."],
-                EnrollmentErrors.TooManyAttempts => H["Too many wrong keys. Try again in 15 minutes."],
-                EnrollmentErrors.Busy => H["Your enrollment is being processed. Try again in a moment."],
-                EnrollmentErrors.Closed => H["This course does not take enrollments on its page."],
-                EnrollmentErrors.PrerequisitesNotMet => H["Complete the prerequisite courses first."],
-                EnrollmentErrors.CourseNotFound => H["The course is not available."],
-                _ => H["You could not be enrolled. Try again."],
-            });
+            await _notifier.ErrorAsync(H["{0}", _refusalText.GetSelfEnrollmentError(result.ErrorCode)]);
         }
 
         return await RedirectToCourseAsync(courseId);
@@ -330,31 +317,8 @@ public sealed class LearnerController : Controller
         return RedirectToRoute("LearningPlayer", new { courseId = enrollment.CourseId, itemId });
     }
 
-    private async Task<Enrollment> AuthorizeProgressAsync(string enrollmentId, string itemId)
-    {
-        if (User.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(enrollmentId) || string.IsNullOrEmpty(itemId))
-        {
-            return null;
-        }
-
-        var enrollment = await _enrollmentStore.FindByIdAsync(enrollmentId);
-
-        // Only the learner records their own progress; anyone else gets the same answer as for an unknown enrollment.
-        if (enrollment is null || enrollment.UserId != CurrentUserId())
-        {
-            return null;
-        }
-
-        var course = await _courseStructure.GetCourseAsync(enrollment.CourseId);
-        var entry = course is null ? null : (await _courseStructure.GetOutlineAsync(course)).Find(itemId);
-
-        if (entry is null || !(await _courseAccess.GetItemAccessAsync(User, entry.Item)).Allowed)
-        {
-            return null;
-        }
-
-        return enrollment;
-    }
+    private Task<Enrollment> AuthorizeProgressAsync(string enrollmentId, string itemId)
+        => _ownRecords.FindForProgressAsync(User, enrollmentId, itemId);
 
     private async Task<IActionResult> RedirectToCourseAsync(string courseId)
     {

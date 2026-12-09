@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -19,8 +20,9 @@ namespace CrestApps.OrchardCore.ContactCenter.AI;
 /// <summary>
 /// Creates or updates an inbound entry point, including its phone menu, through the entry point manager, whose handler
 /// validates it (target, addresses and the menu) as it validates the entry point editor's post, after the editors' own
-/// rules are applied. Settings other features keep on the entry point are never touched, and routing to an AI agent is
-/// left to the AI agent's own card on the entry point's page.
+/// rules are applied. Settings other features keep on the entry point are never touched. An AI agent target is offered as
+/// the editor offers its AI agent card: for calls when an AI voice answerer is registered, for another channel when a
+/// feature lets an AI answer it.
 /// </summary>
 internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBase
 {
@@ -46,7 +48,8 @@ internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBa
         "channel": { "type": "string", "description": "The channel, such as Phone or SMS. Only when creating; needed when more than one channel can have entry points." },
         "enabled": { "type": "boolean", "description": "Whether the entry point answers its numbers." },
         "addressIds": { "type": "array", "items": { "type": "string" }, "description": "The IDs of the business's own numbers or addresses it answers (see listRecords with the kind omnichannelAddress). Replaces the whole list. A number can be answered by one enabled entry point per channel." },
-        "targetType": { "type": "string", "enum": ["Queue", "Agent"], "description": "Whether it routes to a queue or rings one agent. Routing to an AI agent is set on the entry point's page." },
+        "targetType": { "type": "string", "enum": ["Queue", "Agent", "AIAgent"], "description": "Whether it routes to a queue, rings one agent, or is answered by an AI agent (give targetAIProfileId)." },
+        "targetAIProfileId": { "type": "string", "description": "The AI profile that answers the entry point's calls, texts or e-mails, when targetType is AIAgent." },
         "targetQueueId": { "type": "string", "description": "The queue it routes to, when targetType is Queue." },
         "targetAgentId": { "type": "string", "description": "The agent profile it rings, when targetType is Agent (see listContactCenterAgents)." },
         "businessHoursCalendarId": { "type": "string", "description": "The business-hours calendar; an empty text makes it always open." },
@@ -124,7 +127,7 @@ internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBa
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IContactCenterEntryPointManager>();
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var id = reader.GetString("id");
         var entryPoint = id is null ? null : await manager.FindByIdAsync(id, cancellationToken);
 
@@ -133,18 +136,20 @@ internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBa
             return $"Nothing was saved: no entry point has the ID '{id}'. Use listRecords with the kind contactCenterEntryPoint to find it.";
         }
 
-        if (reader.GetString("targetType") is { } requestedTarget && string.Equals(requestedTarget, nameof(EntryPointTargetType.AIAgent), StringComparison.OrdinalIgnoreCase))
-        {
-            var path = entryPoint is null ? null : GetAdminPath(services, "EntryPoints", "Edit", entryPoint.ItemId);
-
-            return "Nothing was saved: routing to an AI agent is set on the AI agent's card of the entry point's page" + (path is null ? "." : $": {path}");
-        }
-
         var channel = ResolveChannel(services, reader, entryPoint);
 
         if (channel.Error is not null)
         {
             return "Nothing was saved: " + channel.Error;
+        }
+
+        // An AI agent answers an entry point when a feature gives its channel an AI agent card (an AI voice answerer for
+        // calls), as the entry point editor offers it; the entry point handler then requires the profile.
+        var aiRefusal = await CheckAIAgentTargetAsync(services, reader, entryPoint, channel.Name, cancellationToken);
+
+        if (aiRefusal is not null)
+        {
+            return "Nothing was saved: " + aiRefusal;
         }
 
         // The call settings and the phone menu are edited on the call entry point's own card, which the Inbound Voice
@@ -166,7 +171,8 @@ internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBa
         reader.Text("description", nameof(ContactCenterEntryPoint.Description));
         reader.Bool("enabled", nameof(ContactCenterEntryPoint.Enabled));
         reader.IdList("addressIds", nameof(ContactCenterEntryPoint.AddressIds));
-        reader.Choice<EntryPointTargetType>("targetType", nameof(ContactCenterEntryPoint.TargetType), [EntryPointTargetType.Queue, EntryPointTargetType.Agent]);
+        reader.Choice<EntryPointTargetType>("targetType", nameof(ContactCenterEntryPoint.TargetType), [EntryPointTargetType.Queue, EntryPointTargetType.Agent, EntryPointTargetType.AIAgent]);
+        reader.Text("targetAIProfileId", nameof(ContactCenterEntryPoint.TargetAIProfileId));
         reader.Text("targetQueueId", nameof(ContactCenterEntryPoint.TargetQueueId));
         reader.Text("targetAgentId", nameof(ContactCenterEntryPoint.TargetAgentId));
         reader.Text("businessHoursCalendarId", nameof(ContactCenterEntryPoint.BusinessHoursCalendarId));
@@ -205,7 +211,7 @@ internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBa
             return "Nothing was saved: " + string.Join(" ", missing);
         }
 
-        var result = await ContactCenterCatalogWriter.SaveAsync(
+        var result = await CatalogToolWriter.SaveAsync(
             manager,
             entryPoint,
             reader.Changes,
@@ -235,7 +241,47 @@ internal sealed class SaveContactCenterEntryPointTool : ContactCenterSetupToolBa
         });
     }
 
-    private static (string Name, string Error) ResolveChannel(IServiceProvider services, ContactCenterToolArguments reader, ContactCenterEntryPoint entryPoint)
+    // The AI agent target needs a channel an AI can answer and an AI profile that exists. The target clears the profile
+    // when it is not an AI agent (ContactCenterEntryPointEditorRules.ApplyTarget), as the AI agent cards do.
+    private static async Task<string> CheckAIAgentTargetAsync(IServiceProvider services, CatalogToolArguments reader, ContactCenterEntryPoint entryPoint, string channel, CancellationToken cancellationToken)
+    {
+        var requestedTarget = reader.GetString("targetType");
+        var targetsAI = requestedTarget is not null
+            ? string.Equals(requestedTarget, nameof(EntryPointTargetType.AIAgent), StringComparison.OrdinalIgnoreCase)
+            : entryPoint?.TargetType == EntryPointTargetType.AIAgent;
+
+        if (!targetsAI)
+        {
+            return reader.Has("targetAIProfileId")
+                ? "targetAIProfileId is only kept when targetType is AIAgent."
+                : null;
+        }
+
+        var answersCalls = string.Equals(channel ?? OmnichannelConstants.Channels.Phone, OmnichannelConstants.Channels.Phone, StringComparison.OrdinalIgnoreCase);
+        var available = answersCalls
+            ? services.GetServices<IInboundAIVoiceAnswerer>().Any()
+            : services.GetRequiredService<IOptions<EntryPointAIAgentOptions>>().Value.Channels.Contains(channel);
+
+        if (!available)
+        {
+            return answersCalls
+                ? "no AI voice agent can answer calls on this site; turn on the feature that answers calls with an AI (such as the Telnyx AI voice feature), or route to a queue or an agent."
+                : "an AI agent cannot answer this entry point's channel; turn on the feature that lets an AI answer it, or route to a queue or an agent.";
+        }
+
+        var profileId = reader.GetString("targetAIProfileId") ?? entryPoint?.TargetAIProfileId;
+
+        if (profileId is null)
+        {
+            return "give the AI profile that answers it in targetAIProfileId.";
+        }
+
+        return await services.GetRequiredService<CrestApps.Core.AI.Profiles.IAIProfileManager>().FindByIdAsync(profileId, cancellationToken) is null
+            ? $"no AI profile has the ID '{profileId}'."
+            : null;
+    }
+
+    private static (string Name, string Error) ResolveChannel(IServiceProvider services, CatalogToolArguments reader, ContactCenterEntryPoint entryPoint)
     {
         var requested = reader.GetString("channel");
 

@@ -54,6 +54,14 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         (PostIntradayOfferTool.ToolName, typeof(IntradayAIToolsStartup), true),
         (CloseIntradayOfferTool.ToolName, typeof(IntradayAIToolsStartup), false),
         (ListForecastsTool.ToolName, typeof(ForecastingAdminAIToolsStartup), false),
+        (CreateForecastTool.ToolName, typeof(ForecastingAdminAIToolsStartup), false),
+        (AdjustForecastTool.ToolName, typeof(ForecastingAdminAIToolsStartup), false),
+        (ActivateForecastTool.ToolName, typeof(ForecastingAdminAIToolsStartup), true),
+        (DeleteForecastTool.ToolName, typeof(ForecastingAdminAIToolsStartup), true),
+        (RecalculateAdherenceDayTool.ToolName, typeof(AdherenceAdminAIToolsStartup), false),
+        (GetMyAdherenceTool.ToolName, typeof(AdherenceAdminAIToolsStartup), false),
+        (ListMyIntradayOffersTool.ToolName, typeof(IntradayAIToolsStartup), false),
+        (TakeIntradayOfferTool.ToolName, typeof(IntradayAIToolsStartup), false),
         (GetForecastTool.ToolName, typeof(ForecastingAdminAIToolsStartup), false),
         (GetCapacityPlanProjectionTool.ToolName, typeof(ForecastingAdminAIToolsStartup), false),
     ];
@@ -92,7 +100,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
     {
         await using var setup = await SetupAsync();
 
-        var result = await InvokeAsync(setup, toolName, CalendarTestHarness.User("someone", WorkforcePermissions.UseWorkforcePortal.Name), new() { ["workerId"] = "x" });
+        var result = await InvokeAsync(setup, toolName, CalendarTestHarness.User("someone"), new() { ["workerId"] = "x" });
 
         Assert.StartsWith("The user isn't allowed to do this", result, StringComparison.Ordinal);
     }
@@ -320,7 +328,7 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
     }
 
     [Fact]
-    public void Startups_RequireTheAIFeature_RegisterOnlyTheNewTools_AndOneApproval()
+    public void Startups_RequireTheAIFeature_RegisterOnlyTheNewTools_AndExpectedApprovals()
     {
         var startups = NewTools.Select(tool => tool.Startup).Distinct().ToArray();
         var registered = startups.SelectMany(startup => GetTools(startup).Keys).ToArray();
@@ -334,9 +342,8 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
         }
 
         Assert.Equal(NewTools.Select(tool => tool.Name).Order(StringComparer.Ordinal), registered.Order(StringComparer.Ordinal));
-        Assert.Single(NewTools, tool => tool.RequiresApproval);
-        Assert.DoesNotContain("createForecast", registered);
-        Assert.DoesNotContain("deleteForecast", registered);
+        Assert.Equal(["activateForecast", "deleteForecast", "postIntradayOffer"],
+            NewTools.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(ForecastSummaryTool.ToolName, registered);
         Assert.DoesNotContain(OutOfAdherenceTool.ToolName, registered);
     }
@@ -385,6 +392,14 @@ public sealed class ContactCenterWorkforceAdminAIToolTests
             PostIntradayOfferTool.ToolName => new PostIntradayOfferTool(),
             CloseIntradayOfferTool.ToolName => new CloseIntradayOfferTool(),
             ListForecastsTool.ToolName => new ListForecastsTool(),
+            CreateForecastTool.ToolName => new CreateForecastTool(),
+            AdjustForecastTool.ToolName => new AdjustForecastTool(),
+            ActivateForecastTool.ToolName => new ActivateForecastTool(),
+            DeleteForecastTool.ToolName => new DeleteForecastTool(),
+            RecalculateAdherenceDayTool.ToolName => new RecalculateAdherenceDayTool(),
+            GetMyAdherenceTool.ToolName => new GetMyAdherenceTool(),
+            ListMyIntradayOffersTool.ToolName => new ListMyIntradayOffersTool(),
+            TakeIntradayOfferTool.ToolName => new TakeIntradayOfferTool(),
             GetForecastTool.ToolName => new GetForecastTool(),
             GetCapacityPlanProjectionTool.ToolName => new GetCapacityPlanProjectionTool(),
             _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, "Unknown tool."),

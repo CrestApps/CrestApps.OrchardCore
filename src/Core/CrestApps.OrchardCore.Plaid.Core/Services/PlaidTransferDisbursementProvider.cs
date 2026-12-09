@@ -87,6 +87,9 @@ internal sealed class PlaidTransferDisbursementProvider : IDisbursementProvider
     /// <inheritdoc />
     public string Method => DisbursementsConstants.Methods.Ach;
 
+    // Plaid's transfer events settle, return or fail each transfer, so a released batch is never settled by hand.
+    public bool SettlesItself => true;
+
     /// <inheritdoc />
     public async Task<DisbursementSubmitResult> SubmitAsync(DisbursementBatch batch, IReadOnlyList<Disbursement> disbursements, CancellationToken cancellationToken = default)
     {

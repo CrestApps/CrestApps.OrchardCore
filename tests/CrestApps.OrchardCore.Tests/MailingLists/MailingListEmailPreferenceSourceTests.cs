@@ -75,6 +75,59 @@ public sealed class MailingListEmailPreferenceSourceTests
         Assert.Equal("confirm", Assert.Single(harness.Emails.Sent).Kind);
     }
 
+    [Fact]
+    public async Task SetAsync_FromTheAssistant_WithTheConfirmedAccountEmail_SubscribesWithoutAConfirmationEmail_AndLinksTheAccount()
+    {
+        // Arrange: the list confirms sign-ups by e-mail and lets a proven account skip it.
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Email);
+        var context = new EmailPreferenceContext
+        {
+            Origin = EmailPreferenceOrigins.Assistant,
+            Form = "AI assistant (signed-in account)",
+            UserId = "user-9",
+            AddressProvenByAccount = true,
+        };
+
+        // Act
+        var change = await Source(harness).SetAsync("ada@example.com", Scope(list), on: true, context, TestContext.Current.CancellationToken);
+
+        // Assert
+        var member = Assert.Single(harness.Members.All);
+
+        Assert.Equal(EmailPreferenceChange.Changed, change);
+        Assert.Equal(MailingListMemberStatus.Subscribed, member.Status);
+        Assert.Equal("user-9", member.UserId);
+        Assert.Equal(MailingListMemberSources.Assistant, member.Source);
+        Assert.Equal("AI assistant (signed-in account)", member.Consent.Form);
+        Assert.NotNull(member.EmailVerifiedUtc);
+        Assert.DoesNotContain(harness.Emails.Sent, sent => sent.Kind == "confirm");
+    }
+
+    [Fact]
+    public async Task SetAsync_FromTheAssistant_WithoutAProvenAccount_AsksForAConfirmation_AndRecordsTheAssistantAsTheSource()
+    {
+        // Arrange
+        var harness = new MailingListServiceHarness();
+        var list = harness.AddList(MailingListConfirmation.Email);
+        await harness.Service.SubscribeAsync(MailingListServiceHarness.SignUp(harness.AddList(MailingListConfirmation.None)), TestContext.Current.CancellationToken);
+        var other = harness.Members.All.Single();
+        var context = new EmailPreferenceContext { Origin = EmailPreferenceOrigins.Assistant, UserId = "user-9" };
+
+        // Act
+        var on = await Source(harness).SetAsync("ada@example.com", Scope(list), on: true, context, TestContext.Current.CancellationToken);
+        var off = await Source(harness).SetAsync("ada@example.com", new UnsubscribeScope { Kind = MailingListsConstants.UnsubscribeScopeKind, Id = other.ListId }, on: false, context, TestContext.Current.CancellationToken);
+
+        // Assert
+        var joined = harness.Members.All.Single(member => member.ListId == list.ItemId);
+
+        Assert.Equal(EmailPreferenceChange.ConfirmationSent, on);
+        Assert.Equal(MailingListMemberStatus.Pending, joined.Status);
+        Assert.Null(joined.UserId);
+        Assert.Equal(EmailPreferenceChange.Changed, off);
+        Assert.Equal(MailingListMemberStatus.Unsubscribed, other.Status);
+    }
+
     private static UnsubscribeScope Scope(MailingList list)
         => new() { Kind = MailingListsConstants.UnsubscribeScopeKind, Id = list.ItemId };
 

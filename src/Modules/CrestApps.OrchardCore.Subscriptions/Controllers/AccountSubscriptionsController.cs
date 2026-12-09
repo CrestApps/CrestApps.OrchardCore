@@ -14,14 +14,14 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Subscriptions.Controllers;
 
 /// <summary>
-/// The signed-in customer's subscriptions on the storefront account, where they can stop one from renewing.
-/// The list is the <c>AccountSubscriptions</c> shape, so a theme can override it.
+/// The signed-in customer's subscriptions on the storefront account, where they can stop one from renewing
+/// (<see cref="CustomerSubscriptionService"/>). The list is the <c>AccountSubscriptions</c> shape, so a theme can
+/// override it.
 /// </summary>
 [Authorize]
 public sealed class AccountSubscriptionsController : Controller
 {
-    private readonly ISubscriptionManager _subscriptionManager;
-    private readonly ISubscriptionLifecycleService _lifecycleService;
+    private readonly CustomerSubscriptionService _customerSubscriptions;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
@@ -31,8 +31,7 @@ public sealed class AccountSubscriptionsController : Controller
     internal readonly IHtmlLocalizer H;
 
     public AccountSubscriptionsController(
-        ISubscriptionManager subscriptionManager,
-        ISubscriptionLifecycleService lifecycleService,
+        CustomerSubscriptionService customerSubscriptions,
         IAuthorizationService authorizationService,
         INotifier notifier,
         IClock clock,
@@ -40,8 +39,7 @@ public sealed class AccountSubscriptionsController : Controller
         IStringLocalizer<AccountSubscriptionsController> stringLocalizer,
         IHtmlLocalizer<AccountSubscriptionsController> htmlLocalizer)
     {
-        _subscriptionManager = subscriptionManager;
-        _lifecycleService = lifecycleService;
+        _customerSubscriptions = customerSubscriptions;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _clock = clock;
@@ -61,9 +59,7 @@ public sealed class AccountSubscriptionsController : Controller
         }
 
         var now = _clock.UtcNow;
-        var subscriptions = (await _subscriptionManager.GetByOwnerAsync(ownerId))
-            .OrderBy(subscription => subscription.Status is SubscriptionStatus.Canceled or SubscriptionStatus.Expired ? 1 : 0)
-            .ThenByDescending(subscription => subscription.CurrentPeriodEndUtc)
+        var subscriptions = (await _customerSubscriptions.ListOwnAsync(ownerId, HttpContext.RequestAborted))
             .Select(subscription => new CustomerSubscription(subscription, subscription.IsCurrent(now)))
             .ToArray();
 
@@ -84,15 +80,14 @@ public sealed class AccountSubscriptionsController : Controller
             return Forbid();
         }
 
-        // Looking it up and then checking the owner stops one customer canceling another's by guessing an id.
-        var subscription = string.IsNullOrEmpty(itemId) ? null : await _subscriptionManager.FindByIdAsync(itemId);
+        var subscription = await _customerSubscriptions.FindOwnAsync(ownerId, itemId);
 
-        if (subscription is null || !string.Equals(subscription.OwnerId, ownerId, StringComparison.Ordinal))
+        if (subscription is null)
         {
             return NotFound();
         }
 
-        await _lifecycleService.CancelAsync(subscription.ItemId, atPeriodEnd: true, S["Canceled by the subscriber."].Value, ownerId);
+        await _customerSubscriptions.CancelOwnAsync(subscription, atPeriodEnd: true, S["Canceled by the subscriber."].Value, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(H["Your subscription will not renew. You keep access until the end of the period you have paid for."]);
 

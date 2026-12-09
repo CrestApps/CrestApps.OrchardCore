@@ -95,7 +95,7 @@ internal abstract class SkillsAIToolBase : AIFunction
 
         if (user?.Identity?.IsAuthenticated != true ||
             authorizationService is null ||
-            !await authorizationService.AuthorizeAsync(user, RequiredPermission))
+            !await IsAllowedAsync(services, authorizationService, user, cancellationToken))
         {
             return NotAllowedMessage;
         }
@@ -109,6 +109,19 @@ internal abstract class SkillsAIToolBase : AIFunction
 
         return await InvokeAsync(arguments, services, user, cancellationToken);
     }
+
+    /// <summary>
+    /// Gets whether a signed-in caller may use the tool at all: by default, whether they hold
+    /// <see cref="RequiredPermission"/>. A tool that also answers people for themselves or for the people they manage
+    /// widens it and checks each subject itself.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="authorizationService">The authorization service.</param>
+    /// <param name="caller">The caller.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the caller may use the tool.</returns>
+    protected virtual async Task<bool> IsAllowedAsync(IServiceProvider services, IAuthorizationService authorizationService, ClaimsPrincipal caller, CancellationToken cancellationToken)
+        => await authorizationService.AuthorizeAsync(caller, RequiredPermission);
 
     /// <summary>
     /// Runs the tool for a signed-in caller who holds the permission.

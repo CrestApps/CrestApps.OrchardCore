@@ -43,6 +43,19 @@ internal sealed class ProductFeedPartDisplayDriver : ContentPartDisplayDriver<Pr
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Gtin), S["Enter a GTIN of 8, 12, 13 or 14 digits with its check digit, such as the barcode's number."]);
         }
 
+        Apply(model, part);
+
+        return Edit(part, context);
+    }
+
+    /// <summary>
+    /// Copies the editor's values onto the part as the editor stores them, for the editor and the AI tools alike: texts
+    /// trimmed and cut to their length, a known condition or none, and the agent choices as yes, no or the site's default.
+    /// </summary>
+    /// <param name="model">The values.</param>
+    /// <param name="part">The part.</param>
+    internal static void Apply(ProductFeedPartViewModel model, ProductFeedPart part)
+    {
         part.Brand = Clean(model.Brand, 70);
         part.Gtin = Clean(model.Gtin, 14);
         part.Mpn = Clean(model.Mpn, 70);
@@ -51,9 +64,15 @@ internal sealed class ProductFeedPartDisplayDriver : ContentPartDisplayDriver<Pr
         part.ExcludeFromFeeds = model.ExcludeFromFeeds;
         part.ShowToAgents = FromChoice(model.ShowToAgents);
         part.AgentCheckout = FromChoice(model.AgentCheckout);
-
-        return Edit(part, context);
     }
+
+    /// <summary>
+    /// Writes a yes or no choice of the editor.
+    /// </summary>
+    /// <param name="value">The choice, or <see langword="null"/> for the site's default.</param>
+    /// <returns>yes, no or empty.</returns>
+    internal static string ToChoiceValue(bool? value)
+        => ToChoice(value);
 
     private static string ToChoice(bool? value)
         => value switch

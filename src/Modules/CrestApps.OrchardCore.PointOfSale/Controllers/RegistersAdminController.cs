@@ -1,6 +1,3 @@
-using System.Globalization;
-using CrestApps.OrchardCore.Addresses;
-using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
 using CrestApps.OrchardCore.PointOfSale.Models;
 using CrestApps.OrchardCore.PointOfSale.Services;
@@ -37,6 +34,7 @@ public sealed class RegistersAdminController : Controller
     private readonly IRegisterShiftStore _shifts;
     private readonly IPosDepartmentStore _departments;
     private readonly PosShiftService _shiftService;
+    private readonly RegisterEditorRules _rules;
     private readonly IInventoryLocationService _locations;
     private readonly IRoleService _roleService;
     private readonly IAuthorizationService _authorizationService;
@@ -53,6 +51,7 @@ public sealed class RegistersAdminController : Controller
         IRegisterShiftStore shifts,
         IPosDepartmentStore departments,
         PosShiftService shiftService,
+        RegisterEditorRules rules,
         IInventoryLocationService locations,
         IRoleService roleService,
         IAuthorizationService authorizationService,
@@ -67,6 +66,7 @@ public sealed class RegistersAdminController : Controller
         _shifts = shifts;
         _departments = departments;
         _shiftService = shiftService;
+        _rules = rules;
         _locations = locations;
         _roleService = roleService;
         _authorizationService = authorizationService;
@@ -153,26 +153,7 @@ public sealed class RegistersAdminController : Controller
             return NotFound();
         }
 
-        var model = await PopulateAsync(new RegisterEditViewModel
-        {
-            Name = register.Name,
-            LocationId = register.LocationId,
-            Currency = register.Currency,
-            IsEnabled = register.IsEnabled,
-            Roles = [.. register.Roles ?? []],
-            Keys = [.. (register.Keys ?? []).Select(key => new RegisterKeyViewModel
-            {
-                DepartmentId = key.DepartmentId,
-                Label = key.Label,
-                PresetAmount = key.PresetAmount?.ToString(CultureInfo.InvariantCulture),
-            })],
-            AddressLine1 = register.Address?.AddressLine1,
-            AddressLine2 = register.Address?.AddressLine2,
-            City = register.Address?.City,
-            Region = register.Address?.Region,
-            PostalCode = register.Address?.PostalCode,
-            Country = register.Address?.Country,
-        }, register.ItemId);
+        var model = await PopulateAsync(RegisterEditorRules.ToModel(register), register.ItemId);
 
         model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
@@ -333,87 +314,17 @@ public sealed class RegistersAdminController : Controller
         return RedirectToAction(nameof(Shift), new { itemId });
     }
 
+    // Checks the editor's values with the register's rules, which the saveRegister AI tool shares.
     private async Task ValidateAsync(RegisterEditViewModel model)
     {
-        if (string.IsNullOrWhiteSpace(model.Name))
+        foreach (var (field, message) in await _rules.ValidateAsync(model, HttpContext.RequestAborted))
         {
-            ModelState.AddModelError(nameof(model.Name), S["Name the register, such as the store and till it's at."]);
-        }
-
-        var locations = await _locations.GetLocationsAsync();
-
-        if (!locations.Any(location => location.LocationId == model.LocationId))
-        {
-            ModelState.AddModelError(nameof(model.LocationId), S["Choose the store location the register sells from."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.AddressLine1) || string.IsNullOrWhiteSpace(model.City) || !CountryCodeUtility.IsCountryCode(model.Country))
-        {
-            ModelState.AddModelError(nameof(model.AddressLine1), S["Enter the store's street address, city and two-letter country code: its sales are taxed by it."]);
-        }
-
-        if (!string.IsNullOrWhiteSpace(model.Currency) && model.Currency.Trim().Length != 3)
-        {
-            ModelState.AddModelError(nameof(model.Currency), S["Enter a three-letter currency code, such as USD, or leave it blank."]);
-        }
-
-        var departments = (await _departments.GetAllAsync(HttpContext.RequestAborted)).ToDictionary(department => department.ItemId, StringComparer.Ordinal);
-
-        foreach (var key in model.Keys ?? [])
-        {
-            if (string.IsNullOrEmpty(key?.DepartmentId))
-            {
-                continue;
-            }
-
-            if (!departments.TryGetValue(key.DepartmentId, out var department))
-            {
-                ModelState.AddModelError(nameof(model.Keys), S["A key names a department that no longer exists. Choose another or remove the key."]);
-
-                continue;
-            }
-
-            if (!string.IsNullOrWhiteSpace(key.PresetAmount) &&
-                (ParseAmount(key.PresetAmount) is not { } preset || PosDepartments.CheckAmount(department, preset, null, S) is not null))
-            {
-                ModelState.AddModelError(nameof(model.Keys), S["The preset amount of the {0} key isn't one {0} can ring up.", department.Name]);
-            }
+            ModelState.AddModelError(field, message);
         }
     }
-
-    // Amounts are typed in the invariant culture, as the number field sends them, so "2,50" is never read as 250.
-    private static decimal? ParseAmount(string value)
-        => decimal.TryParse(value?.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) && amount > 0m
-            ? Math.Round(amount, 2, MidpointRounding.AwayFromZero)
-            : null;
 
     private void Apply(RegisterEditViewModel model, Register register)
-    {
-        register.Name = model.Name.Trim();
-        register.LocationId = model.LocationId;
-        register.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
-        register.IsEnabled = model.IsEnabled;
-        register.Roles = [.. (model.Roles ?? []).Where(role => !string.IsNullOrWhiteSpace(role)).Distinct(StringComparer.OrdinalIgnoreCase)];
-        register.Keys = [.. (model.Keys ?? [])
-            .Where(key => !string.IsNullOrEmpty(key?.DepartmentId))
-            .Select(key => new RegisterKey
-            {
-                DepartmentId = key.DepartmentId,
-                Label = string.IsNullOrWhiteSpace(key.Label) ? null : key.Label.Trim(),
-                PresetAmount = ParseAmount(key.PresetAmount),
-            })];
-        register.Address = new Address
-        {
-            Name = model.Name.Trim(),
-            AddressLine1 = model.AddressLine1?.Trim(),
-            AddressLine2 = string.IsNullOrWhiteSpace(model.AddressLine2) ? null : model.AddressLine2.Trim(),
-            City = model.City?.Trim(),
-            Region = string.IsNullOrWhiteSpace(model.Region) ? null : model.Region.Trim(),
-            PostalCode = string.IsNullOrWhiteSpace(model.PostalCode) ? null : model.PostalCode.Trim(),
-            Country = model.Country?.Trim().ToUpperInvariant(),
-        };
-        register.ModifiedUtc = _clock.UtcNow;
-    }
+        => _rules.Apply(model, register);
 
     private async Task<RegisterEditViewModel> PopulateAsync(RegisterEditViewModel model, string itemId = null)
     {

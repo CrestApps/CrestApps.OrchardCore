@@ -1,14 +1,11 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Calendars;
-using CrestApps.OrchardCore.Records;
-using CrestApps.OrchardCore.Surveys.Core.Access;
+using CrestApps.OrchardCore.Surveys.Core.Scoring;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Surveys.ViewModels;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -20,7 +17,6 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Surveys.Controllers;
 
@@ -30,13 +26,11 @@ namespace CrestApps.OrchardCore.Surveys.Controllers;
 [Admin]
 public sealed class SurveyOverridesController : Controller
 {
-    private readonly ISurveyOverrideService _overrides;
+    private readonly SurveyOverrideEditor _editor;
     private readonly ICatalog<Survey> _surveys;
     private readonly IAuthorizationService _authorizationService;
     private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly IEnumerable<IUserAudienceService> _audiences;
-    private readonly UserManager<IUser> _userManager;
-    private readonly ILocalClock _localClock;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -44,33 +38,27 @@ public sealed class SurveyOverridesController : Controller
     /// <summary>
     /// Initializes a new instance of the <see cref="SurveyOverridesController"/> class.
     /// </summary>
-    /// <param name="overrides">The accommodation service.</param>
+    /// <param name="editor">Grants and revokes accommodations.</param>
     /// <param name="surveys">The survey store.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="surveyAuthorization">The survey authorization service.</param>
     /// <param name="audiences">The user audience service, when the Audiences feature is on.</param>
-    /// <param name="userManager">The user manager.</param>
-    /// <param name="localClock">The local clock.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The localizer.</param>
     public SurveyOverridesController(
-        ISurveyOverrideService overrides,
+        SurveyOverrideEditor editor,
         ICatalog<Survey> surveys,
         IAuthorizationService authorizationService,
         ISurveyAuthorizationService surveyAuthorization,
         IEnumerable<IUserAudienceService> audiences,
-        UserManager<IUser> userManager,
-        ILocalClock localClock,
         INotifier notifier,
         IHtmlLocalizer<SurveyOverridesController> htmlLocalizer)
     {
-        _overrides = overrides;
+        _editor = editor;
         _surveys = surveys;
         _authorizationService = authorizationService;
         _surveyAuthorization = surveyAuthorization;
         _audiences = audiences;
-        _userManager = userManager;
-        _localClock = localClock;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -180,42 +168,22 @@ public sealed class SurveyOverridesController : Controller
             return Forbid();
         }
 
-        string userId = null;
-
-        if (!string.IsNullOrWhiteSpace(model.UserName))
+        var grant = new SurveyOverrideGrant
         {
-            var user = await _userManager.FindByNameAsync(model.UserName.Trim());
+            UserName = model.UserName,
+            AudienceId = model.AudienceId,
+            ContextKind = model.ContextKind,
+            ContextId = model.ContextId,
+            ExtraMinutes = model.ExtraMinutes,
+            ExtraAttempts = model.ExtraAttempts,
+            Opens = model.Opens,
+            Closes = model.Closes,
+            Reason = model.Reason,
+        };
 
-            if (user is null)
-            {
-                ModelState.AddModelError(nameof(model.UserName), H["No user has this user name."].Value);
-            }
-            else
-            {
-                userId = await _userManager.GetUserIdAsync(user);
-            }
-        }
-        else if (string.IsNullOrEmpty(model.AudienceId))
+        foreach (var problem in await _editor.ValidateAsync(grant, HttpContext.RequestAborted))
         {
-            ModelState.AddModelError(nameof(model.UserName), H["Enter a user name or pick an audience."].Value);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.Reason))
-        {
-            ModelState.AddModelError(nameof(model.Reason), H["Say why the accommodation is granted."].Value);
-        }
-
-        if (model.ExtraMinutes < 0 || model.ExtraAttempts < 0)
-        {
-            ModelState.AddModelError(nameof(model.ExtraMinutes), H["Extra minutes and attempts cannot be negative."].Value);
-        }
-
-        DateTime? opensUtc = model.Opens is { } opens ? await _localClock.ToUtcLenientAsync(opens) : null;
-        DateTime? closesUtc = model.Closes is { } closes ? await _localClock.ToUtcLenientAsync(closes) : null;
-
-        if (opensUtc is not null && closesUtc is not null && closesUtc <= opensUtc)
-        {
-            ModelState.AddModelError(nameof(model.Closes), H["The closing time must be after the opening time."].Value);
+            ModelState.AddModelError(problem.Field, problem.Message);
         }
 
         if (!ModelState.IsValid)
@@ -223,25 +191,20 @@ public sealed class SurveyOverridesController : Controller
             return View(await BuildAsync(survey, model));
         }
 
-        var error = await _overrides.GrantAsync(new SurveyOverride
-        {
-            SurveyId = surveyId,
-            UserId = userId,
-            AudienceId = userId is null ? model.AudienceId : null,
-            Context = !string.IsNullOrWhiteSpace(model.ContextKind) && !string.IsNullOrWhiteSpace(model.ContextId)
-                ? new RecordRef(model.ContextKind.Trim(), model.ContextId.Trim())
-                : null,
-            ExtraMinutes = model.ExtraMinutes,
-            ExtraAttempts = model.ExtraAttempts,
-            OpensUtc = opensUtc,
-            ClosesUtc = closesUtc,
-            Reason = model.Reason,
-            Actor = _userManager.GetUserId(User),
-        }, HttpContext.RequestAborted);
+        var (granted, errors) = await _editor.GrantAsync(User, survey, grant, HttpContext.RequestAborted);
 
-        if (error != SurveyErrorCode.None)
+        if (granted is null)
         {
-            await _notifier.ErrorAsync(H["The accommodation could not be granted."]);
+            // A problem found while saving (not a field the form can fix) is told as a notice, as before.
+            foreach (var problem in errors.Where(problem => !string.IsNullOrEmpty(problem.Field)))
+            {
+                ModelState.AddModelError(problem.Field, problem.Message);
+            }
+
+            if (errors.Any(problem => string.IsNullOrEmpty(problem.Field)))
+            {
+                await _notifier.ErrorAsync(H["The accommodation could not be granted."]);
+            }
 
             return View(await BuildAsync(survey, model));
         }
@@ -256,11 +219,10 @@ public sealed class SurveyOverridesController : Controller
     /// </summary>
     /// <param name="surveyId">The survey.</param>
     /// <param name="overrideId">The accommodation.</param>
-    /// <param name="auditTrail">The audit trail.</param>
     /// <returns>The list.</returns>
     [HttpPost]
     [Admin("surveys/{surveyId}/overrides/{overrideId}/revoke", "SurveyOverridesRevoke")]
-    public async Task<IActionResult> Revoke(string surveyId, string overrideId, [FromServices] ISurveyAuditTrail auditTrail, [FromServices] SurveyOverrideStore store)
+    public async Task<IActionResult> Revoke(string surveyId, string overrideId)
     {
         var survey = await _surveys.FindByIdAsync(surveyId, HttpContext.RequestAborted);
 
@@ -274,22 +236,8 @@ public sealed class SurveyOverridesController : Controller
             return Forbid();
         }
 
-        var existing = string.IsNullOrEmpty(overrideId) ? null : await store.FindByIdAsync(overrideId, HttpContext.RequestAborted);
-
-        if (existing is not null && !string.Equals(existing.SurveyId, survey.ItemId, StringComparison.Ordinal))
+        if (await _editor.RevokeAsync(User, survey, overrideId, HttpContext.RequestAborted) is not null)
         {
-            existing = null;
-        }
-
-        if (existing is not null && await _overrides.RevokeAsync(overrideId, HttpContext.RequestAborted))
-        {
-            await auditTrail.RecordAsync(SurveyAuditEvents.OverrideRevoked, new SurveyAuditEntry
-            {
-                ActorId = SurveyUserIds.Of(User),
-                SurveyId = survey.ItemId,
-                SurveyName = survey.Name,
-                Reason = existing.Reason,
-            }, HttpContext.RequestAborted);
             await _notifier.SuccessAsync(H["The accommodation has been revoked."]);
         }
 

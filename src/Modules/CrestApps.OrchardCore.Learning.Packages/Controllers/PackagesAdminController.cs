@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Packages.Core.Services;
 using CrestApps.OrchardCore.Learning.Packages.Models;
 using CrestApps.OrchardCore.Learning.Packages.Services;
@@ -16,7 +15,6 @@ using OrchardCore.Contents;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Learning.Packages.Controllers;
 
@@ -34,12 +32,10 @@ public sealed class PackagesAdminController : Controller
 
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
-    private readonly LearningPackageImporter _importer;
-    private readonly PackageImportErrorText _errorText;
+    private readonly LearningPackageItemImport _itemImport;
     private readonly PackageContentHostProvider _contentHost;
     private readonly LearningPackageOptions _options;
     private readonly INotifier _notifier;
-    private readonly IClock _clock;
     private readonly IDisplayManager<PackageUploadViewModel> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
 
@@ -52,12 +48,10 @@ public sealed class PackagesAdminController : Controller
     public PackagesAdminController(
         IContentManager contentManager,
         IAuthorizationService authorizationService,
-        LearningPackageImporter importer,
-        PackageImportErrorText errorText,
+        LearningPackageItemImport itemImport,
         PackageContentHostProvider contentHost,
         IOptions<LearningPackageOptions> options,
         INotifier notifier,
-        IClock clock,
         IDisplayManager<PackageUploadViewModel> displayManager,
         IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<PackagesAdminController> htmlLocalizer,
@@ -65,12 +59,10 @@ public sealed class PackagesAdminController : Controller
     {
         _contentManager = contentManager;
         _authorizationService = authorizationService;
-        _importer = importer;
-        _errorText = errorText;
+        _itemImport = itemImport;
         _contentHost = contentHost;
         _options = options.Value;
         _notifier = notifier;
-        _clock = clock;
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
         H = htmlLocalizer;
@@ -127,31 +119,21 @@ public sealed class PackagesAdminController : Controller
             return await UploadWithEditorAsync(item);
         }
 
-        PackageImportResult result;
+        PackageItemImportOutcome outcome;
 
         await using (var content = package.OpenReadStream())
         {
-            result = await _importer.ImportAsync(package.FileName, content, HttpContext.RequestAborted);
+            outcome = await _itemImport.ImportAsync(item, package.FileName, content, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
         }
 
-        if (!result.Succeeded)
+        if (!outcome.Succeeded)
         {
-            ModelState.AddModelError(nameof(package), _errorText.Get(result));
+            ModelState.AddModelError(nameof(package), outcome.Error);
 
             return await UploadWithEditorAsync(item);
         }
 
-        var draft = await _contentManager.GetAsync(item.ContentItemId, VersionOptions.DraftRequired);
-
-        draft.Alter<LearningPackagePart>(part => result.ApplyTo(part, Path.GetFileName(package.FileName), User.FindFirstValue(ClaimTypes.NameIdentifier), _clock.UtcNow));
-
-        // A package with no run-time API reports nothing, so its item completes when the learner opens it.
-        if (PackageImportResult.CompletionModeFor(result.Manifest?.Standard) is { } completionMode)
-        {
-            draft.Alter<CourseItemPart>(part => part.CompletionMode = completionMode);
-        }
-        await _contentManager.UpdateAsync(draft);
-        await _contentManager.SaveDraftAsync(draft);
+        var result = outcome.Result;
 
         if (result.Cmi5 is not null)
         {

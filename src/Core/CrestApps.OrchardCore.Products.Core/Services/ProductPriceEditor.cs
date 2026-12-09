@@ -14,6 +14,45 @@ namespace CrestApps.OrchardCore.Products.Core.Services;
 public static class ProductPriceEditor
 {
     /// <summary>
+    /// Stores an edited price as the editor does: trimmed texts, an upper-case currency, no schedule on a price
+    /// charged once, and no amount or quantity limits the price does not allow.
+    /// </summary>
+    /// <param name="price">The edited price, changed in place.</param>
+    /// <returns>The same price.</returns>
+    public static ProductPrice Normalize(ProductPrice price)
+    {
+        ArgumentNullException.ThrowIfNull(price);
+
+        price.Name = price.Name?.Trim();
+        price.Currency = string.IsNullOrWhiteSpace(price.Currency) ? null : price.Currency.Trim().ToUpperInvariant();
+        price.SetupFeeDescription = price.SetupFeeDescription?.Trim();
+
+        // A price charged once has no schedule, and the buyer's own amount and quantity limits apply only when they
+        // are allowed.
+        if (price.Kind != PriceKind.Recurring)
+        {
+            price.BillingDuration = null;
+            price.Interval = null;
+            price.BillingCycleLimit = null;
+            price.StartDayDelay = null;
+            price.TrialDays = null;
+        }
+
+        if (!price.AllowCustomAmount)
+        {
+            price.MinimumAmount = null;
+            price.MaximumAmount = null;
+        }
+
+        if (!price.AllowQuantity)
+        {
+            price.MaximumQuantity = null;
+        }
+
+        return price;
+    }
+
+    /// <summary>
     /// Whether an edited row is a real attempt to add a price, as opposed to the blank one the editor
     /// always offers.
     /// </summary>

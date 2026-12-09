@@ -60,6 +60,10 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<CredentialsPermissionProvider>();
         services.AddNavigationProvider<CredentialsAdminMenu>();
         services.TryAddScoped<LearnerUserLookup>();
+        services.AddScoped<CredentialAwardsAdmin>();
+        services.AddScoped<CredentialVerificationPage>();
+        services.AddScoped<LearnerCredentials>();
+        services.AddScoped<CredentialDefinitionEditor>();
         services.AddDisplayDriver<CredentialAwardRow, CredentialAwardRowDisplayDriver>();
         services.AddDisplayDriver<AwardCredentialViewModel, AwardCredentialDisplayDriver>();
         services.AddDisplayDriver<RevokeCredentialViewModel, RevokeCredentialDisplayDriver>();

@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Surveys.Core.Access;
-using CrestApps.OrchardCore.Surveys.Core.Indexes;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -26,7 +25,6 @@ public sealed class SurveyVersionsController : Controller
 {
     private readonly ISurveyManager _manager;
     private readonly ISurveyVersionCache _versionCache;
-    private readonly ISurveyPublisher _publisher;
     private readonly ISurveyDefinitionDiffer _differ;
     private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly ISurveyControlRegistry _registry;
@@ -43,7 +41,6 @@ public sealed class SurveyVersionsController : Controller
     public SurveyVersionsController(
         ISurveyManager manager,
         ISurveyVersionCache versionCache,
-        ISurveyPublisher publisher,
         ISurveyDefinitionDiffer differ,
         ISurveyAuthorizationService surveyAuthorization,
         ISurveyControlRegistry registry,
@@ -54,7 +51,6 @@ public sealed class SurveyVersionsController : Controller
     {
         _manager = manager;
         _versionCache = versionCache;
-        _publisher = publisher;
         _differ = differ;
         _surveyAuthorization = surveyAuthorization;
         _registry = registry;
@@ -75,7 +71,7 @@ public sealed class SurveyVersionsController : Controller
         PagerParameters pagerParameters,
         [FromServices] IOptions<PagerOptions> pagerOptions,
         [FromServices] IShapeFactory shapeFactory,
-        [FromServices] SurveyVersionStore versionStore)
+        [FromServices] SurveyVersionHistory history)
     {
         var survey = await AuthorizeAsync(id, SurveyOperation.Manage);
 
@@ -85,18 +81,9 @@ public sealed class SurveyVersionsController : Controller
         }
 
         // A page of the version index: the rows show the number, date, publisher and notes the index holds, so no
-        // version (and its whole definition) is loaded. A row indexed before those columns existed is read from its
-        // version until the reindex step reaches it.
+        // version (and its whole definition) is loaded (SurveyVersionHistory, which the AI version tools share).
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var (count, rows) = await versionStore.PageRowsAsync(id, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
-        var versions = new List<SurveyVersion>();
-
-        foreach (var row in rows)
-        {
-            versions.Add(row.PublishedBy is null
-                ? await _versionCache.GetAsync(row.ItemId, HttpContext.RequestAborted) ?? SummaryOf(row)
-                : SummaryOf(row));
-        }
+        var (count, versions) = await history.PageAsync(id, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
 
         return View(new SurveyVersionsViewModel
         {
@@ -108,18 +95,6 @@ public sealed class SurveyVersionsController : Controller
             },
         });
     }
-
-    // The fields of a version the list shows, from its index row; the definition is left out.
-    private static SurveyVersion SummaryOf(SurveyVersionIndex row)
-        => new()
-        {
-            ItemId = row.ItemId,
-            SurveyId = row.SurveyId,
-            Number = row.Number,
-            PublishedUtc = row.PublishedUtc,
-            PublishedBy = string.IsNullOrEmpty(row.PublishedBy) ? null : row.PublishedBy,
-            Notes = row.Notes,
-        };
 
     /// <summary>
     /// Shows a version, or the draft, read-only.
@@ -193,11 +168,11 @@ public sealed class SurveyVersionsController : Controller
     /// <param name="id">The survey.</param>
     /// <param name="versionId">The version.</param>
     /// <param name="draft">The stamp (ticks) of the draft the page was shown with; a draft changed since is not replaced.</param>
-    /// <param name="auditTrail">The audit trail.</param>
+    /// <param name="history">The version history, which restores the version and records it in the audit trail.</param>
     /// <returns>A redirect to the designer.</returns>
     [HttpPost]
     [Admin("surveys/{id}/versions/{versionId}/restore", "SurveysVersionRestore")]
-    public async Task<IActionResult> Restore(string id, string versionId, long? draft, [FromServices] ISurveyAuditTrail auditTrail)
+    public async Task<IActionResult> Restore(string id, string versionId, long? draft, [FromServices] SurveyVersionHistory history)
     {
         // Restoring replaces the draft, which is editing: it needs Manage (as the Versions list does) as well as Publish.
         var survey = await AuthorizeAsync(id, SurveyOperation.Manage);
@@ -207,20 +182,10 @@ public sealed class SurveyVersionsController : Controller
             return Forbid();
         }
 
-        var result = await _publisher.RestoreAsync(id, versionId, SurveyDraftStamp.ToUtc(draft), HttpContext.RequestAborted);
+        var result = await history.RestoreAsync(survey, versionId, SurveyDraftStamp.ToUtc(draft), SurveyUserIds.Of(User), HttpContext.RequestAborted);
 
         if (result == SurveyErrorCode.None)
         {
-            var version = await _versionCache.GetAsync(versionId, HttpContext.RequestAborted);
-
-            await auditTrail.RecordAsync(SurveyAuditEvents.SurveyRestored, new SurveyAuditEntry
-            {
-                ActorId = SurveyUserIds.Of(User),
-                SurveyId = survey.ItemId,
-                SurveyName = survey.Name,
-                VersionNumber = version?.Number,
-            }, HttpContext.RequestAborted);
-
             await _notifier.SuccessAsync(H["The version has been copied into the draft. Publish the draft to use it."]);
         }
         else if (result == SurveyErrorCode.Busy)

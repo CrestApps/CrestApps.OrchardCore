@@ -178,6 +178,29 @@ public sealed class OrderReturnService
     }
 
     /// <summary>
+    /// Withdraws one of the order's return requests that the store hasn't answered yet, as the buyer does from their
+    /// account or from the order's signed link. A return of another order is left alone.
+    /// </summary>
+    /// <param name="order">The order the return must belong to.</param>
+    /// <param name="returnId">The return's id.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The return, or <see langword="null"/> when the order has none with that id, and whether it was
+    /// withdrawn; a return the store already answered is not.</returns>
+    public async Task<(OrderReturn Return, bool Withdrawn)> WithdrawFromOrderAsync(Order order, string returnId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        if (string.IsNullOrEmpty(returnId) ||
+            await _returns.FindByIdAsync(returnId, cancellationToken) is not { } orderReturn ||
+            orderReturn.OrderId != order.ItemId)
+        {
+            return (null, false);
+        }
+
+        return (orderReturn, await WithdrawAsync(orderReturn, cancellationToken));
+    }
+
+    /// <summary>
     /// Withdraws a request the store hasn't answered yet.
     /// </summary>
     public async Task<bool> WithdrawAsync(OrderReturn orderReturn, CancellationToken cancellationToken = default)

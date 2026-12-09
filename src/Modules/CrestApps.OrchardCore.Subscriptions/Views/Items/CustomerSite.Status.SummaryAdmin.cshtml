@@ -3,15 +3,15 @@
 @model ShapeViewModel<CustomerSite>
 
 @* A customer is told where their site stands in their own words, not with the job's stored status. *@
-@switch (Model.Value.Job.Status)
+@switch (Model.Value.State)
 {
-    case TenantProvisioningStatus.Succeeded:
+    case CustomerSiteState.Ready:
         <span class="badge text-bg-success">@T["Ready"]</span>
         break;
-    case TenantProvisioningStatus.Abandoned:
+    case CustomerSiteState.NeedsHelp:
         <span class="badge text-bg-danger">@T["Needs help"]</span>
         break;
-    case TenantProvisioningStatus.Failed:
+    case CustomerSiteState.Retrying:
         <span class="badge text-bg-warning">@T["Retrying"]</span>
         break;
     default:

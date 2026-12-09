@@ -1,5 +1,39 @@
 # CrestApps: operations and workforce
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| Bookings | `addBookingToCart`, `cancelBooking`, `chargeBookingBalance`, `completeBooking`, `findBookingAvailability`, `getBooking`, `listBookingDates`, `listBookings`, `saveBookingDate`, `setProductBooking`, `syncBookingCalendar` | `bookings-agent`, `shop-agent`, `visitor-help-agent` |
+| Calendars | `cancelCalendarEvent`, `createCalendarEvent`, `deleteCalendar`, `deleteCalendarCategory`, `deleteCalendarEvent`, `findCalendarEvents`, `findFreeTime`, `getCalendar`, `getCalendarEvent`, `listCalendarCategories`, `listCalendars`, `moveCalendarEvent`, `respondToCalendarEvent`, `saveCalendar`, `saveCalendarCategory`, `shareCalendar`, `updateCalendarEvent` | `calendar-agent`, `calendar-setup-agent` |
+| Calendars.External | `setCalendarSubscription`, `syncCalendarSubscription` | `calendar-setup-agent` |
+| Calendars.Feeds | `exportCalendar`, `importCalendarEvents`, `resetCalendarFeedAddress` | `calendar-agent`, `calendar-setup-agent` |
+| Calendars.Teams | `getTeamAvailability` | `calendar-agent` |
+| Dispatch | `closeVisit`, `createVisits`, `dispatchFindTechnician`, `dispatchOptimizeAndExplain`, `dispatchRescheduleVisit`, `dispatchWhereIsMyTechnician`, `getDispatchBoard`, `getFieldServiceKpis`, `getFieldServiceSetupStatus`, `getVisit`, `listVisits`, `setVisitStatus`, `updateVisit` | `dispatch-agent`, `field-service-setup-agent`, `visitor-help-agent` |
+| Dispatch.Mobile | `listMyVisits`, `recordMyVisitWork`, `setMyVisitStatus` | `my-visits-agent` |
+| Payroll.AI | `addPayRunInput`, `amendPayrollFiling`, `calculatePayRun`, `cancelPayRun`, `closePayrollYear`, `createPayRun`, `deletePayProfile`, `deletePayRunInput`, `deletePayrollFiling`, `deletePayrollTaxDeposit`, `getPayProfile`, `getPayRun`, `getPayStatement`, `getPayrollFiling`, `getPayrollYearEnd`, `listMyPayStatements`, `listMyTaxForms`, `listPayProfiles`, `listPayRuns`, `listPayrollFilings`, `listPayrollLiabilities`, `markPayrollFilingFiled`, `payrollMyPayStatement`, `payrollPayRunChanges`, `preparePayrollFiling`, `previewPay`, `processPayRun`, `recordPayrollTaxDeposit`, `reissuePayStatementPayment`, `releaseGarnishment`, `retryGarnishmentPayment`, `reviewMyPayStatement`, `savePayProfile`, `setEmployerTaxRate`, `submitPayRun`, `updateMyTaxElection`, `voidPayStatement` | `my-pay-agent`, `payroll-agent`, `payroll-filings-agent`, `payroll-setup-agent` |
+| Scheduling | `addToAppointmentWaitlist`, `bookAppointment`, `changeAppointment`, `deleteAppointmentType`, `findAppointmentSlots`, `getAppointment`, `getAppointmentType`, `listAppointmentTypes`, `listAppointmentWaitlist`, `listAppointments`, `removeFromAppointmentWaitlist`, `saveAppointmentType`, `setAppointmentStatus` | `appointments-agent`, `calendar-setup-agent`, `visitor-help-agent` |
+| TimeTracker | `clockMyTime`, `deleteTimeEntry`, `deleteTimeTrackerSetting`, `getMyTimeStatus`, `getTimeTotals`, `listTimeEntries`, `saveTimeEntry`, `saveTimeTrackerSetting` | `my-work-agent`, `time-and-attendance-agent`, `workforce-setup-agent` |
+| WorkOrders | `answerWorkOrderChecklist`, `attachWorkOrderFile`, `closeWorkOrder`, `completeWorkOrder`, `createFollowUpWorkOrder`, `deleteWorkOrderSetting`, `getWorkOrderSetting`, `listWorkOrderSettings`, `listWorkOrders`, `recordWorkOrderPartUsed`, `saveWorkOrderSetting`, `setWorkOrderStatus`, `signWorkOrder`, `updateWorkOrder`, `workOrderCreate`, `workOrderStatus`, `workOrderSummarize` | `dispatch-agent`, `field-service-setup-agent`, `work-orders-agent` |
+| WorkOrders.Agreements | `deleteServiceAgreement`, `getServiceAgreement`, `runServiceAgreement`, `saveServiceAgreement` | `field-service-setup-agent` |
+| Workforce | `deleteWorkforceSetting`, `getWorkforceSetting`, `getWorkforceSetupStatus`, `offerMyShift`, `respondToShiftTrade`, `saveMyAvailability`, `saveWorkerSchedulingPreferences`, `saveWorkforceSetting`, `workforceMySchedule`, `workforceWhoIsWorking` | `my-work-agent`, `workforce-scheduling-agent`, `workforce-setup-agent` |
+| Workforce.Adherence | `addAdherenceException`, `deleteAdherenceException`, `getAdherenceDay`, `getMyAdherence`, `listAdherenceExceptions`, `recalculateAdherenceDay`, `workforceOutOfAdherence` | `workforce-planning-agent`, `workforce-requests-agent` |
+| Workforce.ContactCenter | `createWorkersForAgents` | `workforce-setup-agent` |
+| Workforce.ContactCenter.TimeTracker | `getContactCenterTimeStages`, `saveContactCenterTimeStages` | `workforce-setup-agent` |
+| Workforce.Forecasting | `activateForecast`, `adjustForecast`, `createForecast`, `deleteForecast`, `getCapacityPlanProjection`, `getForecast`, `listForecasts`, `workforceForecastSummary` | `workforce-planning-agent` |
+| Workforce.Intraday | `closeIntradayOffer`, `getIntradayStatus`, `listMyIntradayOffers`, `postIntradayOffer`, `reforecastIntraday`, `takeIntradayOffer` | `my-work-agent`, `workforce-planning-agent` |
+| Workforce.LaborRules | `decidePredictabilityPay`, `listLaborRuleOverrides`, `listPredictabilityPay` | `time-and-attendance-agent`, `workforce-scheduling-agent` |
+| Workforce.Portal | `listMyTeamApprovals`, `listMyWorkNotifications`, `renewMyScheduleFeedAddress`, `saveMyWorkNotificationSettings` | `my-work-agent`, `workforce-requests-agent` |
+| Workforce.ShiftPlanning | `cancelOpenShift`, `changePublishedShift`, `claimOpenShift`, `createShiftSchedule`, `createShiftTrade`, `decideOpenShiftClaim`, `decideShiftTrade`, `deleteDraftShift`, `deleteShiftSchedule`, `fillShiftSchedule`, `getShiftSchedule`, `listMyOpenShifts`, `listOpenShifts`, `listScheduleChanges`, `listShiftSchedules`, `listShiftTrades`, `postOpenShift`, `publishShiftSchedule`, `saveDraftShift`, `workforceExplainViolations`, `workforceFindCover` | `my-work-agent`, `workforce-requests-agent`, `workforce-scheduling-agent` |
+| Workforce.TimeClock | `addTimesheetLine`, `decideAttendanceException`, `decidePunchCorrection`, `decideTimesheet`, `getMyTimesheet`, `getTimesheet`, `getWorkerTimeClock`, `listAttendanceExceptions`, `listPastPayrollExports`, `listTimesheets`, `lockTimesheets`, `prepareTimesheets`, `removeTimesheetLine`, `removeTimesheetPunch`, `renewTimeClockKioskAddress`, `requestPunchCorrection`, `saveTimesheetPunch`, `submitMyTimesheet` | `my-work-agent`, `time-and-attendance-agent`, `workforce-setup-agent` |
+| Workforce.TimeOff | `adjustTimeOffBalance`, `assignTimeOffPolicy`, `cancelMyTimeOffRequest`, `decideTimeOffRequest`, `getWorkerTimeOff`, `listMyTimeOffRequests`, `listTimeOffRequests`, `requestTimeOffForWorker`, `workforceRequestTimeOff`, `workforceTimeOffBalance` | `my-work-agent`, `workforce-requests-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts W1 to W7. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: `CrestApps.OrchardCore.Calendars`, `.Scheduling`, `.Dispatch`, `.WorkOrders`, `.TimeTracker`, `.Workforce`, `.Workforce.ContactCenter` and `.Assets` under `src/Modules/`, with their `src/Core/*` and `src/Abstractions/*` projects. Everything below was read from code; anything not checked is marked "unverified".
@@ -12,6 +46,20 @@ Facts that hold for the whole group:
 - Workforce tools must check two things, as the controllers do: the permission, and the manager's scope (`IWorkforceScopeService.GetManagedScopeAsync(user)` / `ManagesWorkerAsync`), because a manager without `ManageAllWorkforce` only sees the teams they manage.
 - Catalog validation lives in `ICatalogEntryHandler<T>.ValidatingAsync` for WorkOrders, Assets, TimeTracker, Workforce and Workforce.ContactCenter, so a tool can call the manager and get the same errors as the screen. Scheduling is the exception (see its notes).
 - Where a tool sends a message to a customer or a worker (visit notices by SMS/email, calendar invitations by email, workforce notifications by inbox, web push and email) I classed it `External`. Where it changes what someone is paid (balances, pay rates, predictability pay, payroll export) I also classed it `External` ("costs money").
+
+## Payroll tools
+
+Payroll tools require a signed-in user with a confirmed password. Follow the confirmation link when prompted. Never put your password in a chat.
+
+| Area | Functions |
+| --- | --- |
+| Your pay | `listMyPayStatements`, `payrollMyPayStatement`, `reviewMyPayStatement`, `listMyTaxForms` |
+| Employer profiles and previews | `listPayProfiles`, `getPayProfile`, `previewPay` |
+| Pay runs and statements | `listPayRuns`, `getPayRun`, `getPayStatement`, `payrollPayRunChanges` |
+| Preparation | `createPayRun`, `addPayRunInput`, `deletePayRunInput`, `calculatePayRun`, `submitPayRun`, `cancelPayRun` |
+| Processing and corrections | `processPayRun`, `voidPayStatement`, `reissuePayStatementPayment` |
+| Filings | `listPayrollFilings`, `getPayrollFiling`, `preparePayrollFiling`, `markPayrollFilingFiled`, `amendPayrollFiling`, `deletePayrollFiling` |
+| Liabilities and year end | `listPayrollLiabilities`, `recordPayrollTaxDeposit`, `deletePayrollTaxDeposit`, `getPayrollYearEnd`, `closePayrollYear` |
 
 ## Calendars — `CrestApps.OrchardCore.Calendars`, `CrestApps.OrchardCore.Calendars.Teams`, `.Resources`, `.Office`, `.Reminders`, `.Invitations`
 

@@ -252,6 +252,54 @@ public sealed class CampaignService
     }
 
     /// <summary>
+    /// Renders a subject and body being written as a made-up recipient would get them, for the editor's live preview and
+    /// the <c>previewMarketingCampaign</c> AI tool: Alex Sample, or someone who gave no name. Liquid that can't be parsed
+    /// or rendered comes back as errors, not as an exception.
+    /// </summary>
+    /// <param name="subject">The subject, with Liquid.</param>
+    /// <param name="body">The HTML body, with Liquid.</param>
+    /// <param name="audienceKind">Who the campaign goes to: a segment's customers or a mailing list's members.</param>
+    /// <param name="withoutName">Whether the made-up recipient gave no name.</param>
+    /// <returns>The rendered subject and HTML, or the Liquid errors.</returns>
+    public async Task<CampaignPreview> PreviewAsync(string subject, string body, string audienceKind, bool withoutName = false)
+    {
+        var errors = new List<string>();
+
+        if (!string.IsNullOrEmpty(subject) && !_liquid.Validate(subject, out var subjectErrors))
+        {
+            errors.AddRange(subjectErrors.Select(error => S["Subject: {0}", error].Value));
+        }
+
+        if (!string.IsNullOrEmpty(body) && !_liquid.Validate(body, out var bodyErrors))
+        {
+            errors.AddRange(bodyErrors);
+        }
+
+        if (errors.Count > 0)
+        {
+            return CampaignPreview.Failed(errors);
+        }
+
+        var campaign = new Campaign
+        {
+            AudienceKind = CampaignAudienceKinds.IsMailingList(audienceKind) ? CampaignAudienceKinds.MailingList : CampaignAudienceKinds.Segment,
+            Subject = subject,
+            Body = body,
+        };
+
+        try
+        {
+            var (renderedSubject, html) = await RenderPreviewAsync(campaign, withoutName);
+
+            return CampaignPreview.Rendered(renderedSubject, html);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or FormatException or ParseException)
+        {
+            return CampaignPreview.Failed([exception.Message]);
+        }
+    }
+
+    /// <summary>
     /// Sends a campaign to one address, from the campaign's e-mail address and the way its e-mails go out, as the first
     /// customer of its segment would get it, or, for a campaign to a mailing list, as a member with that address would.
     /// The test's unsubscribe link is for the test address, so following it never unsubscribes the sample customer. A
@@ -524,6 +572,47 @@ public sealed class CampaignService
 
         return (null, null);
     }
+}
+
+/// <summary>
+/// A campaign's subject and body as a made-up recipient would get them, or the Liquid errors that kept them from
+/// rendering.
+/// </summary>
+public sealed class CampaignPreview
+{
+    private CampaignPreview(string subject, string html, IReadOnlyList<string> errors)
+    {
+        Subject = subject;
+        Html = html;
+        Errors = errors;
+    }
+
+    /// <summary>
+    /// Gets the rendered subject.
+    /// </summary>
+    public string Subject { get; }
+
+    /// <summary>
+    /// Gets the rendered HTML body, with the unsubscribe link.
+    /// </summary>
+    public string Html { get; }
+
+    /// <summary>
+    /// Gets the Liquid errors, empty when it rendered.
+    /// </summary>
+    public IReadOnlyList<string> Errors { get; }
+
+    /// <summary>
+    /// Gets whether the subject and body rendered.
+    /// </summary>
+    public bool Succeeded
+        => Errors.Count == 0;
+
+    internal static CampaignPreview Rendered(string subject, string html)
+        => new(subject, html, []);
+
+    internal static CampaignPreview Failed(IReadOnlyList<string> errors)
+        => new(null, null, errors);
 }
 
 /// <summary>

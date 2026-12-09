@@ -96,6 +96,21 @@ public sealed class AIRecordKindBuilder<T>
     }
 
     /// <summary>
+    /// Supplies a section name for drivers that use the caller's HTML prefix verbatim.
+    /// The same prefix is used to build the form and bind its submitted fields.
+    /// </summary>
+    /// <param name="prefix">The nonempty form prefix.</param>
+    /// <returns>The builder.</returns>
+    public AIRecordKindBuilder<T> WithEditorPrefix(string prefix)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
+
+        Kind.EditorPrefix = prefix;
+
+        return this;
+    }
+
+    /// <summary>
     /// Writes records by replaying the record's admin editor through its display drivers (<c>IDisplayManager</c>),
     /// so the drivers' binding, normalization and validation run as on a form post. This is the default.
     /// </summary>
@@ -141,6 +156,28 @@ public sealed class AIRecordKindBuilder<T>
             Kind.AddSecretField(name);
         }
 
+        return this;
+    }
+
+    /// <summary>
+    /// Routes changes through the record tool that asks for user approval. A dry run can still use saveRecord.
+    /// </summary>
+    /// <returns>The builder.</returns>
+    public AIRecordKindBuilder<T> RequireSaveApproval()
+    {
+        Kind.RequiresSaveApproval = true;
+        return this;
+    }
+
+    /// <summary>
+    /// Requires an additional caller check, such as recent password confirmation, before record access.
+    /// </summary>
+    /// <param name="check">Returns a refusal message or null to continue with the normal permission checks.</param>
+    /// <returns>The builder.</returns>
+    public AIRecordKindBuilder<T> WithAccessCheck(Func<IServiceProvider, CancellationToken, Task<string>> check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+        Kind.CheckAccessAsync = check;
         return this;
     }
 

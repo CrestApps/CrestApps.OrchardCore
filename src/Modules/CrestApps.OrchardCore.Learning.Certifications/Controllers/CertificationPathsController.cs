@@ -5,14 +5,11 @@ using CrestApps.OrchardCore.Learning.Certifications.ViewModels;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Skills.Services;
-using CrestApps.OrchardCore.Learning.Core.Surveys;
-using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -150,7 +147,7 @@ public sealed class CertificationPathsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Admin("learning/certification-paths/revoke-from-review/{enrollmentId}/{recordId}", "LearningCertificationRevokeFromReview")]
-    public async Task<IActionResult> RevokeFromReview(string enrollmentId, string recordId, [FromServices] ICertificateIssuer issuer, [FromServices] IEnrollmentStore enrollments, [FromServices] DefaultCertificationPathService paths)
+    public async Task<IActionResult> RevokeFromReview(string enrollmentId, string recordId, [FromServices] IEnrollmentStore enrollments, [FromServices] EnrollmentReviewCertifications review)
     {
         var enrollment = await enrollments.FindByIdAsync(enrollmentId, HttpContext.RequestAborted);
 
@@ -160,18 +157,12 @@ public sealed class CertificationPathsController : Controller
         }
 
         // Managing this enrollment allows revoking only a certificate that rests on it, while its review is open.
-        var responses = HttpContext.RequestServices.GetService<ISurveyResponseQueries>();
-
-        if (!await paths.CanRevokeFromReviewAsync(
-            enrollment,
-            recordId,
-            responses is null ? null : async responseId => LearningSurveyContexts.EnrollmentIdOf(await responses.FindByIdAsync(responseId, HttpContext.RequestAborted)),
-            HttpContext.RequestAborted))
+        if (!await review.CanRevokeAsync(enrollment, recordId, HttpContext.RequestAborted))
         {
             return Forbid();
         }
 
-        var result = await issuer.RevokeAsync(recordId, User.Identity?.Name, S["Revoked after the review of enrollment {0}.", enrollment.Number ?? enrollment.ItemId], HttpContext.RequestAborted);
+        var result = await review.RevokeAsync(enrollment, recordId, User.Identity?.Name, HttpContext.RequestAborted);
 
         if (result.Succeeded)
         {
@@ -191,7 +182,7 @@ public sealed class CertificationPathsController : Controller
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Admin("learning/certification-paths/reverse-credits-from-review/{enrollmentId}", "LearningCertificationReverseCreditsFromReview")]
-    public async Task<IActionResult> ReverseCreditsFromReview(string enrollmentId, [FromServices] IEducationCreditService credits, [FromServices] IEnrollmentStore enrollments)
+    public async Task<IActionResult> ReverseCreditsFromReview(string enrollmentId, [FromServices] IEnrollmentStore enrollments, [FromServices] EnrollmentReviewCertifications review)
     {
         var enrollment = await enrollments.FindByIdAsync(enrollmentId, HttpContext.RequestAborted);
 
@@ -201,7 +192,7 @@ public sealed class CertificationPathsController : Controller
             return Forbid();
         }
 
-        var count = await credits.ReverseAsync(enrollment.UserId, enrollment.ItemId, User.Identity?.Name, S["Taken back after the review of enrollment {0}.", enrollment.Number ?? enrollment.ItemId], HttpContext.RequestAborted);
+        var count = await review.ReverseCreditsAsync(enrollment, User.Identity?.Name, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(count > 0 ? H["The credits of this enrollment are taken back. Clear the review when you have recorded your decision."] : H["These credits were already taken back."]);
 

@@ -75,8 +75,33 @@ internal sealed class SaveSubjectActionTool : AIFunction
         },
         "assignmentType": {
           "type": "string",
-          "enum": ["SameOwner", "SpecificOwner"],
-          "description": "TryAgain and NewActivity: who the scheduled activity is assigned to."
+          "enum": ["SameOwner", "SpecificOwner", "Pool"],
+          "description": "TryAgain and NewActivity: who the scheduled activity is assigned to. Pool picks an owner from ownerPool."
+        },
+        "followUpTarget": {
+          "type": "string",
+          "enum": ["SameAsBefore", "Agent", "Dialer"],
+          "description": "TryAgain and NewActivity: where the follow-up goes. Dialer queues it for followUpDialerProfileId, which offers it to whichever agent is free (so it keeps no owner)."
+        },
+        "followUpDialerProfileId": {
+          "type": "string",
+          "description": "With followUpTarget Dialer: the dialer profile (listRecords with the kind dialerProfile)."
+        },
+        "followUpCampaignId": {
+          "type": "string",
+          "description": "TryAgain and NewActivity: the campaign the follow-up goes on; an empty text keeps the activity's."
+        },
+        "ownerPool": {
+          "type": "object",
+          "description": "With assignmentType Pool: who the owner is picked from.",
+          "properties": {
+            "source": { "type": "string", "enum": ["Team", "Roles", "Users"] },
+            "teamId": { "type": "string" },
+            "roleNames": { "type": "array", "items": { "type": "string" } },
+            "userIds": { "type": "array", "items": { "type": "string" } },
+            "strategy": { "type": "string", "enum": ["RoundRobin", "FewestOpenActivities"] }
+          },
+          "additionalProperties": false
         },
         "ownerUserName": {
           "type": "string",
@@ -128,7 +153,7 @@ internal sealed class SaveSubjectActionTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings. The action type cannot be changed after creation. An action can mark the contact as do not call, text or email (set) or leave those marks alone; making an action clear one is refused here, because it would let contacts who opted out be contacted again.";
+    public override string Description => "Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings, including where a follow-up goes (an agent, a dialer profile, a campaign, an owner pool). The action type cannot be changed after creation. An action can mark the contact as do not call, text or email (set) or leave those marks alone; making an action clear one is refused here, because it would let contacts who opted out be contacted again.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -298,7 +323,7 @@ internal sealed class SaveSubjectActionTool : AIFunction
             }
         }
 
-        var refusal = ApplyScheduling(arguments, services, action);
+        var refusal = ApplyScheduling(arguments, services, action) ?? ApplyRouting(arguments, action);
 
         if (refusal is not null)
         {
@@ -306,6 +331,104 @@ internal sealed class SaveSubjectActionTool : AIFunction
         }
 
         return await ApplyLeadAsync(arguments, services, action, crmEnabled, cancellationToken);
+    }
+
+    // Where the follow-up goes and who owns it, as the action's Follow-Up Routing card saves it.
+    private static string ApplyRouting(AIFunctionArguments arguments, SubjectAction action)
+    {
+        var givesRouting = arguments.ContainsKey("followUpTarget") || arguments.ContainsKey("followUpDialerProfileId") ||
+            arguments.ContainsKey("followUpCampaignId") || arguments.ContainsKey("ownerPool");
+        var isTryAgain = string.Equals(action.Source, OmnichannelConstants.ActionTypes.TryAgain, StringComparison.OrdinalIgnoreCase);
+        var isNewActivity = string.Equals(action.Source, OmnichannelConstants.ActionTypes.NewActivity, StringComparison.OrdinalIgnoreCase);
+
+        if (!isTryAgain && !isNewActivity)
+        {
+            return givesRouting ? $"a {action.Source} action creates no follow-up, so it takes no follow-up routing." : null;
+        }
+
+        var assignment = isTryAgain
+            ? action.GetOrCreate<TryAgainActionMetadata>().AssignmentType
+            : action.GetOrCreate<NewActivityActionMetadata>().AssignmentType;
+
+        if (!givesRouting && assignment != SubjectActionOwnerAssignmentType.Pool)
+        {
+            return null;
+        }
+
+        var routing = action.GetOrCreate<FollowUpRoutingMetadata>();
+        var pool = action.GetOrCreate<FollowUpOwnerPoolMetadata>();
+
+        if (!OmnichannelToolSupport.TryReadEnum<FollowUpRoutingTarget>(arguments, "followUpTarget", out var target))
+        {
+            return $"followUpTarget must be one of {OmnichannelToolSupport.Names<FollowUpRoutingTarget>()}.";
+        }
+
+        if (AIModuleTools.TryReadObject(arguments, "ownerPool", out var poolValues) && poolValues is not null)
+        {
+            if (poolValues.TryGetPropertyValue("source", out var sourceNode) && sourceNode is not null)
+            {
+                if (!Enum.TryParse<FollowUpOwnerPoolSource>(sourceNode.ToString(), ignoreCase: true, out var source))
+                {
+                    return "ownerPool.source must be Team, Roles or Users.";
+                }
+
+                pool.Source = source;
+            }
+
+            if (poolValues.TryGetPropertyValue("strategy", out var strategyNode) && strategyNode is not null)
+            {
+                if (!Enum.TryParse<FollowUpOwnerPoolStrategy>(strategyNode.ToString(), ignoreCase: true, out var strategy))
+                {
+                    return "ownerPool.strategy must be RoundRobin or FewestOpenActivities.";
+                }
+
+                pool.Strategy = strategy;
+            }
+
+            if (AIModuleTools.TryReadText(poolValues, "teamId", out var teamId) && teamId is not null)
+            {
+                pool.TeamId = teamId;
+            }
+
+            if (poolValues["roleNames"] is System.Text.Json.Nodes.JsonArray roles)
+            {
+                pool.RoleNames = [.. roles.Select(role => role?.ToString())];
+            }
+
+            if (poolValues["userIds"] is System.Text.Json.Nodes.JsonArray users)
+            {
+                pool.UserIds = [.. users.Select(user => user?.ToString())];
+            }
+        }
+
+        var effectiveTarget = target ?? routing.Target;
+        var kept = FollowUpRoutingWriter.Write(
+            action,
+            effectiveTarget,
+            arguments.ContainsKey("followUpCampaignId") ? AIModuleTools.ReadString(arguments, "followUpCampaignId") : routing.CampaignId,
+            AIModuleTools.ReadString(arguments, "followUpDialerProfileId") ?? routing.DialerProfileId,
+            assignment,
+            pool);
+
+        if (kept != assignment)
+        {
+            if (isTryAgain)
+            {
+                var metadata = action.GetOrCreate<TryAgainActionMetadata>();
+                metadata.AssignmentType = kept;
+                metadata.NormalizedUserName = null;
+                action.Put(metadata);
+            }
+            else
+            {
+                var metadata = action.GetOrCreate<NewActivityActionMetadata>();
+                metadata.AssignmentType = kept;
+                metadata.NormalizedUserName = null;
+                action.Put(metadata);
+            }
+        }
+
+        return null;
     }
 
     private static string ApplyScheduling(AIFunctionArguments arguments, IServiceProvider services, SubjectAction action)

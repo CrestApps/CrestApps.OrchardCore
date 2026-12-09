@@ -1,16 +1,21 @@
 using System.Text.Json.Nodes;
+using CrestApps.Core.AI.Models;
+using CrestApps.Core.AI.Profiles;
 using CrestApps.OrchardCore.ContactCenter;
 using CrestApps.OrchardCore.ContactCenter.AI;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
+using CrestApps.OrchardCore.ContactCenter.Core.Services;
 using CrestApps.OrchardCore.ContactCenter.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Tests.Agent;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.Modules.ContactCenter.AITools;
 
 /// <summary>
 /// The entry point tools go through the real entry point manager and handler, apply the editors' rules, validate the
-/// phone menu, never route to an AI agent and never touch what other features keep on an entry point.
+/// phone menu, route to an AI agent only where one can answer, and never touch what other features keep on an entry point.
 /// </summary>
 public sealed class ContactCenterEntryPointToolTests
 {
@@ -51,7 +56,7 @@ public sealed class ContactCenterEntryPointToolTests
     }
 
     [Fact]
-    public async Task SaveEntryPoint_RefusesRoutingToAnAIAgent()
+    public async Task SaveEntryPoint_RefusesAnAIAgentWhenNoAIVoiceAgentAnswersCalls()
     {
         // Act
         var result = await AgentToolTestContext.InvokeAsync(new SaveContactCenterEntryPointTool(), _harness.Build(), new()
@@ -59,11 +64,64 @@ public sealed class ContactCenterEntryPointToolTests
             ["name"] = "AI line",
             ["channel"] = "Phone",
             ["targetType"] = "AIAgent",
+            ["targetAIProfileId"] = "profile-1",
         });
 
         // Assert
-        Assert.StartsWith("Nothing was saved: routing to an AI agent is set on the AI agent's card", result);
+        Assert.StartsWith("Nothing was saved: no AI voice agent can answer calls on this site", result);
         Assert.Empty(_harness.EntryPoints.Entries);
+    }
+
+    [Fact]
+    public async Task SaveEntryPoint_RoutesCallsToAnAIAgentWhenAnAIVoiceAgentAnswersThem()
+    {
+        // Arrange: a provider's AI voice answerer is registered, as the editor's AI agent card needs.
+        _harness.Configure = services =>
+        {
+            services.AddSingleton(Mock.Of<IInboundAIVoiceAnswerer>());
+            var profiles = new Mock<IAIProfileManager>();
+            profiles.Setup(manager => manager.FindByIdAsync("profile-1", It.IsAny<CancellationToken>())).ReturnsAsync(new AIProfile { ItemId = "profile-1" });
+            services.AddSingleton(profiles.Object);
+        };
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new SaveContactCenterEntryPointTool(), _harness.Build(), new()
+        {
+            ["name"] = "AI line",
+            ["channel"] = "Phone",
+            ["addressIds"] = new[] { "line-1" },
+            ["targetType"] = "AIAgent",
+            ["targetAIProfileId"] = "profile-1",
+        }));
+
+        // Assert
+        Assert.Equal("created", json.GetProperty("saved").GetString());
+        var entryPoint = Assert.Single(_harness.EntryPoints.Entries);
+        Assert.Equal(EntryPointTargetType.AIAgent, entryPoint.TargetType);
+        Assert.Equal("profile-1", entryPoint.TargetAIProfileId);
+    }
+
+    [Fact]
+    public async Task SaveEntryPoint_RefusesAnAIProfileThatDoesNotExist()
+    {
+        // Arrange
+        _harness.Configure = services =>
+        {
+            services.AddSingleton(Mock.Of<IInboundAIVoiceAnswerer>());
+            services.AddSingleton(Mock.Of<IAIProfileManager>());
+        };
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveContactCenterEntryPointTool(), _harness.Build(), new()
+        {
+            ["name"] = "AI line",
+            ["channel"] = "Phone",
+            ["targetType"] = "AIAgent",
+            ["targetAIProfileId"] = "missing",
+        });
+
+        // Assert
+        Assert.Equal("Nothing was saved: no AI profile has the ID 'missing'.", result);
     }
 
     [Fact]

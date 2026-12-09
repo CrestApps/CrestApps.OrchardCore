@@ -61,6 +61,10 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<RubricPartDisplayDriver>();
 
         services.AddScoped<CourseworkLearnerResolver>();
+        services.AddScoped<CourseworkLearnerPanel>();
+        services.AddScoped<CourseworkSettingsEditor>();
+        services.AddScoped<CourseworkGrading>();
+        services.AddScoped<CourseworkErrorText>();
         services.AddDisplayDriver<SubmissionRow, SubmissionRowDisplayDriver>();
         services.AddDisplayDriver<SubmissionGradingViewModel, SubmissionGradingDisplayDriver>();
         services.AddPersonalDataContributor<CourseworkPersonalDataContributor>();

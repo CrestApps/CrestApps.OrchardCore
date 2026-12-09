@@ -52,9 +52,17 @@ internal abstract class BookingsAIToolBase : AIFunction
     private HashSet<string> _argumentNames;
 
     /// <summary>
-    /// Gets the permission the caller needs: Manage bookings, which every Bookings admin page checks.
+    /// Gets the permission the caller needs: Manage bookings, which every Bookings admin page checks. A tool that checks
+    /// its permission against a record, as the content editor does for a product, returns <see langword="null"/> and
+    /// checks it itself; the caller must still be signed in.
     /// </summary>
     protected virtual Permission Permission => BookingsPermissions.ManageBookings;
+
+    /// <summary>
+    /// Gets whether the tool works for a shopper on the storefront, signed in or not, as the storefront's own booking pages
+    /// do. Such a tool checks no permission and acts only on what the storefront shows anyone, or on the caller's own cart.
+    /// </summary>
+    protected virtual bool ForShoppers => false;
 
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
@@ -70,11 +78,15 @@ internal abstract class BookingsAIToolBase : AIFunction
 
         var services = arguments.Services;
         var caller = GetCaller(services);
-        var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (!ForShoppers)
         {
-            return NotAllowedMessage;
+            var authorizationService = services.GetService<IAuthorizationService>();
+
+            if (caller is null || authorizationService is null || (Permission is not null && !await authorizationService.AuthorizeAsync(caller, Permission)))
+            {
+                return NotAllowedMessage;
+            }
         }
 
         _argumentNames ??= GetArgumentNames(JsonSchema);
@@ -88,7 +100,8 @@ internal abstract class BookingsAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller who has the permission.
+    /// Runs the tool for a signed-in caller who has the permission, or, for a shopper tool, for anyone (the caller is
+    /// <see langword="null"/> for a guest).
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>

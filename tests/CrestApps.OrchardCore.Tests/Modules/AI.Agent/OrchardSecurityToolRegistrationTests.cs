@@ -26,13 +26,25 @@ public sealed class OrchardSecurityToolRegistrationTests
         ListOpenIdApplicationsTool.TheName,
         GetOpenIdApplicationTool.TheName,
         ListOpenIdScopesTool.TheName,
+        SaveOpenIdApplicationTool.TheName,
+        DeleteOpenIdApplicationTool.TheName,
+        SaveOpenIdScopeTool.TheName,
+        DeleteOpenIdScopeTool.TheName,
         ListRateLimitPoliciesTool.TheName,
         SetRateLimitPolicyEnabledTool.TheName,
+        SaveRateLimitPolicyTool.TheName,
+        DeleteRateLimitPolicyTool.TheName,
         ListSecretsTool.TheName,
+        DeleteSecretTool.TheName,
+        MoveSecretsToStoreTool.TheName,
+        MigrateCredentialsToSecretsTool.TheName,
         ListAuditTrailEventsTool.TheName,
         GetAuditTrailEventTool.TheName,
+        RestoreDeletedContentItemTool.TheName,
         ListNotificationsTool.TheName,
         MarkNotificationsTool.TheName,
+        GetMyNotificationPreferencesTool.TheName,
+        SetMyNotificationPreferencesTool.TheName,
         SendTestEmailTool.TheName,
         SendTestSmsTool.TheName,
     ];
@@ -42,13 +54,25 @@ public sealed class OrchardSecurityToolRegistrationTests
         { ListOpenIdApplicationsTool.TheName, false },
         { GetOpenIdApplicationTool.TheName, false },
         { ListOpenIdScopesTool.TheName, false },
+        { SaveOpenIdApplicationTool.TheName, true },
+        { DeleteOpenIdApplicationTool.TheName, true },
+        { SaveOpenIdScopeTool.TheName, true },
+        { DeleteOpenIdScopeTool.TheName, true },
         { ListRateLimitPoliciesTool.TheName, false },
         { SetRateLimitPolicyEnabledTool.TheName, true },
+        { SaveRateLimitPolicyTool.TheName, true },
+        { DeleteRateLimitPolicyTool.TheName, true },
         { ListSecretsTool.TheName, false },
+        { DeleteSecretTool.TheName, true },
+        { MoveSecretsToStoreTool.TheName, true },
+        { MigrateCredentialsToSecretsTool.TheName, true },
         { ListAuditTrailEventsTool.TheName, false },
         { GetAuditTrailEventTool.TheName, false },
+        { RestoreDeletedContentItemTool.TheName, true },
         { ListNotificationsTool.TheName, false },
         { MarkNotificationsTool.TheName, false },
+        { GetMyNotificationPreferencesTool.TheName, false },
+        { SetMyNotificationPreferencesTool.TheName, false },
         { SendTestEmailTool.TheName, true },
         { SendTestSmsTool.TheName, true },
     };
@@ -76,11 +100,11 @@ public sealed class OrchardSecurityToolRegistrationTests
     }
 
     [Theory]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.OpenIdToolsStartup), 3)]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.RateLimitsToolsStartup), 2)]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.SecretsToolsStartup), 1)]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.AuditTrailToolsStartup), 2)]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.NotificationsToolsStartup), 2)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.OpenIdToolsStartup), 7)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.RateLimitsToolsStartup), 4)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.SecretsToolsStartup), 4)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.AuditTrailToolsStartup), 3)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.NotificationsToolsStartup), 4)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.EmailToolsStartup), 1)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.SmsToolsStartup), 1)]
     public void EachFeatureStartup_RegistersItsTools(Type startupType, int expectedCount)

@@ -44,5 +44,42 @@ public sealed class SitemapsToolsStartup : StartupBase
             .WithCategory(S["Search Engine Optimization"])
             .AsDestructive()
             .Selectable();
+
+        services.AddCoreAITool<PurgeSitemapCacheTool>(PurgeSitemapCacheTool.TheName)
+            .WithTitle(S["Purge Sitemap Cache"])
+            .WithDescription(S["Lists the cached sitemap files, or clears one or all of them; they are built again when next asked for."])
+            .WithCategory(S["Search Engine Optimization"])
+            .AsWrite()
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers the sitemap index tool when Sitemaps and Deployment are on (issue 1412, O15): indexes are saved through
+/// Orchard Core's Sitemaps deployment and recipe steps.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Sitemaps, OrchardCoreFeatureIds.Deployment)]
+public sealed class SitemapIndexToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SitemapIndexToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public SitemapIndexToolsStartup(IStringLocalizer<SitemapIndexToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SaveSitemapIndexTool>(SaveSitemapIndexTool.TheName)
+            .WithTitle(S["Save Sitemap Index"])
+            .WithDescription(S["Creates a sitemap index, or changes its name, path, enabled state and which sitemaps it contains."])
+            .WithCategory(S["Search Engine Optimization"])
+            .AsWrite()
+            .Selectable();
     }
 }

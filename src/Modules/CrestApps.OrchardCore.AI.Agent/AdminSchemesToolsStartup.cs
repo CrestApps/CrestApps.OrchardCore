@@ -52,3 +52,33 @@ public sealed class AdminSchemesToolsStartup : StartupBase
             .Selectable();
     }
 }
+
+/// <summary>
+/// Registers the tool that lists, moves and resizes the admin dashboard's widgets when the Admin Dashboard feature is
+/// on (issue 1412, O6).
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.AdminDashboard)]
+public sealed class AdminDashboardToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AdminDashboardToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AdminDashboardToolsStartup(IStringLocalizer<AdminDashboardToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<ArrangeAdminDashboardWidgetsTool>(ArrangeAdminDashboardWidgetsTool.TheName)
+            .WithTitle(S["Arrange Admin Dashboard Widgets"])
+            .WithDescription(S["Lists the admin dashboard's widgets with their position and size, or moves and resizes them."])
+            .WithCategory(S["Admin"])
+            .AsWrite()
+            .Selectable();
+    }
+}

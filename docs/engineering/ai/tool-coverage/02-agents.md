@@ -1,5 +1,11 @@
 # Agents
 
+<!-- current-reference -->
+
+The original audit and delivery notes below describe PR #1334. For issue #1412, use the [current agent roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster), [tool reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) and the current registration tables in the area catalogs.
+
+<!-- end current-reference -->
+
 Part of the [AI tool coverage plan](README.md). Status: pull request #1334 built 59 agents, defined in code by the feature that owns each one, with at most 20 tools each instead of the 25 below, and a permission per agent ([phase-2-plan.md](phase-2-plan.md)). The 41 new agents still planned are in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412). Where this file and the code differ, the code wins. The roster and the tool lists below are generated from the tool tables in the catalog files, with the decisions of section 2 applied; where an agent note in a catalog file differs, this file wins.
 
 ## 1. How agents work here, and what that means for the design

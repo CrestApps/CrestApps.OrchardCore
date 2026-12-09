@@ -120,5 +120,24 @@ public sealed class BuilderAIToolsStartup : StartupBase
             .WithCategory(S["Report Builder"])
             .AsDestructive()
             .Selectable();
+
+        services.AddCoreAITool<CloneReportDesignTool>(CloneReportDesignTool.TheName)
+            .WithTitle(S["Clone Report Design"])
+            .WithDescription(S["Copies a designed report into a new report the user owns. Sharing and share links are not copied."])
+            .WithCategory(S["Report Builder"])
+            .Selectable();
+
+        services.AddCoreAITool<DiscardReportDesignDraftTool>(DiscardReportDesignDraftTool.TheName)
+            .WithTitle(S["Discard Report Design Draft"])
+            .WithDescription(S["Throws away a designed report's unpublished changes in the Report Builder; a report never published is deleted. Cannot be undone."])
+            .WithCategory(S["Report Builder"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<RefreshReportViewTool>(RefreshReportViewTool.TheName)
+            .WithTitle(S["Refresh Report View"])
+            .WithDescription(S["Refreshes a scheduled report view's stored rows now and gives the row count or the error."])
+            .WithCategory(S["Report Builder"])
+            .Selectable();
     }
 }

@@ -33,6 +33,8 @@ public sealed class DataTransferToolRegistrationTests
         { RefreshConnectedDataSetTool.TheName, false },
         { PreviewConnectedDataSetTool.TheName, false },
         { DeleteConnectedDataSetTool.TheName, true },
+        { StartContentExportTool.TheName, false },
+        { StartContentImportTool.TheName, true },
         { ListContentTransferTypesTool.TheName, false },
         { ListContentTransferEntriesTool.TheName, false },
         { GetContentTransferEntryTool.TheName, false },
@@ -63,7 +65,7 @@ public sealed class DataTransferToolRegistrationTests
 
     [Theory]
     [InlineData(typeof(DataConnectorsToolsStartup), 11, DataConnectorConstants.Features.Area)]
-    [InlineData(typeof(ContentTransferToolsStartup), 5, ContentTransferConstants.Feature.ModuleId)]
+    [InlineData(typeof(ContentTransferToolsStartup), 7, ContentTransferConstants.Feature.ModuleId)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)
     {
         // Act

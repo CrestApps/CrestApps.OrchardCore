@@ -28,11 +28,11 @@ public sealed class ChangeAppointmentTool : SchedulingAIToolBase
       "type": "object",
       "properties": {
         "appointmentId": { "type": "string" },
-        "proof": { "type": "string", "description": "The manage code from the booking, or the customer's email or phone number on the appointment." },
+        "proof": { "type": "string", "description": "The manage code from the booking, or the customer's email or phone number on the appointment. Someone who may manage appointments can leave it out." },
         "action": { "type": "string", "enum": ["cancel", "move"] },
         "newStartUtc": { "type": "string", "description": "For a move: the startUtc of an open time." }
       },
-      "required": ["appointmentId", "proof", "action"],
+      "required": ["appointmentId", "action"],
       "additionalProperties": false
     }
     """);
@@ -41,7 +41,7 @@ public sealed class ChangeAppointmentTool : SchedulingAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Cancels or moves a customer's appointment. Confirm with the customer first.";
+    public override string Description => "Cancels or moves a customer's appointment. A visitor gives proof: the manage code, or the e-mail or phone number on the appointment. Someone who may manage appointments needs no proof and is not held to the notice rules. Confirm with the customer first.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;

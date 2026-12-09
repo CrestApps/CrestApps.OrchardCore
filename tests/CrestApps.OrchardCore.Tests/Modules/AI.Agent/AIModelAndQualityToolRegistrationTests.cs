@@ -21,11 +21,14 @@ public sealed class AIModelAndQualityToolRegistrationTests
     public static TheoryData<string, bool> Tools => new()
     {
         { ListAIProviderConnectionsTool.TheName, false },
+        { SaveAIProviderConnectionTool.TheName, true },
+        { DeleteAIProviderConnectionTool.TheName, true },
         { ListAIDeploymentsTool.TheName, false },
         { SaveAIDeploymentTool.TheName, true },
         { SetAIDeploymentPricingTool.TheName, false },
         { DeleteAIDeploymentTool.TheName, true },
         { ListAIVoicesTool.TheName, false },
+        { CloneAIVoiceTool.TheName, true },
         { DeleteAIVoiceTool.TheName, true },
         { ListAITestRunsTool.TheName, false },
         { CreateAITestCaseFromConversationTool.TheName, false },
@@ -54,8 +57,8 @@ public sealed class AIModelAndQualityToolRegistrationTests
     }
 
     [Theory]
-    [InlineData(typeof(AIProviderConnectionsToolsStartup), 1, AIConstants.Feature.ConnectionManagement)]
-    [InlineData(typeof(AIDeploymentsToolsStartup), 6, AIFeatureIds.Area)]
+    [InlineData(typeof(AIProviderConnectionsToolsStartup), 3, AIConstants.Feature.ConnectionManagement)]
+    [InlineData(typeof(AIDeploymentsToolsStartup), 7, AIFeatureIds.Area)]
     [InlineData(typeof(AIQualityManagementToolsStartup), 2, AIConstants.Feature.Quality)]
     public void EachFeatureStartup_RegistersItsToolsAndRequiresItsFeature(Type startupType, int expectedCount, string featureId)
     {

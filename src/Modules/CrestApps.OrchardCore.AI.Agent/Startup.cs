@@ -40,6 +40,8 @@ public sealed class Startup : StartupBase
 
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddScoped<IAIFilterEditor, Editors.AIFilterEditor>();
+
         services.AddCoreAITool<ListTimeZoneTool>(ListTimeZoneTool.TheName)
             .WithTitle(S["List System Time Zones"])
             .WithDescription(S["Retrieves a list of the available time zones in the system."])
@@ -75,6 +77,35 @@ public sealed class Startup : StartupBase
             .WithDescription(S["Reads what the AI remembers about a contact."])
             .WithCategory(S["AI Conversations"])
             .Selectable();
+
+        services.AddCoreAITool<SetAIContactMemoryTool>(SetAIContactMemoryTool.TheName)
+            .WithTitle(S["Set AI Contact Memory"])
+            .WithDescription(S["Replaces the note the AI keeps about a contact across conversations, or clears it with an empty text. Needs the permission to manage AI profiles."])
+            .WithCategory(S["AI Conversations"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<ReanalyzeAIConversationTool>(ReanalyzeAIConversationTool.TheName)
+            .WithTitle(S["Reanalyze AI Conversation"])
+            .WithDescription(S["Runs the profile's post-session analysis (tasks and conversion goals) on a conversation again and returns the new results. It makes paid model calls."])
+            .WithCategory(S["AI Conversations"])
+            .AsWrite()
+            .Selectable();
+
+        services.AddCoreAITool<EvaluateAIConversationTool>(EvaluateAIConversationTool.TheName)
+            .WithTitle(S["Evaluate AI Conversation"])
+            .WithDescription(S["Scores a conversation against criteria with the utility model and saves the evaluation: score, pass or fail, criteria met and issues. It makes a paid model call."])
+            .WithCategory(S["AI Quality"])
+            .AsWrite()
+            .Selectable();
+
+        services.AddCoreAITool<SimulateAIConversationTool>(SimulateAIConversationTool.TheName)
+            .WithTitle(S["Simulate AI Conversation"])
+            .WithDescription(S["Runs a test conversation where a model plays the customer from a scenario and the profile answers with its tools on, then judges it against criteria. The profile's tools really run, so a simulation can send e-mails or change records. testAIProfile turns tools off instead."])
+            .WithCategory(S["AI Quality"])
+            .AsExternal()
+            .RequireApproval()
+            .Selectable();
     }
 }
 
@@ -101,7 +132,7 @@ public sealed class RecipesStartup : StartupBase
         // importOrchardCoreRecipe does.
         services.AddCoreAITool<ApplySystemSettingsTool>(ApplySystemSettingsTool.TheName)
             .WithTitle(S["Apply Site Configuration"])
-            .WithDescription(S["Applies predefined system configurations and settings using AI assistance."])
+            .WithDescription(S["Applies site settings from a recipe of Settings steps only; any other step is refused."])
             .WithCategory(S["Recipes"])
             .AsSecurity()
             .Selectable();
@@ -445,15 +476,16 @@ public sealed class FeaturesStartup : StartupBase
     {
         services.AddCoreAITool<DisableFeatureTool>(DisableFeatureTool.TheName)
             .WithTitle(S["Disable Site Feature"])
-            .WithDescription(S["Disabled site features."])
+            .WithDescription(S["Disables site features, on this tenant or, from the default tenant, on another tenant."])
             .WithCategory(S["Features Management"])
             .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<EnableFeatureTool>(EnableFeatureTool.TheName)
             .WithTitle(S["Enable Site Feature"])
-            .WithDescription(S["Enable site features."])
+            .WithDescription(S["Enables site features, on this tenant or, from the default tenant, on another tenant."])
             .WithCategory(S["Features Management"])
+            .AsSecurity()
             .Selectable();
 
         services.AddCoreAITool<FeaturesSearchTool>(FeaturesSearchTool.TheName)
@@ -464,7 +496,7 @@ public sealed class FeaturesStartup : StartupBase
 
         services.AddCoreAITool<ListFeaturesTool>(ListFeaturesTool.TheName)
             .WithTitle(S["List Site Features"])
-            .WithDescription(S["Retrieves available site features."])
+            .WithDescription(S["Retrieves the available site features with which are enabled, on this tenant or, from the default tenant, on another tenant."])
             .WithCategory(S["Features Management"])
             .Selectable();
 
@@ -524,7 +556,7 @@ public sealed class EmailStartup : StartupBase
     {
         services.AddCoreAITool<SendEmailTool>(SendEmailTool.TheName)
             .WithTitle(S["Send Emails"])
-            .WithDescription(S["Sends an email using the configured email provider."])
+            .WithDescription(S["Sends one email to one person, using the configured email provider. A newsletter or mail to a mailing list or segment is never sent this way: it goes through sendMarketingCampaign or sendMessagingBroadcast."])
             .WithCategory(S["Communications"])
             .AsExternal()
             .Selectable();

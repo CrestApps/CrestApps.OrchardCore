@@ -66,6 +66,7 @@ public sealed class Startup : StartupBase
         services.AddPartyBillingProfileSource<AccountBillingProfileSource>();
         services.AddScoped<AccountListSynchronizer>();
         services.AddScoped<IContentDefinitionEventHandler, AccountsContentDefinitionEventHandler>();
+        services.AddScoped<AccountPickerRules>();
         services.AddScoped<IContentDisplayDriver, AccountPickerDisplayDriver>();
         services.AddDataMigration<AccountMigrations>();
         services.AddNavigationProvider<AccountsAdminMenu>();
@@ -124,6 +125,7 @@ public sealed class MembersStartup : StartupBase
             .AddIndexProvider<AccountInvitationIndexProvider>();
         services.TryAddScoped<AccountInvitationStore>();
         services.TryAddScoped<IAccountInvitationService, DefaultAccountInvitationService>();
+        services.AddScoped<AccountMemberPages>();
         services.AddNavigationProvider<AccountMembersAccountMenu>();
         services.AddPersonalDataContributor<AccountInvitationsPersonalDataContributor>();
         services.AddSingleton<IBackgroundTask, AccountInvitationExpiryBackgroundTask>();

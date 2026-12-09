@@ -1,33 +1,46 @@
+using CrestApps.OrchardCore.PointOfSale.Models;
+using CrestApps.OrchardCore.PointOfSale.Services;
 using CrestApps.OrchardCore.PointOfSale.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.PointOfSale.Drivers;
 
 /// <summary>
-/// Builds the editor of a department, whose fields are grouped in cards by their placement.
+/// Builds and binds the editor of a department, whose fields are grouped in cards by their placement. The department's
+/// rules (<see cref="PosDepartmentEditorRules"/>) are checked here, so the admin page and the AI record tools refuse the
+/// same values. The fields carry the driver's own prefix (<c>PosDepartment.Name</c>), which the AI record tools need to
+/// replay the editor; the page's color script finds the color field by its <c>data-department-color</c> attribute.
 /// </summary>
-internal sealed class PosDepartmentEditDisplayDriver : DisplayDriver<PosDepartmentEditViewModel>
+internal sealed class PosDepartmentEditDisplayDriver : DisplayDriver<PosDepartment>
 {
+    private readonly PosDepartmentEditorRules _rules;
+
     internal readonly IStringLocalizer S;
 
-    public PosDepartmentEditDisplayDriver(IStringLocalizer<PosDepartmentEditDisplayDriver> stringLocalizer)
+    public PosDepartmentEditDisplayDriver(
+        PosDepartmentEditorRules rules,
+        IStringLocalizer<PosDepartmentEditDisplayDriver> stringLocalizer)
     {
+        _rules = rules;
         S = stringLocalizer;
     }
 
-    public override IDisplayResult Edit(PosDepartmentEditViewModel model, BuildEditorContext context)
+    public override IDisplayResult Edit(PosDepartment department, BuildEditorContext context)
     {
         return Combine(
-            Initialize<PosDepartmentEditViewModel>("PosDepartment_Edit", m => Populate(model, m))
+            Initialize<PosDepartmentEditViewModel>("PosDepartmentGeneral_Edit", model => _rules.PopulateAsync(department, model))
                 .Location(l => l.Zone("Content", "1").Card(S["Department"], "10")),
-            Initialize<PosDepartmentEditViewModel>("PosDepartmentLimits_Edit", m => Populate(model, m))
+            Initialize<PosDepartmentEditViewModel>("PosDepartmentLimits_Edit", model => _rules.PopulateAsync(department, model))
                 .Location(l => l.Zone("Content", "2").Card(S["Key and Limits"], "20")));
     }
 
-    public override async Task<IDisplayResult> UpdateAsync(PosDepartmentEditViewModel model, UpdateEditorContext context)
+    public override async Task<IDisplayResult> UpdateAsync(PosDepartment department, UpdateEditorContext context)
     {
+        var model = new PosDepartmentEditViewModel();
+
         await context.Updater.TryUpdateModelAsync(
             model,
             Prefix,
@@ -40,27 +53,21 @@ internal sealed class PosDepartmentEditDisplayDriver : DisplayDriver<PosDepartme
             m => m.MinimumAmount,
             m => m.MaximumAmount);
 
-        return Edit(model, context);
-    }
+        foreach (var (field, message) in await _rules.ValidateAsync(model, department.ItemId))
+        {
+            // A problem of no one field shows in the page's summary.
+            if (string.IsNullOrEmpty(field))
+            {
+                context.Updater.ModelState.AddModelError(string.Empty, message);
+            }
+            else
+            {
+                context.Updater.ModelState.AddModelError(Prefix, field, message);
+            }
+        }
 
-    // The fields keep the names the page posts, which the controller validates and the page script selects.
-    protected override void BuildPrefix(PosDepartmentEditViewModel model, string htmlFieldPrefix)
-    {
-        Prefix = htmlFieldPrefix ?? string.Empty;
-    }
+        PosDepartmentEditorRules.Apply(model, department);
 
-    private static void Populate(PosDepartmentEditViewModel source, PosDepartmentEditViewModel model)
-    {
-        model.ItemId = source.ItemId;
-        model.HasTaxCategories = source.HasTaxCategories;
-        model.TaxCategories = source.TaxCategories;
-        model.Name = source.Name;
-        model.Number = source.Number;
-        model.TaxCategoryCode = source.TaxCategoryCode;
-        model.Position = source.Position;
-        model.IsEnabled = source.IsEnabled;
-        model.Color = source.Color;
-        model.MinimumAmount = source.MinimumAmount;
-        model.MaximumAmount = source.MaximumAmount;
+        return Edit(department, context);
     }
 }

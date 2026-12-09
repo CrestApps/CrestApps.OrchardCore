@@ -1,9 +1,13 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.AI;
+using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.AI;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
+using CrestApps.OrchardCore.Reports.Designer.ViewModels;
 using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -202,6 +206,63 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         Assert.False(json.GetProperty("appliedFilters").TryGetProperty("period", out _));
         Assert.Equal(0, json.GetProperty("appliedFilters").GetProperty("filters").GetArrayLength());
         Assert.Contains("period was not applied", json.GetProperty("notApplied")[0].GetString());
+    }
+
+    [Fact]
+    public async Task BuiltInFieldsAreDiscoveredAndBoundBeforeRunningTheReport()
+    {
+        _harness.FilterEditor = new FilterEditor();
+        var services = _harness.Build(true, _viewSales);
+        var details = AgentToolTestContext.ReadJson(await InvokeAsync(GetReportTool.TheName, services, new() { ["id"] = SalesTestReport.Name }));
+        Assert.Equal("Region", details.GetProperty("builtInFilters")[0].GetString());
+
+        await InvokeAsync(RunReportTool.TheName, services, new()
+        {
+            ["id"] = SalesTestReport.Name,
+            ["builtInFilters"] = JsonElement.Parse("""{"ReportFilter":{"Region":"West"}}"""),
+            ["from"] = "2026-03-01",
+            ["to"] = "2026-03-10",
+        });
+
+        var filter = services.GetRequiredService<SalesTestReport>().LastFilter;
+        Assert.True(filter.HasExplicitFilters);
+        Assert.Equal("West", filter.GetOrDefault<string>("Region"));
+        Assert.Equal(10, filter.GetDateRange().ToUtc.Value.Day);
+    }
+
+    [Fact]
+    public async Task InvalidBuiltInFieldsNeverRunAnUnfilteredReport()
+    {
+        _harness.FilterEditor = new FilterEditor();
+        var services = _harness.Build(true, _viewSales);
+        var result = await InvokeAsync(RunReportTool.TheName, services, new()
+        {
+            ["id"] = SalesTestReport.Name,
+            ["builtInFilters"] = JsonElement.Parse("""{"unknown":true}"""),
+        });
+
+        Assert.Contains("Unknown field", result);
+        Assert.Null(services.GetRequiredService<SalesTestReport>().LastFilter);
+    }
+
+    private sealed class FilterEditor : IAIFilterEditor
+    {
+        public Task<(object Sections, object Errors)> BindAsync<T>(T filter, JsonObject changes, params string[] reserved) where T : class
+        {
+            Assert.Contains("From", reserved);
+            object error = null;
+
+            if (changes?["ReportFilter"]?["Region"] is JsonNode region)
+            {
+                Assert.IsType<ReportFilter>(filter).Set("Region", region.GetValue<string>());
+            }
+            else if (changes is not null)
+            {
+                error = "Unknown field";
+            }
+
+            return Task.FromResult<(object, object)>((new[] { "Region" }, error));
+        }
     }
 
     [Fact]
@@ -459,6 +520,170 @@ public sealed class ReportsAIToolTests : IAsyncLifetime
         Assert.Equal("Renamed", saved.DisplayText);
         Assert.Equal(["Jane"], saved.SharedUserNames);
         Assert.Equal(["Sales Manager"], saved.SharedRoles);
+    }
+
+    [Fact]
+    public async Task SaveReportDesign_ChangingAReport_KeepsTheDesignerSettingsAColumnFilterOrVisualLeavesOut()
+    {
+        // Arrange: a report built in the designer, with settings a model rarely sends back (#1258, #1389).
+        var report = ReportToolHarness.Report(ownerId: ReportToolHarness.CallerId);
+        report.Query.Columns[0].Link = new ReportColumnLink { Url = "/Admin/customers/{value}", OpenInNewTab = true };
+        report.Query.Columns[0].Colors = new ReportColumnColors { HeaderColor = "#ffffff", HeaderBackgroundColor = "#003366" };
+        report.Query.Columns[1].ShowAs = ReportShowAs.PercentOfTotal;
+        report.Query.Filters =
+        [
+            new ReportFilterDefinition
+            {
+                Id = "region",
+                Field = "c.Region",
+                Operator = DataFilterOperator.In,
+                Exposed = true,
+                Control = ReportFilterControl.MultiSelect,
+                AllowExclude = true,
+                OptionSource = new ReportFilterOptionSource
+                {
+                    Kind = ReportFilterOptionKind.List,
+                    Items = [new ReportFilterListItem { Value = "West", Text = "West coast" }],
+                },
+            },
+        ];
+        report.Containers = [new ReportContainerDefinition { Id = "box", Title = "Sales" }];
+        report.Visuals = [new ReportVisualDefinition { Id = "t1", Type = ReportVisualType.Table, ContainerId = "box", AllowSorting = true, ShowSubtotals = true, ShowTotals = true }];
+        report.RunOnRequest = true;
+        await _harness.Designs.UpdateAsync(report, TestContext.Current.CancellationToken);
+        var services = _harness.Build(true, _design);
+        var query = JsonSerializer.SerializeToElement(new
+        {
+            dataSets = report.Query.DataSets,
+            joins = report.Query.Joins,
+            columns = new object[]
+            {
+                new { id = "name", field = "c.Name", label = "Customer" },
+                new { id = "total", field = "o.Total", aggregate = "Sum" },
+            },
+            filters = new object[]
+            {
+                new { id = "region", field = "c.Region", @operator = "In", exposed = true, control = "MultiSelect", label = "Region" },
+            },
+        }, ReportDesignerJson.Options);
+        var visuals = JsonSerializer.SerializeToElement(new object[] { new { id = "t1", type = "Table", title = "Orders" } }, ReportDesignerJson.Options);
+
+        // Act: the change names each column, filter and visual by id, without the designer's other settings.
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SaveReportDesignTool.TheName, services, new() { ["id"] = "r1", ["query"] = query, ["visuals"] = visuals }));
+
+        // Assert: what the change gave is saved, and what it left out is kept.
+        Assert.True(json.GetProperty("saved").GetBoolean(), json.ToString());
+        var saved = await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken);
+        var name = Assert.Single(saved.Query.Columns, column => column.Id == "name");
+        var total = Assert.Single(saved.Query.Columns, column => column.Id == "total");
+        var filter = Assert.Single(saved.Query.Filters);
+        var visual = Assert.Single(saved.Visuals);
+
+        Assert.Equal("Customer", name.Label);
+        Assert.Equal("/Admin/customers/{value}", name.Link?.Url);
+        Assert.True(name.Link.OpenInNewTab);
+        Assert.Equal("#003366", name.Colors?.HeaderBackgroundColor);
+        Assert.Equal(ReportShowAs.PercentOfTotal, total.ShowAs);
+        Assert.Equal("Region", filter.Label);
+        Assert.True(filter.AllowExclude);
+        Assert.Equal("West coast", Assert.Single(filter.OptionSource.Items).Text);
+        Assert.Equal("Orders", visual.Title);
+        Assert.True(visual.AllowSorting);
+        Assert.True(visual.ShowSubtotals);
+        Assert.Equal("box", visual.ContainerId);
+        Assert.Equal("box", Assert.Single(saved.Containers).Id);
+        Assert.True(saved.RunOnRequest);
+    }
+
+    [Fact]
+    public async Task SaveReportDesign_SetsTheDesignerSettingsAModelGives_AndAColumnWithANewIdIsTakenAsGiven()
+    {
+        // Arrange
+        var report = ReportToolHarness.Report(ownerId: ReportToolHarness.CallerId);
+        report.Query.Columns[0].Link = new ReportColumnLink { Url = "/Admin/customers/{value}" };
+        await _harness.Designs.UpdateAsync(report, TestContext.Current.CancellationToken);
+        var services = _harness.Build(true, _design);
+        var query = JsonSerializer.SerializeToElement(new
+        {
+            dataSets = report.Query.DataSets,
+            joins = report.Query.Joins,
+            columns = new object[]
+            {
+                new { id = "name", field = "c.Name", link = (object)null },
+                new { id = "share", field = "o.Total", aggregate = "Sum", showAs = "PercentOfTotal" },
+            },
+        }, ReportDesignerJson.Options);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SaveReportDesignTool.TheName, services, new() { ["id"] = "r1", ["query"] = query, ["runOnRequest"] = true }));
+
+        // Assert
+        Assert.True(json.GetProperty("saved").GetBoolean(), json.ToString());
+        var saved = await _harness.Designs.FindByIdAsync("r1", TestContext.Current.CancellationToken);
+        Assert.Null(Assert.Single(saved.Query.Columns, column => column.Id == "name").Link);
+        Assert.Equal(ReportShowAs.PercentOfTotal, Assert.Single(saved.Query.Columns, column => column.Id == "share").ShowAs);
+        Assert.DoesNotContain(saved.Query.Columns, column => column.Id == "total");
+        Assert.True(saved.RunOnRequest);
+    }
+
+    [Fact]
+    public void RunArguments_TurnAroundAndSortOnlyWhereTheReportAllowsIt_AndSetTheRunOptions()
+    {
+        // Arrange
+        var report = ReportToolHarness.Report();
+        report.Query.Filters =
+        [
+            new ReportFilterDefinition { Id = "region", Field = "c.Region", Operator = DataFilterOperator.In, Exposed = true, Control = ReportFilterControl.MultiSelect, AllowExclude = true },
+            new ReportFilterDefinition { Id = "name", Field = "c.Name", Operator = DataFilterOperator.In, Exposed = true, Control = ReportFilterControl.MultiSelect },
+        ];
+        report.Visuals =
+        [
+            new ReportVisualDefinition { Id = "sortable", Type = ReportVisualType.Table, AllowSorting = true },
+            new ReportVisualDefinition { Id = "fixed", Type = ReportVisualType.Table },
+        ];
+
+        var good = new ReportRunArguments { Exclude = ["region"], Sort = new(StringComparer.Ordinal) { ["sortable"] = "-total" } };
+
+        // Act
+        var options = good.ApplyTo(new ReportRunOptions());
+
+        // Assert
+        Assert.Null(good.CheckFor(report));
+        Assert.Equal(["region"], options.ExcludedFilterIds);
+        Assert.Equal(("total", true), (options.Sorts["sortable"].ColumnId, options.Sorts["sortable"].Descending));
+        Assert.Contains("can't be turned around", new ReportRunArguments { Exclude = ["name"] }.CheckFor(report), StringComparison.Ordinal);
+        Assert.Contains("not a table its viewers can sort", new ReportRunArguments { Sort = new(StringComparer.Ordinal) { ["fixed"] = "total" } }.CheckFor(report), StringComparison.Ordinal);
+        Assert.Contains("no column 'missing'", new ReportRunArguments { Sort = new(StringComparer.Ordinal) { ["sortable"] = "missing" } }.CheckFor(report), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ExportReport_SendsAFilterTurnedAroundAndATablesSort_AsTheReportPageDoes()
+    {
+        // Arrange
+        var report = ReportToolHarness.Report();
+        report.Query.Filters =
+        [
+            new ReportFilterDefinition { Id = "region", Field = "c.Region", Operator = DataFilterOperator.In, Exposed = true, Control = ReportFilterControl.MultiSelect, AllowExclude = true },
+        ];
+        report.Visuals = [new ReportVisualDefinition { Id = "t1", Type = ReportVisualType.Table, AllowSorting = true }];
+        await _harness.Designs.UpdateAsync(report, TestContext.Current.CancellationToken);
+        var services = _harness.Build(true, _viewAll);
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(ExportReportTool.TheName, services, new()
+        {
+            ["id"] = "r1",
+            ["format"] = "csv",
+            ["filters"] = new Dictionary<string, string[]> { ["region"] = ["West"] },
+            ["exclude"] = new[] { "region" },
+            ["sort"] = new Dictionary<string, string> { ["t1"] = "-total" },
+        }));
+
+        // Assert
+        var url = json.GetProperty("downloadUrl").GetString();
+        Assert.Contains("f.region=West", url);
+        Assert.Contains("f.region.not=1", url);
+        Assert.Contains("sort.t1=-total", url);
     }
 
     [Fact]

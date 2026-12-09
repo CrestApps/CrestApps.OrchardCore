@@ -24,6 +24,9 @@ public sealed class OrchardDataPipelineToolRegistrationTests
         ListSharedLinksTool.TheName,
         RevokeSharedLinkTool.TheName,
         DeleteSharedLinkTool.TheName,
+        ListDataPipelinesTool.TheName,
+        GetDataPipelineTool.TheName,
+        SaveDataPipelineDraftTool.TheName,
     ];
 
     public static TheoryData<string, bool> Tools => new()
@@ -32,6 +35,9 @@ public sealed class OrchardDataPipelineToolRegistrationTests
         { ListSharedLinksTool.TheName, false },
         { RevokeSharedLinkTool.TheName, true },
         { DeleteSharedLinkTool.TheName, true },
+        { ListDataPipelinesTool.TheName, false },
+        { GetDataPipelineTool.TheName, false },
+        { SaveDataPipelineDraftTool.TheName, false },
     };
 
     [Theory]
@@ -59,6 +65,7 @@ public sealed class OrchardDataPipelineToolRegistrationTests
     [Theory]
     [InlineData(typeof(DataPipelinesToolsStartup), 1)]
     [InlineData(typeof(DataPipelinesCoreToolsStartup), 3)]
+    [InlineData(typeof(DataPipelinesStepRouteToolsStartup), 3)]
     public void EachFeatureStartup_RegistersItsTools(Type startupType, int expectedCount)
     {
         // Act
@@ -84,8 +91,6 @@ public sealed class OrchardDataPipelineToolRegistrationTests
     }
 
     [Theory]
-    [InlineData("listDataPipelines")]
-    [InlineData("getDataPipeline")]
     [InlineData("saveDataPipeline")]
     [InlineData("updateDataPipelineDraft")]
     [InlineData("previewDataPipelineStep")]

@@ -37,6 +37,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
     private readonly IContentManager _contentManager;
     private readonly ActivityHandlerDescriber _handlerDescriber;
     private readonly IContactMethodsAccessor _contactMethods;
+    private readonly OmnichannelActivityCreationService _activityRules;
 
     internal readonly IStringLocalizer S;
 
@@ -55,6 +56,8 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
     /// <param name="contentManager">The content manager.</param>
     /// <param name="httpContextAccessor">The http context accessor.</param>
     /// <param name="handlerDescriber">Describes who dispositioned a completed activity.</param>
+    /// <param name="contactMethods">The contact methods accessor.</param>
+    /// <param name="activityRules">The rules of an activity's scheduled fields and disposition.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public OmnichannelActivityDisplayDriver(
         ICatalog<OmnichannelDisposition> dispositionsCatalog,
@@ -71,6 +74,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
         IHttpContextAccessor httpContextAccessor,
         ActivityHandlerDescriber handlerDescriber,
         IContactMethodsAccessor contactMethods,
+        OmnichannelActivityCreationService activityRules,
         IStringLocalizer<OmnichannelActivityDisplayDriver> stringLocalizer)
     {
         _dispositionsCatalog = dispositionsCatalog;
@@ -87,6 +91,7 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
         _httpContextAccessor = httpContextAccessor;
         _handlerDescriber = handlerDescriber;
         _contactMethods = contactMethods;
+        _activityRules = activityRules;
         S = stringLocalizer;
     }
 
@@ -305,23 +310,11 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
                 }
             }
 
-            var flowSettings = await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(activity.SubjectContentType);
+            var dispositionError = await _activityRules.ValidateDispositionAsync(activity, processModel.DispositionId);
 
-            if (string.IsNullOrEmpty(processModel.DispositionId))
+            if (dispositionError is not null)
             {
-                if (flowSettings?.RequireDisposition == true)
-                {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The Disposition field is required."]);
-                }
-            }
-            else
-            {
-                var disposition = await SubjectDispositionRules.FindAllowedAsync(_actionCatalog, _dispositionsCatalog, activity, processModel.DispositionId);
-
-                if (disposition == null)
-                {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), S["The selected Disposition is invalid."]);
-                }
+                context.Updater.ModelState.AddModelError(Prefix, nameof(processModel.DispositionId), dispositionError);
             }
 
             activity.DispositionId = processModel.DispositionId;
@@ -344,72 +337,21 @@ internal sealed class OmnichannelActivityDisplayDriver : DisplayDriver<Omnichann
 
             await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-            if (string.IsNullOrEmpty(model.SubjectContentType))
+            // The editor shows and posts the scheduled time in the user's time zone.
+            var errors = await _activityRules.ApplyScheduleFieldsAsync(activity, new ActivityScheduleFields
             {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubjectContentType), S["Subject is required."]);
-            }
+                SubjectContentType = model.SubjectContentType,
+                AssignedToUserId = model.UserId,
+                ScheduledUtc = model.ScheduleAt.HasValue
+                    ? await _localClock.ConvertToUtcAsync(model.ScheduleAt.Value)
+                    : null,
+                Instructions = model.Instructions,
+                UrgencyLevel = model.UrgencyLevel,
+            }, context.IsNew);
 
-            SubjectFlowSettings flowSettings = null;
-
-            // Only a new activity, or one moved to another subject, takes its delivery from the subject's flow.
-            var appliesFlowDelivery = OmnichannelActivityEditRules.AppliesFlowDelivery(activity, model.SubjectContentType, context.IsNew);
-
-            if (!string.IsNullOrEmpty(model.SubjectContentType))
+            foreach (var error in errors)
             {
-                flowSettings = await _subjectFlowSettingsService.FindConfiguredFlowSettingsAsync(model.SubjectContentType);
-
-                if (flowSettings is null)
-                {
-                    context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubjectContentType), S["The selected subject must be configured under Subject Flows before activities can be created."]);
-                }
-            }
-
-            if (flowSettings is not null && appliesFlowDelivery)
-            {
-                var contact = await _contentManager.GetAsync(activity.ContactContentItemId, VersionOptions.Latest);
-
-                if (!string.IsNullOrEmpty(flowSettings.Channel))
-                {
-                    activity.PreferredDestination = OmnichannelHelper.GetPreferredDestenation(contact, _contactMethods.Get(contact), flowSettings.Channel);
-                }
-            }
-
-            var assignedUser = string.IsNullOrEmpty(model.UserId) ? null : await _userManager.FindByIdAsync(model.UserId);
-
-            if (assignedUser is null)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.UserId), S["Select the user to assign the activity to."]);
-            }
-
-            if (!model.ScheduleAt.HasValue)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.ScheduleAt), S["Schedule at field is required."]);
-            }
-
-            if (flowSettings is not null && appliesFlowDelivery)
-            {
-                activity.ChannelEndpointId = flowSettings.ChannelEndpointId;
-                activity.InteractionType = flowSettings.InteractionType;
-                activity.Channel = flowSettings.Channel;
-                activity.CampaignId = flowSettings.CampaignId;
-            }
-
-            activity.SubjectContentType = model.SubjectContentType;
-            activity.Instructions = model.Instructions?.Trim();
-            activity.UrgencyLevel = model.UrgencyLevel;
-
-            if (activity.AssignedToId != model.UserId ||
-                string.IsNullOrEmpty(activity.AssignedToId) ||
-                    !activity.AssignedToUtc.HasValue)
-            {
-                activity.AssignedToUtc = _clock.UtcNow;
-                activity.AssignedToUsername = assignedUser?.UserName;
-                activity.AssignedToId = model.UserId;
-            }
-
-            if (model.ScheduleAt.HasValue)
-            {
-                activity.ScheduledUtc = await _localClock.ConvertToUtcAsync(model.ScheduleAt.Value);
+                context.Updater.ModelState.AddModelError(Prefix, error.Field, error.Message);
             }
 
             return Edit(activity, context);

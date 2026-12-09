@@ -5,11 +5,13 @@ using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
+using OrchardCore.ContentManagement.Records;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
 using YesSql;
+using YesSql.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Classifieds.Services;
@@ -106,6 +108,22 @@ public sealed class ClassifiedService
 
             return;
         }
+
+        await _contentManager.UpdateAsync(item);
+
+        if (item.TryGet<ClassifiedPart>(out var part) && part.Status == ClassifiedStatus.Approved)
+        {
+            await _contentManager.PublishAsync(item);
+        }
+    }
+
+    /// <summary>
+    /// Saves a change staff made to a listing's details: the listing stays shown while it is approved.
+    /// </summary>
+    /// <param name="item">The listing.</param>
+    public async Task SaveAsync(ContentItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
 
         await _contentManager.UpdateAsync(item);
 
@@ -253,6 +271,57 @@ public sealed class ClassifiedService
         => string.IsNullOrEmpty(owner)
             ? []
             : [.. await _session.Query<ContentItem, ClassifiedIndex>(index => index.Owner == owner && index.Latest).OrderByDescending(index => index.SortUtc).Take(200).ListAsync(cancellationToken)];
+
+    /// <summary>
+    /// Returns the latest version of one of a poster's own listings, as their My listings page finds it.
+    /// </summary>
+    /// <param name="contentItemId">The listing's content item id.</param>
+    /// <param name="owner">The poster's user id.</param>
+    /// <returns>The listing, or <see langword="null"/> when it is not one of the poster's listings.</returns>
+    public async Task<ContentItem> GetOwnAsync(string contentItemId, string owner)
+    {
+        if (string.IsNullOrEmpty(contentItemId) || string.IsNullOrEmpty(owner))
+        {
+            return null;
+        }
+
+        var item = await _contentManager.GetAsync(contentItemId, VersionOptions.Latest);
+
+        return item is not null && item.Has<ClassifiedPart>() && string.Equals(item.Owner, owner, StringComparison.Ordinal) ? item : null;
+    }
+
+    /// <summary>
+    /// Returns the paid upgrades a poster can buy for a listing: the published products whose type has the upgrade part.
+    /// </summary>
+    /// <param name="take">The most upgrades returned.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The upgrade products with their upgrade.</returns>
+    public async Task<IReadOnlyList<(ContentItem Product, ClassifiedUpgradePart Upgrade)>> ListUpgradesAsync(int take = 20, CancellationToken cancellationToken = default)
+    {
+        var upgradeTypes = (await _contentDefinitionManager.ListTypeDefinitionsAsync())
+            .Where(type => type.Parts.Any(part => part.PartDefinition.Name == nameof(ClassifiedUpgradePart)))
+            .Select(type => type.Name)
+            .ToArray();
+
+        if (upgradeTypes.Length == 0)
+        {
+            return [];
+        }
+
+        var items = await _session.Query<ContentItem, ContentItemIndex>(index => index.Published && index.ContentType.IsIn(upgradeTypes)).Take(take).ListAsync(cancellationToken);
+
+        return [.. items.Select(item => (item, item.TryGet<ClassifiedUpgradePart>(out var upgrade) ? upgrade : new ClassifiedUpgradePart()))];
+    }
+
+    /// <summary>
+    /// Finds a paid upgrade a poster can buy for a listing.
+    /// </summary>
+    /// <param name="productId">The upgrade product's content item id.</param>
+    /// <returns>The published upgrade product, or <see langword="null"/> when the product is not an upgrade.</returns>
+    public async Task<ContentItem> FindUpgradeAsync(string productId)
+        => string.IsNullOrEmpty(productId)
+            ? null
+            : await _contentManager.GetAsync(productId, VersionOptions.Published) is { } product && product.Has<ClassifiedUpgradePart>() ? product : null;
 
     /// <summary>
     /// Returns listings with a status, the latest version of each, for moderators.

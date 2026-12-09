@@ -2,9 +2,11 @@ using CrestApps.Core.Data.YesSql.Indexes;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Carts.Core;
+using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using OrchardCore;
+using OrchardCore.ContentManagement;
 using OrchardCore.Data.Migration;
 using OrchardCore.Modules;
 using YesSql;
@@ -49,6 +51,42 @@ public sealed class WishlistService
 
     public Task<Wishlist> GetAsync(string userId, CancellationToken cancellationToken = default)
         => _store.FindByUserAsync(userId, cancellationToken);
+
+    /// <summary>
+    /// Finds a product that can be saved to a wishlist: a published content item with a product part.
+    /// </summary>
+    /// <param name="contentManager">The content manager.</param>
+    /// <param name="contentItemId">The product's content item id.</param>
+    /// <returns>The product, or <see langword="null"/> when there is no such product for sale.</returns>
+    public static async Task<ContentItem> FindProductAsync(IContentManager contentManager, string contentItemId)
+    {
+        ArgumentNullException.ThrowIfNull(contentManager);
+
+        return !string.IsNullOrEmpty(contentItemId) &&
+            await contentManager.GetAsync(contentItemId, VersionOptions.Published) is { } product &&
+            product.Has<ProductPart>()
+            ? product
+            : null;
+    }
+
+    /// <summary>
+    /// Loads the wishlist's products that are still for sale, by content item id; a product no longer sold is left out.
+    /// </summary>
+    /// <param name="contentManager">The content manager.</param>
+    /// <param name="wishlist">The wishlist, or <see langword="null"/>.</param>
+    /// <returns>The published products of the wishlist.</returns>
+    public static async Task<IReadOnlyDictionary<string, ContentItem>> LoadProductsAsync(IContentManager contentManager, Wishlist wishlist)
+    {
+        ArgumentNullException.ThrowIfNull(contentManager);
+
+        var ids = wishlist?.Items.Select(item => item.ContentItemId).ToList() ?? [];
+
+        return ids.Count == 0
+            ? new Dictionary<string, ContentItem>(StringComparer.Ordinal)
+            : (await contentManager.GetAsync(ids, VersionOptions.Published))
+                .Where(item => item.Has<ProductPart>())
+                .ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
+    }
 
     public async Task<bool> ContainsAsync(string userId, string contentItemId, CancellationToken cancellationToken = default)
         => (await GetAsync(userId, cancellationToken))?.Items.Any(item => item.ContentItemId == contentItemId) == true;

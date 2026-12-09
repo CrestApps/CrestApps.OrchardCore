@@ -37,7 +37,7 @@ internal sealed class ProductMarketsDisplayDriver : ContentPartDisplayDriver<Pro
 
         var known = (await _markets.GetAllAsync()).Select(market => market.ItemId).ToHashSet(StringComparer.Ordinal);
 
-        part.ContentItem.Alter<ProductMarketsPart>(markets => markets.NotSoldIn = [.. (model.NotSoldIn ?? []).Where(known.Contains).Distinct(StringComparer.Ordinal)]);
+        part.ContentItem.Alter<ProductMarketsPart>(markets => markets.NotSoldIn = ProductMarketsRules.Clean(model.NotSoldIn, known));
 
         return Edit(part, context);
     }

@@ -237,11 +237,14 @@ public sealed class WorkforceTimeOffAdminAIToolTests
         var required = typeof(TimeOffAdminAIToolsStartup).GetCustomAttributes(typeof(RequireFeaturesAttribute), inherit: false).Cast<RequireFeaturesAttribute>().Single();
         var feature = typeof(TimeOffAdminAIToolsStartup).GetCustomAttributes(typeof(FeatureAttribute), inherit: false).Cast<FeatureAttribute>().Single();
 
-        Assert.Equal(5, tools.Count);
+        Assert.Equal(6, tools.Count);
+        Assert.Contains(RequestTimeOffForWorkerTool.ToolName, tools.Keys);
         Assert.Equal(2, tools.Values.Count(tool => tool.RequiresApproval));
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(WorkforceConstants.Features.TimeOff, feature.FeatureName);
         Assert.Equal([RequestTimeOffTool.ToolName, TimeOffBalanceTool.ToolName], existing.Keys.Order(StringComparer.Ordinal));
+        Assert.Contains(WorkforceConstants.Features.Portal, RequireFeaturesAttribute.GetRequiredFeatureNamesForType(typeof(MyTimeOffToolsStartup)));
+        Assert.Equal([CancelMyTimeOffRequestTool.ToolName, ListMyTimeOffRequestsTool.ToolName], GetTools(typeof(MyTimeOffToolsStartup)).Keys.Order(StringComparer.Ordinal));
         Assert.Empty(tools.Keys.Intersect(existing.Keys));
     }
 

@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Products.Core.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -50,10 +49,7 @@ public sealed class WishlistController : Controller
     public async Task<IActionResult> Index()
     {
         var wishlist = await _wishlists.GetAsync(UserId, HttpContext.RequestAborted);
-        var ids = wishlist?.Items.Select(item => item.ContentItemId).ToList() ?? [];
-        var products = (await _contentManager.GetAsync(ids, VersionOptions.Published))
-            .Where(item => item.Has<ProductPart>())
-            .ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
+        var products = await WishlistService.LoadProductsAsync(_contentManager, wishlist);
 
         var entries = new List<WishlistEntry>();
 
@@ -78,7 +74,7 @@ public sealed class WishlistController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Add(string contentItemId, string returnUrl)
     {
-        if (await _contentManager.GetAsync(contentItemId, VersionOptions.Published) is not { } product || !product.Has<ProductPart>())
+        if (await WishlistService.FindProductAsync(_contentManager, contentItemId) is not { } product)
         {
             return NotFound();
         }

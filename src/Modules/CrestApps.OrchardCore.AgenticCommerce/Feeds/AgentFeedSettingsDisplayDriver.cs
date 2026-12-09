@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Products.Core.Feeds;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Entities;
@@ -34,7 +33,7 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
     private readonly IProductFeedService _productFeeds;
     private readonly IDocumentManager<AgentFeedStatusDocument> _statusManager;
     private readonly IDataProtectionProvider _dataProtectionProvider;
-    private readonly IHostEnvironment _hostEnvironment;
+    private readonly AcpFeedTargetRules _targetRules;
 
     internal readonly IStringLocalizer S;
 
@@ -47,7 +46,7 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
     /// <param name="productFeeds">The store's product feed, for its key.</param>
     /// <param name="statusManager">The document the last pushes are recorded in.</param>
     /// <param name="dataProtectionProvider">The tenant's data protection, for the secrets entered.</param>
-    /// <param name="hostEnvironment">The host environment.</param>
+    /// <param name="targetRules">The rules of an ACP feed API target.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public AgentFeedSettingsDisplayDriver(
         IHttpContextAccessor httpContextAccessor,
@@ -56,7 +55,7 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
         IProductFeedService productFeeds,
         IDocumentManager<AgentFeedStatusDocument> statusManager,
         IDataProtectionProvider dataProtectionProvider,
-        IHostEnvironment hostEnvironment,
+        AcpFeedTargetRules targetRules,
         IStringLocalizer<AgentFeedSettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
@@ -65,7 +64,7 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
         _productFeeds = productFeeds;
         _statusManager = statusManager;
         _dataProtectionProvider = dataProtectionProvider;
-        _hostEnvironment = hostEnvironment;
+        _targetRules = targetRules;
         S = stringLocalizer;
     }
 
@@ -196,7 +195,6 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
     private List<AcpFeedTarget> UpdateTargets(List<AcpFeedTarget> existing, List<AcpFeedTargetViewModel> posted, UpdateEditorContext context)
     {
         var targets = new List<AcpFeedTarget>();
-        var isDevelopment = _hostEnvironment.IsDevelopment();
 
         for (var i = 0; i < posted.Count; i++)
         {
@@ -209,31 +207,11 @@ public sealed class AgentFeedSettingsDisplayDriver : SiteDisplayDriver<AgentFeed
                 continue;
             }
 
-            var baseUrl = Clean(row.BaseUrl);
-
-            if (!EgressNetwork.IsAllowedUrl(baseUrl, isDevelopment))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, $"{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{nameof(AcpFeedTargetViewModel.BaseUrl)}", S["Enter the feed API's https address, such as https://api.example.com/acp."]);
-            }
-
             var target = current ?? new AcpFeedTarget { Id = IdGenerator.GenerateId() };
 
-            target.Name = Clean(row.Name) ?? baseUrl;
-            target.BaseUrl = baseUrl;
-            target.BearerToken = _dataProtectionProvider.ApplySecret(AgentFeedSettings.ProtectionPurpose, target.BearerToken, row.BearerToken);
-            target.FeedId = Clean(row.FeedId);
-            target.TargetCountry = Clean(row.TargetCountry)?.ToUpperInvariant();
-            target.Currency = CurrencyCodeUtility.IsValid(row.Currency) ? CurrencyCodeUtility.Normalize(row.Currency) : null;
-            target.Enabled = row.Enabled;
-
-            if (target.TargetCountry is { } country && (country.Length != 2 || !country.All(char.IsAsciiLetter)))
+            foreach (var (field, message) in _targetRules.Apply(target, row))
             {
-                context.Updater.ModelState.AddModelError(Prefix, $"{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{nameof(AcpFeedTargetViewModel.TargetCountry)}", S["Enter a two-letter country code, such as US."]);
-            }
-
-            if (target.Enabled && !ProtectedSettingExtensions.HasSecret(target.BearerToken))
-            {
-                context.Updater.ModelState.AddModelError(Prefix, $"{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{nameof(AcpFeedTargetViewModel.BearerToken)}", S["Enter the feed API's key."]);
+                context.Updater.ModelState.AddModelError(Prefix, $"{nameof(AgentFeedSettingsViewModel.FeedApiTargets)}[{i}].{field}", message);
             }
 
             targets.Add(target);

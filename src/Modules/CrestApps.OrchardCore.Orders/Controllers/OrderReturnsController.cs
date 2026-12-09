@@ -1,10 +1,8 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Orders.Services;
 using CrestApps.OrchardCore.Orders.ViewModels;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.DisplayManagement;
 using OrchardCore.Modules;
@@ -20,28 +18,25 @@ namespace CrestApps.OrchardCore.Orders.Controllers;
 public sealed class OrderReturnsController : Controller
 {
     private readonly IOrderStore _orders;
-    private readonly IOrderReturnStore _returns;
     private readonly IOrderLinkService _links;
     private readonly OrderReturnService _returnService;
+    private readonly AccountOrderService _accountOrders;
     private readonly ISiteService _siteService;
-    private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
 
     public OrderReturnsController(
         IOrderStore orders,
-        IOrderReturnStore returns,
         IOrderLinkService links,
         OrderReturnService returnService,
+        AccountOrderService accountOrders,
         ISiteService siteService,
-        IAuthorizationService authorizationService,
         IShapeFactory shapeFactory)
     {
         _orders = orders;
-        _returns = returns;
         _links = links;
         _returnService = returnService;
+        _accountOrders = accountOrders;
         _siteService = siteService;
-        _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
     }
 
@@ -128,14 +123,7 @@ public sealed class OrderReturnsController : Controller
     }
 
     private async Task WithdrawAsync(Order order, string returnId)
-    {
-        if (!string.IsNullOrEmpty(returnId) &&
-            await _returns.FindByIdAsync(returnId, HttpContext.RequestAborted) is { } orderReturn &&
-            orderReturn.OrderId == order.ItemId)
-        {
-            await _returnService.WithdrawAsync(orderReturn, HttpContext.RequestAborted);
-        }
-    }
+        => await _returnService.WithdrawFromOrderAsync(order, returnId, HttpContext.RequestAborted);
 
     private async Task<IActionResult> FormAsync(Order order, OrderReturnRequestViewModel posted, IReadOnlyList<string> problems, string backUrl, string viewName)
     {
@@ -192,18 +180,9 @@ public sealed class OrderReturnsController : Controller
             Comment = model?.Comment,
         };
 
-    // Only the customer's own placed orders; anything else reads as not found.
-    private async Task<Order> FindOwnAsync(string orderId)
-    {
-        var order = string.IsNullOrEmpty(orderId) ? null : await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted);
-
-        return order is null ||
-            order.Status != OrderStatus.Paid ||
-            !string.Equals(order.UserId, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal) ||
-            !await _authorizationService.AuthorizeAsync(User, OrderPermissions.ViewOwnOrders)
-            ? null
-            : order;
-    }
+    // Only the customer's own paid orders; anything else reads as not found.
+    private Task<Order> FindOwnAsync(string orderId)
+        => _accountOrders.FindOwnPaidAsync(User, orderId, HttpContext.RequestAborted);
 
     private async Task<Order> FindByTokenAsync(string token)
     {

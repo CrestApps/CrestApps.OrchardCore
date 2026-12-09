@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Workforce;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -233,6 +234,36 @@ public sealed class StaffManagementToolTests
         var salaries = pay.GetProperty("salaries").EnumerateArray().ToList();
         Assert.Equal(["2026-01-01", "2026-07-01"], salaries.Select(salary => salary.GetProperty("effectiveFrom").GetString()));
         Assert.Equal(64000m, salaries[1].GetProperty("annualAmount").GetDecimal());
+    }
+
+    [Fact]
+    public async Task GetStaffMember_LeavesOutPay_UntilThePasswordIsConfirmed_AndSaysHowToConfirmIt()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+        var priya = await WorkforceTests.AddWorkerAsync(harness, "Priya", staff => staff.Put(new StaffPayRates
+        {
+            Rates = [new StaffPayRate { EffectiveFrom = new DateOnly(2026, 1, 1), HourlyRate = 31.5m }],
+        }));
+        var hr = CalendarTestHarness.User("hr", StaffPermissions.ViewStaff.Name, StaffPermissions.ManageStaffPay.Name);
+
+        await harness.RunAsync(services =>
+        {
+            services.GetRequiredService<PasswordConfirmationDouble>().Confirmed = false;
+
+            return Task.CompletedTask;
+        });
+
+        // Act
+        var result = await InvokeAsync(harness, hr, new GetStaffMemberTool(), new() { ["staffMemberId"] = priya.ItemId });
+
+        // Assert: the rest of the record shows; pay is left out with the link that confirms the password.
+        var json = AgentToolTestContext.ReadJson(result);
+        Assert.Equal(priya.ItemId, json.GetProperty("id").GetString());
+        Assert.False(json.TryGetProperty("pay", out _));
+        Assert.StartsWith("Pay is private", json.GetProperty("payHidden").GetString(), StringComparison.Ordinal);
+        Assert.Contains("/confirm?returnUrl=", json.GetProperty("payHidden").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("31.5", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -584,6 +615,16 @@ public sealed class StaffManagementToolTests
             services.AddSingleton<IUserAccessor>(provider => provider.GetRequiredService<FakeUserAccessor>());
             services.AddScoped<StaffCapabilityToolScope>();
 
+            // The chat's request, whose password confirmation the pay checks (confirmed unless a test says otherwise).
+            services.AddSingleton(new PasswordConfirmationDouble { Confirmed = true });
+            services.AddSingleton<CrestApps.OrchardCore.Users.IPasswordConfirmation>(provider => provider.GetRequiredService<PasswordConfirmationDouble>());
+            // A plain accessor: HttpContextAccessor keeps its value per async flow, so a value set while the provider builds
+            // it would not reach the tool's call.
+            services.AddSingleton<IHttpContextAccessor>(provider => new FixedHttpContextAccessor
+            {
+                HttpContext = new DefaultHttpContext { RequestServices = provider },
+            });
+
             var localClock = new Mock<ILocalClock>();
             localClock.Setup(clock => clock.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset value) => value);
             services.AddSingleton(localClock.Object);
@@ -637,5 +678,10 @@ public sealed class StaffManagementToolTests
 
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class FixedHttpContextAccessor : IHttpContextAccessor
+    {
+        public HttpContext HttpContext { get; set; }
     }
 }

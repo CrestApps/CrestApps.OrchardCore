@@ -214,6 +214,20 @@ Where the uploaded file is stored and the text of the rejected rows are not expo
 
 The entries of a list being deleted stay in **DNC entries** until the deletion ends, and the entries of a list that is still importing are already there. Only the entries of **Completed** lists are used to screen numbers, so join **DNC lists** and filter its `Status` to report on the numbers in use.
 
+## AI tools
+
+With the **Orchard Core AI Agent** feature on, the assistant's **Phone Numbers Agent** works the local lists with the tools below. Each needs **Manage DNC registry settings**, as the **Local DNC Registry** page does.
+
+| Tool | What it does |
+| --- | --- |
+| `listLocalDncLists` | Lists the local lists with their country, status, number count, import totals and the number of rejected rows. |
+| `getLocalDncListImportErrors` | Returns an import's rejected rows a page at a time: the row number, the row's text from the uploaded file while it is kept, and why it was rejected, as the page's **Download Errors** file does. |
+| `importLocalDncList` | Creates a list from numbers given in the chat or a CSV file in the media library and queues its import. Asks for approval. |
+| `setLocalDncListImportState` | Starts or resumes a queued or failed import, or pauses a running one. Asks for approval. |
+| `deleteLocalDncList` | Deletes a list and its numbers in the background; those numbers can be dialed again. Asks for approval. |
+
+The national registries are checked by dialer screening only; the assistant has no tool that looks numbers up in them.
+
 ## Provider-specific configuration
 
 Each national registry is configured on its own page under **Settings** → **DNC Registries**. The field-by-field

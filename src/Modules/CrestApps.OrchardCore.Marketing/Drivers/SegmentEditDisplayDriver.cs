@@ -1,33 +1,50 @@
+using CrestApps.OrchardCore.Checkout.Models;
+using CrestApps.OrchardCore.Marketing.Models;
+using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Marketing.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Mvc.ModelBinding;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Marketing.Drivers;
 
 /// <summary>
-/// Builds the editor of a segment, whose fields are grouped in cards by their placement.
+/// Builds and binds the editor of a segment, whose fields are grouped in cards by their placement. The segment's rules
+/// (<see cref="SegmentEditorRules"/>) are checked here, so the admin page and the AI record tools refuse the same values.
+/// The fields carry the driver's own prefix (<c>Segment.Name</c>), which the AI record tools need to replay the editor.
 /// </summary>
-internal sealed class SegmentEditDisplayDriver : DisplayDriver<SegmentEditViewModel>
+internal sealed class SegmentEditDisplayDriver : DisplayDriver<Segment>
 {
+    private readonly SegmentEditorRules _rules;
+    private readonly ISiteService _siteService;
+
     internal readonly IStringLocalizer S;
 
-    public SegmentEditDisplayDriver(IStringLocalizer<SegmentEditDisplayDriver> stringLocalizer)
+    public SegmentEditDisplayDriver(
+        SegmentEditorRules rules,
+        ISiteService siteService,
+        IStringLocalizer<SegmentEditDisplayDriver> stringLocalizer)
     {
+        _rules = rules;
+        _siteService = siteService;
         S = stringLocalizer;
     }
 
-    public override IDisplayResult Edit(SegmentEditViewModel model, BuildEditorContext context)
+    public override IDisplayResult Edit(Segment segment, BuildEditorContext context)
     {
         return Combine(
-            Initialize<SegmentEditViewModel>("SegmentGeneral_Edit", m => Populate(model, m))
+            Initialize<SegmentEditViewModel>("SegmentGeneral_Edit", model => PopulateAsync(model, segment))
                 .Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
-            Initialize<SegmentEditViewModel>("SegmentRules_Edit", m => Populate(model, m))
+            Initialize<SegmentEditViewModel>("SegmentRules_Edit", model => PopulateAsync(model, segment))
                 .Location(l => l.Zone("Content", "2").Card(S["Customers Who"], "20")));
     }
 
-    public override async Task<IDisplayResult> UpdateAsync(SegmentEditViewModel model, UpdateEditorContext context)
+    public override async Task<IDisplayResult> UpdateAsync(Segment segment, UpdateEditorContext context)
     {
+        var model = new SegmentEditViewModel();
+
         await context.Updater.TryUpdateModelAsync(
             model,
             Prefix,
@@ -42,28 +59,27 @@ internal sealed class SegmentEditDisplayDriver : DisplayDriver<SegmentEditViewMo
             m => m.FirstOrderWithinDays,
             m => m.Country);
 
-        return Edit(model, context);
+        foreach (var (field, message) in _rules.Validate(model))
+        {
+            // A problem of no one field shows in the page's summary.
+            if (string.IsNullOrEmpty(field))
+            {
+                context.Updater.ModelState.AddModelError(string.Empty, message);
+            }
+            else
+            {
+                context.Updater.ModelState.AddModelError(Prefix, field, message);
+            }
+        }
+
+        SegmentEditorRules.Apply(model, segment);
+
+        return Edit(segment, context);
     }
 
-    // The fields keep the names the page posts, which the controller validates.
-    protected override void BuildPrefix(SegmentEditViewModel model, string htmlFieldPrefix)
+    private async ValueTask PopulateAsync(SegmentEditViewModel model, Segment segment)
     {
-        Prefix = htmlFieldPrefix ?? string.Empty;
-    }
-
-    private static void Populate(SegmentEditViewModel source, SegmentEditViewModel model)
-    {
-        model.ItemId = source.ItemId;
-        model.StoreCurrency = source.StoreCurrency;
-        model.Name = source.Name;
-        model.Description = source.Description;
-        model.MinOrders = source.MinOrders;
-        model.MaxOrders = source.MaxOrders;
-        model.MinSpent = source.MinSpent;
-        model.MaxSpent = source.MaxSpent;
-        model.LastOrderAtLeastDaysAgo = source.LastOrderAtLeastDaysAgo;
-        model.LastOrderWithinDays = source.LastOrderWithinDays;
-        model.FirstOrderWithinDays = source.FirstOrderWithinDays;
-        model.Country = source.Country;
+        SegmentEditorRules.Populate(segment, model);
+        model.StoreCurrency = (await _siteService.GetSettingsAsync<CheckoutSettings>()).Currency;
     }
 }

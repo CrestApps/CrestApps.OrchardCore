@@ -66,5 +66,13 @@ public sealed class AIDeploymentsToolsStartup : StartupBase
             .WithCategory(S["AI Models"])
             .AsDestructive()
             .Selectable();
+
+        services.AddCoreAITool<CloneAIVoiceTool>(CloneAIVoiceTool.TheName)
+            .WithTitle(S["Clone AI Voice"])
+            .WithDescription(S["Clones a voice from a recording in the media library, on a text-to-speech provider that clones voices."])
+            .WithCategory(S["AI Models"])
+            .AsExternal()
+            .RequireApproval()
+            .Selectable();
     }
 }

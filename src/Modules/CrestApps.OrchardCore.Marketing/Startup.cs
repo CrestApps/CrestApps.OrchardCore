@@ -42,6 +42,9 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<MarketingPersonalDataContributor>();
         services.AddSignedLinks();
         services.AddScoped<CampaignService>();
+        services.AddScoped<SegmentEditorRules>();
+        services.AddScoped<CampaignEditorRules>();
+        services.AddScoped<CampaignAudienceService>();
         services.AddScoped<CampaignProgressReader>();
         services.AddConsent();
 
@@ -58,7 +61,7 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<MarketingAdminMenu>();
         services.AddDisplayDriver<Segment, SegmentDisplayDriver>();
         services.AddDisplayDriver<Campaign, CampaignDisplayDriver>();
-        services.AddDisplayDriver<SegmentEditViewModel, SegmentEditDisplayDriver>();
+        services.AddDisplayDriver<Segment, SegmentEditDisplayDriver>();
         services.AddDisplayDriver<CampaignEditViewModel, CampaignEditDisplayDriver>();
     }
 }

@@ -46,6 +46,14 @@ namespace CrestApps.OrchardCore.Accounts
         public AIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.AIToolsStartup> stringLocalizer) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class AccountRecordsAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public AccountRecordsAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.AccountRecordsAIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     public static class AccountsPermissions
     {
         public static readonly OrchardCore.Security.Permissions.Permission ManageAccountMembers;
@@ -62,6 +70,14 @@ namespace CrestApps.OrchardCore.Accounts
     public sealed class DeploymentStartup : OrchardCore.Modules.StartupBase
     {
         public DeploymentStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.EmailDomains")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class EmailDomainsAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public EmailDomainsAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.EmailDomainsAIToolsStartup> stringLocalizer) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.EmailDomains")]
@@ -139,6 +155,14 @@ namespace CrestApps.OrchardCore.Accounts
         public MembersStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class MyAccountMembersAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public MyAccountMembersAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.MyAccountMembersAIToolsStartup> stringLocalizer) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "CrestApps.OrchardCore.Recipes"})]
     public sealed class RecipesSchemaStartup : OrchardCore.Modules.StartupBase
@@ -194,7 +218,7 @@ namespace CrestApps.OrchardCore.Accounts.Controllers
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
     public sealed class AccountInvitationsController : Microsoft.AspNetCore.Mvc.Controller
     {
-        public AccountInvitationsController(CrestApps.OrchardCore.Accounts.Services.IAccountInvitationService invitations, CrestApps.OrchardCore.Accounts.Services.IAccountMemberService members, OrchardCore.ContentManagement.IContentManager contentManager, OrchardCore.DisplayManagement.Notify.INotifier notifier, OrchardCore.Modules.IClock clock, Microsoft.AspNetCore.Identity.UserManager<OrchardCore.Users.IUser> userManager, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Accounts.Controllers.AccountInvitationsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Controllers.AccountInvitationsController> stringLocalizer) { }
+        public AccountInvitationsController(CrestApps.OrchardCore.Accounts.Services.IAccountInvitationService invitations, CrestApps.OrchardCore.Accounts.Services.AccountMemberPages memberPages, OrchardCore.ContentManagement.IContentManager contentManager, OrchardCore.DisplayManagement.Notify.INotifier notifier, OrchardCore.Modules.IClock clock, Microsoft.AspNetCore.Identity.UserManager<OrchardCore.Users.IUser> userManager, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Accounts.Controllers.AccountInvitationsController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Controllers.AccountInvitationsController> stringLocalizer) { }
         [Microsoft.AspNetCore.Mvc.HttpPost("account/invitations/{token}")]
         [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Accept(string token) { }
@@ -232,6 +256,26 @@ namespace CrestApps.OrchardCore.Accounts.Navigation
     {
         public AccountMembersAccountMenu(CrestApps.OrchardCore.Accounts.Services.IAccountMemberService accountMemberService, Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Accounts.Navigation.AccountMembersAccountMenu> stringLocalizer) { }
         protected override System.Threading.Tasks.ValueTask BuildAsync(OrchardCore.Navigation.NavigationBuilder builder) { }
+    }
+}
+namespace CrestApps.OrchardCore.Accounts.Services
+{
+    public enum AccountInvitationRevokeResult
+    {
+        Revoked = 0,
+        AlreadyClosed = 1,
+        NotFound = 2,
+        NotAllowed = 3,
+    }
+    public sealed class AccountMemberPages
+    {
+        public AccountMemberPages(CrestApps.OrchardCore.Accounts.Services.IAccountMemberService members, CrestApps.OrchardCore.Accounts.Services.IAccountInvitationService invitations) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Accounts.ViewModels.AccountMembersViewModel> BuildAsync(System.Security.Claims.ClaimsPrincipal user, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Accounts.Services.AccountInvitationResult> InviteAsync(System.Security.Claims.ClaimsPrincipal user, string email, CrestApps.OrchardCore.Accounts.Models.AccountMemberRole role, string message, System.Threading.CancellationToken cancellationToken = default) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Result",
+                "Invitation"})]
+        public System.Threading.Tasks.Task<System.ValueTuple<CrestApps.OrchardCore.Accounts.Services.AccountInvitationRevokeResult, CrestApps.OrchardCore.Accounts.Models.AccountInvitation>> RevokeAsync(System.Security.Claims.ClaimsPrincipal user, string invitationId, System.Threading.CancellationToken cancellationToken = default) { }
     }
 }
 namespace CrestApps.OrchardCore.Accounts.ViewModels

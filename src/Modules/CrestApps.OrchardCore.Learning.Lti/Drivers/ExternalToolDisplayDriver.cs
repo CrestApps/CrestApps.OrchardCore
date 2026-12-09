@@ -78,53 +78,18 @@ internal sealed class ExternalToolDisplayDriver : DisplayDriver<ExternalTool>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        tool.Name = Clean(model.Name);
-        tool.Description = model.Description?.Trim();
-        tool.ClientId = Clean(model.ClientId);
-        tool.DeploymentId = Clean(model.DeploymentId);
-        tool.LoginInitiationUrl = Clean(model.LoginInitiationUrl);
-        tool.TargetLinkUri = Clean(model.TargetLinkUri);
-        tool.DeepLinkingUrl = Clean(model.DeepLinkingUrl);
-        tool.JwksUrl = Clean(model.JwksUrl);
-        tool.CustomParameters = model.CustomParameters?.Trim();
-        tool.PrivacyLevel = Enum.IsDefined(model.PrivacyLevel) ? model.PrivacyLevel : LtiPrivacyLevel.Anonymous;
-        tool.AllowNamesAndRoles = model.AllowNamesAndRoles;
-        tool.AllowGrades = model.AllowGrades;
-        tool.Enabled = model.Enabled;
-
-        var redirectUris = (model.RedirectUris ?? string.Empty)
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
-
-        // The redirect URIs and the key set belong to the tool's OpenID application, which a recipe carries with the
-        // OpenID applications step; the tool's handler checks them when the tool is saved.
-        _clients.SetPending(tool, redirectUris, model.KeySet);
+        ExternalToolEditor.Apply(tool, model, _clients);
 
         return Edit(tool, context);
     }
 
     private async Task<ExternalToolViewModel> BuildAsync(ExternalTool tool, bool isNew)
     {
-        var model = new ExternalToolViewModel();
-        var (redirectUris, keySet) = await _clients.ReadAsync(tool.ClientId);
+        var model = await ExternalToolEditor.ReadAsync(tool, _clients);
         var platform = await _platform.GetAsync();
 
         model.IsNew = isNew;
-        model.Name = tool.Name;
-        model.Description = tool.Description;
-        model.ClientId = tool.ClientId;
         model.DeploymentId = string.IsNullOrEmpty(tool.DeploymentId) && isNew ? IdGenerator.GenerateId() : tool.DeploymentId;
-        model.LoginInitiationUrl = tool.LoginInitiationUrl;
-        model.TargetLinkUri = tool.TargetLinkUri;
-        model.DeepLinkingUrl = tool.DeepLinkingUrl;
-        model.JwksUrl = tool.JwksUrl;
-        model.KeySet = string.IsNullOrWhiteSpace(tool.JwksUrl) ? keySet : null;
-        model.RedirectUris = string.Join(Environment.NewLine, redirectUris);
-        model.CustomParameters = tool.CustomParameters;
-        model.PrivacyLevel = tool.PrivacyLevel;
-        model.AllowNamesAndRoles = tool.AllowNamesAndRoles;
-        model.AllowGrades = tool.AllowGrades;
         model.Enabled = isNew || tool.Enabled;
         model.Issuer = platform.Issuer;
         model.AuthorizationEndpoint = platform.AuthorizationEndpoint;
@@ -161,7 +126,4 @@ internal sealed class ExternalToolDisplayDriver : DisplayDriver<ExternalTool>
         model.DeepLinkingReturnUrl = source.DeepLinkingReturnUrl;
         model.SupportedVariables = source.SupportedVariables;
     }
-
-    private static string Clean(string value)
-        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Dispatch.AI;
 using CrestApps.OrchardCore.Dispatch.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.WorkOrders;
+using CrestApps.OrchardCore.WorkOrders.AI;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -36,7 +37,7 @@ public sealed class FieldServiceAIToolTests
         var number = JsonElement.Parse(created).GetProperty("number").GetString();
         var status = await InvokeAsync<WorkOrderStatusTool>(kit, CalendarTestHarness.User("agent", WorkOrdersPermissions.ViewWorkOrders.Name), new() { ["number"] = number });
 
-        Assert.Equal("You can't create work orders.", refused);
+        Assert.Equal(WorkOrderToolBase.NotAllowed(WorkOrdersPermissions.ManageWorkOrders), refused);
         Assert.StartsWith("WO-", number, StringComparison.Ordinal);
         Assert.Equal("Urgent", JsonElement.Parse(status).GetProperty("priority").GetString());
         Assert.Single(JsonElement.Parse(status).GetProperty("visits").EnumerateArray());
@@ -63,6 +64,38 @@ public sealed class FieldServiceAIToolTests
         Assert.True(JsonElement.Parse(tooLate).TryGetProperty("refused", out _));
         Assert.Equal(DispatchKit.Monday(10), after.StartUtc);
         Assert.Equal([ana.ItemId], after.WorkerIds);
+    }
+
+    [Fact]
+    public async Task RescheduleVisit_GivesAJobForTwoToAWholeCrew_AndRefusesTooSmallACrew()
+    {
+        // Arrange
+        await using var kit = await DispatchKit.CreateAsync();
+
+        await kit.UpdateTypeAsync(type => type.CrewSize = 2);
+
+        var ana = await kit.AddTechnicianAsync("Ana Field");
+        var ben = await kit.AddTechnicianAsync("Ben Field");
+
+        await kit.PublishShiftsAsync(ana, ben);
+
+        var (workOrder, visit) = await kit.AddJobAsync("Replace the boiler", DispatchKit.Depot);
+        var dispatcher = CalendarTestHarness.User("dispatcher", DispatchPermissions.ManageDispatch.Name);
+
+        // Act
+        var alone = JsonElement.Parse(await InvokeAsync<DispatchRescheduleVisitTool>(kit, dispatcher, new() { ["number"] = visit.Number, ["technician"] = "Ana Field", ["start"] = "2026-11-09T10:00" }));
+        var both = await InvokeAsync<DispatchRescheduleVisitTool>(kit, dispatcher, new() { ["number"] = visit.Number, ["technician"] = "Ana Field", ["crew"] = new[] { "Ana Field", "Ben Field" }, ["start"] = "2026-11-09T10:00" });
+        var unknown = await InvokeAsync<DispatchRescheduleVisitTool>(kit, dispatcher, new() { ["number"] = visit.Number, ["crew"] = new[] { "Ana Field", "Zed" }, ["start"] = "2026-11-09T10:00" });
+        var crew = JsonElement.Parse(await InvokeAsync<DispatchRescheduleVisitTool>(kit, dispatcher, new() { ["number"] = visit.Number, ["crew"] = new[] { "ben field", "Ana Field" }, ["start"] = "2026-11-09T10:00" }));
+        var after = Assert.Single(await kit.VisitsOfAsync(workOrder.ItemId));
+
+        // Assert
+        Assert.Contains("This job needs 2 people.", alone.GetProperty("refused").GetString(), StringComparison.Ordinal);
+        Assert.Equal("Give either technician or crew, not both.", both);
+        Assert.Equal("No technician is called 'Zed'.", unknown);
+        Assert.Equal(2, crew.GetProperty("crewSize").GetInt32());
+        Assert.Equal("2026-11-09T10:00", crew.GetProperty("start").GetString());
+        Assert.Equal([ben.ItemId, ana.ItemId], after.WorkerIds);
     }
 
     [Fact]

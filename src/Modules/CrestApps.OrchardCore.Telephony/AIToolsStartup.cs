@@ -77,5 +77,24 @@ public sealed class SoftPhoneAIToolsStartup : StartupBase
             .WithCategory(S["Telephony"])
             .AsExternal()
             .Selectable();
+
+        services.AddCoreAITool<ListMySoftPhoneHistoryTool>(ListMySoftPhoneHistoryTool.TheName)
+            .WithTitle(S["List My Soft Phone History"])
+            .WithDescription(S["Lists the calling user's own recent soft-phone calls and voicemails, newest first, with the other party, outcome, duration, whether each voicemail was read and the unread voicemail count."])
+            .WithCategory(S["Telephony"])
+            .Selectable();
+
+        services.AddCoreAITool<MarkMyVoicemailsReadTool>(MarkMyVoicemailsReadTool.TheName)
+            .WithTitle(S["Mark My Voicemails Read"])
+            .WithDescription(S["Marks one of the calling user's own voicemails as read, or all of them."])
+            .WithCategory(S["Telephony"])
+            .Selectable();
+
+        services.AddCoreAITool<ControlMySoftPhoneCallTool>(ControlMySoftPhoneCallTool.TheName)
+            .WithTitle(S["Control My Soft Phone Call"])
+            .WithDescription(S["Asks the calling user's own soft phone to hang up, hold, resume, mute or unmute its call, send keypad digits, transfer the call to a number or extension, or merge the open calls. Nothing happens when the soft phone is not open; the phone applies its usual checks."])
+            .WithCategory(S["Telephony"])
+            .AsExternal()
+            .Selectable();
     }
 }

@@ -135,29 +135,25 @@ internal sealed class FollowUpRoutingSubjectActionDisplayDriver : DisplayDriver<
         var dialWith = model.DialWith?.Trim() ?? string.Empty;
         var dialedByProfile = dialWith.Length > 0 && dialWith != FollowUpRoutingSubjectActionViewModel.DialWithNone;
 
-        // A dialer profile offers the follow-up to whichever agent is free, so it keeps no owner of its own.
-        var assignTo = dialedByProfile ? SubjectActionOwnerAssignmentType.SameOwner : model.AssignTo;
-        var normalizedUserName = assignTo == SubjectActionOwnerAssignmentType.SpecificOwner ? model.NormalizedUserName?.Trim() : null;
-
         // The rules (a dialer profile that exists, a user or a pool to pick from) live on the action's handler, so the
         // editor, a recipe and a deployment plan all enforce them.
-        action.Put(new FollowUpRoutingMetadata
-        {
-            Target = dialWith.Length == 0
+        var assignTo = FollowUpRoutingWriter.Write(
+            action,
+            dialWith.Length == 0
                 ? FollowUpRoutingTarget.SameAsBefore
                 : dialedByProfile ? FollowUpRoutingTarget.Dialer : FollowUpRoutingTarget.Agent,
-            CampaignId = string.IsNullOrWhiteSpace(model.CampaignId) ? null : model.CampaignId.Trim(),
-            DialerProfileId = dialedByProfile ? dialWith : null,
-        });
-
-        action.Put(new FollowUpOwnerPoolMetadata
-        {
-            Source = model.PoolSource,
-            TeamId = assignTo == SubjectActionOwnerAssignmentType.Pool && model.PoolSource == FollowUpOwnerPoolSource.Team ? model.PoolTeamId?.Trim() : null,
-            RoleNames = assignTo == SubjectActionOwnerAssignmentType.Pool && model.PoolSource == FollowUpOwnerPoolSource.Roles ? Clean(model.PoolRoleNames) : [],
-            UserIds = assignTo == SubjectActionOwnerAssignmentType.Pool && model.PoolSource == FollowUpOwnerPoolSource.Users ? Clean(model.PoolUserIds) : [],
-            Strategy = model.PoolStrategy,
-        });
+            model.CampaignId,
+            dialedByProfile ? dialWith : null,
+            model.AssignTo,
+            new FollowUpOwnerPoolMetadata
+            {
+                Source = model.PoolSource,
+                TeamId = model.PoolTeamId,
+                RoleNames = model.PoolRoleNames?.ToArray() ?? [],
+                UserIds = model.PoolUserIds?.ToArray() ?? [],
+                Strategy = model.PoolStrategy,
+            });
+        var normalizedUserName = assignTo == SubjectActionOwnerAssignmentType.SpecificOwner ? model.NormalizedUserName?.Trim() : null;
 
         WriteAssignment(action, assignTo, normalizedUserName);
 
@@ -211,7 +207,4 @@ internal sealed class FollowUpRoutingSubjectActionDisplayDriver : DisplayDriver<
     private static bool CreatesFollowUp(SubjectAction action)
         => IsTryAgain(action) ||
             string.Equals(action.Source, OmnichannelConstants.ActionTypes.NewActivity, StringComparison.OrdinalIgnoreCase);
-
-    private static string[] Clean(IEnumerable<string> values)
-        => (values ?? []).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()).Distinct(StringComparer.Ordinal).ToArray();
 }

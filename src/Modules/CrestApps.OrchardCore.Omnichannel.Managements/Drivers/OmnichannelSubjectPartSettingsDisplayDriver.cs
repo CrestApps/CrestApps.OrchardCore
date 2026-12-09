@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using CrestApps.OrchardCore.Omnichannel.Managements.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -17,6 +18,7 @@ internal sealed class OmnichannelSubjectPartSettingsDisplayDriver : ContentTypeP
     private readonly ICatalog<OmnichannelCampaign> _campaignCatalog;
     private readonly ICatalog<OmnichannelChannelEndpoint> _channelEndpointsCatalog;
     private readonly ActivityChannelOptions _activityChannelOptions;
+    private readonly SubjectFlowSettingsRules _rules;
 
     internal readonly IStringLocalizer S;
 
@@ -31,11 +33,13 @@ internal sealed class OmnichannelSubjectPartSettingsDisplayDriver : ContentTypeP
         ICatalog<OmnichannelCampaign> campaignCatalog,
         ICatalog<OmnichannelChannelEndpoint> channelEndpointsCatalog,
         IOptions<ActivityChannelOptions> activityChannelOptions,
+        SubjectFlowSettingsRules rules,
         IStringLocalizer<OmnichannelSubjectPartSettingsDisplayDriver> stringLocalizer)
     {
         _campaignCatalog = campaignCatalog;
         _channelEndpointsCatalog = channelEndpointsCatalog;
         _activityChannelOptions = activityChannelOptions.Value;
+        _rules = rules;
         S = stringLocalizer;
     }
 
@@ -87,28 +91,20 @@ internal sealed class OmnichannelSubjectPartSettingsDisplayDriver : ContentTypeP
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (model.Direction == SubjectDirection.Inbound)
-        {
-            if (string.IsNullOrWhiteSpace(model.Channel))
-            {
-                context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.Channel)}", S["A channel is required for inbound subjects."]);
-            }
+        var (settings, errors) = _rules.Build(
+            model.Direction,
+            model.InteractionType,
+            model.Channel,
+            model.ChannelEndpointId,
+            model.DefaultCampaignId,
+            model.RequireDisposition);
 
-            if (model.InteractionType == ActivityInteractionType.Automated && string.IsNullOrWhiteSpace(model.ChannelEndpointId))
-            {
-                context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.ChannelEndpointId)}", S["An address is required for automated inbound subjects."]);
-            }
+        foreach (var (field, message) in errors)
+        {
+            context.Updater.ModelState.AddModelError($"{Prefix}.{field}", message);
         }
 
-        context.Builder.WithSettings(new OmnichannelSubjectPartSettings
-        {
-            Direction = model.Direction,
-            InteractionType = model.Direction == SubjectDirection.Inbound ? model.InteractionType : ActivityInteractionType.Manual,
-            Channel = model.Direction == SubjectDirection.Inbound ? model.Channel : null,
-            ChannelEndpointId = model.Direction == SubjectDirection.Inbound ? model.ChannelEndpointId : null,
-            DefaultCampaignId = model.DefaultCampaignId,
-            RequireDisposition = model.RequireDisposition,
-        });
+        context.Builder.WithSettings(settings);
 
         return Edit(contentTypePartDefinition, context);
     }

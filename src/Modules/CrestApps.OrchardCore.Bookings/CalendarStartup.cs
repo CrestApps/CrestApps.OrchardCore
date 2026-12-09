@@ -21,6 +21,7 @@ public sealed class CalendarStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<BookingCalendarHandler>();
+        services.AddScoped<BookingCalendarSync>();
         services.AddScoped<IBookingHandler>(serviceProvider => serviceProvider.GetRequiredService<BookingCalendarHandler>());
 
         // A product can be blocked with a calendar, such as a room's, so what's busy there can't be booked.

@@ -1,36 +1,56 @@
+using System.Globalization;
+using CrestApps.OrchardCore.Markets.Models;
+using CrestApps.OrchardCore.Markets.Services;
 using CrestApps.OrchardCore.Markets.ViewModels;
+using CrestApps.OrchardCore.Products.Core.Services;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Localization;
 using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Markets.Drivers;
 
 /// <summary>
-/// Builds the editor of a market, whose fields are grouped in cards by their placement.
+/// Builds and binds the editor of a market, whose fields are grouped in cards by their placement. The market's rules
+/// (<see cref="MarketRules"/>) are checked here, so the admin page and the AI record tools refuse the same values.
 /// </summary>
-internal sealed class MarketEditDisplayDriver : DisplayDriver<MarketEditViewModel>
+internal sealed class MarketEditDisplayDriver : DisplayDriver<Market>
 {
+    private readonly MarketRules _rules;
+    private readonly IShopperCurrency _shopperCurrency;
+    private readonly ILocalizationService _localizationService;
+
     internal readonly IStringLocalizer S;
 
-    public MarketEditDisplayDriver(IStringLocalizer<MarketEditDisplayDriver> stringLocalizer)
+    public MarketEditDisplayDriver(
+        MarketRules rules,
+        IShopperCurrency shopperCurrency,
+        ILocalizationService localizationService,
+        IStringLocalizer<MarketEditDisplayDriver> stringLocalizer)
     {
+        _rules = rules;
+        _shopperCurrency = shopperCurrency;
+        _localizationService = localizationService;
         S = stringLocalizer;
     }
 
-    public override IDisplayResult Edit(MarketEditViewModel model, BuildEditorContext context)
+    public override IDisplayResult Edit(Market market, BuildEditorContext context)
     {
         return Combine(
-            Initialize<MarketEditViewModel>("MarketGeneral_Edit", m => Populate(model, m))
+            Initialize<MarketEditViewModel>("MarketGeneral_Edit", model => PopulateAsync(model, market))
                 .Location(l => l.Zone("Content", "1").Card(S["Market"], "10")),
-            Initialize<MarketEditViewModel>("MarketPricing_Edit", m => Populate(model, m))
+            Initialize<MarketEditViewModel>("MarketPricing_Edit", model => PopulateAsync(model, market))
                 .Location(l => l.Zone("Content", "2").Card(S["Pricing"], "20")),
-            Initialize<MarketEditViewModel>("MarketLanguage_Edit", m => Populate(model, m))
+            Initialize<MarketEditViewModel>("MarketLanguage_Edit", model => PopulateAsync(model, market))
                 .Location(l => l.Zone("Content", "3").Card(S["Language"], "30")));
     }
 
-    public override async Task<IDisplayResult> UpdateAsync(MarketEditViewModel model, UpdateEditorContext context)
+    public override async Task<IDisplayResult> UpdateAsync(Market market, UpdateEditorContext context)
     {
+        var model = new MarketEditViewModel();
+
         await context.Updater.TryUpdateModelAsync(
             model,
             Prefix,
@@ -43,28 +63,58 @@ internal sealed class MarketEditDisplayDriver : DisplayDriver<MarketEditViewMode
             m => m.PricesIncludeTax,
             m => m.IsEnabled);
 
-        return Edit(model, context);
+        foreach (var (field, message) in await _rules.ValidateAsync(model, market.ItemId))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
+        }
+
+        MarketRules.Apply(model, market);
+
+        return Edit(market, context);
     }
 
-    // The fields keep the names the page posts, which the controller validates.
-    protected override void BuildPrefix(MarketEditViewModel model, string htmlFieldPrefix)
+    // The fields keep the names the page posts.
+    protected override void BuildPrefix(Market model, string htmlFieldPrefix)
     {
         Prefix = htmlFieldPrefix ?? string.Empty;
     }
 
-    private static void Populate(MarketEditViewModel source, MarketEditViewModel model)
+    private async ValueTask PopulateAsync(MarketEditViewModel model, Market market)
     {
-        model.ItemId = source.ItemId;
-        model.Name = source.Name;
-        model.Countries = source.Countries;
-        model.Currency = source.Currency;
-        model.ExchangeRate = source.ExchangeRate;
-        model.Rounding = source.Rounding;
-        model.Culture = source.Culture;
-        model.PricesIncludeTax = source.PricesIncludeTax;
-        model.IsEnabled = source.IsEnabled;
-        model.StoreCurrency = source.StoreCurrency;
-        model.Roundings = source.Roundings;
-        model.Cultures = source.Cultures;
+        model.ItemId = market.ItemId;
+        model.Name = market.Name;
+        model.Countries = string.Join(", ", market.Countries ?? []);
+        model.Currency = market.Currency;
+        model.ExchangeRate = market.ExchangeRate;
+        model.Rounding = market.Rounding;
+        model.Culture = market.Culture;
+        model.PricesIncludeTax = market.PricesIncludeTax;
+        model.IsEnabled = market.IsEnabled;
+        model.StoreCurrency = await _shopperCurrency.GetStoreCurrencyAsync();
+        model.Roundings =
+        [
+            new SelectListItem(S["To the cent (none)"], nameof(MarketPriceRounding.None), market.Rounding == MarketPriceRounding.None),
+            new SelectListItem(S["Up to a whole amount, such as 24.00"], nameof(MarketPriceRounding.WholeUnits), market.Rounding == MarketPriceRounding.WholeUnits),
+            new SelectListItem(S["Up to .99, such as 23.99"], nameof(MarketPriceRounding.EndIn99), market.Rounding == MarketPriceRounding.EndIn99),
+            new SelectListItem(S["Up to .95, such as 23.95"], nameof(MarketPriceRounding.EndIn95), market.Rounding == MarketPriceRounding.EndIn95),
+        ];
+        model.Cultures =
+        [
+            new SelectListItem(S["Keep the shopper's language"], string.Empty, string.IsNullOrEmpty(market.Culture)),
+            .. (await _localizationService.GetSupportedCulturesAsync())
+                .Select(name => new SelectListItem(GetCultureName(name), name, string.Equals(name, market.Culture, StringComparison.OrdinalIgnoreCase))),
+        ];
+    }
+
+    private static string GetCultureName(string name)
+    {
+        try
+        {
+            return $"{CultureInfo.GetCultureInfo(name).DisplayName} ({name})";
+        }
+        catch (CultureNotFoundException)
+        {
+            return name;
+        }
     }
 }

@@ -240,6 +240,7 @@ public sealed class Startup : StartupBase
         // The agents who text from a number, on the number's messaging card, held to one number per agent per channel.
         services.AddDisplayDriver<OmnichannelChannelEndpoint, MessagingLineEndpointDisplayDriver>();
         services.AddScoped<IChannelEndpointRule, MessagingLineEndpointRule>();
+        services.AddScoped<IOmnichannelAddressUsageProvider, MessagingAddressUsageProvider>();
         services.AddDisplayDriver<MessagingConversation, MessagingConversationDisplayDriver>();
         services.AddDisplayDriver<MessageTemplate, MessageTemplateDisplayDriver>();
         services.AddDisplayDriver<MessagingBroadcast, MessagingBroadcastDisplayDriver>();

@@ -52,7 +52,7 @@ public sealed class OmnichannelRecordKindTests
         => new()
         {
             { typeof(AIToolsStartup), OmnichannelRecordKinds.CadenceKind, "saveOmnichannelCadence", "deleteOmnichannelRecord" },
-            { typeof(ChannelEndpointsAIToolsStartup), OmnichannelRecordKinds.AddressKind, "saveOmnichannelAddress", null },
+            { typeof(ChannelEndpointsAIToolsStartup), OmnichannelRecordKinds.AddressKind, "saveOmnichannelAddress", "deleteOmnichannelAddress" },
         };
 
     [Theory]
@@ -70,7 +70,7 @@ public sealed class OmnichannelRecordKindTests
     }
 
     [Fact]
-    public void Startups_RegisterSevenKinds()
+    public void Startups_RegisterEightKinds()
     {
         // Act
         var names = new[] { typeof(AIToolsStartup), typeof(ChannelEndpointsAIToolsStartup), typeof(CrmAIToolsStartup), typeof(ManagementAIToolsStartup) }
@@ -79,7 +79,7 @@ public sealed class OmnichannelRecordKindTests
 
         // Assert
         Assert.Equal(
-            new[] { "leadStatus", "omnichannelAddress", "omnichannelCadence", "omnichannelCampaign", "omnichannelCampaignGroup", "omnichannelDisposition", "opportunityStage" },
+            new[] { "activityBatch", "leadStatus", "omnichannelAddress", "omnichannelCadence", "omnichannelCampaign", "omnichannelCampaignGroup", "omnichannelDisposition", "opportunityStage" },
             names);
     }
 

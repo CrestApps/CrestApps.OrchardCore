@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
@@ -179,6 +180,14 @@ public sealed class CourseworkLearnerTests
         localizer
             .Setup(service => service[It.IsAny<string>()])
             .Returns<string>(name => new LocalizedHtmlString(name, name));
+        localizer
+            .Setup(service => service[It.IsAny<string>(), It.IsAny<object[]>()])
+            .Returns<string, object[]>((name, arguments) => new LocalizedHtmlString(name, string.Format(System.Globalization.CultureInfo.InvariantCulture, name, arguments)));
+
+        var errorLocalizer = new Mock<IStringLocalizer<CourseworkErrorText>>();
+        errorLocalizer
+            .Setup(service => service[It.IsAny<string>()])
+            .Returns<string>(name => new LocalizedString(name, name));
 
         var url = new Mock<IUrlHelper>();
         url
@@ -189,7 +198,7 @@ public sealed class CourseworkLearnerTests
             ? new ClaimsIdentity()
             : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], "Test");
 
-        return new CourseworkSubmissionController(authorization.Object, CreateResolver(enrollments), submissions.Object, notifier ?? new Mock<INotifier>().Object, localizer.Object)
+        return new CourseworkSubmissionController(authorization.Object, CreateResolver(enrollments), submissions.Object, new CourseworkErrorText(errorLocalizer.Object), notifier ?? new Mock<INotifier>().Object, localizer.Object)
         {
             ControllerContext = new ControllerContext
             {

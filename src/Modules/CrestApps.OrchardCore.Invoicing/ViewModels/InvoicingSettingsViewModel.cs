@@ -13,6 +13,11 @@ public class InvoicingSettingsViewModel
 
     public string DefaultNotes { get; set; }
 
+    /// <summary>
+    /// Gets or sets the terms printed on invoices that have none: often how to pay by bank transfer, with the store's
+    /// bank account, so the AI tools only say whether it is set.
+    /// </summary>
+    [SensitiveValue]
     public string DefaultTerms { get; set; }
 
     public string DefaultFooter { get; set; }

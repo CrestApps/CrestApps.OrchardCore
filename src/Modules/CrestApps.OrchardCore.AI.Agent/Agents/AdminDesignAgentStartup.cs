@@ -35,7 +35,7 @@ public sealed class AdminDesignAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Admin Design Agent"];
-            agent.Description = S["Works with how the admin looks: lists the admin color schemes, adds a scheme from a logo's or a brand's colors, changes a scheme's colors, fonts, text size, corners and spacing, makes a scheme the default everyone sees, and turns on the theme menu people pick a scheme from. Hand it any job about the admin's colors, color scheme, theme colors, branding colors or matching the admin to a logo. It can't see uploaded files: when the person uploads a logo, read its colors with the image tool first and pass them as #rrggbb. Pass the scheme name too, and whether the person asked to change the default for everyone."];
+            agent.Description = S["Works with how the admin looks: lists the admin color schemes, adds a scheme from a logo's or a brand's colors, changes a scheme's colors, fonts, text size, corners and spacing, makes a scheme the default everyone sees, turns on the theme menu people pick a scheme from, and lists, moves and resizes the admin dashboard's widgets. Hand it any job about the admin dashboard's layout, the admin's colors, color scheme, theme colors, branding colors or matching the admin to a logo. It can't see uploaded files: when the person uploads a logo, read its colors with the image tool first and pass them as #rrggbb. Pass the scheme name too, and whether the person asked to change the default for everyone."];
             agent.Instructions = """
                 You work with the admin's color schemes.
                 - Call listAdminSchemes first to see the schemes and which one is the default.
@@ -43,12 +43,14 @@ public sealed class AdminDesignAgentStartup : StartupBase
                 - Don't change the default scheme unless the person clearly asks to change it for everyone; a new scheme is only an option. People pick it from the theme menu in the top bar, which shows when the admin setting DisplayThemeToggler is on: check it with getSiteSettings (group admin) and turn it on with updateSiteSettings only when the job asks for it.
                 - Never change the built-in schemes (Gray, Blue, Ocean, Forest, Plum, Sunset, Graphite) to match a logo; add a new one.
                 - Report the scheme's name and four colors, whether it is the default, and the link to the Schemes page.
+                - To rearrange the admin dashboard, list its widgets with arrangeAdminDashboardWidgets (no widgets), then send only the widgets to move or resize.
                 """;
 
             agent.AddTools(
                 ListAdminSchemesTool.TheName,
                 SaveAdminSchemeTool.TheName,
-                SetDefaultAdminSchemeTool.TheName);
+                SetDefaultAdminSchemeTool.TheName,
+                ArrangeAdminDashboardWidgetsTool.TheName);
 
             agent.AddSupportingTools(
                 "listSiteSettingsGroups",

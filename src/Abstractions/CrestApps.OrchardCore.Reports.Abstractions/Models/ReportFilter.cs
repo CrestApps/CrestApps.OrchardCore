@@ -16,4 +16,8 @@ public sealed class ReportFilter : Entity
     /// decide whether they apply to the current report.
     /// </summary>
     public string ReportName { get; set; }
+
+    /// <summary>Gets or sets whether a caller submitted explicit filters outside the HTTP query string.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasExplicitFilters { get; set; }
 }

@@ -59,4 +59,10 @@ public static class MailingListMemberSources
     /// The person switched the list on, on the e-mail preferences page.
     /// </summary>
     public const string PreferencesPage = "PreferencesPage";
+
+    /// <summary>
+    /// The signed-in person switched the list on or off by asking the site's AI assistant to change their own e-mail
+    /// preferences (the e-mail preferences origin of the same name).
+    /// </summary>
+    public const string Assistant = "Assistant";
 }

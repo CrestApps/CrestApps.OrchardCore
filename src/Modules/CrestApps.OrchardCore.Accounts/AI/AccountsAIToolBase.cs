@@ -167,13 +167,16 @@ internal abstract class AccountsAIToolBase : AIFunction
     /// <param name="latest">The latest version of the account.</param>
     /// <param name="saveAsDraft">Whether the caller asked to save the change in a draft.</param>
     /// <param name="alter">The change.</param>
+    /// <param name="noun">What the content item is called in the answers: <c>account</c>, or <c>record</c> for an item
+    /// that belongs to an account.</param>
     /// <returns>The saved version and whether it was published, or the sentence that says why nothing was saved.</returns>
     protected static async Task<(ContentItem Item, bool Published, string Error)> SaveAccountAsync(
         IServiceProvider services,
         ClaimsPrincipal caller,
         ContentItem latest,
         bool saveAsDraft,
-        Action<ContentItem> alter)
+        Action<ContentItem> alter,
+        string noun = "account")
     {
         ArgumentNullException.ThrowIfNull(latest);
         ArgumentNullException.ThrowIfNull(alter);
@@ -191,21 +194,21 @@ internal abstract class AccountsAIToolBase : AIFunction
 
         if (keepsNoDrafts && saveAsDraft)
         {
-            return (null, false, $"Nothing was changed: the account type '{latest.ContentType}' keeps no drafts, so a change to a published account is published at once. Leave saveAsDraft out to publish the change, which needs the permission to publish this account.");
+            return (null, false, $"Nothing was changed: the {noun} type '{latest.ContentType}' keeps no drafts, so a change to a published {noun} is published at once. Leave saveAsDraft out to publish the change, which needs the permission to publish this {noun}.");
         }
 
         saveAsDraft = saveAsDraft || published is null;
 
         if (hasPendingDraft && !saveAsDraft)
         {
-            return (null, false, "Nothing was changed: the account has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or pass saveAsDraft: true to save the change in the draft.");
+            return (null, false, $"Nothing was changed: the {noun} has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or pass saveAsDraft: true to save the change in the draft.");
         }
 
         if (!saveAsDraft && !await IsAuthorizedAsync(services, caller, CommonPermissions.PublishContent, latest))
         {
             return (null, false, keepsNoDrafts
-                ? $"Nothing was changed: publishing the change needs the permission to publish this account, and the account type '{latest.ContentType}' keeps no drafts to save it in."
-                : "Nothing was changed: publishing the change needs the permission to publish this account. Pass saveAsDraft: true to save it in a draft that a publisher can publish.");
+                ? $"Nothing was changed: publishing the change needs the permission to publish this {noun}, and the {noun} type '{latest.ContentType}' keeps no drafts to save it in."
+                : $"Nothing was changed: publishing the change needs the permission to publish this {noun}. Pass saveAsDraft: true to save it in a draft that a publisher can publish.");
         }
 
         // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change
@@ -236,7 +239,7 @@ internal abstract class AccountsAIToolBase : AIFunction
 
             services.GetService<IContentManagerSession>()?.Clear();
 
-            return (null, false, $"Nothing was saved: the account is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}");
+            return (null, false, $"Nothing was saved: the {noun} is not valid. {string.Join(" ", validation.Errors.Select(error => error.ErrorMessage))}");
         }
 
         if (saveAsDraft)
@@ -248,7 +251,7 @@ internal abstract class AccountsAIToolBase : AIFunction
 
         if (!await contentManager.PublishAsync(item))
         {
-            return (null, false, "The change was saved in a draft but not published: a publishing rule of the site stopped it. Publish the account from its editor.");
+            return (null, false, $"The change was saved in a draft but not published: a publishing rule of the site stopped it. Publish the {noun} from its editor.");
         }
 
         return (item, true, null);

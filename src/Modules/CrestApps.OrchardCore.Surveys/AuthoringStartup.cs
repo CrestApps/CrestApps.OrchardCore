@@ -2,7 +2,6 @@ using CrestApps.OrchardCore.Surveys.Core;
 using CrestApps.OrchardCore.Surveys.Drivers;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Navigation;
-using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
@@ -21,7 +20,6 @@ public sealed class AuthoringStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSurveysAuthoring();
-        services.AddScoped<SurveyDesignerContext>();
 
         services.AddDisplayDriver<Survey, SurveyDisplayDriver>();
         services.AddDisplayDriver<Survey, SurveyDetailsDisplayDriver>();

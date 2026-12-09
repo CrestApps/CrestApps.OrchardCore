@@ -3,6 +3,7 @@ using CrestApps.Core.Models;
 using CrestApps.Core.Security;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Teams.Services;
+using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Http;
@@ -34,6 +35,17 @@ public sealed class WorkforceRecordKindsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton<IWorkforceSettingUsage, WorkforceSettingUsage>();
+        services.AddSetting<ActivityCode, IActivityCodeManager>("activityCode", WorkforcePermissions.ManageActivityCodes,
+            nameof(ActivityCode.Name),
+            nameof(ActivityCode.Code),
+            nameof(ActivityCode.Kind),
+            nameof(ActivityCode.Color),
+            nameof(ActivityCode.IsPaid),
+            nameof(ActivityCode.CountsAsWork),
+            nameof(ActivityCode.CountsTowardCoverage),
+            nameof(ActivityCode.Enabled));
+
         services.AddAIRecordKind<ActivityCode>("activityCode", kind => kind
             .WithTitle(S["Activity code"])
             .WithDescription(S["a workforce activity code (work, break, meal, training...) that shift segments, templates and the time clock use, with whether it is paid, counts as work and counts toward coverage; read-only, changed on the Activity Codes page"])
@@ -52,7 +64,7 @@ public sealed class WorkforceRecordKindsStartup : StartupBase
                 enabled = code.Enabled,
                 timeStageId = code.StageId,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
     }
 }
 
@@ -79,6 +91,16 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSetting<ShiftTemplate, IShiftTemplateManager>("shiftTemplate", WorkforcePermissions.ManageShiftTemplates,
+            nameof(ShiftTemplate.Name),
+            nameof(ShiftTemplate.Color),
+            nameof(ShiftTemplate.Start),
+            nameof(ShiftTemplate.LengthMinutes),
+            nameof(ShiftTemplate.Segments),
+            nameof(ShiftTemplate.TeamIds),
+            nameof(ShiftTemplate.RequiredSkillIds),
+            nameof(ShiftTemplate.Enabled));
+
         services.AddAIRecordKind<ShiftTemplate>("shiftTemplate", kind => kind
             .WithTitle(S["Shift template"])
             .WithDescription(S["a reusable shift (start time, length, breaks and activities, teams, required skills) that schedules, rotations and open shifts start from; read-only, changed on the Shift Templates page"])
@@ -101,7 +123,15 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
                 requiredSkillIds = template.RequiredSkillIds.ToList(),
                 enabled = template.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
+
+        services.AddSetting<ShiftPattern, IShiftPatternManager>("rotation", WorkforcePermissions.ManageSchedules,
+            nameof(ShiftPattern.Name),
+            nameof(ShiftPattern.TeamId),
+            nameof(ShiftPattern.WeekCount),
+            nameof(ShiftPattern.Days),
+            nameof(ShiftPattern.Workers),
+            nameof(ShiftPattern.Enabled));
 
         services.AddAIRecordKind<ShiftPattern>("rotation", kind => kind
             .WithTitle(S["Rotation"])
@@ -128,7 +158,15 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
                 }).ToList(),
                 enabled = pattern.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
+
+        services.AddCoverageSetting(
+            nameof(CoverageRequirement.TeamId),
+            nameof(CoverageRequirement.Name),
+            nameof(CoverageRequirement.SkillId),
+            nameof(CoverageRequirement.Rows),
+            nameof(CoverageRequirement.EffectiveFrom),
+            nameof(CoverageRequirement.EffectiveTo));
 
         services.AddAIRecordKind<CoverageRequirement>("coverageRequirement", kind => kind
             .WithTitle(S["Coverage requirement"])
@@ -156,7 +194,7 @@ public sealed class ShiftPlanningRecordKindsStartup : StartupBase
                     maximum = row.Maximum,
                 }).ToList(),
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
     }
 }
 
@@ -182,6 +220,21 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSetting<TimeOffType, ITimeOffTypeManager>("timeOffType", WorkforcePermissions.ManageTimeOffPolicies,
+            nameof(TimeOffType.Name),
+            nameof(TimeOffType.Description),
+            nameof(TimeOffType.Color),
+            nameof(TimeOffType.Unit),
+            nameof(TimeOffType.HoursPerDay),
+            nameof(TimeOffType.IsPaid),
+            nameof(TimeOffType.RequiresBalance),
+            nameof(TimeOffType.AllowPartialDay),
+            nameof(TimeOffType.RequiresReason),
+            nameof(TimeOffType.CountsAgainstAllotment),
+            nameof(TimeOffType.PayCode),
+            nameof(TimeOffType.VisibleToWorkers),
+            nameof(TimeOffType.Enabled));
+
         services.AddAIRecordKind<TimeOffType>("timeOffType", kind => kind
             .WithTitle(S["Time-off type"])
             .WithDescription(S["a kind of time off (vacation, sick, personal...) with its unit, hours per day, whether it is paid, needs a balance or a reason and is shown to workers; read-only, changed on the Time-Off Types page"])
@@ -204,7 +257,24 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
                 enabled = type.Enabled,
                 timeStageId = type.StageId,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
+
+        services.AddSetting<TimeOffPolicy, ITimeOffPolicyManager>("timeOffPolicy", WorkforcePermissions.ManageTimeOffPolicies,
+            nameof(TimeOffPolicy.Name),
+            nameof(TimeOffPolicy.TypeId),
+            nameof(TimeOffPolicy.AccrualMethod),
+            nameof(TimeOffPolicy.Frequency),
+            nameof(TimeOffPolicy.AnchorDate),
+            nameof(TimeOffPolicy.Rate),
+            nameof(TimeOffPolicy.TenureTiers),
+            nameof(TimeOffPolicy.WaitingPeriodDays),
+            nameof(TimeOffPolicy.MaxBalance),
+            nameof(TimeOffPolicy.CarryoverMax),
+            nameof(TimeOffPolicy.ResetMonth),
+            nameof(TimeOffPolicy.ResetDay),
+            nameof(TimeOffPolicy.NegativeBalanceLimit),
+            nameof(TimeOffPolicy.Assignments),
+            nameof(TimeOffPolicy.Enabled));
 
         services.AddAIRecordKind<TimeOffPolicy>("timeOffPolicy", kind => kind
             .WithTitle(S["Time-off policy"])
@@ -236,7 +306,17 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
                 }).ToList(),
                 enabled = policy.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
+
+        services.AddSetting<TimeOffAllotment, ITimeOffAllotmentManager>("timeOffAllotment", WorkforcePermissions.ManageTimeOffPolicies,
+            nameof(TimeOffAllotment.Name),
+            nameof(TimeOffAllotment.TeamId),
+            nameof(TimeOffAllotment.TypeIds),
+            nameof(TimeOffAllotment.WeekdaySlots),
+            nameof(TimeOffAllotment.Dates),
+            nameof(TimeOffAllotment.AutoApprove),
+            nameof(TimeOffAllotment.WhenFull),
+            nameof(TimeOffAllotment.Enabled));
 
         services.AddAIRecordKind<TimeOffAllotment>("timeOffAllotment", kind => kind
             .WithTitle(S["Time-off allotment"])
@@ -257,7 +337,16 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
                 whenFull = allotment.WhenFull.ToString(),
                 enabled = allotment.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
+
+        services.AddSetting<BlackoutPeriod, IBlackoutPeriodManager>("blackoutPeriod", WorkforcePermissions.ManageTimeOffPolicies,
+            nameof(BlackoutPeriod.Name),
+            nameof(BlackoutPeriod.TeamId),
+            nameof(BlackoutPeriod.StartDate),
+            nameof(BlackoutPeriod.EndDate),
+            nameof(BlackoutPeriod.TypeIds),
+            nameof(BlackoutPeriod.Message),
+            nameof(BlackoutPeriod.Enabled));
 
         services.AddAIRecordKind<BlackoutPeriod>("blackoutPeriod", kind => kind
             .WithTitle(S["Blackout dates"])
@@ -275,7 +364,7 @@ public sealed class TimeOffRecordKindsStartup : StartupBase
                 message = period.Message,
                 enabled = period.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
     }
 }
 
@@ -301,6 +390,38 @@ public sealed class TimeClockRecordKindsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSetting<TimeClockKiosk, ITimeClockKioskManager>("timeClockKiosk", WorkforcePermissions.ManageTimeClockPolicies,
+            nameof(TimeClockKiosk.Name),
+            nameof(TimeClockKiosk.TeamId),
+            nameof(TimeClockKiosk.Enabled));
+
+        services.AddSetting<TimeClockPolicy, ITimeClockPolicyManager>("timeClockPolicy", WorkforcePermissions.ManageTimeClockPolicies,
+            nameof(TimeClockPolicy.Name),
+            nameof(TimeClockPolicy.Description),
+            nameof(TimeClockPolicy.PayPeriodCalendarId),
+            nameof(TimeClockPolicy.RoundingMinutes),
+            nameof(TimeClockPolicy.RoundingDirection),
+            nameof(TimeClockPolicy.EarlyGraceMinutes),
+            nameof(TimeClockPolicy.LateGraceMinutes),
+            nameof(TimeClockPolicy.BlockEarlyPunchInMinutes),
+            nameof(TimeClockPolicy.AutoMealAfterHours),
+            nameof(TimeClockPolicy.AutoMealMinutes),
+            nameof(TimeClockPolicy.LongMealMinutes),
+            nameof(TimeClockPolicy.AllowedSources),
+            nameof(TimeClockPolicy.RequireGeofence),
+            nameof(TimeClockPolicy.GeofenceRadiusMeters),
+            nameof(TimeClockPolicy.MissedPunchHandling),
+            nameof(TimeClockPolicy.DailyOvertimeHours),
+            nameof(TimeClockPolicy.DailyDoubleTimeHours),
+            nameof(TimeClockPolicy.WeeklyOvertimeHours),
+            nameof(TimeClockPolicy.SeventhDayOvertime),
+            nameof(TimeClockPolicy.Holidays),
+            nameof(TimeClockPolicy.WeekendDays),
+            nameof(TimeClockPolicy.AttendancePoints),
+            nameof(TimeClockPolicy.PointsWindowDays),
+            nameof(TimeClockPolicy.PointsThreshold),
+            nameof(TimeClockPolicy.Enabled));
+
         services.AddAIRecordKind<TimeClockPolicy>("timeClockPolicy", kind => kind
             .WithTitle(S["Time clock policy"])
             .WithDescription(S["the time clock rules a team uses: rounding, grace minutes, early punch blocking, automatic meals, allowed punch sources, geofence, missed punches, daily, weekly and seventh-day overtime, holidays, weekend days and attendance points; read-only, changed on the Time Clock Policies page"])
@@ -334,7 +455,7 @@ public sealed class TimeClockRecordKindsStartup : StartupBase
                 pointsThreshold = policy.PointsThreshold,
                 enabled = policy.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
     }
 }
 

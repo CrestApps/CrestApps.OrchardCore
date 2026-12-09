@@ -54,9 +54,16 @@ internal abstract class CheckoutAIToolBase : AIFunction
     };
 
     /// <summary>
-    /// Gets the permission the caller needs.
+    /// Gets the permission the caller needs, or <see langword="null"/> for a self-service tool any signed-in caller may
+    /// use on their own records.
     /// </summary>
     protected abstract Permission Permission { get; }
+
+    /// <summary>
+    /// Gets whether the caller must be signed in. A storefront tool for guests, which answers only what its page answers
+    /// anyone, turns it off and gets a <see langword="null"/> caller when nobody is signed in.
+    /// </summary>
+    protected virtual bool RequiresSignIn => true;
 
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
@@ -68,7 +75,8 @@ internal abstract class CheckoutAIToolBase : AIFunction
         var caller = GetCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (RequiresSignIn &&
+            (caller is null || (Permission is not null && (authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission)))))
         {
             return NotAllowedMessage;
         }

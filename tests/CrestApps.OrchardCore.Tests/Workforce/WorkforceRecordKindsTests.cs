@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Teams.Models;
 using CrestApps.OrchardCore.Tests.Agent.Records;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Workforce;
+using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
 using Microsoft.AspNetCore.Http;
@@ -121,6 +122,63 @@ public sealed class WorkforceRecordKindsTests
         Assert.Equal(clinicRotation.ItemId, Assert.Single(listed.Entries).ItemId);
         Assert.NotNull(foundClinic);
         Assert.Null(foundLab);
+    }
+
+    [Fact]
+    public async Task KioskSettings_RoundTripWithoutExposingOrAcceptingTheTokenHash()
+    {
+        await using var kit = await TimeClockKit.CreateAsync(services =>
+        {
+            services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            new TimeClockRecordKindsStartup(new RecordTestLocalizer<TimeClockRecordKindsStartup>()).ConfigureServices(services);
+        });
+        var user = CalendarTestHarness.User("manager", WorkforcePermissions.ManageTimeClockPolicies.Name);
+        var saved = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new SaveWorkforceSettingTool(), user,
+            new() { ["kind"] = "timeClockKiosk", ["values"] = new { name = "Front desk", enabled = true } });
+        var id = JsonDocument.Parse(saved).RootElement.GetProperty("id").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(id));
+
+        var invalid = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new SaveWorkforceSettingTool(), user,
+            new() { ["kind"] = "timeClockKiosk", ["id"] = id, ["values"] = new { name = "Changed", tokenHash = "private" } });
+        Assert.Contains("editable", invalid, StringComparison.Ordinal);
+        var read = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new GetWorkforceSettingTool(), user,
+            new() { ["kind"] = "timeClockKiosk", ["id"] = id });
+        Assert.Contains("Front desk", read, StringComparison.Ordinal);
+        Assert.Contains("schema", read, StringComparison.Ordinal);
+        Assert.DoesNotContain("tokenHash", read, StringComparison.OrdinalIgnoreCase);
+
+        var denied = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new DeleteWorkforceSettingTool(),
+            CalendarTestHarness.User("other"), new() { ["kind"] = "timeClockKiosk", ["id"] = id });
+        Assert.Contains("cannot manage", denied, StringComparison.Ordinal);
+        var deleted = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new DeleteWorkforceSettingTool(), user,
+            new() { ["kind"] = "timeClockKiosk", ["id"] = id });
+        Assert.True(JsonDocument.Parse(deleted).RootElement.GetProperty("deleted").GetBoolean());
+    }
+
+    [Fact]
+    public async Task RotationSettings_CheckBothTheOriginalAndRequestedTeam()
+    {
+        await using var harness = await WorkforceTests.CreateAsync(services =>
+        {
+            services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
+            new ShiftPlanningRecordKindsStartup(new RecordTestLocalizer<ShiftPlanningRecordKindsStartup>()).ConfigureServices(services);
+        });
+        var clinic = await WorkforceTests.AddTeamAsync(harness, "Clinic", TeamKind.Team);
+        var lab = await WorkforceTests.AddTeamAsync(harness, "Lab", TeamKind.Team);
+        await WorkforceTests.AddWorkerAsync(harness, "Maya", worker =>
+        {
+            worker.UserId = "maya";
+            worker.TeamMemberships.Add(new TeamMembership { TeamId = clinic.ItemId, Role = TeamMemberRole.Manager });
+        });
+        var own = await AddRotationAsync(harness, "Clinic days", clinic);
+        var other = await AddRotationAsync(harness, "Lab nights", lab);
+        var user = CalendarTestHarness.User("maya", WorkforcePermissions.ManageSchedules.Name);
+        var read = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, new GetWorkforceSettingTool(), user,
+            new() { ["kind"] = "rotation", ["id"] = other.ItemId });
+        Assert.Equal("Setting unavailable.", read);
+        var move = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(harness, new SaveWorkforceSettingTool(), user,
+            new() { ["kind"] = "rotation", ["id"] = own.ItemId, ["values"] = new { teamId = lab.ItemId } });
+        Assert.Equal("Choose a team you manage.", move);
     }
 
     private static IReadOnlyDictionary<string, AIRecordKind> GetKinds(Type startupType)

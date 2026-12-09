@@ -44,3 +44,34 @@ public sealed class FeedsAIToolsStartup : StartupBase
             .Selectable();
     }
 }
+
+/// <summary>
+/// Registers <c>saveAgentFeedTarget</c> when the Agent feeds and AI Agent features are on, with the permission of the
+/// Agent feeds settings page, <see cref="AgentFeedPermissions.ManageAgentFeeds"/>. A target's key is entered on that page
+/// only.
+/// </summary>
+[Feature(AgenticCommerceConstants.Features.Feeds)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class AgentFeedTargetsAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="AgentFeedTargetsAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public AgentFeedTargetsAIToolsStartup(IStringLocalizer<AgentFeedTargetsAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SaveAgentFeedTargetTool>(SaveAgentFeedTargetTool.TheName)
+            .WithTitle(S["Save Agent Feed Target"])
+            .WithDescription(S["Adds, changes or removes an ACP feed API target the AI agent product feed is pushed to: name, https address, feed id, country, currency and whether it is on, with the Agent feeds page's checks. The target's key is never taken here: it is entered on the Agent feeds settings page, and a target can be on only once it has one, so a new target is added off. getAgentFeedStatus lists the targets."])
+            .WithCategory(S["Agentic Commerce"])
+            .Selectable();
+    }
+}

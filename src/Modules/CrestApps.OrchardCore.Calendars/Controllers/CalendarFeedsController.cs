@@ -22,7 +22,6 @@ namespace CrestApps.OrchardCore.Calendars.Controllers;
 [Feature(CalendarsConstants.Features.Feeds)]
 public sealed class CalendarFeedsController : Controller
 {
-    private const long MaxImportBytes = 10 * 1024 * 1024;
     private const int PageSize = 500;
 
     private readonly ICalendarService _calendarService;
@@ -223,7 +222,7 @@ public sealed class CalendarFeedsController : Controller
             return Forbid();
         }
 
-        if (file is null || file.Length == 0 || file.Length > MaxImportBytes)
+        if (file is null || file.Length == 0 || file.Length > CalendarFileImport.MaxBytes)
         {
             await _notifier.ErrorAsync(H["Choose an .ics file of up to 10 MB."]);
 
@@ -237,8 +236,7 @@ public sealed class CalendarFeedsController : Controller
             text = await reader.ReadToEndAsync();
         }
 
-        var events = ICalendarReader.Read(text, calendar.TimeZoneId ?? "UTC");
-        var result = await _importer.ImportAsync(calendar, events, new ICalendarImportOptions { Actor = CalendarUser.GetId(User) });
+        var result = await CalendarFileImport.ImportAsync(_importer, calendar, text, CalendarUser.GetId(User));
 
         await _notifier.SuccessAsync(H["{0} events added, {1} changed, {2} unchanged.", result.Created, result.Updated, result.Unchanged]);
 

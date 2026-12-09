@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
+using CrestApps.OrchardCore.AI.Core;
+using OrchardCore.Users;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.ViewModels;
 
@@ -297,11 +299,10 @@ public sealed class UserToolsTests
     }
 
     [Fact]
-    public async Task SaveUser_WithoutAUserId_DoesNotCreateAUser()
+    public async Task SaveUser_WithoutAUserId_CreatesAUserWithNoPassword()
     {
         // Arrange
         var harness = new UserRoleToolHarness();
-        var users = harness.Store.Users.Count;
 
         using var services = harness.Build();
 
@@ -310,12 +311,87 @@ public sealed class UserToolsTests
         {
             ["userName"] = "maria",
             ["email"] = "maria@contoso.com",
+            ["timeZone"] = "america/new_york",
+            ["culture"] = "fr-fr",
         });
 
         // Assert
-        Assert.StartsWith("Nothing was saved: give the userId", result, StringComparison.Ordinal);
-        Assert.Contains("does not create a user", result, StringComparison.Ordinal);
-        Assert.Equal(users, harness.Store.Users.Count);
+        var json = AgentToolTestContext.ReadJson(result);
+        Assert.True(json.GetProperty("created").GetBoolean());
+        Assert.Contains("Forgot password", json.GetProperty("note").GetString(), StringComparison.Ordinal);
+        var created = Assert.Single(harness.Created);
+        Assert.Equal("maria", created.UserName);
+        Assert.Null(created.PasswordHash);
+        Assert.Equal("America/New_York", created.Properties["UserTimeZone"]["TimeZoneId"].GetValue<string>());
+        Assert.Equal("fr-FR", created.Properties["UserLocalizationSettings"]["Culture"].GetValue<string>());
+        Assert.Contains(created, harness.Store.Users);
+    }
+
+    [Fact]
+    public async Task SaveUser_CreatingAUser_NeedsThePermissionToEditUsers_AndAFreeUserName()
+    {
+        // Arrange
+        var denied = new UserRoleToolHarness { Authorize = (permission, _) => permission.Name != UsersPermissions.EditUsers.Name };
+        var taken = new UserRoleToolHarness();
+        var users = taken.Store.Users.Count;
+
+        using var deniedServices = denied.Build();
+        using var takenServices = taken.Build();
+
+        // Act
+        var refused = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), deniedServices, new() { ["userName"] = "maria", ["email"] = "maria@contoso.com" });
+        var duplicate = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), takenServices, new() { ["userName"] = "jane", ["email"] = "other@contoso.com" });
+        var noEmail = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), takenServices, new() { ["userName"] = "maria" });
+
+        // Assert
+        Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, refused);
+        Assert.Empty(denied.Created);
+        Assert.StartsWith("Nothing was saved", duplicate, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: to create a user give userName and email", noEmail, StringComparison.Ordinal);
+        Assert.Equal(users, taken.Store.Users.Count);
+    }
+
+    [Fact]
+    public async Task SaveUser_ChangesTheTimeZoneAndCulture_AndRefusesOnesTheSiteDoesNotHave()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+
+        using var services = harness.Build();
+
+        // Act
+        var badZone = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new() { ["userId"] = "user-jane", ["timeZone"] = "Mars/Olympus" });
+        var badCulture = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new() { ["userId"] = "user-jane", ["culture"] = "xx-XX" });
+        var saved = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["timeZone"] = "America/New_York",
+            ["culture"] = string.Empty,
+        }));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: 'Mars/Olympus' is not a time zone", badZone, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was saved: 'xx-XX' is not a culture", badCulture, StringComparison.Ordinal);
+        Assert.Equal(["timeZone", "culture"], saved.GetProperty("changed").EnumerateArray().Select(field => field.GetString()));
+        Assert.Equal("America/New_York", harness.Jane.Properties["UserTimeZone"]["TimeZoneId"].GetValue<string>());
+        Assert.Equal("none", harness.Jane.Properties["UserLocalizationSettings"]["Culture"].GetValue<string>());
+        Assert.Equal("user-jane", Assert.Single(harness.Store.Updated));
+    }
+
+    [Fact]
+    public async Task SaveUser_TheTimeZoneOfAUser_NeedsTheUserTimeZoneFeature()
+    {
+        // Arrange
+        var harness = new UserRoleToolHarness();
+        harness.MoreFeatureIds.Clear();
+
+        using var services = harness.Build();
+
+        // Act
+        var result = await AgentToolTestContext.InvokeAsync(new SaveUserTool(), services, new() { ["userId"] = "user-jane", ["timeZone"] = "America/New_York" });
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: the User Time Zone feature is off", result, StringComparison.Ordinal);
         harness.VerifyNothingChanged();
     }
 

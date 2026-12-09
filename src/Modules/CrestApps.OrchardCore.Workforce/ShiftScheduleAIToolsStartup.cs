@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Workforce.AI;
 using CrestApps.OrchardCore.Workforce.Models;
@@ -133,6 +134,16 @@ public sealed class LaborRulesAIToolsStartup : StartupBase
             .Selectable()
             .AsExternal();
 
+        services.AddSetting<LaborRuleSet, ILaborRuleSetManager>("laborRuleSet", WorkforcePermissions.ManageLaborRules,
+            nameof(LaborRuleSet.Name),
+            nameof(LaborRuleSet.Description),
+            nameof(LaborRuleSet.Jurisdiction),
+            nameof(LaborRuleSet.Rules),
+            nameof(LaborRuleSet.TeamIds),
+            nameof(LaborRuleSet.WorkerIds),
+            nameof(LaborRuleSet.EmploymentTypes),
+            nameof(LaborRuleSet.Enabled));
+
         services.AddAIRecordKind<LaborRuleSet>("laborRuleSet", kind => kind
             .WithTitle(S["Labor rule set"])
             .WithDescription(S["a set of labor rules (rest between shifts, maximum hours, breaks, overtime, schedule notice...) with the teams, workers and employment types it applies to; read-only here, changed on the Labor Rules page"])
@@ -158,6 +169,6 @@ public sealed class LaborRulesAIToolsStartup : StartupBase
                         : new Dictionary<string, string>(rule.Parameters, StringComparer.Ordinal),
                 }).ToArray() ?? [],
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
     }
 }

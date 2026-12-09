@@ -76,6 +76,7 @@ internal sealed class OmnichannelToolHarness
     public IServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
+        services.AddSingleton(Mock.Of<ISubjectFlowSettingsService>());
 
         services.AddSingleton<ICatalogManager<OmnichannelCampaign>>(Campaigns);
         services.AddSingleton<ICatalogManager<OmnichannelCampaignGroup>>(CampaignGroups);

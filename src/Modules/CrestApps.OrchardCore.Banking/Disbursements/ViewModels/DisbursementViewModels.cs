@@ -202,6 +202,7 @@ public class NachaOriginSettingsViewModel
     /// <summary>
     /// Gets or sets the routing number of the bank that receives the file.
     /// </summary>
+    [SensitiveValue]
     public string ImmediateDestination { get; set; }
 
     /// <summary>
@@ -212,6 +213,7 @@ public class NachaOriginSettingsViewModel
     /// <summary>
     /// Gets or sets the origin.
     /// </summary>
+    [SensitiveValue]
     public string ImmediateOrigin { get; set; }
 
     /// <summary>

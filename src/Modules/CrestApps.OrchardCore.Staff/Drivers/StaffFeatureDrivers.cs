@@ -1,4 +1,3 @@
-using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Skills.Core.Drivers;
 using CrestApps.OrchardCore.Skills.Models;
@@ -84,6 +83,7 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILocalClock _localClock;
     private readonly StaffEditorOptions _editorOptions;
+    private readonly IEnumerable<IStaffOwnPayPolicy> _ownPayPolicies;
 
     internal readonly IStringLocalizer S;
 
@@ -92,8 +92,10 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
         IHttpContextAccessor httpContextAccessor,
         ILocalClock localClock,
         IOptions<StaffEditorOptions> editorOptions,
+        IEnumerable<IStaffOwnPayPolicy> ownPayPolicies,
         IStringLocalizer<StaffPayDisplayDriver> stringLocalizer)
     {
+        _ownPayPolicies = ownPayPolicies;
         _localClock = localClock;
         _editorOptions = editorOptions.Value;
         _authorizationService = authorizationService;
@@ -212,7 +214,7 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 
         foreach (var row in (model.Rates ?? []).Where(row => row.EffectiveFrom is not null || !string.IsNullOrWhiteSpace(row.HourlyRate)))
         {
-            if (Parse(row.HourlyRate) is not { } rate || rate < 0)
+            if (Parse(row.HourlyRate) is not { } rate)
             {
                 badRate = true;
 
@@ -229,7 +231,7 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
 
         foreach (var row in (model.Salaries ?? []).Where(row => row.EffectiveFrom is not null || !string.IsNullOrWhiteSpace(row.AnnualAmount)))
         {
-            if (Parse(row.AnnualAmount) is not { } amount || amount < 0)
+            if (Parse(row.AnnualAmount) is not { } amount)
             {
                 badSalary = true;
 
@@ -239,53 +241,48 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
             salaries.Add(new StaffSalary { EffectiveFrom = row.EffectiveFrom ?? today, AnnualAmount = amount });
         }
 
-        if (badRate)
+        var cost = Parse(model.HourlyCost);
+        var commission = Parse(model.CommissionRate);
+
+        // The rules are shared with the setStaffPay AI tool, so both store the same pay.
+        var problems = StaffPayRules.Validate(rates, salaries, cost, commission);
+
+        if (badRate || problems.Contains(StaffPayProblem.NegativeRate))
         {
             context.Updater.ModelState.AddModelError(Prefix, S["Each pay rate needs a rate of zero or more, such as 25.50."]);
         }
 
-        if (badSalary)
+        if (badSalary || problems.Contains(StaffPayProblem.NegativeSalary))
         {
             context.Updater.ModelState.AddModelError(Prefix, S["Each salary needs a yearly amount of zero or more, such as 52000."]);
         }
 
-        if (rates.GroupBy(rate => (rate.EffectiveFrom, rate.ActivityCodeId)).Any(group => group.Count() > 1) || salaries.GroupBy(salary => salary.EffectiveFrom).Any(group => group.Count() > 1))
+        if (problems.Contains(StaffPayProblem.SameFirstDay))
         {
             context.Updater.ModelState.AddModelError(Prefix, S["Two rows start on the same day. Keep one."]);
         }
 
-        var cost = Parse(model.HourlyCost);
-
-        if (!string.IsNullOrWhiteSpace(model.HourlyCost) && cost is not >= 0)
+        if ((!string.IsNullOrWhiteSpace(model.HourlyCost) && cost is null) || problems.Contains(StaffPayProblem.NegativeHourlyCost))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.HourlyCost), S["Enter the cost of an hour as a number of zero or more, such as 38.20."]);
         }
 
-        var commission = Parse(model.CommissionRate);
-
-        if (!string.IsNullOrWhiteSpace(model.CommissionRate) && commission is not (>= 0 and <= 100))
+        if ((!string.IsNullOrWhiteSpace(model.CommissionRate) && commission is null) || problems.Contains(StaffPayProblem.CommissionOutOfRange))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.CommissionRate), S["Enter the commission as a percent from 0 to 100, such as 5 for 5%."]);
+        }
+
+        // A person changes their own pay only when the site allows it (Payroll's "Allow changing own pay").
+        if (!await StaffPayRules.MayChangePayOfAsync(_ownPayPolicies, _httpContextAccessor.HttpContext.User, staff, _httpContextAccessor.HttpContext.RequestAborted))
+        {
+            context.Updater.ModelState.AddModelError(Prefix, S["You can't change your own pay."]);
         }
 
         var basis = string.Equals(model.PayBasis, nameof(StaffPayBasis.Salary), StringComparison.Ordinal) ? StaffPayBasis.Salary : StaffPayBasis.Hourly;
 
         if (context.Updater.ModelState.IsValid)
         {
-            staff.Put(new StaffPayRates
-            {
-                PayBasis = basis,
-
-                // Payroll pays in the employer's currency; a code saved before the field was dropped stays as it was.
-                Currency = existing.Currency,
-                HourlyCost = cost,
-                CommissionRate = commission,
-                Rates = rates,
-                Salaries = salaries,
-
-                // The undated salary is dated now or dropped: the rows are the record.
-                AnnualSalary = null,
-            });
+            staff.Put(StaffPayRules.Build(existing, basis, cost, commission, rates, salaries));
         }
 
         return Editor(model);
@@ -327,12 +324,10 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
     }
 
     internal static string Text(decimal? value)
-        => value?.ToString("0.####", CultureInfo.InvariantCulture);
+        => StaffPayRules.Text(value);
 
     internal static decimal? Parse(string value)
-        => !string.IsNullOrWhiteSpace(value) && decimal.TryParse(value.Trim(), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
-            ? Math.Round(number, 4, MidpointRounding.AwayFromZero)
-            : null;
+        => StaffPayRules.Parse(value);
 }
 
 public class StaffBadgeViewModel

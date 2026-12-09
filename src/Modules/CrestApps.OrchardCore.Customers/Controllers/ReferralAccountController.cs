@@ -61,7 +61,7 @@ public sealed class ReferralAccountController : Controller
 
         return View(await _shapeFactory.CreateAsync<AccountReferralsViewModel>("AccountReferrals", model =>
         {
-            model.Link = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/refer/{profile.Code}";
+            model.Link = ReferralService.GetLink(Request, profile.Code);
             model.FriendGets = coupon is null ? null : string.IsNullOrEmpty(coupon.Description) ? S["a discount on their first order"].Value : coupon.Description;
             model.YouGet = settings.RewardKind switch
             {

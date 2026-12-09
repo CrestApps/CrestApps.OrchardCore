@@ -35,12 +35,10 @@ namespace CrestApps.OrchardCore.Learning.Coursework.Controllers;
 public sealed class CourseworkGradingController : Controller
 {
     private readonly ISubmissionService _submissions;
-    private readonly ICourseworkContentSource _contentSource;
-    private readonly IContentManager _contentManager;
+    private readonly CourseworkGrading _grading;
+    private readonly CourseworkErrorText _errorText;
     private readonly ICourseStructureService _courseStructure;
     private readonly IEnrollmentStore _enrollments;
-    private readonly GradingScope _scope;
-    private readonly IAuthorizationService _authorizationService;
     private readonly IUserSearchService _userSearchService;
     private readonly INotifier _notifier;
     private readonly IDisplayManager<SubmissionGradingViewModel> _displayManager;
@@ -53,12 +51,10 @@ public sealed class CourseworkGradingController : Controller
     /// </summary>
     public CourseworkGradingController(
         ISubmissionService submissions,
-        ICourseworkContentSource contentSource,
-        IContentManager contentManager,
+        CourseworkGrading grading,
+        CourseworkErrorText errorText,
         ICourseStructureService courseStructure,
         IEnrollmentStore enrollments,
-        GradingScope scope,
-        IAuthorizationService authorizationService,
         IUserSearchService userSearchService,
         INotifier notifier,
         IDisplayManager<SubmissionGradingViewModel> displayManager,
@@ -66,12 +62,10 @@ public sealed class CourseworkGradingController : Controller
         IHtmlLocalizer<CourseworkGradingController> htmlLocalizer)
     {
         _submissions = submissions;
-        _contentSource = contentSource;
-        _contentManager = contentManager;
+        _grading = grading;
+        _errorText = errorText;
         _courseStructure = courseStructure;
         _enrollments = enrollments;
-        _scope = scope;
-        _authorizationService = authorizationService;
         _userSearchService = userSearchService;
         _notifier = notifier;
         _displayManager = displayManager;
@@ -91,20 +85,19 @@ public sealed class CourseworkGradingController : Controller
     [Admin("learning/coursework/{courseworkId}/submissions", "LearningCourseworkSubmissions")]
     public async Task<IActionResult> Index(string courseworkId, PagerParameters pagerParameters, [FromServices] IOptions<PagerOptions> pagerOptions, [FromServices] IShapeFactory shapeFactory)
     {
-        var coursework = string.IsNullOrEmpty(courseworkId) ? null : await _contentManager.GetAsync(courseworkId, VersionOptions.Latest);
+        var coursework = await _grading.FindCourseworkAsync(courseworkId);
 
-        if (coursework is null || !coursework.Has<CourseworkPart>())
+        if (coursework is null)
         {
             return NotFound();
         }
 
-        var courses = await _scope.GetCourseIdsAsync(User);
-        var courseId = _courseStructure.GetCourseId(coursework);
-
-        if (courses is not null && (courseId is null || !courses.Contains(courseId)))
+        if (!await _grading.CanListAsync(User, coursework))
         {
             return Forbid();
         }
+
+        var courseId = _courseStructure.GetCourseId(coursework);
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var (count, items) = await _submissions.ListByCourseworkAsync(coursework.ContentItemId, (pager.Page - 1) * pager.PageSize, pager.PageSize, HttpContext.RequestAborted);
@@ -139,40 +132,26 @@ public sealed class CourseworkGradingController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SignOff(string courseworkId, string enrollmentId)
     {
-        var coursework = string.IsNullOrEmpty(courseworkId) ? null : await _contentManager.GetAsync(courseworkId, VersionOptions.Latest);
+        var coursework = await _grading.FindCourseworkAsync(courseworkId);
 
-        if (coursework is null || !coursework.Has<CourseworkPart>())
+        if (coursework is null)
         {
             return NotFound();
         }
 
-        var enrollment = string.IsNullOrEmpty(enrollmentId) ? null : await _enrollments.FindByIdAsync(enrollmentId, HttpContext.RequestAborted);
+        var result = await _grading.StartSignOffAsync(User, coursework, enrollmentId, HttpContext.RequestAborted);
 
-        // The same rule as grading the learner's work: a grader of the learner in the course.
-        if (enrollment is null || !await _scope.CanGradeAsync(User, enrollment.UserId, enrollment.CourseId))
+        if (result is null)
         {
             return Forbid();
         }
-
-        var result = await _submissions.StartSignOffAsync(new SignOffRequest
-        {
-            CourseworkId = coursework.ContentItemId,
-            EnrollmentId = enrollment.ItemId,
-            Actor = User.FindFirstValue(ClaimTypes.NameIdentifier),
-        }, HttpContext.RequestAborted);
 
         if (result.Succeeded)
         {
             return RedirectToAction(nameof(Submission), new { id = result.Submission.ItemId });
         }
 
-        await _notifier.WarningAsync(result.Error switch
-        {
-            SubmissionErrors.NotSignOff => H["This coursework takes work from learners; grade what they hand in instead."],
-            SubmissionErrors.OwnSubmission => H["Nobody signs off their own work."],
-            SubmissionErrors.NotEnrolled => H["The learner has no active enrollment in the course of this coursework."],
-            _ => ErrorText(result.Error),
-        });
+        await _notifier.WarningAsync(H["{0}", _errorText.ForSignOff(result.Error)]);
 
         return RedirectToAction(nameof(Index), new { courseworkId = coursework.ContentItemId });
     }
@@ -218,11 +197,7 @@ public sealed class CourseworkGradingController : Controller
             return NotFound();
         }
 
-        // The read above is from before the lock; the service checks the permission again on its fresh read, so work
-        // another grader graded meanwhile is not graded again without Override grades.
-        var canOverride = await _authorizationService.AuthorizeAsync(User, AssessmentPermissions.OverrideGrades);
-
-        if (submission.Status == SubmissionStatus.Graded && !canOverride)
+        if (submission.Status == SubmissionStatus.Graded && !await _grading.CanOverrideAsync(User))
         {
             return Forbid();
         }
@@ -234,16 +209,7 @@ public sealed class CourseworkGradingController : Controller
             return await SubmissionWithEditorAsync(model, submission);
         }
 
-        var result = await _submissions.GradeAsync(new GradeSubmissionRequest
-        {
-            SubmissionId = submission.ItemId,
-            Actor = User.FindFirstValue(ClaimTypes.NameIdentifier),
-            RubricChoices = model.Choices ?? [],
-            Points = points,
-            Feedback = model.Feedback,
-            Reason = model.Reason,
-            CanOverrideGrades = canOverride,
-        }, HttpContext.RequestAborted);
+        var result = await _grading.GradeAsync(User, submission, model.Choices, points, model.Feedback, model.Reason, HttpContext.RequestAborted);
 
         if (result.Error == SubmissionErrors.OverrideRequired)
         {
@@ -257,7 +223,7 @@ public sealed class CourseworkGradingController : Controller
             return RedirectToAction(nameof(Submission), new { id });
         }
 
-        ModelState.AddModelError(string.Empty, ErrorText(result.Error).Value);
+        ModelState.AddModelError(string.Empty, _errorText.ForGrader(result.Error).Value);
 
         return await SubmissionWithEditorAsync(model, result.Submission ?? submission);
     }
@@ -280,14 +246,12 @@ public sealed class CourseworkGradingController : Controller
             return NotFound();
         }
 
-        var canOverride = await _authorizationService.AuthorizeAsync(User, AssessmentPermissions.OverrideGrades);
-
-        if (submission.Status == SubmissionStatus.Graded && !canOverride)
+        if (submission.Status == SubmissionStatus.Graded && !await _grading.CanOverrideAsync(User))
         {
             return Forbid();
         }
 
-        var result = await _submissions.ReturnAsync(submission.ItemId, model.Feedback, User.FindFirstValue(ClaimTypes.NameIdentifier), canOverride, HttpContext.RequestAborted);
+        var result = await _grading.ReturnAsync(User, submission, model.Feedback, HttpContext.RequestAborted);
 
         if (result.Error == SubmissionErrors.OverrideRequired)
         {
@@ -301,7 +265,7 @@ public sealed class CourseworkGradingController : Controller
             return RedirectToAction(nameof(Submission), new { id });
         }
 
-        ModelState.AddModelError(string.Empty, ErrorText(result.Error).Value);
+        ModelState.AddModelError(string.Empty, _errorText.ForGrader(result.Error).Value);
 
         return await SubmissionWithEditorAsync(model, result.Submission ?? submission);
     }
@@ -318,26 +282,16 @@ public sealed class CourseworkGradingController : Controller
 
     private async Task<SubmissionGradingViewModel> BuildAsync(SubmissionGradingViewModel model, Submission submission, bool fill)
     {
-        var coursework = await _contentSource.GetPublishedAsync(submission.CourseworkId)
-            ?? await _contentManager.GetAsync(submission.CourseworkId, VersionOptions.Latest);
-        var part = coursework.FindPart<CourseworkPart>() ?? new CourseworkPart();
-        var rubricId = submission.Status == SubmissionStatus.Graded && !string.IsNullOrEmpty(submission.RubricId) ? submission.RubricId : part.RubricId;
-        var rubric = string.IsNullOrEmpty(rubricId) ? null : (await _contentSource.GetPublishedAsync(rubricId)).FindPart<RubricPart>();
-        var earlier = (await _submissions.ListForEnrollmentAsync(submission.EnrollmentId, submission.CourseworkId, HttpContext.RequestAborted))
-            .Where(candidate => candidate.ItemId != submission.ItemId)
-            .ToList();
+        var details = await _grading.GetDetailsAsync(User, submission, HttpContext.RequestAborted);
 
         model.Submission = submission;
-        model.Coursework = coursework;
-        model.Part = part;
-        model.Rubric = rubric;
-        model.EarlierAttempts = earlier;
-        // Grading or returning work that is already graded needs Override grades, as the posts check, so a grader
-        // without it is not offered a form that ends in a refusal.
-        model.CanGrade = submission.Current
-            && submission.Status != SubmissionStatus.Returned
-            && (submission.Status != SubmissionStatus.Graded || await _authorizationService.AuthorizeAsync(User, AssessmentPermissions.OverrideGrades));
-        (model.DaysLate, model.LatePenaltyPercent) = CourseworkLatePolicy.Resolve(submission, part);
+        model.Coursework = details.Coursework;
+        model.Part = details.Part;
+        model.Rubric = details.Rubric;
+        model.EarlierAttempts = details.EarlierAttempts;
+        model.CanGrade = details.CanGrade;
+        model.DaysLate = details.DaysLate;
+        model.LatePenaltyPercent = details.LatePenaltyPercent;
         model.Names = await NamesAsync(submission.History.Select(grade => grade.GraderId)
             .Concat(submission.History.Select(grade => grade.ReplacedBy))
             .Append(submission.GraderId)
@@ -374,27 +328,10 @@ public sealed class CourseworkGradingController : Controller
 
     private async Task<Submission> FindGradableAsync(string id)
     {
-        var submission = await _submissions.FindByIdAsync(id, HttpContext.RequestAborted);
-
-        return submission is not null && await _scope.CanGradeAsync(User, submission.UserId, submission.CourseId) ? submission : null;
+        return await _grading.FindGradableAsync(User, id, HttpContext.RequestAborted);
     }
 
     private async Task<IDictionary<string, string>> NamesAsync(IEnumerable<string> userIds)
         => (await _userSearchService.GetAsync(userIds.Where(userId => !string.IsNullOrEmpty(userId)).Distinct(StringComparer.Ordinal), HttpContext.RequestAborted))
             .ToDictionary(user => user.UserId, user => string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName : user.DisplayName, StringComparer.Ordinal);
-
-    private LocalizedHtmlString ErrorText(string error)
-        => error switch
-        {
-            SubmissionErrors.ReasonRequired => H["Say why the work is graded again. The earlier grade is kept."],
-            SubmissionErrors.InvalidScore => H["Choose a level for every criterion, or give points between zero and the most the work is out of."],
-            SubmissionErrors.NotGradable => H["This submission cannot be graded: the learner handed in a newer one, or it is with the learner to hand in again."],
-            SubmissionErrors.OwnSubmission => H["Nobody grades their own work."],
-            SubmissionErrors.Busy => H["The submission or the learner's enrollment is being changed. Try again in a moment."],
-            SubmissionErrors.FeedbackTooLong => H["The feedback is too long: it can be up to {0} characters.", CourseworkConstants.MaxFeedbackLength],
-            SubmissionErrors.ReasonTooLong => H["The reason is too long: it can be up to {0} characters.", CourseworkConstants.MaxReasonLength],
-            SubmissionErrors.EnrollmentNotActive => H["The learner's enrollment is not active (suspended, ended or withdrawn), so the grade cannot count in the course grade. Nothing was changed. Make the enrollment active, then grade again."],
-            SubmissionErrors.NotRecorded => H["The grade could not be recorded in the learner's progress, for instance because the item is no longer in the course. Nothing was changed."],
-            _ => H["The submission could not be changed."],
-        };
 }

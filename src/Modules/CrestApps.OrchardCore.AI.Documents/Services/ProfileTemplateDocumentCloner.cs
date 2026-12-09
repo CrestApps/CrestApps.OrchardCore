@@ -84,48 +84,54 @@ internal sealed class ProfileTemplateDocumentCloner
                 continue;
             }
 
-            var clonedDocument = new AIDocument
-            {
-                ItemId = UniqueId.GenerateId(),
-                ReferenceId = profile.ItemId,
-                ReferenceType = AIConstants.DocumentReferenceTypes.Profile,
-                FileName = templateDocument.FileName,
-                ContentType = templateDocument.ContentType,
-                FileSize = templateDocument.FileSize,
-                UploadedUtc = templateDocument.UploadedUtc,
-            };
-
-            await _documentStore.CreateAsync(clonedDocument);
-
-            var templateChunks = await _chunkStore.GetChunksByAIDocumentIdAsync(templateDocument.ItemId);
-
-            foreach (var templateChunk in templateChunks)
-            {
-                await _chunkStore.CreateAsync(new AIDocumentChunk
-                {
-                    ItemId = UniqueId.GenerateId(),
-                    AIDocumentId = clonedDocument.ItemId,
-                    ReferenceId = profile.ItemId,
-                    ReferenceType = AIConstants.DocumentReferenceTypes.Profile,
-                    Content = templateChunk.Content,
-                    Embedding = templateChunk.Embedding,
-                    Index = templateChunk.Index,
-                });
-            }
-
-            documentsMetadata.Documents.Add(new ChatDocumentInfo
-            {
-                DocumentId = clonedDocument.ItemId,
-                FileName = clonedDocument.FileName,
-                ContentType = clonedDocument.ContentType,
-                FileSize = clonedDocument.FileSize,
-            });
-
+            var clonedDocument = await CopyAsync(profile, templateDocument, documentsMetadata);
             clonedDocuments.Add(clonedDocument);
         }
 
         ProfileDocumentChunkIndexer.ScheduleIndexing(clonedDocuments);
 
         return clonedDocuments;
+    }
+
+    internal async Task<AIDocument> CopyAsync(AIProfile profile, AIDocument source, DocumentsMetadata documentsMetadata)
+    {
+        var clonedDocument = new AIDocument
+        {
+            ItemId = UniqueId.GenerateId(),
+            ReferenceId = profile.ItemId,
+            ReferenceType = AIConstants.DocumentReferenceTypes.Profile,
+            FileName = source.FileName,
+            ContentType = source.ContentType,
+            FileSize = source.FileSize,
+            UploadedUtc = source.UploadedUtc,
+        };
+
+        await _documentStore.CreateAsync(clonedDocument);
+
+        var chunks = await _chunkStore.GetChunksByAIDocumentIdAsync(source.ItemId);
+
+        foreach (var chunk in chunks)
+        {
+            await _chunkStore.CreateAsync(new AIDocumentChunk
+            {
+                ItemId = UniqueId.GenerateId(),
+                AIDocumentId = clonedDocument.ItemId,
+                ReferenceId = profile.ItemId,
+                ReferenceType = AIConstants.DocumentReferenceTypes.Profile,
+                Content = chunk.Content,
+                Embedding = chunk.Embedding,
+                Index = chunk.Index,
+            });
+        }
+
+        documentsMetadata.Documents.Add(new ChatDocumentInfo
+        {
+            DocumentId = clonedDocument.ItemId,
+            FileName = clonedDocument.FileName,
+            ContentType = clonedDocument.ContentType,
+            FileSize = clonedDocument.FileSize,
+        });
+
+        return clonedDocument;
     }
 }

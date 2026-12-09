@@ -36,7 +36,6 @@ public sealed class SkillToolTests
         { DeleteSkillTool.TheName, SkillsPermissions.ManageSkills.Name },
         { SaveCertificationTypeTool.TheName, SkillsPermissions.ManageSkills.Name },
         { DeleteCertificationTypeTool.TheName, SkillsPermissions.ManageSkills.Name },
-        { GetSubjectSkillsTool.TheName, SkillsPermissions.ViewSkills.Name },
         { SaveSkillAssignmentTool.TheName, SkillsPermissions.AssignSkills.Name },
         { FindSkillHoldersTool.TheName, SkillsPermissions.ViewSkills.Name },
         { ListCertificatesTool.TheName, SkillsPermissions.ViewSkills.Name },

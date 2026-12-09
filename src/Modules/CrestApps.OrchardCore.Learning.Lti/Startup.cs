@@ -47,6 +47,7 @@ public sealed class Startup : StartupBase
         services.AddLearningLtiCore();
         services.AddScoped<ICatalogEntryHandler<ExternalTool>, ExternalToolHandler>();
         services.AddScoped<ExternalToolClients>();
+        services.AddScoped<ExternalToolEditor>();
         services.AddScoped<LtiDeepLinkItemWriter>();
         services.AddDisplayDriver<ExternalTool, ExternalToolDisplayDriver>();
 

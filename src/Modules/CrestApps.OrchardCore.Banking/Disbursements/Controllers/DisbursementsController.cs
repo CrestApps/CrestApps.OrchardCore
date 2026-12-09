@@ -179,12 +179,9 @@ public sealed class DisbursementsController : Controller
         {
             // No date chosen: the payments' own, such as a pay run's pay date, so nobody is paid early. A batch arrives
             // on one day: of payments due on different days, the last of them, never before tomorrow.
-            var tomorrow = (await GetLocalTodayAsync()).AddDays(1);
-            var dates = disbursements.Select(disbursement => disbursement.EffectiveDate).OfType<DateOnly>().Distinct().ToList();
+            (effectiveDate, var mixedDays) = DisbursementBatchRules.ChooseEffectiveDate(disbursements, await GetLocalTodayAsync());
 
-            effectiveDate = dates.Count == 0 ? tomorrow : dates.Max() < tomorrow ? tomorrow : dates.Max();
-
-            if (dates.Count > 1)
+            if (mixedDays)
             {
                 await _notifier.WarningAsync(H["The payments were due on different days, so the batch arrives on {0}, the last of them. Batch them apart to keep each day.", effectiveDate.ToString("d", CultureInfo.CurrentCulture)]);
             }

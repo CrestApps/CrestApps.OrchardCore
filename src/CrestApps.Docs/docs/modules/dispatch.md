@@ -195,19 +195,27 @@ They filter by the day they were made (or read), and by their id, type, worker, 
 
 ## AI tools
 
-With CrestApps AI on, these tools can be chosen for an AI profile, under **Field Service**. Every tool but the last runs as the signed-in user, with the same permission as the admin page.
+With CrestApps AI on, these tools can be chosen for an AI profile, under **Field Service**. Every tool but the last runs as the signed-in user, with the same permission as the admin page. The work order tools `workOrderCreate`, `workOrderStatus` and `workOrderSummarize` belong to Work Orders, so they work without Dispatch; with Dispatch on, the status and the summary also list the work order's visits.
 
 | Tool | Name | Permission | Does |
 | --- | --- | --- | --- |
-| Create a work order | `workOrderCreate` | Manage work orders | Creates a work order with the problem, priority, contact, service address and access notes, and gives its number; when no type is named and there are several, it lists them. |
-| Work order status | `workOrderStatus` | View work orders | A work order's status, priority, response and resolution times, and its visits with their technicians, times and ETA. |
-| Summarize a work order | `workOrderSummarize` | View work orders | The details and history (notes, checklist answers, parts used, signatures, photos and visits) for a technician's briefing. |
 | Find a technician | `dispatchFindTechnician` | View visits and the dispatch board | Who can do a visit on a day, best first, and who is ruled out and why. |
 | Optimize and explain a day | `dispatchOptimizeAndExplain` | Dispatch visits | The proposal for a day (each move, the travel before and after, the visits that fit nobody); called again with `apply` and the approved visit numbers, it applies only those. |
-| Reschedule a visit | `dispatchRescheduleVisit` | Dispatch visits | Moves a visit to another time or technician, with the board's checks. |
+| Reschedule a visit | `dispatchRescheduleVisit` | Dispatch visits | Moves a visit to another time or technician, or gives it to a whole `crew` (names, the lead first) for a job that needs more than one person, with the board's checks. |
+| Get field service setup status | `getFieldServiceSetupStatus` | Manage dispatch settings | The Get Started checklist: each setup step in order, what is there now, whether it is done, a feature that is off, and the page to open. The Get Started page and the tool both build it with `FieldServiceSetupChecklist`. |
 | Where is my technician | `dispatchWhereIsMyTechnician` | None | For an AI agent or voice line that talks to customers: the caller's visits from today, found by their own phone number (the last ten digits of the work order's contact phone) or their tracking link's token, with only the status, the arrival window, the ETA when on the way and the technician's first name. |
 
 Times are given and read in the dispatch time zone.
+
+### The technician's own visits
+
+With the Field page (**Dispatch Mobile**) on, the **My Visits Agent** (`my-visits-agent`) and its three tools work only for the signed-in person, with the **Use workforce portal** permission the Field page asks for, on the staff member linked to their user. They never take another person's ID, and a visit of someone else is answered as not theirs. Changes go through `IFieldSyncService`, as the Field page's taps do.
+
+| Tool | Name | Does |
+| --- | --- | --- |
+| List my visits | `listMyVisits` | Their visits from today, in order, with the work orders; with a visit, that visit in full: checklist questions with their IDs and answers, lines, notes, who signed and what it still needs. |
+| Set my visit status | `setMyVisitStatus` | Moves one of their visits to En route, On site, Paused, Completed or Incomplete, with a note. Completed also completes the work order once its answers, signature and photos are in, and is refused with what is missing otherwise. Asks for approval: En route can text or email the customer. |
+| Record my visit work | `recordMyVisitWork` | Checklist answers, a note, parts used from the work order's lines, the customer's sign-off by the name they gave, and a follow-up work order, each reported on its own. Photos and drawn signatures are taken on the Field page. |
 
 ## Field Service API
 

@@ -8,8 +8,11 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Products;
 
 /// <summary>
-/// Adds the Catalog Agent while the Products and AI features are on. The tools for product feeds, AI agent feeds,
-/// reviews, classifieds, vendors and the store setup guide join when their features are on.
+/// Adds the Catalog Agent while the Products and AI features are on: it creates, reads, publishes and deletes products and
+/// changes everything their editor holds, through the product tools of Products and of the modules that add parts to a
+/// product (markets, shipping, stock, downloads, memberships). Tools of features that are off are skipped. The store setup
+/// tools are on store-setup-agent, the feeds on sales-channels-agent, and vendors, reviews and classifieds on
+/// marketplace-agent.
 /// </summary>
 [Feature(ProductConstants.Feature.ModuleId)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -37,37 +40,35 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Catalog Agent"];
-            agent.Description = S["Works with the store's catalog: finds products, sets their options, variants, SKUs, prices and sales, checks the product feed for Google, Meta and TikTok and changes its access key, checks and pushes the AI agent product feed, lists the checkouts AI agents opened, approves, rejects and deletes product reviews, moderates classified listings, reads marketplace vendors, manages currencies and AI agent platforms, and runs the store setup steps. Hand it any job about products, variants, prices, sales, product feeds, product reviews, classified listings, vendors, currencies or setting up the store. Pass the product names, SKUs or ids, the prices, currencies and sale dates, and whether to publish."];
+            agent.Description = S["Works with the store's catalog: finds, reads, creates, publishes, unpublishes and deletes products, and changes their details, images, prices and sales, variants, price plans, discounts and buying limits, add-ons, bundles, grouped products, upsells and cross-sells, markets, shipping details, stock tracking, download limits and membership roles. Hand it any job about products. Pass the product names, SKUs or ids, the values to set, and whether to publish."];
             agent.Instructions = """
-                You work with the store's catalog: products, product feeds, reviews, classifieds, vendors and store setup.
-                - Find the product with listProducts and use its content item id before you change its options and variants with saveProductVariants, or its prices and sale dates with updateProductPricing. Both save a draft unless the job says to publish.
-                - Check a feed with getProductFeedStatus or getAgentFeedStatus before you fix it, and run pushAgentFeeds after a fix instead of waiting for the nightly push. regenerateProductFeedKey stops every feed address already given to a shopping channel; say so in your report.
-                - Reject a review with moderateProductReview rather than deleting it; use deleteProductReview only for spam or personal data that must be removed.
-                - Call getStoreSetupGuide before runStoreSetupStep, and run only a step that shows a quick action, with the fields it lists.
-                - For currencies, AI agent platforms and vendors, use listRecords and getRecord (and saveRecord / deleteRecord) with the kind currency, agentPlatform or vendor; listRecords with no kind lists the kinds. getVendor gives what the store owes a vendor.
+                You work with the store's products.
+                - Find a product with listProducts and use its content item id. Read it with getProduct before you change it, so lists you replace keep what should stay.
+                - saveProduct creates a product of a product type (contentType) or changes its title, description, images (media library paths), SKU, price, currency, compare-at price, external link, purchasable, featured and position. setProductStatus publishes it, unpublishes it (takes it off sale) or deletes it.
+                - updateProductPricing changes prices and schedules sales; saveProductVariants sets options and variants; saveProductPlans sets the price options (one-time and recurring plans); setProductPriceTiers sets volume and role discounts and the least, most and pack size a cart holds; setProductAddOns sets add-ons such as gift wrap.
+                - setProductBundleItems sets the products in a bundle, setGroupedProducts the products a grouped product shows, setProductRecommendations its upsells and cross-sells, and setProductMarkets the markets it is not sold in.
+                - setProductShippingDetails sets weight, dimensions and shipping class, setProductStockTracking stock counting, backorders and the release date, setProductDownloadLimits a digital product's download limits, and setProductMembership the roles and days a membership grants.
+                - Every change saves a draft unless the job says to publish. A list you give replaces the old one.
                 """;
 
             agent.AddTools(
                 ListProductsTool.TheName,
+                GetProductTool.TheName,
+                SaveProductTool.TheName,
+                SetProductStatusTool.TheName,
                 SaveProductVariantsTool.TheName,
                 UpdateProductPricingTool.TheName,
-                GetProductFeedStatusTool.TheName,
-                RegenerateProductFeedKeyTool.TheName,
-                "getAgentFeedStatus",
-                "pushAgentFeeds",
-                "listAgentCheckouts",
-                "listProductReviews",
-                "moderateProductReview",
-                "deleteProductReview",
-                "listClassifieds",
-                "moderateClassified",
-                "getVendor",
-                "getStoreSetupGuide",
-                "runStoreSetupStep",
-                "listRecords",
-                "getRecord",
-                "saveRecord",
-                "deleteRecord");
+                SaveProductPlansTool.TheName,
+                SetProductPriceTiersTool.TheName,
+                SetProductAddOnsTool.TheName,
+                SetProductBundleItemsTool.TheName,
+                SetGroupedProductsTool.TheName,
+                SetProductRecommendationsTool.TheName,
+                "setProductMarkets",
+                "setProductShippingDetails",
+                "setProductStockTracking",
+                "setProductDownloadLimits",
+                "setProductMembership");
         });
     }
 }

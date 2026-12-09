@@ -1047,6 +1047,22 @@ The **VAT one-stop shop (OSS)** report (`OrderVatOssReport`, name `order-vat-oss
 
 The report shows, per currency, the VAT due and the number of countries, and a table of country, rate, orders, taxable amount and VAT, with a total. Orders paid before `Order.TaxLines` existed have no tax lines, so they aren't counted.
 
+## AI tools
+
+With the **Orchard Core AI Agent** feature on, Taxation registers tools in the **Taxation** group and two agents. Each tool acts as the signed-in user and checks the permission of the page it stands for; those that file, delete or send ask for approval.
+
+| Tool | Feature | Permission | What it does |
+| --- | --- | --- | --- |
+| `listTaxReturnPeriods`, `getTaxReturn`, `prepareTaxReturn`, `setTaxReturnReady`, `deleteTaxReturn` | Tax Returns | Manage tax returns | A year's filing periods with due dates and returns; read a return (totals by kind, lines, boxes, payments, versions, e-file submissions, the ways it can be e-filed); prepare or prepare again; mark ready or back to draft; delete a draft with no payment (asks). The registration number is never written out. |
+| `markTaxReturnFiled`, `amendTaxReturn`, `recordTaxReturnPayment`, `removeTaxReturnPayment` | Tax Returns | File tax returns | Record that a return was filed (asks), start an amendment (asks), record a payment to the agency (the same amount, day and reference twice is refused), remove one (asks). |
+| `submitTaxReturnEFiling`, `checkEFilingStatus`, `recordEFilingAnswer` | Tax E-Filing | File tax returns | File a ready return through a channel (asks; without a format and channel it lists the ways), ask an automatic channel for the answer, record the agency's answer to a manual filing (asks). |
+| `saveTaxRule`, `deleteTaxRule` | Taxation | Manage taxation | Add a rule for one calculation method (fixed afterwards) or change one, through the editor's own write (`TaxRuleEditorRules`); delete one (asks). |
+| `saveTaxTable`, `deleteTaxTable` | Tax Tables | Manage taxation | Add or change a table (its rows given replace all of them); delete one no rule uses (asks). |
+| `saveIncomeTaxRule`, `deleteIncomeTaxRule`, `verifyIncomeTaxRule` | Income Tax | Manage income tax rules (verify: Verify income tax rules) | Add a rule of one kind (fixed afterwards) or change the values its kind owns; delete one (asks); mark it checked against a source, or clear the mark. Any change clears the mark. |
+| `checkTaxFormFormula` | Tax Forms | Manage tax forms | Checks a stored form's field formula, or one to try, and says what is wrong. |
+
+Record kinds for `listRecords`, `getRecord`, `saveRecord` and `deleteRecord`: `taxCategory`, `taxType`, `taxJurisdiction` and `salesTaxRegistration` (written through their editors; a registration's number is a secret, and one with returns is kept) and, read-only and naming the tools above, `taxRule`, `taxTable`, `incomeTaxRule` (with `payerValue`) and `taxForm`. The **tax-filing-agent** files sales tax returns and keeps the registrations; the **finance-setup-agent** keeps the tax setup, income tax rules, tax forms, exchange rates and business document templates.
+
 ## Determinism
 
 Given the same `TaxCalculationContext` plus the same tax rule and tax table versions, the result is always the same. The engine avoids hidden dependencies on mutable global state and uses the injected `IClock` for all time-based logic.

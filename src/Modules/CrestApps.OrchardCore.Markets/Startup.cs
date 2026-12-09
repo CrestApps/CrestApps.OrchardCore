@@ -54,7 +54,8 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<MarketsPermissionProvider>();
         services.AddNavigationProvider<MarketsAdminMenu>();
         services.AddDisplayDriver<Market, MarketDisplayDriver>();
-        services.AddDisplayDriver<MarketEditViewModel, MarketEditDisplayDriver>();
+        services.AddDisplayDriver<Market, MarketEditDisplayDriver>();
+        services.AddScoped<MarketRules>();
         services.AddDisplayDriver<Navbar, MarketNavbarDisplayDriver>();
 
         services.AddRecipeExecutionStep<MarketsStep>();

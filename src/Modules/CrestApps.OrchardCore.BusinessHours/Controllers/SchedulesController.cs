@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Models;
+using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -26,10 +27,13 @@ public sealed class SchedulesController : CatalogAdminController<BusinessHoursSc
     private const string IndexRoute = "business-hours";
     private const string IndexRouteName = "BusinessHoursSchedulesIndex";
 
+    private readonly IEnumerable<IBusinessHoursScheduleUsageProvider> _usageProviders;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SchedulesController"/> class.
     /// </summary>
     /// <param name="manager">The schedule manager.</param>
+    /// <param name="usageProviders">The providers that say which records use a schedule.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="updateModelAccessor">The update model accessor.</param>
     /// <param name="displayManager">The display manager.</param>
@@ -38,6 +42,7 @@ public sealed class SchedulesController : CatalogAdminController<BusinessHoursSc
     /// <param name="stringLocalizer">The string localizer.</param>
     public SchedulesController(
         INamedCatalogManager<BusinessHoursSchedule> manager,
+        IEnumerable<IBusinessHoursScheduleUsageProvider> usageProviders,
         IAuthorizationService authorizationService,
         IUpdateModelAccessor updateModelAccessor,
         IDisplayManager<BusinessHoursSchedule> displayManager,
@@ -46,6 +51,7 @@ public sealed class SchedulesController : CatalogAdminController<BusinessHoursSc
         IStringLocalizer<SchedulesController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
+        _usageProviders = usageProviders;
     }
 
     /// <inheritdoc/>
@@ -75,6 +81,25 @@ public sealed class SchedulesController : CatalogAdminController<BusinessHoursSc
     /// <inheritdoc/>
     protected override void SetName(BusinessHoursSchedule entry, string name)
         => entry.Name = name;
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// A schedule that a record of any module still names, such as a ticket desk, a queue or a service level policy,
+    /// isn't deleted: the record would count around the clock without a word.
+    /// </remarks>
+    protected override async Task<bool> CanDeleteAsync(BusinessHoursSchedule model)
+    {
+        var usages = await _usageProviders.GetUsagesAsync(model.ItemId, HttpContext.RequestAborted);
+
+        if (usages.Count == 0)
+        {
+            return true;
+        }
+
+        await Notifier.ErrorAsync(H["The schedule can't be deleted while it is in use: {0}.", string.Join(", ", usages)]);
+
+        return false;
+    }
 
     /// <summary>
     /// Lists the schedules.
@@ -156,7 +181,7 @@ public sealed class SchedulesController : CatalogAdminController<BusinessHoursSc
         => ClonePostAsync(id);
 
     /// <summary>
-    /// Deletes a schedule.
+    /// Deletes a schedule, unless a record of any module names it.
     /// </summary>
     /// <param name="id">The schedule id.</param>
     /// <returns>A redirect to the list.</returns>

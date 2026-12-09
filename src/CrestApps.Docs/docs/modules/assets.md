@@ -73,6 +73,22 @@ With Omnichannel Management on, a CRM contact's page, and with Accounts on, an a
 
 The `Assets` recipe step creates or updates asset types (`Types`) and assets (`Assets`, parents first) by `ItemId`, with the editor's checks. The **Asset types and assets** deployment step exports the types, and the assets unless told not to. Meter readings stay where they were taken.
 
+## AI tools
+
+With the Orchard Core AI Agent feature on, the **Assets Agent** (`assets-agent`) and these tools, under **Field Service**, work for a signed-in person with the Assets permissions:
+
+| Tool | Permission | Does |
+| --- | --- | --- |
+| `listAssets` | View assets | Assets by type, owner, status and a search on name, number or serial number. |
+| `getAsset` | View assets | One asset with its warranty, hierarchy and latest readings; with `history`, its last 50 readings, newest first. |
+| `recordAssetMeterReading` | Manage assets | Records a meter reading; a cumulative meter can't go down. |
+| `saveAsset` | Manage assets | Creates or changes an asset with the editor's rules (`AssetEditorRules`): type, number, name, serial, maker, model, status, owner, parent, install date, place, warranty, attribute values, documents and, for the business's own vehicles and Fleet assets, plate, VIN, capacity, fuel, booking, stock and default driver. |
+| `deleteAsset` | Manage assets | Deletes an asset with nothing inside it and nothing using it (`IAssetUsage`); otherwise says to set it Retired. Asks for approval. |
+| `saveAssetType` | Manage assets | Creates or changes an asset type with its attributes and meters (`AssetTypeEditorRules`). |
+| `deleteAssetType` | Manage assets | Deletes an asset type no asset uses. Asks for approval. |
+
+Asset types are also the `assetType` record kind, which `listRecords` and `getRecord` read; `saveRecord` and `deleteRecord` send the model to `saveAssetType` and `deleteAssetType`, because the Asset Types editor posts rows of attributes and meters.
+
 ## Permissions
 
 <YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />

@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.ContentFields.Conditions;
 using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Omnichannel.Messaging;
@@ -68,6 +69,9 @@ public sealed class Startup : StartupBase
 
         // The service desk's own records live in their collection; tickets, as content items, stay in the default one.
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(TicketsConstants.CollectionName));
+
+        // A business hours schedule a desk counts on isn't deleted.
+        services.AddBusinessHoursScheduleUsage<TicketDeskScheduleUsage>();
 
         services.AddDataMigration<TicketsMigrations>()
             .AddIndexProvider<TicketSettingsRecordIndexProvider<TicketDesk, TicketDeskIndex>>()

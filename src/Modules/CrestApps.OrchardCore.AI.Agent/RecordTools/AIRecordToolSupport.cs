@@ -65,8 +65,9 @@ internal static class AIRecordToolSupport
     /// <param name="options">The registered kinds.</param>
     /// <param name="arguments">The arguments of the tool invocation.</param>
     /// <param name="access">What the tool does with the records.</param>
+    /// <param name="cancellationToken">A token to cancel the check.</param>
     /// <returns>The kind, or the sentence the tool returns instead.</returns>
-    public static async Task<(AIRecordKind Kind, string Refusal)> ResolveKindAsync(IServiceProvider services, AIRecordKindOptions options, AIFunctionArguments arguments, AIRecordAccess access)
+    public static async Task<(AIRecordKind Kind, string Refusal)> ResolveKindAsync(IServiceProvider services, AIRecordKindOptions options, AIFunctionArguments arguments, AIRecordAccess access, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(options);
@@ -88,6 +89,11 @@ internal static class AIRecordToolSupport
         if (!await AgentToolAuthorization.IsAuthorizedAsync(services, kind.EffectiveReadPermission))
         {
             return (null, AIToolCallerAuthorization.NotAllowedMessage);
+        }
+
+        if (kind.CheckAccessAsync is not null && await kind.CheckAccessAsync(services, cancellationToken) is { } refusal)
+        {
+            return (null, refusal);
         }
 
         if (access == AIRecordAccess.Read)

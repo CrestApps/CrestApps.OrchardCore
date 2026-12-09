@@ -29,21 +29,9 @@ public sealed class MyVoicemailGreetingController : Controller
 {
     // Reject oversized uploads early: Telnyx Media Storage caps media at 20 MB, and a greeting is a few seconds of
     // speech, so anything approaching this is not a greeting.
-    private const long MaxGreetingBytes = 20L * 1024 * 1024;
+    private const long MaxGreetingBytes = AgentVoicemailGreetings.MaxGreetingBytes;
 
-    // Labels the provider's copy of the greeting by purpose so provider media storage stays identifiable.
-    private const string GreetingMediaNamePrefix = "cc-vm-greeting";
-
-    private static readonly string[] _allowedContentTypes =
-    [
-        "audio/mpeg",
-        "audio/mp3",
-        "audio/wav",
-        "audio/x-wav",
-        "audio/wave",
-        "audio/webm",
-        "audio/ogg",
-    ];
+    private static readonly string[] _allowedContentTypes = AgentVoicemailGreetings.AllowedContentTypes;
 
     private readonly IAgentProfileManager _agentProfileManager;
     private readonly IVoiceMediaProvisioningService _voiceMediaProvisioning;
@@ -128,33 +116,17 @@ public sealed class MyVoicemailGreetingController : Controller
             return BadRequest(S["Audio greetings are unavailable because no media storage and no telephony provider capable of hosting media is configured."].Value);
         }
 
-        var media = new VoiceMediaAsset();
         VoiceMediaStoreResult result;
 
         await using (var stream = audio.OpenReadStream())
         {
-            result = await _voiceMediaProvisioning.StoreAsync(media, stream, audio.ContentType, VoiceMediaUploadFormat.Resolve(audio), GreetingMediaNamePrefix, HttpContext.RequestAborted);
+            result = await AgentVoicemailGreetings.SaveAsync(_agentProfileManager, _voiceMediaProvisioning, _copyRecorder, agent, stream, audio.ContentType, VoiceMediaUploadFormat.Resolve(audio), HttpContext.RequestAborted);
         }
 
         if (!result.Succeeded)
         {
             return StatusCode(StatusCodes.Status502BadGateway, S["The greeting could not be uploaded. Please try again."].Value);
         }
-
-        // Swap in the new greeting. The copies it replaces are deleted only once this save has committed, and the new
-        // copies are deleted instead when it has not: the profile is concurrency-checked and written constantly by
-        // presence changes, so a save staged here can still fail at commit, and a master copy deleted before that is
-        // gone for good. The provider's copy name follows the copy the active provider was just given, for readers of
-        // that member.
-        var replaced = CaptureGreetingCopies(agent, result.ProviderReference);
-
-        agent.VoicemailGreetingMedia = media;
-        agent.VoicemailGreetingMediaName = result.ProviderReference;
-        agent.VoicemailGreetingMediaUrl = null;
-
-        await _agentProfileManager.UpdateAsync(agent);
-
-        _copyRecorder.ReleaseReplacedGreetingCopies(agent.ItemId, VoiceMediaAssetCopies.Snapshot(media), replaced);
 
         if (result.ProviderUploadFailed)
         {
@@ -179,46 +151,11 @@ public sealed class MyVoicemailGreetingController : Controller
             return Forbid();
         }
 
-        var removed = CaptureGreetingCopies(agent, keepReference: null);
-
-        agent.VoicemailGreetingMedia = null;
-        agent.VoicemailGreetingMediaName = null;
-        agent.VoicemailGreetingMediaUrl = null;
-
-        await _agentProfileManager.UpdateAsync(agent);
-
-        // Deleted once the removal has committed, for the same reason as above: a removal that fails at commit leaves
-        // the profile referencing the greeting, which must then still exist.
-        if (removed is not null)
-        {
-            _copyRecorder.ReleaseReplacedGreetingCopies(agent.ItemId, saved: null, removed);
-        }
+        await AgentVoicemailGreetings.ClearAsync(_agentProfileManager, _voiceMediaProvisioning, _copyRecorder, agent, HttpContext?.RequestAborted ?? default);
 
         await _notifier.SuccessAsync(H["Your recorded greeting was removed. Callers will hear the default greeting."]);
 
         return RedirectToAction(nameof(Index));
-    }
-
-    // Every copy the agent's current greeting is held as: its master copy and provider copies, and the copy a
-    // greeting recorded before master copies were kept left at the provider uploads go to. Null when there is none.
-    private VoiceMediaAsset CaptureGreetingCopies(AgentProfile agent, string keepReference)
-    {
-        var copies = agent.VoicemailGreetingMedia is null
-            ? new VoiceMediaAsset()
-            : VoiceMediaAssetCopies.Snapshot(agent.VoicemailGreetingMedia);
-
-        var legacyName = agent.VoicemailGreetingMediaName;
-        var activeProvider = _voiceMediaProvisioning.ActiveProviderName;
-
-        if (!string.IsNullOrWhiteSpace(legacyName) &&
-            !string.Equals(legacyName, keepReference, StringComparison.Ordinal) &&
-            !string.IsNullOrEmpty(activeProvider) &&
-            !copies.ProviderReferences.ContainsValue(legacyName))
-        {
-            copies.ProviderReferences.TryAdd(activeProvider, legacyName);
-        }
-
-        return VoiceMediaAssetCopies.HasAnyCopy(copies) ? copies : null;
     }
 
     // The signed-in user's own agent profile, or null when they may not work as an agent. Every action goes through

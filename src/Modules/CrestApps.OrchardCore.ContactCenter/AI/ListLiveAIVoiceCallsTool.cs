@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI.Profiles;
@@ -75,7 +76,7 @@ internal sealed class ListLiveAIVoiceCallsTool : ContactCenterSetupToolBase
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
         var number = reader.GetString("customerNumber");
         var calls = new List<LiveAIVoiceCall>();

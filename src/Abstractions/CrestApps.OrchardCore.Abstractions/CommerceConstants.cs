@@ -12,11 +12,14 @@ public static class CommerceConstants
     public static class Features
     {
         /// <summary>
-        /// The Commerce feature: the store layer, with the store's setup guide (Commerce â€º Set Up Your Store) and the
+        /// The Commerce feature: the store layer, with the store's setup guide (Commerce › Set Up Your Store) and the
         /// roles it adds for a store's staff. It is enabled by dependency only and brings <see cref="Foundation"/>; the
         /// store modules (products, carts, checkout, orders, shipping and the like) depend on it.
         /// </summary>
         public const string Area = "CrestApps.OrchardCore.Commerce";
+
+        /// <summary>The point of sale feature shared with terminal payment integrations.</summary>
+        public const string PointOfSale = "CrestApps.OrchardCore.PointOfSale";
 
         /// <summary>
         /// The Commerce Foundation feature: what several features share without turning on the store. It registers the
@@ -35,7 +38,7 @@ public static class CommerceConstants
         public const string Webhooks = "CrestApps.OrchardCore.Commerce.Webhooks";
 
         /// <summary>
-        /// The Store Profile feature: the store's name, logo, tax ID, contact and address under Settings â€º Commerce â€º
+        /// The Store Profile feature: the store's name, logo, tax ID, contact and address under Settings › Commerce ›
         /// Store, which receipts, the ship-from address and the tax origin fall back to.
         /// </summary>
         public const string StoreProfile = "CrestApps.OrchardCore.Commerce.StoreProfile";

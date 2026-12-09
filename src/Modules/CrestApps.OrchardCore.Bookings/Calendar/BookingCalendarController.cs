@@ -1,13 +1,10 @@
 using CrestApps.OrchardCore.Bookings.Controllers;
-using CrestApps.OrchardCore.Bookings.Models;
-using CrestApps.OrchardCore.Bookings.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Modules;
 using OrchardCore.Mvc.Core.Utilities;
 
 namespace CrestApps.OrchardCore.Bookings.Calendar;
@@ -17,12 +14,7 @@ namespace CrestApps.OrchardCore.Bookings.Calendar;
 /// </summary>
 public sealed class BookingCalendarController : Controller
 {
-    private const int PageSize = 200;
-    private const int MaxPages = 500;
-
     private readonly IAuthorizationService _authorizationService;
-    private readonly IBookingStore _bookingStore;
-    private readonly IClock _clock;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -31,20 +23,14 @@ public sealed class BookingCalendarController : Controller
     /// Initializes a new instance of the <see cref="BookingCalendarController"/> class.
     /// </summary>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="bookingStore">The booking store.</param>
-    /// <param name="clock">The clock.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public BookingCalendarController(
         IAuthorizationService authorizationService,
-        IBookingStore bookingStore,
-        IClock clock,
         INotifier notifier,
         IHtmlLocalizer<BookingCalendarController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
-        _bookingStore = bookingStore;
-        _clock = clock;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -63,47 +49,24 @@ public sealed class BookingCalendarController : Controller
             return Forbid();
         }
 
-        // The handler is only there while the Calendars feature is on.
-        var handler = HttpContext.RequestServices.GetService<BookingCalendarHandler>();
+        // The sync is only there while the Calendars feature is on.
+        var sync = HttpContext.RequestServices.GetService<BookingCalendarSync>();
 
-        if (handler is null)
+        if (sync is null)
         {
             return NotFound();
         }
 
-        if (await handler.GetCalendarAsync() is null)
+        var changed = await sync.SyncAllAsync(HttpContext.RequestAborted);
+
+        if (changed is null)
         {
             await _notifier.ErrorAsync(H["The Bookings calendar couldn't be created."]);
 
             return RedirectToCalendar();
         }
 
-        var changed = 0;
-        var utcNow = _clock.UtcNow;
-
-        // The default listing leaves out unpaid orders, so the held bookings are listed on their own.
-        foreach (var query in new[] { new BookingQuery(), new BookingQuery { Status = BookingStatus.Held } })
-        {
-            for (var page = 0; page < MaxPages; page++)
-            {
-                var (_, bookings) = await _bookingStore.PageAsync(query, utcNow, page * PageSize, PageSize, HttpContext.RequestAborted);
-
-                foreach (var booking in bookings)
-                {
-                    if (await handler.SyncAsync(booking))
-                    {
-                        changed++;
-                    }
-                }
-
-                if (bookings.Count < PageSize)
-                {
-                    break;
-                }
-            }
-        }
-
-        await _notifier.SuccessAsync(H["{0} bookings were added to or updated on the Bookings calendar.", changed]);
+        await _notifier.SuccessAsync(H["{0} bookings were added to or updated on the Bookings calendar.", changed.Value]);
 
         return RedirectToCalendar();
     }

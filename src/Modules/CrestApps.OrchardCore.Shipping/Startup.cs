@@ -64,7 +64,8 @@ public sealed class Startup : StartupBase
             .AddDisplayDriver<ShippingZone, ShippingZoneDisplayDriver>()
             .AddScoped<ICatalogEntryHandler<ShippingZone>, ShippingZoneHandler>();
 
-        // The method editor: the fields every method has, then the provider's own.
+        // The method editor: the fields every method has, then the provider's own, with the rules the AI tools share.
+        services.AddScoped<ShippingMethodRules>();
         services
             .AddDisplayDriver<ShippingMethod, ShippingMethodDisplayDriver>()
             .AddDisplayDriver<ShippingMethod, FlatRateMethodDisplayDriver>()
@@ -87,6 +88,7 @@ public sealed class Startup : StartupBase
 
         // Shipments on the order's admin page and on the buyer's order pages, and the email that a shipment left.
         services.AddDisplayDriver<Order, OrderShipmentsDisplayDriver>();
+        services.AddScoped<BuyerShipmentService>();
         services.AddScoped<ShipmentEmailBuilder>();
         services.AddScoped<IShipmentEventHandler, ShippedEmailShipmentHandler>();
         services.AddCommerceEmailSender()

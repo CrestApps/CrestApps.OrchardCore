@@ -144,25 +144,23 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
         policy.AllowSubjectToDecide = model.AllowSubjectToDecide;
         policy.AllowSamePersonAcrossStages = model.AllowSamePersonAcrossStages;
 
-        // The policy's handler refuses more than ten stages, or ten rules in a stage, as a recipe would be refused.
-        // Each rule keeps the value of the provider chosen for it; a stage without rules isn't kept. The stages are
-        // the policy's approvers from now on, so the fields of a policy saved before stages are cleared.
-        policy.Stages = [.. (model.Stages ?? [])
+        // Each rule keeps the value of the provider chosen for it; the shared editor rules (also used by the
+        // saveApprovalPolicy AI tool) drop a rule without a kind and a stage without rules, and clear the fields of a
+        // policy saved before stages. The policy's handler refuses more than ten stages, or ten rules in a stage, as a
+        // recipe would be refused.
+        ApprovalPolicyEditorRules.ApplyStages(policy, (model.Stages ?? [])
             .Select(stage => new ApprovalStage
             {
-                Title = Clean(stage.Title),
+                Title = stage.Title,
                 RequiredApprovals = stage.RequiredApprovals,
                 Approvers = [.. (stage.Approvers ?? [])
                     .Where(rule => !string.IsNullOrWhiteSpace(rule.Kind))
                     .Select(rule => new ApproverRule
                     {
-                        Kind = rule.Kind.Trim(),
-                        Value = Clean(string.Join(",", (rule.Values?.GetValueOrDefault(rule.Kind.Trim()) ?? []).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()))),
+                        Kind = rule.Kind,
+                        Value = string.Join(",", (rule.Values?.GetValueOrDefault(rule.Kind.Trim()) ?? []).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim())),
                     })],
-            })
-            .Where(stage => stage.Approvers.Count > 0)];
-        policy.Approvers = [];
-        policy.RequiredApprovals = policy.Stages.FirstOrDefault()?.RequiredApprovals ?? 1;
+            }));
 
         // Fewer than one hour is the handler's to refuse, as for a recipe.
         policy.DueAfterHours = Whole(model.DueAfterHours, nameof(model.DueAfterHours), context);
@@ -170,12 +168,9 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
         // A stage no one can satisfy is saved, with a warning: the people may come later.
         if (context.Updater.ModelState.IsValid)
         {
-            foreach (var (stage, index) in policy.Stages.Select((stage, index) => (stage, index + 1)))
+            foreach (var stage in await ApprovalPolicyEditorRules.FindShortStagesAsync(_directory, policy))
             {
-                if (await _directory.CountPeopleAsync(stage) is { } people && people < stage.RequiredApprovals)
-                {
-                    await _notifier.WarningAsync(H["Stage {0} needs {1} approvals, but only {2} can decide under its rules today. Requests can't pass it until more people can.", index, stage.RequiredApprovals, people]);
-                }
+                await _notifier.WarningAsync(H["Stage {0} needs {1} approvals, but only {2} can decide under its rules today. Requests can't pass it until more people can.", stage.Number, stage.RequiredApprovals, stage.People]);
             }
         }
 

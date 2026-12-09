@@ -1,5 +1,11 @@
 # AI tool coverage plan: everything the admin can do, through the assistant
 
+<!-- current-reference -->
+
+The original audit and delivery notes below describe PR #1334. For issue #1412, use the [current agent roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster), [tool reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) and the current registration tables in the area catalogs.
+
+<!-- end current-reference -->
+
 Status (2026-12-02): pull request #1334 delivers phase 1 and phase 2 of this plan. What is left is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412).
 
 ## Status

@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -87,19 +88,12 @@ internal sealed class MessagingEntryPointDisplayDriver : DisplayDriver<ContactCe
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var distributionMode = model.DistributionMode;
-
-        if (distributionMode == ConversationDistributionMode.Routed && !await IsRoutedDistributionEnabledAsync())
-        {
-            distributionMode = ConversationDistributionMode.SharedPool;
-        }
-
-        entryPoint.Put(new MessagingEntryPointSettings
-        {
-            DistributionMode = distributionMode,
-            AutoReplyMessage = string.IsNullOrWhiteSpace(model.AutoReplyMessage) ? null : model.AutoReplyMessage.Trim(),
-            ClosedAutoReplyMessage = string.IsNullOrWhiteSpace(model.ClosedAutoReplyMessage) ? null : model.ClosedAutoReplyMessage.Trim(),
-        });
+        MessagingSetupRules.ApplyEntryPointSettings(
+            entryPoint,
+            model.DistributionMode,
+            await IsRoutedDistributionEnabledAsync(),
+            model.AutoReplyMessage,
+            model.ClosedAutoReplyMessage);
 
         return Edit(entryPoint, context);
     }
@@ -107,10 +101,6 @@ internal sealed class MessagingEntryPointDisplayDriver : DisplayDriver<ContactCe
     private bool AnswersMessages(ContactCenterEntryPoint entryPoint)
         => _channelResolver.Get(entryPoint.GetChannel()) is not null;
 
-    private async Task<bool> IsRoutedDistributionEnabledAsync()
-    {
-        var features = await _shellFeaturesManager.GetEnabledFeaturesAsync();
-
-        return features.Any(feature => string.Equals(feature.Id, MessagingConstants.Feature.RoutedDistribution, StringComparison.Ordinal));
-    }
+    private Task<bool> IsRoutedDistributionEnabledAsync()
+        => MessagingSetupRules.IsRoutedDistributionEnabledAsync(_shellFeaturesManager);
 }

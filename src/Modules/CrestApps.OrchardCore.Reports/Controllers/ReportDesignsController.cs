@@ -303,19 +303,7 @@ public sealed class ReportDesignsController : Controller
             return Forbid();
         }
 
-        var copy = new ReportDesign
-        {
-            DisplayText = string.Format(H["{0} (copy)"].Value, design.DisplayText),
-            Description = design.Description,
-            GroupId = design.GroupId,
-            Query = design.Query,
-            Visuals = design.Visuals,
-            Containers = design.Containers,
-            Queries = design.Queries,
-            AllowExport = design.AllowExport,
-            RunOnRequest = design.RunOnRequest,
-        };
-
+        var copy = ReportDesignCopy.Create(design, string.Format(H["{0} (copy)"].Value, design.DisplayText));
         var result = await _designService.SaveAsync(copy, null, User, canSharePublicly: false);
 
         if (!result.Saved)

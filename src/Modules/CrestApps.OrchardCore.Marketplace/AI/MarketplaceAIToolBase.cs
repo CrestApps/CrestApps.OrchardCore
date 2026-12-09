@@ -47,7 +47,8 @@ internal abstract class MarketplaceAIToolBase : AIFunction
     private HashSet<string> _argumentNames;
 
     /// <summary>
-    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks.
+    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks. A self-service tool, which
+    /// acts only on the caller's own records, returns <see langword="null"/>: being signed in is enough.
     /// </summary>
     protected abstract Permission Permission { get; }
 
@@ -67,7 +68,7 @@ internal abstract class MarketplaceAIToolBase : AIFunction
         var caller = GetCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (caller is null || (Permission is { } permission && (authorizationService is null || !await authorizationService.AuthorizeAsync(caller, permission))))
         {
             return NotAllowedMessage;
         }

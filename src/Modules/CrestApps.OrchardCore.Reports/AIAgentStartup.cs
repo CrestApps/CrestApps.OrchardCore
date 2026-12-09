@@ -90,13 +90,16 @@ public sealed class BuilderAIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Report Builder Agent"];
-            agent.Description = S["Works with the reports people design in the Report Builder: finds data sets and their fields, tests queries, creates, changes, restores and deletes designed reports, shares them with users and roles or by emailed links, and manages the saved report views and the report groups. Hand it any job about building or changing a report, report designs, report views, report groups or sharing a report. Pass the report name or id, the data and columns wanted, the filters, grouping and charts, the group, and the users, roles or recipients to share with."];
+            agent.Description = S["Works with the reports people design in the Report Builder: finds data sets and their fields, tests queries, creates, changes, copies, restores and deletes designed reports, throws away a report's unpublished changes, shares them with users and roles or by emailed links, and manages the saved report views, refreshes their stored rows, and the report groups. Hand it any job about building, copying or changing a report, report designs and their drafts, report views, report groups or sharing a report. Pass the report name or id, the data and columns wanted, the filters, grouping and charts, the group, and the users, roles or recipients to share with."];
             agent.Instructions = """
                 You work with the Report Builder's designed reports, report views and report groups.
                 - Find the data with listReportDataSets, get the exact field names with getReportDataSetSchema, and test the query with queryReportData before saveReportDesign or saveReportView.
                 - Read a designed report with getReport, with its full definition, before you change it. saveReportDesign publishes the change and returns the planner's errors and warnings to fix; it does not change who the report is shared with.
+                - When a report has unpublished changes in the builder, saveReportDesign and restoreReportDesignVersion refuse. discardReportDesignDraft throws those changes away and can't be undone, so use it only when the job asks; say whose changes they were.
+                - cloneReportDesign copies a report into a new one the user owns, shared with nobody; use it to start from a report that exists.
                 - getReport with versions gives the version number restoreReportDesignVersion needs, and with share links the link id setReportShareLink needs to revoke a link.
                 - shareReportDesign lets the people it names see the report's data with its owner's access, and setReportShareLink emails a link to the recipients; share only with the people the job names.
+                - refreshReportView refreshes a scheduled view's stored rows now and gives the row count or the error.
                 - Before you delete a view, check what reads it with listReportViews; before you delete a group, check what it contains with listReportGroups.
                 """;
 
@@ -108,12 +111,15 @@ public sealed class BuilderAIAgentStartup : StartupBase
                 GetReportTool.TheName,
                 RunReportTool.TheName,
                 SaveReportDesignTool.TheName,
+                CloneReportDesignTool.TheName,
+                DiscardReportDesignDraftTool.TheName,
                 RestoreReportDesignVersionTool.TheName,
                 DeleteReportDesignTool.TheName,
                 ShareReportDesignTool.TheName,
                 SetReportShareLinkTool.TheName,
                 ListReportViewsTool.TheName,
                 SaveReportViewTool.TheName,
+                RefreshReportViewTool.TheName,
                 DeleteReportViewTool.TheName,
                 ListReportGroupsTool.TheName,
                 SaveReportGroupTool.TheName,

@@ -13,7 +13,8 @@ namespace CrestApps.OrchardCore.Tests.Invoicing;
 
 /// <summary>
 /// The invoicing AI tools act as the signed-in user: they find invoices, sum what is owed by currency and lateness,
-/// draft (never issue) an invoice, and e-mail an open invoice again; without the permission they do nothing.
+/// draft (never issue) an invoice, and e-mail an open invoice again (sendInvoiceReminder reads the caller from
+/// IUserAccessor); without the permission they do nothing.
 /// </summary>
 public sealed class InvoicingAIToolsTests
 {
@@ -70,13 +71,15 @@ public sealed class InvoicingAIToolsTests
         // Arrange
         await using var harness = await InvoicingTestHarness.CreateAsync();
         var open = await IssueAsync(harness, null);
-        var draft = await harness.CreateDraftAsync();
+        var voided = await IssueAsync(harness, null);
+        var voiding = await harness.RunAsync(commands => commands.VoidAsync(voided.ItemId, "Billed twice.", TestContext.Current.CancellationToken));
+        Assert.True(voiding.Succeeded, string.Join(" ", voiding.Errors));
         var sender = new Mock<IInvoiceSender>();
-        sender.Setup(item => item.SendAsync(It.IsAny<InvoiceSendRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync(new InvoiceSendResult());
+        sender.Setup(item => item.SendAsync(It.IsAny<InvoiceSendRequest>(), It.IsAny<CancellationToken>())).ReturnsAsync((InvoiceSendRequest request, CancellationToken _) => new InvoiceSendResult { Invoice = open });
 
         // Act
         var sent = await InvokeAsync(harness, new SendInvoiceReminderTool(), new() { ["invoice"] = open.Number }, sender: sender.Object);
-        var skipped = await InvokeAsync(harness, new SendInvoiceReminderTool(), new() { ["invoice"] = draft.ItemId }, sender: sender.Object);
+        var skipped = await InvokeAsync(harness, new SendInvoiceReminderTool(), new() { ["invoice"] = voided.ItemId }, sender: sender.Object);
 
         // Assert
         Assert.Contains("e-mailed again", sent, StringComparison.Ordinal);
@@ -108,6 +111,7 @@ public sealed class InvoicingAIToolsTests
             {
                 [typeof(IAuthorizationService)] = authorization.Object,
                 [typeof(IHttpContextAccessor)] = accessor,
+                [typeof(CrestApps.Core.Security.IUserAccessor)] = new CallerAccessor(accessor.HttpContext.User),
                 [typeof(IInvoiceSender)] = sender,
             });
 
@@ -115,6 +119,11 @@ public sealed class InvoicingAIToolsTests
 
             return result?.ToString();
         });
+
+    private sealed class CallerAccessor(ClaimsPrincipal user) : CrestApps.Core.Security.IUserAccessor
+    {
+        public ClaimsPrincipal User { get; set; } = user;
+    }
 
     private sealed class Overlay(IServiceProvider inner, IReadOnlyDictionary<Type, object> overrides) : IServiceProvider
     {

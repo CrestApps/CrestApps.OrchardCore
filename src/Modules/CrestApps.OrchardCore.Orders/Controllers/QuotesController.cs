@@ -74,9 +74,7 @@ public sealed class QuotesController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decline(string orderId)
     {
-        var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-
-        if (await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted) is not { } order || order.UserId != userId)
+        if (await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted) is not { } order || !AccountOrderService.IsOwnedBy(order, AccountOrderService.GetUserId(User)))
         {
             return NotFound();
         }

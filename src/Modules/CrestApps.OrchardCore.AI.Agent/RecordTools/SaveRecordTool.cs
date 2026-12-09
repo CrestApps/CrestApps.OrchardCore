@@ -75,13 +75,17 @@ internal sealed class SaveRecordTool : AIFunction
     };
 
     /// <inheritdoc/>
-    protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+        => SaveAsync(arguments, false, cancellationToken);
+
+    // The entry point selects the approval path. No argument from the model can select it.
+    internal async ValueTask<object> SaveAsync(AIFunctionArguments arguments, bool approvalTool, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Save);
+        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Save, cancellationToken);
 
         if (kind is null)
         {
@@ -96,6 +100,11 @@ internal sealed class SaveRecordTool : AIFunction
         arguments.TryGetFirstString("id", out var id);
 
         var dryRun = arguments.GetFirstValueOrDefault("dryRun", false);
+
+        if (!dryRun && values is { Count: > 0 } && kind.RequiresSaveApproval && !approvalTool)
+        {
+            return "Nothing was saved. Use saveRecordWithApproval with the same arguments so the user can approve this change.";
+        }
 
         return await kind.Accept(new SaveVisitor(services, string.IsNullOrWhiteSpace(id) ? null : id.Trim(), values ?? new JsonObject(), dryRun, cancellationToken));
     }
@@ -201,6 +210,7 @@ internal sealed class SaveRecordTool : AIFunction
 
             if (_dryRun)
             {
+                var saveTool = kind.RequiresSaveApproval ? SaveRecordWithApprovalTool.ToolName : TheName;
                 return AgentToolResults.Json(new
                 {
                     saved = false,
@@ -212,7 +222,7 @@ internal sealed class SaveRecordTool : AIFunction
                     unchanged = unchanged.Count > 0 ? unchanged : null,
                     record = kind.Projection(candidate),
                     note = unchangedNote is null
-                        ? "The values are valid. Nothing was saved; call saveRecord again without dryRun to save them."
+                        ? $"The values are valid. Call {saveTool} without dryRun to save them."
                         : "The values are valid. Nothing was saved; call saveRecord again without dryRun to save them. " + unchangedNote,
                 });
             }
@@ -262,4 +272,22 @@ internal sealed class SaveRecordTool : AIFunction
                 note = Retry,
             });
     }
+}
+
+internal sealed class SaveRecordWithApprovalTool(IOptions<AIRecordKindOptions> options) : AIFunction
+{
+    public const string ToolName = "saveRecordWithApproval";
+
+    private readonly SaveRecordTool _save = new(options);
+
+    public override string Name => ToolName;
+
+    public override string Description => "Saves a record after user approval. Use the same arguments as saveRecord for a kind requiring approval.";
+
+    public override JsonElement JsonSchema => _save.JsonSchema;
+
+    public override IReadOnlyDictionary<string, object> AdditionalProperties => _save.AdditionalProperties;
+
+    protected override ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+        => _save.SaveAsync(arguments, true, cancellationToken);
 }

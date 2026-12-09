@@ -37,5 +37,12 @@ public sealed class AuditTrailToolsStartup : StartupBase
             .WithDescription(S["Gets one audit trail event by id with its details, such as the user snapshot or the content item version it recorded."])
             .WithCategory(S["Audit Trail"])
             .Selectable();
+
+        services.AddCoreAITool<RestoreDeletedContentItemTool>(RestoreDeletedContentItemTool.TheName)
+            .WithTitle(S["Restore Deleted Content Item"])
+            .WithDescription(S["Brings a deleted content item back from the version an audit trail event kept, such as its Removed event. Needs the permission to publish the item."])
+            .WithCategory(S["Audit Trail"])
+            .AsDestructive()
+            .Selectable();
     }
 }

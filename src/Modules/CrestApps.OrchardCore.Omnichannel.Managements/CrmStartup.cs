@@ -65,6 +65,8 @@ public sealed class CrmStartup : StartupBase
         // Lead types exist as a concept only while this feature is on; everything outside the feature reads this.
         services.Configure<OmnichannelCrmOptions>(options => options.Enabled = true);
 
+        services.AddScoped<CrmRecordEditRules>();
+
         services.AddContentPart<LeadPart>()
             .UseDisplayDriver<LeadPartDisplayDriver>()
             .AddHandler<LeadPartHandler>();

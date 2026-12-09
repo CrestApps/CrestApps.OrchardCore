@@ -72,7 +72,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<UpdateProductPricingTool>(UpdateProductPricingTool.TheName)
             .WithTitle(S["Update Product Pricing"])
-            .WithDescription(S["Changes the price fields of one product, or of one of its variants: price, compare-at price, sale price and the sale's start and end in the site's time zone, with the same checks as the product editor. Use it for price changes and scheduled sales, and saveProductVariants for a product's variants. Other product details, such as its title, description or images, aren't changed by these tools: say that they are edited on the product's page."])
+            .WithDescription(S["Changes the price fields of one product, or of one of its variants: price, compare-at price, sale price and the sale's start and end in the site's time zone, with the same checks as the product editor. Use it for price changes and scheduled sales, saveProductVariants for a product's variants, and saveProduct for its other details, such as its title, description, images, SKU or currency."])
             .WithCategory(S["Products"])
             .Selectable();
     }
@@ -153,6 +153,36 @@ public sealed class FeedsAIToolsStartup : StartupBase
             .WithDescription(S["Makes a new access key for the product feed addresses, or removes the key so the feed is public. A new key stops every feed address already given to a shopping channel from working until it is updated there. The key itself is never shown; the settings page shows the new addresses."])
             .WithCategory(S["Products"])
             .AsSecurity()
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers <c>setProductFeedDetails</c> when the Product feeds and AI Agent features are on. It needs <c>EditContent</c>
+/// on the product, as the product's Feed card, and saves a draft unless asked to publish.
+/// </summary>
+[Feature(ProductConstants.Feature.Feeds)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class ProductFeedDetailsAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ProductFeedDetailsAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ProductFeedDetailsAIToolsStartup(IStringLocalizer<ProductFeedDetailsAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SetProductFeedDetailsTool>(SetProductFeedDetailsTool.TheName)
+            .WithTitle(S["Set Product Feed Details"])
+            .WithDescription(S["Sets a product's feed details, as its Feed card does: brand, GTIN (checked for its check digit), MPN, condition, Google product category, whether it is left out of the shopping feeds (Google, Meta, TikTok), and whether AI agents may show it and check it out. Fields left out keep their values; saves a draft unless asked to publish. Use getProductFeedStatus or getAgentFeedStatus to find the products a feed leaves out and why."])
+            .WithCategory(S["Products"])
             .Selectable();
     }
 }

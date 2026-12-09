@@ -36,7 +36,7 @@ internal sealed class CancelMarketingCampaignTool : MarketingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Cancels a scheduled or sending campaign and stops its outreach run. Emails already sent stay sent, and a canceled campaign cannot be restarted.";
+    public override string Description => "Cancels a scheduled or sending campaign, or a sent one whose emails are still waiting their turn, and stops its outreach run. Emails already sent stay sent, and a canceled campaign cannot be restarted.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -56,7 +56,7 @@ internal sealed class CancelMarketingCampaignTool : MarketingAIToolBase
 
         if (!await services.GetRequiredService<CampaignService>().CancelAsync(campaign, cancellationToken))
         {
-            return $"Nothing was canceled: campaign '{campaign.Name}' is {ToCamel(campaign.Status.ToString())}. Only a scheduled or sending campaign can be canceled.";
+            return $"Nothing was canceled: campaign '{campaign.Name}' is {ToCamel(campaign.Status.ToString())}. Only a scheduled or sending campaign, or a sent one with emails still waiting, can be canceled.";
         }
 
         if (await CommitAsync(services, cancellationToken) is { } error)

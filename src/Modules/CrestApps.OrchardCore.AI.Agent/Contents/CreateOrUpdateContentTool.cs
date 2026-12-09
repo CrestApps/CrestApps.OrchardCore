@@ -72,6 +72,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         Creates a new content item or updates an existing one by creating a new version. {ContentItemToolGuidance.ContentSchemaInstruction}
         {ContentItemToolGuidance.NestedContentInstruction}
         Rejects payloads when the JSON does not match the expected Orchard Core content item structure.
+        Some parts, such as a course's or a product's settings, are changed only by their module's own tools; a change to one is refused with the tools to use.
         """;
 
     public override JsonElement JsonSchema => _jsonSchema;
@@ -163,6 +164,21 @@ public sealed class CreateOrUpdateContentTool : AIFunction
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
+        // A part that a module's own tools change (FW5) is refused here, before a draft is asked for, so a refusal
+        // leaves no version behind.
+        if (existing is not null)
+        {
+            var existingDefinition = await contentDefinitionManager.GetTypeDefinitionAsync(existing.ContentType);
+            var refusal = existingDefinition is null
+                ? null
+                : ContentPartGuardCheck.Check(arguments.Services, existingDefinition, inputNode, existing);
+
+            if (refusal is not null)
+            {
+                return refusal;
+            }
+        }
+
         var contentItem = existing is null
             ? null
             : await contentManager.GetAsync(contentItemId, VersionOptions.DraftRequired);
@@ -193,6 +209,11 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         if (contentItem is null && !await IsAllowedAsync(arguments.Services, new ContentItem { ContentType = contentDefinition.Name, Owner = caller.FindFirstValue(ClaimTypes.NameIdentifier) }, isDraft))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        if (contentItem is null && ContentPartGuardCheck.Check(arguments.Services, contentDefinition, inputNode, existing: null) is { } newItemRefusal)
+        {
+            return newItemRefusal;
         }
 
         var payloadValidationResult = await payloadAssistanceService.ValidateAsync(

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
@@ -46,7 +47,26 @@ internal sealed class StartAIActivityTool : AIFunction
         },
         "to": {
           "type": "string",
-          "description": "The phone number to call or text, in E.164 form such as +15551234567."
+          "description": "The phone number to call or text, in E.164 form such as +15551234567. Use recipients instead for several."
+        },
+        "recipients": {
+          "type": "array",
+          "maxItems": 25,
+          "description": "Several people to call or text with the same profile and settings, each queued as its own activity; at most 25.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "to": { "type": "string", "description": "The phone number in E.164 form." },
+              "contactId": { "type": "string", "description": "The content item ID of the contact." }
+            },
+            "required": ["to"],
+            "additionalProperties": false
+          }
+        },
+        "variables": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Values the AI profile's instructions read by name, such as appointmentTime or balanceDue, the same for every recipient."
         },
         "aiProfileId": {
           "type": "string",
@@ -73,7 +93,7 @@ internal sealed class StartAIActivityTool : AIFunction
           "description": "When to place it, as a date and time in the user's time zone (or with an offset). Leave it out to place it as soon as possible."
         }
       },
-      "required": ["channel", "to", "aiProfileId"],
+      "required": ["channel", "aiProfileId"],
       "additionalProperties": false
     }
     """);
@@ -82,7 +102,7 @@ internal sealed class StartAIActivityTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Queues an automated AI phone call or AI text conversation to one phone number (E.164) with a given AI profile, optionally from a chosen address, for a contact, campaign and subject, now or at a scheduled time. Contacts a real customer and uses paid telephony and model usage. An opted-out number is refused up front. The tool queues the activity; it does not place the call or send the text itself: the queued activity is screened again for opt-out, do-not-call, the calling window and numbers not in service when it is placed.";
+    public override string Description => "Queues an automated AI phone call or AI text conversation to one phone number (E.164), or to up to 25 recipients, with a given AI profile and optional variables its instructions read, optionally from a chosen address, for a contact, campaign and subject, now or at a scheduled time. Contacts a real customer and uses paid telephony and model usage. An opted-out number is refused up front. The tool queues the activity; it does not place the call or send the text itself: the queued activity is screened again for opt-out, do-not-call, the calling window and numbers not in service when it is placed.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -118,11 +138,18 @@ internal sealed class StartAIActivityTool : AIFunction
             return "Nothing was queued: channel must be call or text.";
         }
 
-        var to = AIModuleTools.ReadString(arguments, "to");
+        var recipients = ReadRecipients(arguments);
 
-        if (!AIActivitiesApiEndpoints.IsPhoneNumber(to))
+        if (recipients is null)
         {
-            return "Nothing was queued: give the phone number in E.164 form, such as +15551234567.";
+            return "Nothing was queued: give the phone number in E.164 form, such as +15551234567, in to, or up to 25 people in recipients.";
+        }
+
+        var invalidIndex = recipients.FindIndex(recipient => !AIActivitiesApiEndpoints.IsPhoneNumber(recipient.To));
+
+        if (invalidIndex >= 0)
+        {
+            return $"Nothing was queued: give the phone number in E.164 form, such as +15551234567; '{recipients[invalidIndex].To}' is not.";
         }
 
         var profileId = AIModuleTools.ReadString(arguments, "aiProfileId");
@@ -137,6 +164,23 @@ internal sealed class StartAIActivityTool : AIFunction
         if (!validTime)
         {
             return "Nothing was queued: scheduledAt is not a date and time.";
+        }
+
+        if (!AIModuleTools.TryReadObject(arguments, "variables", out var variablesObject))
+        {
+            return "Nothing was queued: variables must be an object of names and text values.";
+        }
+
+        var variables = new List<KeyValuePair<string, string>>();
+
+        foreach (var (name, value) in variablesObject ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(name) || value is not JsonValue text || !text.TryGetValue<string>(out var variable))
+            {
+                return $"Nothing was queued: the variable '{name}' must have a text value.";
+            }
+
+            variables.Add(new KeyValuePair<string, string>(name.Trim(), variable));
         }
 
         var fromAddressId = AIModuleTools.ReadString(arguments, "fromAddressId");
@@ -165,58 +209,145 @@ internal sealed class StartAIActivityTool : AIFunction
             return $"Nothing was queued: the subject '{subject}' is not configured under Subject Flows. Call listSubjectFlows to see the subjects.";
         }
 
-        var contactId = AIModuleTools.ReadString(arguments, "contactId");
-        ContentItem contact = null;
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var starter = services.GetRequiredService<AIActivityStarter>();
+        var localClock = services.GetService<ILocalClock>();
+        var queued = new List<object>();
+        var refused = new List<object>();
+        string firstRefusal = null;
+        OmnichannelActivity last = null;
 
-        if (contactId is not null)
+        foreach (var recipient in recipients)
         {
-            contact = await services.GetRequiredService<IContentManager>().GetAsync(contactId, VersionOptions.Latest);
+            ContentItem contact = null;
 
-            if (contact is null)
+            if (recipient.ContactId is not null)
             {
-                return $"Nothing was queued: no contact has the ID '{contactId}'.";
+                contact = await contentManager.GetAsync(recipient.ContactId, VersionOptions.Latest);
+
+                if (contact is null)
+                {
+                    firstRefusal ??= $"no contact has the ID '{recipient.ContactId}'.";
+                    refused.Add(new { to = recipient.To, reason = $"No contact has the ID '{recipient.ContactId}'." });
+
+                    continue;
+                }
             }
+
+            // The processor screens again when it places the activity; refusing now what is already known saves a queued
+            // activity that would only fail, and tells the person why straight away.
+            var refusal = await ScreenAsync(services, channel, recipient.To, contact, cancellationToken);
+
+            if (refusal is not null)
+            {
+                firstRefusal ??= refusal;
+                refused.Add(new { to = recipient.To, reason = refusal });
+
+                continue;
+            }
+
+            last = await starter.StartAsync(new AIActivityStartRequest
+            {
+                Channel = channel,
+                AIProfileId = profileId,
+                Destination = recipient.To,
+                ChannelEndpointId = fromAddressId,
+                CampaignId = campaignId,
+                SubjectContentType = subject,
+                ContactContentItemId = contact?.ContentItemId,
+                Variables = [.. variables],
+                Source = Source,
+                ScheduledUtc = scheduledUtc,
+            });
+
+            queued.Add(new
+            {
+                activityId = last.ItemId,
+                to = last.PreferredDestination,
+                contactId = last.ContactContentItemId,
+                status = last.Status.ToString(),
+            });
         }
 
-        // The processor screens again when it places the activity; refusing now what is already known saves a queued
-        // activity that would only fail, and tells the person why straight away.
-        var refusal = await ScreenAsync(services, channel, to, contact, cancellationToken);
-
-        if (refusal is not null)
+        if (queued.Count == 0)
         {
-            return "Nothing was queued: " + refusal;
+            return recipients.Count == 1
+                ? "Nothing was queued: " + firstRefusal
+                : AIModuleTools.Json(new { queued = false, refused, message = "Nothing was queued: every recipient was refused." });
         }
-
-        var activity = await services.GetRequiredService<AIActivityStarter>().StartAsync(new AIActivityStartRequest
-        {
-            Channel = channel,
-            AIProfileId = profileId,
-            Destination = to,
-            ChannelEndpointId = fromAddressId,
-            CampaignId = campaignId,
-            SubjectContentType = subject,
-            ContactContentItemId = contact?.ContentItemId,
-            Source = Source,
-            ScheduledUtc = scheduledUtc,
-        });
 
         var now = services.GetRequiredService<IClock>().UtcNow;
+        var message = last.ScheduledUtc > now.AddMinutes(1)
+            ? "The activities are scheduled. Each is screened for opt-out, do-not-call and numbers not in service when it is placed; read its status with getOmnichannelActivity."
+            : "The activities are queued and will be placed shortly, after each is screened for opt-out, do-not-call and numbers not in service; read their status with getOmnichannelActivity.";
+
+        if (recipients.Count == 1)
+        {
+            return AIModuleTools.Json(new
+            {
+                queued = true,
+                activityId = last.ItemId,
+                kind = last.Kind.ToString(),
+                channel = last.Channel,
+                status = last.Status.ToString(),
+                to = last.PreferredDestination,
+                contactId = last.ContactContentItemId,
+                scheduled = await AIModuleTools.ToLocalAsync(localClock, last.ScheduledUtc),
+                message,
+            });
+        }
 
         return AIModuleTools.Json(new
         {
             queued = true,
-            activityId = activity.ItemId,
-            kind = activity.Kind.ToString(),
-            channel = activity.Channel,
-            status = activity.Status.ToString(),
-            to = activity.PreferredDestination,
-            contactId = activity.ContactContentItemId,
-            scheduled = await AIModuleTools.ToLocalAsync(services.GetService<ILocalClock>(), activity.ScheduledUtc),
-            message = activity.ScheduledUtc > now.AddMinutes(1)
-                ? "The activity is scheduled. It is screened for opt-out, do-not-call and numbers not in service when it is placed; read its status with getOmnichannelActivity."
-                : "The activity is queued and will be placed shortly, after it is screened for opt-out, do-not-call and numbers not in service; read its status with getOmnichannelActivity.",
+            channel = last.Channel,
+            scheduled = await AIModuleTools.ToLocalAsync(localClock, last.ScheduledUtc),
+            activities = queued,
+            refused,
+            message,
         });
     }
+
+    // The single recipient in to (with contactId), or the list in recipients; null when neither or too many are given.
+    private static List<(string To, string ContactId)> ReadRecipients(AIFunctionArguments arguments)
+    {
+        var to = AIModuleTools.ReadString(arguments, "to");
+
+        if (!arguments.TryGetValue("recipients", out var value) || value is null)
+        {
+            return to is null ? null : [(to, AIModuleTools.ReadString(arguments, "contactId"))];
+        }
+
+        if (to is not null || ToNode(value) is not JsonArray items)
+        {
+            return null;
+        }
+
+        var recipients = new List<(string, string)>();
+
+        foreach (var entry in items)
+        {
+            if (entry is not JsonObject item)
+            {
+                return null;
+            }
+
+            AIModuleTools.TryReadText(item, "to", out var number);
+            AIModuleTools.TryReadText(item, "contactId", out var contactId);
+            recipients.Add((number?.Trim(), string.IsNullOrWhiteSpace(contactId) ? null : contactId.Trim()));
+        }
+
+        return recipients.Count is 0 or > 25 ? null : recipients;
+    }
+
+    private static JsonNode ToNode(object value)
+        => value switch
+        {
+            JsonNode node => node.DeepClone(),
+            JsonElement element => JsonNode.Parse(element.GetRawText()),
+            string text => JsonNode.Parse(text),
+            _ => JsonSerializer.SerializeToNode(value),
+        };
 
     private static async Task<string> ScreenAsync(IServiceProvider services, string channel, string to, ContentItem contact, CancellationToken cancellationToken)
     {

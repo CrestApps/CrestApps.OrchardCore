@@ -75,6 +75,43 @@ public sealed class EditorSecretFieldNameTests
         Assert.Contains("is a secret", Assert.Single(errors), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Capture_WhenATextFieldNameHoldsSigningKey_TreatsItAsASecret()
+    {
+        // Arrange: the Mailgun signing key of the inbound e-mail settings has no other secret word in its name.
+        using var services = CreateServices();
+
+        var editor = SiteSettingsEditor.Capture(services, await CreateEditorAsync());
+        var change = JsonNode.Parse($$"""{ "{{Section}}": { "MailgunSigningKey": "key-typed-in-the-chat" } }""").AsObject();
+
+        // Act
+        var errors = SiteSettingsEditor.ValidateChanges(editor, change, out _);
+
+        // Assert
+        Assert.Equal(EditorFieldKind.Secret, GetKind(Assert.Single(editor.Sections), nameof(TurnSettingsViewModel.MailgunSigningKey)));
+        Assert.Contains("is a secret", Assert.Single(errors), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Capture_WhenASwitchIsMarkedSensitive_NeitherShowsNorTakesIt()
+    {
+        // Arrange: a switch that renews the webhook key breaks every provider's webhook, so the chat never sets it.
+        using var services = CreateServices();
+
+        var editor = SiteSettingsEditor.Capture(services, await CreateEditorAsync());
+        var section = Assert.Single(editor.Sections);
+        var change = JsonNode.Parse($$"""{ "{{Section}}": { "RegenerateWebhookKey": true } }""").AsObject();
+
+        // Act
+        var errors = SiteSettingsEditor.ValidateChanges(editor, change, out _);
+        var shown = SiteSettingsEditor.DescribeValues(section);
+
+        // Assert
+        Assert.Equal(EditorFieldKind.Fixed, GetKind(section, nameof(TurnSettingsViewModel.RegenerateWebhookKey)));
+        Assert.False(shown.ContainsKey(nameof(TurnSettingsViewModel.RegenerateWebhookKey)));
+        Assert.Contains("cannot be changed here", Assert.Single(errors), StringComparison.Ordinal);
+    }
+
     private static ServiceProvider CreateServices()
     {
         return new ServiceCollection()
@@ -93,6 +130,7 @@ public sealed class EditorSecretFieldNameTests
             CredentialType = "LongTerm",
             UseDefaultCredentials = true,
             Instructions = "Pay to our bank account 12345678.",
+            MailgunSigningKey = "stored-signing-key",
         };
         editorShape.Metadata.Type = "TurnSettings_Edit";
         editorShape.Metadata.Prefix = Section;
@@ -126,6 +164,11 @@ public sealed class EditorSecretFieldNameTests
 
         [SensitiveValue]
         public string Instructions { get; set; }
+
+        public string MailgunSigningKey { get; set; }
+
+        [SensitiveValue]
+        public bool RegenerateWebhookKey { get; set; }
     }
 
     /// <summary>

@@ -193,8 +193,8 @@ public sealed class TeamCalendarsAIToolsStartup : StartupBase
 }
 
 /// <summary>
-/// Registers the AI tool that resets a calendar's private subscription address when Calendar Feeds and the Orchard Core AI Agent feature are
-/// on.
+/// Registers the AI tools of Calendar Feeds when it and the Orchard Core AI Agent feature are on: resetting a calendar's
+/// private subscription address, and exporting a calendar to or importing events from an .ics file.
 /// </summary>
 [Feature(CalendarsConstants.Features.Feeds)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -220,5 +220,54 @@ public sealed class CalendarFeedsAIToolsStartup : StartupBase
             .WithCategory(S["Calendar"])
             .Selectable()
             .AsSecurity();
+
+        services.AddCoreAITool<ExportCalendarTool>(ExportCalendarTool.ToolName)
+            .WithTitle(S["Export Calendar"])
+            .WithDescription(S["Gives the link that downloads a calendar, with all its events, as an .ics file."])
+            .WithCategory(S["Calendar"])
+            .Selectable();
+
+        services.AddCoreAITool<ImportCalendarEventsTool>(ImportCalendarEventsTool.ToolName)
+            .WithTitle(S["Import Calendar Events"])
+            .WithDescription(S["Imports the events of an .ics file already in the media library into a calendar; an event imported before is updated, not added twice."])
+            .WithCategory(S["Calendar"])
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers the AI tools that connect a calendar to an outside calendar and sync it now, when External Calendars and the
+/// Orchard Core AI Agent feature are on. Connecting points the site at an outside address, so it asks for approval.
+/// </summary>
+[Feature(CalendarsConstants.Features.External)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class CalendarExternalAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="CalendarExternalAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public CalendarExternalAIToolsStartup(IStringLocalizer<CalendarExternalAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SetCalendarSubscriptionTool>(SetCalendarSubscriptionTool.ToolName)
+            .WithTitle(S["Set Calendar Subscription"])
+            .WithDescription(S["Connects a calendar to an outside calendar, changes how it syncs, or disconnects it. The address is never returned."])
+            .WithCategory(S["Calendar"])
+            .Selectable()
+            .AsExternal();
+
+        services.AddCoreAITool<SyncCalendarSubscriptionTool>(SyncCalendarSubscriptionTool.ToolName)
+            .WithTitle(S["Sync Calendar Subscription"])
+            .WithDescription(S["Syncs a calendar connected to an outside calendar now, instead of waiting for its schedule."])
+            .WithCategory(S["Calendar"])
+            .Selectable();
     }
 }

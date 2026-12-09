@@ -45,5 +45,18 @@ public sealed class SettingsToolsStartup : StartupBase
             .WithCategory(S["Site Settings"])
             .AsSecurity()
             .Selectable();
+
+        services.AddCoreAITool<GetCustomSettingsTool>(GetCustomSettingsTool.TheName)
+            .WithTitle(S["Get Custom Settings"])
+            .WithDescription(S["Reads one custom settings group (a CustomSettings content type) with its parts and fields; without settingsType it lists the groups you can manage."])
+            .WithCategory(S["Settings"])
+            .Selectable();
+
+        services.AddCoreAITool<SaveCustomSettingsTool>(SaveCustomSettingsTool.TheName)
+            .WithTitle(S["Save Custom Settings"])
+            .WithDescription(S["Changes a custom settings group's fields: send only the parts and fields to change, in the shape getCustomSettings returns them."])
+            .WithCategory(S["Settings"])
+            .AsWrite()
+            .Selectable();
     }
 }

@@ -30,7 +30,7 @@ public sealed class AIChatSessionsToolsStartup : StartupBase
     {
         services.AddCoreAITool<DeleteAIConversationTool>(DeleteAIConversationTool.TheName)
             .WithTitle(S["Delete AI Conversation"])
-            .WithDescription(S["Deletes one AI conversation and its transcript by session id. It cannot be undone. Only your own conversations can be deleted, as on a profile's chat History page."])
+            .WithDescription(S["Deletes an AI conversation and its transcript by session id: your own, or anyone's with the permission to delete all chat sessions (for example on a request to be forgotten), or every conversation of a profile. It cannot be undone."])
             .WithCategory(S["AI Conversations"])
             .AsDestructive()
             .Selectable();

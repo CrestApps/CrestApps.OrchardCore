@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Dispatch.ViewModels;
+using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Models;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
@@ -39,16 +40,9 @@ internal sealed class WorkOrderTechniciansDisplayDriver : DisplayDriver<WorkOrde
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var preferred = Clean(model.PreferredWorkerIds);
-        var excluded = Clean(model.ExcludedWorkerIds);
-
         // Someone can't be both wanted and kept away: being kept away wins.
-        workOrder.PreferredWorkerIds = [.. preferred.Where(id => !excluded.Contains(id))];
-        workOrder.ExcludedWorkerIds = [.. excluded];
+        WorkOrderTechnicians.Set(workOrder, model.PreferredWorkerIds, model.ExcludedWorkerIds);
 
         return Edit(workOrder, context);
     }
-
-    private static List<string> Clean(IEnumerable<string> ids)
-        => [.. (ids ?? []).SelectMany(id => (id ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).Distinct(StringComparer.Ordinal)];
 }

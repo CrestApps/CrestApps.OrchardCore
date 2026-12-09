@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Calendars;
-using System.Globalization;
 using CrestApps.OrchardCore.Classifieds.Models;
 using CrestApps.OrchardCore.Classifieds.Services;
 using CrestApps.OrchardCore.Classifieds.ViewModels;
@@ -65,19 +64,9 @@ internal sealed class ClassifiedPartDisplayDriver : ContentPartDisplayDriver<Cla
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        part.Place = string.IsNullOrWhiteSpace(model.Place) ? null : model.Place.Trim()[..Math.Min(model.Place.Trim().Length, 200)];
-
-        var hasLatitude = TryParse(model.Latitude, out var latitude);
-        var hasLongitude = TryParse(model.Longitude, out var longitude);
-
-        if (hasLatitude != hasLongitude || (hasLatitude && !GeoDistance.IsValid(latitude, longitude)))
+        if (!ClassifiedPartRules.TryApplyLocation(part, model.Place, model.Latitude, model.Longitude))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Latitude), S["Enter both a latitude (-90 to 90) and a longitude (-180 to 180), such as 47.6062 and -122.3321, or neither."]);
-        }
-        else
-        {
-            part.Latitude = hasLatitude ? latitude : null;
-            part.Longitude = hasLongitude ? longitude : null;
         }
 
         // Only staff set a listing's status and dates; a poster's own form leaves them as the moderation made them.
@@ -96,8 +85,8 @@ internal sealed class ClassifiedPartDisplayDriver : ContentPartDisplayDriver<Cla
     {
         model.Status = part.Status;
         model.Place = part.Place;
-        model.Latitude = part.Latitude?.ToString("0.######", CultureInfo.InvariantCulture);
-        model.Longitude = part.Longitude?.ToString("0.######", CultureInfo.InvariantCulture);
+        model.Latitude = ClassifiedPartRules.Format(part.Latitude);
+        model.Longitude = ClassifiedPartRules.Format(part.Longitude);
         model.RejectReason = part.RejectReason;
         model.IsFeatured = part.FeaturedUntilUtc > _clock.UtcNow;
     }
@@ -109,13 +98,6 @@ internal sealed class ClassifiedPartDisplayDriver : ContentPartDisplayDriver<Cla
 
     private bool IsAdmin()
         => _httpContextAccessor.HttpContext is { } httpContext && AdminAttribute.IsApplied(httpContext);
-
-    private static bool TryParse(string value, out double number)
-    {
-        number = 0d;
-
-        return !string.IsNullOrWhiteSpace(value) && double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number);
-    }
 }
 
 /// <summary>

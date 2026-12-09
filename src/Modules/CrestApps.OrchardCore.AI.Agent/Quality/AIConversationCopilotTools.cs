@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.Data.YesSql;
 using CrestApps.Core.Data.YesSql.Indexes.AIChat;
+using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Services;
 using Microsoft.Extensions.AI;
@@ -206,6 +207,12 @@ public sealed class GetAIContactMemoryTool : AICopilotTool
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arguments);
+
+        // As the conversations API's memory endpoint: the permission to manage AI profiles.
+        if (!await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, AIPermissions.ManageAIProfiles))
+        {
+            return AIToolCallerAuthorization.NotAllowedMessage;
+        }
 
         if (!arguments.TryGetFirstString("contactId", out var contactId) || string.IsNullOrWhiteSpace(contactId))
         {

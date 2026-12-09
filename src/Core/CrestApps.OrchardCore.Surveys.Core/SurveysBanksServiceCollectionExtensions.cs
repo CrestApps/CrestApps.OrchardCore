@@ -30,6 +30,7 @@ public static class SurveysBanksServiceCollectionExtensions
         services.TryAddScoped<IQuestionBankManager, QuestionBankManager>();
         services.TryAddScoped<IQuestionBankQueries, QuestionBankQueries>();
         services.TryAddScoped<IQuestionBankChangeDetector, QuestionBankChangeDetector>();
+        services.TryAddScoped<BankQuestionEditor>();
         services.TryAddScoped<SpreadsheetQuestionReader>();
         services.AddSurveyImportFormat<CsvQuestionImportFormat>();
         services.AddSurveyImportFormat<ExcelQuestionImportFormat>();

@@ -135,7 +135,7 @@ public sealed class ActivityToolTests
         var result = await AgentToolTestContext.InvokeAsync(new ListOmnichannelActivitiesTool(), _harness.Build(), new() { ["scope"] = "everything" });
 
         // Assert
-        Assert.Equal("Nothing was listed: scope must be mine, contact or all.", result);
+        Assert.Equal("Nothing was listed: scope must be mine, contact, account or all.", result);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Surveys.Controls;
+using CrestApps.OrchardCore.Surveys.Core.Banks;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -32,7 +33,7 @@ public sealed class QuestionBanksController : Controller
     private readonly BankQuestionStore _questions;
     private readonly ISurveyControlRegistry _controls;
     private readonly IEnumerable<ISurveyImportFormat> _formats;
-    private readonly IDisplayManager<SurveyQuestion> _questionDisplayManager;
+    private readonly BankQuestionEditor _questionEditor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISiteService _siteService;
@@ -53,7 +54,7 @@ public sealed class QuestionBanksController : Controller
     /// <param name="questions">The bank question store.</param>
     /// <param name="controls">The question type registry.</param>
     /// <param name="formats">The import formats.</param>
-    /// <param name="questionDisplayManager">The question editor.</param>
+    /// <param name="questionEditor">The editor of bank questions.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="shapeFactory">The shape factory.</param>
     /// <param name="siteService">The site service.</param>
@@ -70,7 +71,7 @@ public sealed class QuestionBanksController : Controller
         BankQuestionStore questions,
         ISurveyControlRegistry controls,
         IEnumerable<ISurveyImportFormat> formats,
-        IDisplayManager<SurveyQuestion> questionDisplayManager,
+        BankQuestionEditor questionEditor,
         IAuthorizationService authorizationService,
         IShapeFactory shapeFactory,
         ISiteService siteService,
@@ -87,7 +88,7 @@ public sealed class QuestionBanksController : Controller
         _questions = questions;
         _controls = controls;
         _formats = formats;
-        _questionDisplayManager = questionDisplayManager;
+        _questionEditor = questionEditor;
         _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
         _siteService = siteService;
@@ -655,36 +656,24 @@ public sealed class QuestionBanksController : Controller
         return View(model);
     }
 
-    private async Task<BankQuestion> NewQuestionAsync(string bankId, string type)
-    {
-        var preset = _controls.GetPreset(type);
-        var control = _controls.GetControl(preset?.BaseControl ?? type);
-
-        if (control is null)
-        {
-            return null;
-        }
-
-        var question = await _manager.NewQuestionAsync(bankId, control.Name, HttpContext.RequestAborted);
-        preset?.Initialize?.Invoke(question.Question);
-
-        return question;
-    }
+    // A question of a type or preset, through the shared BankQuestionEditor the AI tools save bank questions with too.
+    private Task<BankQuestion> NewQuestionAsync(string bankId, string type)
+        => _questionEditor.NewAsync(bankId, type, HttpContext.RequestAborted);
 
     private async Task<IActionResult> SaveQuestionAsync(QuestionBank bank, BankQuestion question, BankQuestionEditViewModel model, bool isNew)
     {
         model ??= new BankQuestionEditViewModel();
 
-        var editor = await _questionDisplayManager.UpdateEditorAsync(question.Question, _updateModelAccessor.ModelUpdater, isNew, string.Empty, string.Empty);
-
-        question.Tags = SplitTags(model.Tags);
-        question.Difficulty = model.Difficulty;
-        question.Retired = model.Retired;
-
-        if (ModelState.IsValid)
+        // The question editor is posted, the bank's fields applied and the question saved by the shared BankQuestionEditor.
+        var (editor, result) = await _questionEditor.SaveAsync(question, _updateModelAccessor.ModelUpdater, isNew, new BankQuestionFields
         {
-            var result = await _manager.SaveQuestionAsync(question, isNew, HttpContext.RequestAborted);
+            Tags = model.Tags,
+            Difficulty = model.Difficulty,
+            Retired = model.Retired,
+        }, HttpContext.RequestAborted);
 
+        if (result is not null)
+        {
             if (result.Succeeded)
             {
                 await _notifier.SuccessAsync(H["The question was saved."]);
@@ -712,7 +701,7 @@ public sealed class QuestionBanksController : Controller
             QuestionId = isNew ? null : question.ItemId,
             ControlType = question.Question?.ControlType,
             ControlTypeName = DisplayNameOf(control) ?? question.Question?.ControlType,
-            Editor = editor ?? await _questionDisplayManager.BuildEditorAsync(question.Question, _updateModelAccessor.ModelUpdater, isNew, string.Empty, string.Empty),
+            Editor = editor ?? await _questionEditor.BuildEditorAsync(question, _updateModelAccessor.ModelUpdater, isNew),
             Tags = string.Join(", ", question.Tags ?? []),
             Difficulty = question.Difficulty,
             Retired = question.Retired,
@@ -791,9 +780,7 @@ public sealed class QuestionBanksController : Controller
             : control.DisplayName is null ? control.Name : _localizerFactory.Localize(control.DisplayName).Value;
 
     private static List<string> SplitTags(string tags)
-        => string.IsNullOrWhiteSpace(tags)
-            ? []
-            : tags.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        => BankQuestionEditor.SplitTags(tags);
 
     private static void AddRouteValue(RouteData routeData, string key, string value)
     {

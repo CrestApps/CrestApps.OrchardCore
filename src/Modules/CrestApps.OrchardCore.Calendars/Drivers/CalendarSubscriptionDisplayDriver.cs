@@ -83,15 +83,15 @@ internal sealed class CalendarSubscriptionDisplayDriver : DisplayDriver<Calendar
 
         var providerName = string.IsNullOrWhiteSpace(model.SubscriptionProvider) ? ICalendarUrlProvider.ProviderName : model.SubscriptionProvider;
         var provider = _syncService.FindProvider(providerName);
-        var usesAddress = provider?.UsesAddress ?? true;
-        var url = usesAddress ? model.SubscriptionUrl?.Trim() : null;
+        var url = CalendarSubscriptionRules.NormalizeAddress(provider, model.SubscriptionUrl);
+        var problem = CalendarSubscriptionRules.Check(provider, url, model.SubscriptionEnabled);
 
-        if (model.SubscriptionEnabled && provider is null)
+        if (problem.HasFlag(CalendarSubscriptionProblem.ProviderNotAvailable))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubscriptionProvider), S["The provider is not available."]);
         }
 
-        if (model.SubscriptionEnabled && usesAddress && !string.IsNullOrEmpty(url) && !CalendarSubscriptionRules.HasAllowedScheme(url))
+        if (problem.HasFlag(CalendarSubscriptionProblem.AddressScheme))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubscriptionUrl), S["The address must start with https://, http:// or webcal://."]);
         }

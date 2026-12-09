@@ -7,8 +7,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.WorkOrders;
 
 /// <summary>
-/// Registers the work order AI tools: the list, changes and notes, statuses, parts used, checklist answers and completion
-/// of work orders, and their types, checklists, service levels and sub-statuses. They work without Dispatch,
+/// Registers the work order AI tools: the list, changes and notes, statuses, parts used, checklist answers, follow-ups,
+/// sign-off, files and completion of work orders, and their types, checklists, service levels and sub-statuses. They work without Dispatch,
 /// only for a signed-in person with the permission of the matching admin page.
 /// </summary>
 [Feature(WorkOrdersConstants.Features.WorkOrders)]
@@ -29,6 +29,24 @@ public sealed class WorkOrdersAIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<WorkOrderCreateTool>(WorkOrderCreateTool.ToolName)
+            .WithTitle(S["Create a work order"])
+            .WithDescription(S["Creates a work order from a conversation, such as a customer's call."])
+            .WithCategory(S["Field Service"])
+            .Selectable();
+
+        services.AddCoreAITool<WorkOrderStatusTool>(WorkOrderStatusTool.ToolName)
+            .WithTitle(S["Work order status"])
+            .WithDescription(S["Gives a work order's status, due times and, with Dispatch, its visits."])
+            .WithCategory(S["Field Service"])
+            .Selectable();
+
+        services.AddCoreAITool<WorkOrderSummarizeTool>(WorkOrderSummarizeTool.ToolName)
+            .WithTitle(S["Summarize a work order"])
+            .WithDescription(S["Gives a work order's details and history for a technician."])
+            .WithCategory(S["Field Service"])
+            .Selectable();
+
         services.AddCoreAITool<ListWorkOrdersTool>(ListWorkOrdersTool.ToolName)
             .WithTitle(S["List work orders"])
             .WithDescription(S["Lists work orders, newest first, filtered by status (or all open), type, priority, asset and a search on number or summary, with paging. Use it to find a work order's number."])
@@ -72,6 +90,26 @@ public sealed class WorkOrdersAIToolsStartup : StartupBase
             .WithCategory(S["Field Service"])
             .Selectable()
             .AsDestructive();
+
+        services.AddCoreAITool<CreateFollowUpWorkOrderTool>(CreateFollowUpWorkOrderTool.ToolName)
+            .WithTitle(S["Create Follow-up Work Order"])
+            .WithDescription(S["Makes a follow-up work order for the same customer, place and assets, with what it is for."])
+            .WithCategory(S["Field Service"])
+            .Selectable();
+
+        services.AddCoreAITool<SignWorkOrderTool>(SignWorkOrderTool.ToolName)
+            .WithTitle(S["Sign Work Order"])
+            .WithDescription(S["Records who signed off a work order by their typed name, as the work order's page does, so a type that needs a signature can be completed."])
+            .WithCategory(S["Field Service"])
+            .Selectable()
+            .AsWrite()
+            .RequireApproval();
+
+        services.AddCoreAITool<AttachWorkOrderFileTool>(AttachWorkOrderFileTool.ToolName)
+            .WithTitle(S["Attach Work Order File"])
+            .WithDescription(S["Adds a photo or document already in the media library to a work order."])
+            .WithCategory(S["Field Service"])
+            .Selectable();
 
         services.AddCoreAITool<ListWorkOrderSettingsTool>(ListWorkOrderSettingsTool.ToolName)
             .WithTitle(S["List work order settings"])

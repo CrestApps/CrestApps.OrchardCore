@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
@@ -11,8 +12,11 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// <summary>
 /// Creates or changes a certification type through the certification manager, whose catalog handler holds the editor's
 /// rules (a unique name, a validity of at least one month, reminders of one day or more). A new type gets the default
-/// reminder 30 days before expiry unless reminder days are given. Only the fields given change. It needs
-/// <see cref="SkillsPermissions.ManageSkills"/>.
+/// reminder 30 days before expiry unless reminder days are given. It also sets the Issued Certificates card's settings
+/// (generated numbers, their prefix and the certificate template, which must be a published Certificate Template), as
+/// that card's driver stores them. Only the fields given change. It needs <see cref="SkillsPermissions.ManageSkills"/>.
+/// A certification path (the learning that leads to the certification) is set with <c>saveCertificationPath</c> of
+/// Learning Certifications, not here.
 /// </summary>
 internal sealed class SaveCertificationTypeTool : SkillsAIToolBase
 {
@@ -21,7 +25,7 @@ internal sealed class SaveCertificationTypeTool : SkillsAIToolBase
     /// </summary>
     public const string TheName = "saveCertificationType";
 
-    private static readonly string[] _fieldNames = ["name", "issuer", "description", "validityMonths", "reminderDays", "requiresDocument", "enabled"];
+    private static readonly string[] _fieldNames = ["name", "issuer", "description", "validityMonths", "reminderDays", "requiresDocument", "enabled", "generateNumbers", "numberPrefix", "certificateTemplateId"];
 
     private static readonly JsonElement _jsonSchema = Schema(
     """
@@ -60,6 +64,18 @@ internal sealed class SaveCertificationTypeTool : SkillsAIToolBase
         "enabled": {
           "type": "boolean",
           "description": "Whether the type is offered for new certificates and skills. A new type is enabled when left out."
+        },
+        "generateNumbers": {
+          "type": "boolean",
+          "description": "Issued certificates: whether the site numbers the certificates it issues for this certification (the Issued Certificates card)."
+        },
+        "numberPrefix": {
+          "type": "string",
+          "description": "Issued certificates: the prefix of a generated number, such as CPR-; six digits follow it. An empty text removes it."
+        },
+        "certificateTemplateId": {
+          "type": "string",
+          "description": "Issued certificates: the content item id of the published Certificate Template the issued certificates are printed with. An empty text removes it."
         }
       },
       "required": [],
@@ -71,7 +87,7 @@ internal sealed class SaveCertificationTypeTool : SkillsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates or updates a certification type: name, issuer, validity in months, reminder days before expiry, document required and enabled. Only the fields given change.";
+    public override string Description => "Creates or updates a certification type: name, issuer, validity in months, reminder days before expiry, document required and enabled, and for the certificates the site issues, generated numbers, their prefix and the certificate template. Only the fields given change. A certification path (the learning that leads to the certification) is set with saveCertificationPath, not here.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -154,6 +170,31 @@ internal sealed class SaveCertificationTypeTool : SkillsAIToolBase
         if (Has(arguments, "enabled"))
         {
             certification.Enabled = ReadBool(arguments, "enabled") ?? certification.Enabled;
+        }
+
+        // The Issued Certificates card's settings, stored as its driver stores them.
+        if (Has(arguments, "generateNumbers"))
+        {
+            certification.GenerateNumbers = ReadBool(arguments, "generateNumbers") ?? certification.GenerateNumbers;
+        }
+
+        if (Has(arguments, "numberPrefix"))
+        {
+            certification.NumberPrefix = ReadString(arguments, "numberPrefix");
+        }
+
+        if (Has(arguments, "certificateTemplateId"))
+        {
+            var templateId = ReadString(arguments, "certificateTemplateId");
+
+            if (templateId is not null
+                && (await services.GetRequiredService<IContentManager>().GetAsync(templateId, VersionOptions.Published) is not { } template
+                    || template.ContentType != SkillsConstants.CertificateTemplateContentType))
+            {
+                return $"Nothing was saved: there is no published certificate template with the id '{templateId}'. Use searchForContentItems with the content type {SkillsConstants.CertificateTemplateContentType} to find one.";
+            }
+
+            certification.CertificateTemplateId = templateId;
         }
 
         var validation = await manager.ValidateAsync(certification, cancellationToken);

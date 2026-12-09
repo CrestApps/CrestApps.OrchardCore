@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Workforce.Controllers;
 [Feature(WorkforceConstants.Features.Portal)]
 public sealed class MyTimeController : Controller
 {
-    private const string Attestation = "I confirm these hours are complete and correct.";
+    internal const string Attestation = "I confirm these hours are complete and correct.";
 
     private readonly IAuthorizationService _authorizationService;
     private readonly MyWorkPortal _portal;

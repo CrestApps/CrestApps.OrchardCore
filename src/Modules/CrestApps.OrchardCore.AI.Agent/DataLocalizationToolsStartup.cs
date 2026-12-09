@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.DataLocalization;
+using CrestApps.OrchardCore.AI.Agent.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -37,6 +38,12 @@ public sealed class DataLocalizationToolsStartup : StartupBase
         services.AddCoreAITool<SaveDynamicTranslationsTool>(SaveDynamicTranslationsTool.TheName)
             .WithTitle(S["Save Dynamic Translations"])
             .WithDescription(S["Adds or changes translations of dynamic strings for one culture; strings not sent keep their current translation. The culture must be one of the site's supported cultures."])
+            .WithCategory(S["Localization"])
+            .Selectable();
+
+        services.AddCoreAITool<GetTranslationStatisticsTool>(GetTranslationStatisticsTool.TheName)
+            .WithTitle(S["Get Translation Statistics"])
+            .WithDescription(S["Shows how much of each culture's dynamic strings is translated, overall and by context (content types, permissions and the rest)."])
             .WithCategory(S["Localization"])
             .Selectable();
     }

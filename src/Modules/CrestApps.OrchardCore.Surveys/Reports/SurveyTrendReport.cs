@@ -69,36 +69,23 @@ internal sealed class SurveyTrendReport : IReport
             });
         }
 
-        var period = context.Filter.GetOrDefault<string>(SurveyReportKeys.TrendPeriod) ?? "week";
+        var period = context.Filter.GetOrDefault<string>(SurveyReportKeys.TrendPeriod) ?? SurveyTrendPeriods.Week;
         // Weeks start on the site's first day, as the weekly response limits count them, whatever the viewer's culture.
-        var firstDay = await _weekStart.GetFirstDayOfWeekAsync();
-        var buckets = new SortedDictionary<DateTime, List<decimal>>();
-
-        foreach (var (completedUtc, value) in await _queries.ListNumberValuesAsync(scope.AnswerFilter, question.Id, cancellationToken))
-        {
-            // An anonymous survey's answers are bucketed by their day in the site's time zone, never the viewer's, so a
-            // viewer who steps their own time zone can't watch an answer move between buckets and learn its hour.
-            var local = scope.IsAnonymous ? await _data.SiteDayAsync(completedUtc) : (await _data.ToLocalAsync(completedUtc)).Date;
-            var key = period switch
-            {
-                "day" => local,
-                "month" => new DateTime(local.Year, local.Month, 1, 0, 0, 0, DateTimeKind.Unspecified),
-                _ => local.AddDays(-(((int)local.DayOfWeek - (int)firstDay + 7) % 7)),
-            };
-
-            if (!buckets.TryGetValue(key, out var values))
-            {
-                buckets[key] = values = [];
-            }
-
-            values.Add(value);
-        }
+        // An anonymous survey's answers are bucketed by their day in the site's time zone, never the viewer's, so a viewer
+        // who steps their own time zone can't watch an answer move between buckets and learn its hour.
+        var buckets = await SurveyTrendPeriods.BucketAsync(
+            await _queries.ListNumberValuesAsync(scope.AnswerFilter, question.Id, cancellationToken),
+            period,
+            await _weekStart.GetFirstDayOfWeekAsync(),
+            async completedUtc => scope.IsAnonymous ? await _data.SiteDayAsync(completedUtc) : (await _data.ToLocalAsync(completedUtc)).Date);
 
         var rows = new List<ReportRow>();
         var hidden = 0;
 
-        foreach (var (start, values) in buckets)
+        foreach (var bucket in buckets)
         {
+            var (start, values) = (bucket.Start, bucket.Values);
+
             if (scope.IsTooSmall(values.Count))
             {
                 hidden++;

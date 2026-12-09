@@ -85,6 +85,11 @@ internal sealed class AIConfigurationToolHarness
 
     public List<(string Permission, object Resource, bool Visitor)> Checks { get; } = [];
 
+    /// <summary>
+    /// Gets or sets a last change to the services, made before the provider is built.
+    /// </summary>
+    public Action<IServiceCollection> Configure { get; set; }
+
     public ServiceProvider Build()
     {
         var httpContext = new DefaultHttpContext();
@@ -136,6 +141,8 @@ internal sealed class AIConfigurationToolHarness
 
         services.AddCoreAITool<FakeTool>(SafeToolName).WithTitle("Safe").WithDescription("Safe").WithCategory("Test").Selectable();
         services.AddCoreAITool<FakeTool>(PowerfulToolName).WithTitle("Powerful").WithDescription("Powerful").WithCategory("Test").Selectable();
+
+        Configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

@@ -56,6 +56,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IOrderEventHandler, LearningOrderEventHandler>();
         services.AddScoped<LearningPurchaseFulfillment>();
         services.AddScoped<LearningPurchaseProcessor>();
+        services.AddScoped<LearningSeatsPortal>();
         services.AddSingleton<IBackgroundTask, LearningFulfillmentBackgroundTask>();
         services.AddNavigationProvider<LearningSeatsAccountMenu>();
         services.AddPersonalDataContributor<LearningCommercePersonalDataContributor>();

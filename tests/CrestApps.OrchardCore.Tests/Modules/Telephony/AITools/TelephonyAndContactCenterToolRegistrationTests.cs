@@ -31,6 +31,14 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
         (RebuildIntervalStatisticsTool.TheName, false, typeof(IntervalStatisticsAIToolsStartup), "Contact Center"),
         (GetContactCenterHealthTool.TheName, false, typeof(HealthAIToolsStartup), "Contact Center"),
         (DialFromSoftPhoneTool.TheName, true, typeof(SoftPhoneAIToolsStartup), "Telephony"),
+        (ListMySoftPhoneHistoryTool.TheName, false, typeof(SoftPhoneAIToolsStartup), "Telephony"),
+        (MarkMyVoicemailsReadTool.TheName, false, typeof(SoftPhoneAIToolsStartup), "Telephony"),
+        (ControlMySoftPhoneCallTool.TheName, true, typeof(SoftPhoneAIToolsStartup), "Telephony"),
+        (DeleteMyVoicemailTool.TheName, true, typeof(VoiceAIToolsStartup), "Contact Center"),
+        (SetMyVoicemailGreetingTool.TheName, false, typeof(VoiceAIToolsStartup), "Contact Center"),
+        (TransferMyContactCenterCallTool.TheName, true, typeof(VoiceAIToolsStartup), "Contact Center"),
+        (SetOutboundLineAgentsTool.TheName, false, typeof(VoiceAIToolsStartup), "Contact Center"),
+        (RespondToMyCallOfferTool.TheName, false, typeof(InboundVoiceAIToolsStartup), "Contact Center"),
         (GetTelnyxConnectionStatusTool.TheName, false, typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup), "Telephony"),
         (ListTelnyxNumbersTool.TheName, false, typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup), "Telephony"),
         (SearchTelnyxAvailableNumbersTool.TheName, false, typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup), "Telephony"),
@@ -39,6 +47,7 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
         (ImportLocalDncListTool.TheName, true, typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup), "Telephony"),
         (SetLocalDncListImportStateTool.TheName, true, typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup), "Telephony"),
         (DeleteLocalDncListTool.TheName, true, typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup), "Telephony"),
+        (GetLocalDncListImportErrorsTool.TheName, false, typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup), "Telephony"),
     ];
 
     private static readonly Dictionary<Type, (string Feature, string[] Required)> _features = new()
@@ -50,6 +59,8 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
         [typeof(SoftPhoneAIToolsStartup)] = (TelephonyConstants.Feature.SoftPhoneCore, [AIFeatureIds.Agent]),
         [typeof(CrestApps.OrchardCore.Telnyx.AIToolsStartup)] = (TelnyxConstants.Feature.Area, [AIFeatureIds.Agent]),
         [typeof(CrestApps.OrchardCore.DncRegistry.AIToolsStartup)] = (DncRegistryConstants.Features.Local, [AIFeatureIds.Agent]),
+        [typeof(VoiceAIToolsStartup)] = (ContactCenterConstants.Feature.Voice, [AIFeatureIds.Agent]),
+        [typeof(InboundVoiceAIToolsStartup)] = (ContactCenterConstants.Feature.InboundVoice, [AIFeatureIds.Agent]),
     };
 
     public static TheoryData<string, bool> Tools
@@ -106,13 +117,13 @@ public sealed class TelephonyAndContactCenterToolRegistrationTests
     }
 
     [Fact]
-    public void Startups_RegisterFourteenToolsWithFiveApprovals()
+    public void Startups_RegisterTheirToolsWithTheirApprovals()
     {
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
 
-        Assert.Equal(14, tools.Count);
-        Assert.Equal(14, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(5, tools.Count(tool => tool.RequiresApproval));
+        Assert.Equal(_tools.Length, tools.Count);
+        Assert.Equal(_tools.Length, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(_tools.Count(tool => tool.RequiresApproval), tools.Count(tool => tool.RequiresApproval));
     }
 
     private static IReadOnlyDictionary<string, AIToolDefinitionEntry> GetTools(Type startupType)

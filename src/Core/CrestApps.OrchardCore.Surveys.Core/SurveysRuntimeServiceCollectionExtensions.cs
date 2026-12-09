@@ -62,6 +62,7 @@ public static class SurveysRuntimeServiceCollectionExtensions
         services.TryAddScoped<ISurveyWeekStartProvider, SiteCultureWeekStartProvider>();
         services.TryAddScoped<SurveyParticipationService>();
         services.TryAddScoped<SurveyResponseCounter>();
+        services.TryAddScoped<SurveyMyResponses>();
         services.TryAddScoped<SurveyAccessEvaluator>();
         services.TryAddScoped<ISurveyStartCheck, SurveyStartCheck>();
         services.TryAddScoped<SurveyContextGuard>();

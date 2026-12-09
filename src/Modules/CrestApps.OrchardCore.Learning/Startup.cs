@@ -88,9 +88,15 @@ public sealed class Startup : StartupBase
         services.AddLearningCore();
         services.Configure<LearningUpkeepOptions>(_configuration.GetSection("CrestApps:Learning:Upkeep"));
         services.AddScoped<CourseEditorOptions>();
+        services.AddScoped<CourseSettingsEditor>();
+        services.AddScoped<CourseOutlineEditor>();
+        services.AddScoped<CourseItemSettingsEditor>();
+        services.AddScoped<CourseContentSaver>();
         services.AddUserAudienceRuleSource<CourseLearnerAudienceRuleSource>();
         services.AddScoped<EnrollmentListService>();
         services.AddScoped<LearningRefusalText>();
+        services.AddScoped<LearnerOwnRecords>();
+        services.AddScoped<LearnerRecordsLister>();
         services.AddScoped<LearnerUserLookup>();
         services.AddPersonalDataContributor<LearningPersonalDataContributor>();
         services.AddScoped<LearnerRecordSummaryService>();

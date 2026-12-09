@@ -416,7 +416,7 @@ The **Payroll AI Tools** feature (`CrestApps.OrchardCore.Payroll.AI`, depends on
 | Explain my pay statement | `payrollMyPayStatement` | My Pay, `ViewOwnPay` | The person's own final statement (the latest, or `number`): each line with its code, type, hours, rate and amount, gross and net, how net pay was paid (deposit or check, never the account), the balances, and the change of each kind of line since their statement before it (`PayStatementComparison`). |
 | What changed since the last pay run | `payrollPayRunChanges` | The pay run page, `ViewPayRuns` for its employer | A run (`run`, its number) against the latest paid run before it of the same employer and pay schedule: the change in totals, who joined or left, and whose net pay changed most (25 at most) with the lines that made the difference. A run of an employer the person may not see is not found. |
 
-Neither tool returns a tax id or a bank account number, and both run as the signed-in person.
+Neither tool returns a tax id or a bank account number, and both run as the signed-in person. Pay is private, so, as the Payroll pages do, both answer only after the person confirmed their password in the last minutes; otherwise they give the link that asks for it and comes back to the page the chat runs on, and the person asks again once they confirmed.
 
 ## Payroll journal
 

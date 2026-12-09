@@ -66,6 +66,9 @@ internal static class SkillsToolResults
             reminderDays = certification.ReminderDays,
             requiresDocument = certification.RequiresDocument,
             enabled = certification.Enabled,
+            generateNumbers = certification.GenerateNumbers,
+            numberPrefix = certification.NumberPrefix,
+            certificateTemplateId = certification.CertificateTemplateId,
         };
 
     /// <summary>
@@ -76,8 +79,9 @@ internal static class SkillsToolResults
     /// <param name="certifications">The certification types by id.</param>
     /// <param name="names">The subject names by <see cref="SkillSubject.Key"/>.</param>
     /// <param name="today">Today, to tell whether it counts.</param>
+    /// <param name="includeVerificationCode">Whether to show the code of a certificate the site issued, which proves it on the public verification page.</param>
     /// <returns>The description.</returns>
-    public static async Task<object> CertificateAsync(IServiceProvider services, CertificationRecord record, IReadOnlyDictionary<string, Certification> certifications, IReadOnlyDictionary<string, string> names, DateOnly today)
+    public static async Task<object> CertificateAsync(IServiceProvider services, CertificationRecord record, IReadOnlyDictionary<string, Certification> certifications, IReadOnlyDictionary<string, string> names, DateOnly today, bool includeVerificationCode = false)
         => new
         {
             id = record.ItemId,
@@ -98,6 +102,8 @@ internal static class SkillsToolResults
             revokedBy = record.RevokedBy,
             revokedAt = await SkillsAIToolBase.LocalAsync(services, record.RevokedUtc),
             notes = record.Notes,
+            issuedBySite = string.IsNullOrEmpty(record.VerificationCode) ? (bool?)null : true,
+            verificationCode = includeVerificationCode ? CertificateVerificationCodes.Format(record.VerificationCode) : null,
         };
 
     /// <summary>

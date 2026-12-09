@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Microsoft.Extensions.DependencyInjection;
 using CrestApps.OrchardCore.Teams.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -126,7 +128,8 @@ public sealed class TimeClockKiosksController : Controller
             Name = item.Name,
             TeamId = item.TeamId,
             Enabled = item.Enabled,
-            NewAddress = TempData["KioskToken"] is string token ? KioskUrl(token) : null,
+            NewAddress = (TempData["KioskToken"] as string ?? HttpContext.RequestServices.GetRequiredService<KioskAddressDisplay>()
+                .Take(User.FindFirstValue(ClaimTypes.NameIdentifier), item)) is string token ? KioskUrl(token) : null,
         };
 
         await PopulateAsync(model);

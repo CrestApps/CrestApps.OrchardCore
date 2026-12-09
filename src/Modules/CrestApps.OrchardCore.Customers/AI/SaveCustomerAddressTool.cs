@@ -99,45 +99,24 @@ internal sealed class SaveCustomerAddressTool : CustomersAIToolBase
             return $"Nothing was changed: the customer has no address with the id '{addressId}'. Use getCustomer for their addresses, or leave addressId out to add one.";
         }
 
-        var model = new CustomerAddressViewModel
+        var (model, formError) = BuildAddressForm(arguments, customer, existing);
+
+        if (model is null)
         {
-            Label = Has(arguments, "label") ? ReadString(arguments, "label") : existing?.Label,
-            IsDefaultBilling = Has(arguments, "isDefaultBilling")
-                ? ReadBool(arguments, "isDefaultBilling") == true
-                : existing is null ? customer.GetDefaultBillingAddress() is null : string.Equals(customer.DefaultBillingAddressId, existing.AddressId, StringComparison.Ordinal),
-            IsDefaultShipping = Has(arguments, "isDefaultShipping")
-                ? ReadBool(arguments, "isDefaultShipping") == true
-                : existing is null ? customer.GetDefaultShippingAddress() is null : string.Equals(customer.DefaultShippingAddressId, existing.AddressId, StringComparison.Ordinal),
-        };
+            return $"Nothing was changed: {formError}";
+        }
 
         Address address;
 
-        if (ReadJson(arguments, "address") is { } addressJson)
+        if (model.Address is not null)
         {
-            if (!AddressArguments.TryRead(addressJson, includeRecipient: true, out var entered, out var addressError))
-            {
-                return $"Nothing was changed: {addressError}";
-            }
-
-            // What the editor would show before the person typed: a new address starts with the customer's own details,
-            // a changed one keeps its recipient and phone.
-            var start = existing?.Address ?? CustomerAddressBook.NewAddressFor(customer);
-            var editor = AddressEditorViewModel.From(entered);
-
-            editor.Name ??= start?.Name;
-            editor.Company ??= start?.Company;
-            editor.Phone ??= start?.Phone;
-            model.Address = editor;
-
             var modelState = new ModelStateDictionary();
 
             address = await services.GetRequiredService<CustomerAddressBook>().ValidateAsync(customer, model, existing is null, modelState);
 
             if (address is null)
             {
-                var messages = modelState.Values.SelectMany(entry => entry.Errors).Select(entry => entry.ErrorMessage).Where(message => !string.IsNullOrEmpty(message));
-
-                return $"Nothing was changed: {string.Join(" ", messages)} The address editor on the admin page shows which fields the country needs.";
+                return $"Nothing was changed: {DescribeErrors(modelState)} The address editor on the admin page shows which fields the country needs.";
             }
         }
         else if (existing is null)

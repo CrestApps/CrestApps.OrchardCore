@@ -160,10 +160,7 @@ public sealed class PayrollFilingsController : Controller
             return Forbid();
         }
 
-        // Rule C: a deposit counted in a filed return is part of it.
-        var quarter = ((deposit.PeriodEnd.Month - 1) / 3) + 1;
-        var filed = (await _filings.ListByEmployersAsync([deposit.EmployerId]))
-            .Any(filing => filing.Status != PayrollFilingStatus.Draft && filing.Year == deposit.PeriodEnd.Year && (filing.Quarter == 0 || filing.Quarter == quarter));
+        var filed = await PayrollDepositUsage.IsFiledAsync(_filings, deposit, HttpContext.RequestAborted);
 
         if (filed)
         {

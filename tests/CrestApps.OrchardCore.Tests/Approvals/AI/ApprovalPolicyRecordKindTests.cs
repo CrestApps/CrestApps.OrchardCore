@@ -12,13 +12,14 @@ namespace CrestApps.OrchardCore.Tests.Approvals.AI;
 
 /// <summary>
 /// Approval policies are the read-only <c>approvalPolicy</c> record kind, under Manage approval policies: their editor
-/// posts stages with lists of approver rules, which the editor replay cannot post. The kind shows a policy saved before
+/// posts stages with lists of approver rules, which the editor replay cannot post, so saveApprovalPolicy and
+/// deleteApprovalPolicy write them. The kind shows a policy saved before
 /// stages as its one stage, as the editor does.
 /// </summary>
 public sealed class ApprovalPolicyRecordKindTests
 {
     [Fact]
-    public void Startup_RegistersThreeTools_AndAReadOnlyApprovalPolicyKind_OnTheApprovalsFeature()
+    public void Startup_RegistersSixTools_AndAReadOnlyApprovalPolicyKind_SavedAndDeletedByItsTools_OnTheApprovalsFeature()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -34,12 +35,17 @@ public sealed class ApprovalPolicyRecordKindTests
         var feature = typeof(ApprovalsAIToolsStartup).GetCustomAttributes(typeof(FeatureAttribute), inherit: false).Cast<FeatureAttribute>().Single();
 
         // Assert
-        Assert.Equal(3, tools.Count);
+        Assert.Equal(6, tools.Count);
         Assert.Contains(ListApprovalRequestsTool.TheName, tools.Keys);
         Assert.Contains(GetApprovalRequestTool.TheName, tools.Keys);
         Assert.Contains(DecideApprovalRequestTool.TheName, tools.Keys);
+        Assert.Contains(WithdrawApprovalRequestTool.TheName, tools.Keys);
+        Assert.Contains(SaveApprovalPolicyTool.TheName, tools.Keys);
+        Assert.Contains(DeleteApprovalPolicyTool.TheName, tools.Keys);
         Assert.Equal("approvalPolicy", kind.Name);
         Assert.False(kind.CanWrite);
+        Assert.Equal(SaveApprovalPolicyTool.TheName, kind.SaveToolName);
+        Assert.Equal(DeleteApprovalPolicyTool.TheName, kind.DeleteToolName);
         Assert.Equal(ApprovalsPermissions.ManageApprovalPolicies, kind.Permission);
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(ApprovalsConstants.Features.Approvals, feature.FeatureName);

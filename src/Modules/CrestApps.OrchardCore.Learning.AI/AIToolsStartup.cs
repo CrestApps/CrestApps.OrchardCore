@@ -1,5 +1,4 @@
 using CrestApps.Core.AI;
-using CrestApps.OrchardCore.Learning.AI.Services;
 using CrestApps.OrchardCore.Learning.AI.Tools;
 using CrestApps.OrchardCore.Learning.Assessments;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,8 +8,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Learning.AI;
 
 /// <summary>
-/// Registers the Learning AI tools that administrators can pick on AI profiles: the learner's progress and next lesson,
-/// and the overdue and expiring learners within the caller's scope. They need the Orchard Core AI Agent feature.
+/// Registers the Learning AI tools that administrators can pick on AI profiles: the learner's progress and next lesson.
+/// They need the Orchard Core AI Agent feature. The overdue and expiring learner lists moved to the Learning module.
 /// </summary>
 [RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
@@ -38,18 +37,6 @@ public sealed class AIToolsStartup : StartupBase
         services.AddCoreAITool<MyNextLessonTool>(LearningAIConstants.Tools.MyNextLesson)
             .WithTitle(S["My next lesson"])
             .WithDescription(S["Finds the next lesson the signed-in learner can open."])
-            .WithCategory(S["Learning"])
-            .Selectable();
-
-        services.AddCoreAITool<OverdueLearnersTool>(LearningAIConstants.Tools.OverdueLearners)
-            .WithTitle(S["Overdue learners"])
-            .WithDescription(S["Lists the learners whose course is overdue, within the user's scope."])
-            .WithCategory(S["Learning"])
-            .Selectable();
-
-        services.AddCoreAITool<ExpiringLearnersTool>(LearningAIConstants.Tools.ExpiringLearners)
-            .WithTitle(S["Learners whose access ends soon"])
-            .WithDescription(S["Lists the learners whose access to a course ends soon, within the user's scope."])
             .WithCategory(S["Learning"])
             .Selectable();
     }

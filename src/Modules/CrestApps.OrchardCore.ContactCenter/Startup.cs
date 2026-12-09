@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Configuration;
+using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.ContactCenter.BackgroundTasks;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.HealthChecks;
@@ -62,6 +63,9 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ContactCenterStorage.CollectionName));
 
         services.ValidateTenantOptionsOnActivation();
+
+        // A business hours schedule a queue, entry point, dialer profile or manual dialing compliance follows is not deleted.
+        services.AddBusinessHoursScheduleUsage<ContactCenterScheduleUsage>();
 
         services
             .AddOptions<ContactCenterRetentionOptions>()
@@ -224,6 +228,7 @@ public sealed class Startup : StartupBase
             .AddSingleton<IVoiceMediaAvailabilityCache, VoiceMediaAvailabilityCache>()
             .AddSingleton<IVoiceMediaUploadCoordinator, VoiceMediaUploadCoordinator>()
             .AddScoped<IVoiceMediaCopyRecorder, DeferredVoiceMediaCopyRecorder>()
+            .AddScoped<IOmnichannelAddressUsageProvider, ContactCenterAddressUsageProvider>()
             .AddScoped<ICatalogEntryHandler<VoiceMediaItem>, VoiceMediaItemHandler>()
             .AddDisplayDriver<VoiceMediaItem, VoiceMediaItemDisplayDriver>()
             .AddIndexProvider<VoiceMediaItemIndexProvider>()

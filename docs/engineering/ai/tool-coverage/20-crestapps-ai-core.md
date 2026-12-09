@@ -1,5 +1,25 @@
 # CrestApps: AI core
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| AI | `current_date_time`, `generate_chart`, `generate_image` | Direct tools |
+| AI.A2A | `findAgentForTask`, `findToolsForTask`, `listAvailableAgents` | Direct tools |
+| AI.Agent | `cloneAIVoice`, `createAITestCaseFromConversation`, `deleteA2AConnection`, `deleteAIApiKey`, `deleteAIConversation`, `deleteAIDeployment`, `deleteAIPersona`, `deleteAIProfile`, `deleteAIProfileTemplate`, `deleteAIProviderConnection`, `deleteAIToolInstance`, `deleteAIVoice`, `deleteMcpConnection`, `deleteMcpPrompt`, `deleteMcpResource`, `deleteRecord`, `diagnoseAIProfile`, `evaluateAIConversation`, `getAIContactMemory`, `getAIProfileSettings`, `getRecord`, `listA2AConnections`, `listAIAlerts`, `listAIApiKeys`, `listAIConversations`, `listAIDeployments`, `listAIPersonas`, `listAIProfileTemplates`, `listAIProfileVersions`, `listAIProfiles`, `listAIPromptTemplates`, `listAIProviderConnections`, `listAITestCases`, `listAITestRuns`, `listAIToolInstances`, `listAITools`, `listAIVoices`, `listMcpConnections`, `listMcpPrompts`, `listMcpResources`, `listRecords`, `queryChatSessionMetrics`, `reanalyzeAIConversation`, `restoreAIProfileVersion`, `runAITests`, `saveA2AConnection`, `saveAIApiKey`, `saveAIDeployment`, `saveAIPersona`, `saveAIProfile`, `saveAIProfileTemplate`, `saveAIProviderConnection`, `saveAIToolInstance`, `saveMcpConnection`, `saveMcpPrompt`, `saveMcpResource`, `saveRecord`, `setAIContactMemory`, `setAIDeploymentPricing`, `setAIProfileCapabilities`, `simulateAIConversation`, `summarizeAIQuality`, `testAIProfile`, `updateAIProfileSettings`, `viewAIConversation`, `viewAIProfile` | `account-agent`, `agreements-agent`, `ai-integrations-agent`, `ai-knowledge-agent`, `ai-models-agent`, `ai-operations-agent`, `ai-profiles-agent`, `ai-quality-agent`, `assets-agent`, `banking-agent`, `billing-agent`, `calendar-setup-agent`, `contact-center-setup-agent`, `crm-agent`, `estimates-agent`, `field-service-setup-agent`, `finance-setup-agent`, `learning-credentials-agent`, `learning-grading-agent`, `learning-programs-agent`, `mailing-lists-agent`, `marketing-agent`, `marketplace-agent`, `messaging-setup-agent`, `omnichannel-setup-agent`, `payroll-setup-agent`, `point-of-sale-agent`, `sales-channels-agent`, `security-agent`, `service-desk-setup-agent`, `staff-agent`, `store-setup-agent`, `survey-responses-agent`, `tax-filing-agent`, `transactions-agent`, `workforce-planning-agent`, `workforce-requests-agent`, `workforce-scheduling-agent`, `workforce-setup-agent` |
+| AI.Chat.Interactions | `deleteChatInteraction`, `listChatInteractions` | `ai-operations-agent` |
+| AI.DataSources | `current_date_time`, `generate_chart`, `generate_image`, `search_data_sources` | Direct tools |
+| AI.Mcp | `mcp_invoke` | Direct tools |
+| AI.Memory | `list_recent_conversations`, `list_user_memories`, `remove_user_memory`, `save_user_memory`, `search_conversation`, `search_past_conversations`, `search_user_memories` | Direct tools |
+| AI.Personas | `current_date_time`, `generate_chart`, `generate_image` | Direct tools |
+| AI.ToolInstances | `current_date_time`, `generate_chart`, `generate_image` | Direct tools |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts O1, O8 and O9. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: 22 modules under `CrestApps.OrchardCore/src/Modules/` (AI, AI.A2A, AI.Agent, AI.Chat, AI.Chat.Claude, AI.Chat.Copilot, AI.Chat.Interactions, AI.Prompting, AI.Mcp, AI.Mcp.Resources.Ftp, AI.Mcp.Resources.Sftp, AI.WebMcp, AI.Memory, AI.Memory.AzureAI, AI.Memory.Elasticsearch, OpenAI, OpenAI.Azure, Ollama, AzureAIInference, ElevenLabs, Cartesia, NLWeb). All paths below are relative to `CrestApps.OrchardCore/src/` unless they start with `CrestApps.Core/`.

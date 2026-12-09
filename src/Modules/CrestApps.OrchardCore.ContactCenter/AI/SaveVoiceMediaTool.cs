@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core;
@@ -73,7 +74,7 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var manager = services.GetRequiredService<IVoiceMediaItemManager>();
         var id = reader.GetString("id");
         var mediaPath = reader.GetString("mediaPath");
@@ -211,7 +212,7 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
     }
 
     // The file the audio is read from: a media library file the caller may manage, of an audio type the library takes.
-    private static async Task<(MediaAudio File, string Error)> FindAudioAsync(IServiceProvider services, ClaimsPrincipal user, string mediaPath)
+    internal static async Task<(MediaAudio File, string Error)> FindAudioAsync(IServiceProvider services, ClaimsPrincipal user, string mediaPath)
     {
         var store = services.GetService<IMediaFileStore>();
 
@@ -288,5 +289,5 @@ internal sealed class SaveVoiceMediaTool : ContactCenterSetupToolBase
             path.Split('/').All(segment => !string.IsNullOrWhiteSpace(segment) && segment is not "." and not ".." && !segment.EndsWith('.') && !segment.EndsWith(' '));
     }
 
-    private sealed record MediaAudio(IMediaFileStore Store, string Path, long Length, string ContentType);
+    internal sealed record MediaAudio(IMediaFileStore Store, string Path, long Length, string ContentType);
 }

@@ -34,7 +34,7 @@ namespace CrestApps.OrchardCore.Workforce.Controllers;
 [Feature(WorkforceConstants.Features.Portal)]
 public sealed class MyWorkController : Controller
 {
-    private const int ScheduleDays = 28;
+    internal const int ScheduleDays = 28;
 
     private readonly IAuthorizationService _authorizationService;
     private readonly MyWorkPortal _portal;
@@ -706,20 +706,9 @@ public sealed class MyWorkController : Controller
         var kindsOn = new HashSet<string>(kinds ?? [], StringComparer.Ordinal);
         var settings = worker.TryGet<WorkerPortalSettings>(out var stored) ? stored : new WorkerPortalSettings();
 
-        settings.DisabledChannels = _channels.Where(channel => channel.CanBeTurnedOff && !on.Contains(channel.Name)).Select(channel => channel.Name).ToList();
-        // Only the kinds the page offers are changed; the others keep how they were.
-        var offered = KindLabels().Select(kind => kind.Kind).ToHashSet();
-
-        settings.DisabledKinds = [.. settings.DisabledKinds.Where(kind => !offered.Contains(kind)).Concat(offered.Where(kind => !kindsOn.Contains(kind.ToString())))];
-        settings.ReminderMinutes = reminderMinutes is 0 or 15 or 30 or 60 or 120 or 240 ? reminderMinutes : settings.ReminderMinutes;
-        settings.QuietStart = TimeOnly.TryParse(quietStart, CultureInfo.InvariantCulture, out var start) ? start : null;
-        settings.QuietEnd = TimeOnly.TryParse(quietEnd, CultureInfo.InvariantCulture, out var end) ? end : null;
-
-        if (settings.QuietStart is null || settings.QuietEnd is null)
-        {
-            settings.QuietStart = null;
-            settings.QuietEnd = null;
-        }
+        WorkNotificationPreferences.Apply(settings, _channels, on, kindsOn, reminderMinutes,
+            TimeOnly.TryParse(quietStart, CultureInfo.InvariantCulture, out var start) ? start : null,
+            TimeOnly.TryParse(quietEnd, CultureInfo.InvariantCulture, out var end) ? end : null);
         worker.Put(settings);
         await _workerManager.UpdateAsync(worker);
         await _notifier.SuccessAsync(H["Your notification settings have been saved."]);

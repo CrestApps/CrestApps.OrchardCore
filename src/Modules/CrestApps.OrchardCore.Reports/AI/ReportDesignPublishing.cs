@@ -27,7 +27,7 @@ internal static class ReportDesignPublishing
         {
             var when = await FormatLocalAsync(services, workingCopy.ModifiedUtc);
 
-            return (workingCopy.Revision, $"The report '{design.DisplayText}' has unpublished changes in the Report Builder{By(workingCopy.ModifiedByName)}{when}. Publish or discard them in the builder first, so they are not lost.");
+            return (workingCopy.Revision, $"The report '{design.DisplayText}' has unpublished changes in the Report Builder{By(workingCopy.ModifiedByName)}{when}. Publish them in the builder first, or throw them away with discardReportDesignDraft when the job asks for that.");
         }
 
         return (workingCopy.Revision, null);

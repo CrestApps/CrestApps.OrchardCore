@@ -33,7 +33,8 @@ public abstract class WorkforceAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var user = arguments.Services?.GetService<CrestApps.Core.Security.IUserAccessor>()?.User
+            ?? arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
 
         if (user?.Identity?.IsAuthenticated != true)
         {

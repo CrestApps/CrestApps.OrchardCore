@@ -22,6 +22,7 @@ internal sealed class LeadPartDisplayDriver : ContentPartDisplayDriver<LeadPart>
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly CrmRecordEditRules _rules;
 
     internal readonly IStringLocalizer S;
 
@@ -33,6 +34,7 @@ internal sealed class LeadPartDisplayDriver : ContentPartDisplayDriver<LeadPart>
     /// <param name="contentManager">The content manager.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="httpContextAccessor">The HTTP context accessor.</param>
+    /// <param name="rules">The rules of the lead editor.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public LeadPartDisplayDriver(
         INamedCatalog<LeadStatus> statuses,
@@ -40,6 +42,7 @@ internal sealed class LeadPartDisplayDriver : ContentPartDisplayDriver<LeadPart>
         IContentManager contentManager,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
+        CrmRecordEditRules rules,
         IStringLocalizer<LeadPartDisplayDriver> stringLocalizer)
     {
         _statuses = statuses;
@@ -47,6 +50,7 @@ internal sealed class LeadPartDisplayDriver : ContentPartDisplayDriver<LeadPart>
         _contentManager = contentManager;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
+        _rules = rules;
         S = stringLocalizer;
     }
 
@@ -82,11 +86,11 @@ internal sealed class LeadPartDisplayDriver : ContentPartDisplayDriver<LeadPart>
         {
             // A converted lead is the record of what happened before it became a contact. Only someone allowed to
             // correct that record may save it, and even then its status and conversion stay as they were.
-            var user = _httpContextAccessor.HttpContext?.User;
+            var refusal = await _rules.CheckConvertedLeadAsync(part, _httpContextAccessor.HttpContext?.User);
 
-            if (user is null || !await _authorizationService.AuthorizeAsync(user, OmnichannelConstants.Permissions.EditConvertedLead))
+            if (refusal is not null)
             {
-                context.Updater.ModelState.AddModelError(Prefix, S["This lead was converted, so it can no longer be edited. Edit the contact it became instead."]);
+                context.Updater.ModelState.AddModelError(Prefix, refusal);
             }
 
             return Edit(part, context);
@@ -96,16 +100,11 @@ internal sealed class LeadPartDisplayDriver : ContentPartDisplayDriver<LeadPart>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var statuses = await _statuses.GetAllAsync();
-        var status = statuses.FirstOrDefault(entry => entry.ItemId == model.StatusId);
+        var statusError = await _rules.SetLeadStatusAsync(part, model.StatusId);
 
-        if (!string.IsNullOrEmpty(model.StatusId) && (status is null || status.IsConverted))
+        if (statusError is not null)
         {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.StatusId), S["Choose one of the listed statuses. A lead takes the converted status only when it is converted."]);
-        }
-        else
-        {
-            part.StatusId = model.StatusId;
+            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.StatusId), statusError);
         }
 
         return Edit(part, context);

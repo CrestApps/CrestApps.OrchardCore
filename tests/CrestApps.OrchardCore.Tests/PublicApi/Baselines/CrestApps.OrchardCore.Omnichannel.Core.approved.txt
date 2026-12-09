@@ -1812,6 +1812,10 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Services
         System.Threading.Tasks.Task<CrestApps.Core.Models.PageResult<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelActivity>> PageContactManualScheduledAsync(string contentContentItemId, int page, int pageSize, System.Threading.CancellationToken cancellationToken = default);
         System.Threading.Tasks.Task<CrestApps.Core.Models.PageResult<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelActivity>> PageManualScheduledAsync(string userId, int page, int pageSize, CrestApps.OrchardCore.Omnichannel.Core.Models.ListOmnichannelActivityFilter filter, System.Threading.CancellationToken cancellationToken = default);
     }
+    public interface IOmnichannelAddressUsageProvider
+    {
+        System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> GetUsesAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, System.Threading.CancellationToken cancellationToken = default);
+    }
     public interface IOmnichannelChannelEndpointManager : CrestApps.Core.Services.ICatalogManager<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint>, CrestApps.Core.Services.IReadCatalogManager<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint>
     {
         System.Threading.Tasks.ValueTask<CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint> GetByServiceAddressAsync(string channel, string serviceAddress, System.Threading.CancellationToken cancellationToken = default);
@@ -1961,6 +1965,10 @@ namespace CrestApps.OrchardCore.Omnichannel.Core.Services
     {
         public static void Absorb(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint survivor, CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint other) { }
         public static System.Collections.Generic.IReadOnlyDictionary<string, string> Consolidate(System.Collections.Generic.IDictionary<string, CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint> records, System.Func<string, string, string> canonicalize) { }
+    }
+    public static class OmnichannelAddressUsage
+    {
+        public static System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> GetUsesAsync(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelAddressUsageProvider> providers, CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, System.Threading.CancellationToken cancellationToken = default) { }
     }
     public static class OmnichannelAutomationHelper
     {

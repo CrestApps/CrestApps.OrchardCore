@@ -31,7 +31,7 @@ internal sealed class CreditsReviewActionProvider : IEnrollmentReviewActionProvi
         var httpContext = _httpContextAccessor.HttpContext;
         var entries = await _credits.ListReversibleAsync(enrollment.UserId, enrollment.ItemId, cancellationToken);
 
-        if (httpContext is null || entries.Count == 0)
+        if (entries.Count == 0)
         {
             return [];
         }
@@ -45,8 +45,14 @@ internal sealed class CreditsReviewActionProvider : IEnrollmentReviewActionProvi
                 Text = S["Take back the {0} credits this enrollment earned", total],
                 Hint = S["Posts a reversing entry for each, on the same days, so balances and credits requirements no longer count them. The review stays open until you clear it."],
                 Confirmation = S["Take back the {0} credits this enrollment earned?", total],
-                Url = _linkGenerator.GetPathByAction(httpContext, "ReverseCreditsFromReview", "CertificationPaths", new { area = "CrestApps.OrchardCore.Learning.Certifications", enrollmentId = enrollment.ItemId }),
+                Url = Link(httpContext, "ReverseCreditsFromReview", "CertificationPaths", new { area = "CrestApps.OrchardCore.Learning.Certifications", enrollmentId = enrollment.ItemId }),
             },
         ];
     }
+
+    // Without a request (the chat's AI tools), the link has no path base; the action still names the enrollment.
+    private string Link(HttpContext httpContext, string action, string controller, object values)
+        => httpContext is null
+            ? _linkGenerator.GetPathByAction(action, controller, values)
+            : _linkGenerator.GetPathByAction(httpContext, action, controller, values);
 }

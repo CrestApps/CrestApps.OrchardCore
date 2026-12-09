@@ -185,6 +185,16 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
     }
 
     /// <summary>
+    /// Tells whether any asset is of a type, in the database: such a type can't be deleted.
+    /// </summary>
+    /// <param name="typeId">The asset type.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns><see langword="true"/> when an asset uses the type.</returns>
+    public async Task<bool> IsTypeUsedAsync(string typeId, CancellationToken cancellationToken = default)
+        => !string.IsNullOrEmpty(typeId) &&
+            await Session.QueryIndex<AssetIndex>(index => index.AssetTypeId == typeId, collection: CollectionName).FirstOrDefaultAsync(cancellationToken) is not null;
+
+    /// <summary>
     /// Finds the assets whose name, number or serial number contains a text, ordered by name, in the database. A blank
     /// text finds the first assets by name.
     /// </summary>

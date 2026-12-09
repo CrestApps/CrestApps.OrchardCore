@@ -41,6 +41,7 @@ public static class LearningCertificationsCoreServiceCollectionExtensions
         services.TryAddScoped<ExternalLearningSubmissionStore>();
         services.AddQuantityLedger<EducationCreditLedger>(options => options.CollectionName = CertificationsConstants.CreditLedgerCollectionName);
         services.TryAddScoped<IEducationCreditService, DefaultEducationCreditService>();
+        services.TryAddScoped<EducationCreditTypeUsage>();
         services.AddCertificationRequirement<CreditsEarnedRequirement>();
         services.AddEnrollmentObserver<EducationCreditEnrollmentObserver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICertificationExpiryObserver, CertificationSkillsObserver>());

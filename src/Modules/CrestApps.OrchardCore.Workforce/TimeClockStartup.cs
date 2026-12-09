@@ -35,6 +35,7 @@ public sealed class TimeClockStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton<Services.KioskAddressDisplay>();
         services.AddWorkforceTimeClockCore();
         services.AddPersonalDataContributor<TimePunchPersonalDataContributor>();
         services.AddWorkforceTimeClockTimeTracker();

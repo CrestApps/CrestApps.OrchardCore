@@ -50,7 +50,7 @@ public sealed class DeleteOmnichannelRecordTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Deletes one omnichannel cadence or subject flow action by kind (cadence, subjectAction) and id. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord; campaigns, campaign groups and addresses cannot be deleted. This cannot be undone.";
+    public override string Description => "Deletes one omnichannel cadence or subject flow action by kind (cadence, subjectAction) and id. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord; campaigns and campaign groups cannot be deleted, and addresses are deleted with deleteOmnichannelAddress. This cannot be undone.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -76,7 +76,7 @@ public sealed class DeleteOmnichannelRecordTool : AIFunction
             // Nothing is read before the caller's permission is known, so an unknown kind is refused the same way.
             return AIModuleTools.GetCaller(services) is null
                 ? AIToolCallerAuthorization.NotAllowedMessage
-                : "Nothing was deleted: kind must be cadence or subjectAction. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord; campaigns, campaign groups and addresses cannot be deleted.";
+                : "Nothing was deleted: kind must be cadence or subjectAction. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord, addresses with deleteOmnichannelAddress; campaigns and campaign groups cannot be deleted.";
         }
 
         if (!await AIModuleTools.IsAuthorizedAsync(services, permission))

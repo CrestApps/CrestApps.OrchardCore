@@ -1,11 +1,7 @@
-using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CrestApps.OrchardCore.Calendars;
-using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Xapi.Core;
-using CrestApps.OrchardCore.Learning.Xapi.Core.Services;
-using CrestApps.OrchardCore.Learning.Xapi.Core.Validation;
+using CrestApps.OrchardCore.Learning.Xapi.Services;
 using CrestApps.OrchardCore.Learning.Xapi.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,7 +11,6 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
-using OrchardCore.Modules;
 using OrchardCore.Navigation;
 
 namespace CrestApps.OrchardCore.Learning.Xapi.Controllers;
@@ -45,10 +40,8 @@ public sealed class StatementsAdminController : Controller
         ("https://w3id.org/xapi/adl/verbs/waived", "waived"),
     ];
 
-    private readonly XapiStatementStore _store;
+    private readonly XapiStatementBrowser _browser;
     private readonly IAuthorizationService _authorizationService;
-    private readonly LearnerUserLookup _userLookup;
-    private readonly ILocalClock _localClock;
 
     internal readonly IStringLocalizer S;
 
@@ -56,16 +49,12 @@ public sealed class StatementsAdminController : Controller
     /// Initializes a new instance of the <see cref="StatementsAdminController"/> class.
     /// </summary>
     public StatementsAdminController(
-        XapiStatementStore store,
+        XapiStatementBrowser browser,
         IAuthorizationService authorizationService,
-        LearnerUserLookup userLookup,
-        ILocalClock localClock,
         IStringLocalizer<StatementsAdminController> stringLocalizer)
     {
-        _store = store;
+        _browser = browser;
         _authorizationService = authorizationService;
-        _userLookup = userLookup;
-        _localClock = localClock;
         S = stringLocalizer;
     }
 
@@ -88,24 +77,9 @@ public sealed class StatementsAdminController : Controller
 
         options ??= new StatementListOptions();
 
-        var filter = new XapiStatementAdminFilter
-        {
-            Verb = Clean(options.Verb),
-            Activity = Clean(options.Activity),
-            Registration = XapiFormats.IsUuid(Clean(options.Registration)) ? Clean(options.Registration) : null,
-            FromUtc = await LocalDayToUtcAsync(options.From, 0),
-            ToUtc = await LocalDayToUtcAsync(options.To, 1),
-        };
-
-        await AddActorAsync(filter, Clean(options.Actor));
-
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var nothingMatches = !string.IsNullOrEmpty(Clean(options.Registration)) && filter.Registration is null;
-        var (count, items) = nothingMatches
-            ? (0, [])
-            : await _store.PageForAdminAsync(filter, (pager.Page - 1) * pager.PageSize, pager.PageSize, HttpContext.RequestAborted);
+        var (count, rows, filter) = await _browser.PageAsync(options, (pager.Page - 1) * pager.PageSize, pager.PageSize, HttpContext.RequestAborted);
 
-        var rows = await RowsAsync(items);
         var route = new RouteValueDictionary
         {
             ["Options.Actor"] = options.Actor,
@@ -131,7 +105,7 @@ public sealed class StatementsAdminController : Controller
 
         model.List = new AdminListContext<XapiStatementRow>
         {
-            Source = rows,
+            Source = rows.ToList(),
             Pager = await shapeFactory.PagerAsync(pager, count, route),
             ToolbarActions = await shapeFactory.CreateAsync("LearningStatementListFilters", Arguments.From(new { ListModel = model })),
         };
@@ -153,81 +127,22 @@ public sealed class StatementsAdminController : Controller
             return Forbid();
         }
 
-        var record = XapiFormats.IsUuid(id) ? await _store.FindByStatementIdAsync(id, HttpContext.RequestAborted) : null;
+        var row = await _browser.FindAsync(id, HttpContext.RequestAborted);
 
-        if (record is null)
+        if (row is null)
         {
             return NotFound();
         }
 
-        var statement = JsonNode.Parse(record.Statement).AsObject();
-        var row = (await RowsAsync([record]))[0];
+        var statement = JsonNode.Parse(row.Record.Statement).AsObject();
 
         return View(new StatementDetailViewModel
         {
-            Record = record,
+            Record = row.Record,
             Summary = row.Summary,
             Actor = row.Actor,
             Timestamp = XapiAgents.Text(statement["timestamp"]),
             Json = statement.ToJsonString(new JsonSerializerOptions { WriteIndented = true }),
         });
     }
-
-    private async Task<List<XapiStatementRow>> RowsAsync(IReadOnlyList<global::CrestApps.OrchardCore.Learning.Xapi.Models.XapiStatementRecord> records)
-    {
-        // An actor whose account is a user of this site is named by that user's name.
-        var userNames = await _userLookup.GetUserNamesAsync(records.Select(record => record.ActorAccountName).Where(name => !string.IsNullOrEmpty(name)).Distinct());
-
-        return records.Select(record =>
-        {
-            var statement = JsonNode.Parse(record.Statement).AsObject();
-            var summary = XapiStatementSummary.Of(statement);
-            var actor = record.ActorAccountName is { } accountName && userNames.TryGetValue(accountName, out var userName)
-                ? userName
-                : summary.ActorName ?? record.ActorAccountName ?? record.ActorKey ?? S["Anonymous group"].Value;
-
-            return new XapiStatementRow
-            {
-                Record = record,
-                Summary = summary,
-                Actor = actor,
-            };
-        }).ToList();
-    }
-
-    private async Task AddActorAsync(XapiStatementAdminFilter filter, string actor)
-    {
-        if (string.IsNullOrEmpty(actor))
-        {
-            return;
-        }
-
-        if (actor.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase))
-        {
-            filter.ActorKeys.Add("mbox:" + actor);
-
-            return;
-        }
-
-        if (actor.Contains('@'))
-        {
-            filter.ActorKeys.Add("mbox:mailto:" + actor);
-        }
-
-        // A user name names the account a launched course gave the user; otherwise the text is an account name.
-        filter.ActorAccountName = await _userLookup.FindUserIdAsync(actor) ?? actor;
-    }
-
-    private async Task<DateTime?> LocalDayToUtcAsync(string day, int addDays)
-    {
-        if (!DateTime.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-        {
-            return null;
-        }
-
-        return await _localClock.ToUtcLenientAsync(DateTime.SpecifyKind(date.AddDays(addDays), DateTimeKind.Unspecified));
-    }
-
-    private static string Clean(string value)
-        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -215,7 +215,7 @@ public sealed class EstimatesAdminController : Controller
             return NotFound();
         }
 
-        if (estimate.Status != EstimateStatus.Draft)
+        if (!EstimateLifecycle.CanEdit(estimate))
         {
             await _notifier.WarningAsync(H["A sent estimate can't be changed. Revise it instead."]);
 
@@ -247,7 +247,7 @@ public sealed class EstimatesAdminController : Controller
             return NotFound();
         }
 
-        if (estimate.Status != EstimateStatus.Draft)
+        if (!EstimateLifecycle.CanEdit(estimate))
         {
             await _notifier.WarningAsync(H["A sent estimate can't be changed. Revise it instead."]);
 
@@ -480,7 +480,7 @@ public sealed class EstimatesAdminController : Controller
             return NotFound();
         }
 
-        if (estimate.Status != EstimateStatus.Draft)
+        if (!EstimateLifecycle.CanEdit(estimate))
         {
             await _notifier.WarningAsync(H["A sent estimate can't be deleted. Cancel it instead."]);
 

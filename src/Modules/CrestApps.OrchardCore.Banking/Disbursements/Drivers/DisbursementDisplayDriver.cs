@@ -1,6 +1,7 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Banking.Models;
 using CrestApps.OrchardCore.Banking.Services;
+using CrestApps.OrchardCore.Banking.Disbursements.Core.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.Models;
 using CrestApps.OrchardCore.Banking.Disbursements.Services;
 using CrestApps.OrchardCore.Banking.Disbursements.ViewModels;
@@ -129,8 +130,7 @@ internal sealed class DisbursementDisplayDriver : DisplayDriver<Disbursement>
         // A payee picked by bank account is named as the bank knows them, unless a name was typed.
         if (disbursement.DestinationBankAccountId is { } accountId && await _bankAccounts.FindByIdAsync(accountId) is { } account)
         {
-            disbursement.Payee = account.Owner;
-            disbursement.PayeeName ??= account.HolderName;
+            (disbursement.Payee, disbursement.PayeeName) = DisbursementBatchRules.PayeeOf(account, disbursement.PayeeName);
         }
 
         return await EditAsync(disbursement, context);

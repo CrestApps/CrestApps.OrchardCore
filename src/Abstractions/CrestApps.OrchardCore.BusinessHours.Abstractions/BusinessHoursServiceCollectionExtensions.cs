@@ -24,4 +24,21 @@ public static class BusinessHoursServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers a provider that says which of a module's records use a business hours schedule, so a schedule in use
+    /// isn't deleted.
+    /// </summary>
+    /// <typeparam name="TProvider">The usage provider.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddBusinessHoursScheduleUsage<TProvider>(this IServiceCollection services)
+        where TProvider : class, IBusinessHoursScheduleUsageProvider
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBusinessHoursScheduleUsageProvider, TProvider>());
+
+        return services;
+    }
 }

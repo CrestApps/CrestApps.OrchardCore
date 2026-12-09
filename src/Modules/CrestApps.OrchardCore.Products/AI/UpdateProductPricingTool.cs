@@ -74,7 +74,7 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Changes the price fields of one product, or of one of its variants: price, compare-at price, sale price and the sale's start and end in the site's time zone, with the same checks as the product editor. Use it for price changes and scheduled sales, and saveProductVariants for a product's variants. Other product details, such as its title, description or images, aren't changed by these tools: say that they are edited on the product's page. Saves a draft unless asked to publish.";
+    public override string Description => "Changes the price fields of one product, or of one of its variants: price, compare-at price, sale price and the sale's start and end in the site's time zone, with the same checks as the product editor. Use it for price changes and scheduled sales, saveProductVariants for a product's variants, and saveProduct for its other details, such as its title, description, images, SKU or currency. Saves a draft unless asked to publish.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -295,8 +295,4 @@ internal sealed class UpdateProductPricingTool : ProductsAIToolBase
             message = published ? "The variant's prices were changed and published." : "The variant's prices were saved in a draft; they show in the shop once the product is published.",
         });
     }
-
-    // A grouped product with products chosen sells them, not itself, so it needs no price of its own.
-    private static bool HasGroupedProducts(ContentItem item)
-        => GetPart<ProductGroupPart>(item)?.ProductIds?.Exists(id => !string.IsNullOrWhiteSpace(id)) == true;
 }

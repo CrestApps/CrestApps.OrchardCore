@@ -47,9 +47,28 @@ public sealed class AIProfilesToolsStartup : StartupBase
 
         services.AddCoreAITool<SetAIProfileCapabilitiesTool>(SetAIProfileCapabilitiesTool.TheName)
             .WithTitle(S["Set AI Profile Capabilities"])
-            .WithDescription(S["Sets which tools, tool instances and agents a profile can use, and for an agent whether it may run its tools and whether it is always available. Refused for the running assistant and for tools that are unsafe on a profile visitors can reach. MCP and A2A connections are set on the profile's page."])
+            .WithDescription(S["Sets which tools, tool instances, agents, MCP connections and A2A connections a profile can use, and for an agent whether it may run its tools and whether it is always available. Refused for the running assistant and for tools and connections that are unsafe on a profile visitors can reach."])
             .WithCategory(S["AI Profiles"])
             .AsSecurity()
+            .Selectable();
+
+        services.AddCoreAITool<GetAIProfileSettingsTool>(GetAIProfileSettingsTool.TheName)
+            .WithTitle(S["Get AI Profile Settings"])
+            .WithDescription(S["Reads the sections of a profile's or stored profile template's editor as its admin page shows them (analytics, data extraction, post-session tasks, guardrails, data privacy, prompt security, session, voice, speech, response handler, admin menu, memory, documents, WebMCP, orchestrators, flow...). Without sections it lists every section and its fields; with sections it returns their values and field schema. Secrets are never shown."])
+            .WithCategory(S["AI Profiles"])
+            .Selectable();
+
+        services.AddCoreAITool<UpdateAIProfileSettingsTool>(UpdateAIProfileSettingsTool.TheName)
+            .WithTitle(S["Update AI Profile Settings"])
+            .WithDescription(S["Changes fields of a profile's or stored profile template's editor, keyed by section and field as getAIProfileSettings returns them, by replaying the editor as its admin page does. A profile change is saved as a new version. Refused for the running assistant, for shipped templates and when the tools or connections it ends up with break the rules of setAIProfileCapabilities."])
+            .WithCategory(S["AI Profiles"])
+            .AsSecurity()
+            .Selectable();
+
+        services.AddCoreAITool<ListAIPromptTemplatesTool>(ListAIPromptTemplatesTool.TheName)
+            .WithTitle(S["List AI Prompt Templates"])
+            .WithDescription(S["Lists the prompt templates the profile editor's picker offers, including the ones modules ship, with category, description and parameters, so saveAIProfile can select them."])
+            .WithCategory(S["AI Profiles"])
             .Selectable();
 
         services.AddCoreAITool<DeleteAIProfileTool>(DeleteAIProfileTool.TheName)

@@ -1,11 +1,11 @@
 using CrestApps.OrchardCore.Users.Audiences;
 using CrestApps.OrchardCore.Users.Core;
+using CrestApps.OrchardCore.Users.Core.Audiences;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -143,11 +143,12 @@ public sealed class UserAudiencesController : Controller
     /// Saves an audience.
     /// </summary>
     /// <param name="model">The fields.</param>
+    /// <param name="editor">The audience editor's rules, which the AI tools apply too.</param>
     /// <returns>A redirect to the list, or the editor with errors.</returns>
     [HttpPost]
     [ActionName(nameof(Edit))]
     [Admin("user-audiences/edit/{name?}", "UserAudiencesEdit")]
-    public async Task<IActionResult> EditPost(UserAudienceEditViewModel model)
+    public async Task<IActionResult> EditPost(UserAudienceEditViewModel model, [FromServices] UserAudienceEditor editor)
     {
         if (!await _authorizationService.AuthorizeAsync(User, UserPermissions.ManageUserAudiences))
         {
@@ -161,32 +162,26 @@ public sealed class UserAudiencesController : Controller
             return NotFound();
         }
 
-        if (model.IsNew && await _audiences.FindDefinitionAsync(model.Name, HttpContext.RequestAborted) is not null)
-        {
-            ModelState.AddModelError(nameof(model.Name), S["Another audience has this technical name."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.DisplayName))
-        {
-            ModelState.AddModelError(nameof(model.DisplayName), S["The name is required."]);
-        }
-
         var definition = new UserAudienceDefinition
         {
             Name = model.Name,
-            DisplayName = model.DisplayName?.Trim(),
-            Description = model.Description?.Trim(),
+            DisplayName = model.DisplayName,
+            Description = model.Description,
             Join = model.Join,
             Rules = model.Rules
-                .Where(rule => !string.IsNullOrEmpty(rule.Source))
                 .Select(rule => new UserAudienceRule
                 {
                     Source = rule.Source,
-                    Values = rule.Values?.Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.Ordinal).ToList() ?? [],
+                    Values = rule.Values ?? [],
                     Number = rule.Number,
                 })
                 .ToList(),
         };
+
+        foreach (var problem in await editor.ValidateAsync(definition, model.IsNew, HttpContext.RequestAborted))
+        {
+            ModelState.AddModelError(problem.MemberNames.FirstOrDefault() ?? string.Empty, problem.ErrorMessage);
+        }
 
         if (ModelState.IsValid)
         {
@@ -214,10 +209,11 @@ public sealed class UserAudiencesController : Controller
     /// Deletes an audience an administrator defined.
     /// </summary>
     /// <param name="name">The audience.</param>
+    /// <param name="editor">The audience editor's rules, which the AI tools apply too.</param>
     /// <returns>A redirect to the list.</returns>
     [HttpPost]
     [Admin("user-audiences/delete/{name}", "UserAudiencesDelete")]
-    public async Task<IActionResult> Delete(string name)
+    public async Task<IActionResult> Delete(string name, [FromServices] UserAudienceEditor editor)
     {
         if (!await _authorizationService.AuthorizeAsync(User, UserPermissions.ManageUserAudiences))
         {
@@ -226,21 +222,16 @@ public sealed class UserAudiencesController : Controller
 
         // An audience something uses stays: deleting it would make, for example, a required learning rule release
         // everyone and require them again with new due dates when it comes back.
-        var uses = new List<string>();
+        var deletion = await editor.DeleteAsync(name, HttpContext.RequestAborted);
 
-        foreach (var usage in HttpContext.RequestServices.GetServices<IUserAudienceUsage>())
+        if (deletion.Uses.Count > 0)
         {
-            uses.AddRange(await usage.ListUsesAsync(name, HttpContext.RequestAborted));
-        }
-
-        if (uses.Count > 0)
-        {
-            await _notifier.ErrorAsync(H["The audience is used by {0}. Change those first.", string.Join(", ", uses)]);
+            await _notifier.ErrorAsync(H["The audience is used by {0}. Change those first.", string.Join(", ", deletion.Uses)]);
 
             return RedirectToAction(nameof(Index));
         }
 
-        if (!await _audiences.DeleteDefinitionAsync(name, HttpContext.RequestAborted))
+        if (!deletion.Deleted)
         {
             return NotFound();
         }

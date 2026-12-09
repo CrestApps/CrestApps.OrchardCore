@@ -46,6 +46,10 @@ public sealed class Startup : StartupBase
         services.AddPersonalDataContributor<RegisterShiftPersonalDataContributor>();
         services.AddScoped<PosShiftService>();
         services.AddScoped<PosSaleService>();
+        services.AddScoped<PosDepartmentEditorRules>();
+        services.AddScoped<RegisterEditorRules>();
+        services.AddScoped<PosReceiptService>();
+        services.AddScoped<PosReturnService>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(PosReceipts.EmailKind, LocalizationSource.Create<Startup>("Register receipt"), LocalizationSource.Create<Startup>("{{ Order }}: the register sale."));
 
@@ -61,7 +65,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<RegisterShift, RegisterShiftDisplayDriver>();
         services.AddDisplayDriver<PosDepartment, PosDepartmentDisplayDriver>();
         services.AddDisplayDriver<RegisterEditViewModel, RegisterEditDisplayDriver>();
-        services.AddDisplayDriver<PosDepartmentEditViewModel, PosDepartmentEditDisplayDriver>();
+        services.AddDisplayDriver<PosDepartment, PosDepartmentEditDisplayDriver>();
 
         // Departments come before registers, whose keys name them.
         services.AddRecipeExecutionStep<PosDepartmentsStep>();

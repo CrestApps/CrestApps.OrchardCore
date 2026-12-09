@@ -59,6 +59,8 @@ Every country writes an address differently: Germany puts the postal code before
 
 A region in a country with a list of regions is stored by its code: its ISO 3166-2 code without the country (`CA` for California, `13` for Tokyo, `D` for County Dublin), or the key the country's post uses when there is none. `AddressFormat.FindRegion` finds a region by its code, key, name or Latin name. Storing codes is what lets tax jurisdictions match an address whether the customer chose "California" or typed "CA".
 
+With the Orchard Core AI Agent feature on, **Get Address Format** (`getAddressFormat`) answers the same layout the address editor reads (the fields line by line with their labels in the user's language, the required ones, the regions) and the postal code pattern and examples, for a country given by code or name, so an agent fills in an address correctly before it saves one. The customer agent names it.
+
 ### Where the country data comes from
 
 The formats come from Google's address data, the data behind [libaddressinput](https://github.com/google/libaddressinput), which is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is free to use and redistribute, commercially included; the credit is in the package's `THIRD-PARTY-NOTICES.md`, which anyone redistributing the package keeps with it.

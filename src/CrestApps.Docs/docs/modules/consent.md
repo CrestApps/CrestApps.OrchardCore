@@ -125,6 +125,15 @@ The `ConsentAddressOptOuts` step adds address opt-outs, matched by channel, addr
 
 The deployment step **Address opt-outs** (category Communication) exports every address opt-out, read a page at a time. The opt-outs hold e-mail addresses and phone numbers, which are personal data.
 
+## AI tools
+
+With the Orchard Core AI Agent feature on, the module registers two self-service tools. They act only for the signed-in person, on their own account's e-mail address once the account has confirmed it, and take no address, so nobody reads or changes another person's preferences through them. They are tools of the assistant on any site, and the store's My Account Agent also carries them.
+
+| Function | What it does |
+| --- | --- |
+| `listMyEmailPreferences` | The choices the e-mail preferences page offers the person's address (each mailing list they get or may join, with whether it is on or waits for a confirmation), and whether all marketing e-mail to them is stopped. |
+| `updateMyEmailPreferences` | Switches choices by the keys `listMyEmailPreferences` gave, or stops all marketing e-mail. A list switched on subscribes the person at once when it lets proven accounts skip the confirmation, and sends a confirmation e-mail otherwise. It never opts the address back into all marketing. Asks for approval. |
+
 ## Privacy
 
 `ConsentAddressOptOutPersonalDataContributor` exports the opt-outs kept for the person's e-mail addresses and phone numbers, and **keeps them when the person's data is erased**. The opt-out is what lets the site honor the person's objection: under GDPR Article 21(3), personal data may no longer be processed for direct marketing once the person objects, and laws such as CAN-SPAM and CASL require an unsubscribe to be honored. Erasing the record would let the address be sent marketing again, for example after an import or a new sign-up form. The record holds only the address, the purpose, where it came from and when: the least needed to honor the objection (GDPR Article 17(3)(b) and (e)).
@@ -136,7 +145,7 @@ The deployment step **Address opt-outs** (category Communication) exports every 
 | `IConsentSource` | `services.AddConsentSource<T>()` (`Consent.Core`) | A place consent is kept. Answer only the channels, record kinds and purposes you keep; follow the [purpose rules](#purposes). |
 | `IUnsubscribeScopeHandler` | `services.AddUnsubscribeScope<T>()` (`Consent.Abstractions`) | One scope kind on the page: `Kind`, `GetTitleAsync(scope)` (the name the page shows, or `null` when it no longer exists) and `UnsubscribeAsync(ticket)`, which must be safe to call twice. `StopsAllMarketing` is `false` unless you say otherwise; a scope that stops every e-mail returns `true`, and the page then doesn't offer **Stop All Marketing E-mail** beside it. |
 | `IUnsubscribeLinks` | `services.AddUnsubscribeLinks()` (registered by the feature) | Creates and reads the links. Depend on the E-mail Preferences feature (`ConsentConstants.Features.Consent`) to have it. |
-| `IEmailPreferenceSource` | `services.AddEmailPreferenceSource<T>()` (`Consent.Abstractions`) | Choices on the page's **Your Subscriptions** section: `ListAsync(address)` returns `EmailPreferenceChoice` items (a scope, a title, a description, whether it is on, and whether it waits for a confirmation), and `SetAsync(address, scope, on)` turns one on or off (`Unchanged`, `Changed`, `ConfirmationSent` or `Refused`). |
+| `IEmailPreferenceSource` | `services.AddEmailPreferenceSource<T>()` (`Consent.Abstractions`) | Choices on the page's **Your Subscriptions** section: `ListAsync(address)` returns `EmailPreferenceChoice` items (a scope, a title, a description, whether it is on, and whether it waits for a confirmation), and `SetAsync(address, scope, on, context)` turns one on or off (`Unchanged`, `Changed`, `ConfirmationSent` or `Refused`). The `EmailPreferenceContext` says how the person made the change (`Origin`: `PreferencesPage` or `Assistant`), where (`Form`, kept as evidence) and, when the address is the signed-in person's confirmed account e-mail, who they are (`UserId`, `AddressProvenByAccount`): a source may then skip a confirmation e-mail, as the mailing lists do for a list that lets proven accounts skip it. A source that needs no context implements `SetAsync(address, scope, on)` only; the other overload calls it. `EmailPreferences` (`Consent.Core`) lists and switches the choices of every source, and `AccountEmails` gives the signed-in person's confirmed account e-mail. |
 | `ConsentQuery.Purpose`, `ConsentChange.Purpose` | | Name why you contact the person. Ask with `ConsentPurposes.Marketing` before a marketing send, so an address's "stop all marketing" is honored. |
 
 A module that sends marketing e-mail for its own records adds a scope:

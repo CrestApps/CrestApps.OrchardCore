@@ -1,4 +1,5 @@
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Consent.Core;
 using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Consent.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -201,32 +202,22 @@ public sealed class EmailPreferencesController : Controller
         }
 
         var wanted = new HashSet<string>(on ?? [], StringComparer.Ordinal);
-        var confirmationsSent = new List<string>();
-        var refused = new List<string>();
+        var results = await EmailPreferences.ApplyAsync(
+            _sources,
+            ticket.Address,
+            choice => wanted.Contains(EmailPreferences.Key(choice.Scope)),
+            EmailPreferenceContext.PreferencesPage,
+            HttpContext.RequestAborted);
 
-        foreach (var source in _sources)
-        {
-            foreach (var choice in await source.ListAsync(ticket.Address, HttpContext.RequestAborted))
-            {
-                var wantsOn = wanted.Contains(Key(choice.Scope));
+        var confirmationsSent = results
+            .Where(result => result.Change == EmailPreferenceChange.ConfirmationSent)
+            .Select(result => result.Choice.Title)
+            .ToList();
 
-                if (wantsOn == choice.IsOn)
-                {
-                    continue;
-                }
-
-                var change = await source.SetAsync(ticket.Address, choice.Scope, wantsOn, HttpContext.RequestAborted);
-
-                if (change == EmailPreferenceChange.ConfirmationSent)
-                {
-                    confirmationsSent.Add(choice.Title);
-                }
-                else if (change == EmailPreferenceChange.Refused)
-                {
-                    refused.Add(choice.Title);
-                }
-            }
-        }
+        var refused = results
+            .Where(result => result.Change == EmailPreferenceChange.Refused)
+            .Select(result => result.Choice.Title)
+            .ToList();
 
         var model = await BuildAsync(token, ticket);
         model.Saved = true;
@@ -235,14 +226,6 @@ public sealed class EmailPreferencesController : Controller
 
         return View(nameof(Index), model);
     }
-
-    /// <summary>
-    /// The key of a choice in the page's form.
-    /// </summary>
-    /// <param name="scope">The choice's scope.</param>
-    /// <returns>The key.</returns>
-    internal static string Key(UnsubscribeScope scope)
-        => scope.Kind + ":" + scope.Id;
 
     private async Task<EmailPreferencesViewModel> BuildAsync(string token, UnsubscribeTicket ticket)
     {
@@ -253,19 +236,16 @@ public sealed class EmailPreferencesController : Controller
             Email = ticket.Address,
         };
 
-        foreach (var source in _sources)
+        foreach (var choice in await EmailPreferences.ListAsync(_sources, ticket.Address, HttpContext.RequestAborted))
         {
-            foreach (var choice in await source.ListAsync(ticket.Address, HttpContext.RequestAborted))
+            model.Choices.Add(new EmailPreferenceChoiceViewModel
             {
-                model.Choices.Add(new EmailPreferenceChoiceViewModel
-                {
-                    Key = Key(choice.Scope),
-                    Title = choice.Title,
-                    Description = choice.Description,
-                    IsOn = choice.IsOn,
-                    AwaitsConfirmation = choice.AwaitsConfirmation,
-                });
-            }
+                Key = EmailPreferences.Key(choice.Scope),
+                Title = choice.Title,
+                Description = choice.Description,
+                IsOn = choice.IsOn,
+                AwaitsConfirmation = choice.AwaitsConfirmation,
+            });
         }
 
         var handler = FindHandler(ticket.Scope);
@@ -297,12 +277,7 @@ public sealed class EmailPreferencesController : Controller
     }
 
     private Task StopAllMarketingAsync(UnsubscribeTicket ticket)
-        => _consentService.RecordAsync(ConsentChannels.Email, ticket.Address, new ConsentChange
-        {
-            OptedOut = true,
-            Purpose = ConsentPurposes.Marketing,
-            Source = ConsentSource,
-        }, HttpContext.RequestAborted);
+        => EmailPreferences.StopAllMarketingAsync(_consentService, ticket.Address, ConsentSource, HttpContext.RequestAborted);
 
     // The token in the path is a key to the person's preferences: the page is never indexed, cached or sent on as a
     // referrer.

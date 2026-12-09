@@ -1,6 +1,8 @@
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Extensions;
+using CrestApps.Core.AI.Mcp.Models;
 using CrestApps.Core.AI.Models;
 using CrestApps.Core.AI.Profiles;
 using CrestApps.Core.AI.Tooling;
@@ -13,7 +15,7 @@ using Microsoft.Extensions.Options;
 namespace CrestApps.OrchardCore.AI.Agent.Profiles;
 
 /// <summary>
-/// Sets which tools, tool instances and agents an AI profile can use, and for an agent whether it is always available
+/// Sets which tools, tool instances, agents, MCP connections and A2A connections an AI profile can use, and for an agent whether it is always available
 /// and whether it runs its tools, as the Capabilities tab of the profile editor does. It refuses the running assistant,
 /// any tool the caller may not use, and tools that are not safe on a profile visitors can reach.
 /// </summary>
@@ -48,6 +50,16 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
           "items": { "type": "string" },
           "description": "The technical names of the agent profiles this profile may call, from listAITools. Replaces the current list; leave it out to keep them."
         },
+        "mcpConnectionIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The IDs of the MCP connections the profile uses, from listMcpConnections. Replaces the current list; an empty list removes them all; leave it out to keep them."
+        },
+        "a2aConnectionIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The IDs of the A2A connections the profile uses, from listA2AConnections. Replaces the current list; leave it out to keep them."
+        },
         "alwaysAvailable": {
           "type": "boolean",
           "description": "Agents only: whether the agent is offered to every profile on the site, public ones included, instead of only to the profiles that name it."
@@ -66,7 +78,7 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets which tools, tool instances and agents a profile can use, and for an agent whether it runs its tools and whether it is always available. Refused for the running assistant, for tools you may not use yourself, and for tools that are unsafe on a profile visitors can reach. MCP and A2A connections are set on the profile's Capabilities tab.";
+    public override string Description => "Sets which tools, tool instances, agents, MCP connections and A2A connections a profile can use, and for an agent whether it runs its tools and whether it is always available. Refused for the running assistant, for tools you may not use yourself, and for tools and connections that are unsafe on a profile visitors can reach.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -92,17 +104,19 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
 
         if (!AgentToolArguments.TryReadStrings(arguments, "toolNames", out var toolNames) ||
             !AgentToolArguments.TryReadStrings(arguments, "toolInstanceNames", out var instanceNames) ||
-            !AgentToolArguments.TryReadStrings(arguments, "agentNames", out var agentNames))
+            !AgentToolArguments.TryReadStrings(arguments, "agentNames", out var agentNames) ||
+            !AgentToolArguments.TryReadStrings(arguments, "mcpConnectionIds", out var mcpConnectionIds) ||
+            !AgentToolArguments.TryReadStrings(arguments, "a2aConnectionIds", out var a2aConnectionIds))
         {
-            return "Nothing was changed: toolNames, toolInstanceNames and agentNames must each be a list of names.";
+            return "Nothing was changed: toolNames, toolInstanceNames, agentNames, mcpConnectionIds and a2aConnectionIds must each be a list.";
         }
 
         bool? alwaysAvailable = arguments.TryGetFirst<bool>("alwaysAvailable", out var available) ? available : null;
         bool? allowToolInvocation = arguments.TryGetFirst<bool>("allowToolInvocation", out var allow) ? allow : null;
 
-        if (toolNames is null && instanceNames is null && agentNames is null && alwaysAvailable is null && allowToolInvocation is null)
+        if (toolNames is null && instanceNames is null && agentNames is null && mcpConnectionIds is null && a2aConnectionIds is null && alwaysAvailable is null && allowToolInvocation is null)
         {
-            return "Nothing was changed: give at least one of toolNames, toolInstanceNames, agentNames, alwaysAvailable or allowToolInvocation.";
+            return "Nothing was changed: give at least one of toolNames, toolInstanceNames, agentNames, mcpConnectionIds, a2aConnectionIds, alwaysAvailable or allowToolInvocation.";
         }
 
         arguments.TryGetFirstString("profileId", out var profileId);
@@ -127,7 +141,8 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
             return $"Nothing was changed: alwaysAvailable and allowToolInvocation apply to agents only, and '{title}' is a {profile.Type} profile.";
         }
 
-        var error = await ValidateNamesAsync(services, profile, toolNames, instanceNames, agentNames, cancellationToken);
+        var error = await ValidateNamesAsync(services, profile, toolNames, instanceNames, agentNames, cancellationToken)
+            ?? await ValidateConnectionsAsync(services, mcpConnectionIds, a2aConnectionIds, cancellationToken);
 
         if (error is not null)
         {
@@ -137,6 +152,7 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
         // Check the result on a copy first; the stored profile is only touched once every rule passed.
         var copy = profile.Clone();
         Apply(copy, toolNames, instanceNames, agentNames, alwaysAvailable, allowToolInvocation);
+        ApplyConnections(copy, mcpConnectionIds, a2aConnectionIds);
 
         var refusal = await AIConfigurationGuard.CheckCapabilityChangeAsync(services, profile, copy, cancellationToken);
 
@@ -146,6 +162,7 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
         }
 
         Apply(profile, toolNames, instanceNames, agentNames, alwaysAvailable, allowToolInvocation);
+        ApplyConnections(profile, mcpConnectionIds, a2aConnectionIds);
         AIProfileToolSupport.SetVersionNote(services, profile, "Capabilities changed");
 
         await profileManager.UpdateAsync(profile, cancellationToken: cancellationToken);
@@ -161,8 +178,8 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
             toolNames = capabilities.ToolNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             toolInstanceNames = capabilities.ToolInstanceNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
             agentNames = capabilities.AgentNames.Order(StringComparer.OrdinalIgnoreCase).ToArray(),
-            mcpConnectionCount = capabilities.McpConnectionIds.Count,
-            a2aConnectionCount = capabilities.A2AConnectionIds.Count,
+            mcpConnectionIds = capabilities.McpConnectionIds.Order(StringComparer.Ordinal).ToArray(),
+            a2aConnectionIds = capabilities.A2AConnectionIds.Order(StringComparer.Ordinal).ToArray(),
             alwaysAvailable = profile.Type == AIProfileType.Agent ? capabilities.IsAlwaysAvailableAgent : (bool?)null,
             allowToolInvocation = profile.Type == AIProfileType.Agent ? capabilities.AllowsToolInvocation : (bool?)null,
             editPath,
@@ -229,6 +246,69 @@ public sealed class SetAIProfileCapabilitiesTool : AIFunction
         }
 
         return null;
+    }
+
+    // The connections are checked against the stores the Capabilities tab lists them from.
+    private static async Task<string> ValidateConnectionsAsync(
+        IServiceProvider services,
+        List<string> mcpConnectionIds,
+        List<string> a2aConnectionIds,
+        CancellationToken cancellationToken)
+    {
+        if (mcpConnectionIds is { Count: > 0 })
+        {
+            var mcpManager = services.GetService<ISourceCatalogManager<McpConnection>>();
+
+            if (mcpManager is null)
+            {
+                return "MCP connections are not enabled on this site.";
+            }
+
+            var known = (await mcpManager.GetAllAsync(cancellationToken)).Select(connection => connection.ItemId).ToHashSet(StringComparer.Ordinal);
+            var unknown = mcpConnectionIds.Where(id => !known.Contains(id)).ToList();
+
+            if (unknown.Count > 0)
+            {
+                return $"no MCP connection has the ID {string.Join(", ", unknown.Select(id => $"'{id}'"))}. Use listMcpConnections to find the IDs.";
+            }
+        }
+
+        if (a2aConnectionIds is { Count: > 0 })
+        {
+            var a2aManager = services.GetService<ICatalogManager<A2AConnection>>();
+
+            if (a2aManager is null)
+            {
+                return "A2A connections are not enabled on this site.";
+            }
+
+            var known = (await a2aManager.GetAllAsync(cancellationToken)).Select(connection => connection.ItemId).ToHashSet(StringComparer.Ordinal);
+            var unknown = a2aConnectionIds.Where(id => !known.Contains(id)).ToList();
+
+            if (unknown.Count > 0)
+            {
+                return $"no A2A connection has the ID {string.Join(", ", unknown.Select(id => $"'{id}'"))}. Use listA2AConnections to find the IDs.";
+            }
+        }
+
+        return null;
+    }
+
+    private static void ApplyConnections(AIProfile profile, List<string> mcpConnectionIds, List<string> a2aConnectionIds)
+    {
+        if (mcpConnectionIds is not null)
+        {
+            var metadata = profile.GetOrCreate<AIProfileMcpMetadata>();
+            metadata.ConnectionIds = [.. mcpConnectionIds.Distinct(StringComparer.Ordinal)];
+            profile.Put(metadata);
+        }
+
+        if (a2aConnectionIds is not null)
+        {
+            var metadata = profile.GetOrCreate<AIProfileA2AMetadata>();
+            metadata.ConnectionIds = [.. a2aConnectionIds.Distinct(StringComparer.Ordinal)];
+            profile.Put(metadata);
+        }
     }
 
     private static void Apply(

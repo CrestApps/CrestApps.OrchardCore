@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -58,7 +59,7 @@ internal sealed class RebuildIntervalStatisticsTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
 
         if (!TryReadDay(reader.GetString("from"), out var from) || !TryReadDay(reader.GetString("to"), out var to))
         {

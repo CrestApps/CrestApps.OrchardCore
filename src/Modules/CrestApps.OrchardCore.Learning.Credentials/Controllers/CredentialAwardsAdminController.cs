@@ -33,6 +33,7 @@ namespace CrestApps.OrchardCore.Learning.Credentials.Controllers;
 public sealed class CredentialAwardsAdminController : Controller
 {
     private readonly ICredentialAwardService _awards;
+    private readonly CredentialAwardsAdmin _admin;
     private readonly CredentialAwardStore _store;
     private readonly ICredentialDefinitionCatalog _definitions;
     private readonly CredentialRecipientResolver _recipients;
@@ -40,7 +41,6 @@ public sealed class CredentialAwardsAdminController : Controller
     private readonly CredentialIssuerContext _issuerContext;
     private readonly LearnerUserLookup _userLookup;
     private readonly IAuthorizationService _authorizationService;
-    private readonly ILocalClock _localClock;
     private readonly IClock _clock;
     private readonly INotifier _notifier;
     private readonly IDisplayManager<AwardCredentialViewModel> _awardDisplayManager;
@@ -54,6 +54,7 @@ public sealed class CredentialAwardsAdminController : Controller
     /// Initializes a new instance of the <see cref="CredentialAwardsAdminController"/> class.
     /// </summary>
     /// <param name="awards">The award service.</param>
+    /// <param name="admin">The awards decisions shared with the AI tools.</param>
     /// <param name="store">The award store.</param>
     /// <param name="definitions">The definitions.</param>
     /// <param name="recipients">The recipients.</param>
@@ -61,7 +62,6 @@ public sealed class CredentialAwardsAdminController : Controller
     /// <param name="issuerContext">The issuer.</param>
     /// <param name="userLookup">The user lookup.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="localClock">The local clock.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="awardDisplayManager">The display manager of the form that awards a credential.</param>
@@ -71,6 +71,7 @@ public sealed class CredentialAwardsAdminController : Controller
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public CredentialAwardsAdminController(
         ICredentialAwardService awards,
+        CredentialAwardsAdmin admin,
         CredentialAwardStore store,
         ICredentialDefinitionCatalog definitions,
         CredentialRecipientResolver recipients,
@@ -78,7 +79,6 @@ public sealed class CredentialAwardsAdminController : Controller
         CredentialIssuerContext issuerContext,
         LearnerUserLookup userLookup,
         IAuthorizationService authorizationService,
-        ILocalClock localClock,
         IClock clock,
         INotifier notifier,
         IDisplayManager<AwardCredentialViewModel> awardDisplayManager,
@@ -91,6 +91,7 @@ public sealed class CredentialAwardsAdminController : Controller
         _revokeDisplayManager = revokeDisplayManager;
         _updateModelAccessor = updateModelAccessor;
         _awards = awards;
+        _admin = admin;
         _store = store;
         _definitions = definitions;
         _recipients = recipients;
@@ -98,7 +99,6 @@ public sealed class CredentialAwardsAdminController : Controller
         _issuerContext = issuerContext;
         _userLookup = userLookup;
         _authorizationService = authorizationService;
-        _localClock = localClock;
         _clock = clock;
         _notifier = notifier;
         S = stringLocalizer;
@@ -130,28 +130,7 @@ public sealed class CredentialAwardsAdminController : Controller
             await _notifier.WarningAsync(H["No credential can be awarded until the site's base URL is set under Settings > General: credentials name the site by that address, never by the address of a request."]);
         }
 
-        var filter = new CredentialAwardAdminFilter
-        {
-            DefinitionId = Clean(options.Definition),
-            Status = options.Status switch
-            {
-                "active" => CredentialAwardStatus.Active,
-                "expired" => CredentialAwardStatus.Expired,
-                "revoked" => CredentialAwardStatus.Revoked,
-                _ => null,
-            },
-            IssuedFromUtc = await LocalDayToUtcAsync(options.From, 0),
-            IssuedToUtc = await LocalDayToUtcAsync(options.To, 1),
-        };
-
-        var search = Clean(options.Search);
-        var nothingMatches = false;
-
-        if (search is not null)
-        {
-            filter.RecipientUserId = await _userLookup.FindUserIdAsync(search);
-            nothingMatches = filter.RecipientUserId is null;
-        }
+        var (filter, nothingMatches) = await _admin.CreateFilterAsync(options);
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var (count, items) = nothingMatches
@@ -413,20 +392,14 @@ public sealed class CredentialAwardsAdminController : Controller
     public async Task<IActionResult> RevokeFromReview(string enrollmentId, string awardId, [FromServices] IEnrollmentStore enrollments)
     {
         var enrollment = await enrollments.FindByIdAsync(enrollmentId, HttpContext.RequestAborted);
+        var award = await _admin.FindReviewAwardAsync(User, enrollment, awardId, HttpContext.RequestAborted);
 
-        if (enrollment is null || !enrollment.NeedsReview || !await _authorizationService.AuthorizeAsync(User, LearningPermissions.ManageEnrollments, enrollment))
+        if (award is null)
         {
             return Forbid();
         }
 
-        var award = await _awards.FindByIdAsync(awardId, HttpContext.RequestAborted);
-
-        if (award is null || award.RuleKind != CredentialsConstants.RuleKinds.CourseCompleted || award.SourceId != enrollment.ItemId)
-        {
-            return Forbid();
-        }
-
-        var result = await _awards.RevokeAsync(award.ItemId, User.FindFirstValue(ClaimTypes.NameIdentifier), S["Revoked after the review of enrollment {0}.", enrollment.Number ?? enrollment.ItemId], HttpContext.RequestAborted);
+        var result = await _admin.RevokeFromReviewAsync(enrollment, award, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 
         if (result.Succeeded)
         {
@@ -457,28 +430,5 @@ public sealed class CredentialAwardsAdminController : Controller
     }
 
     private string Refusal(string errorCode)
-        => errorCode switch
-        {
-            CredentialAwardErrors.DefinitionNotFound => S["The credential is not published."],
-            CredentialAwardErrors.RecipientNotFound => S["The person is not a user of the site."],
-            CredentialAwardErrors.RecipientHasNoAddress => S["The person has no e-mail address. A credential names its recipient by a hash of their e-mail address."],
-            CredentialAwardErrors.NoIssuerAddress => S["The site's address is unknown. Set the base URL in the site's settings."],
-            CredentialAwardErrors.Busy => S["Another credential is being awarded. Try again."],
-            CredentialAwardErrors.AlreadyRevoked => S["The credential is already revoked."],
-            CredentialAwardErrors.ReasonRequired => S["Say why the credential is revoked."],
-            _ => S["The request was refused ({0}).", errorCode],
-        };
-
-    private async Task<DateTime?> LocalDayToUtcAsync(string day, int addDays)
-    {
-        if (!DateTime.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
-        {
-            return null;
-        }
-
-        return await _localClock.ToUtcLenientAsync(DateTime.SpecifyKind(date.AddDays(addDays), DateTimeKind.Unspecified));
-    }
-
-    private static string Clean(string value)
-        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        => _admin.Refusal(errorCode);
 }

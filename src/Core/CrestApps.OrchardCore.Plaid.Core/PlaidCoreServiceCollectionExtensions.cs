@@ -40,6 +40,7 @@ public static class PlaidCoreServiceCollectionExtensions
         services.TryAddScoped<PlaidWebhookVerifier>();
         services.TryAddScoped<IPlaidItemStore, PlaidItemStore>();
         services.TryAddScoped<PlaidItemCleaner>();
+        services.TryAddScoped<PlaidConnectionTester>();
         services.AddBankAccountLinkProvider<PlaidBankAccountLinkProvider>();
         services.AddBankAccountObserver<PlaidBankAccountObserver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IProviderWebhookInboxHandler, PlaidWebhookInboxHandler>());

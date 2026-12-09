@@ -94,4 +94,17 @@ public sealed class ReferralService
 
         return profile;
     }
+
+    /// <summary>
+    /// Gets the referral link a customer shares with friends, on the site the request is for.
+    /// </summary>
+    /// <param name="request">The request the link is built for.</param>
+    /// <param name="code">The customer's referral code.</param>
+    /// <returns>The absolute link.</returns>
+    public static string GetLink(Microsoft.AspNetCore.Http.HttpRequest request, string code)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return $"{request.Scheme}://{request.Host}{request.PathBase}/refer/{code}";
+    }
 }

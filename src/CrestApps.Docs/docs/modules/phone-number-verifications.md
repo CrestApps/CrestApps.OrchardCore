@@ -199,6 +199,10 @@ The **Phone number verifications** data set (`Verifications`) has one row for ea
 
 The raw provider response, the provider's reference and the user who triggered the last verification are not exposed. No verification date is always set, so the data set has no main date. It reads its rows a page at a time, newest first, and narrows the read to the join keys of `ContentItemId` and `NormalizedPhoneNumber` and to the values a report's filters allow for the status, provider, country and line status. A report that only groups and counts the fields the SQL index holds is calculated in the database.
 
+## AI tools
+
+With the **Orchard Core AI Agent** feature on, the assistant's **Phone Numbers Agent** (added by the **Phone Numbers Services** feature) carries `listPhoneNumberVerifications`, which needs **Run phone number verifications report**, and `retryPhoneNumberVerifications`, which needs **Verify phone numbers** and asks for approval because every lookup is a billable provider call. The same agent works the Telnyx numbers, the local do-not-call lists and the CRM's numbers not in service.
+
 ## Configuration
 
 Configure the module under **Settings** → **Phone Number Verifications** (requires `ManagePhoneNumberVerificationSettings`). The settings are described for administrators in the [User Manual](../user-manual/administration/phone-number-verification.md#set-up-a-provider); the defaults are:

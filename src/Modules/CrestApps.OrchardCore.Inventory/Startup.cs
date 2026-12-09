@@ -239,6 +239,7 @@ public sealed class StockAlertsStartup : StartupBase
         services.AddDataMigration<StockAlertMigrations>()
             .AddIndexProvider<StockAlertIndexProvider>();
         services.AddScoped<StockAlertService>();
+        services.AddSingleton<StockAlertRequestLimiter>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(StockAlertService.EmailKind, LocalizationSource.Create<StockAlertsStartup>("Back in stock"), LocalizationSource.Create<StockAlertsStartup>("{{ StockItem.Title }} and {{ ProductUrl }}."));
         services.AddScoped<IStockLevelHandler, BackInStockAlertHandler>();

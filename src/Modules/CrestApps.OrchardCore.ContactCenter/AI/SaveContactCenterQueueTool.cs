@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -118,7 +119,7 @@ internal sealed class SaveContactCenterQueueTool : ContactCenterSetupToolBase
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var manager = services.GetRequiredService<IActivityQueueManager>();
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var id = reader.GetString("id");
         var queue = id is null ? null : await manager.FindByIdAsync(id, cancellationToken);
 
@@ -171,7 +172,7 @@ internal sealed class SaveContactCenterQueueTool : ContactCenterSetupToolBase
             return "Nothing was saved: " + string.Join(" ", missing);
         }
 
-        var result = await ContactCenterCatalogWriter.SaveAsync(manager, queue, reader.Changes, ActivityQueueEditorRules.Normalize, cancellationToken);
+        var result = await CatalogToolWriter.SaveAsync(manager, queue, reader.Changes, ActivityQueueEditorRules.Normalize, cancellationToken);
 
         if (!result.Succeeded)
         {
@@ -188,7 +189,7 @@ internal sealed class SaveContactCenterQueueTool : ContactCenterSetupToolBase
         });
     }
 
-    private static void ReadSkillRequirements(ContactCenterToolArguments reader)
+    private static void ReadSkillRequirements(CatalogToolArguments reader)
     {
         var rows = reader.NestedList("skillRequirements");
 
@@ -226,7 +227,7 @@ internal sealed class SaveContactCenterQueueTool : ContactCenterSetupToolBase
         reader.Changes[nameof(ActivityQueue.SkillRequirements)] = JsonSerializer.SerializeToNode(requirements);
     }
 
-    private static void ReadOverflowTargets(ContactCenterToolArguments reader)
+    private static void ReadOverflowTargets(CatalogToolArguments reader)
     {
         var rows = reader.NestedList("overflowTargets");
 
@@ -256,7 +257,7 @@ internal sealed class SaveContactCenterQueueTool : ContactCenterSetupToolBase
     }
 
     // The treatment is stored as one object; the settings given are laid over the current ones so the rest are kept.
-    private static void ReadTreatment(ContactCenterToolArguments reader, QueueTreatmentSettings current)
+    private static void ReadTreatment(CatalogToolArguments reader, QueueTreatmentSettings current)
     {
         var treatment = reader.Nested("treatment");
 

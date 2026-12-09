@@ -63,6 +63,9 @@ public sealed class Startup : StartupBase
         services.AddCatalogs()
             .AddCatalogManagers();
 
+        // Saves a change to a product as its editor does, for every module that changes products outside the editor.
+        services.AddScoped<ProductChangeService>();
+
         services.AddContentPart<ProductPart>()
             .UseDisplayDriver<ProductPartDisplayDriver>();
 

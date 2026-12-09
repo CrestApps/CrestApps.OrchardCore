@@ -90,3 +90,33 @@ public sealed class AIToolsStartup : StartupBase
             .Selectable();
     }
 }
+
+/// <summary>
+/// Registers the store email template tool whenever the Orders and AI features are on. It needs <c>ManageOrders</c>, as
+/// Settings › Commerce › Emails, and checks the Liquid as that page does.
+/// </summary>
+[Feature(OrderConstants.Features.Orders)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class StoreEmailsAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="StoreEmailsAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public StoreEmailsAIToolsStartup(IStringLocalizer<StoreEmailsAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SaveStoreEmailTemplateTool>(SaveStoreEmailTemplateTool.TheName)
+            .WithTitle(S["Save Store Email Template"])
+            .WithDescription(S["Changes one of the store's email templates (Settings › Commerce › Emails) by its kind: whether the store's own template is sent instead of the built-in email, and its subject and body in Liquid, where {{ Content }} places the built-in body; or the layout around every email. The Liquid is checked as the page checks it, and the other templates are kept. A refusal lists the kinds; getSiteSettings with the order-emails group shows the current templates."])
+            .WithCategory(S["Orders"])
+            .Selectable();
+    }
+}

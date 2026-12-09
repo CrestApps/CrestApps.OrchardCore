@@ -43,7 +43,7 @@ public sealed class CustomerSiteDisplayDriver : DisplayDriver<CustomerSite>
                 .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Bought:5"),
         };
 
-        if (job.Status == TenantProvisioningStatus.Succeeded && !string.IsNullOrEmpty(job.SiteUrl))
+        if (site.SiteUrl is not null)
         {
             results.Add(View("CustomerSite_Open_SummaryAdmin", site).Location("Actions:5"));
         }

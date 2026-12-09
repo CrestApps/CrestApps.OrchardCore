@@ -3,6 +3,7 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
+using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -136,9 +137,41 @@ internal static class ActivityToolSupport
     {
         var localClock = services.GetService<ILocalClock>();
         var contacts = await GetContactsAsync(services, [activity]);
+        var dispositions = services.GetRequiredService<INamedCatalog<OmnichannelDisposition>>();
         var disposition = string.IsNullOrEmpty(activity.DispositionId)
             ? null
-            : await services.GetRequiredService<INamedCatalog<OmnichannelDisposition>>().FindByIdAsync(activity.DispositionId);
+            : await dispositions.FindByIdAsync(activity.DispositionId);
+
+        // What the Complete page offers: the dispositions the subject's actions are set up for, the actions that run for
+        // each (their ids take follow-up choices), and the contacts an activity that matched several may be with.
+        var actions = (await services.GetRequiredService<ISourceCatalog<SubjectAction>>().GetAllAsync())
+            .Where(action => string.Equals(action.SubjectContentType, activity.SubjectContentType, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var dispositionIds = actions
+            .Select(action => action.DispositionId)
+            .Where(dispositionId => !string.IsNullOrEmpty(dispositionId))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var offered = dispositionIds.Count == 0 ? [] : await dispositions.GetAsync(dispositionIds);
+        var flow = string.IsNullOrEmpty(activity.SubjectContentType)
+            ? null
+            : await services.GetRequiredService<ISubjectFlowSettingsService>().FindConfiguredFlowSettingsAsync(activity.SubjectContentType);
+        var candidates = new List<object>();
+
+        if (activity.ContactResolutionStatus == ContactResolutionStatus.Ambiguous || activity.ContactResolutionCandidates.Count > 1)
+        {
+            var contentManager = services.GetRequiredService<IContentManager>();
+
+            foreach (var candidateId in activity.ContactResolutionCandidates)
+            {
+                var candidate = await contentManager.GetAsync(candidateId, VersionOptions.Latest);
+
+                if (candidate is not null)
+                {
+                    candidates.Add(new { id = candidate.ContentItemId, displayText = candidate.DisplayText, contentType = candidate.ContentType });
+                }
+            }
+        }
 
         return new
         {
@@ -172,6 +205,16 @@ internal static class ActivityToolSupport
                     id = activity.DispositionId,
                     name = disposition?.Name,
                 },
+            requiresDisposition = flow?.RequireDisposition ?? false,
+            availableDispositions = offered.Select(entry => new
+            {
+                id = entry.ItemId,
+                name = entry.Name,
+                actions = actions
+                    .Where(action => string.Equals(action.DispositionId, entry.ItemId, StringComparison.OrdinalIgnoreCase))
+                    .Select(action => new { id = action.ItemId, type = action.Source, name = action.DisplayText }),
+            }),
+            contactCandidates = candidates,
             notes = activity.Notes,
             handoffSummary = activity.HandoffSummary,
             ranByAISession = !string.IsNullOrEmpty(activity.AISessionId),

@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Memberships.Models;
+using CrestApps.OrchardCore.Memberships.Services;
 using CrestApps.OrchardCore.Memberships.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -13,13 +14,11 @@ using OrchardCore.Security.Services;
 namespace CrestApps.OrchardCore.Memberships.Drivers;
 
 /// <summary>
-/// The Membership part's editor: the roles a member is in, and for how long.
+/// The Membership part's editor: the roles a member is in, and for how long. Its rules are in
+/// <see cref="MembershipPartRules"/>, which <c>setProductMembership</c> applies too.
 /// </summary>
 internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<MembershipPart>
 {
-    // Everyone is in these already, and no purchase should make anyone an administrator.
-    private static readonly string[] _excludedRoles = [OrchardCoreConstants.Roles.Anonymous, OrchardCoreConstants.Roles.Authenticated, OrchardCoreConstants.Roles.Administrator];
-
     private readonly IRoleService _roleService;
 
     internal readonly IStringLocalizer S;
@@ -35,7 +34,7 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
         {
             model.RoleNames = part.RoleNames ?? [];
             model.DurationDays = part.DurationDays;
-            model.AvailableRoles = await GetRolesAsync();
+            model.AvailableRoles = await MembershipPartRules.GetRolesAsync(_roleService);
         });
 
     public override async Task<IDisplayResult> UpdateAsync(MembershipPart part, UpdatePartEditorContext context)
@@ -44,10 +43,10 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var available = await GetRolesAsync();
+        var available = await MembershipPartRules.GetRolesAsync(_roleService);
 
         part.RoleNames = [.. (model.RoleNames ?? []).Where(role => available.Contains(role, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase)];
-        part.DurationDays = Math.Clamp(model.DurationDays, 0, 3650);
+        part.DurationDays = Math.Clamp(model.DurationDays, 0, MembershipPartRules.MaxDurationDays);
 
         if (part.RoleNames.Length == 0)
         {
@@ -56,9 +55,6 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
 
         return Edit(part, context);
     }
-
-    private async Task<IReadOnlyList<string>> GetRolesAsync()
-        => [.. (await _roleService.GetRoleNamesAsync()).Where(role => !_excludedRoles.Contains(role, StringComparer.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase)];
 }
 
 /// <summary>

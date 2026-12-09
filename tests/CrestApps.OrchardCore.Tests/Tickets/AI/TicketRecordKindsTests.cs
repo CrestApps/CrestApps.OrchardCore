@@ -62,7 +62,11 @@ public sealed class TicketRecordKindsTests
         }
 
         Assert.Equal(
-            ["addTicketReply", "createTicket", "getTicket", "listTicketOptions", "searchTickets", "updateTicket"],
+            [
+                "addTicketReply", "createTicket", "deleteTicket", "deleteTicketBoard", "getTicket", "getTicketBoard",
+                "linkTicket", "listTicketOptions", "mergeTickets", "removeTicketProtectedInformation", "runTicketAction",
+                "saveTicketBoard", "saveTicketEmailTemplates", "saveTicketFields", "searchTickets", "updateTicket",
+            ],
             tools.Keys.Order(StringComparer.Ordinal));
     }
 

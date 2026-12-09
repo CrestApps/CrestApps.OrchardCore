@@ -196,7 +196,8 @@ public sealed class DispatchRescheduleVisitTool : WorkforceAIToolBase
           "type": "object",
           "properties": {
             "number": { "type": "string", "description": "The visit's number (V-000012) or its work order's (WO-000012)." },
-            "technician": { "type": "string", "description": "The technician's name. Leave out to keep the visit's technicians." },
+            "technician": { "type": "string", "description": "The technician's name, who leads the visit; the rest of its crew stays. Leave out to keep the visit's technicians." },
+            "crew": { "type": "array", "items": { "type": "string" }, "description": "For a job that needs more than one person: the names of everyone who does it, the one who leads it first. Replaces the visit's technicians; don't give technician with it." },
             "start": { "type": "string", "description": "The new start, as yyyy-MM-ddTHH:mm in the dispatch time zone." }
           },
           "required": ["number", "start"],
@@ -208,7 +209,7 @@ public sealed class DispatchRescheduleVisitTool : WorkforceAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Moves a visit to another time, or gives it to another technician, after the dispatcher confirmed it. Refused, with the reason, when the technician isn't free, on shift or able to get there.";
+    public override string Description => "Moves a visit to another time, or gives it to another technician or a whole crew, after the dispatcher confirmed it. Refused, with the reason, when a technician isn't free, on shift or able to get there, or when the job needs more people than the crew has.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -235,8 +236,33 @@ public sealed class DispatchRescheduleVisitTool : WorkforceAIToolBase
         }
 
         var workerIds = visit.WorkerIds.ToList();
+        var crew = ReadNames(arguments, "crew");
 
-        if (Read(arguments, "technician") is { } name)
+        if (crew is not null)
+        {
+            if (Read(arguments, "technician") is not null)
+            {
+                return "Give either technician or crew, not both.";
+            }
+
+            workerIds = [];
+
+            foreach (var member in crew)
+            {
+                var worker = await FieldServiceLookups.WorkerAsync(services, member, cancellationToken);
+
+                if (worker is null)
+                {
+                    return $"No technician is called '{member}'.";
+                }
+
+                if (!workerIds.Contains(worker.ItemId))
+                {
+                    workerIds.Add(worker.ItemId);
+                }
+            }
+        }
+        else if (Read(arguments, "technician") is { } name)
         {
             var worker = await FieldServiceLookups.WorkerAsync(services, name, cancellationToken);
 
@@ -267,9 +293,32 @@ public sealed class DispatchRescheduleVisitTool : WorkforceAIToolBase
         {
             visit = result.Visit.Number,
             technicians = await FieldServiceLookups.NamesAsync(services, result.Visit.WorkerIds, cancellationToken),
+            crewSize = result.Visit.CrewSize,
             start = FieldServiceLookups.Local(result.Visit.StartUtc, zone),
             end = FieldServiceLookups.Local(result.Visit.EndUtc, zone),
             arrivalWindow = new { from = FieldServiceLookups.Local(result.Visit.ArrivalStartUtc, zone), to = FieldServiceLookups.Local(result.Visit.ArrivalEndUtc, zone) },
         }, JsonOptions);
+    }
+
+    private static List<string> ReadNames(AIFunctionArguments arguments, string name)
+    {
+        if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
+        {
+            return null;
+        }
+
+        var element = value is JsonElement json ? json : JsonSerializer.SerializeToElement(value);
+
+        if (element.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var names = element.EnumerateArray()
+            .Where(item => item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString()))
+            .Select(item => item.GetString().Trim())
+            .ToList();
+
+        return names.Count == 0 ? null : names;
     }
 }

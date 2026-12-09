@@ -14,7 +14,6 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement;
-using OrchardCore.Infrastructure.Html;
 using OrchardCore.Localization;
 using OrchardCore;
 
@@ -32,13 +31,11 @@ public sealed class SurveyDesignerController : Controller
     private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly ISurveyControlRegistry _registry;
     private readonly SurveyDraftEditor _draftEditor;
-    private readonly SurveyDesignerContext _designerContext;
-    private readonly IDisplayManager<SurveyQuestion> _questionDisplayManager;
-    private readonly IDisplayManager<SurveyDefinition> _definitionDisplayManager;
+    private readonly SurveyDesignerEditors _editors;
+    private readonly SurveyDraftPageEditor _pageEditor;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly QuestionBankStore _bankStore;
     private readonly IAuthorizationService _authorizationService;
-    private readonly IHtmlSanitizerService _htmlSanitizer;
     private readonly INotifier _notifier;
 
     private readonly IStringLocalizerFactory _localizerFactory;
@@ -55,13 +52,11 @@ public sealed class SurveyDesignerController : Controller
         ISurveyAuthorizationService surveyAuthorization,
         ISurveyControlRegistry registry,
         SurveyDraftEditor draftEditor,
-        SurveyDesignerContext designerContext,
-        IDisplayManager<SurveyQuestion> questionDisplayManager,
-        IDisplayManager<SurveyDefinition> definitionDisplayManager,
+        SurveyDesignerEditors editors,
+        SurveyDraftPageEditor pageEditor,
         IUpdateModelAccessor updateModelAccessor,
         QuestionBankStore bankStore,
         IAuthorizationService authorizationService,
-        IHtmlSanitizerService htmlSanitizer,
         INotifier notifier,
         IStringLocalizerFactory localizerFactory,
         IHtmlLocalizer<SurveyDesignerController> htmlLocalizer,
@@ -72,13 +67,11 @@ public sealed class SurveyDesignerController : Controller
         _surveyAuthorization = surveyAuthorization;
         _registry = registry;
         _draftEditor = draftEditor;
-        _designerContext = designerContext;
-        _questionDisplayManager = questionDisplayManager;
-        _definitionDisplayManager = definitionDisplayManager;
+        _editors = editors;
+        _pageEditor = pageEditor;
         _updateModelAccessor = updateModelAccessor;
         _bankStore = bankStore;
         _authorizationService = authorizationService;
-        _htmlSanitizer = htmlSanitizer;
         _notifier = notifier;
         _localizerFactory = localizerFactory;
         H = htmlLocalizer;
@@ -100,9 +93,7 @@ public sealed class SurveyDesignerController : Controller
             return Forbid();
         }
 
-        UseDraft(survey, survey.Draft);
-
-        return View(await BuildDesignerAsync(survey, await _definitionDisplayManager.BuildEditorAsync(survey.Draft, _updateModelAccessor.ModelUpdater, false)));
+        return View(await BuildDesignerAsync(survey, await _editors.BuildSettingsEditorAsync(survey, survey.Draft, _updateModelAccessor.ModelUpdater)));
     }
 
     /// <summary>
@@ -124,9 +115,7 @@ public sealed class SurveyDesignerController : Controller
         }
 
         var draft = SurveyDefinitionCloner.Clone(survey.Draft) ?? new SurveyDefinition();
-        UseDraft(survey, draft);
-
-        var editor = await _definitionDisplayManager.UpdateEditorAsync(draft, _updateModelAccessor.ModelUpdater, false);
+        var editor = await _editors.UpdateSettingsEditorAsync(survey, draft, _updateModelAccessor.ModelUpdater);
 
         if (!ModelState.IsValid)
         {
@@ -236,9 +225,7 @@ public sealed class SurveyDesignerController : Controller
             return NotFound();
         }
 
-        UseDraft(survey, survey.Draft);
-
-        return PartialView("_SurveyQuestionEditor", await BuildQuestionEditorAsync(survey, question, await _questionDisplayManager.BuildEditorAsync(question, _updateModelAccessor.ModelUpdater, false)));
+        return PartialView("_SurveyQuestionEditor", await BuildQuestionEditorAsync(survey, question, await _editors.BuildQuestionEditorAsync(survey, survey.Draft, question, _updateModelAccessor.ModelUpdater)));
     }
 
     /// <summary>
@@ -267,17 +254,8 @@ public sealed class SurveyDesignerController : Controller
             return NotFound();
         }
 
-        UseDraft(survey, draft);
-
-        var editor = await _questionDisplayManager.UpdateEditorAsync(question, _updateModelAccessor.ModelUpdater, false);
-        var nameTaken = SurveyDefinitions.Questions(draft).Any(item => item.Question.Id != question.Id && string.Equals(item.Question.Name, question.Name, StringComparison.OrdinalIgnoreCase))
-            || draft.Variables.Any(variable => string.Equals(variable.Name, question.Name, StringComparison.OrdinalIgnoreCase));
-
-        if (nameTaken)
-        {
-            ModelState.AddModelError(string.Empty, S["Another question or variable uses the code {0}.", question.Name]);
-        }
-
+        // The editors refuse a code another question or a variable of the draft uses.
+        var editor = await _editors.UpdateQuestionEditorAsync(survey, draft, question, _updateModelAccessor.ModelUpdater);
         var model = await BuildQuestionEditorAsync(survey, question, editor);
 
         if (!ModelState.IsValid)
@@ -351,106 +329,16 @@ public sealed class SurveyDesignerController : Controller
             return NotFound();
         }
 
-        if (!SurveyNames.IsValidVariableCode(model.Name?.Trim()))
+        // The page editor checks the code and changes the page; a bank draws questions only for a person who may view
+        // question banks.
+        foreach (var error in _pageEditor.Validate(draft, page, model))
         {
-            ModelState.AddModelError(nameof(model.Name), S["The code needs letters, digits and underscores, and must start with a letter."]);
-        }
-        else if (draft.Pages.Any(other => other.Id != page.Id && string.Equals(other.Name, model.Name.Trim(), StringComparison.OrdinalIgnoreCase)))
-        {
-            ModelState.AddModelError(nameof(model.Name), S["Another page uses this code."]);
+            ModelState.AddModelError(error.Field, error.Message);
         }
 
         if (ModelState.IsValid)
         {
-            page.Title = model.Title?.Trim();
-            page.Name = model.Name.Trim();
-            page.Description = string.IsNullOrWhiteSpace(model.Description) ? null : _htmlSanitizer.Sanitize(model.Description);
-            page.Visibility = new SurveyVisibility
-            {
-                Mode = model.VisibilityMode,
-                Rule = model.VisibilityMode == VisibilityMode.Always ? null : SurveyRuleJson.Read(model.VisibilityRule),
-                Formula = model.VisibilityMode == VisibilityMode.Always || string.IsNullOrWhiteSpace(model.VisibilityFormula) ? null : model.VisibilityFormula.Trim(),
-            };
-            page.QuestionOrder = model.QuestionOrder;
-            page.AllowBack = model.AllowBack;
-            page.TimeLimitSeconds = model.TimeLimitSeconds is > 0 ? model.TimeLimitSeconds : null;
-            page.Branches = (model.Branches ?? [])
-                .Where(branch => branch is not null && !string.IsNullOrEmpty(branch.TargetId) && branch.TargetId.Contains(':'))
-                .Select(branch => new SurveyBranch
-                {
-                    Id = string.IsNullOrEmpty(branch.Id) ? IdGenerator.GenerateId() : branch.Id,
-                    Rule = SurveyRuleJson.Read(branch.Rule),
-                    Formula = string.IsNullOrWhiteSpace(branch.Formula) ? null : branch.Formula.Trim(),
-                    TargetKind = branch.TargetId.StartsWith("ending:", StringComparison.Ordinal) ? BranchTargetKind.Ending : BranchTargetKind.Page,
-                    TargetId = branch.TargetId.Substring(branch.TargetId.IndexOf(':') + 1),
-                })
-                .ToList();
-
-            var pools = new List<QuestionPool>();
-
-            // Without ViewQuestionBanks the bank fields are not shown, so the pool keeps the bank draws it already has
-            // and the user can't attach a bank. With it, only a bank that exists may be attached.
-            var bankIds = await _authorizationService.AuthorizeAsync(User, SurveysPermissions.ViewQuestionBanks)
-                ? (await _bankStore.GetAllAsync()).Select(bank => bank.ItemId).ToHashSet(StringComparer.Ordinal)
-                : null;
-
-            foreach (var pool in (model.Pools ?? []).Where(pool => pool is not null && !string.IsNullOrWhiteSpace(pool.Title)))
-            {
-                var existing = page.Pools.FirstOrDefault(item => item.Id == pool.Id);
-
-                if (bankIds is null)
-                {
-                    pools.Add(new QuestionPool
-                    {
-                        Id = string.IsNullOrEmpty(pool.Id) ? IdGenerator.GenerateId() : pool.Id,
-                        Name = SurveyNames.IsValidVariableCode(pool.Name?.Trim()) ? pool.Name.Trim() : $"pool_{pools.Count + 1}",
-                        Title = pool.Title.Trim(),
-                        DrawCount = Math.Max(0, pool.DrawCount),
-                        Shuffle = pool.Shuffle,
-                        EvenlyPresent = pool.EvenlyPresent,
-                        BankDraws = existing?.BankDraws ?? [],
-                    });
-
-                    continue;
-                }
-
-                if (!string.IsNullOrEmpty(pool.BankId) && !bankIds.Contains(pool.BankId))
-                {
-                    pool.BankId = null;
-                }
-
-                pools.Add(new QuestionPool
-                {
-                    Id = string.IsNullOrEmpty(pool.Id) ? IdGenerator.GenerateId() : pool.Id,
-                    Name = SurveyNames.IsValidVariableCode(pool.Name?.Trim()) ? pool.Name.Trim() : $"pool_{pools.Count + 1}",
-                    Title = pool.Title.Trim(),
-                    DrawCount = Math.Max(0, pool.DrawCount),
-                    Shuffle = pool.Shuffle,
-                    EvenlyPresent = pool.EvenlyPresent,
-                    BankDraws = string.IsNullOrEmpty(pool.BankId)
-                        ? []
-                        :
-                        [
-                            new BankDraw
-                            {
-                                BankId = pool.BankId,
-                                Tags = (pool.BankTags ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
-                                Difficulty = pool.BankDifficulty is >= 1 and <= 5 ? pool.BankDifficulty : null,
-                                MaxCandidates = pool.BankMaxCandidates is > 0 ? Math.Min(pool.BankMaxCandidates.Value, SurveyBankDrawResolver.HardMaxCandidates) : null,
-                            },
-                            .. (existing?.BankDraws ?? []).Skip(1),
-                        ],
-                });
-            }
-
-            var poolIds = pools.Select(pool => pool.Id).ToHashSet(StringComparer.Ordinal);
-
-            foreach (var question in page.Questions.Where(question => question.PoolId is not null && !poolIds.Contains(question.PoolId)))
-            {
-                question.PoolId = null;
-            }
-
-            page.Pools = pools;
+            await _pageEditor.ApplyAsync(page, model, User, HttpContext.RequestAborted);
 
             if (await _manager.SaveDraftAsync(survey, draft, ExpectedDraftVersion(), HttpContext.RequestAborted) == SurveyErrorCode.Busy)
             {
@@ -590,12 +478,6 @@ public sealed class SurveyDesignerController : Controller
         return survey;
     }
 
-    private void UseDraft(Survey survey, SurveyDefinition definition)
-    {
-        _designerContext.Survey = survey;
-        _designerContext.Definition = definition;
-    }
-
     private Task<SurveyDesignerViewModel> BuildDesignerAsync(Survey survey, IShape settingsEditor)
     {
         var picker = _registry.GetControls()
@@ -668,46 +550,16 @@ public sealed class SurveyDesignerController : Controller
             .Concat(definition.Endings.Select(ending => new SelectListItem(S["Ending: {0}", string.IsNullOrWhiteSpace(ending.Title) ? ending.Name : ending.Title], "ending:" + ending.Id)))
             .ToList();
 
-        return new SurveyPageEditorViewModel
-        {
-            SurveyId = survey.ItemId,
-            PageId = page.Id,
-            Title = page.Title,
-            Name = page.Name,
-            Description = page.Description,
-            VisibilityMode = page.Visibility?.Mode ?? VisibilityMode.Always,
-            VisibilityRule = SurveyRuleJson.Write(page.Visibility?.Rule),
-            VisibilityFormula = page.Visibility?.Formula,
-            QuestionOrder = page.QuestionOrder,
-            AllowBack = page.AllowBack,
-            TimeLimitSeconds = page.TimeLimitSeconds,
-            Branches = page.Branches.Select(branch => new SurveyBranchEditViewModel
-            {
-                Id = branch.Id,
-                Rule = SurveyRuleJson.Write(branch.Rule),
-                Formula = branch.Formula,
-                TargetKind = branch.TargetKind,
-                TargetId = (branch.TargetKind == BranchTargetKind.Ending ? "ending:" : "page:") + branch.TargetId,
-            }).ToList(),
-            Pools = page.Pools.Select(pool => new SurveyPoolEditViewModel
-            {
-                Id = pool.Id,
-                Name = pool.Name,
-                Title = pool.Title,
-                DrawCount = pool.DrawCount,
-                Shuffle = pool.Shuffle,
-                EvenlyPresent = pool.EvenlyPresent,
-                BankId = pool.BankDraws.FirstOrDefault()?.BankId,
-                BankTags = string.Join(", ", pool.BankDraws.FirstOrDefault()?.Tags ?? []),
-                BankDifficulty = pool.BankDraws.FirstOrDefault()?.Difficulty,
-                BankMaxCandidates = pool.BankDraws.FirstOrDefault()?.MaxCandidates,
-            }).ToList(),
-            PageRuleSources = SurveyRuleSources.Build(definition, _registry, pageIndex, excludeLastPage: true),
-            BranchRuleSources = SurveyRuleSources.Build(definition, _registry, pageIndex),
-            Targets = targets,
-            CanUseBanks = canUseBanks,
-            Banks = banks.OrderBy(bank => bank.Title).Select(bank => new SelectListItem(bank.Title ?? bank.Name, bank.ItemId)).ToList(),
-        };
+        // The page's own values come from the page editor; the option lists are the page's.
+        var model = SurveyDraftPageEditor.Edit(survey, page);
+
+        model.PageRuleSources = SurveyRuleSources.Build(definition, _registry, pageIndex, excludeLastPage: true);
+        model.BranchRuleSources = SurveyRuleSources.Build(definition, _registry, pageIndex);
+        model.Targets = targets;
+        model.CanUseBanks = canUseBanks;
+        model.Banks = banks.OrderBy(bank => bank.Title).Select(bank => new SelectListItem(bank.Title ?? bank.Name, bank.ItemId)).ToList();
+
+        return model;
     }
 
     // The draft version the designer page last saw, sent with every panel save and outline command. The page and question

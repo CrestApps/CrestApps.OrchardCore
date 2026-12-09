@@ -78,20 +78,7 @@ internal sealed class TaxRuleMethodDisplayDriver : DisplayDriver<TaxRule>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var inputs = method.Inputs;
-
-        rule.Rate = inputs.HasFlag(TaxCalculationMethodInputs.Rate) ? model.Rate : null;
-        rule.FixedAmount = inputs.HasFlag(TaxCalculationMethodInputs.FixedAmount) ? model.FixedAmount : null;
-
-        if (inputs.HasFlag(TaxCalculationMethodInputs.TaxTable))
-        {
-            // The rule that a table-driven method needs a table is the handler's, so a recipe enforces it too.
-            rule.TaxTableId = string.IsNullOrEmpty(model.TaxTableId) ? null : model.TaxTableId;
-        }
-        else
-        {
-            rule.TaxTableId = null;
-        }
+        TaxRuleEditorRules.ApplyMethod(rule, model, method.Inputs);
 
         return Edit(rule, context);
     }

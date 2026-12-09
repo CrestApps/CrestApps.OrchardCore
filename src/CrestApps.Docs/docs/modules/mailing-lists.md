@@ -487,6 +487,26 @@ With [Content Transfer](content-transfer.md) on, **Mailing list members** is an 
 
 Each row goes through `SubscribeAsync` as a silent import (`Source = Import`), so it sends no e-mail and gives no welcome offer. The evidence of consent names the file and, as `AddedByUserId`, the user who uploaded it. An import never subscribes an address that is `Unsubscribed` or `Cleaned` on the list, or `Pending` again after it left, or that asked to stop all marketing e-mail (an `Email` opt-out with the `Marketing` purpose): its row is refused with the reason. A pending member gets a confirmation e-mail only when an admin sends one from the members page, and is deleted when it is not confirmed in time. To export members, use the Reports data set above.
 
+## AI tools
+
+With the Orchard Core AI Agent feature (`CrestApps.OrchardCore.AI.Agent`) on, the module registers these tools and the **Mailing Lists Agent** (`mailing-lists-agent`), which carries them with the Mailchimp tools, the record and site settings tools, `getTimeline` and `listCoupons`. Each tool acts as the signed-in person with the permission of the page it mirrors, and changes members only through `IMailingListMemberService`.
+
+| Function | What it does | Permission |
+| --- | --- | --- |
+| `listMailingLists` | The lists with their settings, provider and member counts by state (and not synced). | **View the members of mailing lists** |
+| `listMailingListMembers` | A list's members with the page's filters (state, sync state, source, sign-up place, search), or every list one address is on. | **View the members of mailing lists** |
+| `getMailingListMember` | One member with the evidence of consent (text and version, where and when the person agreed, who added them, when they confirmed), the sync state, the names of its profile fields and the link to download the proof of consent. The sign-up and confirming network addresses and browsers, the verification value and the profile field values (such as a welcome code) are never returned. | **View the members of mailing lists** |
+| `addMailingListMember` | Adds a person on the caller's word that they hold the person's consent and where the person agreed, as **Add Member** does: subscribed at once, silently, with the caller kept as the one who added them. An address that left the list is refused. Asks for approval. | **Manage the members of mailing lists** |
+| `unsubscribeMailingListMembers` | Unsubscribes chosen members, or one address from one list or every list. Asks for approval. | **Manage the members of mailing lists** |
+| `resendMailingListConfirmation` | E-mails pending members a new confirmation link, and reports the members skipped (waiting for no link) or held back by the confirmation throttle. Asks for approval. | **Manage the members of mailing lists** |
+| `retryMailingListSync` | Queues members whose last change failed to reach the provider again: chosen members, or every failed member of one list. | **Manage the members of mailing lists** |
+| `eraseMailingListAddress` | Erases every membership of an address for a privacy request, and names the outside providers that delete it for good. Asks for approval. | **Manage the members of mailing lists** |
+| `getMailingListSyncStatus` | For the lists kept at an outside provider: whether the provider is on and set up, the waiting and failed members with the last error, and the last reconciliation. | **View the members of mailing lists** |
+
+Lists are the record kind `mailingList`: `listRecords` and `getRecord` read them (with **View the members of mailing lists**), and `saveRecord` and `deleteRecord` write them (with **Manage mailing lists**) through the list editor, every card included: the provider, the Mailchimp audience, tags and merge fields (a list of rows), and the welcome coupon. A list switched to Mailchimp shows its Mailchimp card on the next save. The kind's fields never include the list's `Properties` or the webhook secrets. The Mailing Lists settings (e-mail templates, proof of consent, the Mailchimp secret's name) are the settings group `mailing-lists` of `getSiteSettings` and `updateSiteSettings`.
+
+The agent has no send tool: a newsletter to a list goes out as a Marketing campaign (`sendMarketingCampaign`) or an e-mail channel broadcast (`sendMessagingBroadcast`).
+
 ## Extension points
 
 | Contract | Register with | What it is for |

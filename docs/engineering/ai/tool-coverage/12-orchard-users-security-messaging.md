@@ -1,5 +1,25 @@
 # Orchard Core: users, security, identity and messaging
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| AI.Agent | `deleteOpenIdApplication`, `deleteOpenIdScope`, `deleteRole`, `deleteSecret`, `deleteSharedLink`, `deleteUser`, `explainUserAccess`, `getMyNotificationPreferences`, `getMySignInMethods`, `getOpenIdApplication`, `getOpenIdServerSettings`, `getRole`, `getRoleInfo`, `getUser`, `getUserInfo`, `listNotifications`, `listOpenIdApplications`, `listOpenIdScopes`, `listPermissions`, `listRoles`, `listSecrets`, `listSharedLinks`, `listUsers`, `markNotifications`, `migrateCredentialsToSecrets`, `moveSecretsToStore`, `resetUserSignInFactors`, `revokeSharedLink`, `saveOpenIdApplication`, `saveOpenIdScope`, `saveOpenIdServerSettings`, `saveRole`, `saveUser`, `saveUserCustomSettings`, `searchForUsers`, `sendEmail`, `sendNotification`, `sendSmsMessage`, `sendTestEmail`, `sendTestSms`, `setMyNotificationPreferences`, `setUserAccountState`, `setUserRoles` | `admin-inbox-agent`, `data-pipelines-agent`, `openid-agent`, `roles-agent`, `security-agent`, `site-configuration-agent`, `user-access-agent` |
+| Consent | `listMyEmailPreferences`, `updateMyEmailPreferences` | `my-account-agent` |
+| MailingLists | `addMailingListMember`, `eraseMailingListAddress`, `getMailingListMember`, `getMailingListSyncStatus`, `listMailingListMembers`, `listMailingLists`, `resendMailingListConfirmation`, `retryMailingListSync`, `unsubscribeMailingListMembers` | `customer-service-agent`, `mailing-lists-agent` |
+| MailingLists.Mailchimp | `createMailchimpMergeField`, `listMailchimpAudiences`, `registerMailchimpWebhook`, `testMailchimpConnection` | `mailing-lists-agent` |
+| Users | `findParty` | `admin-inbox-agent` |
+| Users.Audiences | `checkAudienceMembership`, `deleteUserAudience`, `listAudienceMembers`, `listAudienceRuleOptions`, `listUserAudiences`, `saveUserAudience` | `audiences-agent` |
+| Users.Avatars | `setUserAvatar` | `user-access-agent` |
+| Users.Cohorts | `addCohortMembers`, `deleteCohort`, `listCohortMembers`, `listCohorts`, `removeCohortMembers`, `saveCohort` | `audiences-agent` |
+| Users.DisplayName | `setUserDisplayName` | `user-access-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts O2, O3, O10 and O11. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Rules that apply to every tool in this group (the reasons are in the module sections):

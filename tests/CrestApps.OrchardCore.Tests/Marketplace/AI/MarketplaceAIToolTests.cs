@@ -111,7 +111,7 @@ public sealed class MarketplaceAIToolTests
     }
 
     [Fact]
-    public async Task TheVendorKind_IsReadOnly_ListsThroughTheVendorsQuery_AndProjectsNoSecret()
+    public async Task TheVendorKind_IsWritable_ListsThroughTheVendorsQuery_AndProjectsNoSecret()
     {
         // Arrange
         var registrations = new ServiceCollection();
@@ -127,7 +127,7 @@ public sealed class MarketplaceAIToolTests
         var projected = JsonSerializer.Serialize(kind.Projection(found));
 
         // Assert
-        Assert.False(kind.CanWrite);
+        Assert.True(kind.CanWrite);
         Assert.Equal(MarketplacePermissions.ManageMarketplace.Name, kind.Permission.Name);
         Assert.Equal(1, page.Count);
         Assert.Same(_vendor, Assert.Single(page.Entries));

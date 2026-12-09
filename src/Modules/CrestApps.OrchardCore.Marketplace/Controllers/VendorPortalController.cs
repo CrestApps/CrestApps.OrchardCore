@@ -18,25 +18,19 @@ namespace CrestApps.OrchardCore.Marketplace.Controllers;
 [Authorize]
 public sealed class VendorPortalController : Controller
 {
-    private readonly IVendorStore _vendors;
-    private readonly IVendorEarningStore _earnings;
-    private readonly IVendorPayoutStore _payouts;
+    private readonly VendorPortal _portal;
     private readonly IShapeFactory _shapeFactory;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
 
     public VendorPortalController(
-        IVendorStore vendors,
-        IVendorEarningStore earnings,
-        IVendorPayoutStore payouts,
+        VendorPortal portal,
         IShapeFactory shapeFactory,
         INotifier notifier,
         IHtmlLocalizer<VendorPortalController> htmlLocalizer)
     {
-        _vendors = vendors;
-        _earnings = earnings;
-        _payouts = payouts;
+        _portal = portal;
         _shapeFactory = shapeFactory;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -50,23 +44,15 @@ public sealed class VendorPortalController : Controller
             return NotFound();
         }
 
-        var stripe = HttpContext.RequestServices.GetService<StripeConnectVendorService>();
-
-        if (stripe is not null)
-        {
-            await stripe.RefreshAsync(vendor, HttpContext.RequestAborted);
-        }
-
-        var earnings = await _earnings.ListByVendorAsync(vendor.ItemId, 500, HttpContext.RequestAborted);
-        var payouts = await _payouts.ListByVendorAsync(vendor.ItemId, 100, HttpContext.RequestAborted);
+        var page = await _portal.BuildAsync(vendor, HttpContext.RequestAborted);
 
         return View(await _shapeFactory.CreateAsync<VendorDashboardViewModel>("VendorDashboard", model =>
         {
-            model.Vendor = vendor;
-            model.Earnings = [.. earnings];
-            model.Payouts = [.. payouts];
-            model.Totals = MarketplaceService.GetTotals(earnings);
-            model.CanConnectStripe = stripe is not null && !vendor.PayoutsEnabled;
+            model.Vendor = page.Vendor;
+            model.Earnings = page.Earnings;
+            model.Payouts = page.Payouts;
+            model.Totals = page.Totals;
+            model.CanConnectStripe = page.CanConnectStripe;
         }));
     }
 
@@ -94,6 +80,6 @@ public sealed class VendorPortalController : Controller
     }
 
     // The first vendor the signed-in user runs.
-    private async Task<Vendor> GetVendorAsync()
-        => await _vendors.ListByUserAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted) is { Count: > 0 } vendors ? vendors[0] : null;
+    private Task<Vendor> GetVendorAsync()
+        => _portal.FindVendorAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 }

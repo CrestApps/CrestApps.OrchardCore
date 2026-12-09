@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Learning.Assessments.Drivers;
 using CrestApps.OrchardCore.Learning.Assessments.Models;
 using CrestApps.OrchardCore.Learning.Assessments.Navigation;
+using CrestApps.OrchardCore.Learning.Assessments.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
@@ -18,6 +19,9 @@ public sealed class GradebookStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDisplayDriver<GradeScale, GradeScaleRowDisplayDriver>();
+        services.AddDisplayDriver<GradeScale, GradeScaleRecordEditorDisplayDriver>();
+        services.AddScoped<GradeScaleEditor>();
+        services.AddScoped<GradebookReader>();
         services.AddNavigationProvider<GradebookAdminMenu>();
     }
 }

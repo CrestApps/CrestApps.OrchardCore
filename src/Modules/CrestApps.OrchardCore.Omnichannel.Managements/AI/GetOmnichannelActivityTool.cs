@@ -37,7 +37,7 @@ public sealed class GetOmnichannelActivityTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it. Times are in the user's time zone.";
+    public override string Description => "Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it, with the dispositions its subject offers (and the subject actions each runs) and, when it matched several contacts, the candidates. Times are in the user's time zone.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

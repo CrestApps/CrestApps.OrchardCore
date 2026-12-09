@@ -5,7 +5,7 @@
     <div class="ocat-limited">
         <div class="input-group">
             <input type="color" class="form-control form-control-color" id="department-color-picker" value="@(Model.Color ?? "#6C757D")" aria-label="@T["Pick a color"]" />
-            <input asp-for="Color" class="form-control" maxlength="7" placeholder="#6C757D" />
+            <input asp-for="Color" class="form-control" maxlength="7" placeholder="#6C757D" data-department-color />
         </div>
         <span class="hint">@T["The color of its key on the register; blank shows a plain key."]</span>
     </div>

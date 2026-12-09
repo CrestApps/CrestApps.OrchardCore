@@ -1,5 +1,18 @@
 # Orchard Core: media, design, search and queries
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| AI.Agent | `deleteIndexProfile`, `deleteMedia`, `deleteQuery`, `deleteSitemap`, `deleteUrlRewriteRule`, `getIndexProfile`, `getMediaFile`, `getMediaStorageOptions`, `getRobotsTxt`, `getTemplate`, `importMediaFromUrl`, `inspectContentItemShapes`, `listAdminSchemes`, `listIndexProfiles`, `listMediaFiles`, `listMediaProfiles`, `listPlacements`, `listQueries`, `listShortcodes`, `listSitemaps`, `listTemplates`, `listThemes`, `listUrlRewriteRules`, `moveMediaFiles`, `purgeMediaCache`, `purgeSitemapCache`, `rebuildIndexProfile`, `resetIndexProfile`, `runAdHocQuery`, `runQuery`, `saveAdminScheme`, `saveIndexProfile`, `saveMediaProfile`, `savePlacement`, `saveQuery`, `saveShortcodeTemplate`, `saveSitemap`, `saveSitemapIndex`, `saveTemplate`, `saveUrlRewriteRule`, `searchIndex`, `setDefaultAdminScheme`, `setTheme`, `synchronizeIndexProfile`, `updateIndexProfileSettings` | `admin-design-agent`, `media-agent`, `search-agent`, `seo-agent`, `site-design-agent` |
+| Seo | `configureContentTypeSchemaOrg`, `configureSiteStructuredData`, `getContentItemStructuredData`, `getSchemaOrgOptions` | `seo-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts O5, O6 and O14. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Checkout inspected: `the Orchard Core repository` at commit `47c0c2c1` (main, 2026-11-16). State of this checkout that matters for the plan:

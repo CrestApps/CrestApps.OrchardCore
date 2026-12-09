@@ -96,33 +96,24 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (!TryParse(model.Goal, out var goal) || goal < 0m)
+        if (!FundraisingCampaignRules.TryParseAmount(model.Goal, out var goal) || !FundraisingCampaignRules.IsValidGoal(goal))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Goal), S["Enter the goal as a number, such as 10000, or leave it empty for none."]);
         }
 
-        if (!TryParse(model.MinimumAmount, out var minimum) || minimum < 0m)
+        if (!FundraisingCampaignRules.TryParseAmount(model.MinimumAmount, out var minimum) || !FundraisingCampaignRules.IsValidMinimumAmount(minimum))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.MinimumAmount), S["Enter the least a donor can give, such as 5."]);
         }
 
-        var amounts = new List<decimal>();
-
-        foreach (var text in (model.SuggestedAmounts ?? string.Empty).Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        if (!FundraisingCampaignRules.TryParseSuggestedAmounts(model.SuggestedAmounts, out var amounts))
         {
-            if (!TryParse(text, out var amount) || amount <= 0m)
-            {
-                context.Updater.ModelState.AddModelError(Prefix, nameof(model.SuggestedAmounts), S["Enter the suggested amounts as numbers separated by commas, such as 25, 50, 100."]);
-
-                break;
-            }
-
-            amounts.Add(amount);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SuggestedAmounts), S["Enter the suggested amounts as numbers separated by commas, such as 25, 50, 100."]);
         }
 
         part.Goal = goal;
-        part.MinimumAmount = Math.Max(0.01m, minimum == 0m ? 1m : minimum);
-        part.SuggestedAmounts = [.. amounts.Distinct().Order().Take(6)];
+        part.MinimumAmount = FundraisingCampaignRules.NormalizeMinimumAmount(minimum);
+        part.SuggestedAmounts = FundraisingCampaignRules.NormalizeSuggestedAmounts(amounts);
         // Entered in the site's time zone.
         part.EndsUtc = model.Ends is { } ends ? await _localClock.ToUtcLenientAsync(ends) : null;
         part.TaxDeductible = model.TaxDeductible;
@@ -154,13 +145,6 @@ internal sealed class FundraisingCampaignPartDisplayDriver : ContentPartDisplayD
             : Money.Round(await _shopperCurrency.ConvertOrKeepAsync(part.MinimumAmount, currency, shown, isPrice: false), shown);
         model.TaxDeductible = part.TaxDeductible;
         model.Ended = part.EndsUtc < _clock.UtcNow;
-    }
-
-    private static bool TryParse(string value, out decimal amount)
-    {
-        amount = 0m;
-
-        return string.IsNullOrWhiteSpace(value) || decimal.TryParse(value.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out amount);
     }
 }
 

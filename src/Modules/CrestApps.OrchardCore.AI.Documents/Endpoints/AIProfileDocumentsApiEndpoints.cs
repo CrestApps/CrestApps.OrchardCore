@@ -123,79 +123,8 @@ internal static class AIProfileDocumentsApiEndpoints
             return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["files"] = ["Send at least one file."] });
         }
 
-        var metadata = profile.GetOrCreate<DocumentsMetadata>();
-        metadata.Documents ??= [];
-
-        var chatDeployment = await deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Chat, deploymentName: profile.ChatDeploymentName);
-        var embeddingDeployment = await deploymentManager.ResolveSlotAsync(AIDeploymentSlotNames.Embedding, clientName: chatDeployment?.ClientName);
-        var embeddingGenerator = embeddingDeployment is null
-            ? null
-            : await clientFactory.CreateEmbeddingGeneratorAsync(embeddingDeployment, builder => builder.UseDefaultResilience().UseUsageLabels(purpose: AIUsagePurposes.Indexing));
-
-        var logger = loggerFactory.CreateLogger(typeof(AIProfileDocumentsApiEndpoints));
-        var added = new List<ApiAIDocument>();
-        var errors = new List<string>();
-        var processed = new List<AIDocument>();
-
-        foreach (var file in form.Files)
-        {
-            if (file is null || file.Length == 0)
-            {
-                continue;
-            }
-
-            var extension = Path.GetExtension(file.FileName);
-
-            if (!options.Value.EmbeddableFileExtensions.Contains(extension))
-            {
-                errors.Add($"{file.FileName}: the file type '{extension}' is not supported for profile documents.");
-
-                continue;
-            }
-
-            try
-            {
-                var result = await processingService.ProcessFileAsync(
-                    file,
-                    profile.ItemId,
-                    AIConstants.DocumentReferenceTypes.Profile,
-                    embeddingGenerator,
-                    metadata.MaxIndexableCharacters,
-                    metadata.DescribeFiguresInUploads);
-
-                if (!result.Success)
-                {
-                    errors.Add($"{file.FileName}: {result.Error}");
-
-                    continue;
-                }
-
-                metadata.Documents.Add(result.DocumentInfo);
-                await documentStore.CreateAsync(result.Document);
-
-                foreach (var chunk in result.Chunks)
-                {
-                    await chunkStore.CreateAsync(chunk);
-                }
-
-                processed.Add(result.Document);
-                added.Add(ToApi(result.DocumentInfo));
-            }
-            catch (Exception ex)
-            {
-                logger.LogError(ex, "The API could not process the uploaded document for profile '{ProfileId}'.", profile.ItemId);
-                errors.Add($"{file.FileName}: it could not be processed.");
-            }
-        }
-
-        if (processed.Count > 0)
-        {
-            profile.Put(metadata);
-            await profileManager.UpdateAsync(profile, cancellationToken: httpContext.RequestAborted);
-            ProfileDocumentChunkIndexer.ScheduleIndexing(processed);
-        }
-
-        return TypedResults.Ok(new ApiAIDocumentUpload(added, errors));
+        return TypedResults.Ok(await ProfileDocumentChanges.UploadAsync(profile, form.Files, profileManager, deploymentManager,
+            clientFactory, processingService, documentStore, chunkStore, options, loggerFactory, httpContext.RequestAborted));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAsync(
@@ -221,39 +150,12 @@ internal static class AIProfileDocumentsApiEndpoints
             return NotFound();
         }
 
-        var chunkIds = new List<string>();
-
-        if (await documentStore.FindByIdAsync(documentId) is { } document)
+        if (!await ProfileDocumentChanges.RemoveAsync(profile, metadata, info, profileManager, documentStore, chunkStore, httpContext.RequestAborted))
         {
-            chunkIds.AddRange((await chunkStore.GetChunksByAIDocumentIdAsync(document.ItemId)).Select(chunk => chunk.ItemId));
-            await chunkStore.DeleteByDocumentIdAsync(document.ItemId);
-            await documentStore.DeleteAsync(document);
-        }
-
-        metadata.Documents.Remove(info);
-        profile.Put(metadata);
-        await profileManager.UpdateAsync(profile, cancellationToken: httpContext.RequestAborted);
-
-        if (chunkIds.Count > 0)
-        {
-            DeferredWork.Add("ai_document_chunk_removal", scope => RemoveChunksAsync(scope, chunkIds));
+            return NotFound();
         }
 
         return TypedResults.NoContent();
-    }
-
-    private static async Task RemoveChunksAsync(ShellScope scope, List<string> chunkIds)
-    {
-        var services = scope.ServiceProvider;
-        var indexProfiles = await services.GetRequiredService<IIndexProfileStore>().GetByTypeAsync(AIConstants.AIDocumentsIndexingTaskType);
-
-        foreach (var indexProfile in indexProfiles)
-        {
-            if (services.GetKeyedService<IDocumentIndexManager>(indexProfile.ProviderName) is { } indexManager)
-            {
-                await indexManager.DeleteDocumentsAsync(indexProfile, chunkIds);
-            }
-        }
     }
 
     private static ApiAIDocument ToApi(ChatDocumentInfo document)

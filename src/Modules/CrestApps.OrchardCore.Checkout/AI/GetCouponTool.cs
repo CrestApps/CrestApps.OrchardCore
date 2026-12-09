@@ -120,7 +120,7 @@ internal sealed class GetCouponTool : CouponAIToolBase
                 note = generated > 0 ? "The codes are not shown here. file downloads them as a CSV file with their use counts (the Export action of the coupon's page)." : null,
             },
             discountLink = coupon.CanBeTyped && request is not null
-                ? $"{request.Scheme}://{request.Host}{request.PathBase}/discount/{Uri.EscapeDataString(coupon.Code)}"
+                ? StoreDiscountLinks.Build(services, coupon.Code)
                 : null,
             adminPage = GetAdminPath(services, "CouponsEdit", new { itemId = coupon.ItemId }),
         });
