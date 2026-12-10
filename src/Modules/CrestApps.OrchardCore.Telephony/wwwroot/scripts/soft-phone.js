@@ -4665,6 +4665,61 @@
 	function offerDeclinesRing(ringCallId, offerCallId) {
 		return !!ringCallId && ringCallId !== offerCallId;
 	}
+	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/remote-control.js
+	var REMOTE_CALL_CONTROLS = [
+		"hangup",
+		"hold",
+		"resume",
+		"mute",
+		"unmute",
+		"digits",
+		"transfer",
+		"merge"
+	];
+	function readRemoteCallControl(request) {
+		var action = request && request.action ? String(request.action).trim().toLowerCase() : "";
+		if (REMOTE_CALL_CONTROLS.indexOf(action) < 0) return null;
+		var digits = request.digits ? String(request.digits).replace(/[^0-9*#]/g, "") : "";
+		var target = request.target ? String(request.target).trim() : "";
+		if (action === "digits" && !digits || action === "transfer" && !target) return null;
+		return {
+			action,
+			digits,
+			target,
+			isExtension: !!request.isExtension,
+			warm: String(request.mode || "").toLowerCase() === "warm"
+		};
+	}
+	function runRemoteCallControl(control, handlers) {
+		if (!control || !handlers || !handlers.hasCall()) return false;
+		switch (control.action) {
+			case "hangup":
+				handlers.hangup();
+				return true;
+			case "hold":
+				handlers.hold();
+				return true;
+			case "resume":
+				handlers.resume();
+				return true;
+			case "mute":
+				handlers.mute();
+				return true;
+			case "unmute":
+				handlers.unmute();
+				return true;
+			case "digits":
+				handlers.sendDigits(control.digits);
+				return true;
+			case "transfer":
+				handlers.transfer(control.target, control.isExtension, control.warm);
+				return true;
+			case "merge":
+				handlers.merge();
+				return true;
+			default: return false;
+		}
+	}
 	// src/Modules/CrestApps.OrchardCore.Telephony/Assets/js/soft-phone/voicemail-delete.js
 	var DEFAULT_TEXT = {
 		refused: "The server refused the request. Reload the page and try again.",
@@ -10789,6 +10844,36 @@
 				connection.on("DialRequested", function(request) {
 					var number = request && request.number ? String(request.number).trim() : "";
 					if (number) dialNumber(number);
+				});
+				connection.on("CallControlRequested", function(request) {
+					runRemoteCallControl(readRemoteCallControl(request), {
+						hasCall: function() {
+							return !!currentCall;
+						},
+						hangup,
+						hold,
+						resume,
+						mute,
+						unmute,
+						sendDigits: function(digits) {
+							if (currentCallId() && has(CAPABILITIES.SendDigits)) invoke("SendDigits", {
+								callId: currentCallId(),
+								digits
+							});
+						},
+						transfer: function(target, isExtension, warm) {
+							transferThroughProvider({
+								destination: target,
+								isExtension
+							}, warm ? 1 : 0, warm ? "warm" : "blind");
+						},
+						merge: function() {
+							getActiveCalls().forEach(function(call) {
+								if (call && call.callId) conferenceSelections[call.callId] = true;
+							});
+							merge();
+						}
+					});
 				});
 				connection.on("CredentialsIssued", function() {});
 				if (typeof connection.onreconnecting === "function") connection.onreconnecting(function() {

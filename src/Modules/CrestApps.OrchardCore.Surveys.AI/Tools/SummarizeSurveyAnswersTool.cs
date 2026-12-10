@@ -75,12 +75,15 @@ public sealed class SummarizeSurveyAnswersTool : SurveysAIToolBase
                 : $"{Refused}: '{reference}' is not a written question of the survey's published version. The written questions are: {Describe(questions)}.";
         }
 
-        var culture = Read(arguments, "culture") ?? CultureInfo.CurrentUICulture.Name;
+        var culture = Read(arguments, "culture");
 
-        if (!IsCulture(culture))
+        if (culture is not null && !IsCulture(culture))
         {
             return $"{Refused}: '{culture}' is not a culture, such as en-US or fr-FR.";
         }
+
+        // With no culture given, the summary is in the user's language; the invariant culture has no name, so it isn't checked.
+        culture ??= CultureInfo.CurrentUICulture.Name;
 
         var result = await summarizer.SummarizeAsync(user, survey.ItemId, question.Id, culture, cancellationToken);
 

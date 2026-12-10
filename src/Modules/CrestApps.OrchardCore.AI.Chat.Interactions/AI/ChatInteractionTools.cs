@@ -21,6 +21,8 @@ namespace CrestApps.OrchardCore.AI.Chat.Interactions.AI;
 /// </summary>
 internal static class ChatInteractionToolSupport
 {
+    private static readonly JsonSerializerOptions _jsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
     /// <summary>
     /// Gets the signed-in caller: the user the chat hubs publish through <see cref="IUserAccessor"/>, or the request's.
     /// </summary>
@@ -80,7 +82,7 @@ internal static class ChatInteractionToolSupport
     /// <param name="value">The result.</param>
     /// <returns>The JSON.</returns>
     public static string Json(object value)
-        => JsonSerializer.Serialize(value, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        => JsonSerializer.Serialize(value, _jsonOptions);
 
     private static async Task<string> ToLocalAsync(ILocalClock localClock, DateTime utc)
         => (await localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)))).ToString("yyyy-MM-dd HH:mm");

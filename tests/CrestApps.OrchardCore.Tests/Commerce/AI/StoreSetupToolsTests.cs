@@ -89,7 +89,7 @@ public sealed class StoreSetupToolsTests
 
         // Assert
         var method = _zones.Items[0].Methods.Single(item => item.Name == "By weight");
-        var settings = method.As<TableRateSettings>();
+        var settings = method.GetOrCreate<TableRateSettings>();
 
         Assert.True(json.GetProperty("created").GetBoolean());
         Assert.Equal(ShippingConstants.Providers.Table, method.ProviderName);
@@ -117,7 +117,7 @@ public sealed class StoreSetupToolsTests
         var method = Assert.Single(_zones.Items[0].Methods);
 
         Assert.Equal("Ground", method.Name);
-        Assert.Equal(5, method.As<FlatRateSettings>().Amount);
+        Assert.Equal(5, method.GetOrCreate<FlatRateSettings>().Amount);
         Assert.Equal(15, method.ClassSurcharges["Bulky"]);
     }
 
@@ -140,7 +140,7 @@ public sealed class StoreSetupToolsTests
         // Assert
         Assert.StartsWith("Nothing was saved", result, StringComparison.Ordinal);
         Assert.Contains(expected, result, StringComparison.Ordinal);
-        Assert.Equal(5, Assert.Single(_zones.Items[0].Methods).As<FlatRateSettings>().Amount);
+        Assert.Equal(5, Assert.Single(_zones.Items[0].Methods).GetOrCreate<FlatRateSettings>().Amount);
         Assert.Empty(_zones.Updated);
     }
 

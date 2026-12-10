@@ -79,7 +79,7 @@ internal sealed class SaveStoreEmailTemplateTool : OrdersAIToolBase
 
         var siteService = services.GetRequiredService<ISiteService>();
         var site = await siteService.LoadSiteSettingsAsync();
-        var settings = site.As<OrderEmailTemplateSettings>() ?? new OrderEmailTemplateSettings();
+        var settings = site.GetOrCreate<OrderEmailTemplateSettings>();
         var templates = new Dictionary<string, CommerceEmailTemplate>(settings.Templates ?? [], StringComparer.Ordinal);
         CommerceEmailTemplate template = null;
 

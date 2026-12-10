@@ -166,7 +166,7 @@ public sealed class CrmSetupToolTests
     }
 
     // The harness's services with the activity load sources the Manual and Dialer features add.
-    private static IServiceProvider WithSources(OmnichannelToolHarness harness)
+    private static SourcesServiceProvider WithSources(OmnichannelToolHarness harness)
     {
         var inner = harness.Build();
         var sources = new ActivityBatchSourceOptions();

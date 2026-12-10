@@ -13,6 +13,9 @@ using OrchardCore.Indexing.Core;
 using OrchardCore.Indexing.Models;
 using OrchardCore.Queries;
 
+// "Name" and "Description" here are recipe step JSON property names, not this tool's own Name and Description.
+#pragma warning disable CA1507
+
 namespace CrestApps.OrchardCore.AI.Agent.Queries;
 
 /// <summary>

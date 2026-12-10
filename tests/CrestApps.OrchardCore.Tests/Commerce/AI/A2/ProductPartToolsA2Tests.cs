@@ -114,7 +114,7 @@ public sealed class ProductPartToolsA2Tests
         }));
 
         // Assert
-        var part = harness.Product.As<ShippingPart>();
+        var part = harness.Product.Get<ShippingPart>(nameof(ShippingPart));
         Assert.Equal(1.2m, part.Weight);
         Assert.Equal(30m, part.Length);
         Assert.Equal("Bulky", part.ShippingClass);
@@ -188,7 +188,7 @@ public sealed class ProductPartToolsA2Tests
         }));
 
         // Assert
-        var part = harness.Product.As<InventoryPart>();
+        var part = harness.Product.Get<InventoryPart>(nameof(InventoryPart));
         Assert.True(part.TrackInventory);
         Assert.True(part.AllowBackorder);
         Assert.Null(part.LowStockThreshold);
@@ -235,7 +235,7 @@ public sealed class ProductPartToolsA2Tests
         }));
 
         // Assert
-        var part = harness.Product.As<DigitalFilesPart>();
+        var part = harness.Product.Get<DigitalFilesPart>(nameof(DigitalFilesPart));
         Assert.Equal(0, part.DownloadLimit);
         Assert.Null(part.LinkLifetimeDays);
         Assert.Equal("file-1", Assert.Single(part.Files).FileId);
@@ -275,7 +275,7 @@ public sealed class ProductPartToolsA2Tests
         }));
 
         // Assert
-        var part = harness.Product.As<MembershipPart>();
+        var part = harness.Product.Get<MembershipPart>(nameof(MembershipPart));
         Assert.Equal(["Gold Member"], part.RoleNames);
         Assert.Equal(0, part.DurationDays);
         Assert.True(json.GetProperty("endless").GetBoolean());
@@ -331,7 +331,7 @@ public sealed class ProductPartToolsA2Tests
 
         // Assert
         Assert.StartsWith("Nothing was changed: the site has no role named 'Platinum'", unknown, StringComparison.Ordinal);
-        Assert.Equal(["Gold Member", "Editor"], harness.Product.As<SubscriptionEntitlementPart>().RoleNames);
+        Assert.Equal(["Gold Member", "Editor"], harness.Product.Get<SubscriptionEntitlementPart>(nameof(SubscriptionEntitlementPart)).RoleNames);
         Assert.Equal(2, json.GetProperty("roleNames").GetArrayLength());
         Assert.Equal(["update", "saveDraft"], harness.Actions);
     }
@@ -357,7 +357,7 @@ public sealed class ProductPartToolsA2Tests
         Assert.Contains("'Nope' is not a setup recipe. The setup recipes are: Blog (Blog site)", recipe, StringComparison.Ordinal);
         Assert.Contains("there is no feature profile 'nope'", profile, StringComparison.Ordinal);
         Assert.StartsWith("Nothing was changed: a site plan needs a setup recipe.", noRecipe, StringComparison.Ordinal);
-        var part = harness.Product.As<TenantOnboardingPart>();
+        var part = harness.Product.Get<TenantOnboardingPart>(nameof(TenantOnboardingPart));
         Assert.Equal("Blog", part.RecipeName);
         Assert.Equal("basic", part.FeatureProfile);
         Assert.Equal("Blog site", json.GetProperty("recipe").GetString());

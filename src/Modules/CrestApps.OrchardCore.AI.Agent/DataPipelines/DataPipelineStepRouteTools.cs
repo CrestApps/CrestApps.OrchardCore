@@ -304,8 +304,10 @@ public sealed class SaveDataPipelineDraftTool : AIFunction
             ["Pipelines"] = new JsonArray(new JsonObject
             {
                 ["PipelineId"] = pipelineId,
+#pragma warning disable CA1507 // These are the recipe step's JSON property names, not this tool's Name and Description.
                 ["Name"] = name.Trim(),
                 ["Description"] = description?.Trim(),
+#pragma warning restore CA1507
                 ["IsEnabled"] = enabled,
                 ["Definition"] = new JsonObject
                 {

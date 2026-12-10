@@ -135,7 +135,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
 
         var model = new BookingPartViewModel();
 
-        BookingPartEditorRules.Fill(latest.As<BookingPart>() ?? new BookingPart(), model);
+        BookingPartEditorRules.Fill(latest.TryGet<BookingPart>(out var current) ? current : new BookingPart(), model);
 
         if (Overlay(arguments, model) is { } invalid)
         {
@@ -184,7 +184,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
             return error;
         }
 
-        var stored = saved.As<BookingPart>();
+        saved.TryGet<BookingPart>(out var stored);
 
         return Json(new
         {

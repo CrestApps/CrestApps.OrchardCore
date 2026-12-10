@@ -289,7 +289,7 @@ internal sealed class SaveShippingMethodTool : ShippingAIToolBase
             return null;
         }
 
-        var values = given ?? JsonDocument.Parse("{}").RootElement;
+        var values = given ?? JsonElement.Parse("{}");
 
         try
         {

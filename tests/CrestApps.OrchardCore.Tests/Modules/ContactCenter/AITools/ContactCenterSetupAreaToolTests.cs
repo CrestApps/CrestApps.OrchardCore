@@ -121,7 +121,7 @@ public sealed class ContactCenterSetupAreaToolTests
         _harness.DialerProfiles.Entries.Add(new DialerProfile { ItemId = "profile-1", Name = "Power", CallingCalendarId = "calendar-1" });
         var services = _harness.Build();
 
-        var uses = await services.GetServices<IBusinessHoursScheduleUsageProvider>().GetUsagesAsync("calendar-1");
+        var uses = await services.GetServices<IBusinessHoursScheduleUsageProvider>().GetUsagesAsync("calendar-1", TestContext.Current.CancellationToken);
 
         Assert.Equal(["Dialer profile 'Power' uses it as a calling calendar."], uses);
     }

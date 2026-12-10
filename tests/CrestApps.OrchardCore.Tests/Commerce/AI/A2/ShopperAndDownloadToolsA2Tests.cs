@@ -47,7 +47,7 @@ public sealed class ShopperAndDownloadToolsA2Tests : IAsyncLifetime
 
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"crestapps-a2-tools-{Guid.NewGuid():N}.db");
     private readonly Mock<IOrderStore> _orders = new();
-    private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
+    private readonly MemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
     private IStore _store;
 
     public async ValueTask InitializeAsync()

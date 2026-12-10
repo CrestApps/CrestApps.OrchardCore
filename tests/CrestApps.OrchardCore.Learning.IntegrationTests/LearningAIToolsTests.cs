@@ -47,8 +47,8 @@ public sealed class LearningAIToolsTests
                 LearningAIConstants.Tools.MyProgress,
                 LearningAIConstants.Tools.MyNextLesson,
                 LearningAIConstants.Tools.ExplainMyResult,
-                LearningAIConstants.Tools.OverdueLearners,
-                LearningAIConstants.Tools.ExpiringLearners,
+                "listOverdueLearners",
+                "listLearnersExpiringSoon",
             }.Where(name => options.Tools.ContainsKey(name) && services.GetKeyedService<AITool>(name) is not null).ToArray();
 
             return Task.FromResult(found);
@@ -100,10 +100,10 @@ public sealed class LearningAIToolsTests
     {
         var setup = await SetUpAsync();
 
-        var instructor = await _site.InTenantAsync(services => InvokeAsync(services, "instructor1", LearningAIConstants.Tools.OverdueLearners, ("take", "50")));
-        var admin = await _site.InTenantAsync(services => InvokeAsync(services, "admin", LearningAIConstants.Tools.OverdueLearners, ("take", "50")));
-        var learner = await _site.InTenantAsync(services => InvokeAsync(services, setup.LearnerName, LearningAIConstants.Tools.OverdueLearners));
-        var expiring = await _site.InTenantAsync(services => InvokeAsync(services, "instructor1", LearningAIConstants.Tools.ExpiringLearners, ("days", "30"), ("take", "50")));
+        var instructor = await _site.InTenantAsync(services => InvokeAsync(services, "instructor1", "listOverdueLearners", ("take", "50")));
+        var admin = await _site.InTenantAsync(services => InvokeAsync(services, "admin", "listOverdueLearners", ("take", "50")));
+        var learner = await _site.InTenantAsync(services => InvokeAsync(services, setup.LearnerName, "listOverdueLearners"));
+        var expiring = await _site.InTenantAsync(services => InvokeAsync(services, "instructor1", "listLearnersExpiringSoon", ("days", "30"), ("take", "50")));
 
         Assert.Contains(setup.LearnerName, instructor, StringComparison.Ordinal);
         Assert.DoesNotContain(setup.OtherLearnerName, instructor, StringComparison.Ordinal);

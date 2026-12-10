@@ -40,7 +40,7 @@ public sealed class DisbursementToolsTests
         // Assert
         Assert.All(answers, answer => Assert.Equal(BankingAIToolBase.NotAllowedMessage, answer));
         Assert.Equal(1, list.GetProperty("total").GetInt32());
-        Assert.Equal(DisbursementStatus.Pending, (await context.Manager.FindByIdAsync(disbursement.ItemId)).Status);
+        Assert.Equal(DisbursementStatus.Pending, (await context.Manager.FindByIdAsync(disbursement.ItemId, TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class DisbursementToolsTests
         var batched = BankingAIToolHarness.Json(await BankingAIToolHarness.InvokeAsync(new BatchDisbursementsTool(), services, ("disbursementIds", new[] { id }), ("provider", "Nacha"), ("effectiveDate", "2026-11-20")));
         var batchId = batched.GetProperty("id").GetString();
         var released = BankingAIToolHarness.Json(await BankingAIToolHarness.InvokeAsync(new ReleaseDisbursementBatchTool(), services, ("id", batchId)));
-        var trace = (await context.Manager.FindByIdAsync(id)).TraceNumber;
+        var trace = (await context.Manager.FindByIdAsync(id, TestContext.Current.CancellationToken)).TraceNumber;
 
         await context.Service.ApplyReturnsAsync([new DisbursementReturn(trace, "R01", "Insufficient funds")], TestContext.Current.CancellationToken);
 
@@ -113,7 +113,7 @@ public sealed class DisbursementToolsTests
 
         // Assert
         Assert.Equal("Nothing was settled: Self-settling transfers settles its batches by itself as the bank reports each payment.", refused);
-        Assert.Equal(DisbursementBatchStatus.Released, (await context.Batches.FindByIdAsync(batchId)).Status);
+        Assert.Equal(DisbursementBatchStatus.Released, (await context.Batches.FindByIdAsync(batchId, TestContext.Current.CancellationToken)).Status);
         Assert.True(listed.GetProperty("settlesItself").GetBoolean());
     }
 
@@ -141,10 +141,10 @@ public sealed class DisbursementToolsTests
         Assert.Contains("cancel its open batch first", batchedOne, StringComparison.Ordinal);
         Assert.Equal("Nothing was cancelled: give the reason, in the user's words.", noReason);
         Assert.Equal("Canceled", cancelled.GetProperty("status").GetString());
-        Assert.Equal(DisbursementStatus.Canceled, (await context.Manager.FindByIdAsync(second.ItemId)).Status);
+        Assert.Equal(DisbursementStatus.Canceled, (await context.Manager.FindByIdAsync(second.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.Contains("Only a batch left being sent can be reopened.", reopenOpen, StringComparison.Ordinal);
         Assert.Equal("Canceled", batchCancelled.GetProperty("status").GetString());
-        Assert.Equal(DisbursementStatus.Pending, (await context.Manager.FindByIdAsync(first.ItemId)).Status);
+        Assert.Equal(DisbursementStatus.Pending, (await context.Manager.FindByIdAsync(first.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.Contains("Only a released batch can be settled.", settleCancelled, StringComparison.Ordinal);
     }
 

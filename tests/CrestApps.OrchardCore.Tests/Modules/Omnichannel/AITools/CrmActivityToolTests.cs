@@ -275,7 +275,7 @@ public sealed class CrmActivityToolTests
         var result = await AgentToolTestContext.InvokeAsync(new DeleteOmnichannelAddressTool(), _harness.Build(), new Dictionary<string, object> { ["id"] = "line-1" });
 
         Assert.StartsWith("Nothing was deleted: the address 'Main line' (+17025550100) is still used by the entry point 'Main line'.", result);
-        Assert.NotNull(await _harness.Endpoints.FindByIdAsync("line-1"));
+        Assert.NotNull(await _harness.Endpoints.FindByIdAsync("line-1", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -286,7 +286,7 @@ public sealed class CrmActivityToolTests
         var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new DeleteOmnichannelAddressTool(), _harness.Build(), new Dictionary<string, object> { ["id"] = "line-1" }));
 
         Assert.Equal("line-1", result.GetProperty("deleted").GetProperty("id").GetString());
-        Assert.Null(await _harness.Endpoints.FindByIdAsync("line-1"));
+        Assert.Null(await _harness.Endpoints.FindByIdAsync("line-1", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class CrmActivityToolTests
         var result = await AgentToolTestContext.InvokeAsync(new DeleteOmnichannelAddressTool(), _harness.Build(authorize: (_, _) => false), new Dictionary<string, object> { ["id"] = "line-1" });
 
         Assert.Equal(AIToolCallerAuthorization.NotAllowedMessage, result);
-        Assert.NotNull(await _harness.Endpoints.FindByIdAsync("line-1"));
+        Assert.NotNull(await _harness.Endpoints.FindByIdAsync("line-1", TestContext.Current.CancellationToken));
     }
 
     private void AddAddress()

@@ -99,7 +99,4 @@ internal sealed class SetProductVendorTool : MarketplaceAIToolBase
                 + (published ? "; the change was published." : "; the change was saved in a draft."),
         });
     }
-
-    private static bool? ReadBool(AIFunctionArguments arguments, string name)
-        => bool.TryParse(ReadString(arguments, name), out var value) ? value : null;
 }

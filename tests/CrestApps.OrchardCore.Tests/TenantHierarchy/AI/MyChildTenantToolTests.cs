@@ -138,7 +138,7 @@ public sealed class MyChildTenantToolTests
 
     // The harness's services, with the issuer and the switcher preferences the tools read, and a parent user in the
     // Administrator role (the default grant lets that role enter every child tenant).
-    private static IServiceProvider WithIssuer(ParentToolHarness harness, ServiceProvider provider)
+    private static ToolServices WithIssuer(ParentToolHarness harness, ServiceProvider provider)
     {
         var user = new User { UserId = AgentToolTestContext.UserId, UserName = AgentToolTestContext.UserName, IsEnabled = true, RoleNames = ["Administrator"] };
         var userManager = new Mock<UserManager<IUser>>(Mock.Of<IUserStore<IUser>>(), null, null, null, null, null, null, null, null);

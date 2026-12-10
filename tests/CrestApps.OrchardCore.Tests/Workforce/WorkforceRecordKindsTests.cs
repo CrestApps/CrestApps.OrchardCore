@@ -135,7 +135,7 @@ public sealed class WorkforceRecordKindsTests
         var user = CalendarTestHarness.User("manager", WorkforcePermissions.ManageTimeClockPolicies.Name);
         var saved = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new SaveWorkforceSettingTool(), user,
             new() { ["kind"] = "timeClockKiosk", ["values"] = new { name = "Front desk", enabled = true } });
-        var id = JsonDocument.Parse(saved).RootElement.GetProperty("id").GetString();
+        var id = JsonElement.Parse(saved).GetProperty("id").GetString();
         Assert.False(string.IsNullOrWhiteSpace(id));
 
         var invalid = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new SaveWorkforceSettingTool(), user,
@@ -152,7 +152,7 @@ public sealed class WorkforceRecordKindsTests
         Assert.Contains("cannot manage", denied, StringComparison.Ordinal);
         var deleted = await WorkforceTimeOffAdminAIToolTests.InvokeAsync(kit.Harness, new DeleteWorkforceSettingTool(), user,
             new() { ["kind"] = "timeClockKiosk", ["id"] = id });
-        Assert.True(JsonDocument.Parse(deleted).RootElement.GetProperty("deleted").GetBoolean());
+        Assert.True(JsonElement.Parse(deleted).GetProperty("deleted").GetBoolean());
     }
 
     [Fact]

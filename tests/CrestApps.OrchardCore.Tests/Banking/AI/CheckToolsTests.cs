@@ -86,7 +86,7 @@ public sealed class CheckToolsTests
         var account = await context.Checks.BusinessAccountAsync();
         var waiting = await context.Checks.IssueAsync(account, 100m, "Lee");
         var printed = await context.Checks.IssueAsync(account, 200m, "Kim");
-        await context.Checks.Service.MarkPrintedAsync([printed], "run-1");
+        await context.Checks.Service.MarkPrintedAsync([printed], "run-1", TestContext.Current.CancellationToken);
         using var services = BankingAIToolHarness.As(context, "pat", ChecksPermissions.ManageChecks);
 
         // Act
@@ -95,9 +95,9 @@ public sealed class CheckToolsTests
 
         // Assert
         Assert.Equal(150m, changed.GetProperty("amount").GetDecimal());
-        Assert.Equal(("Lee", 150m), ((await context.Checks.Manager.FindByIdAsync(waiting.ItemId)).PayeeName, (await context.Checks.Manager.FindByIdAsync(waiting.ItemId)).Amount));
+        Assert.Equal(("Lee", 150m), ((await context.Checks.Manager.FindByIdAsync(waiting.ItemId, TestContext.Current.CancellationToken)).PayeeName, (await context.Checks.Manager.FindByIdAsync(waiting.ItemId, TestContext.Current.CancellationToken)).Amount));
         Assert.StartsWith("Nothing was changed: only a check that waits to print", refused, StringComparison.Ordinal);
-        Assert.Equal(200m, (await context.Checks.Manager.FindByIdAsync(printed.ItemId)).Amount);
+        Assert.Equal(200m, (await context.Checks.Manager.FindByIdAsync(printed.ItemId, TestContext.Current.CancellationToken)).Amount);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class CheckToolsTests
         var toStop = await context.Checks.IssueAsync(account, 20m, "B");
         var toClear = await context.Checks.IssueAsync(account, 30m, "C");
         var toReissue = await context.Checks.IssueAsync(account, 40m, "D");
-        await context.Checks.Service.MarkPrintedAsync([toStop, toClear, toReissue], "run-1");
+        await context.Checks.Service.MarkPrintedAsync([toStop, toClear, toReissue], "run-1", TestContext.Current.CancellationToken);
         using var services = BankingAIToolHarness.As(context, "pat", ChecksPermissions.ManageChecks);
 
         // Act
@@ -125,14 +125,14 @@ public sealed class CheckToolsTests
         // Assert
         Assert.Equal("Nothing was voided: give the reason, in the user's words.", noReason);
         Assert.Equal(("Voided", "2026-11-14"), (voided.GetProperty("status").GetString(), voided.GetProperty("voidedOn").GetString()));
-        Assert.Equal(("Wrong payee", new DateOnly(2026, 11, 14)), ((await context.Checks.Manager.FindByIdAsync(toVoid.ItemId)).StatusReason, (await context.Checks.Manager.FindByIdAsync(toVoid.ItemId)).VoidedOn.Value));
+        Assert.Equal(("Wrong payee", new DateOnly(2026, 11, 14)), ((await context.Checks.Manager.FindByIdAsync(toVoid.ItemId, TestContext.Current.CancellationToken)).StatusReason, (await context.Checks.Manager.FindByIdAsync(toVoid.ItemId, TestContext.Current.CancellationToken)).VoidedOn.Value));
         Assert.StartsWith("Nothing was recorded:", stopIssued, StringComparison.Ordinal);
         Assert.Equal("StopPayment", stopped.GetProperty("status").GetString());
-        Assert.Equal(CheckStatus.StopPayment, (await context.Checks.Manager.FindByIdAsync(toStop.ItemId)).Status);
+        Assert.Equal(CheckStatus.StopPayment, (await context.Checks.Manager.FindByIdAsync(toStop.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.Equal(("Cleared", "2026-11-18"), (cleared.GetProperty("status").GetString(), cleared.GetProperty("clearedOn").GetString()));
         Assert.Equal("Printed", uncleared.GetProperty("status").GetString());
         Assert.Equal(toReissue.ItemId, reissued.GetProperty("replaces").GetString());
-        Assert.Equal(CheckStatus.Reissued, (await context.Checks.Manager.FindByIdAsync(toReissue.ItemId)).Status);
+        Assert.Equal(CheckStatus.Reissued, (await context.Checks.Manager.FindByIdAsync(toReissue.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.Equal(5, context.Checks.Store.Entries.Count);
     }
 
@@ -155,7 +155,7 @@ public sealed class CheckToolsTests
         Assert.StartsWith("Nothing was changed: choose one of the business's bank accounts.", onPayee, StringComparison.Ordinal);
         Assert.Contains("already has number", back, StringComparison.Ordinal);
         Assert.Equal(5000, set.GetProperty("nextNumber").GetInt64());
-        Assert.Equal(5000, await context.Checks.Service.GetNextNumberAsync(account.ItemId));
+        Assert.Equal(5000, await context.Checks.Service.GetNextNumberAsync(account.ItemId, TestContext.Current.CancellationToken));
     }
 
     [Fact]

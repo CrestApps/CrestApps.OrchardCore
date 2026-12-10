@@ -40,7 +40,7 @@ public sealed class BankAccountToolsTests
 
         // Assert
         Assert.All(answers, answer => Assert.Equal(BankingAIToolBase.NotAllowedMessage, answer));
-        Assert.NotNull(await context.Banking.Manager.FindByIdAsync(account.ItemId));
+        Assert.NotNull(await context.Banking.Manager.FindByIdAsync(account.ItemId, TestContext.Current.CancellationToken));
         Assert.Equal(BankAccountStatus.Unverified, account.Status);
     }
 
@@ -107,7 +107,7 @@ public sealed class BankAccountToolsTests
         Assert.Equal("Closed", closed.GetProperty("status").GetString());
         Assert.Contains("closing is final", reopen, StringComparison.Ordinal);
 
-        var stored = await context.Banking.Manager.FindByIdAsync(account.ItemId);
+        var stored = await context.Banking.Manager.FindByIdAsync(account.ItemId, TestContext.Current.CancellationToken);
 
         Assert.Equal(BankAccountStatus.Closed, stored.Status);
         Assert.Equal("Account moved", stored.StatusReason);
@@ -131,9 +131,9 @@ public sealed class BankAccountToolsTests
         // Assert
         Assert.StartsWith("Nothing was deleted: Operating is in use", refused, StringComparison.Ordinal);
         Assert.EndsWith("Close it instead.", refused, StringComparison.Ordinal);
-        Assert.NotNull(await context.Banking.Manager.FindByIdAsync(used.ItemId));
+        Assert.NotNull(await context.Banking.Manager.FindByIdAsync(used.ItemId, TestContext.Current.CancellationToken));
         Assert.True(deleted.GetProperty("deleted").GetBoolean());
-        Assert.Null(await context.Banking.Manager.FindByIdAsync(spare.ItemId));
+        Assert.Null(await context.Banking.Manager.FindByIdAsync(spare.ItemId, TestContext.Current.CancellationToken));
         Assert.StartsWith("Nothing was deleted: no bank account has that id", missing, StringComparison.Ordinal);
     }
 
@@ -155,9 +155,9 @@ public sealed class BankAccountToolsTests
 
         // Assert
         Assert.StartsWith("Nothing was started: no way to check an account is turned on", refused, StringComparison.Ordinal);
-        Assert.Equal(BankAccountStatus.Unverified, (await context.Banking.Manager.FindByIdAsync(account.ItemId)).Status);
+        Assert.Equal(BankAccountStatus.Unverified, (await context.Banking.Manager.FindByIdAsync(account.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.Equal("VerificationSent", started.GetProperty("status").GetString());
-        Assert.Equal(BankAccountStatus.VerificationSent, (await banking.Manager.FindByIdAsync(other.ItemId)).Status);
+        Assert.Equal(BankAccountStatus.VerificationSent, (await banking.Manager.FindByIdAsync(other.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.StartsWith("Nothing was started:", wrong, StringComparison.Ordinal);
     }
 
@@ -182,9 +182,9 @@ public sealed class BankAccountToolsTests
         Assert.Equal((mine.ItemId, "3333"), (account.GetProperty("id").GetString(), account.GetProperty("lastDigits").GetString()));
         Assert.DoesNotContain("111122223333", list, StringComparison.Ordinal);
         Assert.StartsWith("Nothing was closed: you have no bank account with that id", notMine, StringComparison.Ordinal);
-        Assert.Equal(BankAccountStatus.Unverified, (await context.Banking.Manager.FindByIdAsync(theirs.ItemId)).Status);
+        Assert.Equal(BankAccountStatus.Unverified, (await context.Banking.Manager.FindByIdAsync(theirs.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.Equal("Closed", closed.GetProperty("status").GetString());
-        Assert.Equal(BankAccountStatus.Closed, (await context.Banking.Manager.FindByIdAsync(mine.ItemId)).Status);
+        Assert.Equal(BankAccountStatus.Closed, (await context.Banking.Manager.FindByIdAsync(mine.ItemId, TestContext.Current.CancellationToken)).Status);
         Assert.Contains("already closed", again, StringComparison.Ordinal);
     }
 

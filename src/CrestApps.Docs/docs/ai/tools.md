@@ -2835,7 +2835,7 @@ Two cases are treated differently:
 - **An unauthenticated caller of a chat interaction.** The permission check still runs, so whatever you grant the `Anonymous` role continues to apply exactly as it does elsewhere in Orchard Core. An anonymous visitor using a public chat widget is querying an AI profile, so the profile's query permission alone decides what they can use.
 
 
-<!-- additional-tools -->
+{/* additional-tools */}
 
 ## Additional tools by feature
 
@@ -4053,7 +4053,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | `workforceRequestTimeOff` | No | Asks for time off for the user. |
 | `workforceTimeOffBalance` | No | Gives the user's own time-off balances. |
 
-<!-- end additional-tools -->
+{/* end additional-tools */}
 
 ## Invocation Context (AIInvocationScope)
 

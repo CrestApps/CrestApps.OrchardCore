@@ -10,6 +10,9 @@ using OrchardCore.Sitemaps;
 using OrchardCore.Sitemaps.Cache;
 using OrchardCore.Sitemaps.Services;
 
+// "Name" and "Description" here are recipe step JSON property names, not this tool's own Name and Description.
+#pragma warning disable CA1507
+
 namespace CrestApps.OrchardCore.AI.Agent.Sitemaps;
 
 /// <summary>

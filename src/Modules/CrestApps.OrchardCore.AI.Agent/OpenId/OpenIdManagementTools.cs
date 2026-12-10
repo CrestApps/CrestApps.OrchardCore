@@ -323,8 +323,10 @@ public sealed class SaveOpenIdApplicationTool : AIFunction
             ["ConsentType"] = state.ConsentType,
             ["RedirectUris"] = string.Join(' ', state.RedirectUris),
             ["PostLogoutRedirectUris"] = string.Join(' ', state.PostLogoutRedirectUris),
+#pragma warning disable CA1507 // The recipe step's JSON property name, not this tool's Name.
             ["RoleEntries"] = new JsonArray([.. state.Roles.Select(role => (JsonNode)new JsonObject { ["Name"] = role })]),
             ["ScopeEntries"] = new JsonArray([.. state.Scopes.Select(scope => (JsonNode)new JsonObject { ["Name"] = scope })]),
+#pragma warning restore CA1507
             ["AllowAuthorizationCodeFlow"] = state.Flows.Contains(OpenIdToolSupport.AuthorizationCodeFlow),
             ["AllowClientCredentialsFlow"] = state.Flows.Contains(OpenIdToolSupport.ClientCredentialsFlow),
             ["AllowHybridFlow"] = state.Flows.Contains(OpenIdToolSupport.HybridFlow),

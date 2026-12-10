@@ -92,7 +92,7 @@ public sealed class CrmRecordToolTests
         }));
 
         Assert.Equal("lead-1", result.GetProperty("saved").GetProperty("contentItemId").GetString());
-        var part = lead.As<LeadPart>();
+        var part = lead.Get<LeadPart>(nameof(LeadPart));
         Assert.Equal("status-qualified", part.StatusId);
         Assert.Equal("Acme", part.Company?.Text);
         Assert.Single(_published);

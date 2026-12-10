@@ -203,7 +203,7 @@ public sealed class AIProfileSettingsToolsTests
         var profile = harness.AddProfile("support", "support");
         var connections = new Mock<ISourceCatalogManager<McpConnection>>();
         connections.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
-            .Returns(ValueTask.FromResult<IEnumerable<McpConnection>>([new McpConnection { ItemId = "mcp-1" }]));
+            .Returns(() => ValueTask.FromResult<IEnumerable<McpConnection>>([new McpConnection { ItemId = "mcp-1" }]));
         harness.Configure += services => services.AddSingleton(connections.Object);
 
         using var services = harness.Build();

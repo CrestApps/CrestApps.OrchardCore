@@ -1,4 +1,12 @@
-<h1>@T["Pair Card Reader"]</h1>
+@using CrestApps.OrchardCore.Stripe.Core
+@using CrestApps.OrchardCore.Stripe.Drivers
+
+<zone Name="Title">
+    <breadcrumb name="PairStripeCardReader" title="@T["Pair Card Reader"]">
+        <breadcrumb-item id="StripeSettings" href="@Url.Action("Index", "Admin", new { area = "OrchardCore.Settings", groupId = StripeSettingsDisplayDriver.GroupId })" permission="@StripePermissions.ManageStripeSettings.Name">@T["Stripe"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
 @if (TempData["ReaderPaired"] is true)
 {
     <p class="alert alert-success">@T["The reader was paired."]</p>
@@ -14,7 +22,7 @@
 <form asp-action="Pair" method="post" autocomplete="off">
     <div class="mb-3">
         <label class="form-label" for="code">@T["Code shown on the reader"]</label>
-        <input class="form-control" id="code" name="code" type="password" autocomplete="off" required />
+        <input class="form-control" id="code" name="code" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore="true" required />
     </div>
     <div class="mb-3">
         <label class="form-label" for="label">@T["Reader label"]</label>
@@ -48,5 +56,7 @@
             <input class="form-control" id="country" name="country" />
         </div>
     </fieldset>
-    <button class="btn btn-primary" type="submit">@T["Pair Reader"]</button>
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Pair Reader"]</button>
+    </div>
 </form>

@@ -177,7 +177,7 @@ public sealed class MarketRecordKindTests
         localization.Setup(service => service.GetSupportedCulturesAsync()).ReturnsAsync(["en-US", "en-GB", "de-DE"]);
 
         var currency = new Mock<IShopperCurrency>();
-        currency.Setup(service => service.GetStoreCurrencyAsync(It.IsAny<CancellationToken>())).Returns(ValueTask.FromResult("USD"));
+        currency.Setup(service => service.GetStoreCurrencyAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult("USD"));
 
         services.AddLogging();
         services.AddLocalization();

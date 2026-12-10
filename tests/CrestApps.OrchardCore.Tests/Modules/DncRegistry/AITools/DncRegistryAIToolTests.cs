@@ -301,7 +301,7 @@ public sealed class DncRegistryAIToolTests
             ErrorMessages = new() { [2] = "Not a valid number for US", [9] = "Not a phone number" },
         };
 
-        var (rows, hasValues) = await new LocalDncListRejectedRows(_files.Object).ReadAsync(list);
+        var (rows, hasValues) = await new LocalDncListRejectedRows(_files.Object).ReadAsync(list, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(hasValues);
         Assert.Collection(

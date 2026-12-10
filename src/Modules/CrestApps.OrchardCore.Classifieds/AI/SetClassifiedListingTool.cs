@@ -117,7 +117,7 @@ internal sealed class SetClassifiedListingTool : ClassifiedsAIToolBase
 
         await services.GetRequiredService<ClassifiedService>().SaveAsync(item);
 
-        var saved = item.As<ClassifiedPart>();
+        item.TryGet<ClassifiedPart>(out var saved);
 
         return Json(new
         {

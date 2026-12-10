@@ -60,7 +60,7 @@ public sealed class SalesChannelsAndMarketplaceToolsTests
         }));
 
         // Assert
-        var part = harness.Product.As<ProductFeedPart>();
+        var part = harness.Product.Get<ProductFeedPart>(nameof(ProductFeedPart));
 
         Assert.Equal("Acme", part.Brand);
         Assert.Equal("4006381333931", part.Gtin);
@@ -116,18 +116,18 @@ public sealed class SalesChannelsAndMarketplaceToolsTests
         // Arrange
         var harness = new ProductPartToolHarness(nameof(VendorPart));
         var vendors = new Mock<IVendorStore>();
-        vendors.Setup(store => store.FindByIdAsync("v1", It.IsAny<CancellationToken>())).Returns(ValueTask.FromResult(new Vendor { ItemId = "v1", Name = "Potter's Wheel" }));
+        vendors.Setup(store => store.FindByIdAsync("v1", It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult(new Vendor { ItemId = "v1", Name = "Potter's Wheel" }));
         using var services = harness.Build(configure: collection => collection.AddSingleton(vendors.Object));
 
         // Act
         var set = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new SetProductVendorTool(), services, new() { ["contentItemId"] = "gadget", ["vendorId"] = "v1" }));
-        var vendorAfterSet = harness.Product.As<VendorPart>().VendorId;
+        var vendorAfterSet = harness.Product.Get<VendorPart>(nameof(VendorPart)).VendorId;
         await AgentToolTestContext.InvokeAsync(new SetProductVendorTool(), services, new() { ["contentItemId"] = "gadget", ["vendorId"] = null });
 
         // Assert
         Assert.Equal("v1", vendorAfterSet);
         Assert.Equal("Potter's Wheel", set.GetProperty("vendor").GetString());
-        Assert.Null(harness.Product.As<VendorPart>().VendorId);
+        Assert.Null(harness.Product.Get<VendorPart>(nameof(VendorPart)).VendorId);
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public sealed class SalesChannelsAndMarketplaceToolsTests
         }));
 
         // Assert
-        var part = listing.As<ClassifiedPart>();
+        var part = listing.Get<ClassifiedPart>(nameof(ClassifiedPart));
 
         Assert.Equal("Seattle", part.Place);
         Assert.Equal(47.6062, part.Latitude);
@@ -190,7 +190,7 @@ public sealed class SalesChannelsAndMarketplaceToolsTests
         // Assert
         Assert.StartsWith("Nothing was changed", half, StringComparison.Ordinal);
         Assert.Equal(ClassifiedsAIToolBase.NotAllowedMessage, refused);
-        Assert.Equal("Denver", listing.As<ClassifiedPart>().Place);
+        Assert.Equal("Denver", listing.Get<ClassifiedPart>(nameof(ClassifiedPart)).Place);
         contentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
         services.Dispose();
         notAllowed.Dispose();

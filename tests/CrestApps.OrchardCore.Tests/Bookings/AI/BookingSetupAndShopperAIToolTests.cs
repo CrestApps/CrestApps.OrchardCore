@@ -136,7 +136,7 @@ public sealed class BookingSetupAndShopperAIToolTests
         Assert.Equal(BookingsAIToolBase.NotAllowedMessage, anonymous);
         Assert.Equal(BookingsAIToolBase.NotAllowedMessage, refused);
         Assert.Contains(noEdit.GetRequiredService<FakeAuthorizationService>().Checks, check => check.Permission == CommonPermissions.EditContent.Name && ReferenceEquals(check.Resource, _product));
-        Assert.Equal(8, _product.As<BookingPart>().Capacity);
+        Assert.Equal(8, _product.Get<BookingPart>(nameof(BookingPart)).Capacity);
         _contentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
     }
 
@@ -154,7 +154,7 @@ public sealed class BookingSetupAndShopperAIToolTests
             ["depositPercent"] = 20,
             ["cancellationFees"] = System.Text.Json.JsonSerializer.SerializeToElement(new[] { new { daysBefore = 7, feePercent = 50 } }),
         }));
-        var part = _product.As<BookingPart>();
+        var part = _product.Get<BookingPart>(nameof(BookingPart));
 
         // Assert
         Assert.False(json.GetProperty("published").GetBoolean());
@@ -182,7 +182,7 @@ public sealed class BookingSetupAndShopperAIToolTests
         Assert.Equal("Nothing was changed: Enter the deposit as a percent below 100, such as 15, or leave it empty to be paid in full.", deposit);
         Assert.Equal("Nothing was changed: kind must be departure, nightly or timeSlot.", badKind);
         Assert.StartsWith("Nothing was changed: no bookable product has the id 'missing'", notBookable, StringComparison.Ordinal);
-        Assert.Equal(BookingKind.Departure, _product.As<BookingPart>().Kind);
+        Assert.Equal(BookingKind.Departure, _product.Get<BookingPart>(nameof(BookingPart)).Kind);
         _contentManager.Verify(manager => manager.UpdateAsync(It.IsAny<ContentItem>()), Times.Never);
     }
 

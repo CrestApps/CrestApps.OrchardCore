@@ -82,7 +82,7 @@ The agent module becomes more useful as you add Orchard features:
 - **Workflows** adds workflow-related tools
 
 
-<!-- agent-roster -->
+{/* agent-roster */}
 
 ## Built-in agent roster
 
@@ -196,7 +196,7 @@ The table lists the tools an agent can request when all contributing features ar
 | `workforce-scheduling-agent` | 20 | `cancelOpenShift`, `changePublishedShift`, `createShiftSchedule`, `decideOpenShiftClaim`, `deleteDraftShift`, `deleteShiftSchedule`, `fillShiftSchedule`, `getRecord`, `getShiftSchedule`, `listLaborRuleOverrides`, `listOpenShifts`, `listRecords`, `listScheduleChanges`, `listShiftSchedules`, `postOpenShift`, `publishShiftSchedule`, `saveDraftShift`, `workforceExplainViolations`, `workforceFindCover`, `workforceWhoIsWorking` |
 | `workforce-setup-agent` | 16 | `createWorkersForAgents`, `deleteRecord`, `deleteTimeTrackerSetting`, `deleteWorkforceSetting`, `getContactCenterTimeStages`, `getRecord`, `getWorkforceSetting`, `getWorkforceSetupStatus`, `listPastPayrollExports`, `listRecords`, `renewTimeClockKioskAddress`, `saveContactCenterTimeStages`, `saveRecord`, `saveTimeTrackerSetting`, `saveWorkerSchedulingPreferences`, `saveWorkforceSetting` |
 
-<!-- end agent-roster -->
+{/* end agent-roster */}
 
 ## Shared framework documentation
 

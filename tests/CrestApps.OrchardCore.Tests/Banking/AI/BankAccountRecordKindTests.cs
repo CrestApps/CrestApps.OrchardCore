@@ -38,7 +38,7 @@ public sealed class BankAccountRecordKindTests
         });
 
         Assert.Contains(SaveRecordWithApprovalTool.ToolName, result, StringComparison.Ordinal);
-        Assert.Equal("Operating", (await banking.Manager.FindByIdAsync(account.ItemId)).Name);
+        Assert.Equal("Operating", (await banking.Manager.FindByIdAsync(account.ItemId, TestContext.Current.CancellationToken)).Name);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class BankAccountRecordKindTests
         });
 
         // Assert
-        var stored = await banking.Manager.FindByIdAsync(account.ItemId);
+        var stored = await banking.Manager.FindByIdAsync(account.ItemId, TestContext.Current.CancellationToken);
 
         Assert.True(AgentToolTestContext.ReadJson(result).GetProperty("saved").GetBoolean(), result);
         Assert.Equal("Payroll funding", stored.Name);
@@ -85,7 +85,7 @@ public sealed class BankAccountRecordKindTests
         });
 
         // Assert
-        var stored = await banking.Manager.FindByIdAsync(account.ItemId);
+        var stored = await banking.Manager.FindByIdAsync(account.ItemId, TestContext.Current.CancellationToken);
 
         Assert.Equal("5678", BankAccountNumbers.LastDigits(stored));
         Assert.DoesNotContain("999988887777", result, StringComparison.Ordinal);

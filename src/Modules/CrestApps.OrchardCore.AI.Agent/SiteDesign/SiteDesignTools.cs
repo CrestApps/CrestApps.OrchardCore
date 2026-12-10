@@ -13,6 +13,9 @@ using OrchardCore.Environment.Shell;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Shortcodes;
 
+// "Name" and "Description" here are recipe step JSON property names, not this tool's own Name and Description.
+#pragma warning disable CA1507
+
 namespace CrestApps.OrchardCore.AI.Agent.SiteDesign;
 
 /// <summary>
