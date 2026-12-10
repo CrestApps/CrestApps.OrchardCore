@@ -18,8 +18,7 @@ namespace CrestApps.OrchardCore.Shipping.AI;
 /// Shipping card does, with its rules (<see cref="ShippingPartRules"/>): weights from 0 to a million, sides from 0 to
 /// 100,000, a class the store lists (or the product's current one), and a variant's own size only with its length, width
 /// and height all given. Where the card silently drops a variant value it can't use, the tool refuses it. Fields left out
-/// keep their values. It needs <c>EditContent</c> on the product, as the product editor, and saves a draft unless asked to
-/// publish (<see cref="ProductChangeService"/>).
+/// keep their values. It needs <c>EditContent</c> on the product, as the product editor, and publishes the change unless asked to save a draft (<see cref="ProductChangeService"/>).
 /// </summary>
 internal sealed class SetProductShippingDetailsTool : ShippingAIToolBase
 {
@@ -162,7 +161,7 @@ internal sealed class SetProductShippingDetailsTool : ShippingAIToolBase
             return variantError;
         }
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ShippingPart>(part =>
             {
                 part.Weight = change.Weight;

@@ -186,8 +186,7 @@ public sealed class TaxFormsAIToolsStartup : StartupBase
 
 /// <summary>
 /// Registers <c>setProductTaxCategory</c> when Taxation and the Orchard Core AI Agent feature are on: whether a product is
-/// taxed and its tax codes, as the Taxation part of the product's editor sets them. It saves a draft unless asked to
-/// publish, so it asks for no approval.
+/// taxed and its tax codes, as the Taxation part of the product's editor sets them. It publishes the change unless asked to save a draft.
 /// </summary>
 [Feature(TaxationConstants.Feature.Taxation)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -252,7 +251,7 @@ public sealed class FinanceSetupAgentStartup : StartupBase
                 - taxRule and taxTable are read with listRecords and getRecord, and changed with saveTaxRule, deleteTaxRule, saveTaxTable and deleteTaxTable. A rule is added for one calculation method, which can't change afterwards, and its name is set when it is added; a table's rows given replace all of its rows. A table a rule uses is not deleted.
                 - incomeTaxRule is read with listRecords and getRecord, and changed with saveIncomeTaxRule and deleteIncomeTaxRule. A rule is added for one kind (source), which can't change afterwards, and takes only the values its kind owns. Any change clears its verification: mark it checked again with verifyIncomeTaxRule and the source the user checked it against.
                 - taxForm is read-only here: read a form with getRecord, check a field's formula with checkTaxFormFormula, and send the user to the form's page to change it.
-                - setProductTaxCategory sets whether a product is taxed and its tax category, classification and external codes, as the product editor's Taxation part does; it saves a draft unless asked to publish.
+                - setProductTaxCategory sets whether a product is taxed and its tax category, classification and external codes, as the product editor's Taxation part does; it publishes the change unless asked to save a draft.
                 - getExchangeRate gives the rate invoices use for a currency on a day.
                 - Read a record before you change it, and change only what the user asked for.
                 """;

@@ -141,12 +141,13 @@ public sealed class BookingSetupAndShopperAIToolTests
     }
 
     [Fact]
-    public async Task SetProductBooking_AppliesTheEditorsRules_AndSavesADraft()
+    public async Task SetProductBooking_AppliesTheEditorsRules_AndSavesADraftWhenAsked()
     {
         // Act
         var json = AgentToolTestContext.ReadJson(await InvokeAsync(new SetProductBookingTool(), Build(), new()
         {
             ["productId"] = "tour",
+            ["publish"] = false,
             ["kind"] = "timeSlot",
             ["capacity"] = 12,
             ["slotMinutes"] = 2,

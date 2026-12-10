@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Inventory;
 
 /// <summary>
 /// Registers the product stock tools when the Inventory and AI features are on: <c>setProductStockTracking</c>, how a
-/// product's stock is kept, which needs <c>EditContent</c> on the product and saves a draft unless asked to publish, and
+/// product's stock is kept, which needs <c>EditContent</c> on the product and publishes the change unless asked to save a draft, and
 /// <c>exportStockLevels</c>, the link of the stock CSV, which needs <c>ViewInventory</c>. The generic content tool no
 /// longer changes the Inventory part, so its rules can't be skipped.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class ProductStockAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductStockTrackingTool>(SetProductStockTrackingTool.TheName)
             .WithTitle(S["Set Product Stock Tracking"])
-            .WithDescription(S["Turns stock counting on or off for a product and sets whether it can be sold when none is left (backorders), its low-stock threshold (or the site's default) and its release date, before which buyers pre-order it. Fields left out keep their values. Saves a draft unless asked to publish. The counts themselves are changed with adjustStock or importStockCounts."])
+            .WithDescription(S["Turns stock counting on or off for a product and sets whether it can be sold when none is left (backorders), its low-stock threshold (or the site's default) and its release date, before which buyers pre-order it. Fields left out keep their values. Publishes the change unless asked to save a draft. The counts themselves are changed with adjustStock or importStockCounts."])
             .WithCategory(S["Inventory"])
             .Selectable();
 

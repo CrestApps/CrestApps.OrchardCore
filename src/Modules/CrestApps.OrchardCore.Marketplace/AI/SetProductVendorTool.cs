@@ -15,8 +15,7 @@ namespace CrestApps.OrchardCore.Marketplace.AI;
 /// <summary>
 /// Sets the vendor a product is sold for, or takes the product back to the store, as the product's Vendor card does: the
 /// vendor must exist, and the product's type must have the Vendor part. Sales of the product then earn the vendor its
-/// share after the store's commission. It needs <c>ManageMarketplace</c> and <c>EditContent</c> on the product, and saves
-/// a draft unless asked to publish (<see cref="ProductChangeService"/>).
+/// share after the store's commission. It needs <c>ManageMarketplace</c> and <c>EditContent</c> on the product, and publishes the change unless asked to save a draft (<see cref="ProductChangeService"/>).
 /// </summary>
 internal sealed class SetProductVendorTool : MarketplaceAIToolBase
 {
@@ -79,7 +78,7 @@ internal sealed class SetProductVendorTool : MarketplaceAIToolBase
             return $"Nothing was changed: no vendor has the id '{vendorId}'. Use listRecords with the kind vendor to find it.";
         }
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<VendorPart>(part => part.VendorId = vendor?.ItemId));
 
         if (item is null)

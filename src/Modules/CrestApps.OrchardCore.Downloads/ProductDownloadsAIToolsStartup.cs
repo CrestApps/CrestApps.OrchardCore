@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Downloads;
 /// <summary>
 /// Registers <c>setProductDownloadLimits</c> when the Digital Downloads and AI features are on: a digital product's
 /// download limit and link lifetime, with the Digital Files card's rules. It needs <c>EditContent</c> on the product and
-/// saves a draft unless asked to publish. The generic content tool no longer changes the Digital Files part, whose files
+/// publishes the change unless asked to save a draft. The generic content tool no longer changes the Digital Files part, whose files
 /// can only come from the card's upload to the private store.
 /// </summary>
 [Feature(DownloadsConstants.Feature)]
@@ -34,7 +34,7 @@ public sealed class ProductDownloadsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductDownloadLimitsTool>(SetProductDownloadLimitsTool.TheName)
             .WithTitle(S["Set Product Download Limits"])
-            .WithDescription(S["Sets how many times a buyer of a digital product may download each file and how many days their download links work, or puts either back to the site's setting; 0 means no limit. Fields left out keep their values, and the files are not changed. Saves a draft unless asked to publish; later purchases get the new limits."])
+            .WithDescription(S["Sets how many times a buyer of a digital product may download each file and how many days their download links work, or puts either back to the site's setting; 0 means no limit. Fields left out keep their values, and the files are not changed. Publishes the change unless asked to save a draft; later purchases get the new limits."])
             .WithCategory(S["Digital Downloads"])
             .Selectable();
 

@@ -211,7 +211,7 @@ public sealed class ProgramsAIAgentStartup : StartupBase
                 - previewRequiredLearning shows who a rule would cover before running it. listRequiredLearningPeople lists who it covers by state (Required, InProgress, Overdue, Completed, Exempt, NotRequired) with due dates.
                 - exemptFromRequiredLearning exempts a person with a reason; an evidence file is added on the page, never here. removeRequiredLearningExemption takes the exemption back and deletes its evidence file.
                 - getTeamRequiredLearning shows the signed-in manager the required learning of everyone reporting to them, overdue first.
-                - saveLearningPath sets a path's course sets (Then starts a new stage; And/Or join sets within a stage; All, Any or AtLeast a number of courses complete a set) and whether people may start it themselves; it saves a draft unless publish is true. listLearningPathPeople lists who is on a path; startLearningPathForUser starts a person on it, enrolling them in its first courses.
+                - saveLearningPath sets a path's course sets (Then starts a new stage; And/Or join sets within a stage; All, Any or AtLeast a number of courses complete a set) and whether people may start it themselves; it publishes unless publish is false. listLearningPathPeople lists who is on a path; startLearningPathForUser starts a person on it, enrolling them in its first courses.
                 - Times come back in the user's time zone; give them as they are. When a tool refuses, say why in plain words; never claim a change a tool did not make.
                 """;
 

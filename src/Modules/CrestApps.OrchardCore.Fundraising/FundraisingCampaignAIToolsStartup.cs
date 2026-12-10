@@ -10,8 +10,7 @@ namespace CrestApps.OrchardCore.Fundraising;
 
 /// <summary>
 /// Registers the campaign settings and donor tools (issue #1412, M3 and M6) when the Fundraising and AI Agent features are
-/// on: <c>saveFundraisingCampaignSettings</c>, which needs <c>EditContent</c> on the campaign and saves a draft unless asked
-/// to publish, and <c>listMyDonations</c>, which lists only the signed-in donor's own donations. The generic content tool
+/// on: <c>saveFundraisingCampaignSettings</c>, which needs <c>EditContent</c> on the campaign and publishes the change unless asked to save a draft, and <c>listMyDonations</c>, which lists only the signed-in donor's own donations. The generic content tool
 /// leaves the Fundraising campaign part to <c>saveFundraisingCampaignSettings</c>.
 /// </summary>
 [Feature(FundraisingConstants.Feature)]
@@ -34,7 +33,7 @@ public sealed class FundraisingCampaignAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SaveFundraisingCampaignSettingsTool>(SaveFundraisingCampaignSettingsTool.TheName)
             .WithTitle(S["Save Fundraising Campaign Settings"])
-            .WithDescription(S["Sets a fundraising campaign's goal, end date, suggested amounts, least gift and whether donations get a tax receipt, with its editor's checks. Saves a draft unless asked to publish."])
+            .WithDescription(S["Sets a fundraising campaign's goal, end date, suggested amounts, least gift and whether donations get a tax receipt, with its editor's checks. Publishes the change unless asked to save a draft."])
             .WithCategory(S["Fundraising"])
             .Selectable();
 

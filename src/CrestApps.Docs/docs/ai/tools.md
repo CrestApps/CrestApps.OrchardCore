@@ -3088,7 +3088,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | --- | --- | --- |
 | `addBookingToCart` | No | Adds a bookable product for the date and option the shopper picked to their own cart, with the product page's checks, and returns the cart's link. |
 | `findBookingAvailability` | No | For a shopper: finds the bookable products with room for a number of people on the dates they pick, with a link to each product's page with the date picked. |
-| `setProductBooking` | No | Sets a bookable product's booking settings with the booking editor's rules: kind, capacity, options, nights, opening hours, days ahead, deposit, cancellation fees, request to book, travelers and the calendar that blocks it. Saved in a draft unless publishing is asked for. |
+| `setProductBooking` | No | Sets a bookable product's booking settings with the booking editor's rules: kind, capacity, options, nights, opening hours, days ahead, deposit, cancellation fees, request to book, travelers and the calendar that blocks it. Published unless a draft is asked for. |
 | `syncBookingCalendar` | No | Adds or updates the Bookings calendar event of every booking, such as the bookings made before the Calendars feature was turned on. |
 
 ### BusinessHours functions
@@ -3225,7 +3225,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | Function | Approval | Description |
 | --- | --- | --- |
 | `listMyDownloads` | No | Lists the signed-in customer's own downloads from their paid orders: file, product, order number, downloads left, expiry and whether each still works, plus the link to their Downloads page, where they download the files. Acts only for the signed-in customer. |
-| `setProductDownloadLimits` | No | Sets how many times a buyer of a digital product may download each file and how many days their download links work, or puts either back to the site's setting; 0 means no limit. Fields left out keep their values, and the files are not changed. Saves a draft unless asked to publish; later purchases get the new limits. |
+| `setProductDownloadLimits` | No | Sets how many times a buyer of a digital product may download each file and how many days their download links work, or puts either back to the site's setting; 0 means no limit. Fields left out keep their values, and the files are not changed. Publishes the change unless asked to save a draft; later purchases get the new limits. |
 
 ### ExchangeRates functions
 
@@ -3238,14 +3238,14 @@ The following functions supplement the tables above. Feature names omit the comm
 | Function | Approval | Description |
 | --- | --- | --- |
 | `listMyDonations` | No | For the signed-in donor: lists their own donations with the campaign, amount, refunds, receipt number and the link to each receipt. |
-| `saveFundraisingCampaignSettings` | No | Sets a fundraising campaign's goal, end date, suggested amounts, least gift and whether donations get a tax receipt, with its editor's checks. Saves a draft unless asked to publish. |
+| `saveFundraisingCampaignSettings` | No | Sets a fundraising campaign's goal, end date, suggested amounts, least gift and whether donations get a tax receipt, with its editor's checks. Publishes the change unless asked to save a draft. |
 
 ### Inventory functions
 
 | Function | Approval | Description |
 | --- | --- | --- |
 | `exportStockLevels` | No | Returns a download link for the stock CSV: one line per product or variant counted, with SKU, title, ids, units on hand, held and available and the low-stock threshold. It is the same format the Inventory page's import and importStockCounts read, so counts can be changed in a spreadsheet and set back. |
-| `setProductStockTracking` | No | Turns stock counting on or off for a product and sets whether it can be sold when none is left (backorders), its low-stock threshold (or the site's default) and its release date, before which buyers pre-order it. Fields left out keep their values. Saves a draft unless asked to publish. The counts themselves are changed with adjustStock or importStockCounts. |
+| `setProductStockTracking` | No | Turns stock counting on or off for a product and sets whether it can be sold when none is left (backorders), its low-stock threshold (or the site's default) and its release date, before which buyers pre-order it. Fields left out keep their values. Publishes the change unless asked to save a draft. The counts themselves are changed with adjustStock or importStockCounts. |
 
 ### Inventory.StockAlerts functions
 
@@ -3523,13 +3523,13 @@ The following functions supplement the tables above. Feature names omit the comm
 | Function | Approval | Description |
 | --- | --- | --- |
 | `getMyVendorAccount` | No | For a signed-in vendor: shows their own earnings held, available and paid out, their recent earnings and payouts, whether payouts are set up, and the link to their vendor page, where payouts are set up. It takes no vendor and works only for the person asking. |
-| `setProductVendor` | No | Sets the marketplace vendor a product is sold for, as the product's Vendor card does, or makes it the store's own again; its sales then earn that vendor its share after the store's commission. The product's type needs the Vendor part. Saves a draft unless asked to publish. Find the vendor with listRecords (kind vendor) and the product with listProducts. |
+| `setProductVendor` | No | Sets the marketplace vendor a product is sold for, as the product's Vendor card does, or makes it the store's own again; its sales then earn that vendor its share after the store's commission. The product's type needs the Vendor part. Publishes the change unless asked to save a draft. Find the vendor with listRecords (kind vendor) and the product with listProducts. |
 
 ### Markets functions
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `setProductMarkets` | No | Sets the markets a product is not sold in, by market id, name or a country they cover; their shoppers see that it isn't sold there. Left out, it shows the product's markets. Saves a draft unless asked to publish. |
+| `setProductMarkets` | No | Sets the markets a product is not sold in, by market id, name or a country they cover; their shoppers see that it isn't sold there. Left out, it shows the product's markets. Publishes the change unless asked to save a draft. |
 | `setStoreMarket` | No | For a shopper: gives the link that switches the market (country and currency) they shop in, or lists the markets with their links. The chat never switches it itself: the shopper opens the link. |
 
 ### Memberships functions
@@ -3537,7 +3537,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | Function | Approval | Description |
 | --- | --- | --- |
 | `listMyMemberships` | No | Lists the signed-in customer's own memberships: what each is, the roles it gives them, whether it is active, expired or ended early, and when it started and ends. Acts only for the signed-in customer. |
-| `setProductMembership` | No | Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Saves a draft unless asked to publish; members who already bought keep what they got. |
+| `setProductMembership` | No | Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Publishes the change unless asked to save a draft; members who already bought keep what they got. |
 
 ### Omnichannel.ChannelEndpoints functions
 
@@ -3666,35 +3666,35 @@ The following functions supplement the tables above. Feature names omit the comm
 | Function | Approval | Description |
 | --- | --- | --- |
 | `getProduct` | No | Reads one product the way its editor shows it: title, description, images, SKU, prices and currency, sale dates, external link, purchasable, featured and position, buying limits, volume and role discounts, add-ons, price options, bundle items, grouped products, upsells and cross-sells, options and variants, and feed details. It shows the latest version, draft included. |
-| `saveProduct` | Yes | Creates a product of a product type, or changes one: title, description, images from the media library, SKU, price and currency, compare-at price, external link and its button text, purchasable, featured and position, with the product editor's checks. Fields left out keep their values; saves a draft unless asked to publish. |
-| `saveProductPlans` | No | Sets a product's price options: one-time and recurring prices with interval, trial days, setup fee, billing cycles, custom amount, quantity, default and active flags and offer dates, with the price editor's checks. A price keeps its id, which agreements name; saves a draft unless asked to publish. |
-| `setProductAddOns` | No | Sets a product's add-ons, such as gift wrap or engraving: label, kind, price, price basis and required. An add-on keeps its id, so carts holding it still match; saves a draft unless asked to publish. |
-| `setProductPriceTiers` | No | Sets a product's volume discounts (from a quantity on, a percentage off), its discounts by role, and the fewest, most and pack size a cart can hold of it, with the product editor's checks. Saves a draft unless asked to publish. |
+| `saveProduct` | Yes | Creates a product of a product type, or changes one: title, description, images from the media library, SKU, price and currency, compare-at price, external link and its button text, purchasable, featured and position, with the product editor's checks. Fields left out keep their values; publishes the change unless asked to save a draft. |
+| `saveProductPlans` | No | Sets a product's price options: one-time and recurring prices with interval, trial days, setup fee, billing cycles, custom amount, quantity, default and active flags and offer dates, with the price editor's checks. A price keeps its id, which agreements name; publishes the change unless asked to save a draft. |
+| `setProductAddOns` | No | Sets a product's add-ons, such as gift wrap or engraving: label, kind, price, price basis and required. An add-on keeps its id, so carts holding it still match; publishes the change unless asked to save a draft. |
+| `setProductPriceTiers` | No | Sets a product's volume discounts (from a quantity on, a percentage off), its discounts by role, and the fewest, most and pack size a cart can hold of it, with the product editor's checks. Publishes the change unless asked to save a draft. |
 | `setProductStatus` | Yes | Publishes a product, takes it off sale by unpublishing it, or deletes it with all its versions. |
 
 ### Products.Bundles functions
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `setProductBundleItems` | No | Sets the products a bundle is made of and how many of each, with the bundle editor's checks: 1 to 100 of each, at most 10 products, none sold in variants, no bundle inside a bundle. Saves a draft unless asked to publish. |
+| `setProductBundleItems` | No | Sets the products a bundle is made of and how many of each, with the bundle editor's checks: 1 to 100 of each, at most 10 products, none sold in variants, no bundle inside a bundle. Publishes the change unless asked to save a draft. |
 
 ### Products.Feeds functions
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `setProductFeedDetails` | No | Sets a product's feed details, as its Feed card does: brand, GTIN (checked for its check digit), MPN, condition, Google product category, whether it is left out of the shopping feeds (Google, Meta, TikTok), and whether AI agents may show it and check it out. Fields left out keep their values; saves a draft unless asked to publish. Use getProductFeedStatus or getAgentFeedStatus to find the products a feed leaves out and why. |
+| `setProductFeedDetails` | No | Sets a product's feed details, as its Feed card does: brand, GTIN (checked for its check digit), MPN, condition, Google product category, whether it is left out of the shopping feeds (Google, Meta, TikTok), and whether AI agents may show it and check it out. Fields left out keep their values; publishes the change unless asked to save a draft. Use getProductFeedStatus or getAgentFeedStatus to find the products a feed leaves out and why. |
 
 ### Products.Grouped functions
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `setGroupedProducts` | No | Sets the products a grouped product shows together on its page, for shoppers to buy in the quantities they choose. Saves a draft unless asked to publish. |
+| `setGroupedProducts` | No | Sets the products a grouped product shows together on its page, for shoppers to buy in the quantities they choose. Publishes the change unless asked to save a draft. |
 
 ### Products.Recommendations functions
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `setProductRecommendations` | No | Sets a product's upsells (You may also like on its page) and cross-sells (offered in the cart), at most 12 each. Saves a draft unless asked to publish. |
+| `setProductRecommendations` | No | Sets a product's upsells (You may also like on its page) and cross-sells (offered in the cart), at most 12 each. Publishes the change unless asked to save a draft. |
 
 ### Reports.Builder functions
 
@@ -3724,7 +3724,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | `deleteShippingMethod` | Yes | Removes a shipping method from its zone, so buyers there can no longer choose it. Orders that used it keep their shipping. To delete a whole zone with its methods, use deleteRecord with the kind shippingZone. |
 | `getMyOrderShipments` | No | Shows the shipments of one of the signed-in customer's own paid orders, by order id or number: carrier, tracking number and tracking link, tracking status and latest events, and when each shipped or was delivered. Acts only for the signed-in customer. |
 | `saveShippingMethod` | No | Adds a shipping method to a zone (flat rate, table rate, free shipping, local delivery or carrier rates) or changes one: name, description, enabled, position, currency, tax category, surcharges by shipping class and the provider's rate settings, with the method editor's checks. Fields left out keep their values. Find the zone and its methods with listRecords and getRecord (kind shippingZone); check the result with testShippingRates. |
-| `setProductShippingDetails` | No | Sets a product's weight, size (length, width and height) and shipping class, and the weight and size of variants that weigh or measure differently, with the Shipping card's checks. Fields left out keep their values. Saves a draft unless asked to publish; shipping rates use the published product. |
+| `setProductShippingDetails` | No | Sets a product's weight, size (length, width and height) and shipping class, and the weight and size of variants that weigh or measure differently, with the Shipping card's checks. Fields left out keep their values. Publishes the change unless asked to save a draft; shipping rates use the published product. |
 
 ### Skills.IssuedCertificates functions
 
@@ -3763,14 +3763,14 @@ The following functions supplement the tables above. Feature names omit the comm
 | --- | --- | --- |
 | `cancelMySubscription` | Yes | Cancels one of the signed-in customer's own subscriptions, at the end of the period already paid for (the default) or now, and stops the billing. It never refunds and can't be undone: the customer subscribes again. Acts only for the signed-in customer. |
 | `listMySubscriptions` | No | Lists the signed-in customer's own subscriptions: plan, status, whether they still have access, amount, how often it bills, the next billing date and when the paid period ends. Acts only for the signed-in customer. |
-| `setSubscriptionPlanEntitlements` | No | Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has. Saves a draft unless asked to publish. Subscriptions that already started keep the roles they were sold. |
+| `setSubscriptionPlanEntitlements` | No | Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has. Publishes the change unless asked to save a draft. Subscriptions that already started keep the roles they were sold. |
 
 ### Subscriptions.Tenants functions
 
 | Function | Approval | Description |
 | --- | --- | --- |
 | `listMySites` | No | Lists the sites the signed-in customer bought: name, whether each is being created, retrying, ready or needs help, its address once ready, and when it was bought. Acts only for the signed-in customer. |
-| `setProductSiteSetup` | No | Sets how the sites a plan sells are set up: the setup recipe each new site is created from and, when feature profiles are on, the feature profile that limits what it can turn on. Fields left out keep their values. Saves a draft unless asked to publish; sites already bought keep their setup. |
+| `setProductSiteSetup` | No | Sets how the sites a plan sells are set up: the setup recipe each new site is created from and, when feature profiles are on, the feature profile that limits what it can turn on. Fields left out keep their values. Publishes the change unless asked to save a draft; sites already bought keep their setup. |
 
 ### Surveys.AI functions
 

@@ -118,7 +118,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Sets a learning path's stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Saved as a draft unless publish is true.";
+    public override string Description => "Sets a learning path's stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Published unless publish is false.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -142,7 +142,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
               }
             },
             "allowSelfStart": { "type": "boolean", "description": "Optional. Whether people may start the path themselves." },
-            "publish": { "type": "boolean", "description": "Optional. Publish the change at once (needs Publish content); otherwise it is saved as a draft." }
+            "publish": { "type": "boolean", "description": "Optional. Left out or true, the change is published at once (needs Publish content); false saves it as a draft." }
           },
           "required": ["pathId"],
           "additionalProperties": false
@@ -169,7 +169,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
             return Denied(CommonPermissions.EditContent);
         }
 
-        var publish = ReadBool(arguments, "publish") == true;
+        var publish = ReadBool(arguments, "publish") != false;
 
         if (publish && !await IsAllowedAsync(services, user, CommonPermissions.PublishContent, path))
         {

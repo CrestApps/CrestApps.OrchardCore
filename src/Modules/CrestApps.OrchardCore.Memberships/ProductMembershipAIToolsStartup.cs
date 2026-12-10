@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Memberships;
 /// <summary>
 /// Registers <c>setProductMembership</c> when the Memberships and AI features are on: the roles a membership product
 /// gives and for how long, with the Membership card's rules (never Anonymous, Authenticated or Administrator). It needs
-/// <c>EditContent</c> on the product and saves a draft unless asked to publish. The generic content tool no longer
+/// <c>EditContent</c> on the product and publishes the change unless asked to save a draft. The generic content tool no longer
 /// changes the Membership part, so a raw change can't make a purchase give a role the card refuses.
 /// </summary>
 [Feature(MembershipsConstants.Feature)]
@@ -34,7 +34,7 @@ public sealed class ProductMembershipAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductMembershipTool>(SetProductMembershipTool.TheName)
             .WithTitle(S["Set Product Membership"])
-            .WithDescription(S["Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Saves a draft unless asked to publish; members who already bought keep what they got."])
+            .WithDescription(S["Sets the roles a membership product puts its buyers in (at least one; never Anonymous, Authenticated or Administrator) and how many days one unit lasts, 0 for a membership that doesn't end. Fields left out keep their values. Publishes the change unless asked to save a draft; members who already bought keep what they got."])
             .WithCategory(S["Memberships"])
             .Selectable();
 

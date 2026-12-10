@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Taxation.AI;
 /// <summary>
 /// Sets whether a product is taxed, and its tax category, classification and external tax codes, as the Taxation part
 /// of the product's editor does (<see cref="TaxRuleEditorRules.ApplyPart"/>, with the part's settings on the product's
-/// type), through <see cref="ProductChangeService"/>: <c>EditContent</c> on the product, a draft unless asked to publish.
+/// type), through <see cref="ProductChangeService"/>: <c>EditContent</c> on the product, published unless a draft is asked for.
 /// </summary>
 internal sealed class SetProductTaxCategoryTool : TaxationAIToolBase
 {
@@ -46,7 +46,7 @@ internal sealed class SetProductTaxCategoryTool : TaxationAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets whether a product is taxed and its tax category, classification and external tax codes, as the Taxation part of the product's editor does. Saves a draft unless asked to publish. Only the fields given change.";
+    public override string Description => "Sets whether a product is taxed and its tax category, classification and external tax codes, as the Taxation part of the product's editor does. Publishes the change unless asked to save a draft. Only the fields given change.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -109,7 +109,7 @@ internal sealed class SetProductTaxCategoryTool : TaxationAIToolBase
         var classification = arguments.ContainsKey("taxClassificationCode") ? Read(arguments, "taxClassificationCode") : current.TaxClassificationCode;
         var external = arguments.ContainsKey("externalTaxCode") ? Read(arguments, "externalTaxCode") : current.ExternalTaxCode;
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<TaxationPart>(typePart.Name, part => TaxRuleEditorRules.ApplyPart(part, settings, taxable, category, classification, external)));
 
         if (item is null)

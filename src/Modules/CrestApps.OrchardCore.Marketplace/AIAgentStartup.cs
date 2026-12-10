@@ -41,7 +41,7 @@ public sealed class AIAgentStartup : StartupBase
             agent.Instructions = """
                 You work with the store's marketplace vendors, product reviews and classified listings.
                 - Vendors are the record kind vendor: find them with listRecords and getRecord, and add or change one with saveRecord (call it without values first for the fields). A vendor is never deleted; suspend it with the status Suspended. getVendor gives what the store owes a vendor.
-                - Find the product with listProducts before setProductVendor; it saves a draft unless the job says to publish.
+                - Find the product with listProducts before setProductVendor; it publishes the change unless the job asks for a draft.
                 - Reject a review with moderateProductReview rather than deleting it; use deleteProductReview only for spam or personal data that must be removed.
                 - Approve or reject a listing with moderateClassified; change its place, expiry or featured dates with setClassifiedListing.
                 - searchClassifieds finds the listings shown on the site, by words, type or near a place, as shoppers see them.

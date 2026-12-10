@@ -15,7 +15,7 @@ namespace CrestApps.OrchardCore.Markets.AI;
 /// (<see cref="ProductMarketsRules"/>): their shoppers see that it isn't sold there and can't add it to their cart. A market
 /// is named by its id, its name or a country it covers. Stricter than the card, which drops what it doesn't know: an unknown
 /// market is refused. Left out, the list is only shown. It needs <c>EditContent</c> on the product, and saves through
-/// <see cref="ProductChangeService"/>, a draft unless asked to publish.
+/// <see cref="ProductChangeService"/>, published unless a draft is asked for.
 /// </summary>
 internal sealed class SetProductMarketsTool : MarketsAIToolBase
 {
@@ -45,7 +45,7 @@ internal sealed class SetProductMarketsTool : MarketsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets the markets a product is not sold in (by market id, name or a country they cover): their shoppers see that it isn't sold there and can't add it to their cart. An empty list sells it everywhere; left out, the product's markets are only shown. Saves a draft unless asked to publish.";
+    public override string Description => "Sets the markets a product is not sold in (by market id, name or a country they cover): their shoppers see that it isn't sold there and can't add it to their cart. An empty list sells it everywhere; left out, the product's markets are only shown. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -105,7 +105,7 @@ internal sealed class SetProductMarketsTool : MarketsAIToolBase
 
         var known = markets.Select(market => market.ItemId).ToHashSet(StringComparer.Ordinal);
         var notSoldIn = ProductMarketsRules.Clean(ids, known);
-        var (item, published, saveError) = await changes.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await changes.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ProductMarketsPart>(part => part.NotSoldIn = notSoldIn));
 
         if (item is null)

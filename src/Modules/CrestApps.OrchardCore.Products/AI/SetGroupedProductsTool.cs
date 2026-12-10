@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// the Grouped Products picker stores them (<see cref="ProductPickRules"/>: each product once, never the group itself, at
 /// most <see cref="ProductGroupPart.MaxProducts"/>). Stricter than the picker: the group itself, more than
 /// <see cref="ProductGroupPart.MaxProducts"/> products and an id that is not a product are refused. The list replaces the old
-/// one. It needs <c>EditContent</c> on the product, and saves a draft unless asked to publish.
+/// one. It needs <c>EditContent</c> on the product, and publishes the change unless asked to save a draft.
 /// </summary>
 internal sealed class SetGroupedProductsTool : ProductsAIToolBase
 {
@@ -44,7 +44,7 @@ internal sealed class SetGroupedProductsTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets the products a grouped product shows together on its page, for shoppers to buy in the quantities they choose (at most 20, never the group itself). The list replaces the old one; an empty list makes it a single product again. Saves a draft unless asked to publish.";
+    public override string Description => "Sets the products a grouped product shows together on its page, for shoppers to buy in the quantities they choose (at most 20, never the group itself). The list replaces the old one; an empty list makes it a single product again. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -104,7 +104,7 @@ internal sealed class SetGroupedProductsTool : ProductsAIToolBase
             return "Nothing was changed: without grouped products the product is sold by itself and needs a price. Set its price with saveProduct first.";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ProductGroupPart>(group => group.ProductIds = ProductPickRules.Clean(productIds, latest.ContentItemId, ProductGroupPart.MaxProducts)));
 
         if (item is null)

@@ -191,7 +191,7 @@ public sealed class ProgramsToolsTests
     }
 
     [Fact]
-    public async Task SaveLearningPath_ReplacesTheSets_AsADraft_AndRefusesWhatTheEditorRefuses()
+    public async Task SaveLearningPath_ReplacesTheSets_PublishesByDefault_AndRefusesWhatTheEditorRefuses()
     {
         // Arrange
         await using var h = await ProgramsToolHarness.CreateAsync();
@@ -204,11 +204,11 @@ public sealed class ProgramsToolsTests
         };
 
         // Act
-        var unknownCourse = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["courseIds"] = new[] { "nope" } } } });
-        var badCount = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["join"] = "AtLeast", ["minimumCount"] = 5, ["courseIds"] = new[] { "c1" } } } });
-        var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets, ["publish"] = true });
-        var saved = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets, ["allowSelfStart"] = true }));
-        var published = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), User("lead", _edit, _publish), new() { ["pathId"] = "path1", ["allowSelfStart"] = false, ["publish"] = true }));
+        var unknownCourse = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["courseIds"] = new[] { "nope" } } }, ["publish"] = false });
+        var badCount = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["join"] = "AtLeast", ["minimumCount"] = 5, ["courseIds"] = new[] { "c1" } } }, ["publish"] = false });
+        var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets });
+        var saved = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets, ["allowSelfStart"] = true, ["publish"] = false }));
+        var published = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), User("lead", _edit, _publish), new() { ["pathId"] = "path1", ["allowSelfStart"] = false }));
         var part = h.Programs.Path("path1").Get<LearningPathPart>(nameof(LearningPathPart));
 
         // Assert

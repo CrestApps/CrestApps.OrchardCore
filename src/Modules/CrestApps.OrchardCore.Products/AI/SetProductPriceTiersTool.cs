@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// fewest, most and pack size a cart can hold of it, with the Product part editor's rules (<see cref="ProductPartRules"/>).
 /// Stricter than the editor, which drops a row it can't use: a discount row that is not valid is refused, and a role must be
 /// one of the site's roles but Anonymous (the editor offers only those). A list replaces the old one; a field left out
-/// keeps its value. It needs <c>EditContent</c> on the product, and saves a draft unless asked to publish.
+/// keeps its value. It needs <c>EditContent</c> on the product, and publishes the change unless asked to save a draft.
 /// </summary>
 internal sealed class SetProductPriceTiersTool : ProductsAIToolBase
 {
@@ -75,7 +75,7 @@ internal sealed class SetProductPriceTiersTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets a product's volume discounts (from a quantity on, a percentage off each unit), its discounts by role (such as Wholesale), and the fewest, most and pack size a cart can hold of it. A list replaces the old one; fields left out keep their values. Saves a draft unless asked to publish.";
+    public override string Description => "Sets a product's volume discounts (from a quantity on, a percentage off each unit), its discounts by role (such as Wholesale), and the fewest, most and pack size a cart can hold of it. A list replaces the old one; fields left out keep their values. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -177,7 +177,7 @@ internal sealed class SetProductPriceTiersTool : ProductsAIToolBase
                 return "Nothing was changed: the most a buyer can buy (maxQuantity) can't be less than the least (minQuantity).";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ProductPart>(part =>
             {
                 part.PriceTiers = ProductPartRules.NormalizePriceTiers(tiers);

@@ -144,8 +144,7 @@ internal abstract class ProductsAIToolBase : AIFunction
         => ProductChangeService.From(services).LoadAsync(contentItemId);
 
     /// <summary>
-    /// Saves a change to a product as the content editor's buttons do. The change is saved in a draft unless publishing
-    /// is asked for; publishing needs <c>PublishContent</c> on the product and is refused while the product has a pending
+    /// Saves a change to a product as the content editor's buttons do. The change is saved in a draft or published, as the caller asks; publishing needs <c>PublishContent</c> on the product and is refused while the product has a pending
     /// draft, because that would publish someone's unrelated edits. A product never published has only its draft, so a
     /// change asked to be published stays in that draft. A published product whose type is not versionable has one
     /// version and keeps no draft, so a change that is not asked to be published is refused: saving it would take the

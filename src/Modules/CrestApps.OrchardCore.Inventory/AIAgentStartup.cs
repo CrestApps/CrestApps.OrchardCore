@@ -43,7 +43,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Find the stock item with listStockItems or getStockItem, and the location with listStockLocations, before you change stock.
                 - Give every stock change the reason the job states. When no reason is given, say so instead of making one up.
                 - To move units between locations, use transferStock; it keeps the total on hand the same.
-                - setProductStockTracking changes how a product's stock is kept (counted or not, backorders, low-stock threshold, release date), not the counts. It saves a draft unless the job asks to publish.
+                - setProductStockTracking changes how a product's stock is kept (counted or not, backorders, low-stock threshold, release date), not the counts. It publishes the change unless the job asks for a draft.
                 - exportStockLevels gives a link to the stock CSV; importStockCounts sets counts back from its SKU and units on hand.
                 - Read a purchase order with getPurchaseOrder before you mark it ordered, receive it or cancel it.
                 """;

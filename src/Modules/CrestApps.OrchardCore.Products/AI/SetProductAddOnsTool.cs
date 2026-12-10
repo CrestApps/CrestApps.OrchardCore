@@ -17,7 +17,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// editor's rules (<see cref="ProductPartRules"/>). An add-on named by its id keeps it, so carts holding it still match.
 /// Stricter than the editor: a price below zero, a percentage above 100, an amount finer than the currency's decimal places
 /// and an unknown add-on id are refused. The list replaces the old one. It needs <c>EditContent</c> on the product, and
-/// saves a draft unless asked to publish.
+/// publishes the change unless asked to save a draft.
 /// </summary>
 internal sealed class SetProductAddOnsTool : ProductsAIToolBase
 {
@@ -59,7 +59,7 @@ internal sealed class SetProductAddOnsTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets a product's add-ons, such as gift wrap or engraving: label, kind (text or checkbox), price, price basis (per unit, per person or percent of the price) and required. The list replaces the old one; give an add-on's id to keep it in carts that hold it. Saves a draft unless asked to publish.";
+    public override string Description => "Sets a product's add-ons, such as gift wrap or engraving: label, kind (text or checkbox), price, price basis (per unit, per person or percent of the price) and required. The list replaces the old one; give an add-on's id to keep it in carts that hold it. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -171,7 +171,7 @@ internal sealed class SetProductAddOnsTool : ProductsAIToolBase
             return "Nothing was changed: an addOnId is given twice; each add-on is listed once.";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ProductPart>(part => part.AddOns = ProductPartRules.NormalizeAddOns(rows, IdGenerator.GenerateId)));
 
         if (item is null)

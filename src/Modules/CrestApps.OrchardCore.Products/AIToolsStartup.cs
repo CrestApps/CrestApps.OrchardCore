@@ -159,7 +159,7 @@ public sealed class FeedsAIToolsStartup : StartupBase
 
 /// <summary>
 /// Registers <c>setProductFeedDetails</c> when the Product feeds and AI Agent features are on. It needs <c>EditContent</c>
-/// on the product, as the product's Feed card, and saves a draft unless asked to publish.
+/// on the product, as the product's Feed card, and publishes the change unless asked to save a draft.
 /// </summary>
 [Feature(ProductConstants.Feature.Feeds)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -181,7 +181,7 @@ public sealed class ProductFeedDetailsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductFeedDetailsTool>(SetProductFeedDetailsTool.TheName)
             .WithTitle(S["Set Product Feed Details"])
-            .WithDescription(S["Sets a product's feed details, as its Feed card does: brand, GTIN (checked for its check digit), MPN, condition, Google product category, whether it is left out of the shopping feeds (Google, Meta, TikTok), and whether AI agents may show it and check it out. Fields left out keep their values; saves a draft unless asked to publish. Use getProductFeedStatus or getAgentFeedStatus to find the products a feed leaves out and why."])
+            .WithDescription(S["Sets a product's feed details, as its Feed card does: brand, GTIN (checked for its check digit), MPN, condition, Google product category, whether it is left out of the shopping feeds (Google, Meta, TikTok), and whether AI agents may show it and check it out. Fields left out keep their values; publishes the change unless asked to save a draft. Use getProductFeedStatus or getAgentFeedStatus to find the products a feed leaves out and why."])
             .WithCategory(S["Products"])
             .Selectable();
     }

@@ -79,7 +79,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<SetProductBookingTool>(SetProductBookingTool.TheName)
             .WithTitle(S["Set Product Booking"])
-            .WithDescription(S["Sets a bookable product's booking settings with the booking editor's rules: kind, capacity, options, nights, opening hours, days ahead, deposit, cancellation fees, request to book, travelers and the calendar that blocks it. Saved in a draft unless publishing is asked for."])
+            .WithDescription(S["Sets a bookable product's booking settings with the booking editor's rules: kind, capacity, options, nights, opening hours, days ahead, deposit, cancellation fees, request to book, travelers and the calendar that blocks it. Published unless a draft is asked for."])
             .WithCategory(S["Bookings"])
             .Selectable();
 

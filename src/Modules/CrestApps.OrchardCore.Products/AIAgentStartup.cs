@@ -48,7 +48,7 @@ public sealed class AIAgentStartup : StartupBase
                 - updateProductPricing changes prices and schedules sales; saveProductVariants sets options and variants; saveProductPlans sets the price options (one-time and recurring plans); setProductPriceTiers sets volume and role discounts and the least, most and pack size a cart holds; setProductAddOns sets add-ons such as gift wrap.
                 - setProductBundleItems sets the products in a bundle, setGroupedProducts the products a grouped product shows, setProductRecommendations its upsells and cross-sells, and setProductMarkets the markets it is not sold in.
                 - setProductShippingDetails sets weight, dimensions and shipping class, setProductStockTracking stock counting, backorders and the release date, setProductDownloadLimits a digital product's download limits, and setProductMembership the roles and days a membership grants.
-                - Every change saves a draft unless the job says to publish. A list you give replaces the old one.
+                - updateProductPricing and saveProductVariants save a draft unless the job says to publish; every other change is published unless the job asks for a draft. A list you give replaces the old one.
                 """;
 
             agent.AddTools(

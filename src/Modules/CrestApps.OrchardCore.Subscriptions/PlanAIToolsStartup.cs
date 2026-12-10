@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Subscriptions;
 /// <summary>
 /// Registers <c>setSubscriptionPlanEntitlements</c> when the Subscriptions, Roles and AI features are on: the roles a
 /// plan grants its subscribers, with the Subscription Entitlement card's rule. It needs <c>EditContent</c> on the plan and
-/// saves a draft unless asked to publish. The generic content tool no longer changes that part, so a raw change can't
+/// publishes the change unless asked to save a draft. The generic content tool no longer changes that part, so a raw change can't
 /// make a plan grant a role the site doesn't have.
 /// </summary>
 [Feature(SubscriptionConstants.Features.Area)]
@@ -36,7 +36,7 @@ public sealed class PlanEntitlementsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetSubscriptionPlanEntitlementsTool>(SetSubscriptionPlanEntitlementsTool.TheName)
             .WithTitle(S["Set Subscription Plan Entitlements"])
-            .WithDescription(S["Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has. Saves a draft unless asked to publish. Subscriptions that already started keep the roles they were sold."])
+            .WithDescription(S["Sets the roles a subscription plan grants its subscribers while their subscription is current, replacing the list; each must be a role the site has. Publishes the change unless asked to save a draft. Subscriptions that already started keep the roles they were sold."])
             .WithCategory(S["Subscriptions"])
             .Selectable();
 
@@ -50,7 +50,7 @@ public sealed class PlanEntitlementsAIToolsStartup : StartupBase
 /// <summary>
 /// Registers <c>setProductSiteSetup</c> when the Subscriptions - Sites and AI features are on: the setup recipe and
 /// feature profile of the sites a plan sells, with the Tenant Onboarding card's rules. It needs <c>EditContent</c> on the
-/// plan and saves a draft unless asked to publish. The generic content tool no longer changes that part, so a site
+/// plan and publishes the change unless asked to save a draft. The generic content tool no longer changes that part, so a site
 /// can't be sold with a recipe or profile that doesn't exist.
 /// </summary>
 [Feature(SubscriptionConstants.Features.Tenants)]
@@ -73,7 +73,7 @@ public sealed class SiteSetupAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductSiteSetupTool>(SetProductSiteSetupTool.TheName)
             .WithTitle(S["Set Product Site Setup"])
-            .WithDescription(S["Sets how the sites a plan sells are set up: the setup recipe each new site is created from and, when feature profiles are on, the feature profile that limits what it can turn on. Fields left out keep their values. Saves a draft unless asked to publish; sites already bought keep their setup."])
+            .WithDescription(S["Sets how the sites a plan sells are set up: the setup recipe each new site is created from and, when feature profiles are on, the feature profile that limits what it can turn on. Fields left out keep their values. Publishes the change unless asked to save a draft; sites already bought keep their setup."])
             .WithCategory(S["Subscriptions"])
             .Selectable();
 

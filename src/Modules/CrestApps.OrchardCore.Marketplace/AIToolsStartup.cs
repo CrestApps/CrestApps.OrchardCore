@@ -97,7 +97,7 @@ public sealed class AIToolsStartup : StartupBase
 
 /// <summary>
 /// Registers <c>setProductVendor</c> when the Marketplace and AI Agent features are on. It needs <c>ManageMarketplace</c>
-/// and <c>EditContent</c> on the product, and saves a draft unless asked to publish.
+/// and <c>EditContent</c> on the product, and publishes the change unless asked to save a draft.
 /// </summary>
 [Feature(MarketplaceConstants.Feature)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -119,7 +119,7 @@ public sealed class ProductVendorAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductVendorTool>(SetProductVendorTool.TheName)
             .WithTitle(S["Set Product Vendor"])
-            .WithDescription(S["Sets the marketplace vendor a product is sold for, as the product's Vendor card does, or makes it the store's own again; its sales then earn that vendor its share after the store's commission. The product's type needs the Vendor part. Saves a draft unless asked to publish. Find the vendor with listRecords (kind vendor) and the product with listProducts."])
+            .WithDescription(S["Sets the marketplace vendor a product is sold for, as the product's Vendor card does, or makes it the store's own again; its sales then earn that vendor its share after the store's commission. The product's type needs the Vendor part. Publishes the change unless asked to save a draft. Find the vendor with listRecords (kind vendor) and the product with listProducts."])
             .WithCategory(S["Marketplace"])
             .Selectable();
     }

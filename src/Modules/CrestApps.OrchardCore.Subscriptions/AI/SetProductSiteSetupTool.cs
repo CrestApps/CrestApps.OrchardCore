@@ -19,8 +19,7 @@ namespace CrestApps.OrchardCore.Subscriptions.AI;
 /// (<see cref="TenantOnboardingPartRules"/>): the setup recipe each new site is created from, which is required and
 /// must be one of the setup recipes, and, when the Feature Profiles feature is on, the feature profile that limits what
 /// the site can turn on. Sites already bought keep the recipe and profile they were bought with. Fields left out keep
-/// their values. It needs <c>EditContent</c> on the plan, as the product editor, and saves a draft unless asked to
-/// publish (<see cref="ProductChangeService"/>).
+/// their values. It needs <c>EditContent</c> on the plan, as the product editor, and publishes the change unless asked to save a draft (<see cref="ProductChangeService"/>).
 /// </summary>
 internal sealed class SetProductSiteSetupTool : SubscriptionsAIToolBase
 {
@@ -109,7 +108,7 @@ internal sealed class SetProductSiteSetupTool : SubscriptionsAIToolBase
             }
         }
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<TenantOnboardingPart>(part =>
             {
                 part.RecipeName = recipeName;

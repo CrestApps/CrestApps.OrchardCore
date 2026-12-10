@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Products.Core.Services;
 /// <summary>
 /// Loads a product and saves a change to it as the content editor's buttons do, for every module that changes a product
 /// outside its editor (the AI tools of Products, Inventory, Shipping, Marketplace, Markets, Downloads, Memberships,
-/// Subscriptions...). A change is saved in a draft unless publishing is asked for; publishing needs <c>PublishContent</c>
+/// Subscriptions...). A change is saved in a draft or published, as the caller asks; publishing needs <c>PublishContent</c>
 /// on the product and is refused while the product has a pending draft, because that would publish someone's unrelated
 /// edits. A product never published has only its draft, so a change asked to be published stays in that draft. A
 /// published product whose type is not versionable keeps no draft, so a change that is not asked to be published is
@@ -25,7 +25,7 @@ public sealed class ProductChangeService
     /// <summary>
     /// The description of the <c>publish</c> argument of the AI tools that change a product.
     /// </summary>
-    public const string PublishDescription = "true to publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false or left out to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once.";
+    public const string PublishDescription = "Left out or true: publish the change at once, which needs the permission to publish the product and is refused while the product has other unpublished changes; for a product never published the change stays in its draft. false to save it in a draft, which the shop shows only once it is published; that is refused for a published product whose type keeps no drafts (it is not versionable), where a change is published at once.";
 
     private readonly IContentManager _contentManager;
     private readonly IContentDefinitionManager _contentDefinitionManager;
@@ -112,14 +112,14 @@ public sealed class ProductChangeService
 
         if (publish && hasPendingDraft)
         {
-            return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or leave publish out to save the change in the draft.");
+            return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or pass publish: false to save the change in the draft.");
         }
 
         if (publish && !await _authorizationService.AuthorizeAsync(caller, CommonPermissions.PublishContent, latest))
         {
             return (null, false, keepsNoDrafts
                 ? $"Nothing was changed: publishing the change needs the permission to publish this product, and the product type '{latest.ContentType}' keeps no drafts to save it in."
-                : "Nothing was changed: publishing the change needs the permission to publish this product. Leave publish out to save it in a draft that a publisher can publish.");
+                : "Nothing was changed: publishing the change needs the permission to publish this product. Pass publish: false to save it in a draft that a publisher can publish.");
         }
 
         // Several changes of one request share this session. Write what earlier work saved first, so a change refused
@@ -171,7 +171,7 @@ public sealed class ProductChangeService
     /// <summary>
     /// Creates a product of a product type as the content editor's Create page does: the new item is owned by the caller,
     /// who needs <c>EditContent</c> on it (and <c>PublishContent</c> to publish), it is checked by the content handlers
-    /// before anything is written, and it is saved as a draft unless publishing is asked for.
+    /// before anything is written, and it is published or saved as a draft, as the caller asks.
     /// </summary>
     /// <param name="caller">The person the product is created for.</param>
     /// <param name="type">The product type, which has the Product part.</param>
@@ -202,7 +202,7 @@ public sealed class ProductChangeService
 
         if (publish && !await _authorizationService.AuthorizeAsync(caller, CommonPermissions.PublishContent, item))
         {
-            return (null, false, "Nothing was created: publishing the product needs the permission to publish it. Leave publish out to create it as a draft that a publisher can publish.");
+            return (null, false, "Nothing was created: publishing the product needs the permission to publish it. Pass publish: false to create it as a draft that a publisher can publish.");
         }
 
         alter(item);

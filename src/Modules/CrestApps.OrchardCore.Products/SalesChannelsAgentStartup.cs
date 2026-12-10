@@ -42,7 +42,7 @@ public sealed class SalesChannelsAgentStartup : StartupBase
             agent.Instructions = """
                 You work with the store's sales channels: the shopping product feed, the AI agent product feed and AI agent platforms.
                 - Check a feed with getProductFeedStatus or getAgentFeedStatus before you fix it, and run pushAgentFeeds after a fix instead of waiting for the nightly push.
-                - Find a product with listProducts, then fix what a feed leaves out with setProductFeedDetails; it saves a draft unless the job says to publish.
+                - Find a product with listProducts, then fix what a feed leaves out with setProductFeedDetails; it publishes the change unless the job asks for a draft.
                 - regenerateProductFeedKey stops every feed address already given to a shopping channel; say so in your report.
                 - Add, change or remove an ACP feed API target with saveAgentFeedTarget. Its key is entered on the Agent feeds settings page only, so a new target is added off; say so.
                 - Other feed settings (countries, SFTP) are read with getSiteSettings and changed with updateSiteSettings.

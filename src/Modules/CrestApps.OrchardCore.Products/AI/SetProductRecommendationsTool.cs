@@ -14,8 +14,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// recommendation pickers store them (<see cref="ProductPickRules"/>: each product once, never the product itself, at most
 /// <see cref="ProductPickRules.MaxRecommendations"/> of each). Stricter than the pickers: the product itself, more than
 /// <see cref="ProductPickRules.MaxRecommendations"/> and an id that is not a product are refused. A list replaces the old
-/// one; a list left out keeps its products. It needs <c>EditContent</c> on the product, and saves a draft unless asked to
-/// publish.
+/// one; a list left out keeps its products. It needs <c>EditContent</c> on the product, and publishes the change unless asked to save a draft.
 /// </summary>
 internal sealed class SetProductRecommendationsTool : ProductsAIToolBase
 {
@@ -50,7 +49,7 @@ internal sealed class SetProductRecommendationsTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets a product's upsells (You may also like on its page) and cross-sells (offered in the cart), at most 12 each and never the product itself. A list replaces the old one; a list left out keeps its products. Saves a draft unless asked to publish.";
+    public override string Description => "Sets a product's upsells (You may also like on its page) and cross-sells (offered in the cart), at most 12 each and never the product itself. A list replaces the old one; a list left out keeps its products. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -123,7 +122,7 @@ internal sealed class SetProductRecommendationsTool : ProductsAIToolBase
             }
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ProductRecommendationsPart>(recommendations =>
             {
                 recommendations.UpsellIds = ProductPickRules.Clean(upsells, latest.ContentItemId, ProductPickRules.MaxRecommendations);

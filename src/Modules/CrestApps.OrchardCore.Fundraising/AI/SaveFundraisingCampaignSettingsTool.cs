@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.Fundraising.AI;
 /// with the card's rules (<see cref="FundraisingCampaignRules"/>). Stricter than the card: more than
 /// <see cref="FundraisingCampaignRules.MaxSuggestedAmounts"/> suggested amounts are refused, not cut. A field left out keeps
 /// its value. A campaign is a product, so it needs <c>EditContent</c> on it and saves through
-/// <see cref="ProductChangeService"/>: a draft unless asked to publish.
+/// <see cref="ProductChangeService"/>: published unless a draft is asked for.
 /// </summary>
 internal sealed class SaveFundraisingCampaignSettingsTool : FundraisingAIToolBase
 {
@@ -55,7 +55,7 @@ internal sealed class SaveFundraisingCampaignSettingsTool : FundraisingAIToolBas
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets a fundraising campaign's goal, end date (store's time zone), suggested amounts, least gift and whether donations get a tax receipt, with its editor's checks. Fields left out keep their values. Saves a draft unless asked to publish.";
+    public override string Description => "Sets a fundraising campaign's goal, end date (store's time zone), suggested amounts, least gift and whether donations get a tax receipt, with its editor's checks. Fields left out keep their values. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -162,7 +162,7 @@ internal sealed class SaveFundraisingCampaignSettingsTool : FundraisingAIToolBas
 
         var taxDeductible = ReadBool(arguments, "taxDeductible") ?? stored.TaxDeductible;
 
-        var (item, published, saveError) = await changes.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await changes.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<FundraisingCampaignPart>(campaign =>
             {
                 campaign.Goal = goal;

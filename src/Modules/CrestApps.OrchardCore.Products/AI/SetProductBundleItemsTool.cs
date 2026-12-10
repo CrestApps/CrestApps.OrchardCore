@@ -15,8 +15,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// can't say which variant it holds), no bundle inside a bundle, and at most <see cref="ProductBundlePart.MaxItems"/>
 /// products; the same product twice is one row with both quantities. Stricter than the editor, which drops what it can't
 /// use: a row that breaks a rule, more than <see cref="ProductBundlePart.MaxItems"/> products, and an id that is not a
-/// product are refused. The list replaces the old one. It needs <c>EditContent</c> on the bundle, and saves a draft unless
-/// asked to publish.
+/// product are refused. The list replaces the old one. It needs <c>EditContent</c> on the bundle, and publishes the change unless asked to save a draft.
 /// </summary>
 internal sealed class SetProductBundleItemsTool : ProductsAIToolBase
 {
@@ -54,7 +53,7 @@ internal sealed class SetProductBundleItemsTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets the products a bundle (kit) is made of and how many of each, with the bundle editor's checks: 1 to 100 of each, at most 10 products, no product sold in variants, no bundle inside a bundle, never the bundle itself. The list replaces the old one; an empty list makes it a single product again. Saves a draft unless asked to publish.";
+    public override string Description => "Sets the products a bundle (kit) is made of and how many of each, with the bundle editor's checks: 1 to 100 of each, at most 10 products, no product sold in variants, no bundle inside a bundle, never the bundle itself. The list replaces the old one; an empty list makes it a single product again. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -142,7 +141,7 @@ internal sealed class SetProductBundleItemsTool : ProductsAIToolBase
             return $"Nothing was changed: {nested.DisplayText} is a bundle itself. A bundle is made of single products.";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ProductBundlePart>(bundle => bundle.Items = ProductBundleRules.ToItems(selection.Items, products)));
 
         if (item is null)

@@ -19,8 +19,7 @@ namespace CrestApps.OrchardCore.Inventory.AI;
 /// (<see cref="InventoryPartRules"/>): whether stock is counted, whether it may be sold when none is left (a backorder),
 /// the low-stock threshold (none for the site's default, never negative), and the release day, before which buyers
 /// pre-order it when backorders are allowed. The counts themselves are changed with the stock tools. Fields left out keep
-/// their values. It needs <c>EditContent</c> on the product, as the product editor, and saves a draft unless asked to
-/// publish (<see cref="ProductChangeService"/>).
+/// their values. It needs <c>EditContent</c> on the product, as the product editor, and publishes the change unless asked to save a draft (<see cref="ProductChangeService"/>).
 /// </summary>
 internal sealed class SetProductStockTrackingTool : InventoryAIToolBase
 {
@@ -139,7 +138,7 @@ internal sealed class SetProductStockTrackingTool : InventoryAIToolBase
             }
         }
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<InventoryPart>(part =>
             {
                 part.TrackInventory = trackInventory;

@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// (<see cref="ProductPricingRules"/>, every amount at its currency's scale), the currency must be one of the store's, and
 /// the external link is checked by <see cref="ProductPartRules"/>. A new product is created as the Create page does
 /// (<see cref="ProductChangeService.CreateAsync"/>: owned by the caller, <c>EditContent</c> on it); a change needs
-/// <c>EditContent</c> on the product and saves a draft unless asked to publish (<c>PublishContent</c>). It asks for approval.
+/// <c>EditContent</c> on the product and publishes the change (<c>PublishContent</c>) unless asked to save a draft. It asks for approval.
 /// </summary>
 internal sealed class SaveProductTool : ProductsAIToolBase
 {
@@ -50,7 +50,7 @@ internal sealed class SaveProductTool : ProductsAIToolBase
             "purchasable": { "type": "boolean", "description": "Whether the product can be bought online; only on a type that decides it per product." },
             "featured": { "type": "boolean", "description": "Whether the product is featured, so listings can show it first." },
             "position": { "type": ["integer", "null"], "description": "The product's place in the store's own order: smaller comes first. null for none." },
-            "publish": { "type": "boolean", "description": "{{ProductChangeService.PublishDescription}} A new product is created as a draft unless publish is true." }
+            "publish": { "type": "boolean", "description": "{{ProductChangeService.PublishDescription}} A new product is published unless publish is false." }
           },
           "additionalProperties": false
         }
@@ -65,7 +65,7 @@ internal sealed class SaveProductTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates a product of a product type, or changes one: title, description, images (media library paths), SKU, price and currency, compare-at price, external link and its button text, purchasable, featured and position, with the product editor's checks. Fields left out keep their values. Saves a draft unless asked to publish. Use updateProductPricing for sale prices and dates, and the other product tools for variants, plans, discounts, add-ons, bundles and related products.";
+    public override string Description => "Creates a product of a product type, or changes one: title, description, images (media library paths), SKU, price and currency, compare-at price, external link and its button text, purchasable, featured and position, with the product editor's checks. Fields left out keep their values. Publishes the change unless asked to save a draft. Use updateProductPricing for sale prices and dates, and the other product tools for variants, plans, discounts, add-ons, bundles and related products.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -132,7 +132,7 @@ internal sealed class SaveProductTool : ProductsAIToolBase
             return change.Error;
         }
 
-        var publish = ReadBool(arguments, "publish") == true;
+        var publish = ReadBool(arguments, "publish") != false;
 
         void Alter(ContentItem item)
         {

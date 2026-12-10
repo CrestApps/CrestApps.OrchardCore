@@ -113,7 +113,27 @@ public sealed class CatalogProductToolsTests
     }
 
     [Fact]
-    public async Task SaveProduct_CreatesADraftProductOwnedByTheCaller()
+    public async Task SaveProduct_PublishesTheNewProductByDefault()
+    {
+        // Arrange
+        var harness = new CatalogToolHarness();
+
+        // Act
+        var json = CatalogToolHarness.Read(await InvokeAsync(SaveProductTool.TheName, harness.Build(), new()
+        {
+            ["contentType"] = "Gadget",
+            ["title"] = "Desk Lamp",
+            ["sku"] = "LAMP-1",
+            ["price"] = 49.5m,
+        }));
+
+        // Assert
+        Assert.True(json.GetProperty("created").GetBoolean());
+        Assert.True(json.GetProperty("published").GetBoolean());
+    }
+
+    [Fact]
+    public async Task SaveProduct_WithPublishFalse_CreatesADraftProductOwnedByTheCaller()
     {
         // Arrange
         var harness = new CatalogToolHarness();
@@ -128,6 +148,7 @@ public sealed class CatalogProductToolsTests
             ["sku"] = "LAMP-1",
             ["price"] = 49.5m,
             ["featured"] = true,
+            ["publish"] = false,
         }));
 
         // Assert

@@ -18,8 +18,7 @@ namespace CrestApps.OrchardCore.Memberships.AI;
 /// card does, with its rules (<see cref="MembershipPartRules"/>): at least one role, only roles the site has, never
 /// Anonymous, Authenticated or Administrator, and from 0 (it doesn't end) to 3650 days. Where the card silently drops a
 /// role it can't use, the tool refuses it. Members who already bought keep the roles and end date they got. Fields left out
-/// keep their values. It needs <c>EditContent</c> on the product, as the product editor, and saves a draft unless asked to
-/// publish (<see cref="ProductChangeService"/>).
+/// keep their values. It needs <c>EditContent</c> on the product, as the product editor, and publishes the change unless asked to save a draft (<see cref="ProductChangeService"/>).
 /// </summary>
 internal sealed class SetProductMembershipTool : MembershipsAIToolBase
 {
@@ -110,7 +109,7 @@ internal sealed class SetProductMembershipTool : MembershipsAIToolBase
             return "Nothing was changed: choose at least one role for members.";
         }
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<MembershipPart>(part =>
             {
                 part.RoleNames = roleNames;

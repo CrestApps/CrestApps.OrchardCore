@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// Sets a product's feed details (the product's Feed card): brand, GTIN, MPN, condition, Google product category, whether it
 /// is left out of the shopping feeds, and whether AI agents may show it and check it out. The values are stored as the card
 /// stores them (<see cref="ProductFeedPartDisplayDriver.Apply"/>) and a GTIN must have a valid check digit, as on the card.
-/// It needs <c>EditContent</c> on the product, and saves a draft unless asked to publish.
+/// It needs <c>EditContent</c> on the product, and publishes the change unless asked to save a draft.
 /// </summary>
 internal sealed class SetProductFeedDetailsTool : ProductsAIToolBase
 {
@@ -98,7 +98,7 @@ internal sealed class SetProductFeedDetailsTool : ProductsAIToolBase
             return "Nothing was changed: enter a GTIN of 8, 12, 13 or 14 digits with its check digit, such as the barcode's number.";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<ProductFeedPart>(part => ProductFeedPartDisplayDriver.Apply(model, part)));
 
         if (item is null)

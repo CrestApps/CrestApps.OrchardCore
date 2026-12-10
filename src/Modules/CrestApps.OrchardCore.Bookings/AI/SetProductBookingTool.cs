@@ -23,7 +23,7 @@ namespace CrestApps.OrchardCore.Bookings.AI;
 /// (<see cref="BookingPartEditorRules"/>): the kind, capacity, options, nights, opening hours and slot length, how far
 /// ahead it books, the deposit and when the balance is due, the cancellation fees, request to book and travelers, and the
 /// calendar that blocks it. Fields left out keep their value. It needs <c>EditContent</c> on the product, and
-/// <c>PublishContent</c> to publish, as the content editor does; the change is saved in a draft unless publishing is asked
+/// <c>PublishContent</c> to publish, as the content editor does; the change is published unless a draft is asked
 /// for. The generic content tools refuse the Booking part and name this tool.
 /// </summary>
 internal sealed class SetProductBookingTool : BookingsAIToolBase
@@ -94,7 +94,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
         "requestToBook": { "type": "boolean", "description": "Whether the store confirms a booking before the buyer pays." },
         "askForTravelers": { "type": "boolean", "description": "Whether checkout asks for each traveler's name." },
         "blockingCalendarId": { "type": "string", "description": "A calendar whose busy times can't be booked, such as a room's; an empty text clears it. Needs the Calendars feature." },
-        "publish": { "type": "boolean", "description": "Publish the change. Default: save it in a draft." }
+        "publish": { "type": "boolean", "description": "Publish the change at once (the default); false saves it in a draft." }
       },
       "required": ["productId"],
       "additionalProperties": false
@@ -108,7 +108,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets a bookable product's booking settings with the booking editor's rules: kind (departure, nightly, timeSlot), capacity, price per person, options such as rooms, nights, opening hours and slot length, days ahead, deposit and balance due, cancellation fees, request to book, travelers and the calendar that blocks it. Fields left out keep their value; lists replace the old ones. Saved in a draft unless publish is true. Use saveBookingDate for the dates themselves.";
+    public override string Description => "Sets a bookable product's booking settings with the booking editor's rules: kind (departure, nightly, timeSlot), capacity, price per person, options such as rooms, nights, opening hours and slot length, days ahead, deposit and balance due, cancellation fees, request to book, travelers and the calendar that blocks it. Fields left out keep their value; lists replace the old ones. Published unless publish is false. Use saveBookingDate for the dates themselves.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -168,7 +168,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
             }
         }
 
-        var publish = ReadJson(arguments, "publish") is { ValueKind: JsonValueKind.True };
+        var publish = ReadJson(arguments, "publish") is not { ValueKind: JsonValueKind.False };
         var (saved, published, error) = await SaveAsync(services, authorizationService, caller, contentManager, type, latest, publish, part =>
         {
             BookingPartEditorRules.Apply(part, model, localizer);
@@ -349,7 +349,7 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
             _ => element.ValueKind == JsonValueKind.Null ? null : element.ToString(),
         };
 
-    // Saves the change as the content editor's buttons do: in a draft unless publishing is asked for. Publishing needs
+    // Saves the change as the content editor's buttons do: published unless a draft is asked for. Publishing needs
     // PublishContent and is refused while the product has a pending draft, which it would publish too; a product never
     // published keeps the change in its draft; a type that keeps no drafts can only be published. A change the content
     // handlers find not valid is undone.
@@ -376,12 +376,12 @@ internal sealed class SetProductBookingTool : BookingsAIToolBase
 
         if (publish && hasPendingDraft)
         {
-            return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or leave publish out to save the change in the draft.");
+            return (null, false, "Nothing was changed: the product has unpublished changes, and publishing this change would publish them too. Publish or discard the draft first, or pass publish: false to save the change in the draft.");
         }
 
         if (publish && !await authorizationService.AuthorizeAsync(caller, CommonPermissions.PublishContent, latest))
         {
-            return (null, false, "Nothing was changed: publishing the change needs the permission to publish this product. Leave publish out to save it in a draft.");
+            return (null, false, "Nothing was changed: publishing the change needs the permission to publish this product. Pass publish: false to save it in a draft.");
         }
 
         // The tool calls of one chat message share this session. Write what earlier calls saved first, so a change

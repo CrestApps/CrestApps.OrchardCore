@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.Downloads.AI;
 /// product's Digital Files card does, with its rules (<see cref="DigitalFilesPartRules"/>): none for the site's setting,
 /// zero for no limit. The files themselves are uploaded on the card only and are never changed here. A buyer's
 /// downloads keep the limits of the day they bought. Fields left out keep their values. It needs <c>EditContent</c> on
-/// the product, as the product editor, and saves a draft unless asked to publish (<see cref="ProductChangeService"/>).
+/// the product, as the product editor, and publishes the change unless asked to save a draft (<see cref="ProductChangeService"/>).
 /// </summary>
 internal sealed class SetProductDownloadLimitsTool : DownloadsAIToolBase
 {
@@ -94,7 +94,7 @@ internal sealed class SetProductDownloadLimitsTool : DownloadsAIToolBase
             }
         }
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<DigitalFilesPart>(part =>
             {
                 part.DownloadLimit = downloadLimit;

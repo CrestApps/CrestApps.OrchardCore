@@ -10,8 +10,7 @@ namespace CrestApps.OrchardCore.Markets;
 
 /// <summary>
 /// Registers the market tools of the catalog and the storefront (issue #1412, M3 and M8) when the Markets and AI Agent
-/// features are on: <c>setProductMarkets</c>, which needs <c>EditContent</c> on the product and saves a draft unless asked to
-/// publish, and <c>setStoreMarket</c>, which gives a shopper the link that switches their market and never sets the cookie
+/// features are on: <c>setProductMarkets</c>, which needs <c>EditContent</c> on the product and publishes the change unless asked to save a draft, and <c>setStoreMarket</c>, which gives a shopper the link that switches their market and never sets the cookie
 /// itself. The generic content tool leaves a product's "Not sold in" markets to <c>setProductMarkets</c>.
 /// </summary>
 [Feature(MarketsConstants.Feature)]
@@ -34,7 +33,7 @@ public sealed class MarketsShopAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductMarketsTool>(SetProductMarketsTool.TheName)
             .WithTitle(S["Set Product Markets"])
-            .WithDescription(S["Sets the markets a product is not sold in, by market id, name or a country they cover; their shoppers see that it isn't sold there. Left out, it shows the product's markets. Saves a draft unless asked to publish."])
+            .WithDescription(S["Sets the markets a product is not sold in, by market id, name or a country they cover; their shoppers see that it isn't sold there. Left out, it shows the product's markets. Publishes the change unless asked to save a draft."])
             .WithCategory(S["Markets"])
             .Selectable();
 

@@ -44,7 +44,7 @@ public sealed class CatalogAIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveProductTool>(SaveProductTool.TheName)
             .WithTitle(S["Save Product"])
-            .WithDescription(S["Creates a product of a product type, or changes one: title, description, images from the media library, SKU, price and currency, compare-at price, external link and its button text, purchasable, featured and position, with the product editor's checks. Fields left out keep their values; saves a draft unless asked to publish."])
+            .WithDescription(S["Creates a product of a product type, or changes one: title, description, images from the media library, SKU, price and currency, compare-at price, external link and its button text, purchasable, featured and position, with the product editor's checks. Fields left out keep their values; publishes the change unless asked to save a draft."])
             .WithCategory(S["Products"])
             .RequireApproval()
             .Selectable();
@@ -58,19 +58,19 @@ public sealed class CatalogAIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveProductPlansTool>(SaveProductPlansTool.TheName)
             .WithTitle(S["Save Product Plans"])
-            .WithDescription(S["Changes subscription billing defaults or replaces a product's price options, including one-time and recurring prices with interval, trial days, setup fee, billing cycles, custom amount, quantity, default and active flags and offer dates, with the price editor's checks. A price keeps its id, which agreements name; saves a draft unless asked to publish."])
+            .WithDescription(S["Changes subscription billing defaults or replaces a product's price options, including one-time and recurring prices with interval, trial days, setup fee, billing cycles, custom amount, quantity, default and active flags and offer dates, with the price editor's checks. A price keeps its id, which agreements name; publishes the change unless asked to save a draft."])
             .WithCategory(S["Products"])
             .Selectable();
 
         services.AddCoreAITool<SetProductPriceTiersTool>(SetProductPriceTiersTool.TheName)
             .WithTitle(S["Set Product Price Tiers"])
-            .WithDescription(S["Sets a product's volume discounts (from a quantity on, a percentage off), its discounts by role, and the fewest, most and pack size a cart can hold of it, with the product editor's checks. Saves a draft unless asked to publish."])
+            .WithDescription(S["Sets a product's volume discounts (from a quantity on, a percentage off), its discounts by role, and the fewest, most and pack size a cart can hold of it, with the product editor's checks. Publishes the change unless asked to save a draft."])
             .WithCategory(S["Products"])
             .Selectable();
 
         services.AddCoreAITool<SetProductAddOnsTool>(SetProductAddOnsTool.TheName)
             .WithTitle(S["Set Product Add-Ons"])
-            .WithDescription(S["Sets a product's add-ons, such as gift wrap or engraving: label, kind, price, price basis and required. An add-on keeps its id, so carts holding it still match; saves a draft unless asked to publish."])
+            .WithDescription(S["Sets a product's add-ons, such as gift wrap or engraving: label, kind, price, price basis and required. An add-on keeps its id, so carts holding it still match; publishes the change unless asked to save a draft."])
             .WithCategory(S["Products"])
             .Selectable();
 
@@ -96,7 +96,7 @@ public sealed class CatalogAIToolsStartup : StartupBase
 
 /// <summary>
 /// Registers <c>setProductBundleItems</c> when the Product Bundles and AI Agent features are on. It needs
-/// <c>EditContent</c> on the bundle, and saves a draft unless asked to publish. The generic content tool leaves a bundle's
+/// <c>EditContent</c> on the bundle, and publishes the change unless asked to save a draft. The generic content tool leaves a bundle's
 /// items to it.
 /// </summary>
 [Feature(ProductConstants.Feature.Bundles)]
@@ -119,7 +119,7 @@ public sealed class ProductBundlesAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductBundleItemsTool>(SetProductBundleItemsTool.TheName)
             .WithTitle(S["Set Product Bundle Items"])
-            .WithDescription(S["Sets the products a bundle is made of and how many of each, with the bundle editor's checks: 1 to 100 of each, at most 10 products, none sold in variants, no bundle inside a bundle. Saves a draft unless asked to publish."])
+            .WithDescription(S["Sets the products a bundle is made of and how many of each, with the bundle editor's checks: 1 to 100 of each, at most 10 products, none sold in variants, no bundle inside a bundle. Publishes the change unless asked to save a draft."])
             .WithCategory(S["Products"])
             .Selectable();
 
@@ -132,7 +132,7 @@ public sealed class ProductBundlesAIToolsStartup : StartupBase
 
 /// <summary>
 /// Registers <c>setGroupedProducts</c> when the Grouped Products and AI Agent features are on. It needs
-/// <c>EditContent</c> on the product, and saves a draft unless asked to publish. The generic content tool leaves a group's
+/// <c>EditContent</c> on the product, and publishes the change unless asked to save a draft. The generic content tool leaves a group's
 /// products to it.
 /// </summary>
 [Feature(ProductConstants.Feature.Grouped)]
@@ -155,7 +155,7 @@ public sealed class GroupedProductsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetGroupedProductsTool>(SetGroupedProductsTool.TheName)
             .WithTitle(S["Set Grouped Products"])
-            .WithDescription(S["Sets the products a grouped product shows together on its page, for shoppers to buy in the quantities they choose. Saves a draft unless asked to publish."])
+            .WithDescription(S["Sets the products a grouped product shows together on its page, for shoppers to buy in the quantities they choose. Publishes the change unless asked to save a draft."])
             .WithCategory(S["Products"])
             .Selectable();
 
@@ -168,7 +168,7 @@ public sealed class GroupedProductsAIToolsStartup : StartupBase
 
 /// <summary>
 /// Registers <c>setProductRecommendations</c> when the Product Recommendations and AI Agent features are on. It needs
-/// <c>EditContent</c> on the product, and saves a draft unless asked to publish. The generic content tool leaves a
+/// <c>EditContent</c> on the product, and publishes the change unless asked to save a draft. The generic content tool leaves a
 /// product's upsells and cross-sells to it.
 /// </summary>
 [Feature(ProductConstants.Feature.Recommendations)]
@@ -191,7 +191,7 @@ public sealed class ProductRecommendationsAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductRecommendationsTool>(SetProductRecommendationsTool.TheName)
             .WithTitle(S["Set Product Recommendations"])
-            .WithDescription(S["Sets a product's upsells (You may also like on its page) and cross-sells (offered in the cart), at most 12 each. Saves a draft unless asked to publish."])
+            .WithDescription(S["Sets a product's upsells (You may also like on its page) and cross-sells (offered in the cart), at most 12 each. Publishes the change unless asked to save a draft."])
             .WithCategory(S["Products"])
             .Selectable();
 

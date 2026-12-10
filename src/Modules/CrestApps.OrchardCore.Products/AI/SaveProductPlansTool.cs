@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.Products.AI;
 /// keeps it, because agreements and payment gateway prices name it. Offer dates are taken in the site's time zone, as the
 /// editor does. Stricter than the editor: a currency must be one of the store's, every amount must fit its currency's
 /// decimal places, and an unknown price id is refused. The list replaces the old one. It needs <c>EditContent</c> on the
-/// product, and saves a draft unless asked to publish. The subscription billing settings of a plan are the Subscriptions
+/// product, and publishes the change unless asked to save a draft. The subscription billing settings of a plan are the Subscriptions
 /// module's.
 /// </summary>
 internal sealed class SaveProductPlansTool : ProductsAIToolBase
@@ -96,7 +96,7 @@ internal sealed class SaveProductPlansTool : ProductsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets subscriptionBilling defaults or replaces a product's price options (plans): one-time and recurring prices with interval, trial days, setup fee, billing cycles, custom amount, quantity, default and active flags and offer dates in the site's time zone, with the price editor's checks. The list replaces the old one; give a price's id to keep it, because agreements name it, and set isActive false rather than removing a price buyers subscribed to. Saves a draft unless asked to publish.";
+    public override string Description => "Sets subscriptionBilling defaults or replaces a product's price options (plans): one-time and recurring prices with interval, trial days, setup fee, billing cycles, custom amount, quantity, default and active flags and offer dates in the site's time zone, with the price editor's checks. The list replaces the old one; give a price's id to keep it, because agreements name it, and set isActive false rather than removing a price buyers subscribed to. Publishes the change unless asked to save a draft.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -139,7 +139,7 @@ internal sealed class SaveProductPlansTool : ProductsAIToolBase
 
             if (!arguments.ContainsKey("plans"))
             {
-                var (updated, live, problem) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version => applyBilling(version));
+                var (updated, live, problem) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version => applyBilling(version));
 
                 return updated is null ? problem : Json(new { contentItemId = updated.ContentItemId, subscriptionBillingUpdated = true, published = live });
             }
@@ -181,7 +181,7 @@ internal sealed class SaveProductPlansTool : ProductsAIToolBase
             return "Nothing was changed: only one price can be the default.";
         }
 
-        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await SaveProductAsync(services, caller, latest, ReadBool(arguments, "publish") != false, version =>
         {
             applyBilling?.Invoke(version);
             version.Alter<ProductPricePart>(part => part.Prices = prices);

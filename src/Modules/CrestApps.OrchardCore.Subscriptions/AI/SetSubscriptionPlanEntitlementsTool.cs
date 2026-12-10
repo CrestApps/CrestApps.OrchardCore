@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.Subscriptions.AI;
 /// Subscription Entitlement card does, with its rule (<see cref="SubscriptionEntitlementRules"/>): roles the site has,
 /// each once. Where the card would drop a role the site doesn't have, the tool refuses it. The roles are copied onto a
 /// subscription when it starts, so existing subscribers keep what they were sold. It needs <c>EditContent</c> on the
-/// plan, as the product editor, and saves a draft unless asked to publish (<see cref="ProductChangeService"/>).
+/// plan, as the product editor, and publishes the change unless asked to save a draft (<see cref="ProductChangeService"/>).
 /// </summary>
 internal sealed class SetSubscriptionPlanEntitlementsTool : SubscriptionsAIToolBase
 {
@@ -91,7 +91,7 @@ internal sealed class SetSubscriptionPlanEntitlementsTool : SubscriptionsAIToolB
             return $"Nothing was changed: the site has no role named {string.Join(", ", unknown.Select(name => $"'{name}'"))}. Its roles are: {string.Join(", ", available)}.";
         }
 
-        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") == true, version =>
+        var (item, published, saveError) = await products.SaveAsync(caller, latest, ReadBool(arguments, "publish") != false, version =>
             version.Alter<SubscriptionEntitlementPart>(part => part.RoleNames = roleNames));
 
         if (item is null)

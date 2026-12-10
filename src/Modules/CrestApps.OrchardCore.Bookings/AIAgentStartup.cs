@@ -45,7 +45,7 @@ public sealed class AIAgentStartup : StartupBase
                 - chargeBookingBalance charges the card the deposit was paid with; pass exactly the balance and currency getBooking shows, with a new idempotency key.
                 - completeBooking works only on a confirmed booking, which it marks completed or a no-show.
                 - Read the dates with listBookingDates before you change one with saveBookingDate. Capacity can't go below what is already booked, and a date is closed, never deleted.
-                - setProductBooking changes a product's booking settings; fields left out keep their value and a list replaces the old one. It saves a draft unless the job asks to publish.
+                - setProductBooking changes a product's booking settings; fields left out keep their value and a list replaces the old one. It publishes the change unless the job asks for a draft.
                 - syncBookingCalendar puts every booking on the Bookings calendar, such as those made before the calendar was turned on.
                 """;
 

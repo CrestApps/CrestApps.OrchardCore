@@ -11,7 +11,7 @@ namespace CrestApps.OrchardCore.Shipping;
 /// <summary>
 /// Registers <c>setProductShippingDetails</c> when the Shipping and AI features are on: a product's weight, size and
 /// shipping class, and those of its variants, with the Shipping card's rules. It needs <c>EditContent</c> on the product
-/// and saves a draft unless asked to publish. The generic content tool no longer changes the Shipping part, so its
+/// and publishes the change unless asked to save a draft. The generic content tool no longer changes the Shipping part, so its
 /// rules can't be skipped.
 /// </summary>
 [Feature(ShippingConstants.Features.Shipping)]
@@ -34,7 +34,7 @@ public sealed class ProductShippingAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<SetProductShippingDetailsTool>(SetProductShippingDetailsTool.TheName)
             .WithTitle(S["Set Product Shipping Details"])
-            .WithDescription(S["Sets a product's weight, size (length, width and height) and shipping class, and the weight and size of variants that weigh or measure differently, with the Shipping card's checks. Fields left out keep their values. Saves a draft unless asked to publish; shipping rates use the published product."])
+            .WithDescription(S["Sets a product's weight, size (length, width and height) and shipping class, and the weight and size of variants that weigh or measure differently, with the Shipping card's checks. Fields left out keep their values. Publishes the change unless asked to save a draft; shipping rates use the published product."])
             .WithCategory(S["Shipping"])
             .Selectable();
 
