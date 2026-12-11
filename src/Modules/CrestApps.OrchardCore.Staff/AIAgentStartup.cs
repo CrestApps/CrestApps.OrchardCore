@@ -44,7 +44,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Use saveStaffMember to add a person or change their details, status, manager, capabilities and team memberships. To end someone's employment use terminateStaffMember, not a status change: it offboards the person in the other modules and cannot be undone.
                 - terminateStaffMember needs the staff member's id, or the exact email address or employee number of one person; a name only lists who matches.
                 - deleteStaffMember is refused while people still report to the person; terminateStaffMember keeps their history instead.
-                - setStaffPay changes pay only with the amounts and dates the user gave. Add a raise with addRates or addSalaries from its first day; rates and salaries replace every row. Pay is private: when the answer gives a password confirmation link, pass it to the user and stop.
+                - setStaffPay changes pay only with the amounts and dates the user gave. Add a raise with addRates or addSalaries from its first day; rates and salaries replace every row. Pay is private: when the answer gives a password confirmation link, pass it to the user and stop. A person changes their own pay only when the site allows it.
                 - Check the capabilities with listStaffCapabilities before you give one to a person or change it with saveStaffCapability.
                 - For teams, use listRecords and getRecord (and saveRecord / deleteRecord) with the record kind team; listRecords with no kind lists the kinds. listTeamMembers shows who is in a team on a day.
                 """;

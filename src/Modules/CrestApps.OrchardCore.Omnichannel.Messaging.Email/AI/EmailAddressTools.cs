@@ -289,6 +289,11 @@ internal sealed class SaveEmailAddressSettingsTool : EmailAIToolBase
     }
     """);
 
+    private static readonly HashSet<string> _settableKeys = _jsonSchema.GetProperty("properties")
+        .EnumerateObject()
+        .Select(property => property.Name)
+        .ToHashSet(StringComparer.Ordinal);
+
     private static readonly JsonSerializerOptions _readOptions = new(JsonSerializerDefaults.Web)
     {
         Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
@@ -309,6 +314,15 @@ internal sealed class SaveEmailAddressSettingsTool : EmailAIToolBase
         if (arguments.Keys.Any(key => key.Contains("password", StringComparison.OrdinalIgnoreCase)))
         {
             return "Nothing was saved: passwords are never typed into the chat. Type it on the address's page.";
+        }
+
+        // Only the settings the schema offers are laid over the card's values; any other field of the card, such as
+        // the trusted authentication server or the warm-up start, is left to the address's page.
+        var unknown = arguments.Keys.Where(key => !_settableKeys.Contains(key)).ToList();
+
+        if (unknown.Count > 0)
+        {
+            return $"Nothing was saved: {string.Join(", ", unknown)} can't be changed here. Change it on the address's page.";
         }
 
         var given = ReadString(arguments, "address");

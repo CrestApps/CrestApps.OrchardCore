@@ -220,6 +220,22 @@ public sealed class EmailAddressToolTests
     }
 
     [Fact]
+    public async Task SaveEmailAddressSettings_RefusesASettingItsSchemaDoesNotOffer()
+    {
+        var result = await AgentToolTestContext.InvokeAsync(new SaveEmailAddressSettingsTool(), Build(), new Dictionary<string, object>
+        {
+            ["address"] = "email-1",
+            ["senderName"] = "Customer care",
+            ["trustedAuthenticationServerId"] = "mx.attacker.example",
+        });
+
+        Assert.Equal("Nothing was saved: trustedAuthenticationServerId can't be changed here. Change it on the address's page.", result);
+        Assert.Empty(_updated);
+        Assert.True(_address.TryGet<EmailAddressSettings>(out var settings));
+        Assert.Null(settings.Mailbox?.TrustedAuthenticationServerId);
+    }
+
+    [Fact]
     public void Startup_RegistersTheSevenToolsUnderTheEmailFeature()
     {
         var services = new ServiceCollection();

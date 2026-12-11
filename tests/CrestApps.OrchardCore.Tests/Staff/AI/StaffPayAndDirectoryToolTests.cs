@@ -139,6 +139,24 @@ public sealed class StaffPayAndDirectoryToolTests
     }
 
     [Fact]
+    public async Task SetStaffPay_RefusesTheCallersOwnPay_WhenTheSiteDoesNotAllowIt_ButNotSomeoneElses()
+    {
+        // Arrange
+        await using var harness = await CreateAsync(configure: services => services.AddStaffOwnPayPolicy<ForbidOwnPay>());
+        var self = await WorkforceTests.AddWorkerAsync(harness, "Hana", staff => staff.UserId = "hana");
+        var other = await WorkforceTests.AddWorkerAsync(harness, "Omar");
+        var hana = CalendarTestHarness.User("hana", StaffPermissions.ManageStaff.Name, StaffPermissions.ManageStaffPay.Name);
+
+        // Act
+        var own = await InvokeAsync(harness, hana, new SetStaffPayTool(), new() { ["staffMemberId"] = self.ItemId, ["hourlyCost"] = 99m });
+        var theirs = AgentToolTestContext.ReadJson(await InvokeAsync(harness, hana, new SetStaffPayTool(), new() { ["staffMemberId"] = other.ItemId, ["hourlyCost"] = 40m }));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: you can't change your own pay.", own, StringComparison.Ordinal);
+        Assert.Equal(40m, theirs.GetProperty("pay").GetProperty("hourlyCost").GetDecimal());
+    }
+
+    [Fact]
     public async Task SetStaffPay_RefusesWhatThePayCardRefuses_AndPeopleOutsideTheCallersScope()
     {
         // Arrange
@@ -378,6 +396,12 @@ public sealed class StaffPayAndDirectoryToolTests
 
         public object GetService(Type serviceType)
             => serviceType == typeof(IStaffScopeService) ? _scope : _inner.GetService(serviceType);
+    }
+
+    private sealed class ForbidOwnPay : IStaffOwnPayPolicy
+    {
+        public Task<bool> AllowsChangingOwnPayAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
     }
 
     private sealed class FakeUserAccessor : IUserAccessor

@@ -20,6 +20,7 @@ using CrestApps.OrchardCore.Payroll.ViewModels;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
+using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Teams.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -190,6 +191,7 @@ public sealed class PayrollStartup : StartupBase
         services.AddPermissionProvider<PayrollPermissionProvider>();
         services.AddNavigationProvider<PayrollAdminMenu>();
         services.AddSiteDisplayDriver<PayrollSettingsDisplayDriver>();
+        services.AddStaffOwnPayPolicy<PayrollOwnPayPolicy>();
         services.AddSiteDisplayDriver<PayrollJournalSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(PayrollConstants.SettingsGroupId, PayrollPermissions.ManagePayrollSettings);
         services.AddPartySource<EmployerPartySource>();

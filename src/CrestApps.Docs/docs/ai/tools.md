@@ -3743,7 +3743,7 @@ The following functions supplement the tables above. Feature names omit the comm
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `setStaffPay` | Yes | Sets a staff member's pay as the Pay card does: Hourly or Salary, hourly rates (optionally per kind of work) and yearly salaries from a first day, the loaded hourly cost and the commission percent. Needs Manage staff pay rates and a recently confirmed password. |
+| `setStaffPay` | Yes | Sets a staff member's pay as the Pay card does: Hourly or Salary, hourly rates (optionally per kind of work) and yearly salaries from a first day, the loaded hourly cost and the commission percent. Needs Manage staff pay rates and a recently confirmed password; a person changes their own pay only when the site allows it. |
 
 ### Staff.OrgChart functions
 

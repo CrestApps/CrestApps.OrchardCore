@@ -16,7 +16,7 @@ namespace CrestApps.OrchardCore.Staff.AI;
 /// Hourly or Salary, dated hourly rates (optionally for one kind of work) and dated yearly salaries, the loaded hourly
 /// cost and the commission percent. Like the card, it needs <see cref="StaffPermissions.ManageStaffPay"/>, a staff
 /// member the caller may edit (their staff scope), a password confirmed within the last minutes (else it gives the
-/// confirmation link and changes nothing).
+/// confirmation link and changes nothing), and, for the caller's own pay, a site that allows changing one's own pay.
 /// The staff manager saves it, so the change is written to the staff member's history. Only the parts given change; the
 /// answer shows the pay as stored.
 /// </summary>
@@ -115,7 +115,7 @@ internal sealed class SetStaffPayTool : StaffManagementAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sets a staff member's pay as the Pay card does: Hourly or Salary, hourly rates (optionally per kind of work) and yearly salaries, each from a first day, the loaded hourly cost and the commission percent. Only the parts given change; add a raise with addRates or addSalaries. Pay is private: the user must have confirmed their password within the last minutes, otherwise nothing changes and the answer gives the confirmation link.";
+    public override string Description => "Sets a staff member's pay as the Pay card does: Hourly or Salary, hourly rates (optionally per kind of work) and yearly salaries, each from a first day, the loaded hourly cost and the commission percent. Only the parts given change; add a raise with addRates or addSalaries. Pay is private: the user must have confirmed their password within the last minutes, otherwise nothing changes and the answer gives the confirmation link. A person can change their own pay only when the site allows it.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -144,6 +144,11 @@ internal sealed class SetStaffPayTool : StaffManagementAIToolBase
         if (!_changeNames.Any(name => Has(arguments, name)))
         {
             return "Nothing was saved: give at least one part of the pay to change.";
+        }
+
+        if (!await StaffPayRules.MayChangePayOfAsync(services.GetServices<IStaffOwnPayPolicy>(), caller, staff, cancellationToken))
+        {
+            return "Nothing was saved: you can't change your own pay. The site's settings don't allow it; ask someone else who manages pay.";
         }
 
         if (Has(arguments, "rates") && (Has(arguments, "addRates") || Has(arguments, "removeRates")))
