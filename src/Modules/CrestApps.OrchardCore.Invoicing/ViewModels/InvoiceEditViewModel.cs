@@ -61,7 +61,6 @@ public class InvoiceEditViewModel
 
     public string Notes { get; set; }
 
-    [SensitiveValue]
     public string Terms { get; set; }
 
     public string Footer { get; set; }

@@ -4,7 +4,6 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Core.ApiKeys;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
-using CrestApps.OrchardCore.Omnichannel.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -54,8 +53,7 @@ internal static class ChannelEndpointsApiEndpoints
             .WithName("DeleteChannelEndpoint")
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict)
-            .WithSummary("Removes a phone number or other channel address that nothing uses any more.");
+            .WithSummary("Removes a phone number or other channel address.");
 
         return routes;
     }
@@ -167,8 +165,7 @@ internal static class ChannelEndpointsApiEndpoints
         string id,
         HttpContext httpContext,
         IAuthorizationService authorizationService,
-        ICatalogManager<OmnichannelChannelEndpoint> manager,
-        IEnumerable<IOmnichannelAddressUsageProvider> usageProviders)
+        ICatalogManager<OmnichannelChannelEndpoint> manager)
     {
         if (!await AIApiKeys.AuthorizeAsync(authorizationService, httpContext, AIApiKeys.Scopes.Numbers, OmnichannelConstants.Permissions.ManageChannelEndpoints))
         {
@@ -180,17 +177,6 @@ internal static class ChannelEndpointsApiEndpoints
         if (endpoint is null)
         {
             return NotFound();
-        }
-
-        // An address something still uses (a subject flow, an entry point, a queue, agents' lines) is kept.
-        var uses = await OmnichannelAddressUsage.GetUsesAsync(usageProviders, endpoint, httpContext.RequestAborted);
-
-        if (uses.Count > 0)
-        {
-            return TypedResults.Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "The address is in use",
-                detail: "The address is still used by " + string.Join("; ", uses) + ".");
         }
 
         await manager.DeleteAsync(endpoint, httpContext.RequestAborted);

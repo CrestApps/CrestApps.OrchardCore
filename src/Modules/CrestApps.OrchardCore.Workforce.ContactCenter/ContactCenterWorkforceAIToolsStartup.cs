@@ -105,7 +105,7 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
     {
         services.AddCoreAITool<RecalculateAdherenceDayTool>(RecalculateAdherenceDayTool.ToolName)
             .WithTitle(S["Recalculate adherence day"])
-            .WithDescription(S["Recomputes and saves one managed worker’s adherence for a date."])
+            .WithDescription(S["Recomputes and saves one managed worker's adherence for a date."])
             .WithCategory(S["Workforce"])
             .Selectable().AsWrite();
 

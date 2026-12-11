@@ -192,8 +192,7 @@ public sealed class ClassifiedsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Upgrade(string contentItemId, string productId, [FromServices] ICartService cartService)
     {
-        // Only a paid upgrade is put in the cart for a listing.
-        if (await GetOwnAsync(contentItemId) is null || await _classifieds.FindUpgradeAsync(productId) is null)
+        if (await GetOwnAsync(contentItemId) is null)
         {
             return NotFound();
         }

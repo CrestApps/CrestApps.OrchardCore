@@ -98,7 +98,7 @@ public sealed class MailingListEmailPreferenceSourceTests
         Assert.Equal(EmailPreferenceChange.Changed, change);
         Assert.Equal(MailingListMemberStatus.Subscribed, member.Status);
         Assert.Equal("user-9", member.UserId);
-        Assert.Equal(MailingListMemberSources.Assistant, member.Source);
+        Assert.Equal(EmailPreferenceOrigins.Assistant, member.Source);
         Assert.Equal("AI assistant (signed-in account)", member.Consent.Form);
         Assert.NotNull(member.EmailVerifiedUtc);
         Assert.DoesNotContain(harness.Emails.Sent, sent => sent.Kind == "confirm");

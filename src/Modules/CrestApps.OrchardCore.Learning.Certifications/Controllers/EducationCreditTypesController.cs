@@ -1,5 +1,4 @@
 using CrestApps.OrchardCore.Learning.Certifications.Core;
-using CrestApps.OrchardCore.Learning.Certifications.Core.Services;
 using CrestApps.OrchardCore.Learning.Certifications.Models;
 using CrestApps.OrchardCore.Learning.Certifications.Services;
 using CrestApps.OrchardCore.Learning.Certifications.ViewModels;
@@ -123,19 +122,11 @@ public sealed class EducationCreditTypesController : Controller
 
     [HttpPost]
     [Admin("learning/credit-types/delete/{id}", "LearningCreditTypesDelete")]
-    public async Task<IActionResult> Delete(string id, [FromServices] EducationCreditTypeUsage usage)
+    public async Task<IActionResult> Delete(string id)
     {
         if (!await _authorizationService.AuthorizeAsync(User, LearningCertificationsPermissions.ManageEducationCredits))
         {
             return Forbid();
-        }
-
-        // A type a certification requires or a course awards stays: they would require or award nothing.
-        if (await usage.DescribeInUseAsync(id, HttpContext.RequestAborted) is { } inUse)
-        {
-            await _notifier.ErrorAsync(H["{0}", inUse]);
-
-            return RedirectToAction(nameof(Index));
         }
 
         if (!await _credits.DeleteTypeAsync(id, HttpContext.RequestAborted))

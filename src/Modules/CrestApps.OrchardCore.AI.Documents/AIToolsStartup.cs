@@ -30,7 +30,7 @@ public sealed class AIToolsStartup : StartupBase
     {
         services.AddCoreAITool<AddAIProfileDocumentTool>(AddAIProfileDocumentTool.TheName)
             .WithTitle(S["Add AI Profile Document"])
-            .WithDescription(S["Adds knowledge from an authorized media file or a document in the caller’s current chat. People using the profile may see its contents."])
+            .WithDescription(S["Adds knowledge from an authorized media file or a document in the caller's current chat. People using the profile may see its contents."])
             .WithCategory(S["AI Knowledge"])
             .AsWrite()
             .RequireApproval()

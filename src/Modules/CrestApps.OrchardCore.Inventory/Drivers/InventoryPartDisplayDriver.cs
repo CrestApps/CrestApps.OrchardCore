@@ -13,8 +13,7 @@ namespace CrestApps.OrchardCore.Inventory.Drivers;
 
 /// <summary>
 /// How a product's stock is kept, and what is on hand now. The counts are changed under Commerce > Inventory, where
-/// every change is recorded. Its rules are in <see cref="InventoryPartRules"/>, which <c>setProductStockTracking</c>
-/// applies too.
+/// every change is recorded.
 /// </summary>
 public sealed class InventoryPartDisplayDriver : ContentPartDisplayDriver<InventoryPart>
 {

@@ -290,7 +290,7 @@ public sealed class CreditNotesAdminController : Controller
             return NotFound();
         }
 
-        if (!CreditNoteLifecycle.CanEdit(creditNote) || !await _creditNotes.DeleteAsync(creditNote, HttpContext.RequestAborted))
+        if (creditNote.Status != CreditNoteStatus.Draft || !await _creditNotes.DeleteAsync(creditNote, HttpContext.RequestAborted))
         {
             await _notifier.WarningAsync(H["Only a draft credit note can be deleted."]);
 

@@ -9,7 +9,7 @@ namespace CrestApps.OrchardCore.Stripe;
 
 /// <summary>
 /// Registers the Stripe AI tools when the Stripe and AI features are on. Both need <c>ManageStripeSettings</c>, as
-/// Settings › Payments › Stripe. Disconnecting asks for approval. There is no connect tool: connecting needs the
+/// Settings â€º Payments â€º Stripe. Disconnecting asks for approval. There is no connect tool: connecting needs the
 /// secret key, which never passes through a chat.
 /// </summary>
 [Feature(StripeConstants.Feature.ModuleId)]
@@ -53,7 +53,7 @@ public sealed class TerminalToolsStartup(IStringLocalizer<TerminalToolsStartup> 
     {
         services.AddCoreAITool<ListCardReadersTool>(ListCardReadersTool.TheName)
             .WithTitle(S["List Card Readers"])
-            .WithDescription(S["Lists Stripe Terminal readers and provides the private pairing page to register managers. Enter the device code only on that page."])
+            .WithDescription(S["Lists Stripe Terminal readers and their status. Readers are paired in the till app."])
             .WithCategory(S["Payments"])
             .RequireApproval()
             .Selectable();

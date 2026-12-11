@@ -83,7 +83,6 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILocalClock _localClock;
     private readonly StaffEditorOptions _editorOptions;
-    private readonly IEnumerable<IStaffOwnPayPolicy> _ownPayPolicies;
 
     internal readonly IStringLocalizer S;
 
@@ -92,10 +91,8 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
         IHttpContextAccessor httpContextAccessor,
         ILocalClock localClock,
         IOptions<StaffEditorOptions> editorOptions,
-        IEnumerable<IStaffOwnPayPolicy> ownPayPolicies,
         IStringLocalizer<StaffPayDisplayDriver> stringLocalizer)
     {
-        _ownPayPolicies = ownPayPolicies;
         _localClock = localClock;
         _editorOptions = editorOptions.Value;
         _authorizationService = authorizationService;
@@ -270,12 +267,6 @@ internal sealed class StaffPayDisplayDriver : DisplayDriver<StaffMember>
         if ((!string.IsNullOrWhiteSpace(model.CommissionRate) && commission is null) || problems.Contains(StaffPayProblem.CommissionOutOfRange))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.CommissionRate), S["Enter the commission as a percent from 0 to 100, such as 5 for 5%."]);
-        }
-
-        // A person changes their own pay only when the site allows it (Payroll's "Allow changing own pay").
-        if (!await StaffPayRules.MayChangePayOfAsync(_ownPayPolicies, _httpContextAccessor.HttpContext.User, staff, _httpContextAccessor.HttpContext.RequestAborted))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, S["You can't change your own pay."]);
         }
 
         var basis = string.Equals(model.PayBasis, nameof(StaffPayBasis.Salary), StringComparison.Ordinal) ? StaffPayBasis.Salary : StaffPayBasis.Hourly;

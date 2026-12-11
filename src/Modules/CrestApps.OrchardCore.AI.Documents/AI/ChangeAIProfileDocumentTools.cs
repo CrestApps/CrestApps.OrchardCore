@@ -65,7 +65,7 @@ internal sealed class AddAIProfileDocumentTool : AIFunction
 
     public override string Name => TheName;
 
-    public override string Description => "Shares one media file or copies an indexed document from the caller’s current chat into a profile. People using that profile can retrieve its contents. Supply exactly one source.";
+    public override string Description => "Shares one media file or copies an indexed document from the caller's current chat into a profile. People using that profile can retrieve its contents. Supply exactly one source.";
 
     public override JsonElement JsonSchema { get; } = JsonSerializer.Deserialize<JsonElement>("""
         {"type":"object","properties":{"profileId":{"type":"string"},"mediaPath":{"type":"string"},"chatDocumentId":{"type":"string"}},"required":["profileId"],"additionalProperties":false}
@@ -141,7 +141,7 @@ internal sealed class AddAIProfileDocumentTool : AIFunction
             services.GetRequiredService<ILoggerFactory>(), cancellationToken);
         return result.Added.Count == 1
             ? AIModuleTools.Json(new { profileId = id, documentId = result.Added[0].Id, result.Added[0].FileName })
-            : "The file could not be added. Check its format and the profile’s document settings.";
+            : "The file could not be added. Check its format and the profile's document settings.";
     }
 
     internal static bool BelongsToCaller(AIDocument source, string userId, object resource, AIChatSession session)

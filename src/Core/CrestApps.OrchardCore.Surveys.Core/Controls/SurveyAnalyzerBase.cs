@@ -131,7 +131,7 @@ public abstract class SurveyAnalyzerBase : ISurveyControlAnalyzer
     /// <summary>
     /// Gets whether a question's results must be hidden: the responses counted, or the people who answered the question,
     /// are fewer than the minimum group size. A question few people answered would show those few people's answers, even
-    /// when the survey has many responses. The admin results, <c>getSurveyResults</c> and the public results page all
+    /// when the survey has many responses. The admin results, <c>get_survey_results</c> and the public results page all
     /// decide with this rule.
     /// </summary>
     /// <param name="responses">How many responses are counted.</param>

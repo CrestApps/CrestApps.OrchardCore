@@ -96,20 +96,4 @@ public static class StaffServiceCollectionExtensions
 
         return services;
     }
-
-    /// <summary>
-    /// Registers a policy that says whether people may change their own pay.
-    /// </summary>
-    /// <typeparam name="TPolicy">The policy.</typeparam>
-    /// <param name="services">The service collection.</param>
-    /// <returns>The service collection.</returns>
-    public static IServiceCollection AddStaffOwnPayPolicy<TPolicy>(this IServiceCollection services)
-        where TPolicy : class, IStaffOwnPayPolicy
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IStaffOwnPayPolicy, TPolicy>());
-
-        return services;
-    }
 }

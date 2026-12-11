@@ -46,6 +46,16 @@ public static class LearningAIConstants
         /// The learner's result of a quiz, explained only as far as its review policy allows.
         /// </summary>
         public const string ExplainMyResult = "explainMyQuizResult";
+
+        /// <summary>
+        /// The learners whose course is overdue, within the caller's scope.
+        /// </summary>
+        public const string OverdueLearners = "listOverdueLearners";
+
+        /// <summary>
+        /// The learners whose access to a course ends soon, within the caller's scope.
+        /// </summary>
+        public const string ExpiringLearners = "listLearnersExpiringSoon";
     }
 
     /// <summary>

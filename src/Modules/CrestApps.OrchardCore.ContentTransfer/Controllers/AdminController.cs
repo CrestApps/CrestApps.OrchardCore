@@ -1417,7 +1417,6 @@ public sealed class AdminController : Controller, IUpdateModel
             : S["Only the enabled file formats are supported: {0}.", string.Join(", ", extensions)];
     }
 
-    // The content types the rows of an import may be: the related types the person may also import.
     private static string GetFileFormatLabel(IContentTransferFileFormatProvider provider)
         => provider.FileExtension.TrimStart('.').ToUpperInvariant();
 

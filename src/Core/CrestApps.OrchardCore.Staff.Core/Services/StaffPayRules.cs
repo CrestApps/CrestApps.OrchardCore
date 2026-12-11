@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Claims;
 using CrestApps.OrchardCore.Staff.Models;
 
 namespace CrestApps.OrchardCore.Staff.Services;
@@ -8,8 +7,7 @@ namespace CrestApps.OrchardCore.Staff.Services;
 /// The rules of a staff member's pay, shared by the staff editor's Pay card and the AI tool that sets pay, so both
 /// accept and store the same thing: Hourly or Salary (per unit is saved as hourly), dated hourly rates (optionally per
 /// kind of work) and yearly salaries of zero or more, no two rows on the same first day, an hourly cost of zero or
-/// more, a commission from 0 to 100 percent, and a person's own pay only when every <see cref="IStaffOwnPayPolicy"/>
-/// allows it. Amounts are read with the invariant culture and kept to four decimals.
+/// more, and a commission from 0 to 100 percent. Amounts are read with the invariant culture and kept to four decimals.
 /// </summary>
 public static class StaffPayRules
 {
@@ -127,45 +125,6 @@ public static class StaffPayRules
             })],
             AnnualSalary = null,
         };
-
-    /// <summary>
-    /// Gets whether a person may change a staff member's pay as far as their own pay goes: anybody else's always; their
-    /// own only when every registered <see cref="IStaffOwnPayPolicy"/> allows it.
-    /// </summary>
-    /// <param name="policies">The registered policies.</param>
-    /// <param name="user">The person changing pay.</param>
-    /// <param name="staffMember">The staff member whose pay changes.</param>
-    /// <param name="cancellationToken">A token to cancel the work.</param>
-    /// <returns><see langword="true"/> when the change may go ahead.</returns>
-    public static async Task<bool> MayChangePayOfAsync(IEnumerable<IStaffOwnPayPolicy> policies, ClaimsPrincipal user, StaffMember staffMember, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(staffMember);
-
-        if (!IsOwn(user, staffMember))
-        {
-            return true;
-        }
-
-        foreach (var policy in policies ?? [])
-        {
-            if (!await policy.AllowsChangingOwnPayAsync(cancellationToken))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /// <summary>
-    /// Gets whether a staff member is the person themselves.
-    /// </summary>
-    /// <param name="user">The person.</param>
-    /// <param name="staffMember">The staff member.</param>
-    /// <returns><see langword="true"/> when the staff member's user is the person.</returns>
-    public static bool IsOwn(ClaimsPrincipal user, StaffMember staffMember)
-        => !string.IsNullOrEmpty(staffMember?.UserId)
-            && string.Equals(staffMember.UserId, user?.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal);
 }
 
 /// <summary>

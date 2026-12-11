@@ -3,7 +3,6 @@ using CrestApps.Core.Security;
 using CrestApps.OrchardCore.Stripe.Api;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Security.Permissions;
@@ -15,12 +14,11 @@ internal sealed class ListCardReadersTool : AIFunction
 {
     public const string TheName = "listCardReaders";
 
-    internal static readonly Permission Manage = new("ManageRegisters");
     private static readonly Permission _sell = new("SellAtRegister");
 
     public override string Name => TheName;
 
-    public override string Description => "Lists up to 100 Stripe Terminal readers and their status. To pair a reader, send the register manager to the pairing page. Never ask for a device code in chat.";
+    public override string Description => "Lists up to 100 Stripe Terminal readers and their status. Readers are paired in the till app. Never ask for a device code in chat.";
 
     public override JsonElement JsonSchema { get; } = JsonSerializer.Deserialize<JsonElement>("""
         {"type":"object","properties":{},"additionalProperties":false}
@@ -37,19 +35,15 @@ internal sealed class ListCardReadersTool : AIFunction
         }
 
         var authorization = services.GetRequiredService<IAuthorizationService>();
-        var canList = await authorization.AuthorizeAsync(user, _sell);
-        var canPair = await authorization.AuthorizeAsync(user, Manage);
-        if (!canList && !canPair)
+        if (!await authorization.AuthorizeAsync(user, _sell))
         {
             return "You cannot access card readers.";
         }
 
-        var pairingPage = canPair ? services.GetRequiredService<LinkGenerator>().GetPathByAction(
-            "Pair", "CardReader", new { area = "CrestApps.OrchardCore.Stripe" }, pathBase: http?.Request.PathBase ?? default) : null;
         try
         {
-            var readers = canList ? await StripeTerminalReaders.ListAsync(services.GetRequiredService<StripeClient>(), cancellationToken) : null;
-            return JsonSerializer.Serialize(new { readers, pairingPage }, JsonSerializerOptions.Web);
+            var readers = await StripeTerminalReaders.ListAsync(services.GetRequiredService<StripeClient>(), cancellationToken);
+            return JsonSerializer.Serialize(new { readers }, JsonSerializerOptions.Web);
         }
         catch (StripeException)
         {

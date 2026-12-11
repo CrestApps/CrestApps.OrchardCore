@@ -3743,7 +3743,7 @@ The following functions supplement the tables above. Feature names omit the comm
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `setStaffPay` | Yes | Sets a staff member's pay as the Pay card does: Hourly or Salary, hourly rates (optionally per kind of work) and yearly salaries from a first day, the loaded hourly cost and the commission percent. Needs Manage staff pay rates and a recently confirmed password; a person changes their own pay only when the site allows it. |
+| `setStaffPay` | Yes | Sets a staff member's pay as the Pay card does: Hourly or Salary, hourly rates (optionally per kind of work) and yearly salaries from a first day, the loaded hourly cost and the commission percent. Needs Manage staff pay rates and a recently confirmed password. |
 
 ### Staff.OrgChart functions
 
@@ -3755,7 +3755,7 @@ The following functions supplement the tables above. Feature names omit the comm
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `listCardReaders` | Yes | Lists Stripe Terminal readers and provides the private pairing page to register managers. Enter the device code only on that page. |
+| `listCardReaders` | Yes | Lists Stripe Terminal readers and their status. Readers are paired in the till app. |
 
 ### Subscriptions functions
 
