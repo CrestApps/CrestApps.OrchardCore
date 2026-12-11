@@ -49,4 +49,39 @@ public sealed class LearningRefusalText
             LearningRefusals.ConfirmStatement => S["Tick the statement to confirm it."],
             _ => new LocalizedString(code, code, resourceNotFound: true),
         };
+
+    /// <summary>
+    /// Gets the text of an enrollment error code (<see cref="EnrollmentErrors"/>), as the Enrollments pages and the
+    /// enrollment AI tools show it.
+    /// </summary>
+    /// <param name="errorCode">The error code.</param>
+    /// <returns>The text.</returns>
+    public LocalizedString GetEnrollmentError(string errorCode)
+        => errorCode switch
+        {
+            EnrollmentErrors.CourseNotFound => S["The course does not exist or is not published."],
+            EnrollmentErrors.PrerequisitesNotMet => S["The learner has not completed the prerequisite courses. Tick \"Skip prerequisites\" to enroll anyway."],
+            EnrollmentErrors.InvalidTransition => S["The enrollment cannot make this change in its current state."],
+            EnrollmentErrors.ReasonRequired => S["Give a reason for this change."],
+            EnrollmentErrors.Busy => S["Someone else is changing this enrollment. Try again."],
+            EnrollmentErrors.NotFound => S["The enrollment was not found."],
+            _ => S["The enrollment could not be changed."],
+        };
+
+    /// <summary>
+    /// Gets the text of an error of self-enrollment, as the course page and the learner's AI tools show it.
+    /// </summary>
+    /// <param name="errorCode">The error code.</param>
+    /// <returns>The text.</returns>
+    public LocalizedString GetSelfEnrollmentError(string errorCode)
+        => errorCode switch
+        {
+            EnrollmentErrors.InvalidKey => S["The enrollment key is not right."],
+            EnrollmentErrors.TooManyAttempts => S["Too many wrong keys. Try again in 15 minutes."],
+            EnrollmentErrors.Busy => S["Your enrollment is being processed. Try again in a moment."],
+            EnrollmentErrors.Closed => S["This course does not take enrollments on its page."],
+            EnrollmentErrors.PrerequisitesNotMet => S["Complete the prerequisite courses first."],
+            EnrollmentErrors.CourseNotFound => S["The course is not available."],
+            _ => S["You could not be enrolled. Try again."],
+        };
 }

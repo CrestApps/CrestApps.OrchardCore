@@ -38,10 +38,21 @@ internal sealed class InMemoryMailingListMemberStore : IMailingListMemberStore
             .Order(StringComparer.OrdinalIgnoreCase)
             .Take(max)]);
 
+    // The filters of the YesSql store, newest status change first.
     public Task<(int Count, IReadOnlyList<MailingListMember> Members)> PageAsync(MailingListMemberQuery query, int skip, int take, CancellationToken cancellationToken = default)
     {
-        var matches = _members.Values.Where(member => member.ListId == query.ListId).ToList();
-        IReadOnlyList<MailingListMember> page = [.. matches.Skip(skip).Take(take)];
+        var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim().ToLowerInvariant();
+        var matches = _members.Values
+            .Where(member => member.ListId == query.ListId)
+            .Where(member => query.Status is null || member.Status == query.Status)
+            .Where(member => string.IsNullOrWhiteSpace(query.Source) || member.Source == query.Source.Trim())
+            .Where(member => string.IsNullOrWhiteSpace(query.SourceName) || member.SourceName == query.SourceName.Trim())
+            .Where(member => !query.NotSyncedOnly || member.SyncState != MailingListSyncState.Synced)
+            .Where(member => query.SyncState is null || member.SyncState == query.SyncState)
+            .Where(member => search is null || member.NormalizedEmail.Contains(search, StringComparison.Ordinal))
+            .OrderByDescending(member => member.StatusChangedUtc)
+            .ToList();
+        IReadOnlyList<MailingListMember> page = [.. matches.Skip(Math.Max(0, skip)).Take(Math.Max(1, take))];
 
         return Task.FromResult((matches.Count, page));
     }

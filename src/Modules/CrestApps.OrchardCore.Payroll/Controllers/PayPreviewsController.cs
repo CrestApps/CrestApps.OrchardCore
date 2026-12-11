@@ -72,18 +72,10 @@ public sealed class PayPreviewsController : Controller
         }
 
         var day = on ?? DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        var (start, end) = schedule.PeriodOn(day);
-        var context = await _contexts.CreateAsync(profile, new PayCalculationRequest
-        {
-            PeriodStart = start,
-            PeriodEnd = end,
-            PayDate = schedule.PayDateFor(end),
-        }, HttpContext.RequestAborted);
+        var context = await PayPreview.CalculateAsync(profile, schedule, day, _contexts, _calculator, HttpContext.RequestAborted);
 
-        await _calculator.CalculateAsync(context, HttpContext.RequestAborted);
-
-        model.PeriodStart = start;
-        model.PeriodEnd = end;
+        model.PeriodStart = context.PeriodStart;
+        model.PeriodEnd = context.PeriodEnd;
         model.PayDate = context.PayDate;
         model.Currency = context.Currency;
         model.Lines = [.. context.Lines.Select(line => new PayPreviewLine(line, line.PayCodeId is null ? null : context.Code(line.PayCodeId)?.Code))];

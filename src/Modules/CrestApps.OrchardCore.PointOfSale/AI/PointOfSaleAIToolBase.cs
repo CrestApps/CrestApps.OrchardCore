@@ -158,7 +158,59 @@ internal abstract class PointOfSaleAIToolBase : AIFunction
         return false;
     }
 
-    private static JsonElement? ReadJson(AIFunctionArguments arguments, string name)
+    /// <summary>
+    /// Reads a yes or no argument.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="name">The argument's name.</param>
+    /// <returns>The value, or <see langword="null"/> when it is missing or not true or false.</returns>
+    protected static bool? ReadBool(AIFunctionArguments arguments, string name)
+        => ReadJson(arguments, name) is { } element
+            ? element.ValueKind switch
+            {
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.String when bool.TryParse(element.GetString(), out var parsed) => parsed,
+                _ => null,
+            }
+            : null;
+
+    /// <summary>
+    /// Commits the session's unit of work at once, as the page's request does at its end. When someone else changed the
+    /// same record at the same moment, nothing is kept and the answer says so.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="refused">How the answer starts, such as "Nothing was saved".</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="null"/> when it was saved, or the sentence that says why not.</returns>
+    protected static async Task<string> CommitAsync(IServiceProvider services, string refused, CancellationToken cancellationToken)
+    {
+        if (services.GetService<global::YesSql.ISession>() is not { } session)
+        {
+            return null;
+        }
+
+        try
+        {
+            await session.SaveChangesAsync(cancellationToken);
+
+            return null;
+        }
+        catch (global::YesSql.ConcurrencyException)
+        {
+            await session.CancelAsync();
+
+            return $"{refused}: the record changed at the same moment. Read it again and retry in your next message.";
+        }
+    }
+
+    /// <summary>
+    /// Reads an argument as JSON.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="name">The argument's name.</param>
+    /// <returns>The value, or <see langword="null"/> when it is missing or null.</returns>
+    protected static JsonElement? ReadJson(AIFunctionArguments arguments, string name)
     {
         if (arguments is null || !arguments.TryGetValue(name, out var value) || value is null)
         {

@@ -78,34 +78,61 @@ public sealed class MailingListEmailPreferenceSource : IEmailPreferenceSource
     }
 
     /// <inheritdoc/>
-    public async Task<EmailPreferenceChange> SetAsync(string address, UnsubscribeScope scope, bool on, CancellationToken cancellationToken = default)
+    public Task<EmailPreferenceChange> SetAsync(string address, UnsubscribeScope scope, bool on, CancellationToken cancellationToken = default)
+        => SetAsync(address, scope, on, EmailPreferenceContext.PreferencesPage, cancellationToken);
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// A change on the preferences page is recorded as made through the unsubscribe link (off) or the preferences page
+    /// (on); a change of another origin, such as the assistant, under that origin. A list switched on by a signed-in
+    /// person whose confirmed account e-mail is the address is subscribed without a confirmation e-mail when the list
+    /// lets proven accounts skip it, as from the sign-up widget.
+    /// </remarks>
+    public async Task<EmailPreferenceChange> SetAsync(string address, UnsubscribeScope scope, bool on, EmailPreferenceContext context, CancellationToken cancellationToken = default)
     {
         if (!string.Equals(scope?.Kind, MailingListsConstants.UnsubscribeScopeKind, StringComparison.Ordinal) || string.IsNullOrEmpty(scope.Id))
         {
             return EmailPreferenceChange.Unchanged;
         }
 
+        context ??= EmailPreferenceContext.PreferencesPage;
+
+        var fromPage = string.IsNullOrWhiteSpace(context.Origin)
+            || string.Equals(context.Origin, EmailPreferenceOrigins.PreferencesPage, StringComparison.Ordinal);
         var memberService = _services.GetRequiredService<IMailingListMemberService>();
 
         if (!on)
         {
-            return await memberService.UnsubscribeAsync(scope.Id, address, MailingListMemberSources.UnsubscribeLink, cancellationToken: cancellationToken) > 0
+            var leftBy = fromPage ? MailingListMemberSources.UnsubscribeLink : context.Origin.Trim();
+
+            return await memberService.UnsubscribeAsync(scope.Id, address, leftBy, cancellationToken: cancellationToken) > 0
                 ? EmailPreferenceChange.Changed
                 : EmailPreferenceChange.Unchanged;
         }
 
         // The same evidence as a sign-up through the widget: the visitor's address (behind a reverse proxy too) and browser.
-        var clientAddress = _services.GetService<IClientIPAddressAccessor>() is { } addresses
-            ? (await addresses.GetIPAddressAsync())?.ToString()
-            : null;
-        var userAgent = _services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Headers.UserAgent.ToString();
+        var clientAddress = context.ClientAddress;
+
+        if (string.IsNullOrWhiteSpace(clientAddress) && _services.GetService<IClientIPAddressAccessor>() is { } addresses)
+        {
+            clientAddress = (await addresses.GetIPAddressAsync())?.ToString();
+        }
+
+        var userAgent = string.IsNullOrWhiteSpace(context.UserAgent)
+            ? _services.GetService<IHttpContextAccessor>()?.HttpContext?.Request.Headers.UserAgent.ToString()
+            : context.UserAgent;
+
+        // The member belongs to the account only when the account proves the address, as on the sign-up widget.
+        var proven = context.AddressProvenByAccount && !string.IsNullOrEmpty(context.UserId);
 
         var result = await memberService.SubscribeAsync(new MailingListSubscribeRequest
         {
             ListId = scope.Id,
             Email = address,
-            Source = MailingListMemberSources.PreferencesPage,
-            ConsentForm = "/" + ConsentConstants.PreferencesPath,
+            Source = fromPage ? MailingListMemberSources.PreferencesPage : context.Origin.Trim(),
+            ConsentForm = string.IsNullOrWhiteSpace(context.Form) ? "/" + ConsentConstants.PreferencesPath : context.Form.Trim(),
+            UserId = proven ? context.UserId : null,
+            EmailVerifiedByAccount = proven,
             ClientAddress = clientAddress,
             UserAgent = string.IsNullOrWhiteSpace(userAgent) ? null : userAgent,
         }, cancellationToken);

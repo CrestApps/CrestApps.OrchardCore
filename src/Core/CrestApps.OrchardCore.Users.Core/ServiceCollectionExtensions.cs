@@ -72,6 +72,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddUserAudiences(this IServiceCollection services)
     {
         services.TryAddScoped<IUserAudienceService, Audiences.DefaultUserAudienceService>();
+        services.TryAddScoped<Audiences.UserAudienceEditor>();
         services.AddUserAudienceRuleSource<Audiences.RoleUserAudienceRuleSource>();
 
         return services;

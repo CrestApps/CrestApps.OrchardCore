@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Reviews.Models;
 using CrestApps.OrchardCore.Reviews.Services;
 using CrestApps.OrchardCore.Reviews.ViewModels;
@@ -57,14 +56,14 @@ public sealed class ReviewsController : Controller
             return Forbid();
         }
 
-        var product = await _contentManager.GetAsync(productId, VersionOptions.Published);
+        var product = await ReviewService.FindReviewableProductAsync(_contentManager, productId);
 
-        if (product?.Has<ProductPart>() != true)
+        if (product is null)
         {
             return NotFound();
         }
 
-        if (model is null || model.Rating is < 1 or > ReviewsConstants.MaxRating)
+        if (model is null || !ReviewService.IsValidRating(model.Rating))
         {
             await _notifier.ErrorAsync(H["Choose how many stars you give the product."]);
 

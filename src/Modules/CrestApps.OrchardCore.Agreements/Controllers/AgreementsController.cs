@@ -95,12 +95,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
 
     /// <inheritdoc/>
     protected override void InitializeClone(Agreement clone, Agreement source)
-    {
-        clone.Number = null;
-        clone.Status = AgreementStatus.Draft;
-        clone.ExpiringNotifiedUtc = null;
-        clone.HoursWarnings = new AgreementHoursWarnings();
-    }
+        => AgreementEditorRules.PrepareClone(clone);
 
     /// <inheritdoc/>
     protected override async Task<bool> CanDeleteAsync(Agreement model)

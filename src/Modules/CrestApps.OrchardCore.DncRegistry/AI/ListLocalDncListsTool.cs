@@ -10,7 +10,7 @@ namespace CrestApps.OrchardCore.DncRegistry.AI;
 
 /// <summary>
 /// Lists the local do-not-call lists with their import progress, as the Local DNC Registry page does. Rejected rows are
-/// counted, not returned: they hold the phone numbers of the people on the list.
+/// only counted here; <c>getLocalDncListImportErrors</c> returns them.
 /// </summary>
 internal sealed class ListLocalDncListsTool : DncToolBase
 {
@@ -49,7 +49,7 @@ internal sealed class ListLocalDncListsTool : DncToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the local do-not-call lists with country, status, number count, processed and imported totals, rejected rows and any import error.";
+    public override string Description => "Lists the local do-not-call lists with country, status, number count, processed and imported totals, the number of rejected rows and any import error. getLocalDncListImportErrors returns the rejected rows.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

@@ -5,7 +5,6 @@ using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Surveys.ViewModels;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -33,8 +32,6 @@ public sealed class SurveyGradingController : Controller
     private readonly ICatalog<SurveyResponse> _responses;
     private readonly ISurveyVersionCache _versionCache;
     private readonly ISurveyControlRegistry _registry;
-    private readonly IAuthorizationService _authorizationService;
-    private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly UserManager<IUser> _userManager;
     private readonly INotifier _notifier;
 
@@ -49,8 +46,6 @@ public sealed class SurveyGradingController : Controller
     /// <param name="responses">The response store.</param>
     /// <param name="versionCache">The version cache.</param>
     /// <param name="registry">The question types.</param>
-    /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="surveyAuthorization">The survey authorization service.</param>
     /// <param name="userManager">The user manager.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The localizer.</param>
@@ -61,8 +56,6 @@ public sealed class SurveyGradingController : Controller
         ICatalog<SurveyResponse> responses,
         ISurveyVersionCache versionCache,
         ISurveyControlRegistry registry,
-        IAuthorizationService authorizationService,
-        ISurveyAuthorizationService surveyAuthorization,
         UserManager<IUser> userManager,
         INotifier notifier,
         IHtmlLocalizer<SurveyGradingController> htmlLocalizer)
@@ -73,8 +66,6 @@ public sealed class SurveyGradingController : Controller
         _responses = responses;
         _versionCache = versionCache;
         _registry = registry;
-        _authorizationService = authorizationService;
-        _surveyAuthorization = surveyAuthorization;
         _userManager = userManager;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -387,7 +378,7 @@ public sealed class SurveyGradingController : Controller
             ModelState.AddModelError(nameof(model.Reason), H["Say why the responses are scored again."].Value);
         }
 
-        if (ModelState.IsValid && await HasOwnResponseAsync(survey, model.FromVersionIds))
+        if (ModelState.IsValid && await Rules.HasOwnResponseAsync(User, survey, model.FromVersionIds, HttpContext.RequestAborted))
         {
             // Nobody regrades their own work, so a grader who answered one of these versions leaves the regrade to someone else.
             ModelState.AddModelError(nameof(model.FromVersionIds), H["You have a response in one of these versions. Someone else must score them again."].Value);
@@ -492,86 +483,38 @@ public sealed class SurveyGradingController : Controller
         return (response, survey, definition);
     }
 
-    // Every grading path of one response: nobody grades, rescores or regrades their own work, and a real response of an
-    // anonymous survey opens under the shared small-group rule (as Details does): its status group and its joint key
-    // (collector, version, context kind) must both be large enough, so a grader can't read the first answers one at a
-    // time before there is a crowd to hide in, nor the answers of the one person a link was sent to. Both refusals give
-    // the one notice Details gives, which doesn't say which group is small.
+    // Every grading path of one response follows the shared SurveyGradingRules: nobody grades, rescores or regrades their
+    // own work, and a real response of an anonymous survey opens under the shared small-group rule (as Details does). The
+    // small-group refusal gives the one notice Details gives, which doesn't say which group is small.
     private async Task<IActionResult> RefuseAsync(SurveyResponse response, Survey survey)
     {
-        if (SurveyOwnWork.IsOwn(User, response))
+        switch (await Rules.RefuseAsync(User, survey, response, HttpContext.RequestAborted))
         {
-            await _notifier.ErrorAsync(H["You can't grade your own response. Someone else must grade it."]);
+            case SurveyGradingRefusal.OwnResponse:
+                await _notifier.ErrorAsync(H["You can't grade your own response. Someone else must grade it."]);
 
-            return RedirectToAction(nameof(Index), new { surveyId = response.SurveyId });
+                return RedirectToAction(nameof(Index), new { surveyId = response.SurveyId });
+
+            case SurveyGradingRefusal.HiddenGroup:
+                await _notifier.WarningAsync(H["This survey is anonymous, and too few of its responses are like this one. It is hidden so no one can be recognized (the minimum is {0}).", await Rules.MinimumGroupSizeAsync(survey)]);
+
+                return RedirectToAction(nameof(Index), new { surveyId = response.SurveyId });
+
+            default:
+                return null;
         }
-
-        if (survey is null || !SurveyAnonymity.IsAnonymous(survey) || response.IsTest)
-        {
-            return null;
-        }
-
-        var groups = HttpContext.RequestServices.GetRequiredService<SurveyAnonymousGroups>();
-
-        if (await groups.ShowsAsync(survey, response, HttpContext.RequestAborted))
-        {
-            return null;
-        }
-
-        await _notifier.WarningAsync(H["This survey is anonymous, and too few of its responses are like this one. It is hidden so no one can be recognized (the minimum is {0}).", await groups.MinimumGroupSizeAsync(survey)]);
-
-        return RedirectToAction(nameof(Index), new { surveyId = response.SurveyId });
     }
 
-    private async Task<bool> HasOwnResponseAsync(Survey survey, IReadOnlyCollection<string> versionIds)
-    {
-        var userId = SurveyOwnWork.UserIdOf(User);
-
-        if (string.IsNullOrEmpty(userId) || versionIds is not { Count: > 0 })
-        {
-            return false;
-        }
-
-        var queries = HttpContext.RequestServices.GetRequiredService<ISurveyResponseQueries>();
-
-        foreach (var version in await HttpContext.RequestServices.GetRequiredService<SurveyVersionStore>().ListRowsAsync(survey.ItemId, HttpContext.RequestAborted))
-        {
-            if (!versionIds.Contains(version.ItemId, StringComparer.Ordinal))
-            {
-                continue;
-            }
-
-            var (count, _) = await queries.ListAsync(new SurveyResponseQuery
-            {
-                SurveyIds = [survey.ItemId],
-                UserId = userId,
-                VersionNumber = version.Number,
-                Take = 1,
-            }, HttpContext.RequestAborted);
-
-            if (count > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private async Task<bool> CanGradeSurveyAsync(Survey survey)
-    {
-        if (await _authorizationService.AuthorizeAsync(User, SurveysPermissions.GradeSurveyResponses))
-        {
-            return true;
-        }
-
-        return await _surveyAuthorization.AuthorizeAsync(User, survey, SurveyOperation.Grade, HttpContext.RequestAborted);
-    }
+    private Task<bool> CanGradeSurveyAsync(Survey survey)
+        => Rules.CanGradeSurveyAsync(User, survey, HttpContext.RequestAborted);
 
     // Changing given scores (the total, a regrade, grades of a graded response, another version's key) passes every
     // registered score change check on top of the grading permission, such as Override grades on a course quiz.
     private Task<bool> CanChangeScoresAsync(Survey survey, SurveyResponse response)
-        => HttpContext.RequestServices.GetRequiredService<SurveyScoreChangeChecks>().AllowAsync(User, survey, response, HttpContext.RequestAborted);
+        => Rules.CanChangeScoresAsync(User, survey, response, HttpContext.RequestAborted);
+
+    private SurveyGradingRules Rules
+        => HttpContext.RequestServices.GetRequiredService<SurveyGradingRules>();
 
     // The shared respondent names: a grader sees who responded on an identified survey only (Guest or Deleted user
     // when there is no user), and Anonymous on an anonymous survey.

@@ -183,6 +183,7 @@ public sealed class Startup : StartupBase
             .AddScoped<IAIConversationEvaluationStore, YesSqlAIConversationEvaluationStore>()
             .AddScoped<AIConversationEvaluationService>()
             .AddScoped<AIConversationSimulator>()
+            .AddScoped<AIConversationReanalysisService>()
             .AddScoped<AIConversationMetrics>()
             .AddDataMigration<AIConversationEvaluationIndexMigrations>()
             .AddIndexProvider<AIConversationEvaluationIndexProvider>();

@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.BusinessHours.AI;
+using CrestApps.OrchardCore.BusinessHours;
 using System.Globalization;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.ContactCenter;
@@ -36,6 +38,8 @@ public sealed class ContactCenterOperationsToolRegistrationTests
         (SendNoteToLiveAIVoiceCallTool.TheName, true, typeof(SupervisionAIToolsStartup)),
         (FreeContactCenterAgentTool.TheName, true, typeof(SupervisionAIToolsStartup)),
         (SendMessageToContactCenterAgentTool.TheName, false, typeof(SupervisionAIToolsStartup)),
+        (ControlLiveAIVoiceCallTool.TheName, true, typeof(SupervisionAIToolsStartup)),
+        (SetMyCallRecordingPausedTool.TheName, false, typeof(RecordingAIToolsStartup)),
     ];
 
     private static readonly Dictionary<Type, string> _features = new()
@@ -121,15 +125,15 @@ public sealed class ContactCenterOperationsToolRegistrationTests
     }
 
     [Fact]
-    public void Startups_RegisterSixteenToolsWithSevenApprovals()
+    public void Startups_RegisterEighteenToolsWithEightApprovals()
     {
         // Act
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
 
         // Assert
-        Assert.Equal(16, tools.Count);
-        Assert.Equal(16, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(7, tools.Count(tool => tool.RequiresApproval));
+        Assert.Equal(18, tools.Count);
+        Assert.Equal(18, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(8, tools.Count(tool => tool.RequiresApproval));
     }
 
     [Fact]
@@ -203,6 +207,8 @@ public sealed class ContactCenterOperationsToolRegistrationTests
             GetLiveAIVoiceCallTranscriptTool.TheName => new GetLiveAIVoiceCallTranscriptTool(),
             SendNoteToLiveAIVoiceCallTool.TheName => new SendNoteToLiveAIVoiceCallTool(),
             FreeContactCenterAgentTool.TheName => new FreeContactCenterAgentTool(),
+            ControlLiveAIVoiceCallTool.TheName => new ControlLiveAIVoiceCallTool(),
+            SetMyCallRecordingPausedTool.TheName => new SetMyCallRecordingPausedTool(),
             _ => new SendMessageToContactCenterAgentTool(),
         };
 

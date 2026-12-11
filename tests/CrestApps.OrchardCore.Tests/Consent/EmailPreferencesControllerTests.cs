@@ -53,9 +53,9 @@ public sealed class EmailPreferencesControllerTests
             new EmailPreferenceChoice { Scope = new UnsubscribeScope { Kind = "MailingList", Id = "news" }, Title = "Weekly news", IsOn = true },
             new EmailPreferenceChoice { Scope = new UnsubscribeScope { Kind = "MailingList", Id = "offers" }, Title = "Offers", IsOn = false },
         ]);
-        _source.Setup(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "offers"), true, It.IsAny<CancellationToken>()))
+        _source.Setup(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "offers"), true, It.Is<EmailPreferenceContext>(context => context.Origin == EmailPreferenceOrigins.PreferencesPage && context.UserId == null), It.IsAny<CancellationToken>()))
             .ReturnsAsync(EmailPreferenceChange.ConfirmationSent);
-        _source.Setup(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "news"), false, It.IsAny<CancellationToken>()))
+        _source.Setup(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "news"), false, It.Is<EmailPreferenceContext>(context => context.Origin == EmailPreferenceOrigins.PreferencesPage && context.UserId == null), It.IsAny<CancellationToken>()))
             .ReturnsAsync(EmailPreferenceChange.Changed);
     }
 
@@ -71,7 +71,7 @@ public sealed class EmailPreferencesControllerTests
             model.Choices,
             choice => Assert.True(choice.IsOn && choice.Key == "MailingList:news"),
             choice => Assert.True(!choice.IsOn && choice.Key == "MailingList:offers"));
-        _source.Verify(source => source.SetAsync(It.IsAny<string>(), It.IsAny<UnsubscribeScope>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never());
+        _source.Verify(source => source.SetAsync(It.IsAny<string>(), It.IsAny<UnsubscribeScope>(), It.IsAny<bool>(), It.IsAny<EmailPreferenceContext>(), It.IsAny<CancellationToken>()), Times.Never());
     }
 
     [Fact]
@@ -84,8 +84,8 @@ public sealed class EmailPreferencesControllerTests
         var model = Assert.IsType<EmailPreferencesViewModel>(result.Model);
         Assert.True(model.Saved);
         Assert.Equal("Offers", Assert.Single(model.ConfirmationsSent));
-        _source.Verify(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "news"), false, It.IsAny<CancellationToken>()), Times.Once());
-        _source.Verify(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "offers"), true, It.IsAny<CancellationToken>()), Times.Once());
+        _source.Verify(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "news"), false, It.Is<EmailPreferenceContext>(context => context.Origin == EmailPreferenceOrigins.PreferencesPage && context.UserId == null), It.IsAny<CancellationToken>()), Times.Once());
+        _source.Verify(source => source.SetAsync(Address, It.Is<UnsubscribeScope>(scope => scope.Id == "offers"), true, It.Is<EmailPreferenceContext>(context => context.Origin == EmailPreferenceOrigins.PreferencesPage && context.UserId == null), It.IsAny<CancellationToken>()), Times.Once());
         _consent.Verify(consent => consent.RecordAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<ConsentChange>(), It.IsAny<CancellationToken>()), Times.Never());
     }
 

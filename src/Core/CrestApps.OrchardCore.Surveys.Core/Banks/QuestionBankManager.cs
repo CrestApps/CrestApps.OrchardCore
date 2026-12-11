@@ -52,6 +52,34 @@ public sealed partial class QuestionBankManager : IQuestionBankManager
     /// <inheritdoc />
     public async Task<QuestionBankSaveResult> SaveBankAsync(QuestionBank bank, bool isNew, CancellationToken cancellationToken = default)
     {
+        var result = await ValidateBankAsync(bank, cancellationToken);
+
+        if (!result.Succeeded)
+        {
+            return result;
+        }
+
+        if (isNew)
+        {
+            await _banks.CreateAsync(bank, cancellationToken);
+        }
+        else
+        {
+            await _banks.UpdateAsync(bank, null, cancellationToken);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Normalizes a bank's name, title and tags, and checks them as a save does, without saving: the title and the
+    /// technical name are required, and the name is made of lowercase letters, digits and dashes and is free.
+    /// </summary>
+    /// <param name="bank">The bank.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The errors; none when the bank may be saved.</returns>
+    public async Task<QuestionBankSaveResult> ValidateBankAsync(QuestionBank bank, CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(bank);
 
         var result = new QuestionBankSaveResult();
@@ -85,20 +113,6 @@ public sealed partial class QuestionBankManager : IQuestionBankManager
             {
                 result.Errors.Add(S["Another question bank already uses the technical name '{0}'.", bank.Name]);
             }
-        }
-
-        if (!result.Succeeded)
-        {
-            return result;
-        }
-
-        if (isNew)
-        {
-            await _banks.CreateAsync(bank, cancellationToken);
-        }
-        else
-        {
-            await _banks.UpdateAsync(bank, null, cancellationToken);
         }
 
         return result;

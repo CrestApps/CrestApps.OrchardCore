@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core;
@@ -84,7 +85,7 @@ internal sealed class SaveContactCenterAgentTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var agentManager = services.GetRequiredService<IAgentProfileManager>();
         var agentId = reader.GetString("agentId");
         var userName = reader.GetString("userName");
@@ -256,7 +257,7 @@ internal sealed class SaveContactCenterAgentTool : ContactCenterSetupToolBase
         });
     }
 
-    private static List<AgentSkill> ReadSkills(ContactCenterToolArguments reader)
+    private static List<AgentSkill> ReadSkills(CatalogToolArguments reader)
     {
         var rows = reader.NestedList("skills");
 
@@ -285,7 +286,7 @@ internal sealed class SaveContactCenterAgentTool : ContactCenterSetupToolBase
         return skills;
     }
 
-    private static List<AgentQueueMembership> ReadMemberships(ContactCenterToolArguments reader)
+    private static List<AgentQueueMembership> ReadMemberships(CatalogToolArguments reader)
     {
         var rows = reader.NestedList("queueMemberships");
 

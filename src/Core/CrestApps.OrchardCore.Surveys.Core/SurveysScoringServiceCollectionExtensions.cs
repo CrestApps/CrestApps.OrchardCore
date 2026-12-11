@@ -29,7 +29,9 @@ public static class SurveysScoringServiceCollectionExtensions
         services.TryAddScoped<ISurveyGradingService, SurveyGradingService>();
         services.TryAddScoped<ISurveyGradingQueue, SurveyGradingQueue>();
         services.TryAddScoped<SurveyScoreChangeChecks>();
+        services.TryAddScoped<SurveyGradingRules>();
         services.TryAddScoped<ISurveyOverrideService, SurveyOverrideService>();
+        services.TryAddScoped<SurveyOverrideEditor>();
 
         return services;
     }

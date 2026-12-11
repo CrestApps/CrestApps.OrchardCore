@@ -52,6 +52,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IBookingBalanceStore, BookingBalanceStore>();
         services.AddPersonalDataContributor<BookingPersonalDataContributor>();
         services.AddScoped<BookingCapacityService>();
+        services.AddScoped<BookingAvailabilitySearch>();
         services.AddScoped<BookingService>();
         services.AddScoped<BookingEmailSender>();
         services.AddCommerceEmailSender()

@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Tests.Agent;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Disbursements;
 using Microsoft.AspNetCore.Http;
@@ -16,11 +17,27 @@ namespace CrestApps.OrchardCore.Tests.Payroll;
 
 /// <summary>
 /// The Payroll AI tools: a person's own statement explained with what changed since their pay before it, and a pay run
-/// compared with the run before it, each refused without the permission of the page it mirrors and never with a tax id
-/// or an account number.
+/// compared with the run before it, each refused without the permission of the page it mirrors or without a password
+/// confirmed in the last minutes, and never with a tax id or an account number.
 /// </summary>
 public sealed class PayrollAIToolsTests
 {
+    [Fact]
+    public void AssignedRate_ChangesOnlyTheRequestedTaxAndEffectiveDate()
+    {
+        var employer = new Employer();
+        var first = new DateOnly(2026, 1, 1);
+        var second = first.AddMonths(1);
+        SetEmployerTaxRateTool.SetRate(employer, "A", first, 3);
+        SetEmployerTaxRateTool.SetRate(employer, "B", first, 2);
+        SetEmployerTaxRateTool.SetRate(employer, "A", second, 5);
+        SetEmployerTaxRateTool.SetRate(employer, "a", second, 4);
+
+        Assert.Equal(2, employer.TaxValues.Count);
+        Assert.Equal([(first, 3m), (second, 4m)], employer.TaxValues[0].Rates.Select(r => (r.EffectiveFrom, r.Rate)));
+        Assert.Equal(2m, Assert.Single(employer.TaxValues[1].Rates).Rate);
+    }
+
     [Fact]
     public void Comparison_SumsEachKindOfLine_LeavesOutReversals_AndPutsTheLargestChangeFirst()
     {
@@ -124,6 +141,33 @@ public sealed class PayrollAIToolsTests
                 await InvokeAsync(new PayRunChangesTool(), services, viewer));
         }, commit: false);
 
+        await harness.RunAsync(async services =>
+        {
+            var visible = JsonElement.Parse(await InvokeAsync(new ListPayRunsTool(), services, viewer));
+            Assert.Contains(visible.GetProperty("runs").EnumerateArray(), run => run.GetProperty("id").GetString() == setup.RunId);
+
+            var run = JsonElement.Parse(await InvokeAsync(new GetPayRunTool(), services, viewer, ("runId", setup.RunId)));
+            var statement = Assert.Single(run.GetProperty("statements").EnumerateArray());
+            var statementId = statement.GetProperty("id").GetString();
+            var detail = await InvokeAsync(new GetPayStatementTool(), services, viewer, ("statementId", statementId));
+
+            Assert.Equal(1500.80m, JsonElement.Parse(detail).GetProperty("net").GetDecimal());
+            Assert.DoesNotContain("123456789", detail, StringComparison.Ordinal);
+            Assert.DoesNotContain("6789", detail, StringComparison.Ordinal);
+
+            foreach (var tool in new AIFunction[] { new GetPayRunTool(), new CalculatePayRunTool(), new SubmitPayRunTool(), new ProcessPayRunTool(), new CancelPayRunTool() })
+            {
+                Assert.StartsWith("No accessible", await InvokeAsync(tool, services, stranger, ("runId", setup.RunId)), StringComparison.Ordinal);
+                Assert.StartsWith("Pay is private", await InvokeAsync(tool, new UserServices(services, viewer, confirmed: false)), StringComparison.Ordinal);
+            }
+
+            foreach (var tool in new AIFunction[] { new GetPayStatementTool(), new VoidPayStatementTool(), new ReissuePayStatementPaymentTool() })
+            {
+                Assert.StartsWith("No accessible", await InvokeAsync(tool, services, stranger, ("statementId", statementId)), StringComparison.Ordinal);
+                Assert.StartsWith("Pay is private", await InvokeAsync(tool, new UserServices(services, viewer, confirmed: false)), StringComparison.Ordinal);
+            }
+        }, commit: false);
+
         // Lee's own statement: the lines and how it was paid, never the tax id.
         using (var document = JsonDocument.Parse(own))
         {
@@ -140,6 +184,37 @@ public sealed class PayrollAIToolsTests
         Assert.Equal("You may not see pay statements.", refused);
         Assert.Contains("isn't linked to a staff member", unlinked, StringComparison.Ordinal);
 
+        await harness.RunAsync(async services =>
+        {
+            var list = new ListMyPayStatementsTool();
+            var result = await InvokeAsync(list, services, lee);
+            using var document = JsonDocument.Parse(result);
+            var statements = document.RootElement.GetProperty("statements").EnumerateArray();
+
+            Assert.Contains(statements, item => item.GetProperty("net").GetDecimal() == 1500.80m);
+            Assert.DoesNotContain("123456789", result, StringComparison.Ordinal);
+
+            foreach (var tool in new AIFunction[] { list, new ListMyTaxFormsTool(), new ReviewMyPayStatementTool() })
+            {
+                Assert.StartsWith("You may not", await InvokeAsync(tool, services, noPermission), StringComparison.Ordinal);
+                Assert.Contains("isn't linked", await InvokeAsync(tool, services, notStaff), StringComparison.Ordinal);
+                Assert.StartsWith("Pay is private", await InvokeAsync(tool, new UserServices(services, lee, confirmed: false)), StringComparison.Ordinal);
+            }
+
+            foreach (var tool in new AIFunction[] { new SetEmployerTaxRateTool(), new SavePayProfileTool(), new DeletePayProfileTool(), new ReleaseGarnishmentTool(), new RetryGarnishmentPaymentTool() })
+            {
+                Assert.StartsWith("Pay is private", await InvokeAsync(tool, new UserServices(services, lee, confirmed: false)), StringComparison.Ordinal);
+                var refused = await InvokeAsync(tool, services, viewer, ("taxId", "PRIVATE-CANARY"));
+                Assert.StartsWith("Use only the listed fields", refused, StringComparison.Ordinal);
+                Assert.DoesNotContain("PRIVATE-CANARY", refused, StringComparison.Ordinal);
+            }
+
+            var profile = Assert.Single(await services.GetRequiredService<IPayProfileManager>().ListByEmployersAsync([setup.EmployerId], TestContext.Current.CancellationToken));
+            Assert.Equal("Profile unavailable.", await InvokeAsync(new DeletePayProfileTool(), services, viewer, ("profileId", profile.ItemId)));
+
+            Assert.StartsWith("Nothing was recorded", await InvokeAsync(new ReviewMyPayStatementTool(), services, lee), StringComparison.Ordinal);
+        }, commit: false);
+
         // The new run against the paid one: 10 more hours at 20.00.
         using (var document = JsonDocument.Parse(changes))
         {
@@ -155,29 +230,64 @@ public sealed class PayrollAIToolsTests
         Assert.StartsWith("There's no pay run numbered", hidden, StringComparison.Ordinal);
         Assert.Contains("nothing to compare it with", first, StringComparison.Ordinal);
         Assert.Equal("Say which pay run, by its number.", missing);
+
+        // Pay is private: without a password confirmed in the last minutes, neither tool shows any, and both give the
+        // link that asks for it and comes back to the page the chat runs on.
+        var (ownUnconfirmed, changesUnconfirmed) = await harness.RunAsync(async services =>
+        {
+            var number = (await services.GetRequiredService<IPayRunManager>().FindByIdAsync(nextNumber)).Number;
+
+            return (
+                await InvokeAsync(new MyPayStatementTool(), new UserServices(services, lee, confirmed: false, referrer: "http://localhost/Admin/my-pay")),
+                await InvokeAsync(new PayRunChangesTool(), new UserServices(services, viewer, confirmed: false), ("run", number)));
+        }, commit: false);
+
+        Assert.StartsWith("Pay is private", ownUnconfirmed, StringComparison.Ordinal);
+        Assert.Contains("/confirm?returnUrl=/Admin/my-pay", ownUnconfirmed, StringComparison.Ordinal);
+        Assert.DoesNotContain("1500.8", ownUnconfirmed, StringComparison.Ordinal);
+        Assert.StartsWith("Pay is private", changesUnconfirmed, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lee Park", changesUnconfirmed, StringComparison.Ordinal);
     }
 
-    private static async Task<string> InvokeAsync(AIFunction tool, IServiceProvider services, ClaimsPrincipal user, params (string Name, object Value)[] arguments)
+    private static Task<string> InvokeAsync(AIFunction tool, IServiceProvider services, ClaimsPrincipal user, params (string Name, object Value)[] arguments)
+        => InvokeAsync(tool, new UserServices(services, user), arguments);
+
+    private static async Task<string> InvokeAsync(AIFunction tool, UserServices services, params (string Name, object Value)[] arguments)
     {
         var values = arguments.ToDictionary(argument => argument.Name, argument => argument.Value);
-        var result = await tool.InvokeAsync(new AIFunctionArguments(values) { Services = new UserServices(services, user) }, TestContext.Current.CancellationToken);
+        var result = await tool.InvokeAsync(new AIFunctionArguments(values) { Services = services }, TestContext.Current.CancellationToken);
 
         return result?.ToString();
     }
 
-    // The scope's services, with the signed-in user the tools read.
+    // The scope's services, with the signed-in user the tools read and their password confirmation (confirmed unless the
+    // test says otherwise). The referrer is the page the chat runs on.
     private sealed class UserServices : IServiceProvider
     {
         private readonly IServiceProvider _services;
         private readonly HttpContextAccessor _accessor;
+        private readonly PasswordConfirmationDouble _confirmation;
 
-        public UserServices(IServiceProvider services, ClaimsPrincipal user)
+        public UserServices(IServiceProvider services, ClaimsPrincipal user, bool confirmed = true, string referrer = null)
         {
             _services = services;
-            _accessor = new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = user, RequestServices = services } };
+            _confirmation = new PasswordConfirmationDouble { Confirmed = confirmed };
+
+            var httpContext = new DefaultHttpContext { User = user, RequestServices = this };
+
+            httpContext.Request.Host = new HostString("localhost");
+
+            if (referrer is not null)
+            {
+                httpContext.Request.Headers.Referer = referrer;
+            }
+
+            _accessor = new HttpContextAccessor { HttpContext = httpContext };
         }
 
         public object GetService(Type serviceType)
-            => serviceType == typeof(IHttpContextAccessor) ? _accessor : _services.GetService(serviceType);
+            => serviceType == typeof(IHttpContextAccessor) ? _accessor
+                : serviceType == typeof(CrestApps.OrchardCore.Users.IPasswordConfirmation) ? _confirmation
+                : _services.GetService(serviceType);
     }
 }

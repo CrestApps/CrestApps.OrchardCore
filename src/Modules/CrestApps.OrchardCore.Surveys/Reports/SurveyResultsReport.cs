@@ -17,12 +17,11 @@ namespace CrestApps.OrchardCore.Surveys.Reports;
 /// </summary>
 internal sealed class SurveyResultsReport : IReport
 {
-    private const int MaxSegments = 6;
-
     private readonly SurveyReportData _data;
     private readonly SurveyResultsQueries _queries;
     private readonly ISurveyAnswerAggregates _aggregates;
     private readonly ISurveyControlRegistry _registry;
+    private readonly SurveyCrossTabulator _crossTabulator;
 
     internal readonly IStringLocalizer S;
 
@@ -37,6 +36,7 @@ internal sealed class SurveyResultsReport : IReport
         _queries = queries;
         _aggregates = aggregates;
         _registry = registry;
+        _crossTabulator = new SurveyCrossTabulator(aggregates, registry);
         S = stringLocalizer;
     }
 
@@ -124,64 +124,32 @@ internal sealed class SurveyResultsReport : IReport
             return;
         }
 
-        var segments = new List<(string Label, IReadOnlyCollection<string> ResponseIds)>();
-        var hidden = 0;
+        // The columns and counts are the AI results tool's too (SurveyCrossTabulator): a choice of the segment question
+        // fewer responses share than an anonymous survey's minimum group size is left out and counted.
+        var crossTab = await _crossTabulator.TabulateAsync(scope.Definition, scope.AnswerFilter, segmentQuestion, scope.MinimumGroupSize, cancellationToken);
 
-        // Carried-forward choices are those of the question they come from.
-        foreach (var choice in Core.Controls.SurveyChoiceSource.GetChoices(segmentQuestion, scope.Definition).Where(choice => choice is not null && !choice.Retired).Take(MaxSegments))
-        {
-            var ids = await _aggregates.ResponsesWithChoiceAsync(scope.AnswerFilter, segmentQuestion.Id, choice.Id, cancellationToken);
-
-            if (scope.IsTooSmall(ids.Count))
-            {
-                hidden++;
-
-                continue;
-            }
-
-            segments.Add((choice.Text ?? choice.Value, ids));
-        }
-
-        if (segments.Count == 0)
+        if (crossTab.Segments.Count == 0)
         {
             return;
         }
 
-        foreach (var (_, question) in SurveyDefinitionQuestions.All(scope.Definition))
+        foreach (var crossTable in crossTab.Tables)
         {
-            var descriptor = _registry.GetControl(question.ControlType);
-
-            if (question.Id == segmentQuestion.Id || descriptor?.Has(SurveyControlCapabilities.UsesChoices) != true || question.Rows.Count > 0)
-            {
-                continue;
-            }
-
+            var question = crossTable.Question;
             var columns = new List<ReportColumn> { new(S["Answer"].Value) };
-            var counts = new List<IReadOnlyDictionary<string, long>>();
-            var totals = new List<long>();
+            columns.AddRange(crossTab.Segments.Select(segment => new ReportColumn(segment.Label, ReportColumnAlign.End)));
 
-            foreach (var (label, ids) in segments)
-            {
-                var filter = Copy(scope.AnswerFilter, ids);
-                var choices = await _aggregates.CountChoicesAsync(filter, question.Id, cancellationToken);
-
-                columns.Add(new ReportColumn(label, ReportColumnAlign.End));
-                counts.Add(choices.GetValueOrDefault(string.Empty) ?? new Dictionary<string, long>());
-                totals.Add(ids.Count);
-            }
-
-            var rows = Core.Controls.SurveyChoiceSource.GetChoices(question, scope.Definition)
-                .Where(choice => choice is not null && !choice.Retired)
-                .Select(choice => new ReportRow(
+            var rows = crossTable.Rows
+                .Select(row => new ReportRow(
                 [
-                    choice.Text ?? choice.Value,
-                    .. counts.Select((choices, index) => Cell(choices.GetValueOrDefault(choice.Id), totals[index])),
+                    row.Label,
+                    .. row.Counts.Select((count, index) => Cell(count, crossTab.Segments[index].Responses)),
                 ]))
                 .ToList();
 
             var table = ReportSection.ForTable(S["{0} by {1}", question.Title ?? question.Name, segmentQuestion.Title ?? segmentQuestion.Name].Value, columns, rows);
-            table.Description = hidden > 0
-                ? S["Each column counts the responses that chose that answer. {0} groups are hidden because they have fewer than {1} responses.", hidden, scope.MinimumGroupSize].Value
+            table.Description = crossTab.HiddenSegments > 0
+                ? S["Each column counts the responses that chose that answer. {0} groups are hidden because they have fewer than {1} responses.", crossTab.HiddenSegments, scope.MinimumGroupSize].Value
                 : S["Each column counts the responses that chose that answer."].Value;
             document.Add(table);
         }
@@ -191,17 +159,4 @@ internal sealed class SurveyResultsReport : IReport
         => total <= 0
             ? ReportFormat.Number(count)
             : string.Create(CultureInfo.CurrentCulture, $"{ReportFormat.Number(count)} ({ReportFormat.Percent((double)count / total)})");
-
-    private static SurveyAnswerFilter Copy(SurveyAnswerFilter filter, IReadOnlyCollection<string> responseIds)
-        => new()
-        {
-            SurveyId = filter.SurveyId,
-            VersionNumbers = filter.VersionNumbers,
-            CompletedFromUtc = filter.CompletedFromUtc,
-            CompletedToUtc = filter.CompletedToUtc,
-            CollectorId = filter.CollectorId,
-            ContextKind = filter.ContextKind,
-            ContextRef = filter.ContextRef,
-            ResponseIds = responseIds,
-        };
 }

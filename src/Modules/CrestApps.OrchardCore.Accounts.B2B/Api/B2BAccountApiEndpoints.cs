@@ -1,4 +1,4 @@
-using CrestApps.OrchardCore.Accounts.B2B.Controllers;
+using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts.B2B.Models;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Accounts.Models;
@@ -118,7 +118,7 @@ internal static class B2BAccountApiEndpoints
         return TypedResults.Ok(CheckoutApi.Read(session));
     }
 
-    private static async Task<Results<Ok<IReadOnlyList<ApiB2BAccountApproval>>, ProblemHttpResult>> ListApprovalsAsync(HttpContext httpContext, B2BAccountService accounts, IOrderStore orders)
+    private static async Task<Results<Ok<IReadOnlyList<ApiB2BAccountApproval>>, ProblemHttpResult>> ListApprovalsAsync(HttpContext httpContext, B2BAccountService accounts, BusinessAccountPage page)
     {
         var (account, buyer) = await accounts.GetCurrentAsync(httpContext.RequestAborted);
 
@@ -127,7 +127,7 @@ internal static class B2BAccountApiEndpoints
             return ApiProblems.NotFound("You aren't an admin of an account.");
         }
 
-        var waiting = await BusinessAccountController.ListApprovalsAsync(orders, account.AccountId, httpContext.RequestAborted);
+        var waiting = await page.ListApprovalsAsync(account.AccountId, httpContext.RequestAborted);
 
         return TypedResults.Ok<IReadOnlyList<ApiB2BAccountApproval>>(waiting
             .Select(order => new ApiB2BAccountApproval(order.ItemId, order.OrderNumber, ApiMoney.From(order.Approval.Amount, order.Approval.Currency), order.Approval.Reason, order.Approval.RequestedBy, order.Approval.RequestedUtc))
@@ -138,24 +138,16 @@ internal static class B2BAccountApiEndpoints
         string orderId,
         ApiB2BAccountDecision decision,
         HttpContext httpContext,
-        B2BAccountService accounts,
-        IOrderStore orders,
-        B2BApprovalService approvals)
+        BusinessAccountPage page)
     {
-        var (account, buyer) = await accounts.GetCurrentAsync(httpContext.RequestAborted);
+        var (result, _) = await page.DecideAsync(httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), orderId, decision?.Approve == true, decision?.Note, httpContext.RequestAborted);
 
-        if (account is null || buyer?.Role != AccountMemberRole.Admin ||
-            await orders.FindByIdAsync(orderId, httpContext.RequestAborted) is not { } order || order.AccountId != account.AccountId)
+        return result switch
         {
-            return ApiProblems.NotFound();
-        }
-
-        if (!await approvals.DecideAsync(order, decision?.Approve == true, buyer.UserName ?? buyer.Email, decision?.Note, httpContext.RequestAborted))
-        {
-            return ApiProblems.Conflict(ApiProblems.Codes.Unsupported, "The order isn't waiting for approval.");
-        }
-
-        return TypedResults.NoContent();
+            BusinessOrderDecisionResult.Decided => TypedResults.NoContent(),
+            BusinessOrderDecisionResult.NotWaiting => ApiProblems.Conflict(ApiProblems.Codes.Unsupported, "The order isn't waiting for approval."),
+            _ => ApiProblems.NotFound(),
+        };
     }
 
     private static async Task<Results<Ok<ApiCheckout>, ProblemHttpResult>> ApplyAccountAsync(

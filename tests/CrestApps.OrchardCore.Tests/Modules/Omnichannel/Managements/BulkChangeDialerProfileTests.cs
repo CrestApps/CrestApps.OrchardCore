@@ -3,7 +3,7 @@ using CrestApps.OrchardCore.ContentFields.Fields;
 using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Core.Services;
-using CrestApps.OrchardCore.Omnichannel.Managements.Controllers;
+using CrestApps.OrchardCore.Omnichannel.Managements.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -47,7 +47,7 @@ public sealed class BulkChangeDialerProfileTests
         var activity = harness.AddActivity("activity-1", CampaignId);
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Equal(1, processed);
@@ -76,7 +76,7 @@ public sealed class BulkChangeDialerProfileTests
         activity.AssignmentStatus = ActivityAssignmentStatus.Assigned;
 
         // Act
-        await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Null(activity.AssignedToId);
@@ -92,14 +92,14 @@ public sealed class BulkChangeDialerProfileTests
         var activity = harness.AddActivity("activity-1", campaignId: null);
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Equal(0, processed);
         Assert.Null(activity.DialerProfileId);
         Assert.Equal(ActivitySources.Manual, activity.Source);
         harness.AssertNotQueued();
-        Assert.NotEmpty(harness.Notifier.Invocations);
+        Assert.NotEmpty(harness.Warnings);
     }
 
     // A record with no number to dial would only hand an agent an offer that fails with "The activity has no destination
@@ -114,7 +114,7 @@ public sealed class BulkChangeDialerProfileTests
         noNumber.PreferredDestination = null;
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([dialable, noNumber], PowerProfileId);
+        var processed = await harness.ChangeDialerProfileAsync([dialable, noNumber], PowerProfileId);
 
         // Assert
         Assert.Equal(1, processed);
@@ -124,7 +124,7 @@ public sealed class BulkChangeDialerProfileTests
         harness.Dialer.Verify(
             dialer => dialer.EnqueueAsync("activity-2", It.IsAny<string>(), It.IsAny<ActivityDialerProfileDescriptor>(), It.IsAny<CancellationToken>()),
             Times.Never);
-        Assert.NotEmpty(harness.Notifier.Invocations);
+        Assert.NotEmpty(harness.Warnings);
     }
 
     // A record loaded by hand on a subject with no phone channel has no number of its own, though its lead has one. It
@@ -142,7 +142,7 @@ public sealed class BulkChangeDialerProfileTests
         harness.AddLead("lead-1", "+15555550123");
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Equal(1, processed);
@@ -167,7 +167,7 @@ public sealed class BulkChangeDialerProfileTests
         harness.AddLead("lead-1", "+15555550123");
 
         // Act
-        await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Equal("+15555550123", activity.PreferredDestination);
@@ -186,7 +186,7 @@ public sealed class BulkChangeDialerProfileTests
         activity.AssignmentStatus = ActivityAssignmentStatus.Released;
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Equal(1, processed);
@@ -208,13 +208,13 @@ public sealed class BulkChangeDialerProfileTests
         harness.WaitingRecords.Add(new ActivityDialerWaitingRecord { ActivityId = "other-activity", ProfileId = "preview-profile" });
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Equal(0, processed);
         Assert.Null(activity.DialerProfileId);
         harness.AssertNotQueued();
-        Assert.NotEmpty(harness.Notifier.Invocations);
+        Assert.NotEmpty(harness.Warnings);
     }
 
     // Moving every waiting record of the campaign to the new profile leaves it on one profile, so it is allowed.
@@ -227,7 +227,7 @@ public sealed class BulkChangeDialerProfileTests
         harness.WaitingRecords.Add(new ActivityDialerWaitingRecord { ActivityId = "activity-1", ProfileId = "preview-profile" });
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId);
 
         // Assert
         Assert.Equal(1, processed);
@@ -247,7 +247,7 @@ public sealed class BulkChangeDialerProfileTests
         var activity = harness.AddActivity("activity-1", campaignId: null);
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId, OtherCampaignId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId, OtherCampaignId);
 
         // Assert
         Assert.Equal(1, processed);
@@ -269,7 +269,7 @@ public sealed class BulkChangeDialerProfileTests
             .ReturnsAsync(ActivityDialerCampaignMoveResult.InFlight);
 
         // Act
-        var processed = await harness.Controller.BulkChangeDialerProfileAsync([activity], PowerProfileId, OtherCampaignId);
+        var processed = await harness.ChangeDialerProfileAsync([activity], PowerProfileId, OtherCampaignId);
 
         // Assert
         Assert.Equal(0, processed);
@@ -287,7 +287,7 @@ public sealed class BulkChangeDialerProfileTests
         activity.Source = ActivitySources.PowerDial;
 
         // Act
-        var processed = await harness.Controller.BulkChangeCampaignAsync([activity], OtherCampaignId);
+        var processed = await harness.ChangeCampaignAsync([activity], OtherCampaignId);
 
         // Assert
         Assert.Equal(1, processed);
@@ -305,7 +305,7 @@ public sealed class BulkChangeDialerProfileTests
         var activity = harness.AddActivity("activity-1", CampaignId);
 
         // Act
-        var processed = await harness.Controller.BulkChangeCampaignAsync([activity], targetCampaignId: null);
+        var processed = await harness.ChangeCampaignAsync([activity], targetCampaignId: null);
 
         // Assert
         Assert.Equal(1, processed);
@@ -325,7 +325,7 @@ public sealed class BulkChangeDialerProfileTests
         activity.DialerProfileId = PowerProfileId;
 
         // Act
-        var processed = await harness.Controller.BulkChangeCampaignAsync([activity], targetCampaignId: null);
+        var processed = await harness.ChangeCampaignAsync([activity], targetCampaignId: null);
 
         // Assert
         Assert.Equal(0, processed);
@@ -344,7 +344,7 @@ public sealed class BulkChangeDialerProfileTests
         preview.DialerProfileId = "preview-profile";
 
         // Act
-        var processed = await harness.Controller.BulkChangeCampaignAsync([power, preview], OtherCampaignId);
+        var processed = await harness.ChangeCampaignAsync([power, preview], OtherCampaignId);
 
         // Assert
         Assert.Equal(0, processed);
@@ -363,7 +363,7 @@ public sealed class BulkChangeDialerProfileTests
         harness.WaitingRecordCampaigns["waiting-elsewhere"] = OtherCampaignId;
 
         // Act
-        var processed = await harness.Controller.BulkChangeCampaignAsync([activity], OtherCampaignId);
+        var processed = await harness.ChangeCampaignAsync([activity], OtherCampaignId);
 
         // Assert
         Assert.Equal(0, processed);
@@ -393,52 +393,39 @@ public sealed class BulkChangeDialerProfileTests
                 .Setup(dialer => dialer.GetWaitingRecordsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((string campaignId, CancellationToken _) => WaitingRecords.Where(record => WaitingRecordCampaigns.GetValueOrDefault(record.ActivityId, CampaignId) == campaignId).ToArray());
 
-            var htmlLocalizer = new Mock<IHtmlLocalizer<ActivitiesController>>();
-            htmlLocalizer
-                .Setup(localizer => localizer[It.IsAny<string>()])
-                .Returns<string>(name => new LocalizedHtmlString(name, name));
-            htmlLocalizer
-                .Setup(localizer => localizer[It.IsAny<string>(), It.IsAny<object[]>()])
-                .Returns<string, object[]>((name, _) => new LocalizedHtmlString(name, name));
-
-            var stringLocalizer = new Mock<IStringLocalizer<ActivitiesController>>();
+            var stringLocalizer = new Mock<IStringLocalizer<ActivityBulkChangeService>>();
             stringLocalizer
                 .Setup(localizer => localizer[It.IsAny<string>()])
                 .Returns<string>(name => new LocalizedString(name, name));
+            stringLocalizer
+                .Setup(localizer => localizer[It.IsAny<string>(), It.IsAny<object[]>()])
+                .Returns<string, object[]>((name, arguments) => new LocalizedString(name, string.Format(System.Globalization.CultureInfo.InvariantCulture, name, arguments)));
 
-            Controller = new ActivitiesController(
-                new Mock<global::YesSql.ISession>().Object,
-                new Mock<IUpdateModelAccessor>().Object,
-                _contentManager.Object,
-                new Mock<IDisplayManager<OmnichannelActivity>>().Object,
+            Changes = new ActivityBulkChangeService(
                 _activityManager.Object,
-                new Mock<IAuthorizationService>().Object,
+                new Mock<global::YesSql.ISession>().Object,
+                _contentManager.Object,
                 new Mock<IContentDefinitionManager>().Object,
-                new Mock<IContentItemDisplayManager>().Object,
-                new Mock<IActivityDispositionService>().Object,
                 new Mock<ISubjectFlowSettingsService>().Object,
-                new Mock<IClock>().Object,
-                new Mock<ILocalClock>().Object,
-                Notifier.Object,
-                new UserManager<IUser>(new Mock<IUserStore<IUser>>().Object, null, null, null, null, null, null, null, null),
-                new Mock<IDisplayNameProvider>().Object,
-                [Dialer.Object],
                 TestContactMethods.Accessor,
-                stringLocalizer.Object,
-                htmlLocalizer.Object)
-            {
-                ControllerContext = new ControllerContext
-                {
-                    HttpContext = new DefaultHttpContext(),
-                },
-            };
+                [Dialer.Object],
+                new Mock<CrestApps.Core.Services.ICatalogManager<OmnichannelCampaign>>().Object,
+                Microsoft.Extensions.Options.Options.Create(new ActivitySourceOptions()),
+                new Mock<IClock>().Object,
+                stringLocalizer.Object);
         }
 
-        public ActivitiesController Controller { get; }
+        public ActivityBulkChangeService Changes { get; }
+
+        public List<LocalizedString> Warnings { get; } = [];
+
+        public Task<int> ChangeDialerProfileAsync(List<OmnichannelActivity> activities, string dialerProfileId, string targetCampaignId = null)
+            => Changes.ChangeDialerProfileAsync(activities, dialerProfileId, targetCampaignId, Warnings, CancellationToken.None);
+
+        public Task<int> ChangeCampaignAsync(List<OmnichannelActivity> activities, string targetCampaignId)
+            => Changes.ChangeCampaignAsync(activities, targetCampaignId, Warnings, CancellationToken.None);
 
         public Mock<IActivityDialerContributor> Dialer { get; } = new();
-
-        public Mock<INotifier> Notifier { get; } = new();
 
         public List<ActivityDialerWaitingRecord> WaitingRecords { get; } = [];
 

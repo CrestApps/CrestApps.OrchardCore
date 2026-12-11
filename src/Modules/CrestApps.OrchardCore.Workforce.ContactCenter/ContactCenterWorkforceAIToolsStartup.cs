@@ -1,4 +1,5 @@
 using CrestApps.Core.AI;
+using CrestApps.OrchardCore.Workforce.Core.Services;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Records;
@@ -33,6 +34,8 @@ public sealed class ContactCenterWorkersAIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddSingleton<IWorkforceSettingUsage, PlanningSettingUsage>();
+
         services.AddCoreAITool<CreateWorkersForAgentsTool>(CreateWorkersForAgentsTool.ToolName)
             .WithTitle(S["Create workers for agents"])
             .WithDescription(S["Creates a worker profile for every contact center agent that has none, optionally in a team, and returns how many were created. Use it after turning Workforce on for a contact center that already has agents."])
@@ -100,6 +103,18 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<RecalculateAdherenceDayTool>(RecalculateAdherenceDayTool.ToolName)
+            .WithTitle(S["Recalculate adherence day"])
+            .WithDescription(S["Recomputes and saves one managed worker's adherence for a date."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite();
+
+        services.AddCoreAITool<GetMyAdherenceTool>(GetMyAdherenceTool.ToolName)
+            .WithTitle(S["Get my adherence"])
+            .WithDescription(S["Reads your latest saved adherence days with scheduled work."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
         services.AddCoreAITool<GetAdherenceDayTool>(GetAdherenceDayTool.ToolName)
             .WithTitle(S["Get adherence day"])
             .WithDescription(S["Gets an agent's adherence for a day: adherence and conformance percent, minutes in and out, each stretch out of adherence with the scheduled activity and the actual state, and the exceptions applied."])
@@ -124,6 +139,11 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
             .WithCategory(S["Workforce"])
             .Selectable();
 
+        services.AddSetting<AdherenceRuleSet, AdherenceRuleSetManager>("adherenceRuleSet", WorkforcePermissions.ManageAdherence,
+            nameof(AdherenceRuleSet.Name),
+            nameof(AdherenceRuleSet.TeamIds),
+            nameof(AdherenceRuleSet.Rules));
+
         services.AddAIRecordKind<AdherenceRuleSet>("adherenceRuleSet", kind => kind
             .WithTitle(S["Adherence rule set"])
             .WithDescription(S["an adherence rule set: for the teams it names, which agent states and reasons count as adherent during each scheduled activity, with start and end grace, the minimum minutes out and when to alert. Read-only here; it is changed on the Adherence Rule Sets page"])
@@ -147,7 +167,7 @@ public sealed class AdherenceAdminAIToolsStartup : StartupBase
                     alertAfterMinutes = rule.AlertAfterMinutes,
                 }).ToArray(),
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
     }
 }
 
@@ -173,6 +193,18 @@ public sealed class IntradayAIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<ListMyIntradayOffersTool>(ListMyIntradayOffersTool.ToolName)
+            .WithTitle(S["List my intraday offers"])
+            .WithDescription(S["Lists voluntary overtime and time off offers you can take."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
+        services.AddCoreAITool<TakeIntradayOfferTool>(TakeIntradayOfferTool.ToolName)
+            .WithTitle(S["Take intraday offer"])
+            .WithDescription(S["Takes a voluntary overtime or time off offer for the signed-in worker."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite();
+
         services.AddCoreAITool<GetIntradayStatusTool>(GetIntradayStatusTool.ToolName)
             .WithTitle(S["Get intraday status"])
             .WithDescription(S["For a planning group and day, compares forecast with actual contacts and handle time and agents needed with scheduled and available per interval, and lists the open overtime and time-off offers."])
@@ -230,6 +262,30 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
             .WithCategory(S["Workforce"])
             .Selectable();
 
+        services.AddCoreAITool<CreateForecastTool>(CreateForecastTool.ToolName)
+            .WithTitle(S["Create forecast"])
+            .WithDescription(S["Builds a draft forecast for a planning group from its history. Give a start date, 1 to 13 weeks and a forecast model."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite();
+
+        services.AddCoreAITool<ActivateForecastTool>(ActivateForecastTool.ToolName)
+            .WithTitle(S["Activate forecast"])
+            .WithDescription(S["Activates a forecast and replaces team coverage used for scheduling."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite().RequireApproval();
+
+        services.AddCoreAITool<DeleteForecastTool>(DeleteForecastTool.ToolName)
+            .WithTitle(S["Delete forecast"])
+            .WithDescription(S["Deletes the selected forecast."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite().RequireApproval();
+
+        services.AddCoreAITool<AdjustForecastTool>(AdjustForecastTool.ToolName)
+            .WithTitle(S["Adjust forecast"])
+            .WithDescription(S["Changes forecast volume by a signed percentage over an inclusive date range."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite();
+
         services.AddCoreAITool<GetForecastTool>(GetForecastTool.ToolName)
             .WithTitle(S["Get forecast"])
             .WithDescription(S["Gets a forecast: its adjustments, its accuracy against history and, for a chosen day, each interval's contacts, handle time and agents needed."])
@@ -241,6 +297,20 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
             .WithDescription(S["Gives a capacity plan's week-by-week projection: the workload, the full-time agents needed, those available and those in training, and when the plan runs short."])
             .WithCategory(S["Workforce"])
             .Selectable();
+
+        services.AddSetting<PlanningGroup, PlanningGroupManager>("planningGroup", WorkforcePermissions.ManageForecasts,
+            nameof(PlanningGroup.Name),
+            nameof(PlanningGroup.QueueIds),
+            nameof(PlanningGroup.Channel),
+            nameof(PlanningGroup.TeamId),
+            nameof(PlanningGroup.ServiceLevelPercent),
+            nameof(PlanningGroup.ServiceLevelSeconds),
+            nameof(PlanningGroup.AverageSpeedOfAnswerSeconds),
+            nameof(PlanningGroup.MaxOccupancyPercent),
+            nameof(PlanningGroup.Concurrency),
+            nameof(PlanningGroup.PatienceSeconds),
+            nameof(PlanningGroup.ShrinkagePercent),
+            nameof(PlanningGroup.HistoryWeeks));
 
         services.AddAIRecordKind<PlanningGroup>("planningGroup", kind => kind
             .WithTitle(S["Planning group"])
@@ -264,7 +334,16 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
                 shrinkagePercent = group.ShrinkagePercent,
                 historyWeeks = group.HistoryWeeks,
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
+
+        services.AddSetting<ForecastEvent, ForecastEventManager>("forecastEvent", WorkforcePermissions.ManageForecasts,
+            nameof(ForecastEvent.Name),
+            nameof(ForecastEvent.Kind),
+            nameof(ForecastEvent.StartDate),
+            nameof(ForecastEvent.EndDate),
+            nameof(ForecastEvent.VolumeMultiplier),
+            nameof(ForecastEvent.RecursYearly),
+            nameof(ForecastEvent.PlanningGroupIds));
 
         services.AddAIRecordKind<ForecastEvent>("forecastEvent", kind => kind
             .WithTitle(S["Forecast event"])
@@ -285,7 +364,19 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
                 recursYearly = item.RecursYearly,
                 planningGroupIds = item.PlanningGroupIds.ToArray(),
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
+
+        services.AddSetting<CapacityPlan, CapacityPlanManager>("capacityPlan", WorkforcePermissions.ManageForecasts,
+            nameof(CapacityPlan.Name),
+            nameof(CapacityPlan.PlanningGroupId),
+            nameof(CapacityPlan.StartDate),
+            nameof(CapacityPlan.Weeks),
+            nameof(CapacityPlan.WeeklyWorkloadHours),
+            nameof(CapacityPlan.GrowthPercentPerYear),
+            nameof(CapacityPlan.HoursPerFte),
+            nameof(CapacityPlan.CurrentFte),
+            nameof(CapacityPlan.AttritionPercentPerMonth),
+            nameof(CapacityPlan.HiringClasses));
 
         services.AddAIRecordKind<CapacityPlan>("capacityPlan", kind => kind
             .WithTitle(S["Capacity plan"])
@@ -313,7 +404,7 @@ public sealed class ForecastingAdminAIToolsStartup : StartupBase
                     rampWeeks = hiring.RampWeeks,
                 }).ToArray(),
             })
-            .ReadOnly());
+            .ReadOnly("saveWorkforceSetting", "deleteWorkforceSetting"));
     }
 }
 

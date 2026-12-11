@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Core.Conversations;
 using CrestApps.OrchardCore.AI.Core.Services;
@@ -78,6 +79,11 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ConvertLeadViewModel, ConvertLeadDisplayDriver>();
 
         services.AddScoped<ActivityHandlerDescriber>();
+        services.AddScoped<ActivityBulkChangeService>();
+        services.AddScoped<OmnichannelActivityCreationService>();
+        services.AddScoped<SubjectFlowSettingsRules>();
+        services.AddScoped<IOmnichannelAddressUsageProvider, ManagementAddressUsageProvider>();
+        services.AddBusinessHoursScheduleUsage<ActivityBatchScheduleUsage>();
         services.TryAddScoped<AIActivityStarter>();
         services.AddDisplayDriver<OmnichannelActivityContainer, OmnichannelActivityContainerDisplayDriver>();
         services.AddScoped<IAdminListItemDisplayManager<OmnichannelActivityListEntry>, OmnichannelActivityListEntryDisplayManager>();

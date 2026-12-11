@@ -40,7 +40,7 @@ internal sealed class GetApprovalRequestTool : ApprovalsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Gets one approval request by id, as its page shows it: what is asked, the policy and its stages with the approvals each has, every decision with its note, the status, and whether the signed-in user may decide it now (and why not) or withdraw it. Use it before deciding.";
+    public override string Description => "Gets one approval request by id, as its page shows it: what is asked, the policy and its stages with the approvals each has, every decision with its note, the status, and whether the signed-in user may decide it now (and why not) or withdraw it (withdrawApprovalRequest). Use it before deciding or withdrawing.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

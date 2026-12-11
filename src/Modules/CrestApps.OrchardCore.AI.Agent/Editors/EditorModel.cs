@@ -149,7 +149,15 @@ internal enum EditorFieldKind
     Object,
 
     /// <summary>
-    /// A field the page posts back as it was built, such as whether the record is new: never shown or changed.
+    /// A list of rows whose fields are all single values or lists of them, such as the pickup locations of the shipping
+    /// settings. A change gives the whole list, which replaces the stored one; <see cref="EditorField.Children"/> are the
+    /// fields of a row.
+    /// </summary>
+    ObjectList,
+
+    /// <summary>
+    /// A field the page posts back as it was built, such as whether the record is new, or a list of rows too deep to
+    /// change from a chat: never shown or changed, so the rest of the editor can still be saved.
     /// </summary>
     Fixed,
 }

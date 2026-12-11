@@ -136,105 +136,49 @@ public sealed class MyInvoicesController : Controller
             return Forbid();
         }
 
-        var transactionIds = new List<string>();
-        var paidElsewhere = new List<(Invoice Invoice, string PayUrl)>();
-        var availability = HttpContext.RequestServices.GetRequiredService<InvoiceLedgerAvailability>();
-
-        foreach (var itemId in (itemIds ?? []).Distinct(StringComparer.Ordinal))
-        {
-            var invoice = await _invoices.FindByIdAsync(itemId, HttpContext.RequestAborted);
-
-            // Only what the customer may see and still owes is paid; anything else is left out, never refused loudly.
-            if (await availability.CanPayAsync(invoice, HttpContext.RequestAborted) &&
-                await _visibility.CanViewAsync(invoice, userId, HttpContext.RequestAborted))
-            {
-                // An order's invoice is paid through the order's own checkout, so the order hears of it.
-                if (await GetOwnPayUrlAsync(invoice) is { } payUrl)
-                {
-                    paidElsewhere.Add((invoice, payUrl));
-
-                    continue;
-                }
-
-                transactionIds.Add(invoice.TransactionId);
-            }
-        }
+        var start = await MyInvoicePayments.StartAsync(HttpContext.RequestServices, userId, itemIds, HttpContext.RequestAborted);
 
         // Only an invoice paid elsewhere was chosen: it is paid there.
-        if (transactionIds.Count == 0 && paidElsewhere.Count == 1)
+        if (start.Paying.Count == 0 && start.PaidElsewhere.Count == 1)
         {
-            return Redirect(paidElsewhere[0].PayUrl);
+            return Redirect(start.PaidElsewhere[0].PayUrl);
         }
 
-        foreach (var (invoice, _) in paidElsewhere)
+        foreach (var (invoice, _) in start.PaidElsewhere)
         {
             await _notifier.InformationAsync(H["{0} is paid through its order's checkout, so it was left out of this payment. Pay it with its own Pay button.", invoice.Number]);
         }
 
-        if (transactionIds.Count == 0)
+        if (start.Paying.Count == 0)
         {
             await _notifier.WarningAsync(H["Choose at least one invoice that is still owed."]);
 
             return RedirectToRoute(InvoicingConstants.RouteNames.MyInvoices);
         }
 
-        if (HttpContext.RequestServices.GetService<ICheckoutEngine>() is not { } engine)
+        if (start.CheckoutUnavailable)
         {
             await _notifier.WarningAsync(H["Paying online is not available on this site. Contact us to pay."]);
 
             return RedirectToRoute(InvoicingConstants.RouteNames.MyInvoices);
         }
 
-        var request = new StartCheckoutRequest { ReferenceType = TransactionsConstants.ReferenceTypes.Transaction };
-
-        if (transactionIds.Count == 1)
+        if (start.Session is not { } session)
         {
-            request.ReferenceId = transactionIds[0];
-        }
-        else
-        {
-            foreach (var transactionId in transactionIds)
-            {
-                request.References.Add(new CheckoutReference { ReferenceType = TransactionsConstants.ReferenceTypes.Transaction, ReferenceId = transactionId });
-            }
-        }
-
-        try
-        {
-            var session = await engine.StartAsync(request, HttpContext.RequestAborted);
-
-            return RedirectToRoute(CheckoutConstants.RouteNames.Step, new { sessionId = session.SessionId, step = session.CurrentStep });
-        }
-        catch (CheckoutRejectedException ex)
-        {
-            foreach (var error in ex.Errors)
+            foreach (var error in start.Errors)
             {
                 await _notifier.WarningAsync(new LocalizedHtmlString(error, System.Text.Encodings.Web.HtmlEncoder.Default.Encode(error)));
             }
 
             return RedirectToRoute(InvoicingConstants.RouteNames.MyInvoices);
         }
+
+        return RedirectToRoute(CheckoutConstants.RouteNames.Step, new { sessionId = session.SessionId, step = session.CurrentStep });
     }
 
     // The page of its own an invoice's transaction is paid through, such as its order's checkout, or none.
-    private async Task<string> GetOwnPayUrlAsync(Invoice invoice)
-    {
-        if (string.IsNullOrEmpty(invoice?.TransactionId) ||
-            await HttpContext.RequestServices.GetRequiredService<ITransactionManager>().FindByIdAsync(invoice.TransactionId, HttpContext.RequestAborted) is not { } transaction)
-        {
-            return null;
-        }
-
-        foreach (var provider in HttpContext.RequestServices.GetServices<ITransactionPayUrlProvider>())
-        {
-            if (await provider.GetPayUrlAsync(transaction, HttpContext.RequestAborted) is { Length: > 0 } url)
-            {
-                return url;
-            }
-        }
-
-        return null;
-    }
+    private Task<string> GetOwnPayUrlAsync(Invoice invoice)
+        => MyInvoicePayments.GetOwnPayUrlAsync(HttpContext.RequestServices, invoice, HttpContext.RequestAborted);
 
     private async Task<Invoice> FindVisibleAsync(string itemId)
     {

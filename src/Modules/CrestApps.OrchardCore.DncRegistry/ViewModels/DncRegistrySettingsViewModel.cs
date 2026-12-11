@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+
 namespace CrestApps.OrchardCore.DncRegistry.ViewModels;
 
 /// <summary>
@@ -17,7 +19,9 @@ public class DncRegistrySettingsViewModel
     public string[] EnforcedRegistryKeys { get; set; } = [];
 
     /// <summary>
-    /// Gets or sets the available registry entries for selection.
+    /// Gets or sets the available registry entries for selection. The page shows them and posts only the keys picked, so
+    /// they are never bound (and the AI settings tools can save this page).
     /// </summary>
+    [BindNever]
     public RegistryEntry[] AvailableRegistries { get; set; } = [];
 }

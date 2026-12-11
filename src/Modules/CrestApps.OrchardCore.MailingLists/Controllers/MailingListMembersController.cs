@@ -488,9 +488,9 @@ public sealed class MailingListMembersController : Controller
         {
             ModelState.AddModelError(nameof(model.ConsentNote), S["Say where the person gave their consent, such as signed up on paper at the trade fair."]);
         }
-        else if (model.ConsentNote.Trim().Length > MailingListMemberChanges.MaxConsentFormLength)
+        else if (model.ConsentNote.Trim().Length > MailingListAdminAdditions.MaxConsentNoteLength)
         {
-            ModelState.AddModelError(nameof(model.ConsentNote), S["Keep the note to {0} characters or fewer.", MailingListMemberChanges.MaxConsentFormLength]);
+            ModelState.AddModelError(nameof(model.ConsentNote), S["Keep the note to {0} characters or fewer.", MailingListAdminAdditions.MaxConsentNoteLength]);
         }
 
         if (!ModelState.IsValid)
@@ -501,18 +501,7 @@ public sealed class MailingListMembersController : Controller
         // The admin who vouches for the person's consent is kept with the evidence and as the author of the history.
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        var result = await _memberService.SubscribeAsync(new MailingListSubscribeRequest
-        {
-            ListId = list.ItemId,
-            Email = model.Email,
-            Name = model.Name,
-            Source = MailingListMemberSources.Admin,
-            SourceId = userId,
-            AddedByUserId = userId,
-            ConsentForm = model.ConsentNote.Trim(),
-            Silent = true,
-            Status = MailingListMemberStatus.Subscribed,
-        });
+        var result = await _memberService.SubscribeAsync(MailingListAdminAdditions.CreateRequest(list.ItemId, model.Email, model.Name, model.ConsentNote, userId));
 
         switch (result.Outcome)
         {

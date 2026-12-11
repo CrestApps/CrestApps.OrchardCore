@@ -39,15 +39,26 @@ public static class SurveysAuthoringServiceCollectionExtensions
         services.TryAddScoped<SurveyBankDrawResolver>();
         services.TryAddScoped<ISurveyPublisher, SurveyPublisher>();
         services.TryAddScoped<SurveyDraftEditor>();
+        services.TryAddScoped<SurveyDesignerContext>();
+        services.TryAddScoped<SurveyDesignerEditors>();
+        services.TryAddScoped<SurveyDraftPageEditor>();
+        services.TryAddScoped<SurveyLogicDescriber>();
+        services.TryAddScoped<SurveyAccessEditor>();
+        services.TryAddScoped<Access.SurveyAnonymitySecretReset>();
         services.TryAddScoped<SurveyListService>();
         services.TryAddScoped<SurveyIndexReader>();
         services.TryAddScoped<SurveyAccessScopes>();
         services.TryAddScoped<SurveyCollectorManager>();
+        services.TryAddScoped<SurveyCollectorEditor>();
         services.TryAddScoped<ISurveyAuthorizationService, SurveyAuthorizationService>();
+        services.TryAddScoped<SurveyTemplateEditor>();
         services.TryAddScoped<ISurveyPersonalLinkFactory, NullSurveyPersonalLinkFactory>();
         services.TryAddScoped<SurveyLinkService>();
         services.TryAddScoped<ISurveyLinkService>(provider => provider.GetRequiredService<SurveyLinkService>());
         services.AddSurveyTemplateProvider<SurveyTemplateProvider>();
+        services.TryAddScoped<SurveyTemplateCatalog>();
+        services.TryAddScoped<Translations.SurveyTranslationEditor>();
+        services.TryAddScoped<SurveyVersionHistory>();
 
         return services;
     }

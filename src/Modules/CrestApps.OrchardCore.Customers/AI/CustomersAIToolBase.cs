@@ -4,12 +4,17 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CrestApps.Core.Security;
+using CrestApps.OrchardCore.Addresses.Core.Editing;
+using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Customers.Core;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
+using CrestApps.OrchardCore.Customers.Services;
+using CrestApps.OrchardCore.Customers.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
@@ -187,6 +192,66 @@ internal abstract class CustomersAIToolBase : AIFunction
             return "Nothing was saved: someone else changed this customer at the same time. Read it again with getCustomer and retry.";
         }
     }
+
+    /// <summary>
+    /// Builds the address book form from a tool's <c>label</c>, <c>address</c>, <c>isDefaultBilling</c> and
+    /// <c>isDefaultShipping</c> arguments, as the address editor fills it before the person types: a field left out keeps
+    /// the entry's value, a new address starts with the customer's name, company and phone, the customer's first address
+    /// becomes their default, and a changed address keeps its recipient and phone. The address book checks the form when
+    /// it is saved (<see cref="CustomerAddressBook"/>).
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="customer">The customer whose book it is.</param>
+    /// <param name="existing">The entry being changed, or <see langword="null"/> for a new one.</param>
+    /// <returns>The form, whose <c>Address</c> is <see langword="null"/> when no address was given, or the sentence that says the address can't be read.</returns>
+    protected static (CustomerAddressViewModel Model, string Error) BuildAddressForm(AIFunctionArguments arguments, Customer customer, CustomerAddress existing)
+    {
+        ArgumentNullException.ThrowIfNull(customer);
+
+        var model = new CustomerAddressViewModel
+        {
+            Label = Has(arguments, "label") ? ReadString(arguments, "label") : existing?.Label,
+            IsDefaultBilling = Has(arguments, "isDefaultBilling")
+                ? ReadBool(arguments, "isDefaultBilling") == true
+                : existing is null ? customer.GetDefaultBillingAddress() is null : string.Equals(customer.DefaultBillingAddressId, existing.AddressId, StringComparison.Ordinal),
+            IsDefaultShipping = Has(arguments, "isDefaultShipping")
+                ? ReadBool(arguments, "isDefaultShipping") == true
+                : existing is null ? customer.GetDefaultShippingAddress() is null : string.Equals(customer.DefaultShippingAddressId, existing.AddressId, StringComparison.Ordinal),
+
+            // The form starts with an empty address editor; no address given is told apart from an empty one.
+            Address = null,
+        };
+
+        if (ReadJson(arguments, "address") is not { } addressJson)
+        {
+            return (model, null);
+        }
+
+        if (!AddressArguments.TryRead(addressJson, includeRecipient: true, out var entered, out var addressError))
+        {
+            return (null, addressError);
+        }
+
+        // What the editor would show before the person typed: a new address starts with the customer's own details,
+        // a changed one keeps its recipient and phone.
+        var start = existing?.Address ?? CustomerAddressBook.NewAddressFor(customer);
+        var editor = AddressEditorViewModel.From(entered);
+
+        editor.Name ??= start?.Name;
+        editor.Company ??= start?.Company;
+        editor.Phone ??= start?.Phone;
+        model.Address = editor;
+
+        return (model, null);
+    }
+
+    /// <summary>
+    /// Writes the errors a form check left, as one sentence.
+    /// </summary>
+    /// <param name="modelState">The form's state.</param>
+    /// <returns>The errors.</returns>
+    protected static string DescribeErrors(ModelStateDictionary modelState)
+        => string.Join(" ", (modelState?.Values ?? []).SelectMany(entry => entry.Errors).Select(entry => entry.ErrorMessage).Where(message => !string.IsNullOrEmpty(message)).Distinct(StringComparer.Ordinal));
 
     /// <summary>
     /// Gets the name the privacy log and the credit and points activity record the caller by.

@@ -8,13 +8,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
-using Polly.CircuitBreaker;
-using Polly.Timeout;
 
 namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Drivers;
 
@@ -27,35 +24,29 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
 {
     private static readonly TimeSpan _audiencesTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly IMailchimpCredentialsProvider _credentialsProvider;
-    private readonly MailchimpClient _client;
+    private readonly MailchimpAdminService _mailchimp;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILocalClock _localClock;
     private readonly IEnumerable<IMailingListProfileFieldProvider> _profileFields;
     private readonly INotifier _notifier;
-    private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
 
     public MailchimpMailingListDisplayDriver(
-        IMailchimpCredentialsProvider credentialsProvider,
-        MailchimpClient client,
+        MailchimpAdminService mailchimp,
         IHttpContextAccessor httpContextAccessor,
         ILocalClock localClock,
         IEnumerable<IMailingListProfileFieldProvider> profileFields,
         INotifier notifier,
-        ILogger<MailchimpMailingListDisplayDriver> logger,
         IStringLocalizer<MailchimpMailingListDisplayDriver> stringLocalizer,
         IHtmlLocalizer<MailchimpMailingListDisplayDriver> htmlLocalizer)
     {
-        _credentialsProvider = credentialsProvider;
-        _client = client;
+        _mailchimp = mailchimp;
         _httpContextAccessor = httpContextAccessor;
         _localClock = localClock;
         _profileFields = profileFields;
         _notifier = notifier;
-        _logger = logger;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -173,51 +164,42 @@ internal sealed class MailchimpMailingListDisplayDriver : DisplayDriver<MailingL
 
     private async Task LoadAudiencesAsync(MailchimpMailingListViewModel model, string selected)
     {
-        var credentials = await _credentialsProvider.GetAsync();
+        var requestAborted = _httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
+        var result = await _mailchimp.GetAudiencesAsync(_audiencesTimeout, requestAborted);
 
-        if (credentials is null)
+        switch (result.Outcome)
         {
-            model.AudiencesError = S["Mailchimp is not set up yet: choose the secret that holds the API key under Settings > Mailing Lists. Until then, enter the audience id."];
+            case MailchimpAdminOutcome.NotConfigured:
+                model.AudiencesError = S["Mailchimp is not set up yet: choose the secret that holds the API key under Settings > Mailing Lists. Until then, enter the audience id."];
 
-            return;
+                return;
+
+            case MailchimpAdminOutcome.Refused:
+                model.IsConfigured = true;
+                model.AudiencesError = S["Mailchimp refused to list the audiences ({0} {1}). Check the API key secret and the server prefix; until then, enter the audience id.", (int)result.StatusCode, result.Title];
+
+                return;
+
+            case MailchimpAdminOutcome.Unreachable:
+                model.IsConfigured = true;
+                model.AudiencesError = S["Mailchimp could not be reached to list the audiences; enter the audience id."];
+
+                return;
         }
 
         model.IsConfigured = true;
+        model.Audiences = result.Audiences
+            .Select(audience => new SelectListItem(audience.Name, audience.Id, string.Equals(audience.Id, selected, StringComparison.Ordinal)))
+            .ToList();
 
-        var requestAborted = _httpContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None;
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(requestAborted);
-
-        timeout.CancelAfter(_audiencesTimeout);
-
-        try
+        if (!string.IsNullOrEmpty(selected) && !model.Audiences.Exists(item => item.Value == selected))
         {
-            var audiences = await _client.GetAudiencesAsync(credentials, timeout.Token);
-
-            model.Audiences = audiences
-                .Select(audience => new SelectListItem(audience.Name, audience.Id, string.Equals(audience.Id, selected, StringComparison.Ordinal)))
-                .ToList();
-
-            if (!string.IsNullOrEmpty(selected) && !model.Audiences.Exists(item => item.Value == selected))
-            {
-                model.Audiences.Insert(0, new SelectListItem(S["{0} (not found in Mailchimp)", selected], selected, selected: true));
-            }
-
-            if (model.Audiences.Count == 0)
-            {
-                model.AudiencesError = S["The Mailchimp account has no audience yet. Create one in Mailchimp first."];
-            }
+            model.Audiences.Insert(0, new SelectListItem(S["{0} (not found in Mailchimp)", selected], selected, selected: true));
         }
-        catch (MailchimpApiException exception)
-        {
-            model.AudiencesError = S["Mailchimp refused to list the audiences ({0} {1}). Check the API key secret and the server prefix; until then, enter the audience id.", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString()];
-        }
-        catch (Exception exception) when (exception is HttpRequestException or TimeoutRejectedException or BrokenCircuitException
-            || (exception is OperationCanceledException && !requestAborted.IsCancellationRequested))
-        {
-            _logger.LogWarning(exception, "The Mailchimp audiences could not be read for the mailing list editor.");
 
-            model.AudiencesError = S["Mailchimp could not be reached to list the audiences; enter the audience id."];
+        if (model.Audiences.Count == 0)
+        {
+            model.AudiencesError = S["The Mailchimp account has no audience yet. Create one in Mailchimp first."];
         }
     }
 }

@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -48,7 +49,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<DeleteOmnichannelRecordTool>(DeleteOmnichannelRecordTool.TheName)
             .WithTitle(S["Delete Omnichannel Record"])
-            .WithDescription(S["Deletes one omnichannel cadence or subject flow action by kind (cadence, subjectAction) and id. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord; campaigns, campaign groups and addresses cannot be deleted."])
+            .WithDescription(S["Deletes one omnichannel cadence or subject flow action by kind (cadence, subjectAction) and id. Dispositions, lead statuses and opportunity stages are deleted with deleteRecord, addresses with deleteOmnichannelAddress; campaigns and campaign groups cannot be deleted."])
             .WithCategory(S["Omnichannel"])
             .AsDestructive()
             .Selectable();
@@ -91,19 +92,31 @@ public sealed class AIToolsStartup : StartupBase
     {
         services.AddCoreAITool<ListOmnichannelActivitiesTool>(ListOmnichannelActivitiesTool.TheName)
             .WithTitle(S["List Omnichannel Activities"])
-            .WithDescription(S["Lists CRM activities with paging. Scope mine returns the caller's scheduled manual activities, contact returns one contact's scheduled or completed activities, all applies the Manage Activities filters (status, campaign, dialer profile, assignee, dates, phone number). Use it to find activity ids before any change."])
+            .WithDescription(S["Lists CRM activities with paging. Scope mine returns the caller's scheduled manual activities, contact returns one contact's scheduled or completed activities, account those of every contact an account holds, all applies the Manage Activities filters (status, source, campaign, dialer profile, assignee and assignment status, attempts, dates, phone number, time zone). Use it to find activity ids before any change."])
             .WithCategory(S["Omnichannel"])
             .Selectable();
 
         services.AddCoreAITool<GetOmnichannelActivityTool>(GetOmnichannelActivityTool.TheName)
             .WithTitle(S["Get Omnichannel Activity"])
-            .WithDescription(S["Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it."])
+            .WithDescription(S["Returns one activity: contact, subject type, channel, schedule, assignment, status, attempts, disposition, notes, hand-off summary and whether an AI session ran it, with the dispositions its subject offers, the subject actions each runs, and the contacts it may be with when it matched several."])
             .WithCategory(S["Omnichannel"])
             .Selectable();
 
         services.AddCoreAITool<CompleteOmnichannelActivityTool>(CompleteOmnichannelActivityTool.TheName)
             .WithTitle(S["Complete Omnichannel Activity"])
-            .WithDescription(S["Completes an activity with a disposition and notes. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion), so read the subject flow first when unsure."])
+            .WithDescription(S["Completes an activity with a disposition and notes, choosing its contact first when it matched several. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion) with the follow-up due times, preparation notes and calendar choices given, so read the subject flow first when unsure."])
+            .WithCategory(S["Omnichannel"])
+            .Selectable();
+
+        services.AddCoreAITool<CreateOmnichannelActivityTool>(CreateOmnichannelActivityTool.TheName)
+            .WithTitle(S["Create Omnichannel Activity"])
+            .WithDescription(S["Schedules a manual outbound activity for a contact or lead (subject, assignee, due time, instructions, urgency; the subject's flow sets the channel, address and campaign), or logs a finished inbound one with its disposition, whose subject actions then run. Needs Edit activity, as the contact's Create Activity and Log Inbound Activity pages do."])
+            .WithCategory(S["Omnichannel"])
+            .Selectable();
+
+        services.AddCoreAITool<UpdateOmnichannelActivitiesTool>(UpdateOmnichannelActivitiesTool.TheName)
+            .WithTitle(S["Update Omnichannel Activities"])
+            .WithDescription(S["Changes one or many activities with a Manage Activities bulk action: assign or clear the assignment, reschedule, set the instructions or the urgency, change the subject, campaign, source or dialer profile. Also corrects a completed activity's disposition without running its subject actions again. Activities on a live call are skipped."])
             .WithCategory(S["Omnichannel"])
             .Selectable();
 
@@ -124,10 +137,19 @@ public sealed class AIToolsStartup : StartupBase
             .Selectable();
 
         services.AddCoreAITool<SaveActivityBatchTool>(SaveActivityBatchTool.TheName)
-            .WithTitle(S["Copy Activity Load"])
-            .WithDescription(S["Copies an existing activity load definition as a new, unloaded load, optionally with a new title. Saving does not load it."])
+            .WithTitle(S["Save Activity Load"])
+            .WithDescription(S["Copies an existing activity load as a new, unloaded load, or creates a new, empty load of a source (Manual, Automatic, Dialer, PreviewDial, PowerDial, Callback). Saving does not load it. An unloaded load's settings are set with saveRecord (kind activityBatch)."])
             .WithCategory(S["Omnichannel"])
             .Selectable();
+
+        services.AddAIRecordKind<OmnichannelActivityBatch>(OmnichannelRecordKinds.ActivityBatchKind, kind => kind
+            .WithTitle(S["Activity load"])
+            .WithDescription(S["an activity load (batch) with its campaign, channel, subject, filters and assignees, saved through its editor; only a new, unloaded load can be changed, and a new one is created with saveActivityBatch"])
+            .WithPermission(OmnichannelConstants.Permissions.ManageActivityBatches)
+            .ValidateUsing(OmnichannelRecordKinds.ValidateActivityBatchAsync)
+            .WithProjection(OmnichannelRecordKinds.DescribeActivityBatch)
+            .WithInUseCheck(OmnichannelRecordKinds.RefuseActivityBatchDeleteAsync)
+            .UseEditorReplay());
 
         services.AddCoreAITool<PreviewActivityBatchTool>(PreviewActivityBatchTool.TheName)
             .WithTitle(S["Preview Activity Load"])
@@ -181,7 +203,13 @@ public sealed class ManagementAIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveSubjectActionTool>(SaveSubjectActionTool.TheName)
             .WithTitle(S["Save Subject Action"])
-            .WithDescription(S["Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings. An action can set a contact's do-not-contact flags; making an action clear one is refused."])
+            .WithDescription(S["Creates or updates one action of a subject flow: the subject type, the disposition that triggers it, the action type (Finish, TryAgain, NewActivity, ConvertLead) and its type-specific settings, including where a follow-up goes (an agent, a dialer profile, a campaign, an owner pool). An action can set a contact's do-not-contact flags; making an action clear one is refused."])
+            .WithCategory(S["Omnichannel"])
+            .Selectable();
+
+        services.AddCoreAITool<SaveSubjectFlowSettingsTool>(SaveSubjectFlowSettingsTool.TheName)
+            .WithTitle(S["Save Subject Flow Settings"])
+            .WithDescription(S["Changes a subject's flow settings, kept on its content type: inbound or outbound, manual or automated, the channel and address of an inbound subject, the default campaign and whether a disposition is required. Needs Manage subject flows and Edit content types."])
             .WithCategory(S["Omnichannel"])
             .Selectable();
 
@@ -199,7 +227,7 @@ public sealed class ManagementAIToolsStartup : StartupBase
 
         services.AddCoreAITool<StartAIActivityTool>(StartAIActivityTool.TheName)
             .WithTitle(S["Queue AI Call or Text"])
-            .WithDescription(S["Queues an automated AI phone call or AI text conversation to one phone number (E.164) with a given AI profile, optionally from a chosen address, for a contact, campaign and subject, now or at a scheduled time. It does not place the call or send the text itself: the queued activity reaches a real customer and uses paid telephony and model usage when it is placed. An opted-out number is refused up front, and the activity is screened again (opt-out, do-not-call, calling window, numbers not in service) when it is placed."])
+            .WithDescription(S["Queues an automated AI phone call or AI text conversation to one phone number (E.164), or to up to 25 recipients, with a given AI profile and optional variables its instructions read, optionally from a chosen address, for a contact, campaign and subject, now or at a scheduled time. It does not place the call or send the text itself: the queued activity reaches a real customer and uses paid telephony and model usage when it is placed. An opted-out number is refused up front, and the activity is screened again (opt-out, do-not-call, calling window, numbers not in service) when it is placed."])
             .WithCategory(S["Omnichannel"])
             .AsExternal()
             .Selectable();
@@ -261,7 +289,14 @@ public sealed class ChannelEndpointsAIToolsStartup : StartupBase
             .WithDescription(S["one of the business's own numbers or addresses (type, value, capabilities, provider)"])
             .WithPermission(OmnichannelConstants.Permissions.ManageChannelEndpoints)
             .WithProjection(OmnichannelRecordKinds.DescribeAddress)
-            .ReadOnly(saveWith: SaveOmnichannelAddressTool.TheName));
+            .ReadOnly(saveWith: SaveOmnichannelAddressTool.TheName, deleteWith: DeleteOmnichannelAddressTool.TheName));
+
+        services.AddCoreAITool<DeleteOmnichannelAddressTool>(DeleteOmnichannelAddressTool.TheName)
+            .WithTitle(S["Delete Omnichannel Address"])
+            .WithDescription(S["Deletes one of the business's own numbers or addresses. Refused while anything uses it (a subject flow, activities or activity loads not worked yet, an entry point, a queue, a default address, the agents who dial out or text from it), and the refusal lists those uses."])
+            .WithCategory(S["Omnichannel"])
+            .AsDestructive()
+            .Selectable();
     }
 }
 
@@ -288,6 +323,36 @@ public sealed class CrmAIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<ListCrmRecordsTool>(ListCrmRecordsTool.TheName)
+            .WithTitle(S["List CRM Records"])
+            .WithDescription(S["Lists leads (status, source, list, owner, rating, converted), opportunities (stage, closed, won, account, owner) or contacts (phone number in any format, e-mail, the contacts an account holds), with paging, as the CRM lists filter them. Only the content types the caller may view are listed."])
+            .WithCategory(S["Omnichannel"])
+            .Selectable();
+
+        services.AddCoreAITool<RebuildContactAIMemoryTool>(RebuildContactAIMemoryTool.TheName)
+            .WithTitle(S["Rebuild Contact AI Memory"])
+            .WithDescription(S["Replaces a contact's AI memory from past conversations in the background, with one model call per conversation."])
+            .WithCategory(S["CRM"])
+            .Selectable()
+            .RequireApproval();
+
+        services.AddCoreAITool<SaveCrmRecordTool>(SaveCrmRecordTool.TheName)
+            .WithTitle(S["Save CRM Record"])
+            .WithDescription(S["Creates or changes a CRM contact, lead or opportunity with its editors' rules: a converted lead is kept as it was, a lead never takes the converted status, an opportunity takes a stage of its own type and that stage's default probability. Also sets a contact's time zone and do-not-contact flags (never clears them) and adds phone numbers and e-mail addresses. Needs Edit content, and Publish content to publish."])
+            .WithCategory(S["Omnichannel"])
+            .Selectable();
+
+        // The content tool would skip the lead and opportunity editors' rules, so it leaves those parts to saveCrmRecord.
+        services.AddAIContentPartGuard(
+            nameof(LeadPart),
+            "the lead editor keeps a converted lead as it was and never gives a lead the converted status",
+            SaveCrmRecordTool.TheName);
+
+        services.AddAIContentPartGuard(
+            nameof(OpportunityPart),
+            "the opportunity editor checks the stage against the opportunity type and sets the stage's default probability",
+            SaveCrmRecordTool.TheName);
+
         services.AddCoreAITool<ConvertLeadTool>(ConvertLeadTool.TheName)
             .WithTitle(S["Convert Lead"])
             .WithDescription(S["Converts a lead into a contact, optionally attaching it to a new or existing account and creating an opportunity. With preview it returns the matching contacts and accounts instead of converting. A converted lead cannot be converted again."])

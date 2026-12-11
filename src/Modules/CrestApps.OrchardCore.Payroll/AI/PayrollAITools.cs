@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Payroll.Core.Services;
 using CrestApps.OrchardCore.Payroll.Models;
 using CrestApps.OrchardCore.Payroll.Services;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
@@ -13,8 +14,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace CrestApps.OrchardCore.Payroll.AI;
 
 /// <summary>
-/// A Payroll AI tool: it runs for the signed-in person and checks the permission of the page it mirrors. A tool never
-/// returns a tax id or a bank account number.
+/// A Payroll AI tool: it runs for the signed-in person and checks the permission of the page it mirrors. Pay is private,
+/// so, as every Payroll page that shows pay does (<c>[ConfirmPassword]</c>), a tool answers only after the person
+/// confirmed their password within the last minutes (<see cref="IPasswordConfirmation"/>); otherwise it gives the link
+/// that asks for it. A tool never returns a tax id or a bank account number.
 /// </summary>
 public abstract class PayrollAIToolBase : AIFunction
 {
@@ -34,11 +37,17 @@ public abstract class PayrollAIToolBase : AIFunction
     {
         ArgumentNullException.ThrowIfNull(arguments);
 
-        var user = arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext?.User;
+        var httpContext = arguments.Services?.GetService<IHttpContextAccessor>()?.HttpContext;
+        var user = httpContext?.User;
 
         if (user?.Identity?.IsAuthenticated != true)
         {
             return "Payroll tools can only be used by a signed-in person.";
+        }
+
+        if (await PayrollRecordAccess.CheckAsync(arguments.Services, cancellationToken) is { } confirmFirst)
+        {
+            return confirmFirst;
         }
 
         return await InvokeAsync(arguments, arguments.Services, user, cancellationToken);

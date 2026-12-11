@@ -29,6 +29,14 @@ public interface IDisbursementProvider
     string Method { get; }
 
     /// <summary>
+    /// Gets whether the provider records its released batches as paid by itself, from the provider's own events (such as
+    /// a payment API's settlement events), so a person never settles them by hand. The default is
+    /// <see langword="false"/>: a bank file or a check is settled by a person or by the settle task.
+    /// </summary>
+    bool SettlesItself
+        => false;
+
+    /// <summary>
     /// Sends a batch.
     /// </summary>
     /// <param name="batch">The batch.</param>

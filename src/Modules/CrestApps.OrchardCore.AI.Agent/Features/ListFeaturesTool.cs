@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,10 +16,12 @@ public sealed class ListFeaturesTool : AIFunction
     public const string TheName = "listSiteFeature";
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
-    """
+    $$"""
     {
       "type": "object",
-      "properties": {},
+      "properties": {
+        {{TenantFeatureScope.TenantProperty}}
+      },
       "additionalProperties": false
     }
     """);
@@ -39,27 +42,38 @@ public sealed class ListFeaturesTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments);
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
-        var logger = arguments.Services.GetRequiredService<ILogger<ListFeaturesTool>>();
+        // Listing another tenant's features is managing them, so it needs the same permissions.
+        var tenant = TenantFeatureScope.ReadTenant(arguments);
 
-        if (logger.IsEnabled(LogLevel.Debug))
+        if (tenant is not null && !await AgentToolAuthorization.IsAuthorizedAsync(arguments.Services, OrchardCorePermissions.ManageFeatures))
         {
-            logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
+            return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
-        var shellFeaturesManager = arguments.Services.GetRequiredService<IShellFeaturesManager>();
-
-        var features = (await shellFeaturesManager.GetAvailableFeaturesAsync())
-            .Where(feature => !feature.EnabledByDependencyOnly && !feature.IsTheme());
-
-        var enabledFeatureIds = (await shellFeaturesManager.GetEnabledFeaturesAsync())
-            .Select(x => x.Id)
-            .ToHashSet();
-
-        if (logger.IsEnabled(LogLevel.Debug))
+        return await TenantFeatureScope.RunAsync(arguments.Services, tenant, async services =>
         {
-            logger.LogDebug("AI tool '{ToolName}' completed.", Name);
-        }
+            var logger = services.GetRequiredService<ILogger<ListFeaturesTool>>();
 
-        return JsonSerializer.Serialize(features.Select(feature => feature.AsAIObject(enabledFeatureIds.Contains(feature.Id))));
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
+            }
+
+            var shellFeaturesManager = services.GetRequiredService<IShellFeaturesManager>();
+
+            var features = (await shellFeaturesManager.GetAvailableFeaturesAsync())
+                .Where(feature => !feature.EnabledByDependencyOnly && !feature.IsTheme());
+
+            var enabledFeatureIds = (await shellFeaturesManager.GetEnabledFeaturesAsync())
+                .Select(x => x.Id)
+                .ToHashSet();
+
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug("AI tool '{ToolName}' completed.", Name);
+            }
+
+            return JsonSerializer.Serialize(features.Select(feature => feature.AsAIObject(enabledFeatureIds.Contains(feature.Id))));
+        });
     }
 }

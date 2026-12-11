@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.ServiceLevels;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.TimeTracker;
@@ -27,6 +28,7 @@ public sealed class TicketAgreementsStartup : StartupBase
         services.AddScoped<ITicketAgreementResolver, TicketAgreementResolver>();
         services.AddDisplayDriver<Agreement, TicketAgreementTermsDisplayDriver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTermsValidator, TicketAgreementTermsValidator>());
+        services.AddServiceLevelPolicyUsage<TicketAgreementPolicyUsage>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketAgreementDisplayDriver>();
     }

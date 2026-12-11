@@ -1,6 +1,3 @@
-using CrestApps.OrchardCore.Checkout;
-using CrestApps.OrchardCore.Checkout.Services;
-using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -11,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
-using OrchardCore.Modules;
 using OrchardCore.RateLimits;
 
 namespace CrestApps.OrchardCore.Orders.Controllers;
@@ -23,38 +19,24 @@ namespace CrestApps.OrchardCore.Orders.Controllers;
 /// </summary>
 public sealed class OrderViewController : Controller
 {
-    private const int FindLimit = 10;
-
-    private static readonly TimeSpan _findWindow = TimeSpan.FromDays(365);
-    private static readonly System.ComponentModel.DataAnnotations.EmailAddressAttribute _emailAddress = new();
-
     private readonly IOrderStore _orderStore;
     private readonly IOrderLinkService _orderLinks;
-    private readonly OrderLinksEmailBuilder _linksEmailBuilder;
-    private readonly IPaymentAttemptLimiter _limiter;
-    private readonly IClock _clock;
+    private readonly GuestOrderLookupService _lookup;
     private readonly IShapeFactory _shapeFactory;
-    private readonly ICommerceEmailSender _emailSender;
 
     internal readonly IStringLocalizer S;
 
     public OrderViewController(
         IOrderStore orderStore,
         IOrderLinkService orderLinks,
-        OrderLinksEmailBuilder linksEmailBuilder,
-        IPaymentAttemptLimiter limiter,
-        IClock clock,
+        GuestOrderLookupService lookup,
         IShapeFactory shapeFactory,
-        ICommerceEmailSender emailSender,
         IStringLocalizer<OrderViewController> stringLocalizer)
     {
         _orderStore = orderStore;
         _orderLinks = orderLinks;
-        _linksEmailBuilder = linksEmailBuilder;
-        _limiter = limiter;
-        _clock = clock;
+        _lookup = lookup;
         _shapeFactory = shapeFactory;
-        _emailSender = emailSender;
         S = stringLocalizer;
     }
 
@@ -130,20 +112,10 @@ public sealed class OrderViewController : Controller
     [RateLimitGroup(OrderConstants.FindRateLimitGroup)]
     public async Task<IActionResult> Track(TrackOrderViewModel model)
     {
-        var number = model.OrderNumber?.Trim().TrimStart('#');
-        var email = model.Email?.Trim();
-        Order order = null;
-
         // Both must match, and the guesses are limited, so a number alone or an email alone shows nothing.
-        if (!string.IsNullOrEmpty(number) && !string.IsNullOrEmpty(email) &&
-            await _limiter.AcquireAsync("track-order", HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"))
-        {
-            order = await _orderStore.FindByNumberAsync(number.ToUpperInvariant());
-        }
+        var order = await _lookup.FindAsync(model.OrderNumber, model.Email, HttpContext.Connection.RemoteIpAddress?.ToString(), HttpContext.RequestAborted);
 
-        if (order is { Status: OrderStatus.Paid } &&
-            string.Equals(order.CustomerEmail?.Trim(), email, StringComparison.OrdinalIgnoreCase) &&
-            await _orderLinks.CreateUrlAsync(order) is { } url)
+        if (order is not null && await _orderLinks.CreateUrlAsync(order) is { } url)
         {
             return Redirect(url);
         }
@@ -165,75 +137,21 @@ public sealed class OrderViewController : Controller
     [RateLimitGroup(OrderConstants.FindRateLimitGroup)]
     public async Task<IActionResult> Find(FindOrderViewModel model)
     {
-        var email = model.Email?.Trim();
-
-        if (string.IsNullOrEmpty(email) || !_emailAddress.IsValid(email))
+        // The answer is the same whether or not there are orders, so the page never tells who has bought here. The
+        // limits keep it from being used to send someone a flood of email.
+        if (!await _lookup.EmailLinksAsync(model.Email, HttpContext.Connection.RemoteIpAddress?.ToString(), HttpContext.RequestAborted))
         {
             ModelState.AddModelError(nameof(model.Email), S["Enter the email you placed the order with."]);
 
             return View(await LookupShapeAsync("OrderLookup", model.Email));
         }
 
-        // The answer is the same whether or not there are orders, so the page never tells who has bought here. The
-        // limits keep it from being used to send someone a flood of email.
-        if (await _limiter.AcquireAsync("find-order", HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown") &&
-            await _limiter.AcquireAsync("find-order-email", email.ToUpperInvariant()))
-        {
-            await SendLinksAsync(email);
-        }
-
-        return View("FindSent", await LookupShapeAsync("OrderLookupSent", email));
+        return View("FindSent", await LookupShapeAsync("OrderLookupSent", model.Email.Trim()));
     }
 
     // Find my order and its answer are the OrderLookup and OrderLookupSent shapes, so a theme can override them.
     private ValueTask<IShape> LookupShapeAsync(string shapeType, string email)
         => _shapeFactory.CreateAsync<FindOrderViewModel>(shapeType, model => model.Email = email);
-
-    private async Task SendLinksAsync(string email)
-    {
-        if (!_emailSender.CanSend)
-        {
-            return;
-        }
-
-        var since = _clock.UtcNow - _findWindow;
-        var (_, orders) = await _orderStore.PageAsync(new OrderQuery
-        {
-            CustomerEmail = email,
-            Statuses = [OrderStatus.Paid, OrderStatus.AwaitingPayment],
-        }, 0, FindLimit);
-
-        var recent = new List<(Order Order, string Url)>();
-
-        foreach (var order in orders.Where(order => order.CreatedUtc >= since))
-        {
-            if (await _orderLinks.CreateUrlAsync(order) is { } url)
-            {
-                recent.Add((order, url));
-            }
-        }
-
-        if (recent.Count == 0)
-        {
-            return;
-        }
-
-        await _emailSender.SendAsync(new CommerceEmail
-        {
-            To = email,
-            Reference = "Find my order",
-        }, async _ =>
-        {
-            var message = await _linksEmailBuilder.BuildAsync(recent);
-
-            return new CommerceEmailContent
-            {
-                Subject = message.Subject,
-                Text = message.Text,
-                Html = message.Html,
-            };
-        });
-    }
 
     // What is still owed on an order paid later, payable from its own link.
 }

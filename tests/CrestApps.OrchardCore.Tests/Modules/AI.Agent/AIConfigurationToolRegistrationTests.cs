@@ -25,6 +25,9 @@ public sealed class AIConfigurationToolRegistrationTests
         { ListAIToolsTool.TheName, false },
         { SaveAIProfileTool.TheName, false },
         { SetAIProfileCapabilitiesTool.TheName, true },
+        { GetAIProfileSettingsTool.TheName, false },
+        { UpdateAIProfileSettingsTool.TheName, true },
+        { ListAIPromptTemplatesTool.TheName, false },
         { DeleteAIProfileTool.TheName, true },
         { DiagnoseAIProfileTool.TheName, false },
         { ListAIProfileVersionsTool.TheName, false },
@@ -64,7 +67,7 @@ public sealed class AIConfigurationToolRegistrationTests
     }
 
     [Theory]
-    [InlineData(typeof(AIProfilesToolsStartup), 11, AIFeatureIds.Area)]
+    [InlineData(typeof(AIProfilesToolsStartup), 14, AIFeatureIds.Area)]
     [InlineData(typeof(AIPersonasToolsStartup), 3, AIConstants.Feature.Personas)]
     [InlineData(typeof(AIToolInstancesToolsStartup), 3, AIConstants.Feature.ToolInstances)]
     public void EachFeatureStartup_RegistersItsToolsAndRequiresItsFeature(Type startupType, int expectedCount, string featureId)

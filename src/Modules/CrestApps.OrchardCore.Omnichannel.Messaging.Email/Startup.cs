@@ -73,6 +73,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IEmailWebhookUrls, EmailWebhookUrls>();
         services.AddScoped<EmailConnectionFailures>();
         services.AddScoped<IEmailConnectionTester, EmailConnectionTester>();
+        services.AddScoped<EmailAddressSettingsEditor>();
 
         // The ways an address can send. A provider's HTTP API is added by another feature with AddEmailTransport.
         services.AddEmailTransport<OrchardCoreEmailTransport>();

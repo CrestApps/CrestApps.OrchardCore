@@ -4,6 +4,8 @@ using CrestApps.Core;
 using CrestApps.OrchardCore.Staff.Core.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
+using CrestApps.OrchardCore.Users;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,7 +15,8 @@ namespace CrestApps.OrchardCore.Staff.AI;
 /// Returns one staff member's record, to the people the staff profile page shows it to: those with
 /// <see cref="StaffPermissions.ViewStaff"/>, the people who manage the person, and the person themselves. The date of
 /// birth is returned only with <see cref="StaffPermissions.ViewSensitiveStaffData"/>, and pay only with
-/// <see cref="StaffPermissions.ManageStaffPay"/>, as the editor and the Pay card show them. The home base address and the
+/// <see cref="StaffPermissions.ManageStaffPay"/> and a password confirmed within the last minutes, as the editor and the
+/// Pay card show them; without the confirmation the result says how to confirm it. The home base address and the
 /// badge are never returned. The history lists the employment changes the profile shows.
 /// </summary>
 internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
@@ -126,8 +129,12 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
 
         var canSeeSensitive = await HasAsync(services, caller, StaffPermissions.ViewSensitiveStaffData);
         object pay = null;
+        string payHidden = null;
 
-        if (await HasAsync(services, caller, StaffPermissions.ManageStaffPay) && staff.TryGet<StaffPayRates>(out var rates) && rates is not null)
+        // Pay shows only after the caller confirmed their password within the last minutes, as the Pay card does.
+        if (await HasAsync(services, caller, StaffPermissions.ManageStaffPay)
+            && staff.TryGet<StaffPayRates>(out var rates) && rates is not null
+            && (payHidden = await PasswordConfirmationRequests.DescribeUnconfirmedAsync(services.GetService<IHttpContextAccessor>()?.HttpContext, "Pay", cancellationToken)) is null)
         {
             pay = new
             {
@@ -184,6 +191,7 @@ internal sealed class GetStaffMemberTool : StaffManagementAIToolBase
             capabilities = staff.Capabilities,
             history = historyResults,
             pay,
+            payHidden,
             sensitiveDataHidden = canSeeSensitive ? null : (bool?)true,
         });
     }

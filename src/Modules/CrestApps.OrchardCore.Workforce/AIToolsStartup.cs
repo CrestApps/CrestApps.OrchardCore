@@ -26,6 +26,36 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<SaveWorkerSchedulingPreferencesTool>(SaveWorkerSchedulingPreferencesTool.ToolName)
+            .WithTitle(S["Save Worker Scheduling Preferences"])
+            .WithDescription(S["Updates weekly minimum and maximum hours, daily maximum and weekly availability for a managed worker. Omitted fields stay unchanged. Availability replaces all lines, for example Tuesday 08:00-12:00 preferred."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite();
+
+        services.AddCoreAITool<GetWorkforceSettingTool>(GetWorkforceSettingTool.ToolName)
+            .WithTitle(S["Get Workforce Setting"])
+            .WithDescription(S["Returns the editable values and schema for a workforce setting. Omit id for the creation schema."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
+        services.AddCoreAITool<SaveWorkforceSettingTool>(SaveWorkforceSettingTool.ToolName)
+            .WithTitle(S["Save Workforce Setting"])
+            .WithDescription(S["Creates or changes a workforce setting. Use getWorkforceSetting first. Omit id to create. Supplied lists replace their previous contents."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite().RequireApproval();
+
+        services.AddCoreAITool<DeleteWorkforceSettingTool>(DeleteWorkforceSettingTool.ToolName)
+            .WithTitle(S["Delete Workforce Setting"])
+            .WithDescription(S["Deletes a workforce setting after checking its references. Use the exact kind and id."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsDestructive().RequireApproval();
+
+        services.AddCoreAITool<GetWorkforceSetupStatusTool>(GetWorkforceSetupStatusTool.ToolName)
+            .WithTitle(S["Get workforce setup status"])
+            .WithDescription(S["Reads the Workforce Get Started checklist and next steps."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
         services.AddCoreAITool<WhoIsWorkingTool>(WhoIsWorkingTool.ToolName)
             .WithTitle(S["Who is working"])
             .WithDescription(S["Lists who is on shift at a time in the teams the user manages."])
@@ -133,6 +163,11 @@ public sealed class TimeOffAdminAIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<RequestTimeOffForWorkerTool>(RequestTimeOffForWorkerTool.ToolName)
+            .WithTitle(S["Request time off for worker"])
+            .WithDescription(S["Previews or submits a request for a managed worker."])
+            .WithCategory(S["Workforce"]).Selectable();
+
         services.AddCoreAITool<ListTimeOffRequestsTool>(ListTimeOffRequestsTool.ToolName)
             .WithTitle(S["List time-off requests"])
             .WithDescription(S["Lists time-off requests of the teams the user manages, filtered by team, worker, status and dates, with the days asked for and the balance left. Use it for \"what is waiting for me\"."])
@@ -194,6 +229,24 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
         services.AddCoreAITool<ListTimesheetsTool>(ListTimesheetsTool.ToolName)
             .WithTitle(S["List timesheets"])
             .WithDescription(S["Lists timesheets filtered by pay period, team, worker and status, with each one's total and worked hours and open exceptions."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
+        services.AddCoreAITool<LockTimesheetsTool>(LockTimesheetsTool.ToolName)
+            .WithTitle(S["Lock timesheets"])
+            .WithDescription(S["Permanently locks approved timesheets for an ended pay period. Locked timesheets cannot be reopened."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite().RequireApproval();
+
+        services.AddCoreAITool<RenewTimeClockKioskAddressTool>(RenewTimeClockKioskAddressTool.ToolName)
+            .WithTitle(S["Renew time clock kiosk address"])
+            .WithDescription(S["Invalidates the old kiosk address. Open the kiosk editor on the same server within five minutes to copy the replacement once."])
+            .WithCategory(S["Workforce"])
+            .Selectable().AsWrite().RequireApproval();
+
+        services.AddCoreAITool<ListPastPayrollExportsTool>(ListPastPayrollExportsTool.ToolName)
+            .WithTitle(S["List past payroll exports"])
+            .WithDescription(S["Lists retained payroll exports and their permission-checked download links."])
             .WithCategory(S["Workforce"])
             .Selectable();
 
@@ -269,6 +322,97 @@ public sealed class TimeClockAdminAIToolsStartup : StartupBase
         services.AddCoreAITool<GetWorkerTimeClockTool>(GetWorkerTimeClockTool.ToolName)
             .WithTitle(S["Get worker time clock"])
             .WithDescription(S["Gets a worker's time clock setup: the policy that applies, whether they have a kiosk PIN, whether they are clocked in, and their attendance points."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+    }
+}
+
+[Feature(WorkforceConstants.Features.ShiftPlanning)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class ScheduleChangeAIToolsStartup(IStringLocalizer<ScheduleChangeAIToolsStartup> S) : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<ListScheduleChangesTool>(ListScheduleChangesTool.ToolName)
+            .WithTitle(S["List schedule changes"])
+            .WithDescription(S["Lists changes to a published schedule."])
+            .WithCategory(S["Workforce"]).Selectable();
+    }
+}
+
+/// <summary>Registers the tools that also require the ShiftPlanning feature.</summary>
+[Feature(WorkforceConstants.Features.Portal)]
+[RequireFeatures(AIFeatureIds.Agent, WorkforceConstants.Features.ShiftPlanning)]
+public sealed class MyShiftToolsStartup(IStringLocalizer<MyShiftToolsStartup> S) : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SaveMyAvailabilityTool>(SaveMyAvailabilityTool.ToolName)
+            .WithTitle(S["Save my availability"])
+            .WithDescription(S["Reads your weekly availability. Supply availability to replace all days, one per line, for example Tuesday 08:00-12:00 preferred or Saturday unavailable."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
+        services.AddCoreAITool<OfferMyShiftTool>(OfferMyShiftTool.ToolName)
+            .WithTitle(S["Offer my shift"])
+            .WithDescription(S["Offers one of your upcoming shifts. Omit the target for an open offer. Supply both target ids for a swap."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
+        services.AddCoreAITool<RespondToShiftTradeTool>(RespondToShiftTradeTool.ToolName)
+            .WithTitle(S["Respond to shift trade"])
+            .WithDescription(S["Lists current trades when no id is given. With an id, accept or reject an offer or cancel your own."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+    }
+}
+
+/// <summary>Registers the tools that also require the Portal feature.</summary>
+[Feature(WorkforceConstants.Features.TimeOff)]
+[RequireFeatures(AIFeatureIds.Agent, WorkforceConstants.Features.Portal)]
+public sealed class MyTimeOffToolsStartup(IStringLocalizer<MyTimeOffToolsStartup> S) : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<ListMyTimeOffRequestsTool>(ListMyTimeOffRequestsTool.ToolName)
+            .WithTitle(S["List my time off requests"])
+            .WithDescription(S["Lists up to 50 of your own time off requests with dates, status and id."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
+        services.AddCoreAITool<CancelMyTimeOffRequestTool>(CancelMyTimeOffRequestTool.ToolName)
+            .WithTitle(S["Cancel my time off request"])
+            .WithDescription(S["Lists your requests when id is omitted. With an id, withdraws or cancels your own request."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+    }
+}
+
+/// <summary>Registers the tools that also require the Portal feature.</summary>
+[Feature(WorkforceConstants.Features.TimeClock)]
+[RequireFeatures(AIFeatureIds.Agent, WorkforceConstants.Features.Portal)]
+public sealed class MyTimeClockToolsStartup(IStringLocalizer<MyTimeClockToolsStartup> S) : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<GetMyTimesheetTool>(GetMyTimesheetTool.ToolName)
+            .WithTitle(S["Get my timesheet"])
+            .WithDescription(S["Reads your timesheet for the period containing date (yyyy-MM-dd), or today."])
+            .WithCategory(S["Workforce"])
+            .Selectable();
+
+        services.AddCoreAITool<SubmitMyTimesheetTool>(SubmitMyTimesheetTool.ToolName)
+            .WithTitle(S["Submit my timesheet"])
+            .WithDescription(S["Submits your timesheet. Ask the worker to confirm that the hours are complete and correct before setting attest to true."])
+            .WithCategory(S["Workforce"])
+            .Selectable().RequireApproval();
+
+        services.AddCoreAITool<RequestPunchCorrectionTool>(RequestPunchCorrectionTool.ToolName)
+            .WithTitle(S["Request punch correction"])
+            .WithDescription(S["Asks your manager to add a missed punch. Give the kind, date (yyyy-MM-dd), local work time (HH:mm) and reason."])
             .WithCategory(S["Workforce"])
             .Selectable();
     }

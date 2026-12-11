@@ -35,6 +35,7 @@ public sealed class RequestTimeOffTool : WorkforceAIToolBase
             "endDate": { "type": "string", "description": "The last day, as yyyy-MM-dd; the first day when left out." },
             "startTime": { "type": "string", "description": "Optional. For part of one day, when it starts (HH:mm)." },
             "endTime": { "type": "string", "description": "Optional. For part of one day, when it ends (HH:mm)." },
+            "checkOnly": { "type": "boolean", "description": "Preview the amount and outcome without submitting." },
             "reason": { "type": "string", "description": "Optional. Why." }
           },
           "required": [ "typeName", "startDate" ],
@@ -66,8 +67,13 @@ public sealed class RequestTimeOffTool : WorkforceAIToolBase
             return "Your account isn't linked to a worker, so you can't ask for time off.";
         }
 
+        return await RequestAsync(arguments, services, user, worker.ItemId, true, cancellationToken);
+    }
+
+    internal static async Task<object> RequestAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, string workerId, bool selfService, CancellationToken cancellationToken)
+    {
         var typeName = Read(arguments, "typeName");
-        var types = (await services.GetRequiredService<ITimeOffTypeManager>().ListEnabledAsync(cancellationToken)).Where(type => type.VisibleToWorkers).ToList();
+        var types = (await services.GetRequiredService<ITimeOffTypeManager>().ListEnabledAsync(cancellationToken)).Where(type => !selfService || type.VisibleToWorkers).ToList();
         var type = types.FirstOrDefault(item => WorkforceNames.Normalize(item.Name) == WorkforceNames.Normalize(typeName));
 
         if (type is null)
@@ -84,7 +90,7 @@ public sealed class RequestTimeOffTool : WorkforceAIToolBase
 
         var input = new TimeOffRequestInput
         {
-            WorkerId = worker.ItemId,
+            WorkerId = workerId,
             TypeId = type.ItemId,
             StartDate = start.Value,
             EndDate = ReadDate(arguments, "endDate") ?? start.Value,
@@ -92,6 +98,30 @@ public sealed class RequestTimeOffTool : WorkforceAIToolBase
             EndTime = TimeOnly.TryParse(Read(arguments, "endTime"), System.Globalization.CultureInfo.InvariantCulture, out var endTime) ? endTime : null,
             Reason = Read(arguments, "reason"),
         };
+        var check = false;
+        if (arguments.ContainsKey("checkOnly") && !bool.TryParse(Read(arguments, "checkOnly"), out check) ||
+            arguments.ContainsKey("endDate") && ReadDate(arguments, "endDate") is null ||
+            arguments.ContainsKey("startTime") && input.StartTime is null ||
+            arguments.ContainsKey("endTime") && input.EndTime is null)
+        {
+            return "Check the dates, times and checkOnly flag. Nothing was submitted.";
+        }
+
+        if (check)
+        {
+            var preview = await services.GetRequiredService<ITimeOffRequestService>().PreviewAsync(input, cancellationToken);
+            return JsonSerializer.Serialize(new
+            {
+                submitted = false,
+                preview.Amount,
+                preview.TimeZoneId,
+                preview.OverlappingShifts,
+                preview.FullDates,
+                outcome = preview.Outcome.ToString(),
+                preview.Problems,
+            }, JsonOptions);
+        }
+
         var result = await services.GetRequiredService<ITimeOffRequestService>().SubmitAsync(input, user.Identity?.Name, cancellationToken);
 
         if (!result.Succeeded)

@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Inventory.Core.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Inventory.Services;
 using CrestApps.OrchardCore.Inventory.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -34,7 +35,7 @@ public sealed class InventoryPartDisplayDriver : ContentPartDisplayDriver<Invent
             model.TrackInventory = part.TrackInventory;
             model.AllowBackorder = part.AllowBackorder;
             model.LowStockThreshold = part.LowStockThreshold;
-            model.ReleaseDate = part.ReleaseDateUtc?.Date;
+            model.ReleaseDate = InventoryPartRules.ToReleaseDay(part.ReleaseDateUtc);
             model.DefaultLowStockThreshold = (await _siteService.GetSettingsAsync<InventorySettings>()).DefaultLowStockThreshold;
             model.IsNew = context.IsNew;
 
@@ -53,7 +54,7 @@ public sealed class InventoryPartDisplayDriver : ContentPartDisplayDriver<Invent
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (model.LowStockThreshold is < 0)
+        if (!InventoryPartRules.IsThreshold(model.LowStockThreshold))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.LowStockThreshold), S["The low-stock threshold can't be negative."]);
         }
@@ -63,7 +64,7 @@ public sealed class InventoryPartDisplayDriver : ContentPartDisplayDriver<Invent
         part.LowStockThreshold = model.LowStockThreshold;
 
         // A day, kept as noon UTC on it, so it reads as the same day in any time zone the store or its buyers are in.
-        part.ReleaseDateUtc = model.ReleaseDate is { } date ? DateTime.SpecifyKind(date.Date.AddHours(12), DateTimeKind.Utc) : null;
+        part.ReleaseDateUtc = InventoryPartRules.ToStoredReleaseDate(model.ReleaseDate);
 
         return Edit(part, context);
     }

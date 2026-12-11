@@ -212,7 +212,7 @@ The module that owns a type registers an `ISourceAccess` for it (see [Banking: w
 
 ## AI tools
 
-With the AI feature on, `listApprovalRequests`, `getApprovalRequest` and `decideApprovalRequest` let an AI profile list the requests waiting for the user, read one, and approve or reject it with the rules above; deciding asks the user for approval first. Approval policies are the read-only `approvalPolicy` record kind. See [Approval tools](../ai/tools.md#approval-tools).
+With the AI feature on, `listApprovalRequests`, `getApprovalRequest`, `decideApprovalRequest` and `withdrawApprovalRequest` let an AI profile list the requests waiting for the user, read one, approve or reject it, and withdraw one with a reason, with the rules above; deciding and withdrawing ask the user for approval first. Approval policies are the `approvalPolicy` record kind, read with the record tools and written with `saveApprovalPolicy` and `deleteApprovalPolicy` (with **Manage approval policies**; both ask for approval), which apply the policy editor's rules. See [Approval tools](../ai/tools.md#approval-tools).
 
 ## Reference
 

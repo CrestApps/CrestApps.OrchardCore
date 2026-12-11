@@ -158,23 +158,17 @@ public sealed class ClassifiedsController : Controller
 
     [Authorize]
     [HttpGet("account/listings", Name = "ClassifiedsOwn")]
-    public async Task<IActionResult> Own([FromServices] ISession session, [FromServices] IContentDefinitionManager contentDefinitionManager)
+    public async Task<IActionResult> Own()
     {
         var listings = await _classifieds.ListOwnAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
         var types = await _classifieds.ListTypesAsync();
-        var upgradeTypes = (await contentDefinitionManager.ListTypeDefinitionsAsync())
-            .Where(type => type.HasPart(nameof(ClassifiedUpgradePart)))
-            .Select(type => type.Name)
-            .ToArray();
-        var upgrades = upgradeTypes.Length == 0
-            ? []
-            : await session.Query<ContentItem, ContentItemIndex>(index => index.Published && index.ContentType.IsIn(upgradeTypes)).Take(20).ListAsync(HttpContext.RequestAborted);
+        var upgrades = await _classifieds.ListUpgradesAsync(cancellationToken: HttpContext.RequestAborted);
 
         return View("Own", await _shapeFactory.CreateAsync<ClassifiedOwnViewModel>("ClassifiedsOwn", model =>
         {
             model.Listings = [.. listings];
             model.Types = [.. types.Select(type => (type.ContentType, type.DisplayName))];
-            model.Upgrades = [.. upgrades.Select(item => (item.ContentItemId, item.DisplayText, item.TryGet<ClassifiedUpgradePart>(out var upgrade) ? upgrade : new ClassifiedUpgradePart()))];
+            model.Upgrades = [.. upgrades.Select(entry => (entry.Product.ContentItemId, entry.Product.DisplayText, entry.Upgrade))];
         }));
     }
 
@@ -257,14 +251,7 @@ public sealed class ClassifiedsController : Controller
 
     // The latest version of one of the signed-in user's listings.
     private async Task<ContentItem> GetOwnAsync(string contentItemId)
-    {
-        if (User.Identity?.IsAuthenticated != true || string.IsNullOrEmpty(contentItemId))
-        {
-            return null;
-        }
-
-        var item = await _contentManager.GetAsync(contentItemId, VersionOptions.Latest);
-
-        return item is not null && item.Has<ClassifiedPart>() && string.Equals(item.Owner, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal) ? item : null;
-    }
+        => User.Identity?.IsAuthenticated == true
+            ? await _classifieds.GetOwnAsync(contentItemId, User.FindFirstValue(ClaimTypes.NameIdentifier))
+            : null;
 }

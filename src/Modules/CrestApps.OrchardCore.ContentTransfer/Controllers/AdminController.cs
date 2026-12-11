@@ -339,7 +339,6 @@ public sealed class AdminController : Controller, IUpdateModel
                     return BuildUploadErrorResult(ContentTransferUploadError.MaxFileSizeExceeded);
                 }
 
-                var extension = Path.GetExtension(file.FileName);
                 var formatProvider = ContentImportRowTypes.ResolveImportFormat(_formatProviders, file.FileName, contentTypeId);
 
                 if (formatProvider == null)
@@ -365,37 +364,9 @@ public sealed class AdminController : Controller, IUpdateModel
                     return BadRequest(new { error = GetModelErrorMessage() });
                 }
 
-                // The rows may be of the related types the person may also import, such as questions of other kinds.
-                if (contentTypeDefinition is not null)
-                {
-                    var rowContentTypes = await GetRowContentTypesAsync(contentTypeDefinition);
-                    importContent.Alter<ImportContentOptionsPart>(options => options.RowContentTypes = rowContentTypes);
-                }
-
-                var fileName = Guid.NewGuid() + extension;
-                var storedFileName = await _contentTransferFileStore.CreateFileFromStreamAsync(fileName, file.OpenReadStream(), false);
-
-                var entry = new ContentTransferEntry()
-                {
-                    EntryId = IdGenerator.GenerateId(),
-                    ContentType = recordImporter?.Name ?? contentTypeId,
-                    Owner = CurrentUserId(),
-                    Author = User.Identity.Name,
-                    UploadedFileName = file.FileName,
-                    StoredFileName = storedFileName,
-                    Status = ContentTransferEntryStatus.Pending,
-                    Direction = ContentTransferDirection.Import,
-                    CreatedUtc = _clock.UtcNow,
-                };
-
-                importContent.CopyPropertiesTo(entry);
-
-                // The background import links its spans to this request.
-                ContentTransferDiagnostics.SetTraceParent(entry);
-
-                await _session.SaveAsync(entry, false, collection: null, cancellationToken: CancellationToken.None);
-                await _session.SaveChangesAsync();
-                TriggerImportProcessing(entry.EntryId);
+                await using var stream = file.OpenReadStream();
+                var entry = await ContentTransferQueue.ImportAsync(HttpContext.RequestServices, User, contentTypeDefinition,
+                    importContent, file.FileName, stream, HttpContext.RequestAborted);
 
                 ContentTransferDiagnostics.Add(ContentTransferDiagnostics.ImportUploads, 1, CrestAppsOrchardCoreTelemetry.OutcomeTag, ContentTransferDiagnostics.OutcomeAccepted);
                 ContentTransferDiagnostics.Record(ContentTransferDiagnostics.UploadSize, file.Length, new TagList
@@ -606,18 +577,7 @@ public sealed class AdminController : Controller, IUpdateModel
         }
 
         // Build the queued-export entry up front so contributed export options can be persisted onto it.
-        var entry = new ContentTransferEntry()
-        {
-            EntryId = IdGenerator.GenerateId(),
-            ContentType = contentTypeId,
-            Owner = CurrentUserId(),
-            Author = User.Identity.Name,
-            UploadedFileName = $"{contentTypeDefinition.Name}_Export{formatProvider.FileExtension}",
-            StoredFileName = $"{contentTypeDefinition.Name}_Export_{Guid.NewGuid():N}{formatProvider.FileExtension}",
-            Status = ContentTransferEntryStatus.New,
-            Direction = ContentTransferDirection.Export,
-            CreatedUtc = _clock.UtcNow,
-        };
+        var entry = ContentTransferQueue.NewExport(User, contentTypeId, formatProvider.FileExtension, _clock.UtcNow);
 
         // Let modules read back their contributed export options and persist them onto the entry. A driver
         // may set RequiresQueue when its options depend on the persisted entry being read by the background
@@ -693,12 +653,7 @@ public sealed class AdminController : Controller, IUpdateModel
                 });
             }
 
-            // The background export links its spans to this request.
-            ContentTransferDiagnostics.SetTraceParent(entry);
-
-            await _session.SaveAsync(entry, false, collection: null, cancellationToken: CancellationToken.None);
-            await _session.SaveChangesAsync();
-            TriggerExportProcessing(entry.EntryId);
+            await ContentTransferQueue.EnqueueAsync(_session, entry, HttpContext.RequestAborted);
 
             await _notifier.InformationAsync(H["The export has been queued for background processing. You can download it from Bulk Export when it is ready."]);
 
@@ -936,7 +891,7 @@ public sealed class AdminController : Controller, IUpdateModel
         }
 
         await _contentTransferEntryManager.ResumeImportAsync(entry.EntryId);
-        TriggerImportProcessing(entry.EntryId);
+        ContentTransferQueue.TriggerImportProcessing(entry.EntryId);
         await _notifier.SuccessAsync(H["The import will resume in the background shortly."]);
 
         return RedirectTo(returnUrl);
@@ -1390,46 +1345,6 @@ public sealed class AdminController : Controller, IUpdateModel
             && entry.ProcessSaveUtc.HasValue
             && (_clock.UtcNow - entry.ProcessSaveUtc.Value).TotalMinutes > 10;
 
-    private static void TriggerImportProcessing(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "import");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-import-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_import",
-                    parent,
-                    jobScope => BackgroundTasks.ImportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
-        });
-    }
-
-    private static void TriggerExportProcessing(string entryId)
-    {
-        var traceParent = TraceContextPropagation.Capture();
-
-        ContentTransferDiagnostics.Add(ContentTransferDiagnostics.JobsTriggered, 1, ContentTransferDiagnostics.JobTag, "export");
-
-        ShellScope.AddDeferredTask(async scope =>
-        {
-            await HttpBackgroundJob.ExecuteAfterEndOfRequestAsync(
-                $"content-transfer-export-{entryId}",
-                entryId,
-                traceParent,
-                static (backgroundScope, id, parent) => RunJobAsync(
-                    backgroundScope,
-                    "contenttransfer_export",
-                    parent,
-                    jobScope => BackgroundTasks.ExportFilesBackgroundTask.ProcessEntriesAsync(jobScope.ServiceProvider, id, CancellationToken.None)));
-        });
-    }
-
     private static void TriggerEntryDeletion(string entryId)
     {
         var traceParent = TraceContextPropagation.Capture();
@@ -1500,33 +1415,6 @@ public sealed class AdminController : Controller, IUpdateModel
         return extensions.Count == 0
             ? S["No file formats are currently enabled."]
             : S["Only the enabled file formats are supported: {0}.", string.Join(", ", extensions)];
-    }
-
-    // The content types the rows of an import may be: the related types the person may also import.
-    private async Task<string[]> GetRowContentTypesAsync(ContentTypeDefinition contentTypeDefinition)
-    {
-        var candidates = ContentImportRowTypes.Collect(HttpContext.RequestServices.GetServices<IContentImportRowTypeProvider>(), contentTypeDefinition);
-
-        if (candidates.Count < 2)
-        {
-            return [];
-        }
-
-        var allowed = new List<string> { contentTypeDefinition.Name };
-
-        foreach (var type in candidates.Skip(1))
-        {
-            var definition = await _contentDefinitionManager.GetTypeDefinitionAsync(type);
-
-            if (definition is not null &&
-                definition.GetSettings<ContentTypeTransferSettings>().AllowBulkImport &&
-                await _authorizationService.AuthorizeAsync(User, ContentTransferPermissions.ImportContentFromFile, (object)type))
-            {
-                allowed.Add(type);
-            }
-        }
-
-        return allowed.Count < 2 ? [] : [.. allowed];
     }
 
     private static string GetFileFormatLabel(IContentTransferFileFormatProvider provider)

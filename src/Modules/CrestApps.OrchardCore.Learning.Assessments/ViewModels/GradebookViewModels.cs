@@ -46,6 +46,22 @@ public class GradeScaleEditViewModel
 }
 
 /// <summary>
+/// The fields of a grade scale that the AI record tools set: its name and its bands.
+/// </summary>
+public class GradeScaleRecordEditViewModel
+{
+    /// <summary>
+    /// Gets or sets the name.
+    /// </summary>
+    public string Name { get; set; }
+
+    /// <summary>
+    /// Gets or sets the bands: a lowest percentage, a label and whether the band passes.
+    /// </summary>
+    public IList<GradeBandRowViewModel> Bands { get; set; } = [];
+}
+
+/// <summary>
 /// A band row.
 /// </summary>
 public class GradeBandRowViewModel

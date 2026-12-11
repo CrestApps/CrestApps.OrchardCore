@@ -36,7 +36,7 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Tenant Hierarchy Agent"];
-            agent.Description = S["Works with this parent tenant's child tenants: lists them, creates a child tenant and starts its setup, renames it, suspends, resumes or reloads it, retries a failed setup, turns its features on or off, decides which parent users and roles may enter it and with which child roles, and removes, restores or discards it. Hand it any job about child tenants, their features or who may enter them. Pass the child tenant names or addresses, the setup recipe, the features, the user names, emails or roles, and the state the user asked for."];
+            agent.Description = S["Works with this parent tenant's child tenants: lists them, creates a child tenant and starts its setup, renames it, suspends, resumes or reloads it, retries a failed setup, turns its features on or off, decides which parent users and roles may enter it and with which child roles, and removes, restores or discards it; for the signed-in user, it lists the child tenants they may enter and ends their own child-tenant sessions. Hand it any job about child tenants, their features, who may enter them, or which ones the user can open. Pass the child tenant names or addresses, the setup recipe, the features, the user names, emails or roles, and the state the user asked for."];
             agent.Instructions = """
                 You work with this parent tenant's child tenants.
                 - Start with listChildTenants: every other child tenant tool needs the entry id it returns. Ask it for the limits and setup recipes before you create a child tenant with saveChildTenant.
@@ -44,6 +44,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Call listChildTenantFeatures for the exact feature ids before setChildTenantFeatures; the child tenant must be running.
                 - Read the current grants with listChildTenantAccessGrants before grantChildTenantAccess or revokeChildTenantAccess; it also lists the parent roles and child roles a grant can use.
                 - removeChildTenant removes only a suspended child tenant and needs its exact display name as confirmation. restoreChildTenant cancels a pending removal during the grace period; the tenant stays suspended until changeChildTenantState resumes it.
+                - listMyChildTenants and endMyChildTenantSessions act only for the signed-in user: the child tenants they may open now (with the link), and signing them out of every child tenant.
                 """;
 
             agent.AddTools(
@@ -58,7 +59,9 @@ public sealed class AIAgentStartup : StartupBase
                 RevokeChildTenantAccessTool.TheName,
                 RemoveChildTenantTool.TheName,
                 RestoreChildTenantTool.TheName,
-                DiscardChildTenantTool.TheName);
+                DiscardChildTenantTool.TheName,
+                ListMyChildTenantsTool.TheName,
+                EndMyChildTenantSessionsTool.TheName);
         });
     }
 }

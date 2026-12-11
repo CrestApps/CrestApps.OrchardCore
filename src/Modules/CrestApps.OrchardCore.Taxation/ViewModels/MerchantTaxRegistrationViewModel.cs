@@ -27,6 +27,7 @@ public class MerchantTaxRegistrationViewModel
     /// <summary>
     /// Gets or sets the number the tax authority gave.
     /// </summary>
+    [SensitiveValue]
     public string RegistrationNumber { get; set; }
 
     /// <summary>

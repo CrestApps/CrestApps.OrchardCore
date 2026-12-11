@@ -1,9 +1,7 @@
 using CrestApps.Core.AI.Agents;
-using CrestApps.OrchardCore.AI.Agent.OpenId;
 using CrestApps.OrchardCore.AI.Agent.RateLimits;
 using CrestApps.OrchardCore.AI.Agent.Secrets;
 using CrestApps.OrchardCore.AI.Agent.Settings;
-using CrestApps.OrchardCore.AI.Agent.SharedLinks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -11,8 +9,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the Security Agent. It carries the tools for OpenID Connect, secrets, rate limits and shared links, each while
-/// its feature is on, and is listed when any of them is; the site settings tools only support it.
+/// Adds the Security Agent. It carries the tools for secrets, rate limits and approval policies, each while its feature
+/// is on, and is listed when any of them is; the record and site settings tools only support it. The OpenID tools moved
+/// to the OpenID Agent and the shared-link tools to the Data Pipelines Agent (issue 1412, O10, O11, O13).
 /// </summary>
 public sealed class SecurityAgentStartup : StartupBase
 {
@@ -38,28 +37,31 @@ public sealed class SecurityAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Security Agent"];
-            agent.Description = S["Works with the site's security: lists and reads OpenID Connect client applications and scopes, lists secrets without their values, lists rate-limit policies and turns them on or off, lists, revokes and deletes shared links, and reads and changes security settings. Hand it any job about OpenID apps, secrets, rate limits, shared links or security settings. Pass the application, secret, policy or link names and the settings the user gave."];
+            agent.Description = S["Works with the site's security: lists secrets without their values, deletes a secret, moves secrets to another store and moves credentials that features keep in their settings into secrets, lists, creates, changes, copies, turns on or off and deletes rate-limit policies, reads and changes approval policies (who approves pay runs and other money), and reads and changes security settings. It does not manage OpenID apps (the OpenID Agent does) or shared links (the Data Pipelines Agent does). Hand it any job about secrets, rate limits, approval policies or security settings. Pass the secret, store, policy names and the settings the user gave."];
             agent.Instructions = """
                 You work with the site's security setup.
-                - OpenID applications and scopes can only be listed and read here, and getOpenIdApplication never returns the client secret.
-                - listSecrets never returns a secret's value. Use it to find a secret's name or to spot secrets that are about to expire.
-                - Read the policies with listRateLimitPolicies before setRateLimitPolicyEnabled, and change only the ones the job names: a global policy with a low limit can lock everyone out, and disabling one removes that protection.
-                - To stop a shared link from working, use revokeSharedLink. deleteSharedLink also deletes what it shared and can't be undone.
+                - listSecrets never returns a secret's value. Use it to find a secret's name or store, or to spot secrets that are about to expire. No secret value ever passes through chat: a person types it on the Secrets page.
+                - deleteSecret can't be undone and the features that use the secret stop authenticating. moveSecretsToStore moves one or all secrets between writable stores. migrateCredentialsToSecrets first lists what can be moved; move only what the job names.
+                - Read the policies with listRateLimitPolicies before saveRateLimitPolicy, setRateLimitPolicyEnabled or deleteRateLimitPolicy, and change only the ones the job names: a global policy with a low limit can lock everyone out, and removing one that protects sign-in takes that protection away. When a tool asks to confirm, tell the person and ask before you call again.
+                - Approval policies: read them with listRecords and getRecord and the kind approvalPolicy; change one with saveApprovalPolicy (its stages replace all stages) and delete one with deleteApprovalPolicy.
                 - For security settings, find the group with listSiteSettingsGroups, read it with getSiteSettings, and send only the fields to change to updateSiteSettings.
                 """;
 
             agent.AddTools(
-                ListOpenIdApplicationsTool.TheName,
-                GetOpenIdApplicationTool.TheName,
-                ListOpenIdScopesTool.TheName,
                 ListSecretsTool.TheName,
+                DeleteSecretTool.TheName,
+                MoveSecretsToStoreTool.TheName,
+                MigrateCredentialsToSecretsTool.TheName,
                 ListRateLimitPoliciesTool.TheName,
+                SaveRateLimitPolicyTool.TheName,
                 SetRateLimitPolicyEnabledTool.TheName,
-                ListSharedLinksTool.TheName,
-                RevokeSharedLinkTool.TheName,
-                DeleteSharedLinkTool.TheName);
+                DeleteRateLimitPolicyTool.TheName,
+                "saveApprovalPolicy",
+                "deleteApprovalPolicy");
 
             agent.AddSupportingTools(
+                "listRecords",
+                "getRecord",
                 ListSiteSettingsGroupsTool.TheName,
                 GetSiteSettingsTool.TheName,
                 UpdateSiteSettingsTool.TheName);

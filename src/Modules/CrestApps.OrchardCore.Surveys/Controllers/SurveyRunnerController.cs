@@ -785,19 +785,12 @@ public sealed class SurveyRunnerController : Controller
         }
 
         var model = new MySurveyResponsesViewModel();
-        var responses = await _counter.ListForUserAsync(identity.UserId, SurveysConstants.PageSize);
-        var surveys = (await _surveyStore.GetAsync(responses.Select(response => response.SurveyId).Distinct(StringComparer.Ordinal)))
-            .ToDictionary(survey => survey.ItemId, StringComparer.Ordinal);
 
-        foreach (var response in responses)
+        // The shared SurveyMyResponses, which the AI tool of a person's own responses lists through too. The respondent
+        // sees the version they answered, never the author's unpublished draft.
+        foreach (var item in await HttpContext.RequestServices.GetRequiredService<SurveyMyResponses>().ListAsync(identity.UserId, SurveysConstants.PageSize, HttpContext.RequestAborted))
         {
-            if (surveys.TryGetValue(response.SurveyId, out var survey))
-            {
-                // The respondent sees the version they answered, never the author's unpublished draft.
-                var title = (await _versions.GetAsync(survey, response))?.Definition?.Title;
-
-                model.Items.Add((response, survey, string.IsNullOrWhiteSpace(title) ? survey.Title : title));
-            }
+            model.Items.Add((item.Response, item.Survey, item.Title));
         }
 
         return View("My", model);

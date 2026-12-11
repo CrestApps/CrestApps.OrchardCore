@@ -49,6 +49,11 @@ internal sealed class RecordContactOptOutTool : AIFunction
           "type": "string",
           "description": "The content item ID of the CRM contact who asked, when known. Their do-not-call, do-not-text or do-not-e-mail flag is set."
         },
+        "purpose": {
+          "type": "string",
+          "enum": ["any", "marketing"],
+          "description": "any (the default): no contact at all on the channel. marketing, for e-mail only: stop marketing (campaigns and newsletters, every mailing list) but keep order and support e-mail; it is kept against the address, like 'stop all marketing' on the e-mail preferences page."
+        },
         "reason": {
           "type": "string",
           "description": "Optional short note on how the request came in, for example asked on a call. Kept with the opt-out."
@@ -63,7 +68,7 @@ internal sealed class RecordContactOptOutTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Records that a person asked not to be contacted on a channel (phone calls, text messages or e-mail) at a phone number or e-mail address, for example when a customer asks to stop. With a contactId the contact's do-not-call, do-not-text or do-not-e-mail flag is set; without one the opt-out is kept against the address. Opted-out numbers and addresses are skipped by every send, dial and campaign from then on. It only records opt-outs; it never opts anyone back in.";
+    public override string Description => "Records that a person asked not to be contacted on a channel (phone calls, text messages or e-mail) at a phone number or e-mail address, for example when a customer asks to stop. With a contactId the contact's do-not-call, do-not-text or do-not-e-mail flag is set; without one the opt-out is kept against the address. With purpose marketing, for e-mail, only marketing stops (campaigns, newsletters and every mailing list) and order and support e-mail still goes out. Opted-out numbers and addresses are skipped by every send, dial and campaign from then on. It only records opt-outs; it never opts anyone back in.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -117,7 +122,25 @@ internal sealed class RecordContactOptOutTool : AIFunction
             return "Nothing was recorded: give the phone number in E.164 form, such as +15551234567.";
         }
 
-        var contactId = AIModuleTools.ReadString(arguments, "contactId");
+        var marketing = AIModuleTools.ReadString(arguments, "purpose")?.ToLowerInvariant() switch
+        {
+            null or "any" => false,
+            "marketing" => true,
+            _ => (bool?)null,
+        };
+
+        if (marketing is null)
+        {
+            return "Nothing was recorded: purpose must be any or marketing.";
+        }
+
+        if (marketing.Value && channel != ConsentChannels.Email)
+        {
+            return "Nothing was recorded: purpose marketing is for e-mail only. Leave it out to stop all calls or text messages.";
+        }
+
+        // A marketing opt-out is kept against the address: a contact's flags stop the whole channel.
+        var contactId = marketing.Value ? null : AIModuleTools.ReadString(arguments, "contactId");
 
         if (contactId is not null)
         {
@@ -144,6 +167,7 @@ internal sealed class RecordContactOptOutTool : AIFunction
         await services.GetRequiredService<IConsentService>().RecordAsync(channel, address, new ConsentChange
         {
             OptedOut = true,
+            Purpose = marketing.Value ? ConsentPurposes.Marketing : null,
             Source = string.IsNullOrEmpty(reason) ? Source : $"{Source}: {reason}",
             ContactKind = contactId is null ? null : ConsentContactKinds.Contact,
             ContactId = contactId,
@@ -162,7 +186,10 @@ internal sealed class RecordContactOptOutTool : AIFunction
             channel,
             address,
             contactId,
-            message = contactId is null
+            purpose = marketing.Value ? "marketing" : "any",
+            message = marketing.Value
+                ? $"{address} is now opted out of marketing e-mail: campaigns, newsletters and any mailing list. Order and support e-mail still reaches it."
+                : contactId is null
                 ? $"{address} is now opted out of {how}. Opted-out numbers and addresses are skipped by every send, dial and campaign."
                 : $"The contact is now opted out of {how} at {address}. Opted-out numbers and addresses are skipped by every send, dial and campaign; the flag can be cleared on the contact's page.",
         });

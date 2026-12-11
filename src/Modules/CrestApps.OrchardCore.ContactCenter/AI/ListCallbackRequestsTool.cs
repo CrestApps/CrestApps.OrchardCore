@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
@@ -117,7 +118,7 @@ internal sealed class ListCallbackRequestsTool : ContactCenterSetupToolBase
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
 
         if (!reader.TryReadChoice("status", _statuses, out var status))

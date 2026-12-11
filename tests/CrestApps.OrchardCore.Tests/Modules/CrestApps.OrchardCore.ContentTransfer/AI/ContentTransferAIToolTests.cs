@@ -49,6 +49,8 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
 
     public static TheoryData<string> ToolNames => new()
     {
+        StartContentExportTool.TheName,
+        StartContentImportTool.TheName,
         ListContentTransferTypesTool.TheName,
         ListContentTransferEntriesTool.TheName,
         GetContentTransferEntryTool.TheName,
@@ -115,6 +117,16 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData("reports/items.csv", true)]
+    [InlineData("../items.csv", false)]
+    [InlineData("reports/%2e%2e/items.csv", false)]
+    [InlineData("/private/items.csv", false)]
+    [InlineData("reports/.. /items.csv", false)]
+    [InlineData("file:///items.csv", false)]
+    public void Import_RequiresAnUnambiguousMediaPath(string path, bool allowed)
+        => Assert.Equal(allowed, StartContentImportTool.IsRelativeFile(path));
+
+    [Theory]
     [MemberData(nameof(ToolNames))]
     public async Task Tool_RefusesACallerWhoIsNotSignedIn(string toolName)
     {
@@ -123,7 +135,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         var services = Build(signedIn: false);
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["entryId"] = "import1", ["state"] = "Paused" });
+        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["entryId"] = "import1", ["state"] = "Paused", ["contentType"] = "Article" });
 
         // Assert
         Assert.Equal(ContentTransferAIToolBase.NotAllowedMessage, result);
@@ -132,6 +144,8 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
 
     public static TheoryData<string, string> ToolsAndPermissions => new()
     {
+        { StartContentExportTool.TheName, ContentTransferPermissions.ExportContentFromFile.Name },
+        { StartContentImportTool.TheName, ContentTransferPermissions.ImportContentFromFile.Name },
         { ListContentTransferTypesTool.TheName, ContentTransferPermissions.ImportContentFromFile.Name + "," + ContentTransferPermissions.ExportContentFromFile.Name },
         { ListContentTransferEntriesTool.TheName, ContentTransferPermissions.ListContentTransferEntries.Name },
         { GetContentTransferEntryTool.TheName, ContentTransferPermissions.ImportContentFromFile.Name },
@@ -149,7 +163,7 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
         var services = Build(authorize: (permission, _) => !denied.Contains(permission.Name));
 
         // Act
-        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["entryId"] = "import1", ["state"] = "Paused" });
+        var result = await AgentToolTestContext.InvokeAsync(CreateTool(toolName), services, new() { ["entryId"] = "import1", ["state"] = "Paused", ["contentType"] = "Article" });
 
         // Assert
         Assert.Equal(ContentTransferAIToolBase.NotAllowedMessage, result);
@@ -431,6 +445,8 @@ public sealed class ContentTransferAIToolTests : IAsyncLifetime
     private static AIFunction CreateTool(string toolName)
         => toolName switch
         {
+            StartContentExportTool.TheName => new StartContentExportTool(),
+            StartContentImportTool.TheName => new StartContentImportTool(),
             ListContentTransferTypesTool.TheName => new ListContentTransferTypesTool(),
             ListContentTransferEntriesTool.TheName => new ListContentTransferEntriesTool(),
             GetContentTransferEntryTool.TheName => new GetContentTransferEntryTool(),

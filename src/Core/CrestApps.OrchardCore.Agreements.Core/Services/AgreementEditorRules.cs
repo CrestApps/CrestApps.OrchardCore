@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Agreements.Models;
+using NodaTime;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
@@ -56,6 +57,29 @@ public static class AgreementEditorRules
             RoundingMinutes = roundingMinutes,
         };
     }
+
+    /// <summary>
+    /// Readies a copy of an agreement, such as one for a renewal, as the Agreements page's Clone does: the copy is a Draft
+    /// that gets its own number when it is saved, and it has not been told about its end or its hours yet.
+    /// </summary>
+    /// <param name="clone">The new, unsaved copy carrying the source's fields and terms.</param>
+    public static void PrepareClone(Agreement clone)
+    {
+        ArgumentNullException.ThrowIfNull(clone);
+
+        clone.Number = null;
+        clone.Status = AgreementStatus.Draft;
+        clone.ExpiringNotifiedUtc = null;
+        clone.HoursWarnings = new AgreementHoursWarnings();
+    }
+
+    /// <summary>
+    /// Tells whether a time zone id is one the agreement's days and months can be counted in.
+    /// </summary>
+    /// <param name="timeZoneId">The IANA time zone id, such as America/New_York.</param>
+    /// <returns><see langword="true"/> when the time zone is known.</returns>
+    public static bool IsKnownTimeZone(string timeZoneId)
+        => !string.IsNullOrWhiteSpace(timeZoneId) && DateTimeZoneProviders.Tzdb.GetZoneOrNull(timeZoneId.Trim()) is not null;
 
     /// <summary>
     /// Tells whether an agreement can be deleted: only a draft can; any other is canceled instead.

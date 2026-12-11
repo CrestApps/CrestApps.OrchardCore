@@ -178,71 +178,45 @@ public sealed class ProductPartDisplayDriver : ContentPartDisplayDriver<ProductP
         part.SaleStartsUtc = model.SaleStarts is { } starts ? await ToUtcAsync(starts) : null;
         part.SaleEndsUtc = model.SaleEnds is { } ends ? await ToUtcAsync(ends) : null;
 
-        if (model.MinQuantity < 1 || model.MaxQuantity < 1 || model.QuantityStep < 1)
+        switch (ProductPartRules.CheckQuantities(model.MinQuantity, model.MaxQuantity, model.QuantityStep))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MinQuantity), S["Quantities have to be 1 or more."]);
-        }
-        else if (model.MinQuantity.HasValue && model.MaxQuantity.HasValue && model.MaxQuantity < model.MinQuantity)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxQuantity), S["The most a buyer can buy can't be less than the least."]);
+            case ProductQuantityProblem.BelowOne:
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.MinQuantity), S["Quantities have to be 1 or more."]);
+                break;
+            case ProductQuantityProblem.MostBelowLeast:
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxQuantity), S["The most a buyer can buy can't be less than the least."]);
+                break;
         }
 
-        var externalUrl = model.ExternalUrl?.Trim();
-
-        if (!string.IsNullOrEmpty(externalUrl) &&
-            (!Uri.TryCreate(externalUrl, UriKind.Absolute, out var external) || (external.Scheme != Uri.UriSchemeHttps && external.Scheme != Uri.UriSchemeHttp)))
+        if (!ProductPartRules.IsExternalUrlValid(model.ExternalUrl))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.ExternalUrl), S["Enter a full web address, starting with https://."]);
         }
 
-        part.ExternalUrl = string.IsNullOrEmpty(externalUrl) ? null : externalUrl;
-        part.ExternalButtonText = string.IsNullOrWhiteSpace(model.ExternalButtonText) ? null : model.ExternalButtonText.Trim();
-        part.MinQuantity = model.MinQuantity is > 1 ? model.MinQuantity : null;
-        part.MaxQuantity = model.MaxQuantity;
-        part.QuantityStep = model.QuantityStep is > 1 ? model.QuantityStep : null;
+        ProductPartRules.ApplyExternalLink(part, model.ExternalUrl, model.ExternalButtonText);
+        ProductPartRules.ApplyQuantities(part, model.MinQuantity, model.MaxQuantity, model.QuantityStep);
 
-        var tiers = (model.PriceTiers ?? []).Where(tier => tier.MinQuantity.HasValue || tier.PercentOff.HasValue).ToList();
-
-        if (tiers.Any(tier => tier.MinQuantity is not > 1 || tier.PercentOff is not (> 0 and <= 100)))
+        if (!ProductPartRules.ArePriceTiersValid(model.PriceTiers))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.PriceTiers), S["Each volume discount needs a quantity of 2 or more and a percentage between 0 and 100."]);
         }
 
-        part.PriceTiers = [.. tiers
-            .Where(tier => tier.MinQuantity > 1 && tier.PercentOff is > 0 and <= 100)
-            .GroupBy(tier => tier.MinQuantity.Value)
-            .Select(group => new ProductPriceTier { MinQuantity = group.Key, PercentOff = group.Max(tier => tier.PercentOff.Value) })
-            .OrderBy(tier => tier.MinQuantity)];
+        part.PriceTiers = ProductPartRules.NormalizePriceTiers(model.PriceTiers);
 
-        var roleDiscounts = (model.RoleDiscounts ?? []).Where(entry => !string.IsNullOrEmpty(entry.Role) || entry.PercentOff.HasValue).ToList();
-
-        if (roleDiscounts.Any(entry => string.IsNullOrEmpty(entry.Role) || entry.PercentOff is not (> 0 and <= 100)))
+        if (!ProductPartRules.AreRoleDiscountsValid(model.RoleDiscounts))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.RoleDiscounts), S["Each role discount needs a role and a percentage between 0 and 100."]);
         }
 
-        part.RoleDiscounts = [.. roleDiscounts
-            .Where(entry => !string.IsNullOrEmpty(entry.Role) && entry.PercentOff is > 0 and <= 100)
-            .GroupBy(entry => entry.Role, StringComparer.OrdinalIgnoreCase)
-            .Select(group => new ProductRoleDiscount { Role = group.Key, PercentOff = group.Max(entry => entry.PercentOff.Value) })];
+        part.RoleDiscounts = ProductPartRules.NormalizeRoleDiscounts(model.RoleDiscounts);
 
         // A row without a label is an empty one. An add-on keeps its id, so carts holding it still match.
-        var addOns = (model.AddOns ?? []).Where(addOn => !string.IsNullOrWhiteSpace(addOn.Label)).ToList();
-
-        if (addOns.Any(addOn => addOn.Price < 0))
+        if (!ProductPartRules.AreAddOnsValid(model.AddOns))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.AddOns), S["An add-on's price can't be less than zero."]);
         }
 
-        part.AddOns = [.. addOns.Select(addOn => new ProductAddOn
-        {
-            AddOnId = string.IsNullOrEmpty(addOn.AddOnId) ? IdGenerator.GenerateId() : addOn.AddOnId,
-            Label = addOn.Label.Trim(),
-            Kind = Enum.IsDefined(addOn.Kind) ? addOn.Kind : ProductAddOnKind.Text,
-            Price = Math.Max(0m, addOn.PriceBasis == ProductAddOnPriceBasis.PercentOfPrice ? Math.Min(100m, addOn.Price ?? 0m) : addOn.Price ?? 0m),
-            PriceBasis = Enum.IsDefined(addOn.PriceBasis) ? addOn.PriceBasis : ProductAddOnPriceBasis.PerUnit,
-            Required = addOn.Required,
-        })];
+        part.AddOns = ProductPartRules.NormalizeAddOns(model.AddOns, IdGenerator.GenerateId);
 
         var normalizedCurrency = ProductPricingRules.NormalizeCurrencyCode(model.Currency);
 

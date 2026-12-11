@@ -35,6 +35,7 @@ public static class ServiceLevelsCoreServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IBusinessHoursScheduleObserver, ServiceLevelScheduleObserver>());
         services.AddResumableStep<ServiceLevelScheduleChangesStep>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IServiceLevelPolicyUsageProvider, ActiveTimerPolicyUsage>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IBusinessHoursScheduleUsageProvider, ServiceLevelPolicyScheduleUsage>());
 
         return services;
     }

@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <PackageReference Include="OrchardCore.ContentManagement.Abstractions" />
+    <PackageReference Include="OrchardCore.Contents.Core" />
     <PackageReference Include="OrchardCore.Indexing.Abstractions" />
     <PackageReference Include="OrchardCore.Indexing.Core" />
   </ItemGroup>

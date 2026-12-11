@@ -244,26 +244,21 @@ public sealed class TaxTablesController : Controller
             return NotFound();
         }
 
-        var referencingRules = (await _rulesCatalog.GetAllAsync())
-            .Where(rule => string.Equals(rule.TaxTableId, model.ItemId, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+        var uses = await TaxTableUses.FindAsync(model, _rulesCatalog, _usages, HttpContext.RequestAborted);
 
-        if (referencingRules.Count > 0)
+        if (uses.RuleCount > 0)
         {
-            await _notifier.WarningAsync(H["The tax table cannot be deleted because it is used by {0} tax rule(s). Update or remove those rules first.", referencingRules.Count]);
+            await _notifier.WarningAsync(H["The tax table cannot be deleted because it is used by {0} tax rule(s). Update or remove those rules first.", uses.RuleCount]);
 
             return RedirectToAction(nameof(Index));
         }
 
         // Other modules' records that use the table, such as income tax rules.
-        foreach (var usage in _usages)
+        if (uses.Others.Count > 0)
         {
-            if (await usage.GetUsagesAsync(model, HttpContext.RequestAborted) is { Count: > 0 } uses)
-            {
-                await _notifier.WarningAsync(H["The tax table cannot be deleted because it is used by {0}. Update or remove them first.", string.Join(", ", uses)]);
+            await _notifier.WarningAsync(H["The tax table cannot be deleted because it is used by {0}. Update or remove them first.", string.Join(", ", uses.Others)]);
 
-                return RedirectToAction(nameof(Index));
-            }
+            return RedirectToAction(nameof(Index));
         }
 
         if (await _manager.DeleteAsync(model))

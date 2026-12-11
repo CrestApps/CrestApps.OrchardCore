@@ -350,6 +350,10 @@ public abstract class ReportsAIToolBase : AIFunction
             To = to,
             AllTime = ReadBool(arguments, "allTime") == true,
             Filters = ReadValuesByKey(arguments, "filters"),
+            Exclude = ReadJson(arguments, "exclude") is { } exclude ? ToStrings(exclude) : null,
+            Sort = ReadValuesByKey(arguments, "sort")?
+                .Where(sort => sort.Value.Count > 0)
+                .ToDictionary(sort => sort.Key, sort => sort.Value[0], StringComparer.Ordinal),
         };
 
         return null;

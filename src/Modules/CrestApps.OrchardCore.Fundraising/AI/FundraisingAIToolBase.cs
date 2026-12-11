@@ -19,7 +19,8 @@ namespace CrestApps.OrchardCore.Fundraising.AI;
 /// <summary>
 /// A fundraising AI tool. It acts as the person using the AI: it refuses a caller who is not signed in or who lacks
 /// the tool's <see cref="Permission"/>, the permission of the admin page it mirrors, before it reads an argument, and
-/// refuses any argument its schema does not declare.
+/// refuses any argument its schema does not declare. A tool with no such permission checks one on the record it changes
+/// (such as <c>EditContent</c> on a campaign), or serves only the signed-in person's own records (a donor's donations).
 /// </summary>
 internal abstract class FundraisingAIToolBase : AIFunction
 {
@@ -47,7 +48,8 @@ internal abstract class FundraisingAIToolBase : AIFunction
     private HashSet<string> _argumentNames;
 
     /// <summary>
-    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks.
+    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks; <see langword="null"/> for a
+    /// tool that checks a permission on the record it changes, or that serves only the caller's own records.
     /// </summary>
     protected abstract Permission Permission { get; }
 
@@ -67,7 +69,7 @@ internal abstract class FundraisingAIToolBase : AIFunction
         var caller = GetCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (caller is null || (Permission is not null && (authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))))
         {
             return NotAllowedMessage;
         }

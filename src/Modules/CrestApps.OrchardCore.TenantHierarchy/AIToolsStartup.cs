@@ -184,3 +184,40 @@ public sealed class PlatformAIToolsStartup : StartupBase
             .Selectable();
     }
 }
+
+/// <summary>
+/// Registers the self-service child tenant AI tools of a parent tenant whenever the Orchard Core AI Agent feature is on:
+/// the child tenants the signed-in user may enter, and ending their own child-tenant sessions. They act only for the
+/// signed-in user, as the tenant switcher does.
+/// </summary>
+[Feature(TenantHierarchyConstants.Features.Parent)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class ParentSelfServiceAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ParentSelfServiceAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ParentSelfServiceAIToolsStartup(IStringLocalizer<ParentSelfServiceAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<ListMyChildTenantsTool>(ListMyChildTenantsTool.TheName)
+            .WithTitle(S["List My Child Tenants"])
+            .WithDescription(S["Lists the child tenants the signed-in user may enter now, with their favorites first and the link that opens each one."])
+            .WithCategory(S["Tenant Hierarchy"])
+            .Selectable();
+
+        services.AddCoreAITool<EndMyChildTenantSessionsTool>(EndMyChildTenantSessionsTool.TheName)
+            .WithTitle(S["End My Child Tenant Sessions"])
+            .WithDescription(S["Ends every child-tenant session the signed-in user has open, as Sign Out Everywhere on the tenant switcher does."])
+            .WithCategory(S["Tenant Hierarchy"])
+            .Selectable();
+    }
+}

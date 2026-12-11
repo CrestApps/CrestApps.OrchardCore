@@ -19,6 +19,7 @@ internal sealed class OpportunityPartDisplayDriver : ContentPartDisplayDriver<Op
 {
     private readonly INamedCatalog<OpportunityStage> _stages;
     private readonly ICatalogManager<OmnichannelCampaign> _campaigns;
+    private readonly CrmRecordEditRules _rules;
 
     internal readonly IStringLocalizer S;
 
@@ -31,9 +32,11 @@ internal sealed class OpportunityPartDisplayDriver : ContentPartDisplayDriver<Op
     public OpportunityPartDisplayDriver(
         INamedCatalog<OpportunityStage> stages,
         ICatalogManager<OmnichannelCampaign> campaigns,
+        CrmRecordEditRules rules,
         IStringLocalizer<OpportunityPartDisplayDriver> stringLocalizer)
     {
         _stages = stages;
+        _rules = rules;
         _campaigns = campaigns;
         S = stringLocalizer;
     }
@@ -81,26 +84,18 @@ internal sealed class OpportunityPartDisplayDriver : ContentPartDisplayDriver<Op
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var stages = OpportunityStages.ForType(await _stages.GetAllAsync(), context.TypePartDefinition.ContentTypeDefinition);
-        var stage = stages.FirstOrDefault(entry => entry.ItemId == model.StageId);
+        // The form posts the stored probability back unchanged unless the editor typed another.
+        var errors = await _rules.SetOpportunityStageAsync(
+            part,
+            context.TypePartDefinition.ContentTypeDefinition,
+            model.StageId,
+            model.Probability,
+            probabilityTyped: model.Probability != part.Probability);
 
-        if (!string.IsNullOrEmpty(model.StageId) && stage is null)
+        foreach (var (field, message) in errors)
         {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.StageId), S["Choose one of the stages of this opportunity type."]);
+            context.Updater.ModelState.AddModelError(Prefix + "." + field, message);
         }
-
-        if (model.Probability is < 0 or > 100)
-        {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(model.Probability), S["The probability must be between 0 and 100."]);
-        }
-
-        // A stage change resets the probability to the new stage's default unless the editor typed its own.
-        var stageChanged = !string.Equals(part.StageId, model.StageId, StringComparison.Ordinal);
-
-        part.StageId = string.IsNullOrEmpty(model.StageId) ? null : model.StageId;
-        part.Probability = stageChanged && model.Probability == part.Probability
-            ? stage?.Probability
-            : model.Probability;
         part.CampaignId = string.IsNullOrWhiteSpace(model.CampaignId) ? null : model.CampaignId.Trim();
 
         return Edit(part, context);

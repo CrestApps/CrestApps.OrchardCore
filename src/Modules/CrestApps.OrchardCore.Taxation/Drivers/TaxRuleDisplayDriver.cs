@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -121,27 +122,7 @@ internal sealed class TaxRuleDisplayDriver : DisplayDriver<TaxRule>
     }
 
     private static void Populate(TaxRuleViewModel model, TaxRule rule, BuildEditorContext context)
-    {
-        model.IsNew = context.IsNew;
-        model.Name = rule.Name;
-        model.Enabled = rule.Enabled;
-        model.Priority = rule.Priority;
-        model.TaxType = rule.TaxType;
-        model.TaxName = rule.TaxName;
-        model.TaxCode = rule.TaxCode;
-        model.JurisdictionId = rule.JurisdictionId;
-        model.CategoryCode = rule.CategoryCode;
-        model.CustomerType = rule.CustomerType;
-        model.IncludedInPrice = rule.IncludedInPrice;
-        model.IsCompound = rule.IsCompound;
-        model.ReverseCharge = rule.ReverseCharge;
-        model.AppliesToShipping = rule.AppliesToShipping;
-        model.MinimumAmount = rule.MinimumAmount;
-        model.ThresholdBasis = rule.ThresholdBasis;
-        model.MaximumAmount = rule.MaximumAmount;
-        model.EffectiveFromUtc = rule.EffectiveFromUtc;
-        model.EffectiveToUtc = rule.EffectiveToUtc;
-    }
+        => TaxRuleEditorRules.Read(model, rule, context.IsNew);
 
     public override async Task<IDisplayResult> UpdateAsync(TaxRule rule, UpdateEditorContext context)
     {
@@ -149,28 +130,7 @@ internal sealed class TaxRuleDisplayDriver : DisplayDriver<TaxRule>
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (context.IsNew)
-        {
-            rule.Name = model.Name?.Trim();
-        }
-
-        rule.Enabled = model.Enabled;
-        rule.Priority = model.Priority;
-        rule.TaxType = model.TaxType?.Trim();
-        rule.TaxName = string.IsNullOrWhiteSpace(model.TaxName) ? null : model.TaxName.Trim();
-        rule.TaxCode = model.TaxCode?.Trim();
-        rule.JurisdictionId = string.IsNullOrEmpty(model.JurisdictionId) ? null : model.JurisdictionId;
-        rule.CategoryCode = string.IsNullOrEmpty(model.CategoryCode) ? null : model.CategoryCode.Trim();
-        rule.CustomerType = model.CustomerType;
-        rule.IncludedInPrice = model.IncludedInPrice;
-        rule.IsCompound = model.IsCompound;
-        rule.ReverseCharge = model.ReverseCharge;
-        rule.AppliesToShipping = model.AppliesToShipping;
-        rule.MinimumAmount = model.MinimumAmount;
-        rule.ThresholdBasis = model.ThresholdBasis;
-        rule.MaximumAmount = model.MaximumAmount;
-        rule.EffectiveFromUtc = model.EffectiveFromUtc;
-        rule.EffectiveToUtc = model.EffectiveToUtc;
+        TaxRuleEditorRules.Apply(rule, model, context.IsNew);
 
         return Edit(rule, context);
     }

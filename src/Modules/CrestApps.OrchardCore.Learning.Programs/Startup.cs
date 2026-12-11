@@ -51,6 +51,8 @@ public sealed class Startup : StartupBase
         services.AddContentPart<LearningPathPart>()
             .UseDisplayDriver<LearningPathPartDisplayDriver>();
         services.AddDisplayDriver<LearningPathProgress, LearningPathProgressRowDisplayDriver>();
+        services.AddScoped<LearningPathAdmin>();
+        services.AddScoped<MyRequiredLearningReader>();
         services.AddPersonalDataContributor<ProgramsPersonalDataContributor>();
         services.AddNavigationProvider<RequiredLearningAccountMenu>();
     }
@@ -74,6 +76,7 @@ public sealed class RequiredLearningStartup : StartupBase
         services.AddDisplayDriver<RequiredLearningExemptViewModel, RequiredLearningExemptDisplayDriver>();
         services.AddDisplayDriver<RequiredLearningPreviewRow, RequiredLearningPreviewRowDisplayDriver>();
         services.AddProtectedFileArea<RequiredLearningEvidence>(RequiredLearningEvidence.Folder);
+        services.AddScoped<RequiredLearningAdmin>();
         services.AddScoped<IProtectedFileAccessPolicy<RequiredLearningEvidence>, RequiredLearningEvidencePolicy>();
         services.AddSingleton<IBackgroundTask, RequiredLearningBackgroundTask>();
     }
@@ -150,6 +153,7 @@ public sealed class TeamLearningStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddNavigationProvider<TeamLearningAdminMenu>();
+        services.AddScoped<TeamLearningReader>();
         services.AddDisplayDriver<TeamLearningRow, TeamLearningRowDisplayDriver>();
     }
 }

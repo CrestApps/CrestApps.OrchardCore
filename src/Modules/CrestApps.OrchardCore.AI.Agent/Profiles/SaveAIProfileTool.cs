@@ -127,7 +127,7 @@ public sealed class SaveAIProfileTool : AIFunction
         "promptTemplateIds": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "The IDs or names of the SystemPrompt templates whose instructions come before the profile's own, from listAIProfileTemplates. Replaces the current selection; an empty list removes them all."
+          "description": "The prompt templates whose instructions come before the profile's own: IDs from listAIPromptTemplates (which includes the templates modules ship), or IDs or names of stored SystemPrompt templates from listAIProfileTemplates. Replaces the current selection; an empty list removes them all."
         }
       },
       "additionalProperties": false
@@ -592,13 +592,26 @@ public sealed class SaveAIProfileTool : AIFunction
             var template = await templateManager.FindByIdAsync(templateId, cancellationToken)
                 ?? await templateManager.FindByNameAsync(templateId, cancellationToken);
 
-            if (template is null || !string.Equals(template.Source, AITemplateSources.SystemPrompt, StringComparison.OrdinalIgnoreCase))
+            if (template is not null && string.Equals(template.Source, AITemplateSources.SystemPrompt, StringComparison.OrdinalIgnoreCase))
             {
-                return (null, $"no SystemPrompt template has the ID or name '{templateId}'. Use listAIProfileTemplates with source SystemPrompt to find it.");
+                // The template service finds a stored template by its name.
+                selections.Add(new PromptTemplateSelectionEntry { TemplateId = template.Name });
+
+                continue;
             }
 
-            // The template service finds a template by its name.
-            selections.Add(new PromptTemplateSelectionEntry { TemplateId = template.Name });
+            // A template a module ships, as the picker on the profile editor lists it (listAIPromptTemplates).
+            var selectionService = services.GetService<PromptTemplateSelectionService>();
+            var shipped = selectionService is null || string.IsNullOrWhiteSpace(templateId)
+                ? null
+                : await selectionService.GetAsync(templateId.Trim());
+
+            if (shipped is null || !shipped.Metadata.IsListable)
+            {
+                return (null, $"no prompt template has the ID or name '{templateId}'. Use listAIPromptTemplates to find it.");
+            }
+
+            selections.Add(new PromptTemplateSelectionEntry { TemplateId = shipped.Id });
         }
 
         return (selections, null);

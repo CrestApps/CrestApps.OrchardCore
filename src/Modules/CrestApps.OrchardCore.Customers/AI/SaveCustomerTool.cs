@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Consent;
+using CrestApps.OrchardCore.Customers.Controllers;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
 using CrestApps.OrchardCore.Customers.Services;
@@ -197,7 +199,28 @@ internal sealed class SaveCustomerTool : CustomersAIToolBase
             return $"Nothing was saved: {string.Join(" ", problems)}";
         }
 
+        // As the customer's page: a change to an existing customer's marketing choice is recorded through the consent
+        // service, so every place consent is kept hears it (their mailing lists, and the address's own "stop all
+        // marketing", which a tick lifts). A new customer has nothing to withdraw yet, so the flag is just set.
+        var marketingChanged = !created && customer.AcceptsMarketing != model.AcceptsMarketing;
+
         CustomerEditorRules.Apply(model, customer, now);
+
+        if (marketingChanged)
+        {
+            customer.AcceptsMarketing = !model.AcceptsMarketing;
+
+            await services.GetRequiredService<IConsentService>().RecordAsync(ConsentChannels.Email, customer.Email, new ConsentChange
+            {
+                OptedOut = !model.AcceptsMarketing,
+                Purpose = ConsentPurposes.Marketing,
+                Source = CustomersAdminController.ConsentSource,
+                ContactKind = ConsentContactKinds.Customer,
+                ContactId = customer.ItemId,
+            }, cancellationToken);
+
+            customer.AcceptsMarketing = model.AcceptsMarketing;
+        }
 
         if (created)
         {

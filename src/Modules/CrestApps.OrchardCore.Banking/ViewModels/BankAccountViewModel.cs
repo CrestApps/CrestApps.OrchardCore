@@ -47,11 +47,13 @@ public class BankAccountViewModel
     /// <summary>
     /// Gets or sets the routing number.
     /// </summary>
+    [SensitiveValue]
     public string RoutingNumber { get; set; }
 
     /// <summary>
     /// Gets or sets a new account number; blank keeps the stored one. It is never sent back to the browser.
     /// </summary>
+    [SensitiveValue]
     public string AccountNumber { get; set; }
 
     /// <summary>

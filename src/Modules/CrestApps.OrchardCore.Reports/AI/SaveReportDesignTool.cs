@@ -47,7 +47,7 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
         "query": {{ReportQuerySchema.Query}},
         "visuals": {
           "type": "array",
-          "description": "The visuals in display order; they replace the report's visuals. A new report without visuals gets one table of every column.",
+          "description": "The visuals in display order; they replace the report's visuals. Keep each visual's id from getReport: the settings you leave out of a visual are kept for the same id. A new report without visuals gets one table of every column.",
           "items": {
             "type": "object",
             "properties": {
@@ -61,8 +61,31 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
               "valueColumnIds": { "type": "array", "items": { "type": "string" }, "description": "For a chart, metrics or a pivot: the column ids of the measures shown." },
               "columnIds": { "type": "array", "items": { "type": "string" }, "description": "For a table: the column ids shown, all by default." },
               "showTotals": { "type": "boolean", "description": "For a table or a pivot: whether to show totals." },
+              "showSubtotals": { "type": "boolean", "description": "For a table of a grouped report: whether to show a subtotal row after each group of its leading dimensions." },
+              "allowSorting": { "type": "boolean", "description": "For a table: whether the people who run the report may sort it by clicking a column header." },
               "stacked": { "type": "boolean", "description": "For a chart: whether series are stacked." },
-              "showLegend": { "type": "boolean", "description": "For a chart: whether to show the legend." }
+              "showLegend": { "type": "boolean", "description": "For a chart: whether to show the legend." },
+              "containerId": { "type": ["string", "null"], "description": "The id of the container (from containers) the visual is shown in; null to show it on its own." },
+              "queryId": { "type": ["string", "null"], "description": "The id of the named query (from queries) whose result the visual shows; null for the main query." },
+              "action": {
+                "type": ["object", "null"],
+                "description": "What clicking the visual does: columnId, the column whose value is clicked, and targets [{ visualId, field }], the visuals filtered by that value. Null when clicking does nothing."
+              },
+              "referenceLines": {
+                "type": "array",
+                "description": "For a chart: lines drawn across its values.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "columnId": { "type": "string", "description": "The value column the line is computed from or drawn against." },
+                    "kind": { "type": "string", "enum": ["Average", "Median", "Constant"], "description": "The line's kind." },
+                    "value": { "type": "number", "description": "For Constant: the value, such as a target." },
+                    "label": { "type": "string", "description": "The line's label." }
+                  },
+                  "required": ["kind"],
+                  "additionalProperties": false
+                }
+              }
             },
             "required": ["type"],
             "additionalProperties": false
@@ -75,6 +98,39 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
         "allowExport": {
           "type": "boolean",
           "description": "Whether the people the report is shared with may export it. True for a new report."
+        },
+        "runOnRequest": {
+          "type": "boolean",
+          "description": "Whether the report waits for the person to set its filters and press Run, instead of running when it opens."
+        },
+        "containers": {
+          "type": "array",
+          "description": "The containers that group visuals (a visual names one with containerId); they replace the report's containers, kept by id.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "description": "A short identifier of the container." },
+              "title": { "type": "string", "description": "The container's title." },
+              "width": { "type": "integer", "minimum": 1, "maximum": 12, "description": "Its width in twelfths of the page, 12 by default." },
+              "height": { "type": "integer", "minimum": 0, "description": "Its height in pixels; 0 to fit its visuals." }
+            },
+            "required": ["id"],
+            "additionalProperties": false
+          }
+        },
+        "queries": {
+          "type": "array",
+          "description": "More queries besides the main one, each shown by the visuals that name it with queryId; they replace the report's named queries, kept by id, and each query's columns and filters by their ids.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string", "description": "A short identifier of the query." },
+              "name": { "type": "string", "description": "The query's name." },
+              "query": {{ReportQuerySchema.Query}}
+            },
+            "required": ["id", "query"],
+            "additionalProperties": false
+          }
         }
       },
       "required": [],
@@ -86,7 +142,7 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Creates and publishes a designed report, or publishes a change to an existing one by id, from a definition with its query, visuals, group, export and admin menu options. Returns the planner's errors and warnings; it does not change who the report is shared with. Test the query with queryReportData first.";
+    public override string Description => "Creates and publishes a designed report, or publishes a change to an existing one by id, from a definition with its query, named queries, visuals, containers, group, export, run-on-request and admin menu options. Settings left out of a column, filter or visual with a stored id are kept. Returns the planner's errors and warnings; it does not change who the report is shared with. Test the query with queryReportData first.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -166,7 +222,7 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
 
         if (Has(arguments, "query") || existing is null)
         {
-            var queryProblem = ReportQuerySchema.TryRead(ReadJson(arguments, "query"), out var query);
+            var queryProblem = ReportQuerySchema.TryRead(ReportDesignMerge.MergeQuery(ReadJson(arguments, "query"), existing?.Query), out var query);
 
             if (queryProblem is not null)
             {
@@ -176,7 +232,7 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
             incoming.Query = query;
         }
 
-        if (ReadJson(arguments, "visuals") is { ValueKind: JsonValueKind.Array } visuals)
+        if (ReportDesignMerge.MergeList(ReadJson(arguments, "visuals"), existing?.Visuals) is { ValueKind: JsonValueKind.Array } visuals)
         {
             try
             {
@@ -207,6 +263,48 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
                     ShowTotals = true,
                 },
             ];
+        }
+
+        if (ReportDesignMerge.MergeList(ReadJson(arguments, "containers"), existing?.Containers) is { ValueKind: JsonValueKind.Array } containers)
+        {
+            try
+            {
+                incoming.Containers = containers.Deserialize<List<ReportContainerDefinition>>(ReportDesignerJson.Options) ?? [];
+            }
+            catch (JsonException exception)
+            {
+                return $"The containers could not be read: {exception.Message}";
+            }
+        }
+
+        if (ReportDesignMerge.MergeNamedQueries(ReadJson(arguments, "queries"), existing?.Queries) is { ValueKind: JsonValueKind.Array } namedQueries)
+        {
+            var queries = new List<ReportNamedQuery>();
+
+            foreach (var item in namedQueries.EnumerateArray())
+            {
+                var queryId = Text(item, "id");
+                var queryProblem = ReportQuerySchema.TryRead(item.ValueKind == JsonValueKind.Object && item.TryGetProperty("query", out var named) ? named : null, out var query);
+
+                if (queryProblem is not null)
+                {
+                    return $"The named query '{queryId ?? Text(item, "name")}': {queryProblem}";
+                }
+
+                queries.Add(new ReportNamedQuery
+                {
+                    Id = queryId,
+                    Name = Text(item, "name"),
+                    Query = query,
+                });
+            }
+
+            incoming.Queries = queries;
+        }
+
+        if (ReadBool(arguments, "runOnRequest") is { } runOnRequest)
+        {
+            incoming.RunOnRequest = runOnRequest;
         }
 
         if (ReadBool(arguments, "showInAdminMenu") is { } showInAdminMenu)
@@ -263,6 +361,11 @@ public sealed class SaveReportDesignTool : ReportsAIToolBase
                 : "Who the report is shared with did not change.",
         });
     }
+
+    private static string Text(JsonElement item, string name)
+        => item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value) && value.ValueKind is JsonValueKind.String or JsonValueKind.Number
+            ? value.ToString()
+            : null;
 
     // Finds an existing group by its path. The tool never creates a group here: the report service reads the cached
     // groups, so a group created in the same message would be dropped from the report.

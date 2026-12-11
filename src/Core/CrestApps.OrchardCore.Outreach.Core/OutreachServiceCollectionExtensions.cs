@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.Outreach;
 using CrestApps.OrchardCore.Outreach.Core.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -20,6 +21,7 @@ public static class OutreachServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<IOutreachRunStore, OutreachRunStore>();
+        services.AddBusinessHoursScheduleUsage<OutreachRunScheduleUsage>();
         services.TryAddScoped<IOutreachBatchStore, OutreachBatchStore>();
         services.TryAddScoped<IOutreachEngine, OutreachEngine>();
         services.TryAddScoped<OutreachBatchProcessor>();

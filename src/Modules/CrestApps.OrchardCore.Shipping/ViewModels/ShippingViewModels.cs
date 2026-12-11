@@ -220,12 +220,19 @@ public class ShippingZoneCountryRegions
     public IReadOnlyList<SelectListItem> Regions { get; set; } = [];
 }
 
+/// <summary>
+/// The shipping methods card of a zone's editor. It only lists the methods, which are changed on their own page, so none of
+/// it is posted.
+/// </summary>
 public class ShippingZoneMethodsViewModel
 {
+    [BindNever]
     public ShippingZone Zone { get; set; }
 
+    [BindNever]
     public IReadOnlyList<ShippingZoneMethodRow> Methods { get; set; } = [];
 
+    [BindNever]
     public IReadOnlyList<IShippingRateProvider> Providers { get; set; } = [];
 }
 

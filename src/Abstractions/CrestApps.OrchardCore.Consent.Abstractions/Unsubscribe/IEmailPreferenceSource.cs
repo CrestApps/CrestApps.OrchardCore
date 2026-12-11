@@ -19,7 +19,7 @@ public interface IEmailPreferenceSource
     Task<IReadOnlyList<EmailPreferenceChoice>> ListAsync(string address, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Turns one of the address's choices on or off.
+    /// Turns one of the address's choices on or off, as a person did on the e-mail preferences page.
     /// </summary>
     /// <param name="address">The normalized address.</param>
     /// <param name="scope">The choice's scope, as <see cref="ListAsync"/> gave it.</param>
@@ -27,6 +27,87 @@ public interface IEmailPreferenceSource
     /// <param name="cancellationToken">The token that cancels the operation.</param>
     /// <returns>What happened.</returns>
     Task<EmailPreferenceChange> SetAsync(string address, UnsubscribeScope scope, bool on, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Turns one of the address's choices on or off, saying where the person made the change and, when they are signed
+    /// in with an account whose confirmed e-mail is the address, who they are. A source that keeps evidence of consent
+    /// (such as a mailing list) records it, and may skip a confirmation e-mail the account already proves. A source that
+    /// doesn't need the context can leave this to <see cref="SetAsync(string, UnsubscribeScope, bool, CancellationToken)"/>.
+    /// </summary>
+    /// <param name="address">The normalized address.</param>
+    /// <param name="scope">The choice's scope, as <see cref="ListAsync"/> gave it.</param>
+    /// <param name="on">Whether the person switched it on.</param>
+    /// <param name="context">Where and by whom the change was made.</param>
+    /// <param name="cancellationToken">The token that cancels the operation.</param>
+    /// <returns>What happened.</returns>
+    Task<EmailPreferenceChange> SetAsync(string address, UnsubscribeScope scope, bool on, EmailPreferenceContext context, CancellationToken cancellationToken = default)
+        => SetAsync(address, scope, on, cancellationToken);
+}
+
+/// <summary>
+/// Where and by whom an e-mail preference was changed, kept by the sources that record evidence of consent.
+/// </summary>
+public sealed class EmailPreferenceContext
+{
+    /// <summary>
+    /// The context of a change made on the e-mail preferences page an unsubscribe link opened: the link proves only that
+    /// the person got an e-mail at the address.
+    /// </summary>
+    public static readonly EmailPreferenceContext PreferencesPage = new()
+    {
+        Origin = EmailPreferenceOrigins.PreferencesPage,
+    };
+
+    /// <summary>
+    /// Gets how the person made the change (see <see cref="EmailPreferenceOrigins"/>); the list is open.
+    /// </summary>
+    public string Origin { get; init; } = EmailPreferenceOrigins.PreferencesPage;
+
+    /// <summary>
+    /// Gets where the person made the change, kept as consent evidence, such as the page's path; <see langword="null"/>
+    /// lets the source name the page.
+    /// </summary>
+    public string Form { get; init; }
+
+    /// <summary>
+    /// Gets the id of the signed-in user who made the change, when the address is that user's confirmed account e-mail
+    /// (see <see cref="AddressProvenByAccount"/>); otherwise <see langword="null"/>.
+    /// </summary>
+    public string UserId { get; init; }
+
+    /// <summary>
+    /// Gets whether the address is the confirmed e-mail of <see cref="UserId"/>'s account, so the change needs no other
+    /// proof that the person owns the address.
+    /// </summary>
+    public bool AddressProvenByAccount { get; init; }
+
+    /// <summary>
+    /// Gets the network address of the request, kept as consent evidence; <see langword="null"/> lets the source read
+    /// the current request's.
+    /// </summary>
+    public string ClientAddress { get; init; }
+
+    /// <summary>
+    /// Gets the user agent of the request, kept as consent evidence; <see langword="null"/> lets the source read the
+    /// current request's.
+    /// </summary>
+    public string UserAgent { get; init; }
+}
+
+/// <summary>
+/// Well-known ways a person changes their e-mail preferences. The list is open.
+/// </summary>
+public static class EmailPreferenceOrigins
+{
+    /// <summary>
+    /// The e-mail preferences page, opened from an unsubscribe link.
+    /// </summary>
+    public const string PreferencesPage = "PreferencesPage";
+
+    /// <summary>
+    /// The signed-in person asked the site's AI assistant to change their own preferences.
+    /// </summary>
+    public const string Assistant = "Assistant";
 }
 
 /// <summary>

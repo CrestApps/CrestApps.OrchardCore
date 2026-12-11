@@ -42,7 +42,7 @@ internal sealed class SendMarketingCampaignTestTool : MarketingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sends one test email of a campaign, rendered with a sample customer from its segment, to the address given. Use it to check the content before sending the campaign. An address that opted out of email is refused.";
+    public override string Description => "Sends one test email of a campaign, rendered with a sample recipient from its audience (a customer of its segment or a member of its mailing list), to the address given. Use it to check the content before sending the campaign. An address that opted out of email is refused.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;

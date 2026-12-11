@@ -36,7 +36,7 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Transactions Agent"];
-            agent.Description = S["Works with what customers owe the store: finds and reads transactions, records payments received outside the site, adjusts a transaction, pays it with the customer's credit, takes back an entry, cancels transactions and their scheduled card charges, sends a transaction's invoice or a payment reminder, adds internal notes, keeps a customer or business account out of reminders and late fees, lists payment attempts, and manages payment terms. Hand it any job about balances owed, outstanding or overdue transactions, payments received by hand, payment reminders, collection settings or payment terms. Pass the transaction or invoice number, the customer, the amount and currency, how and when it was paid, and the reason the user gave."];
+            agent.Description = S["Works with what customers owe the store: finds and reads transactions, records payments received outside the site, adjusts a transaction, pays it with the customer's credit, takes back an entry, cancels transactions and their scheduled card charges, sends a transaction's invoice or a payment reminder, adds internal notes, keeps a customer or business account out of reminders and late fees, pauses one transaction's reminders, reads payment receipts, lists payment attempts, and manages payment terms. Hand it any job about balances owed, outstanding or overdue transactions, payments received by hand, payment reminders, collection settings or payment terms. Pass the transaction or invoice number, the customer, the amount and currency, how and when it was paid, and the reason the user gave."];
             agent.Instructions = """
                 You work with transactions: what customers owe the store and what they paid toward it.
                 - Find the transaction with listTransactions and read it with getTransaction before you record a payment, cancel it or send a notice; it shows what can be done with it now.
@@ -45,6 +45,8 @@ public sealed class AIAgentStartup : StartupBase
                 - cancelTransaction can't be reopened and refunds nothing; cancelTransactionAutoCharge only stops the scheduled card charge, so the owner pays the balance themselves.
                 - sendTransactionNotice sends either the invoice with the link that pays it or a payment reminder; send the one the job asks for.
                 - For payment terms, use listRecords and getRecord (and saveRecord / deleteRecord) with the kind paymentTerm. The partyCollectionSettings kind is read-only, so change a party's reminders and late fees with setPartyCollectionSettings. listRecords with no kind lists the kinds.
+                - setTransactionRemindersPaused pauses or resumes the scheduled reminders of one transaction; setPartyCollectionSettings does it for every debt of a customer. Either way a reminder sent by hand still goes.
+                - getPaymentReceipt reads a payment's receipt: its number, amount, method and when it was received.
                 """;
 
             agent.AddTools(
@@ -60,7 +62,9 @@ public sealed class AIAgentStartup : StartupBase
                 SendTransactionNoticeTool.TheName,
                 AddTransactionNoteTool.TheName,
                 SetPartyCollectionSettingsTool.TheName,
+                SetTransactionRemindersPausedTool.TheName,
                 ListPaymentsTool.TheName,
+                GetPaymentReceiptTool.TheName,
                 "listRecords",
                 "getRecord",
                 "saveRecord",

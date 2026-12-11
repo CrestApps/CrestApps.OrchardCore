@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Results;
+using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -24,7 +25,13 @@ public static class SurveysResultsServiceCollectionExtensions
         services.TryAddScoped<ISurveyAnswerAggregates, SurveyAnswerAggregates>();
         services.TryAddScoped<SurveyResultsQueries>();
         services.TryAddScoped<SurveyAnonymousGroups>();
+        services.TryAddScoped<SurveyResponseList>();
         services.TryAddScoped<SurveyVersionDefinitionReader>();
+        services.TryAddScoped<SurveyShownCounts>();
+        services.TryAddScoped<SurveyResultsSelector>();
+        services.TryAddScoped<SurveyResultsTrends>();
+        services.TryAddScoped<SurveyCrossTabulator>();
+        services.TryAddScoped<SurveyAudienceParticipation>();
 
         return services;
     }

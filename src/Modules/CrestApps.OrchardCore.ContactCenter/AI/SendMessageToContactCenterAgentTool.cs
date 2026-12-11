@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core;
@@ -60,7 +61,7 @@ internal sealed class SendMessageToContactCenterAgentTool : ContactCenterSetupTo
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var agentText = reader.GetString("agentId");
         var text = reader.GetString("text");
 

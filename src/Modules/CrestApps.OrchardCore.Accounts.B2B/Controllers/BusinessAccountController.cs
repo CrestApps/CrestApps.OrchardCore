@@ -1,9 +1,6 @@
-using CrestApps.OrchardCore.Accounts.B2B.Models;
+using System.Security.Claims;
 using CrestApps.OrchardCore.Accounts.B2B.Services;
 using CrestApps.OrchardCore.Accounts.B2B.ViewModels;
-using CrestApps.OrchardCore.Accounts.Models;
-using CrestApps.OrchardCore.Orders.Core.Models;
-using CrestApps.OrchardCore.Orders.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -19,30 +16,19 @@ namespace CrestApps.OrchardCore.Accounts.B2B.Controllers;
 [Authorize]
 public sealed class BusinessAccountController : Controller
 {
-    private const int RecentOrders = 50;
-
-    private readonly B2BAccountService _accounts;
-    private readonly IOrderStore _orders;
-    private readonly AccountTermsService _terms;
-    private readonly B2BApprovalService _approvals;
+    private readonly BusinessAccountPage _page;
     private readonly INotifier _notifier;
     private readonly IShapeFactory _shapeFactory;
 
     internal readonly IHtmlLocalizer H;
 
     public BusinessAccountController(
-        B2BAccountService accounts,
-        IOrderStore orders,
-        AccountTermsService terms,
-        B2BApprovalService approvals,
+        BusinessAccountPage page,
         INotifier notifier,
         IShapeFactory shapeFactory,
         IHtmlLocalizer<BusinessAccountController> htmlLocalizer)
     {
-        _accounts = accounts;
-        _orders = orders;
-        _terms = terms;
-        _approvals = approvals;
+        _page = page;
         _notifier = notifier;
         _shapeFactory = shapeFactory;
         H = htmlLocalizer;
@@ -51,31 +37,22 @@ public sealed class BusinessAccountController : Controller
     [HttpGet("account/business", Name = "BusinessAccount")]
     public async Task<IActionResult> Index()
     {
-        var (account, buyer) = await _accounts.GetCurrentAsync(HttpContext.RequestAborted);
+        var page = await _page.BuildAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 
-        if (account is null || buyer is null)
+        if (page is null)
         {
             return NotFound();
         }
 
-        var (_, orders) = await _orders.PageAsync(new OrderQuery
-        {
-            AccountId = account.AccountId,
-            UserId = buyer.Role == AccountMemberRole.Admin ? null : buyer.UserId,
-        }, 0, RecentOrders, HttpContext.RequestAborted);
-        var (owed, currency) = await _terms.GetOwedAsync(account, HttpContext.RequestAborted);
-        var approvals = buyer.Role == AccountMemberRole.Admin ? await ListApprovalsAsync(_orders, account.AccountId, HttpContext.RequestAborted) : [];
-        decimal? spent = account.MonthlyBudget is null ? null : await _approvals.GetSpentThisMonthAsync(account, currency, cancellationToken: HttpContext.RequestAborted);
-
         return View(await _shapeFactory.CreateAsync<BusinessAccountViewModel>("BusinessAccount", model =>
         {
-            model.Account = account;
-            model.Buyer = buyer;
-            model.Orders = orders;
-            model.Owed = owed;
-            model.Currency = currency;
-            model.Approvals = approvals;
-            model.SpentThisMonth = spent;
+            model.Account = page.Account;
+            model.Buyer = page.Buyer;
+            model.Orders = page.Orders;
+            model.Owed = page.Owed;
+            model.Currency = page.Currency;
+            model.Approvals = page.Approvals;
+            model.SpentThisMonth = page.SpentThisMonth;
         }));
     }
 
@@ -83,33 +60,18 @@ public sealed class BusinessAccountController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decide(string orderId, bool approve, string note)
     {
-        var (account, buyer) = await _accounts.GetCurrentAsync(HttpContext.RequestAborted);
+        var (result, order) = await _page.DecideAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), orderId, approve, note, HttpContext.RequestAborted);
 
-        if (account is null || buyer?.Role != AccountMemberRole.Admin ||
-            await _orders.FindByIdAsync(orderId, HttpContext.RequestAborted) is not { } order || order.AccountId != account.AccountId)
+        if (result is BusinessOrderDecisionResult.NotAnAdmin or BusinessOrderDecisionResult.NotFound)
         {
             return NotFound();
         }
 
-        if (await _approvals.DecideAsync(order, approve, buyer.UserName ?? buyer.Email, note, HttpContext.RequestAborted))
+        if (result == BusinessOrderDecisionResult.Decided)
         {
             await _notifier.SuccessAsync(approve ? H["You approved order {0}. The buyer can pay it now.", order.OrderNumber] : H["You rejected order {0}.", order.OrderNumber]);
         }
 
         return RedirectToRoute("BusinessAccount");
-    }
-
-    /// <summary>
-    /// Returns an account's orders waiting for an admin's approval, oldest first.
-    /// </summary>
-    internal static async Task<IReadOnlyList<Order>> ListApprovalsAsync(IOrderStore orders, string accountId, CancellationToken cancellationToken)
-    {
-        var (_, open) = await orders.PageAsync(new OrderQuery
-        {
-            AccountId = accountId,
-            Statuses = [OrderStatus.Draft, OrderStatus.AwaitingPayment],
-        }, 0, 200, cancellationToken);
-
-        return [.. open.Where(order => order.Approval?.Status == OrderApprovalStatus.Pending).OrderBy(order => order.Approval.RequestedUtc)];
     }
 }

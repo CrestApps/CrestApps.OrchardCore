@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Assets.Models;
+using CrestApps.OrchardCore.Assets.Services;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
 using Microsoft.Extensions.Localization;
@@ -32,7 +33,7 @@ internal sealed class FleetDriverDisplayDriver : DisplayDriver<Asset>
         var model = new FleetDriverViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
-        asset.Fleet.DefaultDriverWorkerId = string.IsNullOrWhiteSpace(model.DefaultDriverWorkerId) ? null : model.DefaultDriverWorkerId.Trim();
+        AssetEditorRules.ApplyDefaultDriver(asset, model.DefaultDriverWorkerId);
 
         return Edit(asset, context);
     }

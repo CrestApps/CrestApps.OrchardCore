@@ -36,6 +36,7 @@ internal static class EditorReplay
         "apikey",
         "connectionstring",
         "privatekey",
+        "signingkey",
     ];
 
     private static readonly JsonSerializerOptions _valueOptions = new()
@@ -376,9 +377,18 @@ internal static class EditorReplay
                 {
                     kind = EditorFieldKind.Fixed;
                 }
-                else if (property.UnderlyingOrModelType == typeof(string) && (IsSecretName(property.PropertyName, options) || IsSensitive(property)))
+                else if (property.UnderlyingOrModelType == typeof(string))
                 {
-                    kind = EditorFieldKind.Secret;
+                    if (IsSecretName(property.PropertyName, options) || IsSensitive(property))
+                    {
+                        kind = EditorFieldKind.Secret;
+                    }
+                }
+                else if (IsSensitive(property))
+                {
+                    // A switch marked [SensitiveValue], such as one that renews a webhook key, is posted back unchanged:
+                    // the chat neither sees nor sets it.
+                    kind = EditorFieldKind.Fixed;
                 }
 
                 fields.Add(new EditorField(property.PropertyName, kind, property)
@@ -421,6 +431,21 @@ internal static class EditorReplay
                 {
                     fields.Add(new EditorField(property.PropertyName, EditorFieldKind.List, property));
                     values[property.PropertyName] = ToArray(value as IEnumerable, element.ModelType);
+
+                    continue;
+                }
+
+                if (element is not null && TryAddObjectList(fieldPath, property, element, value as IEnumerable, fields, values, options, depth))
+                {
+                    continue;
+                }
+
+                // A list of rows the chat can't change, such as rows of nested objects, is posted back as it was built,
+                // so the rest of the editor can still be saved.
+                if (TryToNode(value, property.ModelType, out var unchanged))
+                {
+                    fields.Add(new EditorField(property.PropertyName, EditorFieldKind.Fixed, property));
+                    values[property.PropertyName] = unchanged;
 
                     continue;
                 }
@@ -477,6 +502,71 @@ internal static class EditorReplay
         }
 
         return _secretNameParts.Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A list of rows whose fields are all single values (secrets excluded) or lists of single values: each row's
+    // fields come from the element type, and the rows' values from the list.
+    private static bool TryAddObjectList(string fieldPath, ModelMetadata property, ModelMetadata element, IEnumerable value, List<EditorField> fields, JsonObject values, EditorCaptureOptions options, int depth)
+    {
+        if (depth >= MaxDepth || element.ModelType == typeof(object))
+        {
+            return false;
+        }
+
+        var children = new List<EditorField>();
+        var unsupported = new List<string>();
+
+        AddFields(fieldPath, element, model: null, children, new JsonObject(), unsupported, options, depth + 1);
+
+        if (unsupported.Count > 0 || children.Count == 0 || children.Any(child => child.Kind is not (EditorFieldKind.Value or EditorFieldKind.List)))
+        {
+            return false;
+        }
+
+        var rows = new JsonArray();
+
+        foreach (var item in value ?? Array.Empty<object>())
+        {
+            var row = new JsonObject();
+
+            if (item is not null)
+            {
+                foreach (var child in children)
+                {
+                    var childValue = child.Metadata.PropertyGetter(item);
+
+                    row[child.Name] = child.Kind == EditorFieldKind.List
+                        ? ToArray(childValue as IEnumerable, child.Metadata.ElementMetadata?.ModelType ?? typeof(string))
+                        : ToNode(childValue, child.Metadata.ModelType);
+                }
+            }
+
+            rows.Add(row);
+        }
+
+        fields.Add(new EditorField(property.PropertyName, EditorFieldKind.ObjectList, property)
+        {
+            Children = children,
+        });
+        values[property.PropertyName] = value is null ? null : rows;
+
+        return true;
+    }
+
+    private static bool TryToNode(object value, Type type, out JsonNode node)
+    {
+        try
+        {
+            node = ToNode(value, type);
+
+            return true;
+        }
+        catch (Exception exception) when (exception is NotSupportedException or JsonException or InvalidOperationException or ArgumentException)
+        {
+            node = null;
+
+            return false;
+        }
     }
 
     private static JsonNode ToNode(object value, Type type)
@@ -574,6 +664,38 @@ internal static class EditorReplay
                     }
 
                     target[field.Name] = change.Value?.DeepClone();
+                    break;
+
+                case EditorFieldKind.ObjectList:
+                    if (change.Value is null)
+                    {
+                        target[field.Name] = new JsonArray();
+                        break;
+                    }
+
+                    if (change.Value is not JsonArray rows)
+                    {
+                        errors.Add($"'{path}.{field.Name}' takes a list of rows, each an object of its fields; it replaces the whole list.");
+                        break;
+                    }
+
+                    var rowTargets = new JsonArray();
+
+                    for (var index = 0; index < rows.Count; index++)
+                    {
+                        if (rows[index] is not JsonObject row)
+                        {
+                            errors.Add($"'{path}.{field.Name}[{index.ToString(CultureInfo.InvariantCulture)}]' must be an object of the row's fields.");
+                            continue;
+                        }
+
+                        var rowTarget = new JsonObject();
+
+                        ValidateFields($"{path}.{field.Name}[{index.ToString(CultureInfo.InvariantCulture)}]", field.Children, row, rowTarget, errors, readTool);
+                        rowTargets.Add(rowTarget);
+                    }
+
+                    target[field.Name] = rowTargets;
                     break;
 
                 case EditorFieldKind.Object:
@@ -809,6 +931,15 @@ internal static class EditorReplay
 
                 break;
 
+            case EditorFieldKind.ObjectList:
+                schema = new JsonObject
+                {
+                    ["type"] = "array",
+                    ["items"] = ObjectSchema(field.Children),
+                };
+
+                break;
+
             default:
                 schema = field.JsonText
                     ? new JsonObject
@@ -823,7 +954,9 @@ internal static class EditorReplay
 
         var description = field.JsonText
             ? JoinDescription("A list. The page stores it as JSON text, such as [\"en-US\",\"fr-FR\"]; give the list.", GetDescription(field.Metadata))
-            : GetDescription(field.Metadata);
+            : field.Kind == EditorFieldKind.ObjectList
+                ? JoinDescription("A list of rows. A change gives the whole list, every row with all its fields, and replaces the stored rows; read them first and send back the rows to keep.", GetDescription(field.Metadata))
+                : GetDescription(field.Metadata);
 
         if (!string.IsNullOrEmpty(description))
         {

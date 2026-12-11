@@ -95,7 +95,7 @@ public sealed class SaveReportViewTool : ReportsAIToolBase
 
         if (Has(arguments, "query") || existing is null)
         {
-            var problem = ReportQuerySchema.TryRead(ReadJson(arguments, "query"), out query);
+            var problem = ReportQuerySchema.TryRead(ReportDesignMerge.MergeQuery(ReadJson(arguments, "query"), existing?.Query), out query);
 
             if (problem is not null)
             {

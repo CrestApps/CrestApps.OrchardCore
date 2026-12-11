@@ -72,6 +72,7 @@ public sealed class Startup : StartupBase
         // The Business account step: the purchase order number, before payment.
         services.AddScoped<B2BCheckoutStepService>();
         services.AddScoped<B2BApprovalService>();
+        services.AddScoped<BusinessAccountPage>();
         services.AddCommerceEmailSender()
             .AddCommerceEmailKind(B2BApprovalService.ApprovalRequestedEmailKind, LocalizationSource.Create<Startup>("Business order needs approval"))
             .AddCommerceEmailKind(B2BApprovalService.ApprovalDecidedEmailKind, LocalizationSource.Create<Startup>("Business order approved or rejected"));

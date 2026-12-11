@@ -23,6 +23,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging
     public sealed class AIAgentStartup : OrchardCore.Modules.StartupBase
     {
         public const string AgentName = "customer-service-agent";
+        public const string SetupAgentName = "messaging-setup-agent";
         public AIAgentStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.AIAgentStartup> stringLocalizer) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
@@ -62,6 +63,15 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging
     public sealed class DataSourcesStartup : OrchardCore.Modules.StartupBase
     {
         public DataSourcesStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.AI.Agent"})]
+    public sealed class MessagingSetupAIToolsStartup : OrchardCore.Modules.StartupBase
+    {
+        public const string RoutingRuleKind = "messagingRoutingRule";
+        public MessagingSetupAIToolsStartup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.MessagingSetupAIToolsStartup> stringLocalizer) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging.RoutedDistribution")]

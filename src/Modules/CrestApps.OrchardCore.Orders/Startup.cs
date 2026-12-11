@@ -95,6 +95,8 @@ public sealed class Startup : StartupBase
         services.AddSignedLinks();
         services.AddScoped<IOrderLinkService, OrderLinkService>();
         services.AddScoped<OrderPayLinks>();
+        services.AddScoped<AccountOrderService>();
+        services.AddScoped<GuestOrderLookupService>();
         services.AddDisplayDriver<CheckoutFlow, OrderConfirmationDisplayDriver>();
 
         services.AddPermissionProvider<OrderPermissionsProvider>();

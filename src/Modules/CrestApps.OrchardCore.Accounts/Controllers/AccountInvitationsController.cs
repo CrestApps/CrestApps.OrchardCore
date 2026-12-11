@@ -21,7 +21,7 @@ namespace CrestApps.OrchardCore.Accounts.Controllers;
 public sealed class AccountInvitationsController : Controller
 {
     private readonly IAccountInvitationService _invitations;
-    private readonly IAccountMemberService _members;
+    private readonly AccountMemberPages _memberPages;
     private readonly IContentManager _contentManager;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
@@ -32,7 +32,7 @@ public sealed class AccountInvitationsController : Controller
 
     public AccountInvitationsController(
         IAccountInvitationService invitations,
-        IAccountMemberService members,
+        AccountMemberPages memberPages,
         IContentManager contentManager,
         INotifier notifier,
         IClock clock,
@@ -41,7 +41,7 @@ public sealed class AccountInvitationsController : Controller
         IStringLocalizer<AccountInvitationsController> stringLocalizer)
     {
         _invitations = invitations;
-        _members = members;
+        _memberPages = memberPages;
         _contentManager = contentManager;
         _notifier = notifier;
         _clock = clock;
@@ -109,7 +109,7 @@ public sealed class AccountInvitationsController : Controller
     [HttpGet("account/members", Name = "AccountMembers")]
     public async Task<IActionResult> Members()
     {
-        var model = await BuildAsync();
+        var model = await _memberPages.BuildAsync(User, HttpContext.RequestAborted);
 
         return model is null ? NotFound() : View(model);
     }
@@ -122,21 +122,12 @@ public sealed class AccountInvitationsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Invite(string email, AccountMemberRole role, string message)
     {
-        var (account, isAdmin) = await FindAccountAsync();
+        var result = await _memberPages.InviteAsync(User, email, role, message, HttpContext.RequestAborted);
 
-        if (account is null || !isAdmin)
+        if (result is null)
         {
             return Forbid();
         }
-
-        var result = await _invitations.InviteAsync(new AccountInvitationRequest
-        {
-            AccountId = account.ContentItemId,
-            Email = email,
-            Role = role,
-            Message = message,
-            InvitedBy = User.Identity?.Name,
-        }, HttpContext.RequestAborted);
 
         if (result.Succeeded)
         {
@@ -158,50 +149,22 @@ public sealed class AccountInvitationsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Revoke(string id)
     {
-        var (account, isAdmin) = await FindAccountAsync();
-        var invitation = await _invitations.FindByIdAsync(id, HttpContext.RequestAborted);
+        var (result, invitation) = await _memberPages.RevokeAsync(User, id, HttpContext.RequestAborted);
 
-        if (account is null || !isAdmin || invitation?.AccountId != account.ContentItemId)
+        switch (result)
         {
-            return Forbid();
-        }
+            case AccountInvitationRevokeResult.Revoked:
+                await _notifier.SuccessAsync(H["The invitation to {0} has been taken back.", invitation.Email]);
+                break;
 
-        if (await _invitations.RevokeAsync(id, User.Identity?.Name, HttpContext.RequestAborted) is null)
-        {
-            await _notifier.WarningAsync(H["The invitation to {0} was already accepted, taken back or expired.", invitation.Email]);
-        }
-        else
-        {
-            await _notifier.SuccessAsync(H["The invitation to {0} has been taken back.", invitation.Email]);
+            case AccountInvitationRevokeResult.AlreadyClosed:
+                await _notifier.WarningAsync(H["The invitation to {0} was already accepted, taken back or expired.", invitation.Email]);
+                break;
+
+            default:
+                return Forbid();
         }
 
         return RedirectToAction(nameof(Members));
-    }
-
-    private async Task<AccountMembersViewModel> BuildAsync()
-    {
-        var (account, isAdmin) = await FindAccountAsync();
-
-        if (account is null)
-        {
-            return null;
-        }
-
-        return new AccountMembersViewModel
-        {
-            AccountName = account.DisplayText,
-            IsAdmin = isAdmin,
-            Members = account.TryGet<AccountMembersPart>(out var part) ? part.Members ?? [] : [],
-            Invitations = isAdmin
-                ? (await _invitations.ListForAccountAsync(account.ContentItemId, HttpContext.RequestAborted)).Where(invitation => invitation.State == AccountInvitationState.Pending).ToArray()
-                : [],
-        };
-    }
-
-    private async Task<(ContentItem Account, bool IsAdmin)> FindAccountAsync()
-    {
-        var membership = await _members.FindMembershipAsync(User, HttpContext.RequestAborted);
-
-        return (membership?.Account, membership?.IsAdmin == true);
     }
 }

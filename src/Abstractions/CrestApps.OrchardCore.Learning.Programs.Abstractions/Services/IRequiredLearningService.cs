@@ -15,6 +15,12 @@ public interface IRequiredLearningService
     Task<IReadOnlyList<string>> SaveAsync(LearningRequirement requirement, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Normalizes a rule and checks it as <see cref="SaveAsync"/> does, without saving it.
+    /// </summary>
+    /// <returns>The reasons it would be refused; empty when it can be saved.</returns>
+    Task<IReadOnlyList<string>> ValidateAsync(LearningRequirement requirement, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Deletes a rule and its people's states.
     /// </summary>
     Task<bool> DeleteAsync(string requirementId, CancellationToken cancellationToken = default);

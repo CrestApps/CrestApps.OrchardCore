@@ -1,6 +1,6 @@
-using CrestApps.OrchardCore.Assets.Core.Indexes;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
+using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Assets.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +12,6 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
-using YesSql;
 
 namespace CrestApps.OrchardCore.Assets.Controllers;
 
@@ -27,7 +26,6 @@ public sealed class AssetTypesController : Controller
     private readonly AssetTypeManager _manager;
     private readonly AssetTypeStore _typeStore;
     private readonly AssetStore _assetStore;
-    private readonly ISession _session;
     private readonly INotifier _notifier;
     private readonly IDisplayManager<AssetTypeEditViewModel> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
@@ -41,7 +39,6 @@ public sealed class AssetTypesController : Controller
     /// <param name="manager">The asset type manager.</param>
     /// <param name="typeStore">The asset type store.</param>
     /// <param name="assetStore">The asset store.</param>
-    /// <param name="session">The session.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="displayManager">The display manager of the type editor.</param>
     /// <param name="updateModelAccessor">The update model accessor.</param>
@@ -51,7 +48,6 @@ public sealed class AssetTypesController : Controller
         AssetTypeManager manager,
         AssetTypeStore typeStore,
         AssetStore assetStore,
-        ISession session,
         INotifier notifier,
         IDisplayManager<AssetTypeEditViewModel> displayManager,
         IUpdateModelAccessor updateModelAccessor,
@@ -61,7 +57,6 @@ public sealed class AssetTypesController : Controller
         _manager = manager;
         _typeStore = typeStore;
         _assetStore = assetStore;
-        _session = session;
         _notifier = notifier;
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
@@ -119,15 +114,7 @@ public sealed class AssetTypesController : Controller
             return NotFound();
         }
 
-        var model = new AssetTypeEditViewModel
-        {
-            Id = id,
-            Name = item.Name,
-            Category = item.Category,
-            Description = item.Description,
-            Attributes = [.. item.Attributes.Select(attribute => new AssetAttributeEditModel { Name = attribute.Name, Kind = attribute.Kind })],
-            Meters = [.. item.Meters.Select(meter => new MeterEditModel { Name = meter.Name, Unit = meter.Unit, Cumulative = meter.Cumulative })],
-        };
+        var model = AssetTypeEditorRules.Fill(item, id);
 
         AddBlankRows(model);
         model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
@@ -160,11 +147,7 @@ public sealed class AssetTypesController : Controller
 
         form.Editor = await _displayManager.UpdateEditorAsync(form, _updateModelAccessor.ModelUpdater, isNew);
 
-        item.Name = form.Name?.Trim();
-        item.Category = form.Category;
-        item.Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim();
-        item.Attributes = [.. (form.Attributes ?? []).Where(row => !string.IsNullOrWhiteSpace(row.Name)).Select(row => new AssetAttributeDefinition { Name = row.Name, Kind = row.Kind })];
-        item.Meters = [.. (form.Meters ?? []).Where(row => !string.IsNullOrWhiteSpace(row.Name)).Select(row => new MeterDefinition { Name = row.Name, Unit = row.Unit, Cumulative = row.Cumulative })];
+        AssetTypeEditorRules.Apply(item, form);
 
         var validation = await _manager.ValidateAsync(item);
 
@@ -216,7 +199,7 @@ public sealed class AssetTypesController : Controller
             return NotFound();
         }
 
-        if (await _session.QueryIndex<AssetIndex>(index => index.AssetTypeId == id, collection: AssetsConstants.CollectionName).FirstOrDefaultAsync(HttpContext.RequestAborted) is not null)
+        if (await _assetStore.IsTypeUsedAsync(id, HttpContext.RequestAborted))
         {
             await _notifier.WarningAsync(H["{0} can't be deleted: assets use it.", item.Name]);
 

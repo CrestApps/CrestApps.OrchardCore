@@ -1,13 +1,12 @@
 using System.Security.Claims;
 using CrestApps.Core.Support;
+using CrestApps.OrchardCore.Consent.Core;
 using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.MailingLists.Models;
 using CrestApps.OrchardCore.MailingLists.Services;
 using CrestApps.OrchardCore.PublicForms;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore;
@@ -16,7 +15,6 @@ using OrchardCore.Contents;
 using OrchardCore.Modules;
 using OrchardCore.Modules.Services;
 using OrchardCore.RateLimits;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.MailingLists.SignupWidget;
 
@@ -243,18 +241,9 @@ public sealed class MailingListSignupController : Controller
         return LocalRedirect($"{target}{separator}{FormQueryName}={Uri.EscapeDataString(widgetId)}&{ResultQueryName}={Uri.EscapeDataString(code)}#mailing-list-signup-{widgetId}");
     }
 
-    private async Task<bool> IsAccountEmailAsync(string email)
-    {
-        // Users may be off: then no account can prove the address.
-        if (HttpContext.RequestServices.GetService<UserManager<IUser>>() is not { } userManager
-            || await userManager.GetUserAsync(User) is not { } user)
-        {
-            return false;
-        }
-
-        return await userManager.IsEmailConfirmedAsync(user)
-            && string.Equals(EmailAddresses.Normalize(await userManager.GetEmailAsync(user)), EmailAddresses.Normalize(email), StringComparison.Ordinal);
-    }
+    // Users may be off: then no account can prove the address. The e-mail preferences tools use the same proof.
+    private Task<bool> IsAccountEmailAsync(string email)
+        => AccountEmails.IsConfirmedAsync(HttpContext.RequestServices, User, email);
 
     private string PostedSourceName(string source)
     {

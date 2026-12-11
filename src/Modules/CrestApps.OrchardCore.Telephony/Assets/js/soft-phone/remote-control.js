@@ -1,0 +1,68 @@
+// A call control asked for from outside the phone: the AI assistant's controlMySoftPhoneCall tool sends it to the
+// user's own soft phones as a CallControlRequested message. The phone carries it out on the call it shows, through the
+// same commands its own buttons send, so the hub's checks, the transfer target policy and the browser's own hold and
+// mute (which some providers only do in the browser) all apply. A phone with no call ignores it.
+
+// The controls a request may ask for.
+export var REMOTE_CALL_CONTROLS = ['hangup', 'hold', 'resume', 'mute', 'unmute', 'digits', 'transfer', 'merge'];
+
+// Reads a request into { action, digits, target, isExtension, warm }, or null when it asks for nothing this phone does.
+export function readRemoteCallControl(request) {
+    var action = request && request.action ? String(request.action).trim().toLowerCase() : '';
+
+    if (REMOTE_CALL_CONTROLS.indexOf(action) < 0) {
+        return null;
+    }
+
+    var digits = request.digits ? String(request.digits).replace(/[^0-9*#]/g, '') : '';
+    var target = request.target ? String(request.target).trim() : '';
+
+    if ((action === 'digits' && !digits) || (action === 'transfer' && !target)) {
+        return null;
+    }
+
+    return {
+        action: action,
+        digits: digits,
+        target: target,
+        isExtension: !!request.isExtension,
+        warm: String(request.mode || '').toLowerCase() === 'warm'
+    };
+}
+
+// Runs a read request with the phone's own handlers: { hangup, hold, resume, mute, unmute, sendDigits(digits),
+// transfer(target, isExtension, warm), merge, hasCall }. Returns whether a control ran.
+export function runRemoteCallControl(control, handlers) {
+    if (!control || !handlers || !handlers.hasCall()) {
+        return false;
+    }
+
+    switch (control.action) {
+        case 'hangup':
+            handlers.hangup();
+            return true;
+        case 'hold':
+            handlers.hold();
+            return true;
+        case 'resume':
+            handlers.resume();
+            return true;
+        case 'mute':
+            handlers.mute();
+            return true;
+        case 'unmute':
+            handlers.unmute();
+            return true;
+        case 'digits':
+            handlers.sendDigits(control.digits);
+            return true;
+        case 'transfer':
+            handlers.transfer(control.target, control.isExtension, control.warm);
+            return true;
+        case 'merge':
+            handlers.merge();
+            return true;
+        default:
+            return false;
+    }
+}

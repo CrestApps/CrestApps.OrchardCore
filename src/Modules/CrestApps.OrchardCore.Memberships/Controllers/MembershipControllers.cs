@@ -137,11 +137,11 @@ public sealed class AccountMembershipsController : Controller
     [HttpGet("account/memberships", Name = "AccountMemberships")]
     public async Task<IActionResult> Index()
     {
-        var memberships = await _memberships.ListByUserAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
+        var memberships = await _memberships.ListForMemberAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 
         return View(await _shapeFactory.CreateAsync<AccountMembershipsViewModel>("AccountMemberships", model =>
         {
-            model.Memberships = [.. memberships.OrderBy(membership => membership.Status).ThenByDescending(membership => membership.CreatedUtc)];
+            model.Memberships = [.. memberships];
         }));
     }
 }

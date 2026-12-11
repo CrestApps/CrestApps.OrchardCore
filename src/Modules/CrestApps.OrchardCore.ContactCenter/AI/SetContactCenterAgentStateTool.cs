@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Services;
@@ -110,7 +111,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var action = reader.GetString("action");
         var agentText = reader.GetString("agentId");
 
@@ -174,7 +175,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
         IServiceProvider services,
         ClaimsPrincipal user,
         string supervisorId,
-        ContactCenterToolArguments reader,
+        CatalogToolArguments reader,
         string agentText,
         string action,
         CancellationToken cancellationToken)
@@ -228,7 +229,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
     private static async Task<object> ChangeMembershipsAsync(
         IServiceProvider services,
         IAgentPresenceManager presenceManager,
-        ContactCenterToolArguments reader,
+        CatalogToolArguments reader,
         AgentProfile profile,
         string userId,
         bool join,
@@ -329,7 +330,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
     private static async Task<object> SetPresenceAsync(
         IServiceProvider services,
         IAgentPresenceManager presenceManager,
-        ContactCenterToolArguments reader,
+        CatalogToolArguments reader,
         AgentProfile profile,
         string userId,
         CancellationToken cancellationToken)
@@ -360,7 +361,7 @@ internal sealed class SetContactCenterAgentStateTool : ContactCenterSetupToolBas
     // Finds the queues and campaigns the model named, by id or name. Names nobody has are returned as unknown.
     private static async Task<(List<string> QueueIds, List<string> CampaignIds, List<string> Unknown)> ResolveAsync(
         IServiceProvider services,
-        ContactCenterToolArguments reader,
+        CatalogToolArguments reader,
         CancellationToken cancellationToken)
     {
         var queueIds = new List<string>();

@@ -18,6 +18,9 @@ public static class CommerceConstants
         /// </summary>
         public const string Area = "CrestApps.OrchardCore.Commerce";
 
+        /// <summary>The point of sale feature shared with terminal payment integrations.</summary>
+        public const string PointOfSale = "CrestApps.OrchardCore.PointOfSale";
+
         /// <summary>
         /// The Commerce Foundation feature: what several features share without turning on the store. It registers the
         /// top-level Commerce admin menu and its icon, the customer account (<c>/account</c> and its menu), the helpers

@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
 using CrestApps.OrchardCore.Reports.Designer.ViewModels;
+using CrestApps.OrchardCore.Reports.Models;
 using CrestApps.OrchardCore.Reports.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -109,8 +111,18 @@ public sealed class GetReportTool : ReportsAIToolBase
             ? metadata.FilterNames?.Where(name => !string.IsNullOrEmpty(name)).ToArray()
             : null;
 
+        object builtInFilters = null;
+        object filterErrors = null;
+
+        if (services.GetService<IAIFilterEditor>() is { } editor)
+        {
+            (builtInFilters, filterErrors) = await editor.BindAsync(new ReportFilter { ReportName = report.Name }, null, RunReportTool.PeriodFields);
+        }
+
         return new
         {
+            builtInFilters,
+            filterErrors,
             id = report.Name,
             kind = ReportToolCatalog.BuiltIn,
             title = localizerFactory.Localize(report.DisplayName).Value,
@@ -131,7 +143,7 @@ public sealed class GetReportTool : ReportsAIToolBase
             },
             otherFilters = otherFilters is { Length: > 0 } ? otherFilters : null,
             otherFiltersNote = otherFilters is { Length: > 0 }
-                ? "These filters are set on the report's page; runReport and exportReport set only the period."
+                ? "Use the sections in builtInFilters with runReport. A built-in export accepts only the period."
                 : null,
             canExport,
             exportFormats = canExport ? DescribeFormats(services) : [],
@@ -170,6 +182,7 @@ public sealed class GetReportTool : ReportsAIToolBase
                         containers = JsonSerializer.SerializeToElement(design.Containers, ReportDesignerJson.Options),
                         showInAdminMenu = design.ShowInAdminMenu,
                         allowExport = design.AllowExport,
+                        runOnRequest = design.RunOnRequest,
                         sharedWith = new
                         {
                             users = design.SharedUserNames ?? [],
@@ -254,9 +267,14 @@ public sealed class GetReportTool : ReportsAIToolBase
                 control = filter.Control.ToString(),
                 @operator = filter.Operator.ToString(),
                 takesRange = ReportToolCatalog.IsRange(filter),
+                allowExclude = filter.AllowExclude ? true : (bool?)null,
                 defaultValues = filter.Values ?? [],
             }).ToArray(),
-            filtersNote = "Give filter values to runReport or exportReport by filter id, as a list of texts; a range takes [from, to], dates as yyyy-MM-dd.",
+            sortableTables = design.Visuals?
+                .Where(visual => visual is { Type: ReportVisualType.Table, AllowSorting: true })
+                .Select(visual => new { visualId = visual.Id, title = visual.Title })
+                .ToArray() is { Length: > 0 } sortable ? sortable : null,
+            filtersNote = "Give filter values to runReport or exportReport by filter id, as a list of texts; a range takes [from, to], dates as yyyy-MM-dd. A filter with allowExclude can be turned around with exclude; a table in sortableTables can be sorted with sort.",
             canEdit = canManage,
             canExport,
             exportFormats = canExport ? DescribeFormats(services) : [],

@@ -36,7 +36,7 @@ internal sealed class CredentialReviewActionProvider : IEnrollmentReviewActionPr
     {
         var httpContext = _httpContextAccessor.HttpContext;
 
-        if (enrollment is null || !enrollment.NeedsReview || httpContext is null)
+        if (enrollment is null || !enrollment.NeedsReview)
         {
             return [];
         }
@@ -52,10 +52,16 @@ internal sealed class CredentialReviewActionProvider : IEnrollmentReviewActionPr
                 Text = S["Revoke the credential {0}", name],
                 Hint = S["The credential was awarded for this completion. Revoking it shows it as revoked on its verification page and in its status list at once; the review stays open until you clear it."],
                 Confirmation = S["Revoke the credential {0}?", name],
-                Url = _linkGenerator.GetPathByAction(httpContext, "RevokeFromReview", "CredentialAwardsAdmin", new { area = CredentialsConstants.Features.DigitalCredentials, enrollmentId = enrollment.ItemId, awardId = award.ItemId }),
+                Url = Link(httpContext, "RevokeFromReview", "CredentialAwardsAdmin", new { area = CredentialsConstants.Features.DigitalCredentials, enrollmentId = enrollment.ItemId, awardId = award.ItemId }),
             });
         }
 
         return actions;
     }
+
+    // Without a request (the chat's AI tools), the link has no path base; the action still names the enrollment.
+    private string Link(HttpContext httpContext, string action, string controller, object values)
+        => httpContext is null
+            ? _linkGenerator.GetPathByAction(action, controller, values)
+            : _linkGenerator.GetPathByAction(httpContext, action, controller, values);
 }

@@ -95,6 +95,21 @@ public sealed class ContactCenterExternalTransferSettingsDisplayDriver
         var model = new ContactCenterExternalTransferSettingsViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
+        var destinations = ReadDestinations(model, _destinationPolicy, S,
+            (field, message) => context.Updater.ModelState.AddModelError(Prefix, field, message));
+
+        if (context.Updater.ModelState.IsValid)
+        {
+            settings.Destinations = destinations;
+            settings.AllowUnlistedNumbers = model.AllowUnlistedNumbers;
+        }
+
+        return Edit(site, settings, context);
+    }
+
+    internal static List<ContactCenterExternalDestination> ReadDestinations(ContactCenterExternalTransferSettingsViewModel model,
+        IDialDestinationPolicy policy, IStringLocalizer S, Action<string, LocalizedString> error)
+    {
         var destinations = new List<ContactCenterExternalDestination>();
 
         for (var i = 0; i < model.Destinations.Count; i++)
@@ -110,23 +125,20 @@ public sealed class ContactCenterExternalTransferSettingsDisplayDriver
 
             if (string.IsNullOrWhiteSpace(displayName))
             {
-                context.Updater.ModelState.AddModelError(
-                    Prefix,
+                error(
                     $"Destinations[{i}].DisplayName",
                     S["Enter a display name for destination {0}.", i + 1]);
             }
 
             if (string.IsNullOrWhiteSpace(address))
             {
-                context.Updater.ModelState.AddModelError(
-                    Prefix,
+                error(
                     $"Destinations[{i}].E164Address",
                     S["Enter an E.164 address for destination {0}.", i + 1]);
             }
-            else if (!_destinationPolicy.Evaluate(address, new DialDestinationContext { Operation = DialDestinationOperation.Configure }).IsAllowed)
+            else if (!policy.Evaluate(address, new DialDestinationContext { Operation = DialDestinationOperation.Configure }).IsAllowed)
             {
-                context.Updater.ModelState.AddModelError(
-                    Prefix,
+                error(
                     $"Destinations[{i}].E164Address",
                     S["Enter a valid E.164 phone number starting with + for destination {0}. Emergency and premium-rate numbers are not permitted.", i + 1]);
             }
@@ -144,12 +156,6 @@ public sealed class ContactCenterExternalTransferSettingsDisplayDriver
             });
         }
 
-        if (context.Updater.ModelState.IsValid)
-        {
-            settings.Destinations = destinations;
-            settings.AllowUnlistedNumbers = model.AllowUnlistedNumbers;
-        }
-
-        return Edit(site, settings, context);
+        return destinations;
     }
 }

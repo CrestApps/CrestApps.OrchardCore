@@ -33,6 +33,16 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<SaveTimeTrackerSettingTool>(SaveTimeTrackerSettingTool.ToolName)
+            .WithTitle(S["Save time tracker setting"])
+            .WithDescription(S["Creates or edits a time stage or category."])
+            .WithCategory(S["Time Tracker"]).AsWrite().Selectable();
+
+        services.AddCoreAITool<DeleteTimeTrackerSettingTool>(DeleteTimeTrackerSettingTool.ToolName)
+            .WithTitle(S["Delete time tracker setting"])
+            .WithDescription(S["Disables a stage or removes an unused category."])
+            .WithCategory(S["Time Tracker"]).AsWrite().RequireApproval().Selectable();
+
         services.AddCoreAITool<GetMyTimeStatusTool>(GetMyTimeStatusTool.ToolName)
             .WithTitle(S["My time status"])
             .WithDescription(S["Says whether the user is clocked in, in which stage and since when, with today's entries, the week's hours by category and the stages they can switch to."])
@@ -87,7 +97,7 @@ public sealed class AIToolsStartup : StartupBase
                 selfService = stage.SelfService,
                 enabled = stage.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly(saveWith: SaveTimeTrackerSettingTool.ToolName, deleteWith: DeleteTimeTrackerSettingTool.ToolName));
 
         services.AddAIRecordKind<TimeCategory>("timeCategory", kind => kind
             .WithTitle(S["Time category"])
@@ -104,6 +114,6 @@ public sealed class AIToolsStartup : StartupBase
                 factor = category.Factor,
                 enabled = category.Enabled,
             })
-            .ReadOnly());
+            .ReadOnly(saveWith: SaveTimeTrackerSettingTool.ToolName, deleteWith: DeleteTimeTrackerSettingTool.ToolName));
     }
 }

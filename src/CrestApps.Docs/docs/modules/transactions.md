@@ -728,6 +728,18 @@ The outstanding transactions are those with the status `Outstanding` or `Partial
 | `CreatedUtc` | Asked for | |
 | `CompletedUtc`, `UpdatedUtc` | Completed, Last changed | |
 
+## AI tools
+
+With the **Orchard Core AI Agent** feature on, besides the ledger tools of the **transactions-agent**, Transactions registers in the **Payments** group:
+
+| Tool | Permission | What it does |
+| --- | --- | --- |
+| `setTransactionRemindersPaused` | Manage transactions | Pauses or resumes the scheduled reminders of one transaction; a reminder sent by hand still goes. |
+| `getPaymentReceipt` | Manage transactions | Reads a payment's receipt: number, amount, method and when it was received. |
+| `getMyStatement`, `payMyTransaction`, `getMyPaymentReceipt` | View own transactions | The signed-in person's statement (what they owe and paid, with pay links and receipts), the pay link of one of their transactions, and one of their receipts. Another person's transaction is not found, even for staff. |
+
+The **my-billing-agent** (Invoicing) carries the three self-service tools.
+
 ## Permissions
 
 | Permission | Grants |

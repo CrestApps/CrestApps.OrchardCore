@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.AI;
@@ -68,7 +69,7 @@ internal sealed class GetLiveAIVoiceCallTranscriptTool : ContactCenterSetupToolB
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var (target, error) = await LiveCallTargets.FindAICallAsync(services, user, supervisorId, reader.GetString("activityId"), cancellationToken);
 
         if (target is null)

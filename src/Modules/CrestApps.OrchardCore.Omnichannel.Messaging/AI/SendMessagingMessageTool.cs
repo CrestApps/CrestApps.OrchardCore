@@ -42,6 +42,10 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
           "type": "string",
           "description": "With to: the ID of our address to send from. Leave it out when only one address can send messages; otherwise the tool lists them."
         },
+        "subject": {
+          "type": "string",
+          "description": "For e-mail: the subject. A reply without one keeps the conversation's subject. Ignored on channels without subjects, such as text messages."
+        },
         "body": {
           "type": "string",
           "description": "The message text."
@@ -56,7 +60,7 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Sends a message to a customer, either as a reply in an existing conversation or as a new conversation from a chosen address to one recipient. Refused when the recipient opted out, the address is invalid, or quiet hours apply and the user may not send during them. Reaches a real customer and costs carrier fees.";
+    public override string Description => "Sends a message to a customer, either as a reply in an existing conversation or as a new conversation from a chosen address to one recipient, with a subject for e-mail. Refused when the recipient opted out, the address is invalid, or quiet hours apply and the user may not send during them. Reaches a real customer and costs carrier fees.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -80,11 +84,11 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
         }
 
         return conversationId is not null
-            ? await ReplyAsync(services, user, conversationId, body, cancellationToken)
+            ? await ReplyAsync(services, user, conversationId, body, ReadString(arguments, "subject"), cancellationToken)
             : await StartAsync(arguments, services, user, to, body, cancellationToken);
     }
 
-    private static async Task<string> ReplyAsync(IServiceProvider services, ClaimsPrincipal user, string conversationId, string body, CancellationToken cancellationToken)
+    private static async Task<string> ReplyAsync(IServiceProvider services, ClaimsPrincipal user, string conversationId, string body, string subject, CancellationToken cancellationToken)
     {
         var workspaceBuilder = services.GetRequiredService<MessagingWorkspaceBuilder>();
         var conversation = await services.GetRequiredService<IMessagingConversationStore>().FindByIdAsync(conversationId, cancellationToken);
@@ -111,6 +115,9 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
         {
             ConversationId = conversation.ItemId,
             Body = body,
+            Subject = services.GetRequiredService<IMessagingChannelResolver>().Get(conversation.Channel)?.Capabilities.SupportsSubject == true
+                ? MessagingSubjects.Clean(subject)
+                : null,
             ActingAgentId = agent?.ItemId,
             Principal = user,
         }, cancellationToken);
@@ -193,8 +200,22 @@ internal sealed class SendMessagingMessageTool : MessagingAIToolBase
         }
 
         var agent = await workspaceBuilder.GetCurrentAgentAsync(user);
-        var result = await services.GetRequiredService<IMessagingConversationService>()
-            .SendDirectAsync(channel.Name, check.Endpoint.Value, recipient, body, agent?.ItemId, cancellationToken);
+        var conversationService = services.GetRequiredService<IMessagingConversationService>();
+        var subject = channel.Capabilities.SupportsSubject ? MessagingSubjects.Clean(ReadString(arguments, "subject")) : null;
+
+        // An e-mail with a subject goes through the request, with the purpose the short form gives a message an agent sends.
+        var result = subject is null
+            ? await conversationService.SendDirectAsync(channel.Name, check.Endpoint.Value, recipient, body, agent?.ItemId, cancellationToken)
+            : await conversationService.SendDirectAsync(new MessagingDirectSendRequest
+            {
+                Channel = channel.Name,
+                ServiceAddress = check.Endpoint.Value,
+                ContactAddress = recipient,
+                Subject = subject,
+                Body = body,
+                ActingAgentId = agent?.ItemId,
+                Purpose = string.IsNullOrEmpty(agent?.ItemId) ? MessagingOutboundPurpose.Automation : MessagingOutboundPurpose.Reply,
+            }, cancellationToken);
 
         return Describe(result, result.Message?.ConversationId);
     }

@@ -32,6 +32,8 @@ public sealed class TimeTrackerAIToolTests
 
     internal static readonly (string Name, bool RequiresApproval, bool SelfService)[] NewTools =
     [
+        (SaveTimeTrackerSettingTool.ToolName, false, false),
+        (DeleteTimeTrackerSettingTool.ToolName, true, false),
         (GetMyTimeStatusTool.ToolName, false, true),
         (ClockMyTimeTool.ToolName, false, true),
         (ListTimeEntriesTool.ToolName, false, false),
@@ -259,15 +261,15 @@ public sealed class TimeTrackerAIToolTests
     }
 
     [Fact]
-    public void Startup_RegistersSixToolsWithOneApproval_AndTwoReadOnlyKinds_OnTheTimeTrackerFeature()
+    public void Startup_RegistersEightToolsWithTwoApprovals_AndTwoReadOnlyKinds_OnTheTimeTrackerFeature()
     {
         var tools = WorkforceTimeOffAdminAIToolTests.GetTools(typeof(AIToolsStartup));
         var kinds = GetKinds();
         var required = typeof(AIToolsStartup).GetCustomAttributes(typeof(RequireFeaturesAttribute), inherit: false).Cast<RequireFeaturesAttribute>().Single();
         var feature = typeof(AIToolsStartup).GetCustomAttributes(typeof(FeatureAttribute), inherit: false).Cast<FeatureAttribute>().Single();
 
-        Assert.Equal(6, tools.Count);
-        Assert.Equal(1, tools.Values.Count(tool => tool.RequiresApproval));
+        Assert.Equal(8, tools.Count);
+        Assert.Equal(2, tools.Values.Count(tool => tool.RequiresApproval));
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(TimeTrackerConstants.Features.TimeTracker, feature.FeatureName);
         Assert.Equal(["timeCategory", "timeStage"], kinds.Keys.Order(StringComparer.Ordinal));
@@ -305,6 +307,8 @@ public sealed class TimeTrackerAIToolTests
     private static AIFunction Create(string toolName)
         => toolName switch
         {
+            SaveTimeTrackerSettingTool.ToolName => new SaveTimeTrackerSettingTool(),
+            DeleteTimeTrackerSettingTool.ToolName => new DeleteTimeTrackerSettingTool(),
             GetMyTimeStatusTool.ToolName => new GetMyTimeStatusTool(),
             ClockMyTimeTool.ToolName => new ClockMyTimeTool(),
             ListTimeEntriesTool.ToolName => new ListTimeEntriesTool(),

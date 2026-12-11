@@ -1,6 +1,7 @@
 using CrestApps.Core.AI.Agents;
 using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Seo;
+using CrestApps.OrchardCore.AI.Agent.Settings;
 using CrestApps.OrchardCore.AI.Agent.Sitemaps;
 using CrestApps.OrchardCore.AI.Agent.UrlRewriting;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,19 +38,22 @@ public sealed class SeoAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["SEO Agent"];
-            agent.Description = S["Works with what search engines see: reads the robots.txt the site serves, lists, creates, changes and deletes sitemaps, lists, adds, changes and deletes URL redirect and rewrite rules, sets up schema.org structured data for the site and for content types, and shows the JSON-LD a page publishes. Hand it any job about SEO, sitemaps, redirects, URL rewrites, robots.txt or structured data. Pass the paths, URLs, content types and pages the user named."];
+            agent.Description = S["Works with what search engines see: reads the robots.txt the site serves and changes its settings, lists, creates, changes and deletes sitemaps, creates and changes sitemap indexes, clears cached sitemap files, lists, adds, changes and deletes URL redirect and rewrite rules, sets up schema.org structured data for the site and for content types, and shows the JSON-LD a page publishes. Hand it any job about SEO, sitemaps, redirects, URL rewrites, robots.txt or structured data. Pass the paths, URLs, content types and pages the user named."];
             agent.Instructions = """
                 You work with what search engines see on this site.
-                - saveSitemap replaces a sitemap's whole source list, so read the sitemap with listSitemaps first and send every source to keep.
+                - saveSitemap replaces a sitemap's whole source list, so read the sitemap with listSitemaps first and send every source to keep. A sitemap index lists sitemaps; change which ones with saveSitemapIndex.
+                - When a sitemap shows stale links, list its cached files with purgeSitemapCache and clear the one the job names, or all of them.
                 - Call listUrlRewriteRules before you add a rule so it doesn't clash with one already there. Rules apply to live requests at once, and a wrong pattern can make pages unreachable.
                 - Before you set up schema.org for a content type with configureContentTypeSchemaOrg, call getSchemaOrgOptions for that type to see its settings and the suggested mappings. Set the site's publisher, logo and profiles with configureSiteStructuredData.
                 - After a structured data change, check a page with getContentItemStructuredData; find the page with searchForContentItems.
-                - getRobotsTxt only shows robots.txt. You can't change the robots settings here, so say so when a job asks.
+                - getRobotsTxt shows the robots.txt the site serves. Change the robots and other SEO settings by finding the group with listSiteSettingsGroups, reading it with getSiteSettings and sending only the fields to change to updateSiteSettings.
                 """;
 
             agent.AddTools(
                 GetRobotsTxtTool.TheName,
                 ListSitemapsTool.TheName,
+                SaveSitemapIndexTool.TheName,
+                PurgeSitemapCacheTool.TheName,
                 SaveSitemapTool.TheName,
                 DeleteSitemapTool.TheName,
                 ListUrlRewriteRulesTool.TheName,
@@ -60,7 +64,11 @@ public sealed class SeoAgentStartup : StartupBase
                 "configureContentTypeSchemaOrg",
                 "getContentItemStructuredData");
 
-            agent.AddSupportingTools(SearchForContentsTool.TheName);
+            agent.AddSupportingTools(
+                SearchForContentsTool.TheName,
+                ListSiteSettingsGroupsTool.TheName,
+                GetSiteSettingsTool.TheName,
+                UpdateSiteSettingsTool.TheName);
         });
     }
 }

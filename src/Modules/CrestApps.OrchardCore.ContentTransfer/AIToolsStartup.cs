@@ -29,6 +29,21 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<StartContentExportTool>(StartContentExportTool.TheName)
+            .WithTitle(S["Start Content Export"])
+            .WithDescription(S["Queues a published content export in an enabled format, optionally limited by creation or modification dates."])
+            .WithCategory(S["Content Transfer"])
+            .AsWrite()
+            .Selectable();
+
+        services.AddCoreAITool<StartContentImportTool>(StartContentImportTool.TheName)
+            .WithTitle(S["Start Content Import"])
+            .WithDescription(S["Queues a bulk content import from a file in the media library. Existing items may change."])
+            .WithCategory(S["Content Transfer"])
+            .AsWrite()
+            .RequireApproval()
+            .Selectable();
+
         services.AddCoreAITool<ListContentTransferTypesTool>(ListContentTransferTypesTool.TheName)
             .WithTitle(S["List Content Transfer Types"])
             .WithDescription(S["Lists the content types the user may bulk import or bulk export, the file formats enabled, and, for one content type, the column names an import file takes and an export file contains. Use it before an import or export to know the columns."])

@@ -1,5 +1,11 @@
 # Tool index
 
+<!-- current-reference -->
+
+The original audit and delivery notes below describe PR #1334. For issue #1412, use the [current agent roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster), [tool reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) and the current registration tables in the area catalogs.
+
+<!-- end current-reference -->
+
 Generated from the tool tables in the catalog files (10 to 26). Every row is a tool this plan proposes: new, or an existing tool the plan changes (marked in its own section). The tools that exist today and stay as they are are listed in [README.md](README.md#what-exists-today). Follow the link in the last column for the permission, the full description, the implementation notes and the test prompts.
 
 Kinds: Read; Write; Destructive (deletes or cannot be undone); External (sends something outside the site, calls a paid service or costs money); Security (changes who can access what, secrets or sign-in). Destructive, External and Security tools ask for approval.

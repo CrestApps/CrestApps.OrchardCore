@@ -1,40 +1,23 @@
-using System.Security.Cryptography;
-using CrestApps.Core;
-using CrestApps.OrchardCore.Core.Security;
-using CrestApps.OrchardCore.Core.Services;
-using CrestApps.OrchardCore.MailingLists.Mailchimp.Models;
 using CrestApps.OrchardCore.MailingLists.Mailchimp.Services;
-using CrestApps.OrchardCore.MailingLists.Models;
-using CrestApps.OrchardCore.MailingLists.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.Extensions.Logging;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Modules;
-using Polly.CircuitBreaker;
-using Polly.Timeout;
 
 namespace CrestApps.OrchardCore.MailingLists.Mailchimp.Controllers;
 
 /// <summary>
 /// The Mailchimp actions of the settings page and of a list's Mailchimp card: test the connection, create the welcome
-/// offer merge field, and register the list's webhook. Each runs on the saved settings and comes back to its page.
+/// offer merge field, and register the list's webhook. Each runs on the saved settings through
+/// <see cref="MailchimpAdminService"/> and comes back to its page.
 /// </summary>
 [Admin]
 public sealed class MailchimpAdminController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
-    private readonly IMailchimpCredentialsProvider _credentialsProvider;
-    private readonly MailchimpClient _client;
-    private readonly IMailingListManager _listManager;
-    private readonly SiteUrlGenerator _siteUrlGenerator;
-    private readonly IDataProtectionProvider _dataProtectionProvider;
-    private readonly IClock _clock;
+    private readonly MailchimpAdminService _mailchimp;
     private readonly INotifier _notifier;
-    private readonly ILogger _logger;
 
     internal readonly IHtmlLocalizer H;
 
@@ -42,36 +25,18 @@ public sealed class MailchimpAdminController : Controller
     /// Initializes a new instance of the <see cref="MailchimpAdminController"/> class.
     /// </summary>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="credentialsProvider">The tenant's Mailchimp credentials.</param>
-    /// <param name="client">The Mailchimp client.</param>
-    /// <param name="listManager">The mailing list manager.</param>
-    /// <param name="siteUrlGenerator">Builds the webhook's absolute URL from the site's base URL.</param>
-    /// <param name="dataProtectionProvider">Protects the webhook's secrets.</param>
-    /// <param name="clock">The clock.</param>
+    /// <param name="mailchimp">The Mailchimp admin actions.</param>
     /// <param name="notifier">The notifier.</param>
-    /// <param name="logger">The logger.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public MailchimpAdminController(
         IAuthorizationService authorizationService,
-        IMailchimpCredentialsProvider credentialsProvider,
-        MailchimpClient client,
-        IMailingListManager listManager,
-        SiteUrlGenerator siteUrlGenerator,
-        IDataProtectionProvider dataProtectionProvider,
-        IClock clock,
+        MailchimpAdminService mailchimp,
         INotifier notifier,
-        ILogger<MailchimpAdminController> logger,
         IHtmlLocalizer<MailchimpAdminController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
-        _credentialsProvider = credentialsProvider;
-        _client = client;
-        _listManager = listManager;
-        _siteUrlGenerator = siteUrlGenerator;
-        _dataProtectionProvider = dataProtectionProvider;
-        _clock = clock;
+        _mailchimp = mailchimp;
         _notifier = notifier;
-        _logger = logger;
         H = htmlLocalizer;
     }
 
@@ -87,29 +52,25 @@ public sealed class MailchimpAdminController : Controller
             return Forbid();
         }
 
-        var credentials = await _credentialsProvider.GetAsync(HttpContext.RequestAborted);
+        var result = await _mailchimp.TestConnectionAsync(HttpContext.RequestAborted);
 
-        if (credentials is null)
+        switch (result.Outcome)
         {
-            await _notifier.ErrorAsync(H["Mailchimp is not set up: choose a secret that exists and holds the Mailchimp API key."]);
-        }
-        else
-        {
-            try
-            {
-                await _client.PingAsync(credentials, HttpContext.RequestAborted);
-                await _notifier.SuccessAsync(H["Mailchimp answered at {0}: the settings work.", credentials.BaseAddress.Host]);
-            }
-            catch (MailchimpApiException exception)
-            {
-                await _notifier.ErrorAsync(H["Mailchimp refused the API key ({0} {1}). Check the secret and the server prefix.", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString()]);
-            }
-            catch (Exception exception) when (IsUnreachable(exception))
-            {
-                _logger.LogWarning(exception, "The Mailchimp connection test could not reach Mailchimp.");
+            case MailchimpAdminOutcome.Succeeded:
+                await _notifier.SuccessAsync(H["Mailchimp answered at {0}: the settings work.", result.Host]);
+                break;
 
-                await _notifier.ErrorAsync(H["Mailchimp could not be reached from this server at {0}.", credentials.BaseAddress.Host]);
-            }
+            case MailchimpAdminOutcome.Refused:
+                await _notifier.ErrorAsync(H["Mailchimp refused the API key ({0} {1}). Check the secret and the server prefix.", (int)result.StatusCode, result.Title]);
+                break;
+
+            case MailchimpAdminOutcome.Unreachable:
+                await _notifier.ErrorAsync(H["Mailchimp could not be reached from this server at {0}.", result.Host]);
+                break;
+
+            default:
+                await _notifier.ErrorAsync(H["Mailchimp is not set up: choose a secret that exists and holds the Mailchimp API key."]);
+                break;
         }
 
         return RedirectToAction("Index", "Admin", new { area = "OrchardCore.Settings", groupId = MailingListsConstants.SettingsGroupId });
@@ -131,45 +92,33 @@ public sealed class MailchimpAdminController : Controller
             return Forbid();
         }
 
-        var (list, settings, credentials) = await GetListAsync(listId);
+        var result = await _mailchimp.CreateMergeFieldAsync(listId, field, HttpContext.RequestAborted);
 
-        if (list is null)
+        switch (result.Outcome)
         {
-            return RedirectBack(listId, returnUrl);
-        }
+            case MailchimpAdminOutcome.Succeeded:
+                await _notifier.SuccessAsync(H["The {0} merge field was added to the audience.", result.MergeTag]);
+                break;
 
-        var tag = string.IsNullOrEmpty(field) ? null : settings.MergeFields?.GetValueOrDefault(field);
+            case MailchimpAdminOutcome.AlreadyDone:
+                await _notifier.InformationAsync(H["The audience already has the {0} merge field.", result.MergeTag]);
+                break;
 
-        if (!MailchimpListSettingsExtensions.IsValidMergeTag(tag))
-        {
-            await _notifier.ErrorAsync(H["Enter a valid merge field for this field and save the list first."]);
+            case MailchimpAdminOutcome.InvalidMergeTag:
+                await _notifier.ErrorAsync(H["Enter a valid merge field for this field and save the list first."]);
+                break;
 
-            return RedirectBack(listId, returnUrl);
-        }
+            case MailchimpAdminOutcome.Refused:
+                await _notifier.ErrorAsync(H["Mailchimp refused to add the merge field ({0} {1}). {2}", (int)result.StatusCode, result.Title, result.Detail ?? string.Empty]);
+                break;
 
-        try
-        {
-            var tags = await _client.GetMergeFieldTagsAsync(credentials, settings.AudienceId, HttpContext.RequestAborted);
+            case MailchimpAdminOutcome.Unreachable:
+                await _notifier.ErrorAsync(H["Mailchimp could not be reached from this server."]);
+                break;
 
-            if (tags.Contains(tag, StringComparer.OrdinalIgnoreCase))
-            {
-                await _notifier.InformationAsync(H["The audience already has the {0} merge field.", tag]);
-            }
-            else
-            {
-                await _client.CreateTextMergeFieldAsync(credentials, settings.AudienceId, tag, field, HttpContext.RequestAborted);
-                await _notifier.SuccessAsync(H["The {0} merge field was added to the audience.", tag]);
-            }
-        }
-        catch (MailchimpApiException exception)
-        {
-            await _notifier.ErrorAsync(H["Mailchimp refused to add the merge field ({0} {1}). {2}", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString(), exception.Detail ?? string.Empty]);
-        }
-        catch (Exception exception) when (IsUnreachable(exception))
-        {
-            _logger.LogWarning(exception, "Mailchimp could not be reached to add a merge field.");
-
-            await _notifier.ErrorAsync(H["Mailchimp could not be reached from this server."]);
+            default:
+                await NotifyListProblemAsync(result);
+                break;
         }
 
         return RedirectBack(listId, returnUrl);
@@ -191,98 +140,45 @@ public sealed class MailchimpAdminController : Controller
             return Forbid();
         }
 
-        var (list, settings, credentials) = await GetListAsync(listId);
+        var result = await _mailchimp.RegisterWebhookAsync(listId, HttpContext.RequestAborted);
 
-        if (list is null)
+        switch (result.Outcome)
         {
-            return RedirectBack(listId, returnUrl);
-        }
-
-        var secret = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-        var url = await _siteUrlGenerator.GetUrlAsync(MailchimpConstants.WebhookRouteName, new { listId = list.ItemId, secret });
-
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var webhookUrl))
-        {
-            await _notifier.ErrorAsync(H["The webhook address could not be built. Set the site's base URL under Settings > General."]);
-
-            return RedirectBack(listId, returnUrl);
-        }
-
-        try
-        {
-            if (!string.IsNullOrEmpty(settings.WebhookId))
-            {
-                await _client.DeleteWebhookAsync(credentials, settings.AudienceId, settings.WebhookId, HttpContext.RequestAborted);
-
-                // The old webhook is gone at Mailchimp; forget it now, so a failed registration below leaves nothing stale.
-                settings.ClearWebhook();
-                list.Put(settings);
-                await _listManager.UpdateAsync(list);
-            }
-
-            var registration = await _client.CreateWebhookAsync(credentials, settings.AudienceId, webhookUrl, HttpContext.RequestAborted);
-
-            settings.WebhookId = registration.Id;
-            settings.WebhookUrlSecret = _dataProtectionProvider.ProtectSetting(MailchimpConstants.WebhookSecretPurpose, secret);
-            settings.WebhookSigningSecret = _dataProtectionProvider.ProtectSetting(MailchimpConstants.WebhookSecretPurpose, registration.SigningSecret);
-            settings.WebhookRegisteredUtc = _clock.UtcNow;
-            list.Put(settings);
-            await _listManager.UpdateAsync(list);
-
-            if (string.IsNullOrEmpty(registration.SigningSecret))
-            {
-                await _notifier.SuccessAsync(H["The webhook is registered. Mailchimp returned no signing secret, so requests are checked by the secret in the webhook's address."]);
-            }
-            else
-            {
+            case MailchimpAdminOutcome.Succeeded when result.WebhookSigned:
                 await _notifier.SuccessAsync(H["The webhook is registered, and the site checks the signature of each of its requests."]);
-            }
-        }
-        catch (MailchimpApiException exception)
-        {
-            await _notifier.ErrorAsync(H["Mailchimp refused the webhook ({0} {1}). {2} Mailchimp must reach {3} from the internet.", (int)exception.StatusCode, exception.Title ?? exception.StatusCode.ToString(), exception.Detail ?? string.Empty, webhookUrl.Host]);
-        }
-        catch (Exception exception) when (IsUnreachable(exception))
-        {
-            _logger.LogWarning(exception, "Mailchimp could not be reached to register a webhook.");
+                break;
 
-            await _notifier.ErrorAsync(H["Mailchimp could not be reached from this server."]);
+            case MailchimpAdminOutcome.Succeeded:
+                await _notifier.SuccessAsync(H["The webhook is registered. Mailchimp returned no signing secret, so requests are checked by the secret in the webhook's address."]);
+                break;
+
+            case MailchimpAdminOutcome.NoSiteUrl:
+                await _notifier.ErrorAsync(H["The webhook address could not be built. Set the site's base URL under Settings > General."]);
+                break;
+
+            case MailchimpAdminOutcome.Refused:
+                await _notifier.ErrorAsync(H["Mailchimp refused the webhook ({0} {1}). {2} Mailchimp must reach {3} from the internet.", (int)result.StatusCode, result.Title, result.Detail ?? string.Empty, result.Host]);
+                break;
+
+            case MailchimpAdminOutcome.Unreachable:
+                await _notifier.ErrorAsync(H["Mailchimp could not be reached from this server."]);
+                break;
+
+            default:
+                await NotifyListProblemAsync(result);
+                break;
         }
 
         return RedirectBack(listId, returnUrl);
     }
 
-    private async Task<(MailingList List, MailchimpListSettings Settings, MailchimpCredentials Credentials)> GetListAsync(string listId)
-    {
-        var list = string.IsNullOrEmpty(listId) ? null : await _listManager.FindByIdAsync(listId, HttpContext.RequestAborted);
-
-        if (list is null || !list.IsMailchimpList())
+    private ValueTask NotifyListProblemAsync(MailchimpAdminResult result)
+        => result.Outcome switch
         {
-            await _notifier.ErrorAsync(H["Save the list with Mailchimp as its provider first."]);
-
-            return default;
-        }
-
-        var settings = list.GetMailchimpSettings();
-
-        if (string.IsNullOrWhiteSpace(settings.AudienceId))
-        {
-            await _notifier.ErrorAsync(H["Choose the list's Mailchimp audience and save the list first."]);
-
-            return default;
-        }
-
-        var credentials = await _credentialsProvider.GetAsync(HttpContext.RequestAborted);
-
-        if (credentials is null)
-        {
-            await _notifier.ErrorAsync(H["Mailchimp is not set up: choose the secret that holds the API key under Settings > Mailing Lists."]);
-
-            return default;
-        }
-
-        return (list, settings, credentials);
-    }
+            MailchimpAdminOutcome.NoAudience => _notifier.ErrorAsync(H["Choose the list's Mailchimp audience and save the list first."]),
+            MailchimpAdminOutcome.NotConfigured => _notifier.ErrorAsync(H["Mailchimp is not set up: choose the secret that holds the API key under Settings > Mailing Lists."]),
+            _ => _notifier.ErrorAsync(H["Save the list with Mailchimp as its provider first."]),
+        };
 
     private IActionResult RedirectBack(string listId, string returnUrl)
     {
@@ -293,8 +189,4 @@ public sealed class MailchimpAdminController : Controller
 
         return RedirectToAction("Edit", "MailingLists", new { area = MailingListsConstants.Features.MailingLists, id = listId });
     }
-
-    private bool IsUnreachable(Exception exception)
-        => exception is HttpRequestException or TimeoutRejectedException or BrokenCircuitException
-            || (exception is OperationCanceledException && !HttpContext.RequestAborted.IsCancellationRequested);
 }

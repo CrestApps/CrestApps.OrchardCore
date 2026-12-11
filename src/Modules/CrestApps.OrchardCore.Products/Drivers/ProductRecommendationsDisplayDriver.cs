@@ -19,8 +19,6 @@ namespace CrestApps.OrchardCore.Products.Drivers;
 /// </summary>
 public sealed class ProductRecommendationsDisplayDriver : ContentPartDisplayDriver<ProductPart>
 {
-    private const int MaxPicked = 12;
-
     private readonly ProductRecommendationService _recommendations;
     private readonly ProductListingService _listing;
     private readonly IHttpContextAccessor _httpContextAccessor;
@@ -90,16 +88,12 @@ public sealed class ProductRecommendationsDisplayDriver : ContentPartDisplayDriv
 
         part.ContentItem.Alter<ProductRecommendationsPart>(recommendations =>
         {
-            recommendations.UpsellIds = Clean(model.UpsellIds, self);
-            recommendations.CrossSellIds = Clean(model.CrossSellIds, self);
+            recommendations.UpsellIds = ProductPickRules.Clean(model.UpsellIds, self, ProductPickRules.MaxRecommendations);
+            recommendations.CrossSellIds = ProductPickRules.Clean(model.CrossSellIds, self, ProductPickRules.MaxRecommendations);
         });
 
         return Edit(part, context);
     }
-
-    // A product doesn't recommend itself, and each product is listed once.
-    private static List<string> Clean(IEnumerable<string> ids, string self)
-        => [.. (ids ?? []).Where(id => !string.IsNullOrWhiteSpace(id) && id != self).Select(id => id.Trim()).Distinct(StringComparer.Ordinal).Take(MaxPicked)];
 
     private static string ToJson(IEnumerable<(string Id, string Text)> items)
         => JsonSerializer.Serialize(items.Select(item => new { value = item.Id, text = item.Text, selected = true }));

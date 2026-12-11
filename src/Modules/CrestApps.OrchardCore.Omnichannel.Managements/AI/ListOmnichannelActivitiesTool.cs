@@ -14,9 +14,10 @@ using OrchardCore.ContentManagement;
 namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
-/// Lists CRM activities the way the three admin lists do: the caller's scheduled activities (Interaction Center →
-/// Activities), one contact's scheduled or completed activities (the contact's activity page), or the Manage Activities
-/// list with its filters. Each scope checks the permission of its page.
+/// Lists CRM activities the way the four admin lists do: the caller's scheduled activities (Interaction Center →
+/// Activities), one contact's scheduled or completed activities (the contact's activity page), every activity of an
+/// account's contacts (the account's Activities tab, through <see cref="CrmAccountActivities"/>), or the Manage
+/// Activities list with its filters. Each scope checks the permission of its page.
 /// </summary>
 public sealed class ListOmnichannelActivitiesTool : AIFunction
 {
@@ -27,6 +28,7 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
 
     private const string _mine = "mine";
     private const string _contact = "contact";
+    private const string _account = "account";
     private const string _all = "all";
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
@@ -36,8 +38,12 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
       "properties": {
         "scope": {
           "type": "string",
-          "enum": ["mine", "contact", "all"],
-          "description": "mine: the caller's scheduled manual activities. contact: one contact's activities (give contactContentItemId). all: the Manage Activities list with its filters. Defaults to mine."
+          "enum": ["mine", "contact", "account", "all"],
+          "description": "mine: the caller's scheduled manual activities. contact: one contact's activities (give contactContentItemId). account: the activities of every contact an account holds (give accountContentItemId). all: the Manage Activities list with its filters. Defaults to mine."
+        },
+        "accountContentItemId": {
+          "type": "string",
+          "description": "For scope account: the content item ID of the account."
         },
         "contactContentItemId": {
           "type": "string",
@@ -45,7 +51,34 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
         },
         "completed": {
           "type": "boolean",
-          "description": "For scope contact: true for the contact's completed activities, false (the default) for the scheduled ones."
+          "description": "For scopes contact and account: true for the completed activities, false (the default) for the scheduled ones."
+        },
+        "source": {
+          "type": "string",
+          "description": "For scope all: only activities from this source, such as Manual, Automatic, Dialer, PreviewDial, PowerDial, Callback or Inbound."
+        },
+        "assignmentStatus": {
+          "type": "string",
+          "enum": ["Unassigned", "Available", "Assigned"],
+          "description": "For scope all: only activities with this assignment status."
+        },
+        "attempts": {
+          "type": "string",
+          "description": "For scopes mine and all: the number of attempts, exactly (3), at least (3+) or at most (3-)."
+        },
+        "contactPublished": {
+          "type": "boolean",
+          "description": "For scope all: only activities whose contact is published (true) or not (false)."
+        },
+        "phoneNumberMatch": {
+          "type": "string",
+          "enum": ["Exact", "BeginsWith", "Contains"],
+          "description": "For scope all: how phoneNumber matches. Defaults to Contains."
+        },
+        "timeZoneIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "For scope all: only activities whose contact is in these time zones, such as America/Chicago."
         },
         "subjectContentType": {
           "type": "string",
@@ -124,7 +157,7 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists CRM activities with paging. Scope mine returns the caller's scheduled manual activities, contact returns one contact's scheduled or completed activities, all applies the Manage Activities filters (status, campaign, dialer profile, assignee, dates, phone number). Use it to find activity ids before any change. Dates are in the user's time zone.";
+    public override string Description => "Lists CRM activities with paging. Scope mine returns the caller's scheduled manual activities, contact returns one contact's scheduled or completed activities, account those of every contact an account holds, all applies the Manage Activities filters (status, source, campaign, dialer profile, assignee and assignment status, attempts, dates, phone number, time zone). Use it to find activity ids before any change. Dates are in the user's time zone.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -151,9 +184,9 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
 
         var scope = (AIModuleTools.ReadString(arguments, "scope") ?? _mine).ToLowerInvariant();
 
-        if (scope is not (_mine or _contact or _all))
+        if (scope is not (_mine or _contact or _account or _all))
         {
-            return "Nothing was listed: scope must be mine, contact or all.";
+            return "Nothing was listed: scope must be mine, contact, account or all.";
         }
 
         if (!OmnichannelToolSupport.TryReadEnum<ActivityUrgencyLevel>(arguments, "urgencyLevel", out var urgencyLevel))
@@ -206,6 +239,35 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
                     : await manager.PageContactManualScheduledAsync(contactId, page, pageSize, cancellationToken);
                 break;
 
+            case _account:
+                var accountId = AIModuleTools.ReadString(arguments, "accountContentItemId");
+
+                if (accountId is null)
+                {
+                    return "Nothing was listed: scope account needs accountContentItemId.";
+                }
+
+                var account = await services.GetRequiredService<IContentManager>().GetAsync(accountId, VersionOptions.Latest);
+
+                if (account is null || !account.Has<global::CrestApps.OrchardCore.Accounts.Models.AccountPart>())
+                {
+                    return await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ListContactActivities)
+                        ? $"Nothing was listed: no account has the ID '{accountId}'."
+                        : AIToolCallerAuthorization.NotAllowedMessage;
+                }
+
+                if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ListContactActivities, account))
+                {
+                    return AIToolCallerAuthorization.NotAllowedMessage;
+                }
+
+                var session = services.GetRequiredService<global::YesSql.ISession>();
+                var memberIds = await CrmAccountActivities.GetMemberIdsAsync(session, accountId);
+                var accountCompleted = arguments.TryGetValue("completed", out var accountCompletedValue) && IsTrue(accountCompletedValue);
+
+                result = await CrmAccountActivities.PageAsync(session, memberIds, accountCompleted, page, pageSize);
+                break;
+
             case _all:
                 if (!await authorizationService.AuthorizeAsync(caller, OmnichannelConstants.Permissions.ManageActivities))
                 {
@@ -216,7 +278,7 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
 
                 if (filter is null)
                 {
-                    return "Nothing was listed: status, interactionType, createdFrom, createdTo or phoneNumber is not valid. Use the values the parameters list, dates such as 2026-11-18T09:00, and a phone number with at least one digit.";
+                    return "Nothing was listed: status, interactionType, assignmentStatus, phoneNumberMatch, createdFrom, createdTo or phoneNumber is not valid. Use the values the parameters list, dates such as 2026-11-18T09:00, and a phone number with at least one digit.";
                 }
 
                 result = await manager.PageBulkManageableAsync(page, pageSize, filter, cancellationToken);
@@ -233,6 +295,7 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
                     SubjectContentType = AIModuleTools.ReadString(arguments, "subjectContentType"),
                     Channel = AIModuleTools.ReadString(arguments, "channel"),
                     UrgencyLevel = urgencyLevel,
+                    AttemptFilter = AIModuleTools.ReadString(arguments, "attempts"),
                     ScheduledFrom = scheduledFrom,
                     ScheduledTo = scheduledTo,
                 }, cancellationToken);
@@ -266,7 +329,9 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
         DateTime? scheduledTo)
     {
         if (!OmnichannelToolSupport.TryReadEnum<ActivityStatus>(arguments, "status", out var status) ||
-            !OmnichannelToolSupport.TryReadEnum<ActivityInteractionType>(arguments, "interactionType", out var interactionType))
+            !OmnichannelToolSupport.TryReadEnum<ActivityInteractionType>(arguments, "interactionType", out var interactionType) ||
+            !OmnichannelToolSupport.TryReadEnum<ActivityAssignmentStatus>(arguments, "assignmentStatus", out var assignmentStatus) ||
+            !OmnichannelToolSupport.TryReadEnum<PhoneNumberMatchType>(arguments, "phoneNumberMatch", out var phoneNumberMatch))
         {
             return null;
         }
@@ -282,6 +347,7 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
         }
 
         var assignedTo = OmnichannelToolSupport.ReadStrings(arguments, "assignedToUserIds");
+        var timeZoneIds = OmnichannelToolSupport.ReadStrings(arguments, "timeZoneIds");
 
         return new BulkManageActivityFilter
         {
@@ -290,8 +356,14 @@ public sealed class ListOmnichannelActivitiesTool : AIFunction
             CampaignId = AIModuleTools.ReadString(arguments, "campaignId"),
             DialerProfileId = AIModuleTools.ReadString(arguments, "dialerProfileId"),
             AssignedToUserIds = assignedTo is { Length: > 0 } ? assignedTo : null,
+            Source = AIModuleTools.ReadString(arguments, "source"),
             Status = status,
             InteractionType = interactionType,
+            AssignmentStatus = assignmentStatus,
+            AttemptFilter = AIModuleTools.ReadString(arguments, "attempts"),
+            ContactIsPublished = arguments.TryGetValue("contactPublished", out var published) && published is not null ? IsTrue(published) : null,
+            PhoneNumberMatchType = phoneNumberMatch ?? PhoneNumberMatchType.Contains,
+            TimeZoneIds = timeZoneIds is { Length: > 0 } ? timeZoneIds : null,
             UrgencyLevel = urgencyLevel,
             ScheduledFrom = scheduledFrom,
             ScheduledTo = scheduledTo,

@@ -60,21 +60,7 @@ public sealed class DefaultEducationCreditService : IEducationCreditService
     /// <inheritdoc/>
     public async Task<IReadOnlyList<string>> SaveTypeAsync(EducationCreditType type, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(type);
-
-        var errors = new List<string>();
-
-        type.Name = type.Name?.Trim();
-        type.Unit = type.Unit?.Trim();
-
-        if (string.IsNullOrEmpty(type.Name))
-        {
-            errors.Add(S["The name is required."]);
-        }
-        else if ((await _types.ListAllAsync(cancellationToken)).Any(other => other.ItemId != type.ItemId && string.Equals(other.Name, type.Name, StringComparison.OrdinalIgnoreCase)))
-        {
-            errors.Add(S["Another credit type is named '{0}'.", type.Name]);
-        }
+        var errors = await ValidateTypeAsync(type, cancellationToken);
 
         if (errors.Count > 0)
         {
@@ -89,6 +75,28 @@ public sealed class DefaultEducationCreditService : IEducationCreditService
         else
         {
             await _types.UpdateAsync(type, cancellationToken);
+        }
+
+        return errors;
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<string>> ValidateTypeAsync(EducationCreditType type, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(type);
+
+        var errors = new List<string>();
+
+        type.Name = type.Name?.Trim();
+        type.Unit = type.Unit?.Trim();
+
+        if (string.IsNullOrEmpty(type.Name))
+        {
+            errors.Add(S["The name is required."]);
+        }
+        else if ((await _types.ListAllAsync(cancellationToken)).Any(other => other.ItemId != type.ItemId && string.Equals(other.Name, type.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            errors.Add(S["Another credit type is named '{0}'.", type.Name]);
         }
 
         return errors;

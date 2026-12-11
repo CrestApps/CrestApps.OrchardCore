@@ -479,6 +479,61 @@ public sealed class ManagementToolTests
     }
 
     [Fact]
+    public async Task CheckContactConsent_WithTheMarketingPurpose_FindsAStopAllMarketing_ThatAPlainCheckDoesNot()
+    {
+        // Arrange: the person pressed "stop all marketing" on the e-mail preferences page.
+        _harness.MarketingOptedOutAddresses.Add("jane@example.com");
+
+        // Act
+        var plain = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new CheckContactConsentTool(), _harness.Build(), new()
+        {
+            ["channel"] = "email",
+            ["address"] = "jane@example.com",
+        }));
+        var marketing = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new CheckContactConsentTool(), _harness.Build(), new()
+        {
+            ["channel"] = "email",
+            ["address"] = "jane@example.com",
+            ["purpose"] = "marketing",
+        }));
+
+        // Assert
+        Assert.False(plain.GetProperty("optedOut").GetBoolean());
+        Assert.True(marketing.GetProperty("optedOut").GetBoolean());
+        Assert.Equal("marketing", marketing.GetProperty("purpose").GetString());
+        Assert.Contains("stop all marketing", marketing.GetProperty("recordedBy").GetString());
+        Assert.Contains("marketing by e-mail", marketing.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task RecordContactOptOut_WithTheMarketingPurpose_KeepsItAgainstTheAddress_AndOnlyForEmail()
+    {
+        // Act
+        var json = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new RecordContactOptOutTool(), _harness.Build(), new()
+        {
+            ["channel"] = "email",
+            ["address"] = "jane@example.com",
+            ["purpose"] = "marketing",
+        }));
+        var sms = await AgentToolTestContext.InvokeAsync(new RecordContactOptOutTool(), _harness.Build(), new()
+        {
+            ["channel"] = "sms",
+            ["address"] = "+15550102030",
+            ["purpose"] = "marketing",
+        });
+
+        // Assert
+        Assert.True(json.GetProperty("recorded").GetBoolean());
+        var (channel, address, change) = Assert.Single(_harness.RecordedConsent);
+        Assert.Equal(ConsentChannels.Email, channel);
+        Assert.Equal("jane@example.com", address);
+        Assert.Equal(ConsentPurposes.Marketing, change.Purpose);
+        Assert.Null(change.ContactId);
+        Assert.Contains("Order and support e-mail still reaches it", json.GetProperty("message").GetString());
+        Assert.StartsWith("Nothing was recorded: purpose marketing is for e-mail only", sms, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task CheckContactConsent_NamesADoNotCallListAsTheSource()
     {
         // Arrange

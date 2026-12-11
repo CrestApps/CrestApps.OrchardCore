@@ -36,7 +36,6 @@ public sealed partial class FeatureIdLiteralRatchetTests
         ["src/Modules/CrestApps.OrchardCore.OpenAI.Azure/Manifest.cs"] = 1,
         ["src/Modules/CrestApps.OrchardCore.Recipes/ContactCenterRecipeSchemaStartups.cs"] = 17,
         ["src/Modules/CrestApps.OrchardCore.Recipes/Startup.cs"] = 13,
-        ["src/Modules/CrestApps.OrchardCore.Stripe/Startup.cs"] = 1,
     };
 
     [Fact]

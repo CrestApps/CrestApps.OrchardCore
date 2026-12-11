@@ -1,9 +1,11 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.BusinessHours.Models;
+using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.ContactCenter.Core;
 using CrestApps.OrchardCore.ContactCenter.Core.Models;
 using CrestApps.OrchardCore.ContactCenter.Core.Services;
@@ -75,7 +77,7 @@ internal sealed class DeleteContactCenterRecordTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var kind = _kinds.FirstOrDefault(candidate => string.Equals(candidate, reader.GetString("kind"), StringComparison.OrdinalIgnoreCase));
         var permission = GetPermission(kind);
 
@@ -217,42 +219,8 @@ internal sealed class DeleteContactCenterRecordTool : ContactCenterSetupToolBase
         return uses;
     }
 
+    // Every module that keeps a schedule in use says so: the contact center's queues, entry points, dialer profiles and
+    // manual dialing compliance, and others such as ticket desks, service level policies and activity loads.
     private static async Task<List<string>> FindCalendarUsesAsync(IServiceProvider services, string calendarId, CancellationToken cancellationToken)
-    {
-        var uses = new List<string>();
-
-        foreach (var queue in await services.GetRequiredService<IActivityQueueManager>().GetAllAsync(cancellationToken))
-        {
-            if (string.Equals(queue?.BusinessHoursCalendarId, calendarId, StringComparison.OrdinalIgnoreCase))
-            {
-                uses.Add($"Queue '{queue.Name}' follows it.");
-            }
-        }
-
-        if (services.GetService<IContactCenterEntryPointManager>() is { } entryPoints)
-        {
-            foreach (var entryPoint in await entryPoints.GetAllAsync(cancellationToken))
-            {
-                if (string.Equals(entryPoint?.BusinessHoursCalendarId, calendarId, StringComparison.OrdinalIgnoreCase))
-                {
-                    uses.Add($"Entry point '{entryPoint.Name}' follows it.");
-                }
-            }
-        }
-
-        if (services.GetService<IDialerProfileManager>() is { } dialerProfiles)
-        {
-            foreach (var profile in await dialerProfiles.GetAllAsync(cancellationToken))
-            {
-                if (profile is not null &&
-                    (string.Equals(profile.CallingCalendarId, calendarId, StringComparison.OrdinalIgnoreCase) ||
-                    (profile.RegionalCallingCalendarIds?.Values ?? []).Any(value => string.Equals(value, calendarId, StringComparison.OrdinalIgnoreCase))))
-                {
-                    uses.Add($"Dialer profile '{profile.Name}' uses it as a calling calendar.");
-                }
-            }
-        }
-
-        return uses;
-    }
+        => [.. await services.GetServices<IBusinessHoursScheduleUsageProvider>().GetUsagesAsync(calendarId, cancellationToken)];
 }

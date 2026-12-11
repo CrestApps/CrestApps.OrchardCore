@@ -239,6 +239,17 @@ public sealed class ExportReportTool : ReportsAIToolBase
             }
         }
 
+        // A filter turned around and the tables' sorts, as the report page's form and header links send them.
+        foreach (var id in run.Exclude ?? [])
+        {
+            query.Add(new(ReportFilterValueBinder.FieldName(id, ReportFilterValueBinder.ExcludePart), "1"));
+        }
+
+        foreach (var (visualId, sort) in run.Sort ?? [])
+        {
+            query.Add(new(ReportFilterValueBinder.SortFieldPrefix + visualId, sort));
+        }
+
         var url = GetRoutePath(services, "ReportDesignsExport", new { id = design.ItemId, format = format.Name }, query);
 
         if (url is null)

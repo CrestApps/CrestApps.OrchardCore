@@ -13,7 +13,6 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Infrastructure.Html;
-using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Surveys.Controllers;
 
@@ -30,7 +29,7 @@ public sealed class SurveyTranslationsController : Controller
 
     private readonly ISurveyManager _manager;
     private readonly ISurveyAuthorizationService _surveyAuthorization;
-    private readonly ILocalizationService _localizationService;
+    private readonly SurveyTranslationEditor _editor;
     private readonly IHtmlSanitizerService _htmlSanitizer;
     private readonly INotifier _notifier;
 
@@ -41,21 +40,21 @@ public sealed class SurveyTranslationsController : Controller
     /// </summary>
     /// <param name="manager">The survey manager.</param>
     /// <param name="surveyAuthorization">The survey authorization service.</param>
-    /// <param name="localizationService">The localization service, for the site's cultures.</param>
+    /// <param name="editor">The translation editor, for the site's cultures, the texts and saving them.</param>
     /// <param name="htmlSanitizer">The HTML sanitizer.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The localizer.</param>
     public SurveyTranslationsController(
         ISurveyManager manager,
         ISurveyAuthorizationService surveyAuthorization,
-        ILocalizationService localizationService,
+        SurveyTranslationEditor editor,
         IHtmlSanitizerService htmlSanitizer,
         INotifier notifier,
         IHtmlLocalizer<SurveyTranslationsController> htmlLocalizer)
     {
         _manager = manager;
         _surveyAuthorization = surveyAuthorization;
-        _localizationService = localizationService;
+        _editor = editor;
         _htmlSanitizer = htmlSanitizer;
         _notifier = notifier;
         H = htmlLocalizer;
@@ -111,22 +110,14 @@ public sealed class SurveyTranslationsController : Controller
             return RedirectToAction(nameof(Index), new { id });
         }
 
-        var draft = SurveyDefinitionCloner.Clone(survey.Draft) ?? new SurveyDefinition();
-        var html = SurveyTextCatalog.Describe(draft).Where(entry => entry.IsHtml).Select(entry => entry.Key).ToHashSet(StringComparer.Ordinal);
-        var texts = (model.Entries ?? [])
-            .Where(entry => !string.IsNullOrEmpty(entry?.Key))
-            .Select(entry => new KeyValuePair<string, string>(entry.Key, html.Contains(entry.Key) && !string.IsNullOrWhiteSpace(entry.Translation) ? _htmlSanitizer.Sanitize(entry.Translation) : entry.Translation));
-
         // Only the texts that changed, and those the translator confirmed as current, stand for the current originals:
-        // saving the page leaves every other one out of date or to be checked.
-        var confirmed = (model.Entries ?? [])
-            .Where(entry => entry?.Confirmed == true && !string.IsNullOrEmpty(entry.Key))
-            .Select(entry => entry.Key)
-            .ToHashSet(StringComparer.Ordinal);
+        // saving the page leaves every other one out of date or to be checked (SurveyTranslationEditor).
+        var edits = (model.Entries ?? [])
+            .Where(entry => !string.IsNullOrEmpty(entry?.Key))
+            .Select(entry => new SurveyTranslationEdit { Key = entry.Key, Translation = entry.Translation, Confirmed = entry.Confirmed });
+        var (error, _) = await _editor.SaveAsync(survey, model.Culture, edits, SurveyDraftStamp.ToUtc(model.DraftStamp), HttpContext.RequestAborted);
 
-        SurveyTranslations.Merge(draft, model.Culture, texts, overwrite: true, confirmed);
-
-        if (await _manager.SaveDraftAsync(survey, draft, SurveyDraftStamp.ToUtc(model.DraftStamp), HttpContext.RequestAborted) == SurveyErrorCode.Busy)
+        if (error == SurveyErrorCode.Busy)
         {
             await _notifier.ErrorAsync(H["Someone else changed this survey. Reload the page and try again."]);
         }
@@ -240,47 +231,31 @@ public sealed class SurveyTranslationsController : Controller
 
     private static SurveyTranslationsViewModel Build(Survey survey, string culture, List<SelectListItem> cultures)
     {
-        var texts = SurveyTranslations.Texts(survey.Draft, culture);
-        var outdated = SurveyTranslations.OutdatedKeys(survey.Draft, culture);
-        var toCheck = SurveyTranslations.UncheckedKeys(survey.Draft, culture);
+        var sheet = SurveyTranslationEditor.Read(survey, culture);
         var model = new SurveyTranslationsViewModel
         {
             Survey = survey,
             Culture = culture,
             Cultures = cultures,
             DraftStamp = SurveyDraftStamp.From(survey.DraftModifiedUtc),
+            Translated = sheet.Translated,
+            Outdated = sheet.Outdated,
+            Unchecked = sheet.Unchecked,
         };
 
-        foreach (var entry in SurveyTextCatalog.Describe(survey.Draft))
+        foreach (var entry in sheet.Entries)
         {
-            var translation = texts.TryGetValue(entry.Key, out var text) ? text : null;
-
             model.Entries.Add(new SurveyTranslationEntryViewModel
             {
                 Key = entry.Key,
                 Group = entry.Group,
                 Label = entry.Label,
-                Original = entry.Text,
-                Translation = translation,
+                Original = entry.Original,
+                Translation = entry.Translation,
                 IsHtml = entry.IsHtml,
-                Outdated = outdated.Contains(entry.Key),
-                Unchecked = toCheck.Contains(entry.Key),
+                Outdated = entry.Outdated,
+                Unchecked = entry.Unchecked,
             });
-
-            if (outdated.Contains(entry.Key))
-            {
-                model.Outdated++;
-            }
-            else if (!string.IsNullOrWhiteSpace(translation))
-            {
-                model.Translated++;
-
-                // Translated, but nothing tells whether the original changed since: shown to be checked once.
-                if (toCheck.Contains(entry.Key))
-                {
-                    model.Unchecked++;
-                }
-            }
         }
 
         foreach (var item in cultures)
@@ -292,15 +267,9 @@ public sealed class SurveyTranslationsController : Controller
     }
 
     private async Task<List<SelectListItem>> CulturesAsync()
-    {
-        var supported = await _localizationService.GetSupportedCulturesAsync();
-        var defaultCulture = await _localizationService.GetDefaultCultureAsync();
-
-        return (supported ?? [])
-            .Where(name => !string.IsNullOrWhiteSpace(name) && !string.Equals(name, defaultCulture, StringComparison.OrdinalIgnoreCase))
+        => (await _editor.ListCulturesAsync())
             .Select(name => new SelectListItem(CultureLabel(name), name))
             .ToList();
-    }
 
     private static string CultureLabel(string name)
     {

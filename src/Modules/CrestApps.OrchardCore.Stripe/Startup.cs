@@ -186,6 +186,7 @@ public sealed class CheckoutStartup : StartupBase
         // Scoped so the one-time and recurring obligations of one begin resolve the same Stripe customer.
         services.AddScoped<IStripeCheckoutCustomerResolver, StripeCheckoutCustomerResolver>();
         services.AddScoped<IStripeWalletService, StripeWalletService>();
+        services.AddScoped<IWalletPaymentMethodSource, StripeWalletPaymentMethodSource>();
         services.AddScoped<StripeCheckoutPaymentProvider>();
         services.AddScoped<ICheckoutPaymentProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
         services.AddScoped<ICheckoutPaymentRefundProvider>(sp => sp.GetRequiredService<StripeCheckoutPaymentProvider>());
@@ -237,7 +238,7 @@ public sealed class CommerceAccountStartup : StartupBase
 /// Stripe Terminal readers at the registers of the Point of Sale feature: a card presented on a reader pays a register's
 /// sale, and the till app lists, pairs and, in test mode, tries readers.
 /// </summary>
-[RequireFeatures("CrestApps.OrchardCore.PointOfSale")]
+[RequireFeatures(Commerce.CommerceConstants.Features.PointOfSale)]
 public sealed class TerminalStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)

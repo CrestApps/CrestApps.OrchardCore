@@ -41,7 +41,7 @@ public sealed class UsersToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveUserTool>(SaveUserTool.TheName)
             .WithTitle(S["Save User"])
-            .WithDescription(S["Updates a user's user name, email and phone number. It cannot create a user and it cannot set a password; roles are changed with setUserRoles."])
+            .WithDescription(S["Creates a user with a user name and email, or updates a user's user name, email, phone number, time zone and culture. It never sets a password: a new user sets one with Forgot password, or a person sets it on the Users page. Roles are changed with setUserRoles."])
             .WithCategory(S["Users Management"])
             .AsSecurity()
             .Selectable();
@@ -58,6 +58,19 @@ public sealed class UsersToolsStartup : StartupBase
             .WithDescription(S["Permanently deletes a user account; this cannot be undone. It refuses for the calling user's own account, the site super user and the only enabled administrator; suggest setUserAccountState with action disable when the admin only wants to block access."])
             .WithCategory(S["Users Management"])
             .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<SaveUserCustomSettingsTool>(SaveUserCustomSettingsTool.TheName)
+            .WithTitle(S["Save User Custom Settings"])
+            .WithDescription(S["Changes one of a user's custom user settings (a content type with the CustomUserSettings stereotype): send the parts and fields to change in the shape getUser returns them. Needs the permission to edit the user and the permission of that settings type."])
+            .WithCategory(S["Users Management"])
+            .AsWrite()
+            .Selectable();
+
+        services.AddCoreAITool<GetMySignInMethodsTool>(GetMySignInMethodsTool.TheName)
+            .WithTitle(S["Get My Sign-In Methods"])
+            .WithDescription(S["Shows how the signed-in user can sign in: password, two-factor authentication and its methods, authenticator app, recovery codes left, passkeys and external logins. Only the caller's own account; no key or code is returned."])
+            .WithCategory(S["Users Management"])
             .Selectable();
     }
 }

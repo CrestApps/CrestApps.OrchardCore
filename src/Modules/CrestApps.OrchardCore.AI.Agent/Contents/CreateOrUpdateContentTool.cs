@@ -72,6 +72,7 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         Creates a new content item or updates an existing one by creating a new version. {ContentItemToolGuidance.ContentSchemaInstruction}
         {ContentItemToolGuidance.NestedContentInstruction}
         Rejects payloads when the JSON does not match the expected Orchard Core content item structure.
+        Some parts, such as a course's or a product's settings, are changed only by their module's own tools; a change to one is refused with the tools to use.
         """;
 
     public override JsonElement JsonSchema => _jsonSchema;
@@ -138,6 +139,15 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         using var doc = JsonDocument.ParseValue(ref reader);
 
+        // JsonDocument keeps a property given twice, but JsonObject throws on it when it is first read, so a duplicate
+        // is refused here, plainly, instead of failing the tool call.
+        if (FindDuplicateProperty(doc.RootElement, "contentItem") is { } duplicate)
+        {
+            logger.LogWarning("AI tool '{ToolName}': The contentItem argument gives the property '{Property}' more than once.", TheName, duplicate);
+
+            return $"Nothing was saved: the contentItem argument gives '{duplicate}' more than once. Give each property once.";
+        }
+
         var inputNode = JsonNode.Parse(doc.RootElement.GetRawText()) as JsonObject;
 
         if (inputNode is null)
@@ -161,6 +171,21 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         if (existing is not null && !await IsAllowedAsync(arguments.Services, existing, isDraft))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        // A part that a module's own tools change (FW5) is refused here, before a draft is asked for, so a refusal
+        // leaves no version behind.
+        if (existing is not null)
+        {
+            var existingDefinition = await contentDefinitionManager.GetTypeDefinitionAsync(existing.ContentType);
+            var refusal = existingDefinition is null
+                ? null
+                : ContentPartGuardCheck.Check(arguments.Services, existingDefinition, inputNode, existing);
+
+            if (refusal is not null)
+            {
+                return refusal;
+            }
         }
 
         var contentItem = existing is null
@@ -193,6 +218,11 @@ public sealed class CreateOrUpdateContentTool : AIFunction
         if (contentItem is null && !await IsAllowedAsync(arguments.Services, new ContentItem { ContentType = contentDefinition.Name, Owner = caller.FindFirstValue(ClaimTypes.NameIdentifier) }, isDraft))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        if (contentItem is null && ContentPartGuardCheck.Check(arguments.Services, contentDefinition, inputNode, existing: null) is { } newItemRefusal)
+        {
+            return newItemRefusal;
         }
 
         var payloadValidationResult = await payloadAssistanceService.ValidateAsync(
@@ -335,6 +365,47 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     private static async Task<bool> IsAllowedAsync(IServiceProvider services, ContentItem contentItem, bool isDraft)
         => await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) &&
             (isDraft || await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem));
+
+    /// <summary>
+    /// Finds the first property an object of the JSON gives more than once, at any depth.
+    /// </summary>
+    /// <returns>The property's path, or <see langword="null"/> when every property is given once.</returns>
+    internal static string FindDuplicateProperty(JsonElement element, string path)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var property in element.EnumerateObject())
+            {
+                var propertyPath = path + "." + property.Name;
+
+                if (!names.Add(property.Name))
+                {
+                    return propertyPath;
+                }
+
+                if (FindDuplicateProperty(property.Value, propertyPath) is { } nested)
+                {
+                    return nested;
+                }
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            var index = 0;
+
+            foreach (var item in element.EnumerateArray())
+            {
+                if (FindDuplicateProperty(item, $"{path}[{index++}]") is { } nested)
+                {
+                    return nested;
+                }
+            }
+        }
+
+        return null;
+    }
 
     private static string GetStringPropertyValue(JsonObject jsonObject, string propertyName)
     {

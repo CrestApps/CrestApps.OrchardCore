@@ -32,7 +32,7 @@ user_manual: user-manual/administration/timeline
 | `ExternalId` | The id it has outside the site, such as an e-mail's message id (indexed, up to 255 characters) |
 | `RedactedUtc`, `RedactedBy` | Set when the body was redacted |
 
-Entries are kept as written. A body can only be redacted (`ITimelineService.RedactAsync`), which keeps the entry and its changes; the timeline card's **Redact** also deletes the entry's files.
+Entries are kept as written. A body can only be redacted (`ITimelineService.RedactAsync`), which keeps the entry and its changes; with Attachments on, the entry's files are deleted with it (by the Attachments feature's entry handler), whether it is redacted with the timeline card's **Redact** or the `redactTimelineEntry` AI tool.
 
 ## Writing to a timeline
 
@@ -120,6 +120,10 @@ With Orchard Core **Notifications** enabled, a user mentioned as `@username` in 
 With Data Pipelines Core on, the **Timeline** data source has a `TimelineEntries` data set (one row per entry: its record, kind, visibility, channel, text, author, attachments and changes count) for the Report Builder and data pipelines. Each record kind's access provider decides which rows a reader gets, so an entry of a record the reader can't see, or of a kind with no provider, is never shown. Rows are checked 500 at a time through the batched access. The text of a redacted entry is empty, including in runs after an entry already exported was redacted, and a pipeline that runs as its publisher checks the publisher's access again on every run.
 
 For a request to erase a person's data, `ITimelineService.ScrubAsync(subject, scrub)` rewrites the body, the author's name and the recorded change values of every entry on a record through the function given, such as `PersonalDataAnonymizeContext.Scrub`. Nothing else of an entry changes. Tickets uses it for the tickets a person asked for.
+
+## AI tools
+
+With the Orchard Core AI Agent feature on, `getTimeline` reads a record's timeline, `addTimelineNote` adds an internal note, and `redactTimelineEntry` redacts one entry as the card's **Redact** does: it needs **Redact timeline entries** and the right to read the entry, and it asks the user for approval first, as a redaction can't be undone. Each acts as the signed-in person, with the access the record's module gives on the card. See [Timeline tools](../ai/tools.md#timeline-tools).
 
 ## Recipe and deployment step
 

@@ -476,7 +476,153 @@ public sealed class WorkOrderAIToolTests
         Assert.Equal(WorkOrderToolSupport.AgreementNotFound, missing);
     }
 
-    private static async Task<Setup> SetupAsync(ILocalClock clock = null)
+    [Fact]
+    public async Task CreateFollowUpWorkOrder_MakesAWorkOrderForTheSameCustomerPlaceAndAssets()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var parent = await setup.Harness.RunAsync(async services =>
+        {
+            var service = services.GetRequiredService<WorkOrderService>();
+            var workOrder = await service.NewAsync(setup.TypeId);
+
+            workOrder.Summary = "No heat";
+            workOrder.Contact = new WorkOrderContact { Name = "Pat Customer", Phone = "+15550100" };
+            workOrder.ServiceAddress = new Address { AddressLine1 = "1 Main St", City = "Boston" };
+            workOrder.AssetIds = ["boiler"];
+
+            return (await service.CreateAsync(workOrder, "dispatcher")).WorkOrder;
+        });
+        var dispatcher = CalendarTestHarness.User("dispatcher", _manage);
+
+        // Act
+        var result = Parse(await InvokeAsync(setup, dispatcher, CreateFollowUpWorkOrderTool.ToolName, new() { ["number"] = parent.Number, ["summary"] = "Fit the ordered valve" }));
+        var followUp = await FindAsync(setup, result.GetProperty("workOrder").GetProperty("id").GetString());
+        var missing = await InvokeAsync(setup, dispatcher, CreateFollowUpWorkOrderTool.ToolName, new() { ["number"] = "WO-999999" });
+
+        // Assert
+        Assert.True(result.GetProperty("created").GetBoolean());
+        Assert.Equal(parent.Number, result.GetProperty("follows").GetProperty("number").GetString());
+        Assert.NotEqual(parent.ItemId, followUp.ItemId);
+        Assert.Equal(parent.ItemId, followUp.ParentWorkOrderId);
+        Assert.Equal("Fit the ordered valve", followUp.Summary);
+        Assert.Equal("Pat Customer", followUp.Contact.Name);
+        Assert.Equal("1 Main St", followUp.ServiceAddress.AddressLine1);
+        Assert.Equal(["boiler"], followUp.AssetIds);
+        Assert.Equal(WorkOrderStatus.New, followUp.Status);
+        Assert.Equal(WorkOrderToolSupport.WorkOrderNotFound, missing);
+    }
+
+    [Fact]
+    public async Task SignWorkOrder_RecordsTheTypedName_AndRefusesABlankName()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var workOrder = await CreateWorkOrderAsync(setup);
+        var dispatcher = CalendarTestHarness.User("dispatcher", _manage);
+
+        // Act
+        var signed = Parse(await InvokeAsync(setup, dispatcher, SignWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["name"] = " Pat Customer " }));
+        var blank = await InvokeAsync(setup, dispatcher, SignWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["name"] = " " });
+        var stored = await FindAsync(setup, workOrder.ItemId);
+
+        // Assert
+        Assert.True(signed.GetProperty("signed").GetBoolean());
+        Assert.Equal("Pat Customer", signed.GetProperty("signatures")[0].GetProperty("name").GetString());
+        Assert.False(signed.GetProperty("signatures")[0].GetProperty("drawn").GetBoolean());
+        var signature = Assert.Single(stored.Signatures);
+        Assert.Equal("Pat Customer", signature.Name);
+        Assert.Null(signature.ImagePath);
+        Assert.Equal("The signature was not recorded: Enter the name of who signed.", blank);
+    }
+
+    [Fact]
+    public async Task AttachWorkOrderFile_AddsAFileOfTheMediaLibraryOnce_AndRefusesAFileThatIsNotThere()
+    {
+        // Arrange
+        var media = new Mock<global::OrchardCore.Media.IMediaFileStore>();
+        var file = new Mock<global::OrchardCore.FileStorage.IFileStoreEntry>();
+
+        file.SetupGet(entry => entry.IsDirectory).Returns(false);
+        media.Setup(store => store.GetFileInfoAsync("work-orders/boiler.jpg")).ReturnsAsync(file.Object);
+
+        await using var setup = await SetupAsync(configure: services => services.AddSingleton(media.Object));
+        var workOrder = await CreateWorkOrderAsync(setup);
+        var dispatcher = CalendarTestHarness.User("dispatcher", _manage);
+
+        // Act
+        var attached = Parse(await InvokeAsync(setup, dispatcher, AttachWorkOrderFileTool.ToolName, new() { ["number"] = workOrder.Number, ["path"] = "/work-orders/boiler.jpg" }));
+        var again = Parse(await InvokeAsync(setup, dispatcher, AttachWorkOrderFileTool.ToolName, new() { ["number"] = workOrder.Number, ["path"] = "work-orders/boiler.jpg" }));
+        var notThere = await InvokeAsync(setup, dispatcher, AttachWorkOrderFileTool.ToolName, new() { ["number"] = workOrder.Number, ["path"] = "work-orders/missing.jpg" });
+        var stored = await FindAsync(setup, workOrder.ItemId);
+
+        // Assert
+        Assert.True(attached.GetProperty("attached").GetBoolean());
+        Assert.Equal(1, again.GetProperty("attachments").GetArrayLength());
+        Assert.Equal("Nothing was attached: the media library has no file at 'work-orders/missing.jpg'.", notThere);
+        Assert.Equal(["work-orders/boiler.jpg"], stored.Attachments);
+    }
+
+    [Fact]
+    public async Task AttachWorkOrderFile_SaysSo_WhenTheMediaLibraryIsOff()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var workOrder = await CreateWorkOrderAsync(setup);
+
+        // Act
+        var result = await InvokeAsync(setup, CalendarTestHarness.User("dispatcher", _manage), AttachWorkOrderFileTool.ToolName, new() { ["number"] = workOrder.Number, ["path"] = "work-orders/boiler.jpg" });
+
+        // Assert
+        Assert.Equal("Nothing was attached: the media library is off on this site.", result);
+        Assert.Empty((await FindAsync(setup, workOrder.ItemId)).Attachments);
+    }
+
+    [Fact]
+    public async Task UpdateWorkOrder_SetsThePreferredAndExcludedTechnicians_KeepingAwayWins_AndRefusesAnUnknownStaffMember()
+    {
+        // Arrange
+        var staff = new Mock<CrestApps.OrchardCore.Staff.Services.IStaffMemberManager>();
+
+        staff.Setup(manager => manager.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string id, CancellationToken _) => ValueTask.FromResult(id is "ana" or "ben" ? new CrestApps.OrchardCore.Staff.Models.StaffMember { ItemId = id } : null));
+
+        await using var setup = await SetupAsync(configure: services => services.AddSingleton(staff.Object));
+        var workOrder = await CreateWorkOrderAsync(setup);
+        var dispatcher = CalendarTestHarness.User("dispatcher", _manage);
+
+        // Act
+        var updated = Parse(await InvokeAsync(setup, dispatcher, UpdateWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["preferredTechnicianIds"] = new[] { "ana", "ben" }, ["excludedTechnicianIds"] = new[] { "ben" } }));
+        var unknown = await InvokeAsync(setup, dispatcher, UpdateWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["preferredTechnicianIds"] = new[] { "zed" } });
+        var summaryOnly = Parse(await InvokeAsync(setup, dispatcher, UpdateWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["summary"] = "No heat upstairs" }));
+        var stored = await FindAsync(setup, workOrder.ItemId);
+
+        // Assert
+        Assert.True(updated.GetProperty("updated").GetBoolean());
+        Assert.Equal(["ana"], updated.GetProperty("workOrder").GetProperty("preferredTechnicianIds").EnumerateArray().Select(id => id.GetString()));
+        Assert.Equal("No staff member has the ID 'zed' given in preferredTechnicianIds.", unknown);
+        Assert.True(summaryOnly.GetProperty("updated").GetBoolean());
+        Assert.Equal(["ana"], stored.PreferredWorkerIds);
+        Assert.Equal(["ben"], stored.ExcludedWorkerIds);
+        Assert.Equal("No heat upstairs", stored.Summary);
+    }
+
+    [Fact]
+    public async Task UpdateWorkOrder_RefusesTechnicians_WhenStaffIsOff()
+    {
+        // Arrange
+        await using var setup = await SetupAsync();
+        var workOrder = await CreateWorkOrderAsync(setup);
+
+        // Act
+        var result = await InvokeAsync(setup, CalendarTestHarness.User("dispatcher", _manage), UpdateWorkOrderTool.ToolName, new() { ["number"] = workOrder.Number, ["excludedTechnicianIds"] = new[] { "ben" } });
+
+        // Assert
+        Assert.Equal("The excludedTechnicianIds can't be set on this site: the Staff feature is off.", result);
+        Assert.Empty((await FindAsync(setup, workOrder.ItemId)).ExcludedWorkerIds);
+    }
+
+    private static async Task<Setup> SetupAsync(ILocalClock clock = null, Action<IServiceCollection> configure = null)
     {
         var setup = new Setup();
         var timeZone = new Mock<ITimeZone>();
@@ -503,6 +649,7 @@ public sealed class WorkOrderAIToolTests
                 services.AddSingleton<IHttpContextAccessor>(provider => provider.GetRequiredService<TestHttpContextAccessor>());
                 services.AddScoped<TestUserAccessor>();
                 services.AddScoped<IUserAccessor>(provider => provider.GetRequiredService<TestUserAccessor>());
+                configure?.Invoke(services);
             },
             async builder =>
             {

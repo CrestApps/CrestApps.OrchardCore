@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -124,7 +125,7 @@ internal abstract class ContactCenterSetupToolBase : AIFunction
     /// <summary>
     /// Reads the <c>page</c> and <c>pageSize</c> arguments, with the page size capped.
     /// </summary>
-    internal static (int Page, int PageSize) ReadPaging(ContactCenterToolArguments arguments)
+    internal static (int Page, int PageSize) ReadPaging(CatalogToolArguments arguments)
     {
         var page = Math.Max(1, arguments.GetInt("page") ?? 1);
         var pageSize = Math.Clamp(arguments.GetInt("pageSize") ?? DefaultPageSize, 1, MaxPageSize);

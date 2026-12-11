@@ -15,25 +15,19 @@ namespace CrestApps.OrchardCore.Plaid.Controllers;
 public sealed class PlaidSettingsController : Controller
 {
     private readonly IAuthorizationService _authorizationService;
-    private readonly IPlaidCredentialsProvider _credentialsProvider;
-    private readonly IPlaidLinkSite _linkSite;
-    private readonly PlaidClient _client;
+    private readonly PlaidConnectionTester _tester;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
 
     public PlaidSettingsController(
         IAuthorizationService authorizationService,
-        IPlaidCredentialsProvider credentialsProvider,
-        IPlaidLinkSite linkSite,
-        PlaidClient client,
+        PlaidConnectionTester tester,
         INotifier notifier,
         IHtmlLocalizer<PlaidSettingsController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
-        _credentialsProvider = credentialsProvider;
-        _linkSite = linkSite;
-        _client = client;
+        _tester = tester;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -50,29 +44,22 @@ public sealed class PlaidSettingsController : Controller
             return Forbid();
         }
 
-        var credentials = await _credentialsProvider.GetAsync(HttpContext.RequestAborted);
+        var result = await _tester.TestAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 
-        if (credentials is null)
+        switch (result.Outcome)
         {
-            await _notifier.ErrorAsync(H["Plaid is not set up: enter the client id and choose a secret that exists and holds the Plaid secret."]);
-        }
-        else
-        {
-            try
-            {
-                var request = await _linkSite.CreateLinkTokenRequestAsync(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "settings-test", HttpContext.RequestAborted);
-
-                await _client.CreateLinkTokenAsync(credentials, request, HttpContext.RequestAborted);
-                await _notifier.SuccessAsync(H["Plaid answered: the {0} settings work.", credentials.Environment.ToString()]);
-            }
-            catch (PlaidApiException exception)
-            {
-                await _notifier.ErrorAsync(H["Plaid refused the settings: {0} {1}. Check the client id, the environment and the secret.", exception.Error.ErrorType, exception.ErrorCode]);
-            }
-            catch (HttpRequestException)
-            {
+            case PlaidConnectionTestOutcome.Works:
+                await _notifier.SuccessAsync(H["Plaid answered: the {0} settings work.", result.Environment.ToString()]);
+                break;
+            case PlaidConnectionTestOutcome.Refused:
+                await _notifier.ErrorAsync(H["Plaid refused the settings: {0} {1}. Check the client id, the environment and the secret.", result.ErrorType, result.ErrorCode]);
+                break;
+            case PlaidConnectionTestOutcome.Unreachable:
                 await _notifier.ErrorAsync(H["Plaid could not be reached from this server."]);
-            }
+                break;
+            default:
+                await _notifier.ErrorAsync(H["Plaid is not set up: enter the client id and choose a secret that exists and holds the Plaid secret."]);
+                break;
         }
 
         return RedirectToAction("Index", "Admin", new { area = "OrchardCore.Settings", groupId = PlaidConstants.SettingsGroupId });

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.WorkOrders.Core.Services;
 using CrestApps.OrchardCore.WorkOrders.Integrations;
 using CrestApps.OrchardCore.WorkOrders.Models;
@@ -25,7 +26,7 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
     private static readonly string[] _fields =
     [
         "summary", "description", "priority", "estimatedMinutes", "customerId", "accountId", "contactId", "contactName", "contactPhone",
-        "contactEmail", "serviceAddress", "accessNotes", "assetIds", "earliest", "latest", "lines",
+        "contactEmail", "serviceAddress", "accessNotes", "assetIds", "earliest", "latest", "lines", "preferredTechnicianIds", "excludedTechnicianIds",
     ];
 
     private static readonly JsonElement _schema = Schema("""
@@ -61,6 +62,8 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
         "assetIds": { "type": "array", "items": { "type": "string" }, "description": "The IDs of the assets the work is on; replaces the list. An empty list clears it." },
         "earliest": { "type": "string", "description": "The earliest time to visit, as yyyy-MM-ddTHH:mm in the user's time zone. Empty text clears it." },
         "latest": { "type": "string", "description": "The latest time to visit, as yyyy-MM-ddTHH:mm in the user's time zone. Empty text clears it." },
+        "preferredTechnicianIds": { "type": "array", "items": { "type": "string" }, "description": "The staff member IDs of the technicians the customer would like, whom dispatch suggests first; replaces the list. An empty list clears it." },
+        "excludedTechnicianIds": { "type": "array", "items": { "type": "string" }, "description": "The staff member IDs of the technicians dispatch must never send; replaces the list. Someone kept away is taken off the preferred list." },
         "lines": {
           "type": "array",
           "description": "The planned lines; replaces the list. Give a line's id to keep it: only the properties given change. Lines left out are removed, except those something was already used on.",
@@ -87,7 +90,7 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Changes a work order's summary, description, priority, customer, contact, service address, access notes, assets, time window, estimated length and lines, and adds a note to its history. It does not change the status. Only the fields given change; a note can be given alone.";
+    public override string Description => "Changes a work order's summary, description, priority, customer, contact, service address, access notes, assets, time window, estimated length, lines and the technicians it prefers or excludes, and adds a note to its history. It does not change the status. Only the fields given change; a note can be given alone.";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -159,9 +162,32 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
             return refused;
         }
 
+        var preferred = workOrder.PreferredWorkerIds?.ToList() ?? [];
+        var excluded = workOrder.ExcludedWorkerIds?.ToList() ?? [];
+
+        foreach (var (name, set) in new (string, Action<List<string>>)[] { ("preferredTechnicianIds", ids => preferred = ids), ("excludedTechnicianIds", ids => excluded = ids) })
+        {
+            if (!WorkOrderToolSupport.Has(arguments, name))
+            {
+                continue;
+            }
+
+            var ids = WorkOrderTechnicians.Clean(WorkOrderToolSupport.ReadList(arguments, name));
+
+            if (await CheckTechniciansAsync(services, ids, name, cancellationToken) is { } badTechnician)
+            {
+                return badTechnician;
+            }
+
+            set(ids);
+        }
+
         await LinkProductLinesToStockAsync(services, model, cancellationToken);
 
         await WorkOrderEditorRules.ApplyAsync(workOrder, model, customers, localClock, services.GetRequiredService<IClock>(), cancellationToken);
+
+        // The Technicians card of the editor, which Dispatch adds: being kept away wins over being preferred.
+        WorkOrderTechnicians.Set(workOrder, preferred, excluded);
 
         // A line this tool adds gets an ID too, as the schema tells the model to give a line's id to keep it and
         // recordWorkOrderPartUsed takes it, so two lines with the same description can be told apart.
@@ -354,6 +380,29 @@ internal sealed class UpdateWorkOrderTool : WorkOrderToolBase
             }
 
             model.Lines = rows;
+        }
+
+        return null;
+    }
+
+    private static async Task<string> CheckTechniciansAsync(IServiceProvider services, List<string> ids, string name, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return null;
+        }
+
+        if (services.GetService<IStaffMemberManager>() is not { } staff)
+        {
+            return $"The {name} can't be set on this site: the Staff feature is off.";
+        }
+
+        foreach (var id in ids)
+        {
+            if (await staff.FindByIdAsync(id, cancellationToken) is null)
+            {
+                return $"No staff member has the ID '{id}' given in {name}.";
+            }
         }
 
         return null;

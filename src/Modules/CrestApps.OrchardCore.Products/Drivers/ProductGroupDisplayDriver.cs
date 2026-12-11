@@ -49,14 +49,7 @@ public sealed class ProductGroupDisplayDriver : ContentPartDisplayDriver<Product
         var self = part.ContentItem.ContentItemId;
 
         // A group doesn't hold itself, and holds each product once.
-        part.ContentItem.Alter<ProductGroupPart>(group => group.ProductIds =
-        [
-            .. (model.ProductIds ?? [])
-                .Where(id => !string.IsNullOrWhiteSpace(id) && id != self)
-                .Select(id => id.Trim())
-                .Distinct(StringComparer.Ordinal)
-                .Take(ProductGroupPart.MaxProducts),
-        ]);
+        part.ContentItem.Alter<ProductGroupPart>(group => group.ProductIds = ProductPickRules.Clean(model.ProductIds, self, ProductGroupPart.MaxProducts));
 
         return Edit(part, context);
     }

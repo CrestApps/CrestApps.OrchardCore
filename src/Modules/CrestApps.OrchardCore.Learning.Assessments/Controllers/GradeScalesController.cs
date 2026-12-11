@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Learning.Assessments.Core.Services;
 using CrestApps.OrchardCore.Learning.Assessments.Models;
+using CrestApps.OrchardCore.Learning.Assessments.Services;
 using CrestApps.OrchardCore.Learning.Assessments.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +24,7 @@ namespace CrestApps.OrchardCore.Learning.Assessments.Controllers;
 public sealed class GradeScalesController : Controller
 {
     private readonly GradeScaleStore _store;
+    private readonly GradeScaleEditor _editor;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly IDisplayManager<GradeScaleEditViewModel> _displayManager;
@@ -35,6 +37,7 @@ public sealed class GradeScalesController : Controller
     /// </summary>
     public GradeScalesController(
         GradeScaleStore store,
+        GradeScaleEditor editor,
         IAuthorizationService authorizationService,
         INotifier notifier,
         IDisplayManager<GradeScaleEditViewModel> displayManager,
@@ -42,6 +45,7 @@ public sealed class GradeScalesController : Controller
         IHtmlLocalizer<GradeScalesController> htmlLocalizer)
     {
         _store = store;
+        _editor = editor;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _displayManager = displayManager;
@@ -156,27 +160,16 @@ public sealed class GradeScalesController : Controller
 
         model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(model.Id));
 
-        var bands = model.Bands.Where(band => band.MinPercent is not null && !string.IsNullOrWhiteSpace(band.Label))
-            .Select(band => new GradeBand { MinPercent = Math.Clamp(band.MinPercent.Value, 0, 100), Label = band.Label.Trim(), Passing = band.Passing })
-            .OrderByDescending(band => band.MinPercent)
-            .ToList();
+        var candidate = new GradeScale
+        {
+            ItemId = scale.ItemId,
+            Name = model.Name,
+            Bands = GradeScaleEditor.ToBands(model.Bands),
+        };
 
-        if (string.IsNullOrWhiteSpace(model.Name))
+        foreach (var (field, message) in await _editor.ValidateAsync(candidate, HttpContext.RequestAborted))
         {
-            ModelState.AddModelError(nameof(model.Name), H["Give the scale a name."].Value);
-        }
-        else if (await _store.FindByNameAsync(model.Name.Trim()) is { } other && other.ItemId != scale.ItemId)
-        {
-            ModelState.AddModelError(nameof(model.Name), H["Another scale has this name."].Value);
-        }
-
-        if (bands.Count == 0 || bands.Min(band => band.MinPercent) != 0)
-        {
-            ModelState.AddModelError(string.Empty, H["Add bands down to 0%, so every percentage has a grade."].Value);
-        }
-        else if (bands.Select(band => band.MinPercent).Distinct().Count() != bands.Count)
-        {
-            ModelState.AddModelError(string.Empty, H["Two bands start at the same percentage."].Value);
+            ModelState.AddModelError(field, message.Value);
         }
 
         if (!ModelState.IsValid)
@@ -184,18 +177,10 @@ public sealed class GradeScalesController : Controller
             return View("Edit", model);
         }
 
-        scale.Name = model.Name.Trim();
-        scale.Bands = bands;
+        scale.Name = candidate.Name;
+        scale.Bands = candidate.Bands;
 
-        if (string.IsNullOrEmpty(scale.ItemId))
-        {
-            await _store.CreateAsync(scale);
-        }
-        else
-        {
-            await _store.UpdateAsync(scale);
-        }
-
+        await _editor.SaveAsync(scale, isNew: string.IsNullOrEmpty(scale.ItemId), HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The grade scale is saved."]);
 
         return RedirectToAction(nameof(Index));

@@ -146,33 +146,33 @@ public sealed class ProductPricePartDisplayDriver : ContentPartDisplayDriver<Pro
         };
 
     private async Task<ProductPrice> ToPriceAsync(ProductPriceViewModel entry)
-        => new()
+        => ProductPriceEditor.Normalize(new()
         {
             // A blank id means the editor added the row; anything else keeps the id it already had, because
             // agreements and gateway prices name it.
             PriceId = string.IsNullOrEmpty(entry.PriceId) ? IdGenerator.GenerateId() : entry.PriceId,
-            Name = entry.Name?.Trim(),
-            Currency = string.IsNullOrWhiteSpace(entry.Currency) ? null : entry.Currency.Trim().ToUpperInvariant(),
+            Name = entry.Name,
+            Currency = entry.Currency,
             Amount = entry.Amount ?? 0m,
             Kind = entry.Kind,
-            BillingDuration = entry.Kind == PriceKind.Recurring ? entry.BillingDuration : null,
-            Interval = entry.Kind == PriceKind.Recurring ? entry.Interval : null,
-            BillingCycleLimit = entry.Kind == PriceKind.Recurring ? entry.BillingCycleLimit : null,
-            StartDayDelay = entry.Kind == PriceKind.Recurring ? entry.StartDayDelay : null,
-            TrialDays = entry.Kind == PriceKind.Recurring ? entry.TrialDays : null,
+            BillingDuration = entry.BillingDuration,
+            Interval = entry.Interval,
+            BillingCycleLimit = entry.BillingCycleLimit,
+            StartDayDelay = entry.StartDayDelay,
+            TrialDays = entry.TrialDays,
             SetupFee = entry.SetupFee,
-            SetupFeeDescription = entry.SetupFeeDescription?.Trim(),
+            SetupFeeDescription = entry.SetupFeeDescription,
             AllowCustomAmount = entry.AllowCustomAmount,
-            MinimumAmount = entry.AllowCustomAmount ? entry.MinimumAmount : null,
-            MaximumAmount = entry.AllowCustomAmount ? entry.MaximumAmount : null,
+            MinimumAmount = entry.MinimumAmount,
+            MaximumAmount = entry.MaximumAmount,
             AllowQuantity = entry.AllowQuantity,
-            MaximumQuantity = entry.AllowQuantity ? entry.MaximumQuantity : null,
+            MaximumQuantity = entry.MaximumQuantity,
             IsDefault = entry.IsDefault,
             IsActive = entry.IsActive,
             // The editor shows and takes the dates in the site's time zone.
             EffectiveFromUtc = entry.EffectiveFrom is { } from ? await _localClock.ToUtcLenientAsync(from) : null,
             EffectiveToUtc = entry.EffectiveTo is { } to ? await _localClock.ToUtcLenientAsync(to) : null,
-        };
+        });
 
     private async Task<ProductPriceViewModel> ToViewModelAsync(ProductPrice price)
         => new()

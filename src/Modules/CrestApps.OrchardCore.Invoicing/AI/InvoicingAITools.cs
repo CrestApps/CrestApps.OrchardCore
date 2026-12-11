@@ -29,6 +29,7 @@ namespace CrestApps.OrchardCore.Invoicing.AI;
 /// customers owe, draft an invoice and send a reminder; and read, issue, approve, void, write off and record payments on
 /// an invoice. Each acts as the signed-in user, with their permissions.
 /// </summary>
+[Feature(InvoicingConstants.Features.Area)]
 [RequireFeatures(AIFeatureIds.Agent)]
 public sealed class InvoicingAIToolsStartup : StartupBase
 {
@@ -45,7 +46,7 @@ public sealed class InvoicingAIToolsStartup : StartupBase
         services.AddCoreAITool<FindInvoicesTool>(FindInvoicesTool.ToolName).WithTitle(S["Find invoices"]).WithDescription(S["Finds invoices by status, customer or number, with what each still owes."]).WithCategory(S["Invoicing"]).Selectable();
         services.AddCoreAITool<SummarizeReceivablesTool>(SummarizeReceivablesTool.ToolName).WithTitle(S["Summarize receivables"]).WithDescription(S["Sums what customers owe on open invoices, by currency and how late it is, with the customers who owe most."]).WithCategory(S["Invoicing"]).Selectable();
         services.AddCoreAITool<DraftInvoiceTool>(DraftInvoiceTool.ToolName).WithTitle(S["Draft an invoice"]).WithDescription(S["Drafts an invoice for a customer from lines; staff check and issue it."]).WithCategory(S["Invoicing"]).Selectable();
-        services.AddCoreAITool<SendInvoiceReminderTool>(SendInvoiceReminderTool.ToolName).WithTitle(S["Send an invoice reminder"]).WithDescription(S["E-mails an open invoice again to its customer with its pay link."]).WithCategory(S["Invoicing"]).Selectable();
+        services.AddCoreAITool<SendInvoiceReminderTool>(SendInvoiceReminderTool.ToolName).WithTitle(S["Send an invoice reminder"]).WithDescription(S["E-mails an open invoice again to its customer with its pay link, or issues and sends a draft when the settings say sending issues it."]).WithCategory(S["Invoicing"]).AsExternal().Selectable().RequireApproval();
 
         // The invoice's life cycle: read one invoice, issue, approve, and void, write off or record a payment after a
         // preview whose token the action requires (the owner's review, F23).
@@ -445,17 +446,26 @@ public sealed class DraftInvoiceTool : InvoicingToolBase
 }
 
 /// <summary>
-/// E-mails an open invoice again to its customer, with its PDF and pay link.
+/// E-mails an invoice to its customer with its PDF and pay link, as the Send dialog of an invoice's page does
+/// (<see cref="IInvoiceSender.SendAsync"/>), with <c>ManageInvoices</c>: an open invoice that still owes something, again,
+/// as a reminder; or a draft, which the sender issues first when the invoicing settings say sending issues it, which also
+/// needs <c>IssueInvoices</c>, as on the page. It may go to other addresses (to, cc, bcc), as the dialog allows. It e-mails
+/// a person and may issue the invoice, so it asks for approval. The caller comes from <c>IUserAccessor</c>.
 /// </summary>
-public sealed class SendInvoiceReminderTool : InvoicingToolBase
+internal sealed class SendInvoiceReminderTool : InvoiceAIToolBase
 {
     public const string ToolName = "sendInvoiceReminder";
+
+    private const int MaxCopies = 10;
 
     private static readonly JsonElement _schema = Schema("""
         {
           "type": "object",
           "properties": {
-            "invoice": { "type": "string", "description": "The invoice's number, such as INV-1001, or its id." }
+            "invoice": { "type": "string", "description": "The invoice's number, such as INV-1001, or its id." },
+            "to": { "type": "string", "description": "The address to e-mail it to. Left out, the invoice's billing e-mail." },
+            "cc": { "type": "array", "items": { "type": "string" }, "description": "Addresses to copy. Left out, the billing copies the invoice keeps." },
+            "bcc": { "type": "array", "items": { "type": "string" }, "description": "Addresses to copy without showing them." }
           },
           "required": ["invoice"],
           "additionalProperties": false
@@ -464,37 +474,138 @@ public sealed class SendInvoiceReminderTool : InvoicingToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Reminds a customer of an open invoice that still owes something by e-mailing it to them again, with its PDF and pay link. Give the invoice's number or id.";
+    public override string Description => "E-mails an invoice to its customer with its PDF and pay link: an open invoice that still owes something, again, as a reminder; or a draft, which is issued first when the invoicing settings say sending issues it. to, cc and bcc send it to other addresses. Give the invoice's number or id.";
 
     public override JsonElement JsonSchema => _schema;
 
-    protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, System.Security.Claims.ClaimsPrincipal caller, CancellationToken cancellationToken)
     {
-        var services = arguments.Services;
-
-        if (!await IsAllowedAsync(services, InvoicingPermissions.ManageInvoices))
+        if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.ManageInvoices))
         {
             return NotAllowedMessage;
         }
 
-        var key = Read(arguments, "invoice");
-        var invoices = services.GetRequiredService<IInvoiceManager>();
-        var invoice = key is null ? null : await invoices.FindByNumberAsync(key, cancellationToken) ?? await invoices.FindByIdAsync(key, cancellationToken);
+        var (invoice, error) = await FindInvoiceAsync(services, Read(arguments, "invoice"), cancellationToken);
 
         if (invoice is null)
         {
-            return "No invoice has that number or id.";
+            return $"Nothing was sent: {error}";
         }
 
-        if (invoice.Status != InvoiceStatus.Open || invoice.AmountDue <= 0m)
+        var to = Read(arguments, "to");
+        var cc = ReadAddresses(arguments, "cc");
+        var bcc = ReadAddresses(arguments, "bcc");
+
+        if ((to is not null && !IsAddress(to)) || cc is null || bcc is null)
+        {
+            return $"Nothing was sent: give to as one e-mail address, and cc and bcc as lists of at most {MaxCopies} e-mail addresses.";
+        }
+
+        var issueFirst = invoice.Status == InvoiceStatus.Draft;
+
+        if (issueFirst)
+        {
+            var settings = await services.GetRequiredService<ISiteService>().GetSettingsAsync<InvoicingSettings>();
+
+            if (!settings.IssueOnSend)
+            {
+                return $"Nothing was sent: the invoice is a draft, and the invoicing settings say an invoice is issued before it is sent. Issue it with issueInvoice first.";
+            }
+
+            // Sending a draft issues it, which needs its own permission, as on the Send dialog.
+            if (!await IsAuthorizedAsync(services, caller, InvoicingPermissions.IssueInvoices))
+            {
+                return NotAllowedMessage;
+            }
+
+            if (!string.IsNullOrEmpty(invoice.RevisionOfId))
+            {
+                return "Nothing was sent: this draft revises another invoice, and issuing it voids that invoice. Issue and send it from its page.";
+            }
+
+            // Decided before sending, as issueInvoice does: the issue command refuses a draft that needs approval by
+            // discarding the session's work.
+            if (InvoiceApprovalRules.Requires(invoice, settings))
+            {
+                return "Nothing was sent: the invoice's total needs approval before it is issued. Submit it with issueInvoice and submitForApproval true; once it is approved, send it.";
+            }
+        }
+        else if (invoice.Status != InvoiceStatus.Open || invoice.AmountDue <= 0m)
         {
             return $"Invoice {invoice.Number ?? invoice.ItemId} owes nothing now, so no reminder was sent.";
         }
 
-        var sent = await services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest { InvoiceId = invoice.ItemId }, cancellationToken);
+        if (await WriteEarlierWorkAsync(services, cancellationToken) is { } earlier)
+        {
+            return earlier;
+        }
 
-        return sent.Succeeded
-            ? $"Invoice {invoice.Number} was e-mailed again to {invoice.BillTo?.Contact?.Email ?? "its customer"}: {invoice.AmountDue.ToString("0.00", CultureInfo.InvariantCulture)} {invoice.Currency} is still due."
-            : $"Invoice {invoice.Number} could not be sent: {string.Join(" ", sent.Errors)}";
+        InvoiceSendResult sent;
+
+        try
+        {
+            sent = await services.GetRequiredService<IInvoiceSender>().SendAsync(new InvoiceSendRequest
+            {
+                InvoiceId = invoice.ItemId,
+                To = to,
+                Cc = cc,
+                Bcc = bcc,
+            }, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            MarkSessionClosed(services);
+
+            return $"Sending invoice {invoice.Number ?? invoice.ItemId} stopped with an error, and whether it was issued or e-mailed is unknown. Check its page before trying again.";
+        }
+
+        var sentInvoice = sent.Invoice ?? invoice;
+
+        if (!sent.Succeeded)
+        {
+            // A refused issue discarded the session's work.
+            if (issueFirst && !sent.Issued)
+            {
+                MarkSessionClosed(services);
+            }
+
+            return $"Invoice {sentInvoice.Number ?? sentInvoice.ItemId} was not sent: {string.Join(" ", sent.Errors)}";
+        }
+
+        return Json(new
+        {
+            id = sentInvoice.ItemId,
+            number = sentInvoice.Number,
+            issued = sent.Issued,
+            sentTo = to ?? sentInvoice.BillTo?.Contact?.Email,
+            cc = cc.Count > 0 ? cc : null,
+            bcc = bcc.Count > 0 ? bcc : null,
+            amountDue = sentInvoice.AmountDue,
+            currency = sentInvoice.Currency,
+            message = sent.Issued
+                ? $"Invoice {sentInvoice.Number} was issued and e-mailed to {to ?? sentInvoice.BillTo?.Contact?.Email ?? "its customer"}."
+                : $"Invoice {sentInvoice.Number} was e-mailed again to {to ?? sentInvoice.BillTo?.Contact?.Email ?? "its customer"}: {sentInvoice.AmountDue.ToString("0.00", CultureInfo.InvariantCulture)} {sentInvoice.Currency} is still due.",
+        });
     }
+
+    // A list of e-mail addresses; empty when left out, null when it is not one.
+    private static List<string> ReadAddresses(AIFunctionArguments arguments, string name)
+    {
+        if (!arguments.ContainsKey(name))
+        {
+            return [];
+        }
+
+        var items = InvoicingToolArguments.ReadArray(arguments, name);
+
+        if (items is null || items.Count > MaxCopies || items.Any(item => item.ValueKind != JsonValueKind.String || !IsAddress(item.GetString())))
+        {
+            return null;
+        }
+
+        return [.. items.Select(item => item.GetString().Trim()).Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private static bool IsAddress(string value)
+        => !string.IsNullOrWhiteSpace(value) && System.Net.Mail.MailAddress.TryCreate(value.Trim(), out var address) && string.Equals(address.Address, value.Trim(), StringComparison.OrdinalIgnoreCase);
 }

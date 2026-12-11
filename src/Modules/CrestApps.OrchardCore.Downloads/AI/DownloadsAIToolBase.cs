@@ -47,7 +47,9 @@ internal abstract class DownloadsAIToolBase : AIFunction
     private HashSet<string> _argumentNames;
 
     /// <summary>
-    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks.
+    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks. <see langword="null"/> for a
+    /// tool that only needs a signed-in caller, as an account page of the customer's own, or that checks its own
+    /// permission, as one on a product.
     /// </summary>
     protected abstract Permission Permission { get; }
 
@@ -67,7 +69,7 @@ internal abstract class DownloadsAIToolBase : AIFunction
         var caller = GetCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (caller is null || authorizationService is null || (Permission is not null && !await authorizationService.AuthorizeAsync(caller, Permission)))
         {
             return NotAllowedMessage;
         }

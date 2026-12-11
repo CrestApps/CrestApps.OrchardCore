@@ -48,7 +48,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveCertificationTypeTool>(SaveCertificationTypeTool.TheName)
             .WithTitle(S["Save Certification Type"])
-            .WithDescription(S["Creates or updates a certification type: name, issuer, validity in months, reminder days before expiry, document required and enabled."])
+            .WithDescription(S["Creates or updates a certification type: name, issuer, validity in months, reminder days before expiry, document required and enabled, and the issued-certificate settings (generated numbers, prefix, template). A certification path is set with saveCertificationPath."])
             .WithCategory(S["Skills"])
             .Selectable();
 
@@ -61,7 +61,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<GetSubjectSkillsTool>(GetSubjectSkillsTool.TheName)
             .WithTitle(S["Get Person's Skills"])
-            .WithDescription(S["Returns the skills a person holds (proficiency and effective dates) and their certificates, for a user or a staff member."])
+            .WithDescription(S["Returns the skills a person holds (proficiency and effective dates) and their certificates, for a user or a staff member; without View skills, only the user's own and those of the people they manage."])
             .WithCategory(S["Skills"])
             .Selectable();
 
@@ -79,7 +79,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddCoreAITool<ListCertificatesTool>(ListCertificatesTool.TheName)
             .WithTitle(S["List Certificates"])
-            .WithDescription(S["Lists the certificates people hold, filtered by person, certification type, status or expiring soon, with paging."])
+            .WithDescription(S["Lists the certificates people hold, filtered by person, certification type, status or expiring soon, with paging, or finds one by its verification code; shows the verification code of each certificate the site issued."])
             .WithCategory(S["Skills"])
             .Selectable();
 
@@ -100,6 +100,36 @@ public sealed class AIToolsStartup : StartupBase
             .WithDescription(S["Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with setCertificateStatus instead."])
             .WithCategory(S["Skills"])
             .AsDestructive()
+            .Selectable();
+    }
+}
+
+/// <summary>
+/// Registers <c>verifyCertificateCode</c> while the Issued Certificates and AI features are on: only certificates the site
+/// issues have a verification code.
+/// </summary>
+[Feature(SkillsConstants.Features.IssuedCertificates)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class IssuedCertificatesAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="IssuedCertificatesAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public IssuedCertificatesAIToolsStartup(IStringLocalizer<IssuedCertificatesAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<VerifyCertificateCodeTool>(VerifyCertificateCodeTool.TheName)
+            .WithTitle(S["Verify Certificate Code"])
+            .WithDescription(S["Checks a certificate the site issued by its verification code: whether it is valid, expired or revoked, whose it is and its dates, as the public verification page shows."])
+            .WithCategory(S["Skills"])
             .Selectable();
     }
 }

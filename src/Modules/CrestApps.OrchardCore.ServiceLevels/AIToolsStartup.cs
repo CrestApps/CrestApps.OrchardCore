@@ -53,6 +53,17 @@ public sealed class AIToolsStartup : StartupBase
             .WithCategory(S["Service Levels"])
             .Selectable();
 
+        services.AddCoreAITool<SaveServiceLevelPolicyTool>(SaveServiceLevelPolicyTool.TheName)
+            .WithTitle(S["Save service level policy"])
+            .WithDescription(S["Sets targets for a scope and optional business hours schedule."])
+            .WithCategory(S["Service Levels"])
+            .Selectable();
+        services.AddCoreAITool<DeleteServiceLevelPolicyTool>(DeleteServiceLevelPolicyTool.TheName)
+            .WithTitle(S["Delete service level policy"])
+            .WithDescription(S["Deletes an unused service level policy."])
+            .WithCategory(S["Service Levels"])
+            .Selectable().RequireApproval();
+
         // The policy editor's targets grid is a list of objects and a new policy's scope comes from the page's address,
         // which the editor replay cannot post, so the policies are listed and read only.
         services.AddAIRecordKind<ServiceLevelPolicy>(PolicyKind, kind => kind
@@ -61,7 +72,7 @@ public sealed class AIToolsStartup : StartupBase
             .WithPermission(ServiceLevelsPermissions.ManageServiceLevelPolicies)
             .UseCatalogManager<IServiceLevelPolicyManager>()
             .WithProjection(DescribePolicy)
-            .ReadOnly());
+            .ReadOnly(saveWith: SaveServiceLevelPolicyTool.TheName, deleteWith: DeleteServiceLevelPolicyTool.TheName));
     }
 
     /// <summary>

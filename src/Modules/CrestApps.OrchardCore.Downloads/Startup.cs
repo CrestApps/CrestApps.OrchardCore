@@ -47,6 +47,7 @@ public sealed class Startup : StartupBase
 
         services.AddSignedLinks();
         services.AddScoped<DownloadService>();
+        services.AddScoped<AccountDownloadService>();
         services.AddScoped<IOrderEventHandler, DownloadOrderEventHandler>();
         services.AddScoped<IOrderEmailSectionProvider, DownloadEmailSectionProvider>();
         services.AddDisplayDriver<Order, OrderDownloadsDisplayDriver>();

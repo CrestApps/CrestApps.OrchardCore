@@ -41,6 +41,8 @@ The **Skills: Issued Certificates** feature (`CrestApps.OrchardCore.Skills.Issue
 - The certificate PDF, built with the PDF building block (`IPdfDocumentRenderer` in `CrestApps.OrchardCore.Pdf.Abstractions`): from the verification page, from **My certifications**, and for staff from the certificates list (a revoked one is marked revoked).
 - The **public verification page** `/certificates/verify` (by code, `/certificates/verify/{code}`), behind Orchard Core rate limits (30 lookups a minute per visitor when Rate Limits is on), marked `noindex`. It shows the least that proves the claim: holder, certification, issuer, number, dates and status.
 
+With the Orchard Core AI Agent feature on, the skills agent's **Verify Certificate Code** (`verifyCertificateCode`, View skills) answers what the public verification page shows for a code; **List Certificates** shows and finds the verification code of each certificate the site issued; **Save Certification Type** sets the Issued Certificates card (generated numbers, their prefix and the template); and **Get Person's Skills** (`getSubjectSkills`) answers someone without View skills for their own skills and the staff they manage.
+
 The certification editor renders through `IDisplayManager<Certification>`, so modules add cards to it with display drivers (Learning Certifications adds **Earned through learning**). The `Skills` data source (Certifications and Certificates data sets, never the code) and the personal-data contributor (exports skills and certificates; anonymizing keeps issued certificates without the name and evidence) come with the module.
 
 ## Storage

@@ -10,7 +10,8 @@ namespace CrestApps.OrchardCore.Assets.AI;
 
 /// <summary>
 /// One asset as its details page shows it: type and attributes, owner, location, status, warranty and whether it covers
-/// today, the assets it sits in and those inside it, the latest meter readings and, with Fleet, its vehicle details.
+/// today, the assets it sits in and those inside it, the latest meter readings (and, with <c>history</c>, the last 50 readings)
+/// and, with Fleet, its vehicle details.
 /// </summary>
 internal sealed class GetAssetTool : AssetToolBase
 {
@@ -22,7 +23,9 @@ internal sealed class GetAssetTool : AssetToolBase
     {
       "type": "object",
       "properties": {
-        "asset": { "type": "string", "description": "The asset's ID or number (such as A-000123), from listAssets." }
+        "asset": { "type": "string", "description": "The asset's ID or number (such as A-000123), from listAssets." },
+        "history": { "type": "boolean", "description": "Also list its meter readings, newest first (up to 50), not only the latest of each meter." },
+        "meter": { "type": "string", "description": "With history, only the readings of this meter." }
       },
       "required": ["asset"],
       "additionalProperties": false
@@ -31,7 +34,7 @@ internal sealed class GetAssetTool : AssetToolBase
 
     public override string Name => ToolName;
 
-    public override string Description => "Gets one asset: type and attributes, owner, location, status, warranty and whether it covers today, the assets it sits in and those inside it, its latest meter readings and, with Fleet, its vehicle details and calendar. Use it for \"is it still under warranty?\".";
+    public override string Description => "Gets one asset: type and attributes, owner, location, status, warranty and whether it covers today, the assets it sits in and those inside it, its latest meter readings and, with Fleet, its vehicle details and calendar. Use it for \"is it still under warranty?\". With history it also lists the meter readings, newest first (up to 50).";
 
     public override JsonElement JsonSchema => _schema;
 
@@ -78,6 +81,27 @@ internal sealed class GetAssetTool : AssetToolBase
             });
         }
 
+        List<object> history = null;
+
+        if (bool.TryParse(AssetTools.Read(arguments, "history"), out var withHistory) && withHistory)
+        {
+            var meterName = AssetTools.Read(arguments, "meter");
+
+            history = [];
+
+            foreach (var reading in readings.Where(item => meterName is null || string.Equals(item.Meter, meterName, StringComparison.OrdinalIgnoreCase)))
+            {
+                history.Add(new
+                {
+                    meter = reading.Meter,
+                    value = reading.Value,
+                    at = await AssetTools.LocalAsync(localClock, reading.Utc),
+                    source = reading.Source.ToString(),
+                    recordedBy = reading.RecordedBy,
+                });
+            }
+        }
+
         var warranty = asset.Warranty;
         var fleet = asset.Fleet;
 
@@ -119,6 +143,7 @@ internal sealed class GetAssetTool : AssetToolBase
             insideOf = ancestors.Select(item => new { id = item.ItemId, number = item.Number, name = item.Name }).ToList(),
             contains = children.Select(item => new { id = item.ItemId, number = item.Number, name = item.Name, status = item.Status.ToString() }).ToList(),
             latestReadings = latest,
+            readings = history,
             fleet = fleet is null ? null : new
             {
                 schedulable = fleet.Schedulable,

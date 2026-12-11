@@ -2,7 +2,6 @@ using System.Security.Claims;
 using CrestApps.OrchardCore.Inventory.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.Extensions.Caching.Memory;
 using OrchardCore.DisplayManagement.Notify;
 
 namespace CrestApps.OrchardCore.Inventory.Controllers;
@@ -12,20 +11,17 @@ namespace CrestApps.OrchardCore.Inventory.Controllers;
 /// </summary>
 public sealed class StockAlertsController : Controller
 {
-    // A visitor sends this many requests an hour at most, on top of the limit per email address.
-    private const int MaxPerAddressPerHour = 20;
-
     private readonly StockAlertService _alerts;
+    private readonly StockAlertRequestLimiter _limiter;
     private readonly INotifier _notifier;
-    private readonly IMemoryCache _cache;
 
     internal readonly IHtmlLocalizer H;
 
-    public StockAlertsController(StockAlertService alerts, INotifier notifier, IMemoryCache cache, IHtmlLocalizer<StockAlertsController> htmlLocalizer)
+    public StockAlertsController(StockAlertService alerts, StockAlertRequestLimiter limiter, INotifier notifier, IHtmlLocalizer<StockAlertsController> htmlLocalizer)
     {
         _alerts = alerts;
+        _limiter = limiter;
         _notifier = notifier;
-        _cache = cache;
         H = htmlLocalizer;
     }
 
@@ -33,18 +29,10 @@ public sealed class StockAlertsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Subscribe(string contentItemId, string variantId, string email, string returnUrl)
     {
-        var address = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        var key = "stock-alerts:" + address;
-        var tries = _cache.GetOrCreate(key, entry =>
-        {
-            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1);
-
-            return new int[1];
-        });
-
         StockAlertResult result;
 
-        if (Interlocked.Increment(ref tries[0]) > MaxPerAddressPerHour)
+        // A visitor sends a limited number of requests an hour, on top of the limit per email address.
+        if (!_limiter.TryCount(HttpContext.Connection.RemoteIpAddress?.ToString()))
         {
             result = StockAlertResult.Failure(H["Too many requests from here. Try again in an hour."].Value);
         }

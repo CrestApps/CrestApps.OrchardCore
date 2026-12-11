@@ -42,6 +42,7 @@ public sealed class AIAgentStartup : StartupBase
                 - Find the customer with listCustomers and read them with getCustomer before you change them, their addresses or their data.
                 - saveCustomer changes only the fields given and works on people only: a business is an account, not a customer. An anonymized customer cannot be edited, and the email can be set for guests only.
                 - Use saveCustomerAddress to add an address or to change one by its id from getCustomer, and to mark the default billing or shipping address; deleteCustomerAddress removes one.
+                - getAddressFormat tells which fields a country's addresses need, before you save an address in an unfamiliar country.
                 - For a data access request, give the link exportCustomerData returns; the data itself never passes through the conversation.
                 - eraseCustomerData erases the customer's personal data everywhere the site keeps it and cannot be undone. Use it only for an erasure request for that exact customer.
                 """;
@@ -53,7 +54,8 @@ public sealed class AIAgentStartup : StartupBase
                 SaveCustomerAddressTool.TheName,
                 DeleteCustomerAddressTool.TheName,
                 ExportCustomerDataTool.TheName,
-                EraseCustomerDataTool.TheName);
+                EraseCustomerDataTool.TheName,
+                "getAddressFormat");
         });
     }
 }

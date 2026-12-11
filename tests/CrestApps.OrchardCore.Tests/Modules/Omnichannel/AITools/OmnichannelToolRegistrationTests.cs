@@ -32,6 +32,8 @@ public sealed class OmnichannelToolRegistrationTests
         (DeleteActivityBatchTool.TheName, true),
         (SaveOmnichannelCadenceTool.TheName, false),
         (DeleteOmnichannelRecordTool.TheName, true),
+        (CreateOmnichannelActivityTool.TheName, false),
+        (UpdateOmnichannelActivitiesTool.TheName, false),
     ];
 
     public static TheoryData<string, bool> Tools
@@ -168,6 +170,8 @@ public sealed class OmnichannelToolRegistrationTests
             LoadActivityBatchTool.TheName => new LoadActivityBatchTool(),
             DeleteActivityBatchTool.TheName => new DeleteActivityBatchTool(),
             SaveOmnichannelCadenceTool.TheName => new SaveOmnichannelCadenceTool(),
+            CreateOmnichannelActivityTool.TheName => new CreateOmnichannelActivityTool(),
+            UpdateOmnichannelActivitiesTool.TheName => new UpdateOmnichannelActivitiesTool(),
             _ => new DeleteOmnichannelRecordTool(),
         };
 

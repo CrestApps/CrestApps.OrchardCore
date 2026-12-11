@@ -1,36 +1,30 @@
-using CrestApps.OrchardCore.Accounts.Models;
-using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Learning.Commerce.Models;
 using CrestApps.OrchardCore.Learning.Commerce.Services;
-using CrestApps.OrchardCore.Learning.Commerce.ViewModels;
-using CrestApps.OrchardCore.Learning.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
 
 namespace CrestApps.OrchardCore.Learning.Commerce.Controllers;
 
 /// <summary>
 /// The seats an account bought: an admin of the account gives them to members, invites people to them, takes them back
-/// and sees the progress of the people holding them, and nobody else's.
+/// and sees the progress of the people holding them, and nobody else's. <see cref="LearningSeatsPortal"/> decides whose
+/// account and seats they are, as it does for the seat AI tools.
 /// </summary>
 [Authorize]
 public sealed class LearningSeatsController : Controller
 {
     private readonly ILicensePoolService _pools;
-    private readonly IAccountMemberService _members;
-    private readonly IEnrollmentStore _enrollments;
+    private readonly LearningSeatsPortal _portal;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
 
-    public LearningSeatsController(ILicensePoolService pools, IAccountMemberService members, IEnrollmentStore enrollments, INotifier notifier, IHtmlLocalizer<LearningSeatsController> htmlLocalizer)
+    public LearningSeatsController(ILicensePoolService pools, LearningSeatsPortal portal, INotifier notifier, IHtmlLocalizer<LearningSeatsController> htmlLocalizer)
     {
         _pools = pools;
-        _members = members;
-        _enrollments = enrollments;
+        _portal = portal;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -38,53 +32,21 @@ public sealed class LearningSeatsController : Controller
     [HttpGet("account/learning-seats", Name = "LearningSeats")]
     public async Task<IActionResult> Index()
     {
-        var (account, isAdmin) = await FindAccountAsync();
+        var account = await _portal.FindAdminAccountAsync(User, HttpContext.RequestAborted);
 
-        if (account is null || !isAdmin)
+        if (account is null)
         {
             return Forbid();
         }
 
-        var members = account.TryGet<AccountMembersPart>(out var part) ? part.Members ?? [] : [];
-        var pools = new List<LearningSeatsPool>();
-
-        foreach (var pool in await _pools.ListForAccountAsync(account.ContentItemId, HttpContext.RequestAborted))
-        {
-            var seats = (await _pools.ListSeatsAsync(pool.ItemId, HttpContext.RequestAborted)).Where(seat => seat.State != LicenseSeatState.Removed).ToArray();
-            var rows = new List<LearningSeatsRow>();
-
-            foreach (var seat in seats)
-            {
-                var held = seat.State == LicenseSeatState.Assigned
-                    ? await _enrollments.ListByGrantAsync(LearningCommerceConstants.SeatSource, seat.ItemId, HttpContext.RequestAborted)
-                    : [];
-                var enrollment = held.Count > 0 ? held[0] : null;
-
-                rows.Add(new LearningSeatsRow
-                {
-                    Seat = seat,
-                    Name = members.FirstOrDefault(member => member.UserId == seat.UserId)?.UserName ?? seat.Email,
-                    Enrollment = enrollment,
-                });
-            }
-
-            pools.Add(new LearningSeatsPool
-            {
-                Pool = pool,
-                Remaining = await _pools.GetRemainingAsync(pool, HttpContext.RequestAborted),
-                Seats = rows,
-                MembersWithoutSeat = members.Where(member => seats.All(seat => seat.UserId != member.UserId)).ToArray(),
-            });
-        }
-
-        return View(new LearningSeatsViewModel { AccountName = account.DisplayText, Pools = pools });
+        return View(await _portal.BuildAsync(account, HttpContext.RequestAborted));
     }
 
     [HttpPost("account/learning-seats/{poolId}/give")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Give(string poolId, string userId)
     {
-        if (!await OwnsPoolAsync(poolId))
+        if (await _portal.FindOwnPoolAsync(User, poolId, HttpContext.RequestAborted) is null)
         {
             return Forbid();
         }
@@ -100,7 +62,7 @@ public sealed class LearningSeatsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Invite(string poolId, string email)
     {
-        if (!await OwnsPoolAsync(poolId))
+        if (await _portal.FindOwnPoolAsync(User, poolId, HttpContext.RequestAborted) is null)
         {
             return Forbid();
         }
@@ -116,7 +78,8 @@ public sealed class LearningSeatsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Remove(string seatId, string poolId)
     {
-        if (!await OwnsPoolAsync(poolId) || !(await _pools.ListSeatsAsync(poolId, HttpContext.RequestAborted)).Any(seat => seat.ItemId == seatId))
+        // The form names the pool; the seat must be one of that pool of the person's account.
+        if (string.IsNullOrEmpty(poolId) || await _portal.FindOwnSeatAsync(User, poolId, seatId, HttpContext.RequestAborted) is null)
         {
             return Forbid();
         }
@@ -138,20 +101,5 @@ public sealed class LearningSeatsController : Controller
         {
             await _notifier.ErrorAsync(H["{0}", result.Error ?? string.Empty]);
         }
-    }
-
-    private async Task<bool> OwnsPoolAsync(string poolId)
-    {
-        var (account, isAdmin) = await FindAccountAsync();
-        var pool = await _pools.FindAsync(poolId, HttpContext.RequestAborted);
-
-        return account is not null && isAdmin && pool?.AccountId == account.ContentItemId;
-    }
-
-    private async Task<(ContentItem Account, bool IsAdmin)> FindAccountAsync()
-    {
-        var membership = await _members.FindMembershipAsync(User, HttpContext.RequestAborted);
-
-        return (membership?.Account, membership?.IsAdmin == true);
     }
 }

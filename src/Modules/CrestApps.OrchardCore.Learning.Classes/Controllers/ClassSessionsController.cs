@@ -1,11 +1,8 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Learning.Classes.Models;
 using CrestApps.OrchardCore.Learning.Classes.Services;
 using CrestApps.OrchardCore.Learning.Classes.ViewModels;
-using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Scheduling.Models;
-using CrestApps.OrchardCore.Scheduling.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.Extensions.Localization;
@@ -14,25 +11,18 @@ using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Learning.Classes.Controllers;
 
 /// <summary>
 /// The admin pages of a class item's dated sessions: the sessions, the session editor, cancelling a session, and the
-/// roster with its attendance. Every page loads the class item and checks <see cref="ClassesAdminScope"/> on it.
+/// roster with its attendance. Every page loads the class item and checks <see cref="ClassesAdminScope"/> on it, through
+/// <see cref="ClassSessionAdmin"/>, which the class AI tools use too.
 /// </summary>
 [Admin]
 public sealed class ClassSessionsController : Controller
 {
-    private static readonly AppointmentStatus[] _onRoster = [AppointmentStatus.Held, AppointmentStatus.Requested, AppointmentStatus.Confirmed, AppointmentStatus.Completed, AppointmentStatus.NoShow];
-    private static readonly AppointmentStatus[] _markable = [AppointmentStatus.Requested, AppointmentStatus.Confirmed, AppointmentStatus.Completed, AppointmentStatus.NoShow];
-
-    private readonly IContentManager _contentManager;
-    private readonly ClassesAdminScope _scope;
-    private readonly ISchedulingSessionService _sessions;
-    private readonly LearnerUserLookup _users;
-    private readonly ILocalClock _localClock;
+    private readonly ClassSessionAdmin _admin;
     private readonly INotifier _notifier;
     private readonly IDisplayManager<ClassSessionEditViewModel> _editDisplayManager;
     private readonly IDisplayManager<ClassSessionCancelViewModel> _cancelDisplayManager;
@@ -44,20 +34,15 @@ public sealed class ClassSessionsController : Controller
     /// <summary>
     /// Initializes a new instance of the <see cref="ClassSessionsController"/> class.
     /// </summary>
-    /// <param name="contentManager">The content manager.</param>
-    /// <param name="scope">Decides who manages a class.</param>
-    /// <param name="sessions">The Scheduling session service.</param>
-    /// <param name="users">Maps user ids to user names.</param>
-    /// <param name="localClock">The local clock.</param>
+    /// <param name="admin">What the session pages do.</param>
     /// <param name="notifier">The notifier.</param>
+    /// <param name="editDisplayManager">The display manager of the session editor.</param>
+    /// <param name="cancelDisplayManager">The display manager of the cancel form.</param>
+    /// <param name="updateModelAccessor">The model updater accessor.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public ClassSessionsController(
-        IContentManager contentManager,
-        ClassesAdminScope scope,
-        ISchedulingSessionService sessions,
-        LearnerUserLookup users,
-        ILocalClock localClock,
+        ClassSessionAdmin admin,
         INotifier notifier,
         IDisplayManager<ClassSessionEditViewModel> editDisplayManager,
         IDisplayManager<ClassSessionCancelViewModel> cancelDisplayManager,
@@ -65,11 +50,7 @@ public sealed class ClassSessionsController : Controller
         IHtmlLocalizer<ClassSessionsController> htmlLocalizer,
         IStringLocalizer<ClassSessionsController> stringLocalizer)
     {
-        _contentManager = contentManager;
-        _scope = scope;
-        _sessions = sessions;
-        _users = users;
-        _localClock = localClock;
+        _admin = admin;
         _notifier = notifier;
         _editDisplayManager = editDisplayManager;
         _cancelDisplayManager = cancelDisplayManager;
@@ -94,27 +75,13 @@ public sealed class ClassSessionsController : Controller
             return refusal;
         }
 
-        var rows = new List<ClassSessionRow>();
-
-        foreach (var session in (await _sessions.ListBySourceAsync(ClassesConstants.SessionSource, classItemId)).OrderBy(session => session.StartUtc))
-        {
-            rows.Add(new ClassSessionRow
-            {
-                Session = session,
-                Taken = session.Status == SchedulingSessionStatus.Scheduled ? await _sessions.CountTakenAsync(session.ItemId) : 0,
-                Waiting = session.Status == SchedulingSessionStatus.Scheduled
-                    ? (await _sessions.ListWaitlistAsync(session.ItemId)).Count(entry => entry.Status == WaitlistStatus.Waiting)
-                    : 0,
-            });
-        }
-
         return View(new ClassSessionsViewModel
         {
             ClassItem = classItem,
             Part = classItem.Get<ClassPart>(nameof(ClassPart)),
             List = new AdminListContext<ClassSessionRow>
             {
-                Source = rows,
+                Source = [.. await _admin.ListSessionsAsync(classItemId)],
             },
         });
     }
@@ -135,16 +102,7 @@ public sealed class ClassSessionsController : Controller
             return refusal;
         }
 
-        var part = classItem.Get<ClassPart>(nameof(ClassPart));
-        var model = new ClassSessionEditViewModel
-        {
-            Title = classItem.DisplayText,
-            Meetings = [new ClassMeetingRow()],
-            Capacity = part.Capacity,
-            Location = part.Location,
-            MeetingUrl = part.MeetingUrl,
-            WaitlistMode = part.WaitlistMode,
-        };
+        var model = ClassSessionAdmin.NewEditor(classItem);
 
         Prepare(model, classItem, null);
         model.Editor = await _editDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
@@ -172,16 +130,7 @@ public sealed class ClassSessionsController : Controller
             return refusal;
         }
 
-        var part = classItem.Get<ClassPart>(nameof(ClassPart));
-        var session = new SchedulingSession
-        {
-            Source = ClassesConstants.SessionSource,
-            SourceId = classItem.ContentItemId,
-            AppointmentTypeId = part.AppointmentTypeId,
-            ResourceIds = [.. part.ResourceIds ?? []],
-        };
-
-        return await SaveAsync(classItem, session, model, addMeeting, created: true);
+        return await SaveAsync(classItem, ClassSessionAdmin.NewSession(classItem), model, addMeeting, created: true);
     }
 
     /// <summary>
@@ -200,23 +149,7 @@ public sealed class ClassSessionsController : Controller
             return refusal;
         }
 
-        var model = new ClassSessionEditViewModel
-        {
-            Title = session.Title,
-            Meetings = await ClassSessionMeetings.ToRowsAsync(_localClock, session.Meetings),
-            Capacity = session.Capacity,
-            Location = session.Location,
-            MeetingUrl = session.MeetingUrl,
-            RegistrationOpens = await ToLocalAsync(session.RegistrationOpensUtc),
-            RegistrationCloses = await ToLocalAsync(session.RegistrationClosesUtc),
-            WaitlistMode = session.WaitlistMode,
-            OfferHours = session.OfferHours,
-        };
-
-        if (model.Meetings.Count == 0)
-        {
-            model.Meetings.Add(new ClassMeetingRow());
-        }
+        var model = await _admin.EditorForAsync(session);
 
         Prepare(model, classItem, session);
         model.Editor = await _editDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
@@ -251,12 +184,6 @@ public sealed class ClassSessionsController : Controller
             return RedirectToAction(nameof(Index), new { classItemId = classItem.ContentItemId });
         }
 
-        // A session made before the class had an appointment type takes the class's type now.
-        if (string.IsNullOrEmpty(session.AppointmentTypeId))
-        {
-            session.AppointmentTypeId = classItem.Get<ClassPart>(nameof(ClassPart)).AppointmentTypeId;
-        }
-
         return await SaveAsync(classItem, session, model, addMeeting, created: false);
     }
 
@@ -285,7 +212,7 @@ public sealed class ClassSessionsController : Controller
         {
             Session = session,
             ClassItem = classItem,
-            Taken = await _sessions.CountTakenAsync(session.ItemId),
+            Taken = await _admin.CountTakenAsync(session),
         };
 
         model.Editor = await _cancelDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
@@ -314,19 +241,19 @@ public sealed class ClassSessionsController : Controller
 
         model.Editor = await _cancelDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
 
-        if (string.IsNullOrWhiteSpace(model.Reason))
+        var outcome = await _admin.CancelAsync(session, model.Reason, CurrentUserId());
+
+        if (outcome == ClassSessionCancelOutcome.ReasonRequired)
         {
             ModelState.AddModelError(nameof(model.Reason), S["Say why the session is cancelled. The learners are told."]);
             model.Session = session;
             model.ClassItem = classItem;
-            model.Taken = await _sessions.CountTakenAsync(session.ItemId);
+            model.Taken = await _admin.CountTakenAsync(session);
 
             return View(model);
         }
 
-        var cancelled = await _sessions.CancelAsync(session.ItemId, model.Reason.Trim(), CurrentUserId());
-
-        if (cancelled is { Status: SchedulingSessionStatus.Cancelled })
+        if (outcome == ClassSessionCancelOutcome.Cancelled)
         {
             await _notifier.SuccessAsync(H["The session was cancelled, with its registrations and waitlist."]);
         }
@@ -354,43 +281,20 @@ public sealed class ClassSessionsController : Controller
             return refusal;
         }
 
-        var registrations = (await _sessions.ListRegistrationsAsync(session.ItemId))
-            .Where(appointment => _onRoster.Contains(appointment.Status))
-            .ToList();
-        var waiting = (await _sessions.ListWaitlistAsync(session.ItemId))
-            .Where(entry => entry.Status is WaitlistStatus.Waiting or WaitlistStatus.Notified)
-            .ToList();
-        var names = await _users.GetUserNamesAsync(registrations.Select(appointment => appointment.UserId).Concat(waiting.Select(entry => entry.UserId)));
-        var rows = registrations
-            .Select(appointment => new ClassRosterRow
-            {
-                Appointment = appointment,
-                Name = Name(names, appointment.UserId, appointment.CustomerName),
-                CanMark = session.Status == SchedulingSessionStatus.Scheduled && _markable.Contains(appointment.Status),
-                TotalMinutes = session.TotalMinutes,
-            })
-            .OrderBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
+        var roster = await _admin.GetRosterAsync(session);
 
         return View(new ClassRosterViewModel
         {
             Session = session,
             ClassItem = classItem,
-            CanMark = rows.Any(row => row.CanMark),
+            CanMark = roster.Registrations.Any(row => row.CanMark),
             List = new AdminListContext<ClassRosterRow>
             {
-                Source = rows,
+                Source = [.. roster.Registrations],
             },
             Waitlist = new AdminListContext<ClassWaitlistRow>
             {
-                Source = waiting
-                    .Select((entry, index) => new ClassWaitlistRow
-                    {
-                        Entry = entry,
-                        Name = Name(names, entry.UserId, entry.CustomerName),
-                        Position = index + 1,
-                    })
-                    .ToList(),
+                Source = [.. roster.Waitlist],
             },
         });
     }
@@ -422,40 +326,14 @@ public sealed class ClassSessionsController : Controller
             return RedirectToAction(nameof(Roster), new { id });
         }
 
-        var marks = new List<SessionAttendanceMark>();
-        var missingMinutes = 0;
+        var outcome = await _admin.RecordAttendanceAsync(session, attendance, minutes, CurrentUserId());
 
-        // Only the registrations of this session are marked; any other id in the form is ignored.
-        foreach (var appointment in (await _sessions.ListRegistrationsAsync(session.ItemId)).Where(appointment => _markable.Contains(appointment.Status)))
+        if (outcome.MissingMinutes > 0)
         {
-            if (attendance is null || !attendance.TryGetValue(appointment.ItemId, out var mark))
-            {
-                continue;
-            }
-
-            int? markedMinutes = null;
-
-            if (mark == AppointmentAttendance.Partial)
-            {
-                if (minutes is null || !minutes.TryGetValue(appointment.ItemId, out markedMinutes) || markedMinutes is not > 0)
-                {
-                    missingMinutes++;
-
-                    continue;
-                }
-            }
-
-            marks.Add(new SessionAttendanceMark(appointment.ItemId, mark, markedMinutes));
+            await _notifier.WarningAsync(H.Plural(outcome.MissingMinutes, "One partial attendance was not saved: enter the minutes attended.", "{0} partial attendances were not saved: enter the minutes attended."));
         }
 
-        var changed = await _sessions.RecordAttendanceAsync(session.ItemId, marks, CurrentUserId());
-
-        if (missingMinutes > 0)
-        {
-            await _notifier.WarningAsync(H.Plural(missingMinutes, "One partial attendance was not saved: enter the minutes attended.", "{0} partial attendances were not saved: enter the minutes attended."));
-        }
-
-        await _notifier.SuccessAsync(changed == 0 ? H["Nothing changed in the attendance."] : H.Plural(changed, "The attendance of 1 learner was saved.", "The attendance of {0} learners was saved."));
+        await _notifier.SuccessAsync(outcome.Changed == 0 ? H["Nothing changed in the attendance."] : H.Plural(outcome.Changed, "The attendance of 1 learner was saved.", "The attendance of {0} learners was saved."));
 
         return RedirectToAction(nameof(Roster), new { id });
     }
@@ -476,63 +354,18 @@ public sealed class ClassSessionsController : Controller
             return View("Edit", Prepare(model, classItem, created ? null : session));
         }
 
-        var conversion = await ClassSessionMeetings.ToUtcAsync(_localClock, model.Meetings);
+        // The editor's checks are shown with any value the form could not read; nothing is saved until all are right.
+        var problems = ModelState.IsValid
+            ? await _admin.SaveAsync(classItem, session, model, CurrentUserId())
+            : await _admin.ValidateAsync(model);
 
-        foreach (var row in conversion.InvalidRows)
+        foreach (var problem in problems)
         {
-            ModelState.AddModelError($"{nameof(model.Meetings)}[{row}].{nameof(ClassMeetingRow.End)}", S["Give meeting {0} a start and an end after it.", row + 1]);
-        }
-
-        if (conversion.Meetings.Count == 0)
-        {
-            ModelState.AddModelError(nameof(model.Meetings), S["Add at least one meeting with a date, a start and an end."]);
-        }
-
-        if (model.Capacity < 1)
-        {
-            ModelState.AddModelError(nameof(model.Capacity), S["The capacity must be at least one."]);
-        }
-
-        var meetingUrl = string.IsNullOrWhiteSpace(model.MeetingUrl) ? null : model.MeetingUrl.Trim();
-
-        if (meetingUrl is not null &&
-            (!Uri.TryCreate(meetingUrl, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)))
-        {
-            ModelState.AddModelError(nameof(model.MeetingUrl), S["Paste a full meeting link that starts with https://."]);
-        }
-
-        var opensUtc = model.RegistrationOpens is { } opens ? await _localClock.ToUtcLenientAsync(DateTime.SpecifyKind(opens, DateTimeKind.Unspecified)) : (DateTime?)null;
-        var closesUtc = model.RegistrationCloses is { } closes ? await _localClock.ToUtcLenientAsync(DateTime.SpecifyKind(closes, DateTimeKind.Unspecified)) : (DateTime?)null;
-
-        if (opensUtc is not null && closesUtc is not null && closesUtc <= opensUtc)
-        {
-            ModelState.AddModelError(nameof(model.RegistrationCloses), S["Registration must close after it opens."]);
+            ModelState.AddModelError(problem.Key, problem.Message);
         }
 
         if (!ModelState.IsValid)
         {
-            return View("Edit", Prepare(model, classItem, created ? null : session));
-        }
-
-        session.Title = string.IsNullOrWhiteSpace(model.Title) ? classItem.DisplayText : model.Title.Trim();
-        session.Meetings = [.. conversion.Meetings];
-        session.Capacity = model.Capacity;
-        session.Location = string.IsNullOrWhiteSpace(model.Location) ? null : model.Location.Trim();
-        session.MeetingUrl = meetingUrl;
-        session.RegistrationOpensUtc = opensUtc;
-        session.RegistrationClosesUtc = closesUtc;
-        session.WaitlistMode = model.WaitlistMode;
-        session.OfferHours = Math.Max(model.OfferHours, 1);
-
-        var errors = await _sessions.SaveAsync(session, CurrentUserId());
-
-        if (errors.Count > 0)
-        {
-            foreach (var error in errors)
-            {
-                ModelState.AddModelError(string.Empty, error);
-            }
-
             return View("Edit", Prepare(model, classItem, created ? null : session));
         }
 
@@ -552,43 +385,17 @@ public sealed class ClassSessionsController : Controller
 
     private async Task<(ContentItem ClassItem, IActionResult Refusal)> LoadClassAsync(string classItemId)
     {
-        var classItem = string.IsNullOrEmpty(classItemId) ? null : await _contentManager.GetAsync(classItemId, VersionOptions.Latest);
+        var load = await _admin.LoadClassAsync(User, classItemId);
 
-        if (classItem is null || !classItem.Has<ClassPart>())
-        {
-            return (null, NotFound());
-        }
-
-        if (!await _scope.CanManageAsync(User, classItem))
-        {
-            return (null, Forbid());
-        }
-
-        return (classItem, null);
+        return (load.ClassItem, !load.Found ? NotFound() : !load.Allowed ? Forbid() : null);
     }
 
     private async Task<(SchedulingSession Session, ContentItem ClassItem, IActionResult Refusal)> LoadSessionAsync(string id)
     {
-        var session = await _sessions.FindByIdAsync(id);
+        var load = await _admin.LoadSessionAsync(User, id);
 
-        // Only the sessions of classes are managed here; other Scheduling sessions are not found.
-        if (session is null || session.Source != ClassesConstants.SessionSource)
-        {
-            return (null, null, NotFound());
-        }
-
-        var (classItem, refusal) = await LoadClassAsync(session.SourceId);
-
-        return (session, classItem, refusal);
+        return (load.Session, load.ClassItem, !load.Found ? NotFound() : !load.Allowed ? Forbid() : null);
     }
-
-    private async Task<DateTime?> ToLocalAsync(DateTime? utc)
-        => utc is { } value
-            ? (await _localClock.ConvertToLocalAsync(new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc)))).DateTime
-            : null;
-
-    private static string Name(IDictionary<string, string> names, string userId, string fallback)
-        => !string.IsNullOrEmpty(userId) && names.TryGetValue(userId, out var name) ? name : fallback ?? userId;
 
     private string CurrentUserId()
         => User.FindFirstValue(ClaimTypes.NameIdentifier);

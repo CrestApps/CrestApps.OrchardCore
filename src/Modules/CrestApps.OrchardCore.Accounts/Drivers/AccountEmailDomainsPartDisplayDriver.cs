@@ -1,5 +1,5 @@
-using CrestApps.OrchardCore.Accounts.Indexes;
 using CrestApps.OrchardCore.Accounts.Models;
+using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Accounts.ViewModels;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.ContentManagement.Display.Models;
@@ -21,11 +21,7 @@ internal sealed class AccountEmailDomainsPartDisplayDriver : ContentPartDisplayD
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        part.Domains = [.. (model.Domains ?? string.Empty)
-            .Split(['\n', '\r', ',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(AccountEmailDomainsNormalizer.Normalize)
-            .Where(domain => domain is not null)
-            .Distinct(StringComparer.Ordinal)];
+        part.Domains = AccountEmailDomainRules.Parse([model.Domains]).Domains;
 
         return Edit(part, context);
     }

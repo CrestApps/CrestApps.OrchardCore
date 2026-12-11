@@ -238,6 +238,24 @@ internal abstract class StaffManagementAIToolBase : AIFunction
     }
 
     /// <summary>
+    /// Gets today's date in the caller's or the site's time zone.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <returns>Today.</returns>
+    protected static async Task<DateOnly> GetTodayAsync(IServiceProvider services)
+    {
+        var utcNow = services.GetRequiredService<IClock>().UtcNow;
+        var offset = new DateTimeOffset(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc));
+
+        if (services.GetService<ILocalClock>() is { } localClock)
+        {
+            offset = await localClock.ConvertToLocalAsync(offset);
+        }
+
+        return DateOnly.FromDateTime(offset.DateTime);
+    }
+
+    /// <summary>
     /// Writes a date as yyyy-MM-dd.
     /// </summary>
     /// <param name="date">The date.</param>

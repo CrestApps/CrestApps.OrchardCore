@@ -65,6 +65,13 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
         ["Strict"] = false,
     };
 
+    /// <summary>
+    /// Gets the permission the caller needs: <see cref="B2BAccountsPermissions.ManageB2BAccounts"/>, as the account's
+    /// business buying cards ask. A self-service tool, which acts only on the account the caller buys for, needs none
+    /// beyond being signed in and returns <see langword="null"/>.
+    /// </summary>
+    protected virtual Permission Permission => B2BAccountsPermissions.ManageB2BAccounts;
+
     /// <inheritdoc/>
     protected override async ValueTask<object> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
     {
@@ -74,7 +81,7 @@ internal abstract class B2BAccountsAIToolBase : AIFunction
         var services = arguments.Services;
         var caller = GetCaller(services);
 
-        if (caller is null || !await IsAuthorizedAsync(services, caller, B2BAccountsPermissions.ManageB2BAccounts))
+        if (caller is null || (Permission is { } permission && !await IsAuthorizedAsync(services, caller, permission)))
         {
             return NotAllowedMessage;
         }

@@ -21,6 +21,12 @@ public static class MarketsConstants
 
     public const string HeaderName = "X-Market";
 
+    /// <summary>
+    /// The name of the storefront link that switches the shopper's market, with the <c>marketId</c> and <c>returnUrl</c>
+    /// query values.
+    /// </summary>
+    public const string SwitchRouteName = "MarketSwitch";
+
     public static class Recipes
     {
         /// <summary>

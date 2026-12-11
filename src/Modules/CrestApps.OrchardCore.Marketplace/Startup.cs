@@ -47,13 +47,15 @@ public sealed class Startup : StartupBase
         services.AddScoped<IVendorEarningStore, VendorEarningStore>();
         services.AddScoped<IVendorPayoutStore, VendorPayoutStore>();
         services.AddScoped<MarketplaceService>();
+        services.AddScoped<VendorPortal>();
         services.AddScoped<IOrderEventHandler, MarketplaceOrderEventHandler>();
         services.AddSingleton<IBackgroundTask, MarketplaceBackgroundTask>();
 
         services.AddContentPart<VendorPart>()
             .UseDisplayDriver<VendorPartDisplayDriver>();
         services.AddDisplayDriver<Vendor, VendorDisplayDriver>();
-        services.AddDisplayDriver<VendorEditViewModel, VendorEditDisplayDriver>();
+        services.AddDisplayDriver<Vendor, VendorEditDisplayDriver>();
+        services.AddScoped<VendorRules>();
         services.AddSiteDisplayDriver<MarketplaceSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(MarketplaceConstants.SettingsGroupId, MarketplacePermissions.ManageMarketplace);
 

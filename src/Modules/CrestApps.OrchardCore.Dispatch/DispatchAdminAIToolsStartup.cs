@@ -8,9 +8,9 @@ namespace CrestApps.OrchardCore.Dispatch;
 
 /// <summary>
 /// Adds the dispatch administration AI tools: the visits list and a visit, making visits, pinning and unassigning,
-/// moving a visit along or closing it, the dispatch board's day and the field service KPIs. They work only for a
-/// signed-in person with the permission of the matching admin page. The existing field service tools in
-/// <see cref="AIToolsStartup"/> are unchanged.
+/// moving a visit along or closing it, the dispatch board's day, the field service KPIs and the Get Started checklist.
+/// They work only for a signed-in person with the permission of the matching admin page. The existing field service
+/// tools in <see cref="AIToolsStartup"/> are unchanged.
 /// </summary>
 [Feature(DispatchConstants.Features.Dispatch)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -71,6 +71,12 @@ public sealed class DispatchAdminAIToolsStartup : StartupBase
         services.AddCoreAITool<GetDispatchBoardTool>(GetDispatchBoardTool.ToolName)
             .WithTitle(S["Get dispatch board"])
             .WithDescription(S["Gives a day's dispatch picture: each technician with their shift, time off and visits in order, and the visits waiting for a time; optionally for one team or capability. Use it to answer \"what does tomorrow look like\"."])
+            .WithCategory(S["Field Service"])
+            .Selectable();
+
+        services.AddCoreAITool<GetFieldServiceSetupStatusTool>(GetFieldServiceSetupStatusTool.ToolName)
+            .WithTitle(S["Get Field Service Setup Status"])
+            .WithDescription(S["Gives the field service Get Started checklist: each setup step in order, what is there now and whether it is done."])
             .WithCategory(S["Field Service"])
             .Selectable();
 

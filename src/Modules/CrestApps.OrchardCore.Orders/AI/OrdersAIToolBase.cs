@@ -34,6 +34,13 @@ internal abstract class OrdersAIToolBase : AIFunction
     protected virtual Permission Permission => OrderPermissions.ManageOrders;
 
     /// <summary>
+    /// Gets whether the caller must be signed in and hold <see cref="Permission"/>. A storefront tool for guests, which
+    /// answers only what its page answers anyone, turns it off and gets a <see langword="null"/> caller when nobody is
+    /// signed in.
+    /// </summary>
+    protected virtual bool RequiresSignIn => true;
+
+    /// <summary>
     /// Finds an order by its id or by the number the buyer was given.
     /// </summary>
     /// <param name="services">The services of the tool invocation.</param>
@@ -125,7 +132,7 @@ internal abstract class OrdersAIToolBase : AIFunction
         var caller = GetCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (RequiresSignIn && (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission)))
         {
             return NotAllowedMessage;
         }

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -27,21 +26,24 @@ public sealed class AccountOrdersController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
     private readonly OrderPayLinks _payLinks;
+    private readonly AccountOrderService _accountOrders;
 
     public AccountOrdersController(
         IOrderStore orderStore,
         IAuthorizationService authorizationService,
         IShapeFactory shapeFactory,
-        OrderPayLinks payLinks)
+        OrderPayLinks payLinks,
+        AccountOrderService accountOrders)
     {
         _orderStore = orderStore;
         _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
         _payLinks = payLinks;
+        _accountOrders = accountOrders;
     }
 
     [HttpGet("account/orders", Name = "AccountOrders")]
-    public async Task<IActionResult> Index(PagerParameters pagerParameters, [FromServices] OrderOperationsService operations)
+    public async Task<IActionResult> Index(PagerParameters pagerParameters)
     {
         if (!await _authorizationService.AuthorizeAsync(User, OrderPermissions.ViewOwnOrders))
         {
@@ -49,38 +51,14 @@ public sealed class AccountOrdersController : Controller
         }
 
         var pager = new Pager(pagerParameters, PageSize);
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var (count, orders) = await _orderStore.PageAsync(new OrderQuery
-        {
-            UserId = userId,
-            Statuses = [OrderStatus.AwaitingPayment, OrderStatus.Paid, OrderStatus.Canceled],
-        }, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
-
-        // Quotes asked for and orders sent to pay sit apart, above: they aren't orders placed yet.
-        var (_, drafts) = await _orderStore.PageAsync(new OrderQuery
-        {
-            UserId = userId,
-            Statuses = [OrderStatus.Draft],
-        }, 0, 50, HttpContext.RequestAborted);
-
-        // An order paid offline reads as owed until the money arrives.
-        var owed = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var order in orders)
-        {
-            if (await operations.IsOwedAsync(order, HttpContext.RequestAborted))
-            {
-                owed.Add(order.ItemId);
-            }
-        }
-
-        var pagerShape = count > PageSize ? await _shapeFactory.PagerAsync(pager, count) : null;
+        var list = await _accountOrders.ListAsync(AccountOrderService.GetUserId(User), pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
+        var pagerShape = list.Count > PageSize ? await _shapeFactory.PagerAsync(pager, list.Count) : null;
 
         return View(await _shapeFactory.CreateAsync<AccountOrdersViewModel>("AccountOrders", model =>
         {
-            model.Orders = orders;
-            model.Open = [.. drafts.Where(draft => draft.Quote is not null || draft.Approval is not null || draft.Invoice?.SentUtc is not null)];
-            model.OwedOrderIds = owed;
+            model.Orders = list.Orders;
+            model.Open = list.Open;
+            model.OwedOrderIds = list.OwedOrderIds;
             model.Pager = pagerShape;
         }));
     }
@@ -91,14 +69,9 @@ public sealed class AccountOrdersController : Controller
         [FromServices] IDisplayManager<Order> displayManager,
         [FromServices] IUpdateModelAccessor updateModelAccessor)
     {
-        var order = string.IsNullOrEmpty(orderId) ? null : await _orderStore.FindByIdAsync(orderId, HttpContext.RequestAborted);
-
         // Only the customer's own placed orders open here, and orders the store sent them to pay; anything else reads
         // as not found.
-        if (order is null ||
-            (order.Status == OrderStatus.Draft && order.Invoice?.SentUtc is null && order.Quote is null && order.Approval is null) ||
-            !string.Equals(order.UserId, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal) ||
-            !await _authorizationService.AuthorizeAsync(User, OrderPermissions.ViewOwnOrders))
+        if (await _accountOrders.FindOwnAsync(User, orderId, HttpContext.RequestAborted) is not { } order)
         {
             return NotFound();
         }
@@ -125,10 +98,7 @@ public sealed class AccountOrdersController : Controller
     {
         var order = string.IsNullOrEmpty(orderId) ? null : await _orderStore.FindByIdAsync(orderId, HttpContext.RequestAborted);
 
-        if (order is null ||
-            order.Status is OrderStatus.Canceled ||
-            !string.Equals(order.UserId, User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal) ||
-            !await _authorizationService.AuthorizeAsync(User, OrderPermissions.ViewOwnOrders))
+        if (!await _accountOrders.CanOpenInvoiceAsync(User, order))
         {
             return NotFound();
         }

@@ -17,10 +17,11 @@ public sealed class EnableFeatureTool : AIFunction
     public const string TheName = "enableSiteFeature";
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
-    """
+    $$"""
     {
       "type": "object",
       "properties": {
+        {{TenantFeatureScope.TenantProperty}},
         "featureIds": {
           "type": "array",
           "items": {
@@ -60,46 +61,49 @@ public sealed class EnableFeatureTool : AIFunction
             return AIToolCallerAuthorization.NotAllowedMessage;
         }
 
-        var logger = arguments.Services.GetRequiredService<ILogger<EnableFeatureTool>>();
-
-        if (logger.IsEnabled(LogLevel.Debug))
+        return await TenantFeatureScope.RunAsync(arguments.Services, TenantFeatureScope.ReadTenant(arguments), async services =>
         {
-            logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
-        }
+            var logger = services.GetRequiredService<ILogger<EnableFeatureTool>>();
 
-        var shellFeaturesManager = arguments.Services.GetRequiredService<IShellFeaturesManager>();
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug("AI tool '{ToolName}' invoked.", Name);
+            }
 
-        if (!arguments.TryGetFirst<HashSet<string>>("featureIds", out var featureIds))
-        {
-            logger.LogWarning("AI tool '{ToolName}' failed: missing 'featureIds' argument.", Name);
+            var shellFeaturesManager = services.GetRequiredService<IShellFeaturesManager>();
 
-            return "Unable to find a featureIds argument in the function arguments.";
-        }
+            if (!arguments.TryGetFirst<HashSet<string>>("featureIds", out var featureIds))
+            {
+                logger.LogWarning("AI tool '{ToolName}' failed: missing 'featureIds' argument.", Name);
 
-        if (featureIds.Count == 0)
-        {
-            logger.LogWarning("AI tool '{ToolName}' failed: 'featureIds' argument is empty.", Name);
+                return "Unable to find a featureIds argument in the function arguments.";
+            }
 
-            return "The featureIds argument is required.";
-        }
+            if (featureIds.Count == 0)
+            {
+                logger.LogWarning("AI tool '{ToolName}' failed: 'featureIds' argument is empty.", Name);
 
-        var features = (await shellFeaturesManager.GetAvailableFeaturesAsync())
-            .Where(feature => featureIds.Contains(feature.Id) && !feature.EnabledByDependencyOnly && !feature.IsTheme());
+                return "The featureIds argument is required.";
+            }
 
-        if (!features.Any())
-        {
-            logger.LogWarning("AI tool '{ToolName}' failed: no valid features found for the provided IDs.", Name);
+            var features = (await shellFeaturesManager.GetAvailableFeaturesAsync())
+                .Where(feature => featureIds.Contains(feature.Id) && !feature.EnabledByDependencyOnly && !feature.IsTheme());
 
-            return "Invalid feature ids provided";
-        }
+            if (!features.Any())
+            {
+                logger.LogWarning("AI tool '{ToolName}' failed: no valid features found for the provided IDs.", Name);
 
-        await shellFeaturesManager.EnableFeaturesAsync(features, true);
+                return "Invalid feature ids provided";
+            }
 
-        if (logger.IsEnabled(LogLevel.Debug))
-        {
-            logger.LogDebug("AI tool '{ToolName}' completed.", Name);
-        }
+            await shellFeaturesManager.EnableFeaturesAsync(features, true);
 
-        return $"The feature(s) were enabled successfully. {JsonSerializer.Serialize(features.Select(feature => feature.AsAIObject(true)))}";
+            if (logger.IsEnabled(LogLevel.Debug))
+            {
+                logger.LogDebug("AI tool '{ToolName}' completed.", Name);
+            }
+
+            return $"The feature(s) were enabled successfully. {JsonSerializer.Serialize(features.Select(feature => feature.AsAIObject(true)))}";
+        });
     }
 }

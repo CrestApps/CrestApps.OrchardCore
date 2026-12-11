@@ -1,5 +1,4 @@
 using CrestApps.Core.AI.Agents;
-using CrestApps.OrchardCore.AI.Agent.Contents;
 using CrestApps.OrchardCore.AI.Agent.Roles;
 using CrestApps.OrchardCore.AI.Agent.Users;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,8 +8,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.AI.Agent.Agents;
 
 /// <summary>
-/// Adds the User Access Agent while the Users feature is on. The tools for roles, two-factor sign-in, display names,
-/// avatars, content owners and content access join when their features are on.
+/// Adds the User Access Agent while the Users feature is on. The tools for two-factor sign-in, display names and avatars
+/// join when their features are on. Roles, permissions, content owners and content access moved to the Roles Agent
+/// (issue 1412, O2); the agent keeps listRoles as a supporting tool, because setUserRoles takes role names.
 /// </summary>
 [RequireFeatures(OrchardCoreFeatureIds.Users)]
 public sealed class UserAccessAgentStartup : StartupBase
@@ -37,14 +37,17 @@ public sealed class UserAccessAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["User Access Agent"];
-            agent.Description = S["Works with the site's user accounts, roles and permissions: lists, finds and reads user accounts with their roles, changes a user's user name, email, phone, names and avatar, enables, disables, unlocks or deletes accounts and confirms their email, resets two-factor sign-in, sets a user's roles, creates, changes and deletes roles and their permissions, explains why a user can or can't do something, changes who owns a content item, and sets which roles may view an item. Hand it any job about the site's users, user accounts, roles, permissions or who can see or edit content. Pass the user names or emails, the role and permission names, and the content item the user named."];
+            agent.Description = S["Works with the site's user accounts: lists, finds and reads user accounts with their roles, creates a user (without a password), changes a user's user name, email, phone, time zone, culture, names, avatar and custom user settings, enables, disables, unlocks or deletes accounts and confirms their email, resets two-factor sign-in, the authenticator app and passkeys after a lost device, sets which roles a user has, explains why a user can or can't do something, and shows the signed-in user's own sign-in methods. It does not create or change roles, permissions or who owns or can see content (the Roles Agent does). Hand it any job about the site's users and user accounts. Pass the user names or emails and the role names the user gave."];
             agent.Instructions = """
                 You work with the site's users, roles and permissions.
-                - Find a user with listUsers or searchForUsers and read them with getUser before you change them. saveUser can't create a user or set a password.
+                - Find a user with listUsers or searchForUsers and read them with getUser before you change them (getUser also shows their custom user settings, time zone and culture).
+                - saveUser without userId creates a user from userName and email; it never sets a password. Tell the user the new person sets one with Forgot password, or an administrator sets it on the Users page.
+                - Change custom user settings with saveUserCustomSettings, sending only the parts and fields the job names.
                 - To block someone, use setUserAccountState with disable rather than deleteUser, which can't be undone, unless the job says to delete.
-                - Get exact role names from listRoles and permission names from listPermissions, and read a role with getRoleInfo before you change it with saveRole.
+                - For a lost phone or security key, resetUserSignInFactors switches off two-factor authentication, forgets the authenticator app and removes passkeys, as the job asks.
+                - Get exact role names from listRoles before setUserRoles. Creating or changing roles and permissions belongs to the Roles Agent.
                 - To find out why someone can or can't do something, such as edit a page, use explainUserAccess.
-                - Read who can see an item with getContentItemAccessRoles before you change it with setContentItemAccessRoles.
+                - getMySignInMethods shows only the signed-in person's own sign-in methods.
                 """;
 
             agent.AddTools(
@@ -59,14 +62,11 @@ public sealed class UserAccessAgentStartup : StartupBase
                 ExplainUserAccessTool.TheName,
                 "setUserDisplayName",
                 "setUserAvatar",
-                ListRolesTool.TheName,
-                GetRoleTool.TheName,
-                ListPermissionsTool.TheName,
-                SaveRoleTool.TheName,
-                DeleteRoleTool.TheName,
-                ChangeContentItemOwnerTool.TheName,
-                "getContentItemAccessRoles",
-                "setContentItemAccessRoles");
+                SaveUserCustomSettingsTool.TheName,
+                GetMySignInMethodsTool.TheName);
+
+            // setUserRoles takes role names; the role tools themselves are on the Roles Agent.
+            agent.AddSupportingTools(ListRolesTool.TheName);
         });
     }
 }

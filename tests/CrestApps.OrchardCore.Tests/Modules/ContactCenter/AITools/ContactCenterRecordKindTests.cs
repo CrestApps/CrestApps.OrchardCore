@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.BusinessHours.AI;
 using System.Text.Json;
 using CrestApps.OrchardCore.AI.Records;
 using CrestApps.OrchardCore.BusinessHours;
@@ -74,7 +75,7 @@ public sealed class ContactCenterRecordKindTests
         {
             { typeof(QueuesAIToolsStartup), ContactCenterRecordKinds.QueueKind, "saveContactCenterQueue", "deleteContactCenterRecord" },
             { typeof(EntryPointsAIToolsStartup), ContactCenterRecordKinds.EntryPointKind, "saveContactCenterEntryPoint", "deleteContactCenterRecord" },
-            { typeof(BusinessHoursAIToolsStartup), ContactCenterRecordKinds.BusinessHoursCalendarKind, "saveBusinessHoursCalendar", "deleteContactCenterRecord" },
+            { typeof(BusinessHoursAIToolsStartup), ContactCenterRecordKinds.BusinessHoursCalendarKind, "saveBusinessHoursSchedule", "deleteBusinessHoursSchedule" },
         };
 
     [Theory]

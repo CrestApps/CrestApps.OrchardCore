@@ -48,6 +48,7 @@ public sealed class Startup : StartupBase
         services.AddDispatchCore();
         services.TryAddScoped<IDispatchSettingsProvider, SiteDispatchSettingsProvider>();
         services.TryAddScoped<DispatchTimeZone>();
+        services.TryAddScoped<Services.FieldServiceSetupChecklist>();
         services.TryAddScoped<Reports.FieldServiceKpiService>();
         services.AddPermissionProvider<DispatchPermissionsProvider>();
         services

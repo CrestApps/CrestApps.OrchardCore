@@ -47,9 +47,16 @@ internal abstract class ClassifiedsAIToolBase : AIFunction
     private HashSet<string> _argumentNames;
 
     /// <summary>
-    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks.
+    /// Gets the permission the caller needs: the one the admin page this tool mirrors checks. A self-service tool, which
+    /// acts only on the caller's own records, returns <see langword="null"/>: being signed in is enough.
     /// </summary>
     protected abstract Permission Permission { get; }
+
+    /// <summary>
+    /// Gets whether a visitor who is not signed in may use the tool, as a storefront page any visitor opens. Such a tool
+    /// returns <see langword="null"/> for <see cref="Permission"/> and is called with no caller.
+    /// </summary>
+    protected virtual bool AllowsGuests => false;
 
     /// <inheritdoc/>
     public override IReadOnlyDictionary<string, object> AdditionalProperties { get; } = new Dictionary<string, object>
@@ -67,7 +74,12 @@ internal abstract class ClassifiedsAIToolBase : AIFunction
         var caller = GetCaller(services);
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (caller is null && !AllowsGuests)
+        {
+            return NotAllowedMessage;
+        }
+
+        if (Permission is { } permission && (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, permission)))
         {
             return NotAllowedMessage;
         }

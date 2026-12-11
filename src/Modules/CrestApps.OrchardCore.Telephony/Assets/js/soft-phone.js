@@ -291,6 +291,7 @@ import {
 } from './soft-phone/microphone-errors.js';
 import { offerRingStopDelayMs } from './soft-phone/offer-deadline.js';
 import { INBOUND_RING_ACTIONS, inboundRingAction, offerDeclinesRing } from './soft-phone/ring-policy.js';
+import { readRemoteCallControl, runRemoteCallControl } from './soft-phone/remote-control.js';
 import {
     deleteVoicemailsInTurn,
     describeVoicemailDeleteFailures,
@@ -11325,6 +11326,36 @@ import {
                 if (number) {
                     dialNumber(number);
                 }
+            });
+
+            connection.on('CallControlRequested', function (request) {
+                // A control asked for from outside the phone (the AI assistant's controlMySoftPhoneCall). It runs on the
+                // call shown, through the same commands as the buttons, so every check and the browser's own hold and
+                // mute apply; with no call it does nothing.
+                runRemoteCallControl(readRemoteCallControl(request), {
+                    hasCall: function () { return !!currentCall; },
+                    hangup: hangup,
+                    hold: hold,
+                    resume: resume,
+                    mute: mute,
+                    unmute: unmute,
+                    sendDigits: function (digits) {
+                        if (currentCallId() && has(CAPABILITIES.SendDigits)) {
+                            invoke('SendDigits', { callId: currentCallId(), digits: digits });
+                        }
+                    },
+                    transfer: function (target, isExtension, warm) {
+                        transferThroughProvider({ destination: target, isExtension: isExtension }, warm ? 1 : 0, warm ? 'warm' : 'blind');
+                    },
+                    merge: function () {
+                        getActiveCalls().forEach(function (call) {
+                            if (call && call.callId) {
+                                conferenceSelections[call.callId] = true;
+                            }
+                        });
+                        merge();
+                    }
+                });
             });
 
             connection.on('CredentialsIssued', function () { });

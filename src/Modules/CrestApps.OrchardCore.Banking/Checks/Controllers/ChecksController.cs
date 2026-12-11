@@ -857,18 +857,19 @@ public sealed class ChecksController : Controller
             return Forbid();
         }
 
-        var account = string.IsNullOrEmpty(model.BankAccountId) ? null : await _bankAccounts.FindByIdAsync(model.BankAccountId);
+        var hasNumber = long.TryParse(model.NextNumber?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var next);
+        var (outcome, account) = await CheckNextNumbers.SetAsync(_bankAccounts, _checkService, model.BankAccountId, hasNumber ? next : 0);
 
-        if (account is null || !account.Owner.IsEmpty)
+        if (outcome == CheckNextNumberOutcome.NotABusinessAccount)
         {
             ModelState.AddModelError(nameof(model.BankAccountId), S["Choose one of the business's bank accounts."]);
         }
 
-        if (!long.TryParse(model.NextNumber?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var next) || next < 1)
+        if (!hasNumber || next < 1)
         {
             ModelState.AddModelError(nameof(model.NextNumber), S["Enter the number printed on the first check of the new stock."]);
         }
-        else if (ModelState.IsValid && !await _checkService.SetNextNumberAsync(account.ItemId, next))
+        else if (outcome == CheckNextNumberOutcome.NumberUsed)
         {
             ModelState.AddModelError(nameof(model.NextNumber), S["A check of this account already has number {0} or a later one.", next]);
         }

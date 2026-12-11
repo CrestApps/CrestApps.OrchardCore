@@ -7,8 +7,9 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Dispatch;
 
 /// <summary>
-/// Adds the field service AI tools: work orders created, followed and summarized; the dispatch assistant that finds
-/// technicians, optimizes and reschedules; and the customer's "where is my technician".
+/// Adds the dispatch AI tools: the dispatch assistant that finds technicians, optimizes and reschedules, and the
+/// customer's "where is my technician". The work order tools that create, follow and summarize work orders belong to
+/// Work Orders, so they work without Dispatch.
 /// </summary>
 [RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
@@ -27,24 +28,6 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddCoreAITool<WorkOrderCreateTool>(WorkOrderCreateTool.ToolName)
-            .WithTitle(S["Create a work order"])
-            .WithDescription(S["Creates a work order from a conversation, such as a customer's call."])
-            .WithCategory(S["Field Service"])
-            .Selectable();
-
-        services.AddCoreAITool<WorkOrderStatusTool>(WorkOrderStatusTool.ToolName)
-            .WithTitle(S["Work order status"])
-            .WithDescription(S["Gives a work order's status, due times and visits."])
-            .WithCategory(S["Field Service"])
-            .Selectable();
-
-        services.AddCoreAITool<WorkOrderSummarizeTool>(WorkOrderSummarizeTool.ToolName)
-            .WithTitle(S["Summarize a work order"])
-            .WithDescription(S["Gives a work order's details and history for a technician."])
-            .WithCategory(S["Field Service"])
-            .Selectable();
-
         services.AddCoreAITool<DispatchFindTechnicianTool>(DispatchFindTechnicianTool.ToolName)
             .WithTitle(S["Find a technician"])
             .WithDescription(S["Lists who can do a visit on a day, and why the others can't."])

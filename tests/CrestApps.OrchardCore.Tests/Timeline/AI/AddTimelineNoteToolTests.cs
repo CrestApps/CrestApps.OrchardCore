@@ -127,7 +127,8 @@ public sealed class AddTimelineNoteToolTests
         var tools = WorkforceTimeOffAdminAIToolTests.GetTools(typeof(TimelineAIToolsStartup));
 
         // Assert
-        Assert.Equal(2, tools.Count);
+        // getTimeline, addTimelineNote and redactTimelineEntry.
+        Assert.Equal(3, tools.Count);
         Assert.True(tools.TryGetValue(AddTimelineNoteTool.TheName, out var tool));
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));

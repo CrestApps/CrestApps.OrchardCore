@@ -42,6 +42,8 @@ internal abstract class ShippingAIToolBase : AIFunction
 
     /// <summary>
     /// Gets the permission the caller needs; <see cref="ShippingPermissions.FulfillOrders"/> unless a tool says otherwise.
+    /// <see langword="null"/> for a tool that only needs a signed-in caller and checks its own permission, such as one
+    /// on a product, or one for the buyer's own orders.
     /// </summary>
     protected virtual Permission Permission => ShippingPermissions.FulfillOrders;
 
@@ -62,7 +64,7 @@ internal abstract class ShippingAIToolBase : AIFunction
         var caller = user?.Identity?.IsAuthenticated == true ? user : null;
         var authorizationService = services.GetService<IAuthorizationService>();
 
-        if (caller is null || authorizationService is null || !await authorizationService.AuthorizeAsync(caller, Permission))
+        if (caller is null || authorizationService is null || (Permission is not null && !await authorizationService.AuthorizeAsync(caller, Permission)))
         {
             return NotAllowedMessage;
         }

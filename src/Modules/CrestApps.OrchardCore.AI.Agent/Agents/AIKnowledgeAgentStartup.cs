@@ -42,7 +42,7 @@ public sealed class AIKnowledgeAgentStartup : StartupBase
                 - syncAIDataSource, runAIFileSource, runAIWebCrawler and saving a web crawler work in the background and spend embedding tokens. Run them only when the job asks, and say that the results take a while.
                 - Before you delete a data source, check listAIFileSources and listAIWebCrawlers for what feeds it; the profiles, file sources and web crawlers that point at it are left with nothing to search.
                 - Check what a knowledge base returns with searchAIDataSource, before and after a change.
-                - Passwords, keys and connection strings are never taken; say that a person enters them on the admin page. listAIProfileDocuments only lists a profile's documents and cannot add or remove one.
+                - Passwords, keys and connection strings are never taken; say that a person enters them on the admin page. Find the profile with listAIProfiles. Check listAIProfileDocuments before using addAIProfileDocument or removeAIProfileDocument. Explain who can access newly shared knowledge.
                 """;
 
             agent.AddTools(
@@ -59,7 +59,10 @@ public sealed class AIKnowledgeAgentStartup : StartupBase
                 "saveAIWebCrawler",
                 "runAIWebCrawler",
                 "deleteAIWebCrawler",
-                "listAIProfileDocuments");
+                "listAIProfileDocuments",
+                "addAIProfileDocument",
+                "removeAIProfileDocument",
+                "listAIProfiles");
         });
     }
 }

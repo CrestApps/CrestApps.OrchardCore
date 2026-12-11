@@ -275,35 +275,10 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
     /// <param name="context">The editor context, for errors; or <see langword="null"/>.</param>
     /// <returns>The values to keep.</returns>
     internal Dictionary<string, string> ReadElectionValues(IEnumerable<ElectionField> fields, IDictionary<string, string> typed, UpdateEditorContext context)
-    {
-        var values = new Dictionary<string, string>(StringComparer.Ordinal);
-
-        foreach (var field in fields)
-        {
-            var value = typed is not null && typed.TryGetValue(field.Name, out var raw) ? raw?.Trim() : null;
-
-            switch (field.Kind)
-            {
-                case ElectionFieldKind.Boolean:
-                    values[field.Name] = (value is "true" or "on" or "True").ToString(CultureInfo.InvariantCulture).ToLowerInvariant();
-                    continue;
-                case ElectionFieldKind.Integer when !string.IsNullOrEmpty(value) && !int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _):
-                case ElectionFieldKind.Amount when !string.IsNullOrEmpty(value) && !decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out _):
-                    context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["{0} needs a number, with a dot for decimals.", _localizerFactory.Localize(field.Label).Value]);
-                    continue;
-                case ElectionFieldKind.Choice when !string.IsNullOrEmpty(value) && field.Choices.All(choice => choice.Value != value):
-                    context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues), S["Choose one of the choices of {0}.", _localizerFactory.Localize(field.Label).Value]);
-                    continue;
-            }
-
-            if (!string.IsNullOrEmpty(value))
-            {
-                values[field.Name] = value;
-            }
-        }
-
-        return values;
-    }
+        => ElectionValues.Read(fields, typed, (field, choice) =>
+            context?.Updater.ModelState.AddModelError(Prefix + "Elections", nameof(PayProfileElectionsViewModel.NewValues),
+                choice ? S["Choose one of the choices of {0}.", _localizerFactory.Localize(field.Label).Value]
+                       : S["{0} needs a number, with a dot for decimals.", _localizerFactory.Localize(field.Label).Value]));
 
     /// <summary>
     /// Reads the typed rows of the net pay split; an empty row is dropped.
@@ -531,7 +506,7 @@ internal sealed class PayProfileDisplayDriver : DisplayDriver<EmployeePayProfile
         }).Prefix(Prefix + "Distribution").Location(l => l.Zone("Content", "7").Card(S["Net Pay"], "60"));
     }
 
-    private static AddressEditorOptions AddressOptions(string country)
+    internal static AddressEditorOptions AddressOptions(string country)
         => new()
         {
             ShowName = false,

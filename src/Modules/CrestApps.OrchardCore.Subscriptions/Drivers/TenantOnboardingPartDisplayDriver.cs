@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -42,9 +43,9 @@ public sealed class TenantOnboardingPartDisplayDriver : ContentPartDisplayDriver
     {
         return Initialize<TenantOnboardingViewModel>(GetEditorShapeType(context), async model =>
         {
-            var recipeCollections = await _setupService.GetSetupRecipesAsync();
+            var recipes = await TenantOnboardingPartRules.GetRecipesAsync(_setupService);
             model.RecipeName = part.RecipeName;
-            model.Recipes = recipeCollections.Select(x => new SelectListItem(x.DisplayName, x.Name)).ToArray();
+            model.Recipes = recipes.Select(recipe => new SelectListItem(recipe.DisplayName, recipe.Name)).ToArray();
         });
     }
 
@@ -66,9 +67,9 @@ public sealed class TenantOnboardingPartDisplayDriver : ContentPartDisplayDriver
         }
         else
         {
-            var recipeCollections = await _setupService.GetSetupRecipesAsync();
+            var recipes = await TenantOnboardingPartRules.GetRecipesAsync(_setupService);
 
-            if (!recipeCollections.Any(recipe => recipe.Name == model.RecipeName))
+            if (!TenantOnboardingPartRules.IsRecipe(recipes, model.RecipeName))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.RecipeName), S["Invalid recipe name."]);
             }

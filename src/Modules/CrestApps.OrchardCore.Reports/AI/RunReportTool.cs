@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.Reports.Designer;
 using CrestApps.OrchardCore.Reports.Designer.Models;
 using CrestApps.OrchardCore.Reports.Designer.Services;
@@ -14,7 +16,7 @@ namespace CrestApps.OrchardCore.Reports.AI;
 
 /// <summary>
 /// Runs a report the caller may open and returns its numbers and rows, as the report page shows them. A built-in report
-/// needs its own permission and runs for a period only; a designed report needs to be viewable by the caller and runs
+/// needs its own permission and accepts its own filters; a designed report needs to be viewable by the caller and runs
 /// with its owner's access, as it does on its page and for the people it is shared with.
 /// </summary>
 public sealed class RunReportTool : ReportsAIToolBase
@@ -23,6 +25,8 @@ public sealed class RunReportTool : ReportsAIToolBase
     /// The name of the tool.
     /// </summary>
     public const string TheName = "runReport";
+
+    internal static readonly string[] PeriodFields = ["From", "To", "Range", "AllowAllTime"];
 
     private static readonly JsonElement _jsonSchema = Schema(
     $$"""
@@ -34,6 +38,10 @@ public sealed class RunReportTool : ReportsAIToolBase
           "description": "The report's id from listReports."
         },
         {{ReportRunArguments.SchemaProperties}},
+        "builtInFilters": {
+          "type": "object",
+          "description": "For a built-in report, supply sections and fields from getReport.builtInFilters. Give the period separately."
+        },
         "maxRows": {
           "type": "integer",
           "minimum": 1,
@@ -50,7 +58,7 @@ public sealed class RunReportTool : ReportsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Runs a report for a period and filter values and returns its headline numbers and its tables as columns and rows, capped at a row limit with the total row count, and echoes the filters it applied and any it could not apply. A built-in report can only be given a period; its other filters keep their defaults. Use it to answer questions from a report; use exportReport when the user wants a file.";
+    public override string Description => "Runs a report for a period and filter values and returns its headline numbers and its tables as columns and rows, capped at a row limit with the total row count, and echoes the filters it applied and any it could not apply. For a built-in report use builtInFilters from getReport. Built-in exports support the period only. Use it to answer questions from a report; use exportReport when the user wants a file.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -82,7 +90,19 @@ public sealed class RunReportTool : ReportsAIToolBase
                 return NotAllowedMessage;
             }
 
-            return await RunBuiltInAsync(services, report, run, maxRows, cancellationToken);
+            JsonObject changes = null;
+
+            if (arguments.ContainsKey("builtInFilters"))
+            {
+                if (ReadJson(arguments, "builtInFilters") is not { ValueKind: JsonValueKind.Object } fields)
+                {
+                    return "Give builtInFilters as an object using the sections from getReport.";
+                }
+
+                changes = JsonNode.Parse(fields.GetRawText()).AsObject();
+            }
+
+            return await RunBuiltInAsync(services, report, run, changes, maxRows, cancellationToken);
         }
 
         if (ReportToolScopeChanges.Get(services).WasChanged(id))
@@ -102,10 +122,15 @@ public sealed class RunReportTool : ReportsAIToolBase
             return NotAllowedMessage;
         }
 
+        if (arguments.ContainsKey("builtInFilters"))
+        {
+            return "Use filters for a designed report. builtInFilters applies to built-in reports only.";
+        }
+
         return await RunDesignedAsync(services, user, design, run, maxRows, cancellationToken);
     }
 
-    private static async Task<object> RunBuiltInAsync(IServiceProvider services, ReportDescriptor report, ReportRunArguments run, int maxRows, CancellationToken cancellationToken)
+    private static async Task<object> RunBuiltInAsync(IServiceProvider services, ReportDescriptor report, ReportRunArguments run, JsonObject changes, int maxRows, CancellationToken cancellationToken)
     {
         var problem = run.CheckFor(report);
 
@@ -121,6 +146,25 @@ public sealed class RunReportTool : ReportsAIToolBase
         };
 
         filter.SetDateRange(range);
+
+        if (changes is { Count: > 0 })
+        {
+            if (services.GetService<IAIFilterEditor>() is not { } editor)
+            {
+                return "The report filter editor is unavailable. No report was run.";
+            }
+
+            filter.HasExplicitFilters = true;
+            var (filterSections, errors) = await editor.BindAsync(filter, changes, PeriodFields);
+
+            if (errors is not null)
+            {
+                return Json(new { errors, builtInFilters = filterSections });
+            }
+
+            // The date driver also participates in the form post. Keep the exact range resolved above.
+            filter.SetDateRange(range);
+        }
 
         var reportManager = services.GetRequiredService<IReportManager>();
         var document = await ReportTelemetry.RunCodedReportAsync(reportManager.GetReport(report.Name), report, new ReportContext(filter), cancellationToken);
@@ -152,7 +196,10 @@ public sealed class RunReportTool : ReportsAIToolBase
                     usedDefaultPeriod = run.HasPeriod ? (bool?)null : true,
                 },
             },
-            filtersNote = "A built-in report applies only the period here; every other filter keeps its default. Do not describe the result as filtered by anything else.",
+            submittedBuiltInFilters = changes,
+            filtersNote = changes is { Count: > 0 }
+                ? "The report page processed the submitted fields. Its drivers may normalize selections. A built-in export carries only the period."
+                : "The caller supplied only the period. Do not describe the result as filtered by anything else.",
             note = truncated ? "Some rows were left out to keep the answer short. Use exportReport for every row." : null,
         });
     }
@@ -171,7 +218,7 @@ public sealed class RunReportTool : ReportsAIToolBase
             design,
             run.Filters,
             run.GetPeriod(),
-            new ReportRunOptions { Source = ReportRunSources.Other },
+            run.ApplyTo(new ReportRunOptions { Source = ReportRunSources.Other }),
             cancellationToken);
 
         if (result.Document is not null)

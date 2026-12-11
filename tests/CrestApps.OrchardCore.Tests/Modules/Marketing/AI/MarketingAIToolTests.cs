@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Consent;
 using CrestApps.OrchardCore.Consent.Unsubscribe;
 using CrestApps.OrchardCore.Customers.Core.Models;
 using CrestApps.OrchardCore.Customers.Core.Services;
+using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.Marketing;
 using CrestApps.OrchardCore.Marketing.AI;
 using CrestApps.OrchardCore.Marketing.Models;
@@ -172,6 +173,44 @@ public sealed class MarketingAIToolTests
     }
 
     [Fact]
+    public async Task SendMarketingCampaign_SendsACampaignToAMailingList_WhichHasNoSegment()
+    {
+        // Arrange: since #1369 a campaign's audience can be a mailing list; the page clears its segment.
+        _campaign.AudienceKind = CampaignAudienceKinds.MailingList;
+        _campaign.SegmentId = null;
+        _campaign.MailingListId = "list-1";
+
+        // Act
+        var json = AgentToolTestContext.ReadJson(await InvokeAsync(SendMarketingCampaignTool.TheName, Build(mailingLists: MailingLists(canSend: true, available: true)), new() { ["campaignId"] = "campaign-1" }));
+
+        // Assert
+        Assert.Equal(CampaignStatus.Sending, _campaign.Status);
+        Assert.Equal("mailingList", json.GetProperty("audience").GetString());
+        Assert.Equal("Newsletter", json.GetProperty("mailingList").GetString());
+        Assert.Contains("Members who unsubscribed", json.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SendMarketingCampaign_ToAMailingList_RefusesAsTheCampaignPageDoes()
+    {
+        // Arrange
+        _campaign.AudienceKind = CampaignAudienceKinds.MailingList;
+        _campaign.SegmentId = null;
+        _campaign.MailingListId = "list-1";
+
+        // Act
+        var featureOff = await InvokeAsync(SendMarketingCampaignTool.TheName, Build(), new() { ["campaignId"] = "campaign-1" });
+        var notAllowed = await InvokeAsync(SendMarketingCampaignTool.TheName, Build(mailingLists: MailingLists(canSend: false, available: true)), new() { ["campaignId"] = "campaign-1" });
+        var gone = await InvokeAsync(SendMarketingCampaignTool.TheName, Build(mailingLists: MailingLists(canSend: true, available: false)), new() { ["campaignId"] = "campaign-1" });
+
+        // Assert
+        Assert.Contains("the Mailing Lists feature is off", featureOff, StringComparison.Ordinal);
+        Assert.Equal("Nothing was sent: you are not allowed to send to mailing lists.", notAllowed);
+        Assert.Contains("no longer exists or is turned off", gone, StringComparison.Ordinal);
+        Assert.Equal(CampaignStatus.Draft, _campaign.Status);
+    }
+
+    [Fact]
     public async Task SendMarketingCampaign_SchedulesACampaignWhoseTimeIsToCome()
     {
         // Arrange
@@ -272,12 +311,12 @@ public sealed class MarketingAIToolTests
         var result = await InvokeAsync(CancelMarketingCampaignTool.TheName, Build(), new() { ["campaignId"] = "campaign-1" });
 
         // Assert
-        Assert.Contains("Only a scheduled or sending campaign can be canceled", result, StringComparison.Ordinal);
+        Assert.Contains("Only a scheduled or sending campaign", result, StringComparison.Ordinal);
         Assert.Equal(CampaignStatus.Draft, _campaign.Status);
     }
 
     [Fact]
-    public async Task RecordKinds_AreReadOnly_AndTheCampaignProjectionLeavesOutTheRun()
+    public async Task OnlySegmentsAreWritable_AndTheCampaignProjectionLeavesOutTheRun()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -295,7 +334,7 @@ public sealed class MarketingAIToolTests
         var page = await campaignKind.ListAsync(provider, new AIRecordQuery { Text = "win", Page = 2, PageSize = 20 }, TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.False(kinds["marketingSegment"].CanWrite);
+        Assert.True(kinds["marketingSegment"].CanWrite);
         Assert.False(campaignKind.CanWrite);
         Assert.DoesNotContain("run-secret", projected, StringComparison.Ordinal);
         Assert.Equal(1, page.Count);
@@ -310,7 +349,7 @@ public sealed class MarketingAIToolTests
             _ => new() { ["campaignId"] = "campaign-1" },
         };
 
-    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, bool withConsent = true)
+    private ServiceProvider Build(bool signedIn = true, Func<Permission, object, bool> authorize = null, bool withConsent = true, IOutreachAudienceProvider mailingLists = null)
     {
         var services = AgentToolTestContext.CreateServices(signedIn, authorize);
         var siteService = new Mock<ISiteService>();
@@ -347,7 +386,23 @@ public sealed class MarketingAIToolTests
             services.AddSingleton(_consent.Object);
         }
 
+        if (mailingLists is not null)
+        {
+            services.AddSingleton(mailingLists);
+        }
+
         return services.BuildServiceProvider();
+    }
+
+    // The audience provider of the Mailing Lists module, as the campaign page finds it.
+    private static IOutreachAudienceProvider MailingLists(bool canSend, bool available)
+    {
+        var provider = new Mock<IOutreachAudienceProvider>();
+        provider.SetupGet(value => value.Name).Returns(MailingListsConstants.OutreachAudienceSource);
+        provider.Setup(value => value.CanSendAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(canSend);
+        provider.Setup(value => value.FindAsync("list-1", It.IsAny<CancellationToken>())).ReturnsAsync(new OutreachAudienceOption("list-1", "Newsletter", available));
+
+        return provider.Object;
     }
 
     private static Task<string> InvokeAsync(string toolName, IServiceProvider services, Dictionary<string, object> arguments)

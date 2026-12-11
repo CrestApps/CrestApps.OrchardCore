@@ -1288,7 +1288,7 @@ public sealed class TicketsController : Controller
 
         // A link is only made to a record the user may see: a ticket in their scope, or a record of a kind they may search.
         // Removing a link needs no such check.
-        if (!string.IsNullOrEmpty(kind) && !await CanSeeRecordAsync(target, cancellationToken))
+        if (!string.IsNullOrEmpty(kind) && !await TicketLinkAccess.CanSeeAsync(_serviceProvider, User, target, cancellationToken))
         {
             await _notifier.ErrorAsync(H["You can't link to that record."]);
 
@@ -1406,23 +1406,8 @@ public sealed class TicketsController : Controller
             return;
         }
 
-        var canEdit = await _access.CanAsync(User, ticket, TicketOperation.Edit, cancellationToken);
-        var canAssign = await _access.CanAsync(User, ticket, TicketOperation.Assign, cancellationToken);
-        var update = new TicketUpdate
-        {
-            StatusId = canEdit && !statusAlreadySet ? template.StatusId : null,
-            PriorityId = canEdit ? template.PriorityId : null,
-            TeamId = canAssign ? template.TeamId : null,
-        };
-
-        if (update.StatusId is null && update.PriorityId is null && update.TeamId is null)
-        {
-            return;
-        }
-
-        var result = await _tickets.UpdateAsync(ticket.ContentItemId, update, Actor(), cancellationToken);
-
-        foreach (var error in result.Errors)
+        var errors = await TicketChoices.ApplyTemplateAsync(_access, _tickets, User, ticket, template, statusAlreadySet, Actor(), cancellationToken);
+        foreach (var error in errors)
         {
             await _notifier.WarningAsync(H["{0}", error]);
         }
@@ -1478,20 +1463,8 @@ public sealed class TicketsController : Controller
     }
 
     // The saved views the user may use: shared with everyone, owned by the user, or shared with one of the user's teams.
-    private async Task<List<TicketView>> VisibleViewsAsync(CancellationToken cancellationToken)
-    {
-        var userId = UserId();
-        var teams = _serviceProvider.GetService<ITeamMembershipService>() is { } memberships && !string.IsNullOrEmpty(userId)
-            ? (await memberships.GetMembershipsAsync(userId, cancellationToken: cancellationToken)).Select(member => member.TeamId).ToHashSet(StringComparer.Ordinal)
-            : [];
-
-        return [.. (await _views.GetAllAsync(cancellationToken))
-            .Where(view => (string.IsNullOrEmpty(view.OwnerId) && string.IsNullOrEmpty(view.SharedWithTeamId))
-                || view.OwnerId == userId
-                || (!string.IsNullOrEmpty(view.SharedWithTeamId) && teams.Contains(view.SharedWithTeamId)))
-            .OrderBy(view => view.Order)
-            .ThenBy(view => view.Name, StringComparer.CurrentCultureIgnoreCase)];
-    }
+    private Task<List<TicketView>> VisibleViewsAsync(CancellationToken cancellationToken)
+        => TicketChoices.VisibleViewsAsync(_serviceProvider, _views, UserId(), cancellationToken);
 
     // The ticket types a desk the user may create tickets on (reply on) takes, with their descriptions.
     private async Task<List<TicketTypeChoice>> OfferedTypesAsync()
@@ -1674,16 +1647,6 @@ public sealed class TicketsController : Controller
         return parts.Length == 4 && parts[1] is "note" or "reply"
             ? (parts[3], parts[1] == "note", string.IsNullOrEmpty(parts[2]) ? null : parts[2])
             : (string.Join("\n", parts.Skip(1)), true, null);
-    }
-
-    private async Task<bool> CanSeeRecordAsync(RecordRef record, CancellationToken cancellationToken)
-    {
-        if (record.Kind == TicketsConstants.RecordKind)
-        {
-            return await _tickets.GetAsync(record.Id) is { } linked && await _access.CanAsync(User, linked, TicketOperation.ViewAssigned, cancellationToken);
-        }
-
-        return _serviceProvider.GetService<IRecordDirectory>()?.GetSource(record.Kind) is { } source && await source.CanSearchAsync(User, cancellationToken);
     }
 
     private static bool Edited(string value, string loaded)

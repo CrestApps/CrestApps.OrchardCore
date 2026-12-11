@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.BusinessHours.AI;
+using CrestApps.OrchardCore.BusinessHours;
 using System.Globalization;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.ContactCenter;
@@ -26,17 +28,20 @@ public sealed class ContactCenterSetupToolRegistrationTests
         (DeleteContactCenterRecordTool.TheName, true, typeof(QueuesAIToolsStartup)),
         (SaveContactCenterEntryPointTool.TheName, false, typeof(EntryPointsAIToolsStartup)),
         (SaveBusinessHoursCalendarTool.TheName, true, typeof(BusinessHoursAIToolsStartup)),
+        (SaveBusinessHoursScheduleTool.TheName, true, typeof(BusinessHoursAIToolsStartup)),
+        (DeleteBusinessHoursScheduleTool.TheName, true, typeof(BusinessHoursAIToolsStartup)),
         (CheckBusinessHoursTool.TheName, false, typeof(BusinessHoursAIToolsStartup)),
         (ListContactCenterAgentsTool.TheName, false, typeof(AgentsAIToolsStartup)),
         (SaveContactCenterAgentTool.TheName, true, typeof(AgentEntitlementsAIToolsStartup)),
         (ListCallbackRequestsTool.TheName, false, typeof(DialerAIToolsStartup)),
+        (ScheduleContactCenterCallbackTool.TheName, true, typeof(DialerAIToolsStartup)),
     ];
 
     private static readonly Dictionary<Type, string> _features = new()
     {
         [typeof(QueuesAIToolsStartup)] = ContactCenterConstants.Feature.Queues,
         [typeof(EntryPointsAIToolsStartup)] = ContactCenterConstants.Feature.EntryPoints,
-        [typeof(BusinessHoursAIToolsStartup)] = ContactCenterConstants.Feature.BusinessHours,
+        [typeof(BusinessHoursAIToolsStartup)] = BusinessHoursConstants.Features.BusinessHours,
         [typeof(AgentsAIToolsStartup)] = ContactCenterConstants.Feature.Agents,
         [typeof(AgentEntitlementsAIToolsStartup)] = ContactCenterConstants.Feature.AgentEntitlements,
         [typeof(DialerAIToolsStartup)] = ContactCenterConstants.Feature.Dialer,
@@ -89,7 +94,7 @@ public sealed class ContactCenterSetupToolRegistrationTests
         Assert.False(string.IsNullOrWhiteSpace(tool.Title));
         Assert.NotEqual(toolName, tool.Title);
         Assert.False(string.IsNullOrWhiteSpace(tool.Description));
-        Assert.Equal("Contact Center", tool.Category);
+        Assert.Equal(_tools.Single(item => item.Name == toolName).Startup == typeof(BusinessHoursAIToolsStartup) ? "Business Hours" : "Contact Center", tool.Category);
         Assert.True(tool.IsSelectable());
         Assert.Equal(requiresApproval, tool.RequiresApproval);
     }
@@ -116,16 +121,16 @@ public sealed class ContactCenterSetupToolRegistrationTests
     }
 
     [Fact]
-    public void Startups_RegisterEightToolsWithThreeApprovals()
+    public void Startups_RegisterElevenToolsWithSixApprovals()
     {
         // Act
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
 
         // Assert
-        Assert.Equal(8, tools.Count);
-        Assert.Equal(8, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(11, tools.Count);
+        Assert.Equal(11, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(
-            new[] { DeleteContactCenterRecordTool.TheName, SaveBusinessHoursCalendarTool.TheName, SaveContactCenterAgentTool.TheName },
+            new[] { DeleteBusinessHoursScheduleTool.TheName, DeleteContactCenterRecordTool.TheName, SaveBusinessHoursCalendarTool.TheName, SaveBusinessHoursScheduleTool.TheName, SaveContactCenterAgentTool.TheName, ScheduleContactCenterCallbackTool.TheName },
             tools.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
     }
 
@@ -218,9 +223,12 @@ public sealed class ContactCenterSetupToolRegistrationTests
             DeleteContactCenterRecordTool.TheName => new DeleteContactCenterRecordTool(),
             SaveContactCenterEntryPointTool.TheName => new SaveContactCenterEntryPointTool(),
             SaveBusinessHoursCalendarTool.TheName => new SaveBusinessHoursCalendarTool(),
+            SaveBusinessHoursScheduleTool.TheName => new SaveBusinessHoursScheduleTool(),
+            DeleteBusinessHoursScheduleTool.TheName => new DeleteBusinessHoursScheduleTool(),
             CheckBusinessHoursTool.TheName => new CheckBusinessHoursTool(),
             ListContactCenterAgentsTool.TheName => new ListContactCenterAgentsTool(),
             SaveContactCenterAgentTool.TheName => new SaveContactCenterAgentTool(),
+            ScheduleContactCenterCallbackTool.TheName => new ScheduleContactCenterCallbackTool(),
             _ => new ListCallbackRequestsTool(),
         };
 

@@ -1,18 +1,12 @@
-using CrestApps.Core;
-using CrestApps.OrchardCore.Core.Liquid;
 using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Invitations;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
-using CrestApps.OrchardCore.Surveys.Reports;
-using CrestApps.OrchardCore.Surveys.Services;
 using CrestApps.OrchardCore.Surveys.ViewModels;
 using CrestApps.OrchardCore.Users;
-using CrestApps.OrchardCore.Users.Core;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using OrchardCore.Admin;
@@ -21,7 +15,6 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Settings;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Surveys.Controllers;
 
@@ -31,74 +24,48 @@ namespace CrestApps.OrchardCore.Surveys.Controllers;
 [Feature(SurveysConstants.Features.Invitations)]
 public sealed class SurveyInvitationsController : Controller
 {
-    private const int MaxRecipients = 5_000;
-
-    private readonly SurveyStore _surveyStore;
-    private readonly SurveyCollectorStore _collectorStore;
     private readonly SurveyInvitationStore _invitationStore;
     private readonly SurveyInvitationService _invitations;
-    private readonly ISurveyAuthorizationService _surveyAuthorization;
-    private readonly IAuthorizationService _authorizationService;
-    private readonly UserManager<IUser> _userManager;
+    private readonly SurveyInvitationListManager _lists;
     private readonly IEnumerable<IUserAudienceService> _audiences;
     private readonly IEnumerable<ICohortService> _cohorts;
-    private readonly IEnumerable<ISurveyInvitationSender> _senders;
     private readonly IShapeFactory _shapeFactory;
     private readonly ISiteService _siteService;
     private readonly INotifier _notifier;
-    private readonly IClock _clock;
 
     internal readonly IHtmlLocalizer H;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SurveyInvitationsController"/> class.
     /// </summary>
-    /// <param name="surveyStore">The survey store.</param>
-    /// <param name="collectorStore">The collector store.</param>
     /// <param name="invitationStore">The invitation store.</param>
     /// <param name="invitations">The invitation service.</param>
-    /// <param name="surveyAuthorization">The survey authorization service.</param>
-    /// <param name="authorizationService">The authorization service, for the audiences and cohorts one may invite.</param>
-    /// <param name="userManager">The user manager.</param>
+    /// <param name="lists">The invitation list manager: who may manage a list, its settings and inviting people.</param>
     /// <param name="audiences">The user audience service, when audiences are on.</param>
     /// <param name="cohorts">The cohort service, when cohorts are on.</param>
-    /// <param name="senders">The invitation sender, which tells whether e-mail can be sent.</param>
     /// <param name="shapeFactory">The shape factory.</param>
     /// <param name="siteService">The site service.</param>
     /// <param name="notifier">The notifier.</param>
-    /// <param name="clock">The clock.</param>
     /// <param name="htmlLocalizer">The localizer.</param>
     public SurveyInvitationsController(
-        SurveyStore surveyStore,
-        SurveyCollectorStore collectorStore,
         SurveyInvitationStore invitationStore,
         SurveyInvitationService invitations,
-        ISurveyAuthorizationService surveyAuthorization,
-        IAuthorizationService authorizationService,
-        UserManager<IUser> userManager,
+        SurveyInvitationListManager lists,
         IEnumerable<IUserAudienceService> audiences,
         IEnumerable<ICohortService> cohorts,
-        IEnumerable<ISurveyInvitationSender> senders,
         IShapeFactory shapeFactory,
         ISiteService siteService,
         INotifier notifier,
-        IClock clock,
         IHtmlLocalizer<SurveyInvitationsController> htmlLocalizer)
     {
-        _surveyStore = surveyStore;
-        _collectorStore = collectorStore;
         _invitationStore = invitationStore;
         _invitations = invitations;
-        _surveyAuthorization = surveyAuthorization;
-        _authorizationService = authorizationService;
-        _userManager = userManager;
+        _lists = lists;
         _audiences = audiences;
         _cohorts = cohorts;
-        _senders = senders;
         _shapeFactory = shapeFactory;
         _siteService = siteService;
         _notifier = notifier;
-        _clock = clock;
         H = htmlLocalizer;
     }
 
@@ -111,7 +78,7 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/invitations/{collectorId}", "SurveyInvitationsIndex")]
     public async Task<IActionResult> Index(string collectorId, PagerParameters pagerParameters)
     {
-        var (survey, collector) = await AuthorizeAsync(collectorId);
+        var (survey, collector) = await _lists.FindManagedListAsync(User, collectorId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
@@ -142,7 +109,7 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/{surveyId}/invitations/create", "SurveyInvitationsCreate")]
     public async Task<IActionResult> Create(string surveyId)
     {
-        var survey = await AuthorizeSurveyAsync(surveyId);
+        var survey = await _lists.FindManagedSurveyAsync(User, surveyId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
@@ -153,7 +120,7 @@ public sealed class SurveyInvitationsController : Controller
         {
             SurveyId = survey.ItemId,
             SurveyTitle = survey.Title,
-            Name = H["Invitations"].Value,
+            Name = _lists.DefaultName,
         });
     }
 
@@ -168,41 +135,35 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/{surveyId}/invitations/create", "SurveyInvitationsCreate")]
     public async Task<IActionResult> CreatePost(string surveyId, SurveyInvitationSettingsViewModel model)
     {
-        var survey = await AuthorizeSurveyAsync(surveyId);
+        var survey = await _lists.FindManagedSurveyAsync(User, surveyId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
             return Forbid();
         }
 
-        ValidateTemplates(model);
+        var settings = ToSettings(model);
 
-        if (!ModelState.IsValid)
+        AddErrors(_lists.Validate(settings));
+
+        if (ModelState.IsValid)
         {
-            model.SurveyId = survey.ItemId;
-            model.SurveyTitle = survey.Title;
+            var (collector, errors) = await _lists.CreateAsync(User, survey, settings, HttpContext.RequestAborted);
 
-            return View("Settings", model);
+            if (collector is not null)
+            {
+                await _notifier.SuccessAsync(H["The invitation list has been created. Invite people to it."]);
+
+                return RedirectToAction(nameof(Invite), new { collectorId = collector.ItemId });
+            }
+
+            AddErrors(errors);
         }
 
-        var collector = new SurveyCollector
-        {
-            ItemId = global::OrchardCore.IdGenerator.GenerateId(),
-            SurveyId = survey.ItemId,
-            Kind = SurveyCollectorKinds.Invitation,
-            Token = SurveyNames.NewToken(),
-            Status = CollectorStatus.Open,
-            CreatedUtc = _clock.UtcNow,
-            ModifiedUtc = _clock.UtcNow,
-            OwnerId = _userManager.GetUserId(User),
-            Author = User.Identity?.Name,
-        };
+        model.SurveyId = survey.ItemId;
+        model.SurveyTitle = survey.Title;
 
-        Apply(collector, model);
-        await _collectorStore.CreateAsync(collector, HttpContext.RequestAborted);
-        await _notifier.SuccessAsync(H["The invitation list has been created. Invite people to it."]);
-
-        return RedirectToAction(nameof(Invite), new { collectorId = collector.ItemId });
+        return View("Settings", model);
     }
 
     /// <summary>
@@ -213,21 +174,21 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/invitations/{collectorId}/settings", "SurveyInvitationsSettings")]
     public async Task<IActionResult> Settings(string collectorId)
     {
-        var (survey, collector) = await AuthorizeAsync(collectorId);
+        var (survey, collector) = await _lists.FindManagedListAsync(User, collectorId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
             return Forbid();
         }
 
-        var settings = SurveyInvitationService.Settings(collector);
+        var settings = SurveyInvitationListManager.Read(collector);
 
         return View(new SurveyInvitationSettingsViewModel
         {
             SurveyId = survey.ItemId,
             SurveyTitle = survey.Title,
             CollectorId = collector.ItemId,
-            Name = collector.Name,
+            Name = settings.Name,
             Subject = settings.Subject,
             Message = settings.Message,
             ExpiresAfterDays = settings.ExpiresAfterDays,
@@ -247,30 +208,36 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/invitations/{collectorId}/settings", "SurveyInvitationsSettings")]
     public async Task<IActionResult> SettingsPost(string collectorId, SurveyInvitationSettingsViewModel model)
     {
-        var (survey, collector) = await AuthorizeAsync(collectorId);
+        var (survey, collector) = await _lists.FindManagedListAsync(User, collectorId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
             return Forbid();
         }
 
-        ValidateTemplates(model);
+        var settings = ToSettings(model);
 
-        if (!ModelState.IsValid)
+        AddErrors(_lists.Validate(settings));
+
+        if (ModelState.IsValid)
         {
-            model.SurveyId = survey.ItemId;
-            model.SurveyTitle = survey.Title;
-            model.CollectorId = collector.ItemId;
+            var errors = await _lists.SaveSettingsAsync(collector, settings, HttpContext.RequestAborted);
 
-            return View(model);
+            if (errors.Count == 0)
+            {
+                await _notifier.SuccessAsync(H["The invitation settings have been saved."]);
+
+                return RedirectToAction(nameof(Index), new { collectorId });
+            }
+
+            AddErrors(errors);
         }
 
-        Apply(collector, model);
-        collector.ModifiedUtc = _clock.UtcNow;
-        await _collectorStore.UpdateAsync(collector, HttpContext.RequestAborted);
-        await _notifier.SuccessAsync(H["The invitation settings have been saved."]);
+        model.SurveyId = survey.ItemId;
+        model.SurveyTitle = survey.Title;
+        model.CollectorId = collector.ItemId;
 
-        return RedirectToAction(nameof(Index), new { collectorId });
+        return View(model);
     }
 
     /// <summary>
@@ -281,7 +248,7 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/invitations/{collectorId}/invite", "SurveyInvitationsInvite")]
     public async Task<IActionResult> Invite(string collectorId)
     {
-        var (survey, collector) = await AuthorizeAsync(collectorId);
+        var (survey, collector) = await _lists.FindManagedListAsync(User, collectorId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
@@ -302,140 +269,53 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/invitations/{collectorId}/invite", "SurveyInvitationsInvite")]
     public async Task<IActionResult> InvitePost(string collectorId, SurveyInviteViewModel model)
     {
-        var (survey, collector) = await AuthorizeAsync(collectorId);
+        var (survey, collector) = await _lists.FindManagedListAsync(User, collectorId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
             return Forbid();
         }
 
-        var requests = new List<SurveyInvitationRequest>();
-        var userIds = new HashSet<string>(StringComparer.Ordinal);
-
-        foreach (var userName in Split(model.UserNames))
+        if (!ModelState.IsValid)
         {
-            var user = await _userManager.FindByNameAsync(userName);
-
-            if (user is null)
-            {
-                ModelState.AddModelError(nameof(model.UserNames), H.GetString("No user has the user name {0}.", userName).Value);
-
-                continue;
-            }
-
-            var userId = await _userManager.GetUserIdAsync(user);
-
-            if (userIds.Add(userId))
-            {
-                requests.Add(new SurveyInvitationRequest { UserId = userId, DisplayName = userName });
-            }
+            return View(await BuildInviteAsync(survey, collector, model));
         }
 
-        // Inviting an audience or a cohort opens its members (the invitation list names them), so only one the person
-        // may list anyway can be invited: the survey's own audiences, or any with Manage user audiences; a cohort with
-        // Manage cohorts.
-        if (!string.IsNullOrWhiteSpace(model.Audience) && !await CanInviteAudienceAsync(survey, model.Audience.Trim()))
+        var outcome = await _lists.InviteAsync(User, survey, collector, new SurveyInviteRequest
         {
-            ModelState.AddModelError(nameof(model.Audience), H["You cannot invite this audience."].Value);
-        }
-        else if (!string.IsNullOrWhiteSpace(model.Audience) && _audiences.FirstOrDefault() is { } audiences)
+            UserNames = SurveyInvitationListManager.SplitUserNames(model.UserNames),
+            Audience = model.Audience,
+            CohortId = model.CohortId,
+            Emails = SurveyInvitationListManager.SplitEmails(model.Emails),
+            SendNow = model.SendNow,
+        }, HttpContext.RequestAborted);
+
+        if (outcome.Errors.Count > 0)
         {
-            var (_, members) = await audiences.GetMembersAsync(model.Audience, 0, MaxRecipients, HttpContext.RequestAborted);
-
-            foreach (var userId in members.Where(userIds.Add))
-            {
-                requests.Add(new SurveyInvitationRequest { UserId = userId });
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(model.CohortId) && !await CanInviteCohortsAsync())
-        {
-            ModelState.AddModelError(nameof(model.CohortId), H["You cannot invite this cohort."].Value);
-        }
-        else if (!string.IsNullOrWhiteSpace(model.CohortId) && _cohorts.FirstOrDefault() is { } cohorts)
-        {
-            var (_, members) = await cohorts.PageMembersAsync(model.CohortId, 0, MaxRecipients, HttpContext.RequestAborted);
-
-            foreach (var member in members.Where(member => userIds.Add(member.UserId)))
-            {
-                requests.Add(new SurveyInvitationRequest { UserId = member.UserId });
-            }
-        }
-
-        foreach (var line in (model.Emails ?? string.Empty).Split(['\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var parts = line.Split(',', 2, StringSplitOptions.TrimEntries);
-            var email = parts.Length == 2 ? parts[1] : parts[0];
-            var name = parts.Length == 2 ? parts[0] : null;
-
-            if (!IsEmail(email))
-            {
-                ModelState.AddModelError(nameof(model.Emails), H.GetString("{0} is not an e-mail address.", email).Value);
-
-                continue;
-            }
-
-            requests.Add(new SurveyInvitationRequest { Email = email, DisplayName = name });
-        }
-
-        // E-mail invitations sent with no e-mail service would only wait; the administrator is told instead.
-        if (model.SendNow && requests.Any(request => request.UserId is null) && _senders.LastOrDefault() is not { CanSendEmail: true })
-        {
-            ModelState.AddModelError(nameof(model.Emails), H["E-mail isn't set up on this site, so e-mail invitations can't be sent. Turn on the Email feature, or clear Send the invitations now to only create them."].Value);
-        }
-
-        if (!ModelState.IsValid || requests.Count == 0)
-        {
-            if (requests.Count == 0 && ModelState.IsValid)
-            {
-                ModelState.AddModelError(string.Empty, H["Choose who to invite."].Value);
-            }
+            AddErrors(outcome.Errors);
 
             return View(await BuildInviteAsync(survey, collector, model));
         }
 
-        IReadOnlyList<SurveyInvitationResult> results;
-
-        try
-        {
-            // One send for the whole batch: the invitations are created, then sent under one batch of the daily e-mail
-            // limit, which waits for its lock at most once and holds what it can't send for the hourly reminder task.
-            results = await _invitations.InviteManyAsync(survey.ItemId, collector.ItemId, requests.Take(MaxRecipients).ToList(), model.SendNow, HttpContext.RequestAborted);
-        }
-        catch (SurveyAnonymitySecretUnreadableException)
+        if (outcome.SecretUnreadable)
         {
             await NotifySecretUnreadableAsync();
 
             return RedirectToAction(nameof(Index), new { collectorId });
         }
 
-        await _notifier.SuccessAsync(H["{0} people were invited.", results.Count(result => result.Succeeded)]);
+        await _notifier.SuccessAsync(H["{0} people were invited.", outcome.Invited]);
 
         // Another send was going out (R8-Mi11): people already on the list were left as they were, so their invitations
         // aren't written over with copies older than that send's.
-        var leftAsTheyWere = results
-            .Where(result => result.Error == SurveyErrorCode.Busy && result.Invitation is not null)
-            .Select(result => result.Invitation.ItemId)
-            .Distinct(StringComparer.Ordinal)
-            .Count();
-
-        if (leftAsTheyWere > 0)
+        if (outcome.LeftAsTheyWere > 0)
         {
-            await _notifier.WarningAsync(H["{0} people were already on the list and were left as they were, because another send of invitations was going out. Invite them again in a few minutes.", leftAsTheyWere]);
+            await _notifier.WarningAsync(H["{0} people were already on the list and were left as they were, because another send of invitations was going out. Invite them again in a few minutes.", outcome.LeftAsTheyWere]);
         }
 
-        if (model.SendNow)
+        if (outcome.Waiting > 0)
         {
-            var waiting = results
-                .Where(result => result.Succeeded && result.Invitation.TryGet<SurveyInvitationHold>(out var hold) && hold is not null)
-                .Select(result => result.Invitation.ItemId)
-                .Distinct(StringComparer.Ordinal)
-                .Count();
-
-            if (waiting > 0)
-            {
-                await _notifier.WarningAsync(H["{0} invitations will be sent later: today's e-mail limit was reached, another send was still going out, or the mail server didn't take them. They go out by themselves with the hourly reminder run.", waiting]);
-            }
+            await _notifier.WarningAsync(H["{0} invitations will be sent later: today's e-mail limit was reached, another send was still going out, or the mail server didn't take them. They go out by themselves with the hourly reminder run.", outcome.Waiting]);
         }
 
         return RedirectToAction(nameof(Index), new { collectorId });
@@ -450,7 +330,7 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/invitations/{collectorId}/send", "SurveyInvitationsSend")]
     public async Task<IActionResult> Send(string collectorId)
     {
-        var (survey, _) = await AuthorizeAsync(collectorId);
+        var (survey, _) = await _lists.FindManagedListAsync(User, collectorId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
@@ -488,7 +368,7 @@ public sealed class SurveyInvitationsController : Controller
     [Admin("surveys/invitations/{collectorId}/remind", "SurveyInvitationsRemind")]
     public async Task<IActionResult> Remind(string collectorId)
     {
-        var (survey, _) = await AuthorizeAsync(collectorId);
+        var (survey, _) = await _lists.FindManagedListAsync(User, collectorId, HttpContext.RequestAborted);
 
         if (survey is null)
         {
@@ -548,8 +428,8 @@ public sealed class SurveyInvitationsController : Controller
 
         if (_audiences.FirstOrDefault() is { } audiences)
         {
-            var everyAudience = await CanListEveryAudienceAsync();
-            var own = SurveyReportData.OwnAudiences(survey);
+            var everyAudience = await _lists.CanListEveryAudienceAsync(User);
+            var own = SurveyAudiences.Own(survey);
 
             foreach (var audience in (await audiences.ListAsync(HttpContext.RequestAborted)).Where(audience => everyAudience || own.Contains(audience.Name)))
             {
@@ -557,7 +437,7 @@ public sealed class SurveyInvitationsController : Controller
             }
         }
 
-        if (_cohorts.FirstOrDefault() is { } cohorts && await CanInviteCohortsAsync())
+        if (_cohorts.FirstOrDefault() is { } cohorts && await _lists.CanInviteCohortsAsync(User))
         {
             foreach (var cohort in await cohorts.ListAsync(cancellationToken: HttpContext.RequestAborted))
             {
@@ -568,69 +448,26 @@ public sealed class SurveyInvitationsController : Controller
         return model;
     }
 
-    // The subject and message are restricted Liquid: a template that doesn't parse, or uses a filter outside the
-    // restricted set, is refused here rather than silently replaced by the default text when it is sent.
-    private void ValidateTemplates(SurveyInvitationSettingsViewModel model)
-    {
-        if (!RestrictedLiquid.TryValidate(model?.Subject, out var subjectError))
+    private static SurveyInvitationListSettings ToSettings(SurveyInvitationSettingsViewModel model)
+        => new()
         {
-            ModelState.AddModelError(nameof(model.Subject), H.GetString("The subject's Liquid can't be used: {0}", subjectError).Value);
+            Name = model?.Name,
+            Subject = model?.Subject,
+            Message = model?.Message,
+            ExpiresAfterDays = model?.ExpiresAfterDays,
+            ReminderCount = model?.ReminderCount ?? 0,
+            ReminderEveryDays = model?.ReminderEveryDays ?? 3,
+        };
+
+    // A field the form's own validation already refused (a name left empty) shows that message only.
+    private void AddErrors(IEnumerable<SurveyFieldError> errors)
+    {
+        foreach (var error in errors)
+        {
+            if (ModelState.GetFieldValidationState(error.Field) != ModelValidationState.Invalid)
+            {
+                ModelState.AddModelError(error.Field, error.Message);
+            }
         }
-
-        if (!RestrictedLiquid.TryValidate(model?.Message, out var messageError))
-        {
-            ModelState.AddModelError(nameof(model.Message), H.GetString("The message's Liquid can't be used: {0}", messageError).Value);
-        }
-    }
-
-    private static void Apply(SurveyCollector collector, SurveyInvitationSettingsViewModel model)
-    {
-        collector.Name = model.Name?.Trim();
-        collector.Put(new SurveyInvitationSettings
-        {
-            Subject = string.IsNullOrWhiteSpace(model.Subject) ? null : model.Subject.Trim(),
-            Message = string.IsNullOrWhiteSpace(model.Message) ? null : model.Message,
-            ExpiresAfterDays = model.ExpiresAfterDays is > 0 ? model.ExpiresAfterDays : null,
-            ReminderCount = Math.Clamp(model.ReminderCount, 0, 10),
-            ReminderEveryDays = Math.Clamp(model.ReminderEveryDays, 1, 90),
-        });
-    }
-
-    // The audiences one may invite to a survey, by the rule of the participation report (SurveyReportData): the survey's
-    // own audiences, or any audience with Manage user audiences.
-    private async Task<bool> CanInviteAudienceAsync(Survey survey, string audienceName)
-        => SurveyReportData.OwnAudiences(survey).Contains(audienceName) || await CanListEveryAudienceAsync();
-
-    private Task<bool> CanListEveryAudienceAsync()
-        => _authorizationService.AuthorizeAsync(User, UserPermissions.ManageUserAudiences);
-
-    private Task<bool> CanInviteCohortsAsync()
-        => _authorizationService.AuthorizeAsync(User, UserPermissions.ManageCohorts);
-
-    private static IEnumerable<string> Split(string value)
-        => (value ?? string.Empty).Split([',', ';', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase);
-
-    private static bool IsEmail(string value)
-        => !string.IsNullOrWhiteSpace(value) && value.Length <= 254 && System.Net.Mail.MailAddress.TryCreate(value, out var address) && address.Address == value;
-
-    private async Task<Survey> AuthorizeSurveyAsync(string surveyId)
-    {
-        var survey = string.IsNullOrEmpty(surveyId) ? null : await _surveyStore.FindByIdAsync(surveyId, HttpContext.RequestAborted);
-
-        return survey is not null && await _surveyAuthorization.AuthorizeAsync(User, survey, SurveyOperation.ManageInvitations, HttpContext.RequestAborted) ? survey : null;
-    }
-
-    private async Task<(Survey Survey, SurveyCollector Collector)> AuthorizeAsync(string collectorId)
-    {
-        var collector = string.IsNullOrEmpty(collectorId) ? null : await _collectorStore.FindByIdAsync(collectorId, HttpContext.RequestAborted);
-
-        if (collector is null || collector.Kind != SurveyCollectorKinds.Invitation)
-        {
-            return (null, null);
-        }
-
-        var survey = await AuthorizeSurveyAsync(collector.SurveyId);
-
-        return survey is null ? (null, null) : (survey, collector);
     }
 }

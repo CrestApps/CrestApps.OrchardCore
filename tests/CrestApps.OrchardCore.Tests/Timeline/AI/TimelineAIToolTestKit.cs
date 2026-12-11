@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.Tests.Timeline.AI;
 /// <summary>
 /// The services the Timeline AI tools run on in tests: a timeline in memory, an access service whose answers a test
 /// sets, the record kinds Content, Order, Ticket and WorkOrder, a record directory, a people directory, a local clock
-/// that keeps UTC and a session whose commits are counted.
+/// that keeps UTC, a session whose commits are counted, and an authorization service granting <see cref="Grants"/>.
 /// </summary>
 internal sealed class TimelineAIToolTestKit
 {
@@ -39,6 +39,11 @@ internal sealed class TimelineAIToolTestKit
     public ITimelineService TimelineService { get; set; }
 
     public ClaimsPrincipal User { get; set; } = SignedIn();
+
+    /// <summary>
+    /// Gets or sets the permissions every signed-in person holds, such as Redact timeline entries.
+    /// </summary>
+    public global::OrchardCore.Security.Permissions.Permission[] Grants { get; set; } = [];
 
     public TimelineAIToolTestKit()
     {
@@ -62,6 +67,7 @@ internal sealed class TimelineAIToolTestKit
         services.AddSingleton<IUserAccessor>(new TestUserAccessor { User = User });
         services.AddSingleton(TimelineService);
         services.AddSingleton<ITimelineAccessService>(Access);
+        services.AddSingleton(TestSecurity.Granting(Grants));
         services.AddSingleton(Directory.Object);
         services.AddSingleton(Session.Object);
         services.AddSingleton(WorkforceTimeOffAdminAIToolTests.LocalClock(() => Now));

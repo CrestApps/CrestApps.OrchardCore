@@ -78,6 +78,11 @@ internal sealed class DispatchKit : IAsyncDisposable
 
         clock.SetupGet(c => c.UtcNow).Returns(() => kit.Now);
 
+        // The work order tools show times in the user's or the site's time zone; the tests read them in UTC.
+        var localClock = new Mock<global::OrchardCore.Modules.ILocalClock>();
+
+        localClock.Setup(c => c.ConvertToLocalAsync(It.IsAny<DateTimeOffset>())).ReturnsAsync((DateTimeOffset value) => value);
+
         var sender = new Mock<IVisitNoticeSender>();
 
         sender.SetupGet(s => s.Channel).Returns("Sms");
@@ -136,6 +141,7 @@ internal sealed class DispatchKit : IAsyncDisposable
                 services.AddSingleton(settings.Object);
                 services.AddSingleton(geo.Object);
                 services.AddSingleton(clock.Object);
+                services.TryAddSingleton(localClock.Object);
                 services.AddSingleton(sender.Object);
                 services.AddSingleton(site.Object);
                 services.AddSingleton(observer.Object);

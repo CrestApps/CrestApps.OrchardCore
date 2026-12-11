@@ -175,9 +175,7 @@ internal sealed class SurveyReportData
     /// <param name="survey">The survey.</param>
     /// <returns>The audience names.</returns>
     internal static HashSet<string> OwnAudiences(Survey survey)
-        => survey.Access is { Audience: SurveyAudienceMode.Audiences, AudienceIds: { } ids }
-            ? new HashSet<string>(ids, StringComparer.Ordinal)
-            : [];
+        => SurveyAudiences.Own(survey);
 
     /// <summary>
     /// Gets whether a person may list the members of every user audience: Manage user audiences.
@@ -221,63 +219,31 @@ internal sealed class SurveyReportData
             return null;
         }
 
+        // The filters select the versions, dates, collector and context the way the AI results tool does
+        // (SurveyResultsSelection): an anonymous survey's date range is snapped to whole days in the site's time zone.
         var versions = await _versions.ListBySurveyAsync(survey.ItemId, cancellationToken);
-        var scope = context.Filter.GetOrDefault<string>(SurveyReportKeys.Version);
-        IReadOnlyList<SurveyVersion> selected = scope switch
-        {
-            SurveyReportKeys.AllVersions => versions,
-            _ when int.TryParse(scope, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) => versions.Where(version => version.Number == number).ToList(),
-            _ => versions.Where(version => version.Number == survey.PublishedVersionNumber).ToList(),
-        };
-
-        if (selected.Count == 0)
-        {
-            selected = versions.Take(1).ToList();
-        }
-
         var range = context.Filter.GetDateRange();
-        var collectorId = context.Filter.GetOrDefault<string>(SurveyReportKeys.CollectorId);
-        var contextKind = context.Filter.GetOrDefault<string>(SurveyReportKeys.ContextKind);
-        var numbers = scope == SurveyReportKeys.AllVersions ? new List<int>() : selected.Select(version => version.Number).ToList();
-        var to = range.ToUtc is { } end && end.Ticks < DateTime.MaxValue.Ticks ? end.AddTicks(1) : (DateTime?)null;
-        var from = range.FromUtc;
-        var anonymous = SurveyAnonymity.IsAnonymous(survey);
-
-        if (anonymous)
+        var selection = SurveyResultsSelection.Create(survey, versions, new SurveyResultsFilter
         {
-            // The times of an anonymous survey's responses show by the day only, so its date filter selects whole days in
-            // the site's time zone: stepping the filter's time of day can't tell, minute by minute, when a response came in.
-            (from, to) = SurveyAnonymity.WholeDays(from, to, await SiteTimeZoneAsync());
-        }
+            Version = context.Filter.GetOrDefault<string>(SurveyReportKeys.Version),
+            FromUtc = range.FromUtc,
+            ToUtc = range.ToUtc is { } end && end.Ticks < DateTime.MaxValue.Ticks ? end.AddTicks(1) : null,
+            CollectorId = context.Filter.GetOrDefault<string>(SurveyReportKeys.CollectorId),
+            ContextKind = context.Filter.GetOrDefault<string>(SurveyReportKeys.ContextKind),
+            IncludeTest = context.Filter.GetOrDefault<bool>(SurveyReportKeys.IncludeTest),
+        }, await SettingsAsync(), SurveyAnonymity.IsAnonymous(survey) ? await SiteTimeZoneAsync() : null);
 
         return new SurveyReportScope
         {
             Survey = survey,
-            Versions = selected,
+            Versions = selection.Versions,
             AllVersions = versions.ToDictionary(version => version.ItemId, StringComparer.Ordinal),
-            Definition = (selected.Count > 0 ? selected[0].Definition : null),
-            IsAnonymous = anonymous,
-            MinimumGroupSize = SurveyAnonymity.MinimumGroupSize(survey, await SettingsAsync()),
+            Definition = selection.Definition,
+            IsAnonymous = selection.IsAnonymous,
+            MinimumGroupSize = selection.MinimumGroupSize,
             CanSeeIdentity = await CanSeeIdentityAsync(context.User, survey),
-            AnswerFilter = new SurveyAnswerFilter
-            {
-                SurveyId = survey.ItemId,
-                VersionNumbers = numbers,
-                CompletedFromUtc = from,
-                CompletedToUtc = to,
-                CollectorId = collectorId,
-                ContextKind = contextKind,
-            },
-            ResultsScope = new SurveyResultsScope
-            {
-                SurveyId = survey.ItemId,
-                VersionNumbers = numbers,
-                FromUtc = from,
-                ToUtc = to,
-                CollectorId = collectorId,
-                ContextKind = contextKind,
-                IncludeTest = context.Filter.GetOrDefault<bool>(SurveyReportKeys.IncludeTest),
-            },
+            AnswerFilter = selection.AnswerFilter,
+            ResultsScope = selection.ResultsScope,
         };
     }
 

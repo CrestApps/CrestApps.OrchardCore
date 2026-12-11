@@ -27,6 +27,8 @@ public sealed class OrchardUserRoleToolRegistrationTests
         { SetUserAccountStateTool.TheName, true },
         { DeleteUserTool.TheName, true },
         { ResetUserSignInFactorsTool.TheName, true },
+        { SaveUserCustomSettingsTool.TheName, false },
+        { GetMySignInMethodsTool.TheName, false },
         { ListRolesTool.TheName, false },
         { GetRoleDetailsTool.TheName, false },
         { ListPermissionsTool.TheName, false },

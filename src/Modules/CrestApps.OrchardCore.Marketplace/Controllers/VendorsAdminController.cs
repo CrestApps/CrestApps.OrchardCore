@@ -30,11 +30,10 @@ public sealed class VendorsAdminController : Controller
     private readonly IVendorEarningStore _earnings;
     private readonly IVendorPayoutStore _payouts;
     private readonly MarketplaceService _marketplace;
-    private readonly IUserService _userService;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly IShapeFactory _shapeFactory;
-    private readonly IDisplayManager<VendorEditViewModel> _editorDisplayManager;
+    private readonly IDisplayManager<Vendor> _editorDisplayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly IClock _clock;
 
@@ -46,11 +45,10 @@ public sealed class VendorsAdminController : Controller
         IVendorEarningStore earnings,
         IVendorPayoutStore payouts,
         MarketplaceService marketplace,
-        IUserService userService,
         IAuthorizationService authorizationService,
         INotifier notifier,
         IShapeFactory shapeFactory,
-        IDisplayManager<VendorEditViewModel> editorDisplayManager,
+        IDisplayManager<Vendor> editorDisplayManager,
         IUpdateModelAccessor updateModelAccessor,
         IClock clock,
         IHtmlLocalizer<VendorsAdminController> htmlLocalizer,
@@ -60,7 +58,6 @@ public sealed class VendorsAdminController : Controller
         _earnings = earnings;
         _payouts = payouts;
         _marketplace = marketplace;
-        _userService = userService;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _shapeFactory = shapeFactory;
@@ -108,16 +105,15 @@ public sealed class VendorsAdminController : Controller
 
         ViewData["IsNew"] = true;
 
-        var model = new VendorEditViewModel();
-
-        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
-
-        return View("Edit", model);
+        return View("Edit", new VendorEditViewModel
+        {
+            Editor = await _editorDisplayManager.BuildEditorAsync(new Vendor(), _updateModelAccessor.ModelUpdater, isNew: true),
+        });
     }
 
     [HttpPost]
     [ActionName(nameof(Create))]
-    public async Task<IActionResult> CreatePost(VendorEditViewModel model)
+    public async Task<IActionResult> CreatePost()
     {
         if (!await _authorizationService.AuthorizeAsync(User, MarketplacePermissions.ManageMarketplace))
         {
@@ -125,11 +121,13 @@ public sealed class VendorsAdminController : Controller
         }
 
         var now = _clock.UtcNow;
-        var vendor = new Vendor { ItemId = global::OrchardCore.IdGenerator.GenerateId(), CreatedUtc = now };
+        var vendor = new Vendor { ItemId = global::OrchardCore.IdGenerator.GenerateId(), CreatedUtc = now, ModifiedUtc = now };
+        var model = new VendorEditViewModel
+        {
+            Editor = await _editorDisplayManager.UpdateEditorAsync(vendor, _updateModelAccessor.ModelUpdater, isNew: true),
+        };
 
-        model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
-
-        if (!await ApplyAsync(model, vendor))
+        if (!ModelState.IsValid)
         {
             ViewData["IsNew"] = true;
 
@@ -154,24 +152,15 @@ public sealed class VendorsAdminController : Controller
             return NotFound();
         }
 
-        var model = new VendorEditViewModel
+        return View(new VendorEditViewModel
         {
-            Name = vendor.Name,
-            Email = vendor.Email,
-            UserNames = string.Join(Environment.NewLine, vendor.UserNames),
-            CommissionPercent = vendor.CommissionPercent?.ToString(CultureInfo.InvariantCulture),
-            Country = vendor.Country,
-            Status = vendor.Status,
-        };
-
-        model.Editor = await _editorDisplayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
-
-        return View(model);
+            Editor = await _editorDisplayManager.BuildEditorAsync(vendor, _updateModelAccessor.ModelUpdater, isNew: false),
+        });
     }
 
     [HttpPost]
     [ActionName(nameof(Edit))]
-    public async Task<IActionResult> EditPost(string itemId, VendorEditViewModel model)
+    public async Task<IActionResult> EditPost(string itemId)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MarketplacePermissions.ManageMarketplace))
         {
@@ -183,13 +172,17 @@ public sealed class VendorsAdminController : Controller
             return NotFound();
         }
 
-        model.Editor = await _editorDisplayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+        var model = new VendorEditViewModel
+        {
+            Editor = await _editorDisplayManager.UpdateEditorAsync(vendor, _updateModelAccessor.ModelUpdater, isNew: false),
+        };
 
-        if (!await ApplyAsync(model, vendor))
+        if (!ModelState.IsValid)
         {
             return View(model);
         }
 
+        vendor.ModifiedUtc = _clock.UtcNow;
         await _vendors.UpdateAsync(vendor);
         await _notifier.SuccessAsync(H["The vendor was saved."]);
 
@@ -276,59 +269,5 @@ public sealed class VendorsAdminController : Controller
         }
 
         return RedirectToAction(nameof(Detail), new { itemId });
-    }
-
-    private async Task<bool> ApplyAsync(VendorEditViewModel model, Vendor vendor)
-    {
-        if (string.IsNullOrWhiteSpace(model.Name))
-        {
-            ModelState.AddModelError(nameof(model.Name), S["Enter the vendor's name."]);
-        }
-
-        decimal? commission = null;
-
-        if (!string.IsNullOrWhiteSpace(model.CommissionPercent))
-        {
-            if (!decimal.TryParse(model.CommissionPercent.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed) || parsed is < 0m or > 100m)
-            {
-                ModelState.AddModelError(nameof(model.CommissionPercent), S["Enter the commission as a percent from 0 to 100, or leave it empty for the store's."]);
-            }
-            else
-            {
-                commission = parsed;
-            }
-        }
-
-        var userIds = new List<string>();
-        var userNames = new List<string>();
-
-        foreach (var name in (model.UserNames ?? string.Empty).Split([',', '\n', '\r', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            if (await _userService.GetUserAsync(name) is { } user && user is global::OrchardCore.Users.Models.User known)
-            {
-                userIds.Add(known.UserId);
-                userNames.Add(known.UserName);
-            }
-            else
-            {
-                ModelState.AddModelError(nameof(model.UserNames), S["There's no user named {0}.", name]);
-            }
-        }
-
-        if (!ModelState.IsValid)
-        {
-            return false;
-        }
-
-        vendor.Name = model.Name.Trim();
-        vendor.Email = string.IsNullOrWhiteSpace(model.Email) ? null : model.Email.Trim();
-        vendor.UserIds = userIds;
-        vendor.UserNames = userNames;
-        vendor.CommissionPercent = commission;
-        vendor.Country = CountryCodeUtility.IsCountryCode(model.Country) ? CountryCodeUtility.Normalize(model.Country) : null;
-        vendor.Status = Enum.IsDefined(model.Status) ? model.Status : VendorStatus.Active;
-        vendor.ModifiedUtc = _clock.UtcNow;
-
-        return true;
     }
 }

@@ -112,6 +112,8 @@ The `UserAudiences` recipe step creates or updates defined audiences by name, an
 }
 ```
 
+The editor's own checks (a new audience may not take another's technical name, and needs a name people see) and the delete's usage check live in `UserAudienceEditor` (`CrestApps.OrchardCore.Users.Core`), which the Audiences page and the AI tools both call.
+
 ## Cohorts
 
 The **Cohorts** feature (`CrestApps.OrchardCore.Users.Cohorts`, depends on User Audiences) keeps cohorts: named groups of people an administrator keeps by hand, such as "2026 new hires", beside the audiences, whose rules decide who is in them. **Content** → **Cohorts** creates, renames and deletes them, lists their people, adds people with the user picker or many at once (user names or e-mail addresses, one per line), and removes them. Its permission is `ManageCohorts`.
@@ -127,7 +129,7 @@ Code reads and changes cohorts through `ICohortService` (`CrestApps.OrchardCore.
 
 Cohorts and their members are documents of the `Cohorts` collection, one per cohort and one per member, with `CohortIndex` and `CohortMemberIndex`, so a cohort of thousands is paged from its index.
 
-The feature registers the `CohortMember` audience rule (**Cohort member**), so every feature that targets audiences (required learning, layer rules, user pickers) can target cohorts. Learning links courses and learning paths to cohorts directly; see [enrollment by cohort](./learning#enrollment-by-cohort).
+The feature registers the `CohortMember` audience rule (**Cohort member**), so every feature that targets audiences (required learning, layer rules, user pickers) can target cohorts. A cohort that an audience's **Cohort member** rule names counts as used, so it is not deleted while the audience depends on it. Learning links courses and learning paths to cohorts directly; see [enrollment by cohort](./learning#enrollment-by-cohort).
 
 The `UserCohorts` recipe step creates or updates cohorts, matched by id and then by name, and adds the people it names by user name or e-mail; people already in a cohort stay. The **Cohorts** deployment step exports every cohort with its people by user name:
 
@@ -144,6 +146,15 @@ The `UserCohorts` recipe step creates or updates cohorts, matched by id and then
   ]
 }
 ```
+
+## Cohorts and audiences from the AI assistant
+
+With the Orchard Core AI Agent feature on, the **Audiences Agent** (`audiences-agent`) works with both. The audience tools come with User Audiences and need `ManageUserAudiences`; the cohort tools come with Cohorts and need `ManageCohorts`, the permissions the pages check.
+
+- Cohorts: `listCohorts` (with search, or the cohorts one user is in), `listCohortMembers`, `saveCohort`, `addCohortMembers` and `removeCohortMembers` (by user name, e-mail or user id), and `deleteCohort`, which asks first and is refused while something uses the cohort.
+- Audiences: `listUserAudiences` (with one audience's join and rules), `listAudienceRuleOptions` (the rule sources and the value ids each accepts), `saveUserAudience`, `deleteUserAudience` (asks first; refused while required learning or another feature uses it), `listAudienceMembers` and `checkAudienceMembership`, which says which rules one person matches.
+
+`saveUserAudience` checks every value against the values its rule source offers and turns an exact text, such as a role's or a team's name, into its id, so a rule never names something that does not exist. An audience a module defines in code can be listed and checked, not changed.
 
 ## My account
 

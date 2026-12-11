@@ -53,10 +53,7 @@ public sealed class AccountPaymentMethodsController : Controller
             : [];
 
         // A card listed with the kept ones is not listed a second time with the saved ones.
-        var keptReferences = kept
-            .Select(method => method.PaymentMethod?.PaymentMethodReference)
-            .Where(reference => !string.IsNullOrEmpty(reference))
-            .ToHashSet(StringComparer.Ordinal);
+        var keptReferences = AccountPaymentMethods.KeptReferences(kept);
 
         // The list is the AccountPaymentMethods shape, so a theme can override it.
         return View(await _shapeFactory.CreateAsync<AccountPaymentMethodsViewModel>("AccountPaymentMethods", model =>

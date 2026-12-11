@@ -55,7 +55,7 @@ internal sealed class GetRecordTool : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         var services = arguments.Services;
-        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Read);
+        var (kind, refusal) = await AIRecordToolSupport.ResolveKindAsync(services, _options, arguments, AIRecordAccess.Read, cancellationToken);
 
         if (kind is null)
         {
@@ -102,7 +102,7 @@ internal sealed class GetRecordTool : AIFunction
                 id = record.ItemId,
                 record = kind.Projection(record),
                 note = kind.CanWrite
-                    ? "To change it, call saveRecord with this kind, the id and the fields to change in values."
+                    ? $"To change it, call {(kind.RequiresSaveApproval ? SaveRecordWithApprovalTool.ToolName : SaveRecordTool.TheName)} with this kind, the id and the fields to change in values."
                     : kind.SaveToolName is not null
                         ? $"To change it, call {kind.SaveToolName}: its arguments carry these field names."
                         : null,

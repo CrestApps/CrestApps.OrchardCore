@@ -25,6 +25,8 @@ public sealed class OrchardSiteAdministrationToolRegistrationTests
         ListSiteSettingsGroupsTool.TheName,
         GetSiteSettingsTool.TheName,
         UpdateSiteSettingsTool.TheName,
+        GetCustomSettingsTool.TheName,
+        SaveCustomSettingsTool.TheName,
         FindAdminPageTool.TheName,
         ListAdminMenusTool.TheName,
         SaveAdminMenuTool.TheName,
@@ -33,6 +35,7 @@ public sealed class OrchardSiteAdministrationToolRegistrationTests
         ListDeploymentPlansTool.TheName,
         SaveDeploymentPlanTool.TheName,
         DeleteDeploymentPlanTool.TheName,
+        ImportDeploymentPackageTool.TheName,
     ];
 
     public static TheoryData<string, bool> Tools => new()
@@ -40,6 +43,8 @@ public sealed class OrchardSiteAdministrationToolRegistrationTests
         { ListSiteSettingsGroupsTool.TheName, false },
         { GetSiteSettingsTool.TheName, false },
         { UpdateSiteSettingsTool.TheName, true },
+        { GetCustomSettingsTool.TheName, false },
+        { SaveCustomSettingsTool.TheName, false },
         { FindAdminPageTool.TheName, false },
         { ListAdminMenusTool.TheName, false },
         { SaveAdminMenuTool.TheName, true },
@@ -48,6 +53,7 @@ public sealed class OrchardSiteAdministrationToolRegistrationTests
         { ListDeploymentPlansTool.TheName, false },
         { SaveDeploymentPlanTool.TheName, true },
         { DeleteDeploymentPlanTool.TheName, true },
+        { ImportDeploymentPackageTool.TheName, true },
     };
 
     [Theory]
@@ -73,11 +79,11 @@ public sealed class OrchardSiteAdministrationToolRegistrationTests
     }
 
     [Theory]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.SettingsToolsStartup), 3)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.SettingsToolsStartup), 5)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.AdminToolsStartup), 1)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.AdminMenuToolsStartup), 2)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.TenantFeatureProfilesToolsStartup), 2)]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.DeploymentToolsStartup), 3)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.DeploymentToolsStartup), 4)]
     public void EachFeatureStartup_RegistersItsTools(Type startupType, int expectedCount)
     {
         // Act
@@ -89,7 +95,6 @@ public sealed class OrchardSiteAdministrationToolRegistrationTests
     }
 
     [Theory]
-    [InlineData("arrangeAdminDashboardWidgets")]
     [InlineData("deleteAdminMenu")]
     [InlineData("updateTenant")]
     [InlineData("getTenantSetupLink")]

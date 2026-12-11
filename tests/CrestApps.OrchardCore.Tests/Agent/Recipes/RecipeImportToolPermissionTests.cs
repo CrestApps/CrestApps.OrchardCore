@@ -53,6 +53,28 @@ public sealed class RecipeImportToolPermissionTests
         Assert.Empty(services.GetRequiredService<FakeAuthorizationService>().Checks);
     }
 
+    [Theory]
+    [InlineData("{ \"steps\": [ { \"name\": \"Settings\", \"SiteName\": \"Shop\" }, { \"name\": \"settings\" } ] }", null)]
+    [InlineData("{ \"steps\": [ { \"name\": \"Settings\" }, { \"name\": \"Feature\", \"enable\": [\"X\"] } ] }", "'Feature'")]
+    [InlineData("{ \"steps\": [] }", "has no steps")]
+    [InlineData("not json", "not valid JSON")]
+    public void ApplySiteSettings_TakesOnlyARecipeOfSettingsSteps(string recipe, string refusal)
+    {
+        // Act: anything but Settings steps belongs to importOrchardCoreRecipe, which asks with its own description.
+        var problem = ApplySystemSettingsTool.OtherStepsOf(recipe);
+
+        // Assert
+        if (refusal is null)
+        {
+            Assert.Null(problem);
+        }
+        else
+        {
+            Assert.Contains(refusal, problem, StringComparison.Ordinal);
+            Assert.StartsWith("Nothing was applied", problem, StringComparison.Ordinal);
+        }
+    }
+
     private static AIFunction Create(string toolName)
         => toolName switch
         {

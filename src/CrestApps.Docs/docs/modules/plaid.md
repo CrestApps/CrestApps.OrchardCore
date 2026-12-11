@@ -82,6 +82,8 @@ Releasing a batch:
 3. Authorizes and creates one credit transfer per disbursement from the Plaid Ledger (`ppd` for a person, `ccd` for a business; standard or Same Day ACH). The disbursement id is the authorization's idempotency key and the authorization is the transfer's, so releasing again after a failure never pays anyone twice. A declined or refused transfer fails that disbursement with Plaid's reason; a refusal before anything was sent that isn't about one account (wrong keys, a product that is off) leaves the batch unsent.
 4. Keeps the transfer id as the disbursement's trace number.
 
+Plaid settles its own batches from these events (the provider's `SettlesItself`), so **Mark paid** on Disbursement Batches and the `settleDisbursementBatch` AI tool refuse a Plaid Transfer batch.
+
 Plaid sends a transfer at once, so a batch can't be released more than **Send at most this many days early** (3 by default) before its arrival date.
 
 Settlements and returns come back through `/transfer/event/sync`, run on Plaid's `TRANSFER: TRANSFER_EVENTS_UPDATE` webhook and every 30 minutes by the **Plaid transfer events** background task. A `settled` event settles the disbursement, `returned` marks it returned with the bank's return code, `failed` and `cancelled` close it, and a batch with nothing left in flight is settled. Set the Transfer webhook in the Plaid dashboard to this tenant's webhook URL from **Settings** → **Plaid**.
@@ -129,3 +131,7 @@ services.AddPlaidWebhookHandler<BankFeedWebhookHandler>();
 ## Extending
 
 `AddPlaidCore()` registers everything but two host services, which the module provides: `IPlaidCredentialsProvider` (reads `PlaidSettings` and the named Orchard secret, registered only when no other provider is) and `IPlaidLinkSite` (builds the link token request from the current request). Another host can register its own.
+
+## AI tool
+
+With the Orchard Core AI Agent feature on, `testPlaidConnection` tests the saved settings as the **Test** button of **Settings** → **Plaid** does, through the same `PlaidConnectionTester` (Plaid.Core): it asks Plaid for a link token and says whether the settings work, what Plaid refused (its error type and code) or that Plaid is not set up. It needs `ManagePlaidSettings`, changes nothing and never returns the secret or the token. Banking's **Banking Agent** carries it.

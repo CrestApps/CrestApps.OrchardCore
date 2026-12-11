@@ -147,43 +147,12 @@ public sealed class SubscriptionPartDisplayDriver : ContentPartDisplayDriver<Sub
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (model.InitialAmount.HasValue && model.InitialAmount.Value < 0)
+        foreach (var (field, message) in SubscriptionBillingEditor.Validate(model, S))
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialAmount), S["Initial Amount cannot be negative."]);
+            context.Updater.ModelState.AddModelError(Prefix, field, message);
         }
 
-        if (model.InitialAmount > 0 && string.IsNullOrWhiteSpace(model.InitialAmountDescription))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.InitialAmount), S["Initial Amount Description is required."]);
-        }
-
-        if (model.BillingDuration < 1)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillingDuration), S["Billing Duration cannot be less than one."]);
-        }
-
-        if (model.BillingCycleLimit.HasValue && model.BillingCycleLimit.Value < 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.BillingCycleLimit), S["Billing Cycle Limit cannot be negative."]);
-        }
-
-        if (model.SubscriptionDayDelay.HasValue && model.SubscriptionDayDelay.Value < 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.SubscriptionDayDelay), S["Subscription Day Delay cannot be negative."]);
-        }
-
-        if (model.TrialDays.HasValue && model.TrialDays.Value < 0)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.TrialDays), S["Trial Days cannot be negative."]);
-        }
-
-        part.InitialAmountDescription = model.InitialAmountDescription;
-        part.InitialAmount = model.InitialAmount;
-        part.BillingDuration = model.BillingDuration;
-        part.DurationType = model.DurationType;
-        part.BillingCycleLimit = model.BillingCycleLimit;
-        part.SubscriptionDayDelay = model.SubscriptionDayDelay;
-        part.TrialDays = model.TrialDays;
+        SubscriptionBillingEditor.Apply(part, model);
 
         return Edit(part, context);
     }

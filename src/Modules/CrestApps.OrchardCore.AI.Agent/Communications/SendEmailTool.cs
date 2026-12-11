@@ -54,7 +54,7 @@ public sealed class SendEmailTool : AIFunction
     """);
     public override string Name => TheName;
 
-    public override string Description => "Sends an email";
+    public override string Description => "Sends one email to one person. A newsletter or mail to a mailing list or segment goes through sendMarketingCampaign or sendMessagingBroadcast instead.";
 
     public override JsonElement JsonSchema => _jsonSchema;
 

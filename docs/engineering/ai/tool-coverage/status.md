@@ -1,10 +1,33 @@
 # Build status: AI tools (phase 1, tools only)
 
+<!-- current-reference -->
+
+The original audit and delivery notes below describe PR #1334. For issue #1412, use the [current agent roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster), [tool reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) and the current registration tables in the area catalogs.
+
+## Follow-up coverage
+
+With all contributing features present, the registrations include 105 agents, 1271 visible tool names and 86 record kinds. Counts describe registration. They do not imply that every feature is enabled on a tenant or that every operation has been exercised on a live site.
+
+- Learning, surveys, finance, mailing lists and consent have their own feature registrations. Email preferences can be called directly without the store.
+- Payroll and banking distinguish schema discovery and validation from approved saves. Payroll also requires password confirmation. Reader pairing keeps the code on the private page.
+- Tax rules and tables, income tax rules, registers, ticket boards and approval policies retain dedicated editors for creation constraints or structured lists. These are exceptions to the general preference for generic setup records.
+- The 36 Orchard Core operations requiring module-only types remain deferred pending upstream contracts or a decision on a bridge. Operations excluded in the earlier maintainer review remain outside this follow-up. The overlapping live status work and assistant-authored feedback votes are also excluded.
+
+<!-- end current-reference -->
+
 Part of the [AI tool coverage plan](README.md). This file records what was actually built, batch by batch, against the catalog. Where it and a catalog file disagree about a built tool, this file describes the code.
 
 Phase 1 builds tools only; no agent templates are added or changed. Existing tools are not renamed, replaced or changed. Nothing in this file was run against a live site: every tool is covered by unit tests with service doubles or in-memory stores.
 
 Pull request #1334 delivers phase 1 (the tools, batch by batch below) and phase 2 (agents, per-agent permissions and the record tools; see [phase-2-plan.md](phase-2-plan.md)). What is left is tracked in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412); each follow-up pull request adds its section here and ticks its part there.
+
+## Ticket and payroll details
+
+The ticket tools separate staff permissions from portal access. Shared board changes, workflow actions, approval decisions, merges and deletes require approval. Business Hours owns schedule management and keeps the old save name available. Service level policies use dedicated tools because the targets form a grid.
+
+Payroll tools check password confirmation before returning pay information. The operations catalog lists the pay run, filing and self-service tools.
+
+The Orchard Core items that require module assembly types remain deferred. An upstream contract or a separately reviewed integration would be needed for those items.
 
 ## How tools find the caller
 
@@ -89,7 +112,7 @@ Almost every deferral has one cause: the service the admin page uses exists only
 | `listThemes`, `setTheme` | 4 | `ISiteThemeService` (Themes module) |
 | `runGraphQLQuery` | 4 | Execution is private to `GraphQLMiddleware` |
 | `sendUserAccountEmail` (merges `sendUserVerificationEmail` and `sendUserPasswordResetEmail`) | 5, fix-site | No separate email tools were ever built, so there was nothing to merge. Both emails are sent by `UserEmailService` in the OrchardCore.Users module assembly (the email templates, the confirmation link and the reset token flow of `EmailConfirmationController` and `ResetPasswordController`); `OrchardCore.Users.Core` and `OrchardCore.Users.Abstractions` 4.0.0-preview-19225 have no email service (checked in the package), and this repository's `CrestApps.OrchardCore.Users.Core` and `CrestApps.OrchardCore.Users.Abstractions` hold only user search, display names, avatars and role grants (decision D5) |
-| Passkeys in `resetUserSignInFactors` (was `removeUserPasskeys`) | 5, fix-site | The Orchard Core version in use (4.0.0-preview-19225) has no passkeys in `OrchardCore.Users.Core` or `OrchardCore.Users.Abstractions`; the tool's description says so and a `passkeys` factor is refused with that reason |
+| Passkeys in `resetUserSignInFactors` (was `removeUserPasskeys`) | 5, fix-site | Deferred when the Orchard Core version in use (4.0.0-preview-19225) had no passkeys. 4.0.0-preview-19250 has them (`UserStore` implements `IUserPasskeyStore<IUser>`); the tool still refuses a `passkeys` factor and says a person removes passkeys on the admin page. Issue #1412 part O3 adds it |
 | `getOpenIdSettings`, `updateOpenIdSettings`, `getCorsSettings`, `updateCorsSettings` | 6, 7 | OpenID server and validation settings and CORS have their own documents and pages, outside the generic settings tools. The OpenID client settings are reachable through `getSiteSettings` and `updateSiteSettings` |
 | `arrangeAdminDashboardWidgets` | 7 | The logic is in `DashboardController.Update`; `DashboardPart` is a module type |
 | `deleteAdminMenu` | 7 | `IAdminMenuService` (AdminMenu module) |
@@ -1738,3 +1761,18 @@ Each refuses a caller who is not signed in, so an anonymous chat and a run with 
 - Web crawlers fetch any address the server can reach: neither the crawler editor, the sitemap strategy nor the crawler's `HttpClient` blocks internal or loopback hosts. The crawler tools check what the editor checks and say so; an egress check belongs in the crawler's HTTP client.
 - On this machine the shared compiler server produced bogus Razor errors (tag helpers not found) in batch 14; building with `-p:UseSharedCompilation=false -p:UseRazorBuildServer=false` worked.
 - Scheduling registers `SchedulingResourceStaffHandler` (`ICatalogEntryHandler<SchedulingResource>`, with Staff on) to fill a staff resource's name and time zone from the staff record and give the person the Bookable capability, but nothing runs it: the Scheduling Resources page, the recipe step and the `schedulingResource` record kind all save through `SchedulingResourceStore`, a `DocumentCatalog` that runs no catalog handlers. The record kind does what the page does; the handler needs a catalog manager (or a call from the store) to take effect.
+
+## Follow-up (issue #1412), wave 0: defects in the existing tools
+
+A second audit (2026-12-07) re-checked every row of issue #1412 against the code after the 50 pull requests merged since #1334, and found defects in tools that already exist. Wave 0 fixes them before any new tool.
+
+| Fix | What changed |
+| --- | --- |
+| Secrets in the settings tools | `[SensitiveValue]` on the invoicing **Default terms**, the bank account editor's account and routing numbers, the Nacha origin's routing fields, payroll tax ids and employer registration account ids. `EditorReplay` treats a text whose name holds `signingkey` as a secret, and a non-text value marked `[SensitiveValue]` as fixed (neither shown nor set), which covers the inbound e-mail **Regenerate webhook key** switch. Guarded by `SensitiveEditorFieldTests`. |
+| Pay behind a confirmed password | `PayrollAIToolBase` and the pay part of `getStaffMember` ask `IPasswordConfirmation` first and give the confirmation link (`PasswordConfirmationRequests`, `CrestApps.OrchardCore.Users.Core`). The cookie is read from the chat connection's request, so after confirming, the page reloads and the chat reconnects with it. |
+| `saveReportDesign` dropped designer settings | `ReportDesignMerge` keeps what a change leaves out of a column, filter, visual, container or named query with a stored id; the schema takes the newer settings. `saveReportView` merges the same way. `runReport` and `exportReport` take `exclude` and `sort`. |
+| #1369 regressions | `sendMarketingCampaign` sends mailing-list campaigns; `saveCustomer` records marketing changes through `IConsentService`; `checkContactConsent` and `recordContactOptOut` take a `purpose`. |
+| Work order tools gated on Dispatch | `workOrderCreate`, `workOrderStatus` and `workOrderSummarize` moved to Work Orders (`WorkOrderFieldTools.cs`); visits through `IDispatchService` when Dispatch is on; times through `ILocalClock`. |
+| Smaller fixes | Ticket tools read `IUserAccessor` first; `applySiteSettings` takes only Settings steps; user-access-agent carries `getRole` instead of `getRoleInfo`; settings tools on seo-, ai-models-, ai-integrations- and field-service-setup-agent; record tools on ai-operations-agent for the AI quality kinds; `listAIProfiles` on ai-knowledge-agent; `[BindNever]` on the DNC registry list; texts about passkeys and `exportDeploymentPlan`. |
+
+Moved to their parts: the business-hours and service-level delete checks go with C3 (`deleteBusinessHoursSchedule`, `deleteServiceLevelPolicy`), which need a usage seam across about seven modules; moving `listOverdueLearners` and `listLearnersExpiringSoon` to the Learning module goes with L1, with the lister they use.

@@ -9,15 +9,15 @@ namespace CrestApps.OrchardCore.Orders;
 
 /// <summary>
 /// Adds the Orders Agent and the Payments Agent while the Orders and AI features are on. The tools for returns, gift
-/// cards, shipments, downloads, register shifts, fundraising, payments, store credit, loyalty points and Stripe join
-/// when their features are on.
+/// cards, shipments, downloads, fundraising, payments, store credit, loyalty points and Stripe join when their features
+/// are on.
 /// </summary>
 [Feature(OrderConstants.Features.Orders)]
 [RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIAgentStartup : StartupBase
 {
     /// <summary>
-    /// The name of the agent for orders, returns, downloads and register shifts.
+    /// The name of the agent for orders, sales totals, returns, downloads and fundraising campaigns.
     /// </summary>
     public const string OrdersAgentName = "orders-agent";
 
@@ -43,15 +43,18 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent(OrdersAgentName, agent =>
         {
             agent.DisplayText = S["Orders Agent"];
-            agent.Description = S["Works with the store's orders: finds and reads orders, explains why one is stuck, unpaid or not shipped, creates and changes draft orders and quotes and emails their invoices, cancels orders, resends order confirmations, and shows what an order still has to ship. It also approves, declines and receives return requests, resets or revokes buyers' download links, reads register shifts and declares their tips, and reports a fundraising campaign's progress. Hand it any job about orders, draft orders, quotes, returns, download links, register shifts or a campaign's donations. Pass the order numbers or ids, the customer's email, the products and quantities, and any dates, messages or reasons the user gave."];
+            agent.Description = S["Works with the store's orders: finds and reads orders, explains why one is stuck, unpaid or not shipped, creates and changes draft orders and quotes and emails their invoices, cancels orders, resends order confirmations, emails a buyer who left a checkout unpaid its recovery email, and shows what an order still has to ship. It also sums the sales of a period, approves, declines and receives return requests, resets or revokes buyers' download links, and reports and sets up fundraising campaigns. Hand it any job about orders, draft orders, quotes, abandoned checkouts, sales totals, returns, download links or a campaign's donations and settings. Pass the order numbers or ids, the customer's email, the products and quantities, the period, and any dates, messages or reasons the user gave."];
             agent.Instructions = """
-                You work with the store's orders, returns, download links and register shifts.
+                You work with the store's orders, returns, download links, sales totals and fundraising campaigns.
                 - Find the order with listOrders and read it with getOrder before you change, cancel or resend anything. Use diagnoseOrder when the job asks why an order is stuck, unpaid or not shipped.
                 - saveDraftOrder can price the lines without saving; do that when the job only asks what a draft order or quote would cost. sendOrderInvoice then emails the buyer the link to review and pay it.
                 - cancelOrder never refunds and can't be undone; say in your report that what was paid is still refundable.
+                - sendCheckoutRecoveryEmail emails a buyer who left a checkout unpaid, once per order; it refuses a paid order, one already reminded and a buyer who paid since.
+                - getSalesSummary sums the orders paid in a period, per currency; never add amounts of different currencies together. Days are in the site's time zone.
                 - Read the return with getOrderReturn before you approve or decline it with updateOrderReturnStatus or record its items with receiveOrderReturn. Neither refunds.
                 - When a buyer's download link doesn't work, list the order's entitlements with listOrderDownloads, then reset or revoke one with setOrderDownloadAccess.
-                - Read the closed shift with listRegisterShifts before you declare or correct its tips with declareShiftTips.
+                - Report a campaign's progress with getFundraisingCampaignProgress; change its goal, end date, suggested amounts, least gift or tax receipts with saveFundraisingCampaignSettings, which saves a draft unless the job says to publish.
+                - Register shifts and their tips belong to the point-of-sale agent.
                 """;
 
             agent.AddTools(
@@ -62,6 +65,8 @@ public sealed class AIAgentStartup : StartupBase
                 CancelOrderTool.TheName,
                 ResendOrderConfirmationTool.TheName,
                 SendOrderInvoiceTool.TheName,
+                SendCheckoutRecoveryEmailTool.TheName,
+                GetSalesSummaryTool.TheName,
                 ListOrderReturnsTool.TheName,
                 GetOrderReturnTool.TheName,
                 UpdateOrderReturnStatusTool.TheName,
@@ -69,9 +74,8 @@ public sealed class AIAgentStartup : StartupBase
                 "getOrderFulfillment",
                 "listOrderDownloads",
                 "setOrderDownloadAccess",
-                "listRegisterShifts",
-                "declareShiftTips",
-                "getFundraisingCampaignProgress");
+                "getFundraisingCampaignProgress",
+                "saveFundraisingCampaignSettings");
         });
 
         services.AddAIAgent(PaymentsAgentName, agent =>

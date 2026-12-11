@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.AI.Agent.BackgroundTasks;
 using CrestApps.OrchardCore.AI.Agent.DataLocalization;
+using CrestApps.OrchardCore.AI.Agent.Settings;
 using CrestApps.OrchardCore.AI.Agent.UrlRewriting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -26,6 +27,7 @@ public sealed class OrchardSiteOperationsToolRegistrationTests
         DeleteUrlRewriteRuleTool.TheName,
         ListDynamicTranslationsTool.TheName,
         SaveDynamicTranslationsTool.TheName,
+        GetTranslationStatisticsTool.TheName,
     ];
 
     public static TheoryData<string, bool> Tools => new()
@@ -37,6 +39,7 @@ public sealed class OrchardSiteOperationsToolRegistrationTests
         { DeleteUrlRewriteRuleTool.TheName, true },
         { ListDynamicTranslationsTool.TheName, false },
         { SaveDynamicTranslationsTool.TheName, false },
+        { GetTranslationStatisticsTool.TheName, false },
     };
 
     [Theory]
@@ -64,7 +67,7 @@ public sealed class OrchardSiteOperationsToolRegistrationTests
     [Theory]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.BackgroundTasksToolsStartup), 2)]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.UrlRewritingToolsStartup), 3)]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.DataLocalizationToolsStartup), 2)]
+    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.DataLocalizationToolsStartup), 3)]
     public void EachFeatureStartup_RegistersItsTools(Type startupType, int expectedCount)
     {
         // Act

@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.PointOfSale.Models;
 using CrestApps.OrchardCore.PointOfSale.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.PointOfSale;
@@ -14,9 +15,11 @@ namespace CrestApps.OrchardCore.PointOfSale;
 /// <summary>
 /// Registers the Point of Sale AI tools when the Point of Sale and AI features are on, all under
 /// <c>ManageRegisters</c> as Commerce › Point of sale: <c>listRegisterShifts</c>, and the registers and departments as
-/// read-only kinds of the generic record tools (<c>posRegister</c>, <c>posDepartment</c>). Their admin pages bind their
-/// own view models instead of display drivers, so the editor replay cannot write them yet; they are changed on the pages
-/// or with the Registers and PosDepartments recipe steps.
+/// kinds of the generic record tools (<c>posRegister</c>, <c>posDepartment</c>). A department is written through
+/// <c>saveRecord</c>, which replays the department editor (a display driver of the department itself that checks its
+/// rules), and removed with <c>deleteRecord</c>. A register is read here and written with <c>saveRegister</c>
+/// (<see cref="RegistersAIToolsStartup"/>), because its department keys are a list of rows the record tools take
+/// whole.
 /// </summary>
 [Feature(PosConstants.Feature)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -44,7 +47,7 @@ public sealed class AIToolsStartup : StartupBase
 
         services.AddAIRecordKind<Register>("posRegister", kind => kind
             .WithTitle(S["Register"])
-            .WithDescription(S["a point of sale register (till): the stock location it sells from, the store address that taxes its sales, its currency, the roles whose members may sell at it, whether it is enabled, and its department keys. Read-only here; registers are changed on Commerce › Point of sale › Registers"])
+            .WithDescription(S["a point of sale register (till): the stock location it sells from, the store address that taxes its sales, its currency, the roles whose members may sell at it, whether it is enabled, and its department keys. Add or change one with saveRegister"])
             .WithPermission(PosPermissions.ManageRegisters)
             .FindUsing((services, id, cancellationToken) => services.GetRequiredService<IRegisterStore>().FindByIdAsync(id, cancellationToken))
             .ListUsing((services, query, cancellationToken) => ListAsync(services.GetRequiredService<IRegisterStore>(), register => register.Name, query, cancellationToken))
@@ -61,13 +64,18 @@ public sealed class AIToolsStartup : StartupBase
                 isEnabled = register.IsEnabled,
                 keys = register.Keys.Select(key => new { departmentId = key.DepartmentId, label = key.Label, presetAmount = key.PresetAmount }),
             })
-            .ReadOnly());
+            .ReadOnly(saveWith: SaveRegisterTool.TheName));
 
         services.AddAIRecordKind<PosDepartment>("posDepartment", kind => kind
             .WithTitle(S["Point of sale department"])
-            .WithDescription(S["a department registers ring amounts up in (such as Gift wrapping), with its number, tax category, color, minimum and maximum amount, position and enabled flag. Read-only here; departments are changed on Commerce › Point of sale › Departments"])
+            .WithDescription(S["a department registers ring amounts up in (such as Gift wrapping), with its number (unique), tax category code, key color (a hex color such as #2E7D32), least and most amount one ring-up can be, position of its key and whether it is on. Removing one keeps its past sales and drops its key from registers"])
             .WithPermission(PosPermissions.ManageRegisters)
             .FindUsing((services, id, cancellationToken) => services.GetRequiredService<IPosDepartmentStore>().FindByIdAsync(id, cancellationToken))
+            .NewUsing(NewDepartmentAsync)
+            // The display driver validates the submitted fields. This kind uses a store without a catalog manager.
+            .ValidateUsing((_, _, _) => ValueTask.FromResult(new ValidationResultDetails()))
+            .SaveUsing(SaveDepartmentAsync)
+            .DeleteUsing((services, department, cancellationToken) => services.GetRequiredService<IPosDepartmentStore>().DeleteAsync(department, cancellationToken))
             .ListUsing((services, query, cancellationToken) => ListAsync(services.GetRequiredService<IPosDepartmentStore>(), department => department.Name, query, cancellationToken))
             .WithProjection(department => new
             {
@@ -81,7 +89,33 @@ public sealed class AIToolsStartup : StartupBase
                 position = department.Position,
                 isEnabled = department.IsEnabled,
             })
-            .ReadOnly());
+            .UseEditorReplay());
+    }
+
+    // As the page's Add: a new department is on and its key comes after every other one.
+    private static async ValueTask<PosDepartment> NewDepartmentAsync(IServiceProvider services, CancellationToken cancellationToken)
+        => new()
+        {
+            ItemId = IdGenerator.GenerateId(),
+            CreatedUtc = services.GetRequiredService<IClock>().UtcNow,
+            Position = await services.GetRequiredService<PosDepartmentEditorRules>().GetNextPositionAsync(cancellationToken),
+        };
+
+    // As the page's Save: a new department is added, a changed one is stamped and updated.
+    private static async ValueTask SaveDepartmentAsync(IServiceProvider services, PosDepartment department, bool isNew, CancellationToken cancellationToken)
+    {
+        var departments = services.GetRequiredService<IPosDepartmentStore>();
+
+        department.ModifiedUtc = services.GetRequiredService<IClock>().UtcNow;
+
+        if (isNew)
+        {
+            await departments.CreateAsync(department, cancellationToken);
+
+            return;
+        }
+
+        await departments.UpdateAsync(department, cancellationToken);
     }
 
     // The register and department lists are short setup catalogs: filtered by name and paged in memory, in name order.

@@ -20,6 +20,7 @@ public sealed class CourseworkSubmissionController : Controller
     private readonly IAuthorizationService _authorizationService;
     private readonly CourseworkLearnerResolver _learnerResolver;
     private readonly ISubmissionService _submissions;
+    private readonly CourseworkErrorText _errorText;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -30,18 +31,21 @@ public sealed class CourseworkSubmissionController : Controller
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="learnerResolver">Finds the learner's enrollment for a coursework item.</param>
     /// <param name="submissions">The submission service.</param>
+    /// <param name="errorText">The text of the submission errors.</param>
     /// <param name="notifier">The notifier.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     public CourseworkSubmissionController(
         IAuthorizationService authorizationService,
         CourseworkLearnerResolver learnerResolver,
         ISubmissionService submissions,
+        CourseworkErrorText errorText,
         INotifier notifier,
         IHtmlLocalizer<CourseworkSubmissionController> htmlLocalizer)
     {
         _authorizationService = authorizationService;
         _learnerResolver = learnerResolver;
         _submissions = submissions;
+        _errorText = errorText;
         _notifier = notifier;
         H = htmlLocalizer;
     }
@@ -131,28 +135,7 @@ public sealed class CourseworkSubmissionController : Controller
     }
 
     private LocalizedHtmlString ErrorText(string error)
-        => error switch
-        {
-            SubmissionErrors.NotEnrolled => H["You need an active enrollment in the course to hand in work."],
-            SubmissionErrors.NotCoursework => H["This is not coursework of your course."],
-            SubmissionErrors.AccessEnded => H["Your access to this course has ended, so work can no longer be handed in."],
-            SubmissionErrors.NotAvailableYet => H["This coursework is not open to you yet."],
-            SubmissionErrors.Empty => H["Type your answer or choose a file to hand in."],
-            SubmissionErrors.TextRequired => H["Type your answer to hand in."],
-            SubmissionErrors.FilesRequired => H["Choose a file to hand in."],
-            SubmissionErrors.FilesNotAllowed => H["This coursework takes typed answers only, not files."],
-            SubmissionErrors.ExtensionNotAllowed => H["A file is of a type this coursework does not take."],
-            SubmissionErrors.FileTooLarge => H["A file is larger than this coursework allows."],
-            SubmissionErrors.TooManyFiles => H["You chose more files than this coursework allows."],
-            SubmissionErrors.TextTooLong => H["Your answer is too long."],
-            SubmissionErrors.FileRefused => H["A file was refused, for instance by the virus scanner. Nothing was handed in."],
-            SubmissionErrors.AlreadySubmitted => H["You already handed this work in. You can hand it in again only if a grader returns it."],
-            SubmissionErrors.AlreadyGraded => H["Your work is graded, so it cannot be handed in again."],
-            SubmissionErrors.Busy => H["Your work is being saved. Try again in a moment."],
-            SubmissionErrors.Closed => H["This coursework no longer takes work: it closed some days after the due date."],
-            SubmissionErrors.SignOffOnly => H["Nothing is handed in for this coursework: a grader signs it off."],
-            _ => H["Your work could not be handed in."],
-        };
+        => H["{0}", _errorText.ForLearner(error)];
 
     private LocalRedirectResult BackToCoursework(CourseworkLearner learner)
     {

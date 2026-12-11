@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Core;
@@ -49,7 +50,7 @@ internal sealed class DeleteSharedVoicemailTool : ContactCenterSetupToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var id = new ContactCenterToolArguments(arguments).GetString("id");
+        var id = new CatalogToolArguments(arguments).GetString("id");
 
         if (id is null)
         {

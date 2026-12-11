@@ -62,6 +62,17 @@ public sealed class AuthoringResult
 /// </summary>
 public sealed class LearningAuthoringAssistant
 {
+    /// <summary>
+    /// The content types of the lessons the assistant drafts questions from and translates: lessons with a title and an
+    /// HTML body.
+    /// </summary>
+    public static readonly IReadOnlyList<string> LessonTypes =
+    [
+        LearningConstants.ContentTypes.PageLesson,
+        LearningConstants.ContentTypes.VideoLesson,
+        LearningConstants.ContentTypes.FileLesson,
+    ];
+
     private readonly ILearningAICompleter _completer;
     private readonly IContentManager _contentManager;
     private readonly IHtmlSanitizerService _htmlSanitizer;

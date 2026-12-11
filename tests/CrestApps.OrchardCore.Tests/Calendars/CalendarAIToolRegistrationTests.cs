@@ -13,7 +13,7 @@ namespace CrestApps.OrchardCore.Tests.Calendars;
 /// <summary>
 /// The new calendar AI tools are registered by the feature that owns their page, with a title, a description and the
 /// Calendar category, and ask for approval where they save a calendar (its visibility and owner decide who sees it),
-/// share, delete, email attendees or reset a feed address.
+/// share, delete, email attendees, reset a feed address or connect a calendar to an outside calendar.
 /// The six tools that existed before are unchanged.
 /// </summary>
 public sealed class CalendarAIToolRegistrationTests
@@ -33,6 +33,10 @@ public sealed class CalendarAIToolRegistrationTests
         (DeleteCalendarCategoryTool.ToolName, true, typeof(CalendarManagementAIToolsStartup)),
         (GetTeamAvailabilityTool.ToolName, false, typeof(TeamCalendarsAIToolsStartup)),
         (ResetCalendarFeedAddressTool.ToolName, true, typeof(CalendarFeedsAIToolsStartup)),
+        (ExportCalendarTool.ToolName, false, typeof(CalendarFeedsAIToolsStartup)),
+        (ImportCalendarEventsTool.ToolName, false, typeof(CalendarFeedsAIToolsStartup)),
+        (SetCalendarSubscriptionTool.ToolName, true, typeof(CalendarExternalAIToolsStartup)),
+        (SyncCalendarSubscriptionTool.ToolName, false, typeof(CalendarExternalAIToolsStartup)),
     ];
 
     private static readonly Dictionary<Type, string> _features = new()
@@ -40,6 +44,7 @@ public sealed class CalendarAIToolRegistrationTests
         [typeof(CalendarManagementAIToolsStartup)] = CalendarsConstants.Features.Calendars,
         [typeof(TeamCalendarsAIToolsStartup)] = CalendarsConstants.Features.Teams,
         [typeof(CalendarFeedsAIToolsStartup)] = CalendarsConstants.Features.Feeds,
+        [typeof(CalendarExternalAIToolsStartup)] = CalendarsConstants.Features.External,
     };
 
     public static TheoryData<string, bool> Tools
@@ -102,16 +107,16 @@ public sealed class CalendarAIToolRegistrationTests
     }
 
     [Fact]
-    public void NewStartups_RegisterThirteenToolsWithEightApprovals_AndTheSixExistingToolsAreUnchanged()
+    public void NewStartups_RegisterSeventeenToolsWithNineApprovals_AndTheSixExistingToolsAreUnchanged()
     {
         // Act
         var tools = _features.Keys.SelectMany(startup => GetTools(startup).Values).ToList();
         var existing = GetTools(typeof(AIToolsStartup));
 
         // Assert
-        Assert.Equal(13, tools.Count);
-        Assert.Equal(13, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
-        Assert.Equal(8, tools.Count(tool => tool.RequiresApproval));
+        Assert.Equal(17, tools.Count);
+        Assert.Equal(17, tools.Select(tool => tool.Name).Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal(9, tools.Count(tool => tool.RequiresApproval));
         Assert.Equal(
             [CancelCalendarEventTool.ToolName, CreateCalendarEventTool.ToolName, FindCalendarEventsTool.ToolName, FindFreeTimeTool.ToolName, ListCalendarsTool.ToolName, MoveCalendarEventTool.ToolName],
             existing.Keys.Order(StringComparer.Ordinal));
@@ -135,6 +140,10 @@ public sealed class CalendarAIToolRegistrationTests
             DeleteCalendarCategoryTool.ToolName => new DeleteCalendarCategoryTool(),
             GetTeamAvailabilityTool.ToolName => new GetTeamAvailabilityTool(),
             ResetCalendarFeedAddressTool.ToolName => new ResetCalendarFeedAddressTool(),
+            ExportCalendarTool.ToolName => new ExportCalendarTool(),
+            ImportCalendarEventsTool.ToolName => new ImportCalendarEventsTool(),
+            SetCalendarSubscriptionTool.ToolName => new SetCalendarSubscriptionTool(),
+            SyncCalendarSubscriptionTool.ToolName => new SyncCalendarSubscriptionTool(),
             _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, "Unknown tool."),
         };
 

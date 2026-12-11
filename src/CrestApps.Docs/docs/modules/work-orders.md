@@ -111,6 +111,15 @@ Work Orders links up with three other features when they are on.
 
 The `WorkOrders` recipe step creates or updates, by `ItemId`, checklists (`Checklists`), sub-statuses (`SubStatuses`), types (`Types`, which name their checklists and service level policy by id) and, with Service Agreements on, agreements with visits (`Agreements`, in the form Work Orders kept them, made as agreements of the Agreements module with their visits as terms). The **Work order settings** deployment step exports them, the agreements with visits only when asked, since their customers, places and assets must be on the other site too; the `Agreements` step of the Agreements module carries every agreement. Policies travel in the `ServiceLevelPolicies` step of [Service Levels](service-levels.md); put it before the `WorkOrders` step. A `ServiceLevels` section in an older `WorkOrders` step is still read and copied to shared policies. Work orders themselves aren't exported: they carry numbers and service level timers of the site they belong to.
 
+## AI tools
+
+With the Orchard Core AI Agent feature on, the **Work Orders Agent** (`work-orders-agent`) and the **Field Service Setup Agent** (`field-service-setup-agent`) carry the work order tools, under **Field Service**, each with the permission of its admin page. Besides finding, changing, moving, answering, completing and closing work orders, they:
+
+- make a follow-up work order for the same customer, place and assets (`createFollowUpWorkOrder`), as the Follow-up button does;
+- record who signed off a work order by their typed name (`signWorkOrder`, asks for approval), as the Sign form does;
+- add a photo or document already in the media library (`attachWorkOrderFile`);
+- set the technicians a work order prefers and excludes with `updateWorkOrder` (staff member IDs; someone excluded is taken off the preferred list, through `WorkOrderTechnicians`, which the Technicians card uses too).
+
 ## Permissions
 
 <YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />

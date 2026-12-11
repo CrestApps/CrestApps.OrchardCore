@@ -19,10 +19,7 @@ namespace CrestApps.OrchardCore.AI.Workflows.Models;
 public sealed class RerunConversationAnalysisTask : TaskActivity<RerunConversationAnalysisTask>
 {
     private readonly IWorkflowExpressionEvaluator _expressionEvaluator;
-    private readonly IAIChatSessionManager _sessionManager;
-    private readonly IAIChatSessionPromptStore _promptStore;
-    private readonly IAIProfileManager _profileManager;
-    private readonly AIChatSessionPostCloseProcessor _postCloseProcessor;
+    private readonly AIConversationReanalysisService _reanalysisService;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -39,18 +36,12 @@ public sealed class RerunConversationAnalysisTask : TaskActivity<RerunConversati
     /// <param name="stringLocalizer">The string localizer.</param>
     public RerunConversationAnalysisTask(
         IWorkflowExpressionEvaluator expressionEvaluator,
-        IAIChatSessionManager sessionManager,
-        IAIChatSessionPromptStore promptStore,
-        IAIProfileManager profileManager,
-        AIChatSessionPostCloseProcessor postCloseProcessor,
+        AIConversationReanalysisService reanalysisService,
         ILogger<RerunConversationAnalysisTask> logger,
         IStringLocalizer<RerunConversationAnalysisTask> stringLocalizer)
     {
         _expressionEvaluator = expressionEvaluator;
-        _sessionManager = sessionManager;
-        _promptStore = promptStore;
-        _profileManager = profileManager;
-        _postCloseProcessor = postCloseProcessor;
+        _reanalysisService = reanalysisService;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -81,31 +72,19 @@ public sealed class RerunConversationAnalysisTask : TaskActivity<RerunConversati
             ? null
             : (await _expressionEvaluator.EvaluateAsync(new WorkflowExpression<string>(SessionId), workflowContext, null))?.Trim();
 
-        var session = string.IsNullOrEmpty(sessionId) ? null : await _sessionManager.FindByIdAsync(sessionId);
-        var profile = string.IsNullOrEmpty(session?.ProfileId) ? null : await _profileManager.FindByIdAsync(session.ProfileId);
+        var result = await _reanalysisService.ReanalyzeAsync(sessionId);
 
-        if (session is null || profile is null)
+        if (result.Status == AIConversationReanalysisStatus.NotFound)
         {
             return Outcome("Not found");
         }
 
-        Reset(session);
-
-        if (!_postCloseProcessor.QueueIfNeeded(profile, session))
+        if (result.Status == AIConversationReanalysisStatus.NothingToAnalyze)
         {
             return Outcome("Nothing to analyze");
         }
 
-        try
-        {
-            var prompts = await _promptStore.GetPromptsAsync(session.SessionId);
-            await _postCloseProcessor.ProcessAsync(profile, session, prompts);
-        }
-        finally
-        {
-            // Whatever was redone is kept; what failed is retried by the session close task like any other.
-            await _sessionManager.SaveAsync(session);
-        }
+        var session = result.Session;
 
         workflowContext.Output["Results"] = session.PostSessionResults;
         workflowContext.Output["Variables"] = new Dictionary<string, string>(session.GetConversationVariables(), StringComparer.OrdinalIgnoreCase);
@@ -125,11 +104,5 @@ public sealed class RerunConversationAnalysisTask : TaskActivity<RerunConversati
     /// </summary>
     /// <param name="session">The session.</param>
     internal static void Reset(CrestApps.Core.AI.Models.AIChatSession session)
-    {
-        session.PostSessionResults.Clear();
-        session.IsPostSessionTasksProcessed = false;
-        session.IsConversionGoalsEvaluated = false;
-        session.PostSessionProcessingAttempts = 0;
-        session.PostSessionProcessingLastAttemptUtc = null;
-    }
+        => AIConversationReanalysisService.Reset(session);
 }

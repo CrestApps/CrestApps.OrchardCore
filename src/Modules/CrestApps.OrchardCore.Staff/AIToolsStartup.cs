@@ -7,7 +7,8 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.Staff;
 
 /// <summary>
-/// Adds the Staff AI tools when AI is on.
+/// Adds the staff search and reporting line AI tools when AI is on. Both read the caller from the chat (<c>IUserAccessor</c>)
+/// and answer what the Staff list and the staff profile show them.
 /// </summary>
 [RequireFeatures(AIFeatureIds.Agent)]
 public sealed class AIToolsStartup : StartupBase
@@ -27,14 +28,14 @@ public sealed class AIToolsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddCoreAITool<FindStaffTool>(FindStaffTool.ToolName)
-            .WithTitle(S["Find staff"])
-            .WithDescription(S["Finds the people who work for the business by name, job title, team or capability."])
+            .WithTitle(S["Find Staff"])
+            .WithDescription(S["Finds the people who work for the business by name, job title, team, capability, status or id, with paging, as the Staff list does; a manager sees the people they manage."])
             .WithCategory(S["Staff"])
             .Selectable();
 
         services.AddCoreAITool<ReportingLineTool>(ReportingLineTool.ToolName)
-            .WithTitle(S["Reporting line"])
-            .WithDescription(S["Gives who a person reports to and who reports to them."])
+            .WithTitle(S["Get Staff Reporting Line"])
+            .WithDescription(S["Gives who a person reports to and who reports to them: the signed-in person's own line, or that of someone they may see."])
             .WithCategory(S["Staff"])
             .Selectable();
     }

@@ -38,5 +38,18 @@ public sealed class NotificationsToolsStartup : StartupBase
             .WithDescription(S["Marks the calling user's notifications as read or unread, either the given ids or all of them."])
             .WithCategory(S["Communications"])
             .Selectable();
+
+        services.AddCoreAITool<GetMyNotificationPreferencesTool>(GetMyNotificationPreferencesTool.TheName)
+            .WithTitle(S["Get My Notification Preferences"])
+            .WithDescription(S["Shows the signed-in user's notification methods (which are on) and, for each type of notification, which methods it uses."])
+            .WithCategory(S["Notifications"])
+            .Selectable();
+
+        services.AddCoreAITool<SetMyNotificationPreferencesTool>(SetMyNotificationPreferencesTool.TheName)
+            .WithTitle(S["Set My Notification Preferences"])
+            .WithDescription(S["Turns the signed-in user's notification methods on or off, overall or for one type of notification, as the Notifications card of their profile does."])
+            .WithCategory(S["Notifications"])
+            .AsWrite()
+            .Selectable();
     }
 }

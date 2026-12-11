@@ -55,6 +55,11 @@ internal static class OmnichannelRecordKinds
     public const string AddressKind = "omnichannelAddress";
 
     /// <summary>
+    /// The record kind of an activity load (batch).
+    /// </summary>
+    public const string ActivityBatchKind = "activityBatch";
+
+    /// <summary>
     /// Describes a lead status.
     /// </summary>
     /// <param name="status">The lead status.</param>
@@ -351,4 +356,76 @@ internal static class OmnichannelRecordKinds
 
         return result;
     }
+
+    /// <summary>
+    /// Checks an activity load before its editor's values are saved: only a new load that has not started loading can
+    /// be changed, as the load's Edit page allows, and a load is created with <c>saveActivityBatch</c>, which gives it
+    /// its source.
+    /// </summary>
+    /// <param name="services">The services of the tool invocation.</param>
+    /// <param name="batch">The load, with the posted values bound.</param>
+    /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <returns>The outcome of the checks.</returns>
+    public static async ValueTask<ValidationResultDetails> ValidateActivityBatchAsync(IServiceProvider services, OmnichannelActivityBatch batch, CancellationToken cancellationToken)
+    {
+        var manager = services.GetRequiredService<ICatalogManager<OmnichannelActivityBatch>>();
+        var stored = string.IsNullOrEmpty(batch.ItemId)
+            ? null
+            : await manager.FindByIdAsync(batch.ItemId, cancellationToken);
+
+        if (stored is null || string.IsNullOrEmpty(stored.Source))
+        {
+            var refused = new ValidationResultDetails();
+            refused.Fail(new ValidationResult("A new activity load is created with saveActivityBatch, which gives it its source; then its settings are saved here."));
+
+            return refused;
+        }
+
+        if (stored.Status != OmnichannelActivityBatchStatus.New)
+        {
+            var refused = new ValidationResultDetails();
+            refused.Fail(new ValidationResult(stored.Status == OmnichannelActivityBatchStatus.Loaded
+                ? "This batch was already loaded and can't be edited. Copy it with saveActivityBatch to load the same records again."
+                : "This batch is being loaded and can't be edited."));
+
+            return refused;
+        }
+
+        return await manager.ValidateAsync(batch, cancellationToken) ?? new ValidationResultDetails();
+    }
+
+    /// <summary>
+    /// Refuses to delete an activity load while it is being loaded, as the page's Delete action does.
+    /// </summary>
+    /// <returns>The refusal, or <see langword="null"/> when the load may be deleted.</returns>
+    public static ValueTask<string> RefuseActivityBatchDeleteAsync(IServiceProvider services, OmnichannelActivityBatch batch, CancellationToken cancellationToken)
+        => ValueTask.FromResult(batch.Status is OmnichannelActivityBatchStatus.Started or OmnichannelActivityBatchStatus.Loading
+            ? "The load is being loaded and can't be deleted until it ends."
+            : null);
+
+    /// <summary>
+    /// Describes an activity load for the record tools.
+    /// </summary>
+    public static object DescribeActivityBatch(OmnichannelActivityBatch batch)
+        => new
+        {
+            id = batch.ItemId,
+            displayText = batch.DisplayText,
+            source = batch.Source,
+            status = batch.Status.ToString(),
+            campaignId = batch.CampaignId,
+            channel = batch.Channel,
+            channelEndpointId = batch.ChannelEndpointId,
+            subjectContentType = batch.SubjectContentType,
+            contactContentType = batch.ContactContentType,
+            dialerProfileId = batch.DialerProfileId,
+            cadenceId = batch.CadenceId,
+            aiProfileId = batch.AIProfileId,
+            userIds = batch.UserIds,
+            includeDoNotCall = batch.IncludeDoNoCalls,
+            includeDoNotSms = batch.IncludeDoNoSms,
+            includeDoNotEmail = batch.IncludeDoNoEmail,
+            instructions = batch.Instructions,
+            totalLoaded = batch.TotalLoaded,
+        };
 }

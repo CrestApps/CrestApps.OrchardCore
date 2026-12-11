@@ -33,7 +33,7 @@ namespace CrestApps.OrchardCore.Subscriptions.Controllers;
 public sealed class MySubscriptionsController : Controller
 {
     private readonly ISubscriptionManager _subscriptionManager;
-    private readonly ISubscriptionLifecycleService _lifecycleService;
+    private readonly CustomerSubscriptionService _customerSubscriptions;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
@@ -45,7 +45,7 @@ public sealed class MySubscriptionsController : Controller
     /// Initializes a new instance of the <see cref="MySubscriptionsController"/> class.
     /// </summary>
     /// <param name="subscriptionManager">The subscription manager.</param>
-    /// <param name="lifecycleService">The service that owns every subscription transition.</param>
+    /// <param name="customerSubscriptions">The customer's own subscriptions, and canceling one.</param>
     /// <param name="authorizationService">The authorization service.</param>
     /// <param name="notifier">The notifier used to surface outcomes.</param>
     /// <param name="clock">The clock.</param>
@@ -53,7 +53,7 @@ public sealed class MySubscriptionsController : Controller
     /// <param name="stringLocalizer">The string localizer.</param>
     public MySubscriptionsController(
         ISubscriptionManager subscriptionManager,
-        ISubscriptionLifecycleService lifecycleService,
+        CustomerSubscriptionService customerSubscriptions,
         IAuthorizationService authorizationService,
         INotifier notifier,
         IClock clock,
@@ -61,7 +61,7 @@ public sealed class MySubscriptionsController : Controller
         IStringLocalizer<MySubscriptionsController> stringLocalizer)
     {
         _subscriptionManager = subscriptionManager;
-        _lifecycleService = lifecycleService;
+        _customerSubscriptions = customerSubscriptions;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _clock = clock;
@@ -147,44 +147,21 @@ public sealed class MySubscriptionsController : Controller
             return Forbid();
         }
 
-        var subscription = await FindOwnedAsync(itemId);
+        // Someone else's subscription reads as not found.
+        var subscription = await _customerSubscriptions.FindOwnAsync(CurrentUserId(), itemId);
 
         if (subscription is null)
         {
             return NotFound();
         }
 
-        await _lifecycleService.CancelAsync(
-            subscription.ItemId,
-            atPeriodEnd: !immediately,
-            S["Canceled by the subscriber."].Value,
-            subscription.OwnerId);
+        await _customerSubscriptions.CancelOwnAsync(subscription, atPeriodEnd: !immediately, S["Canceled by the subscriber."].Value, HttpContext.RequestAborted);
 
         await _notifier.SuccessAsync(immediately
             ? H["Your subscription was canceled."]
             : H["Your subscription will not renew. You keep access until the end of the period you have paid for."]);
 
         return RedirectToAction(nameof(Index));
-    }
-
-    // Looking the subscription up and then checking the owner is what stops one customer from cancelling
-    // another's subscription by guessing an id.
-    private async Task<Subscription> FindOwnedAsync(string itemId)
-    {
-        if (string.IsNullOrEmpty(itemId))
-        {
-            return null;
-        }
-
-        var subscription = await _subscriptionManager.FindByIdAsync(itemId);
-        var ownerId = CurrentUserId();
-
-        if (subscription is null || string.IsNullOrEmpty(ownerId) || !string.Equals(subscription.OwnerId, ownerId, StringComparison.Ordinal))
-        {
-            return null;
-        }
-
-        return subscription;
     }
 
     private string CurrentUserId()

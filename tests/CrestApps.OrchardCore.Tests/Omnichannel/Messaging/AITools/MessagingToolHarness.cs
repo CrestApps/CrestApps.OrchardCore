@@ -59,6 +59,9 @@ internal sealed class MessagingToolHarness
 
     public Dictionary<string, ContentItem> Contacts { get; } = new(StringComparer.Ordinal);
 
+    // More services a test adds before the provider is built.
+    public Action<IServiceCollection> Configure { get; set; }
+
     public MessagingToolHarness()
     {
         Store.Setup(store => store.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -97,6 +100,10 @@ internal sealed class MessagingToolHarness
             .Returns((string id, CancellationToken token) => Endpoints.FindByIdAsync(id, token));
         endpointManager.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
             .Returns((CancellationToken token) => Endpoints.GetAllAsync(token));
+        endpointManager.Setup(manager => manager.ValidateAsync(It.IsAny<OmnichannelChannelEndpoint>(), It.IsAny<CancellationToken>()))
+            .Returns((OmnichannelChannelEndpoint endpoint, CancellationToken token) => Endpoints.ValidateAsync(endpoint, token));
+        endpointManager.Setup(manager => manager.UpdateAsync(It.IsAny<OmnichannelChannelEndpoint>(), It.IsAny<System.Text.Json.Nodes.JsonNode>(), It.IsAny<CancellationToken>()))
+            .Returns((OmnichannelChannelEndpoint endpoint, System.Text.Json.Nodes.JsonNode data, CancellationToken token) => Endpoints.UpdateAsync(endpoint, data, token));
 
         var quietHours = new MessagingQuietHoursGuard(
             BusinessHours.Object,
@@ -155,6 +162,8 @@ internal sealed class MessagingToolHarness
         contactTypes.Setup(provider => provider.GetContactContentTypesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyCollection<string>)["Contact"]);
         services.AddSingleton(contactTypes.Object);
+
+        Configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

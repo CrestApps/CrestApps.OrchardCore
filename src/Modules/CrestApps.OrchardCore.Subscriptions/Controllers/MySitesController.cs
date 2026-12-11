@@ -81,17 +81,17 @@ public sealed class MySitesController : Controller
             return Forbid();
         }
 
-        var jobs = (await _jobStore.GetByOwnerAsync(ownerId)).OrderByDescending(job => job.CreatedUtc).ToArray();
+        var sites = await _jobStore.ListCustomerSitesAsync(ownerId, HttpContext.RequestAborted);
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var page = jobs.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray();
+        var page = sites.Skip(pager.GetStartIndex()).Take(pager.PageSize).ToArray();
 
         return View(new TenantProvisioningListViewModel
         {
-            Jobs = page,
+            Jobs = page.Select(site => site.Job).ToArray(),
             List = new AdminListContext<CustomerSite>
             {
-                Source = page.Select(job => new CustomerSite(job)).ToArray(),
-                Pager = await shapeFactory.PagerAsync(pager, jobs.Length, new RouteData()),
+                Source = page,
+                Pager = await shapeFactory.PagerAsync(pager, sites.Count, new RouteData()),
             },
         });
     }

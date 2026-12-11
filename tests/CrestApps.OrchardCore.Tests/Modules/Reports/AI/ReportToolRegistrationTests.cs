@@ -35,6 +35,9 @@ public sealed class ReportToolRegistrationTests
         { ListReportGroupsTool.TheName, false },
         { SaveReportGroupTool.TheName, false },
         { DeleteReportGroupTool.TheName, true },
+        { CloneReportDesignTool.TheName, false },
+        { DiscardReportDesignDraftTool.TheName, true },
+        { RefreshReportViewTool.TheName, false },
     };
 
     [Theory]
@@ -60,7 +63,7 @@ public sealed class ReportToolRegistrationTests
 
     [Theory]
     [InlineData(typeof(AIToolsStartup), 4, ReportsConstants.Feature)]
-    [InlineData(typeof(BuilderAIToolsStartup), 14, ReportsConstants.BuilderFeature)]
+    [InlineData(typeof(BuilderAIToolsStartup), 17, ReportsConstants.BuilderFeature)]
     public void EachStartup_RegistersItsTools_ForItsFeature_WhenTheAIFeatureIsOn(Type startupType, int expectedCount, string featureId)
     {
         // Act

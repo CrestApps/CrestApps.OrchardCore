@@ -14,7 +14,8 @@ using OrchardCore.Settings;
 namespace CrestApps.OrchardCore.Downloads.Drivers;
 
 /// <summary>
-/// The files a product delivers, uploaded straight to the private store from the product's editor.
+/// The files a product delivers, uploaded straight to the private store from the product's editor, and its download
+/// limits, whose rules are in <see cref="DigitalFilesPartRules"/>, which <c>setProductDownloadLimits</c> applies too.
 /// </summary>
 public sealed class DigitalFilesPartDisplayDriver : ContentPartDisplayDriver<DigitalFilesPart>
 {
@@ -74,12 +75,12 @@ public sealed class DigitalFilesPartDisplayDriver : ContentPartDisplayDriver<Dig
             files.Add(new DigitalFile { FileId = stored.FileId, FileName = stored.FileName, Size = stored.Size });
         }
 
-        if (model.DownloadLimit is < 0 or > 10_000)
+        if (!DigitalFilesPartRules.IsDownloadLimit(model.DownloadLimit))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.DownloadLimit), S["Enter a number of downloads from 0 to 10000, or leave it blank."]);
         }
 
-        if (model.LinkLifetimeDays is < 0 or > 3650)
+        if (!DigitalFilesPartRules.IsLinkLifetimeDays(model.LinkLifetimeDays))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.LinkLifetimeDays), S["Enter a number of days from 0 to 3650, or leave it blank."]);
         }

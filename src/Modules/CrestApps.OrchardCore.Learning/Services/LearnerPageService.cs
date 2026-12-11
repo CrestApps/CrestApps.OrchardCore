@@ -33,7 +33,7 @@ public sealed class LearnerPageService
     private readonly IStringLocalizerFactory _localizerFactory;
     private readonly IMediaFileStore _mediaFileStore;
     private readonly CourseCategoryService _categories;
-    private readonly IEnumerable<ICourseCompletionLinkProvider> _completionLinks;
+    private readonly LearnerOwnRecords _ownRecords;
     private readonly IClock _clock;
 
     /// <summary>
@@ -62,7 +62,7 @@ public sealed class LearnerPageService
         IContentManager contentManager,
         IOptions<CourseItemKindOptions> kindOptions,
         IStringLocalizerFactory localizerFactory,
-        IEnumerable<ICourseCompletionLinkProvider> completionLinks,
+        LearnerOwnRecords ownRecords,
         IMediaFileStore mediaFileStore,
         CourseCategoryService categories,
         IClock clock)
@@ -76,7 +76,7 @@ public sealed class LearnerPageService
         _contentManager = contentManager;
         _kindOptions = kindOptions.Value;
         _localizerFactory = localizerFactory;
-        _completionLinks = completionLinks;
+        _ownRecords = ownRecords;
         _mediaFileStore = mediaFileStore;
         _categories = categories;
         _clock = clock;
@@ -328,35 +328,16 @@ public sealed class LearnerPageService
     /// </summary>
     /// <param name="userId">The learner.</param>
     /// <returns>The completed enrollments.</returns>
-    public async Task<IReadOnlyList<Enrollment>> GetTranscriptAsync(string userId)
-    {
-        return (await _enrollmentStore.ListByUserAsync(userId))
-            .Where(enrollment => enrollment.Status == EnrollmentStatus.Completed && enrollment.Completion is not null)
-            .OrderByDescending(enrollment => enrollment.CompletedUtc)
-            .ToArray();
-    }
+    public Task<IReadOnlyList<Enrollment>> GetTranscriptAsync(string userId)
+        => _ownRecords.GetTranscriptAsync(userId);
 
     /// <summary>
     /// Gets the links of the course completion panel for a completed enrollment, such as the certificate it earned.
     /// </summary>
     /// <param name="enrollment">The learner's completed enrollment.</param>
     /// <returns>The links, in their order.</returns>
-    public async Task<IReadOnlyList<CourseCompletionLink>> GetCompletionLinksAsync(Enrollment enrollment)
-    {
-        if (enrollment is not { Status: EnrollmentStatus.Completed })
-        {
-            return [];
-        }
-
-        var links = new List<CourseCompletionLink>();
-
-        foreach (var provider in _completionLinks)
-        {
-            links.AddRange(await provider.GetLinksAsync(enrollment));
-        }
-
-        return links.Where(link => !string.IsNullOrEmpty(link?.Url) && !string.IsNullOrEmpty(link.Text)).OrderBy(link => link.Position).ToList();
-    }
+    public Task<IReadOnlyList<CourseCompletionLink>> GetCompletionLinksAsync(Enrollment enrollment)
+        => _ownRecords.GetCompletionLinksAsync(enrollment);
 
     /// <summary>
     /// Gets the name of each course item kind, as learners read it.

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Taxation.Models;
+using CrestApps.OrchardCore.Taxation.Services;
 using CrestApps.OrchardCore.Taxation.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -67,27 +68,7 @@ public sealed class TaxationPartDisplayDriver : ContentPartDisplayDriver<Taxatio
             return Edit(part, context);
         }
 
-        part.Taxable = model.Taxable;
-
-        if (settings.ShowExternalTaxCode)
-        {
-            part.ExternalTaxCode = model.ExternalTaxCode;
-        }
-
-        if (settings.AllowClassificationOverride)
-        {
-            part.TaxCategoryCode = model.TaxCategoryCode;
-
-            if (settings.ShowClassification)
-            {
-                part.TaxClassificationCode = model.TaxClassificationCode;
-            }
-        }
-        else
-        {
-            part.TaxCategoryCode = settings.DefaultTaxCategoryCode;
-            part.TaxClassificationCode = settings.DefaultTaxClassificationCode;
-        }
+        TaxRuleEditorRules.ApplyPart(part, settings, model.Taxable, model.TaxCategoryCode, model.TaxClassificationCode, model.ExternalTaxCode);
 
         return Edit(part, context);
     }

@@ -12,10 +12,10 @@ namespace CrestApps.OrchardCore.Taxation;
 
 /// <summary>
 /// Exposes the tax rules and tax tables to the generic record tools (<c>listRecords</c>, <c>getRecord</c>) as the
-/// read-only <c>taxRule</c> and <c>taxTable</c> kinds when the Orchard Core AI Agent feature is on, under <c>ManageTaxation</c> as the
+/// <c>taxRule</c> and <c>taxTable</c> kinds when the Orchard Core AI Agent feature is on, under <c>ManageTaxation</c> as the
 /// Taxation admin pages. A rule is created for one calculation method (its source), which the record tools cannot pass,
-/// and its editor is two drivers on a source catalog; a table's rows are a list of objects the editor replay cannot post
-/// yet. Both are changed on Commerce › Taxation or with the TaxRule and TaxTable recipe steps.
+/// so both kinds are written with dedicated tools the kinds name: <c>saveTaxRule</c> and <c>deleteTaxRule</c>
+/// (<see cref="AI.TaxRuleToolsAIStartup"/>), <c>saveTaxTable</c> and <c>deleteTaxTable</c> (<see cref="AI.TaxTablesAIToolsStartup"/>).
 /// </summary>
 [Feature(TaxationConstants.Feature.Taxation)]
 [RequireFeatures(AIFeatureIds.Agent)]
@@ -37,7 +37,7 @@ public sealed class TaxRulesAIToolsStartup : StartupBase
     {
         services.AddAIRecordKind<TaxRule>("taxRule", kind => kind
             .WithTitle(S["Tax rule"])
-            .WithDescription(S["a tax rule: how a tax is worked out (its calculation method: percentage, fixed amount, per unit, weight or volume, progressive, threshold or tax table), for which tax type, jurisdiction, category code and customer type, with its rate, amount or table, priority, whether it is included in the price, compounds, reverse-charges or applies to shipping, its thresholds and effective dates. Read-only here; rules are changed on Commerce › Taxation › Rules"])
+            .WithDescription(S["a tax rule: how a tax is worked out (its calculation method: percentage, fixed amount, per unit, weight or volume, progressive, threshold or tax table), for which tax type, jurisdiction, category code and customer type, with its rate, amount or table, priority, whether it is included in the price, compounds, reverse-charges or applies to shipping, its thresholds and effective dates. Change one with saveTaxRule and delete it with deleteTaxRule"])
             .WithPermission(TaxationPermissions.ManageTaxation)
             .FindUsing((services, id, cancellationToken) => services.GetRequiredService<INamedSourceCatalogManager<TaxRule>>().FindByIdAsync(id, cancellationToken))
             .ListUsing((services, query, cancellationToken) => services.GetRequiredService<INamedSourceCatalogManager<TaxRule>>().PageAsync(query.Page, query.PageSize, new QueryContext
@@ -73,11 +73,11 @@ public sealed class TaxRulesAIToolsStartup : StartupBase
                 effectiveFrom = rule.EffectiveFromUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 effectiveTo = rule.EffectiveToUtc?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             })
-            .ReadOnly());
+            .ReadOnly(AI.SaveTaxRuleTool.TheName, AI.DeleteTaxRuleTool.TheName));
 
         services.AddAIRecordKind<TaxTable>("taxTable", kind => kind
             .WithTitle(S["Tax table"])
-            .WithDescription(S["a tax table that table-based tax rules look their rate up in: its effective dates and rows of minimum, maximum, rate, fixed amount and base amount. Read-only here; tables are changed on Commerce › Taxation › Tables"])
+            .WithDescription(S["a tax table that table-based tax rules look their rate up in: its effective dates and rows of minimum, maximum, rate, fixed amount and base amount. Change one with saveTaxTable (its rows given replace all of them) and delete an unused one with deleteTaxTable"])
             .WithPermission(TaxationPermissions.ManageTaxation)
             .UseCatalogManager<INamedCatalogManager<TaxTable>>()
             .WithProjection(table => new
@@ -95,6 +95,6 @@ public sealed class TaxRulesAIToolsStartup : StartupBase
                     baseAmount = row.BaseAmount,
                 }),
             })
-            .ReadOnly());
+            .ReadOnly(AI.SaveTaxTableTool.TheName, AI.DeleteTaxTableTool.TheName));
     }
 }

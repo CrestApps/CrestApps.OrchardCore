@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CrestApps.OrchardCore.Tests" />
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.BusinessHours" />
+    <InternalsVisibleTo Include="CrestApps.OrchardCore.ContactCenter" />
     <InternalsVisibleTo Include="CrestApps.Core.Tests" />
   </ItemGroup>
 

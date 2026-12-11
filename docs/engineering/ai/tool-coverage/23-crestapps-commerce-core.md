@@ -1,5 +1,40 @@
 # CrestApps: commerce core
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| Carts.Wishlists | `listMyWishlist`, `updateMyWishlist` | `my-orders-agent` |
+| Checkout | `deleteCoupon`, `generateCouponCodes`, `getCoupon`, `getStoreDiscountLink`, `issueCouponCode`, `listCoupons`, `listMyPaymentMethods`, `saveCoupon`, `updateMyPaymentMethod` | `mailing-lists-agent`, `marketing-agent`, `my-account-agent`, `shop-agent` |
+| Commerce | `getStoreSetupGuide`, `runStoreSetupStep` | `store-setup-agent` |
+| ExchangeRates | `getExchangeRate` | `finance-setup-agent` |
+| Fulfillment | `listFulfillmentRequests`, `sendOrderToFulfillmentPartners` | `fulfillment-agent` |
+| Inventory | `adjustStock`, `deleteStockLocation`, `exportStockLevels`, `getStockItem`, `importStockCounts`, `listStockItems`, `listStockLocations`, `saveStockLocation`, `setProductStockTracking`, `syncInventory`, `transferStock` | `catalog-agent`, `inventory-agent` |
+| Inventory.PurchaseOrders | `cancelPurchaseOrder`, `deletePurchaseOrder`, `getPurchaseOrder`, `listPurchaseOrders`, `markPurchaseOrderOrdered`, `receivePurchaseOrder`, `savePurchaseOrder` | `inventory-agent` |
+| Inventory.StockAlerts | `subscribeToStockAlert` | `shop-agent` |
+| Orders | `cancelOrder`, `declineMyQuote`, `diagnoseOrder`, `emailStoreOrderLinks`, `findStoreOrder`, `getMyOrder`, `getOrder`, `getSalesSummary`, `listMyOrders`, `listOrders`, `previewRefund`, `refundOrder`, `requestQuote`, `resendOrderConfirmation`, `saveDraftOrder`, `saveStoreEmailTemplate`, `sendCheckoutRecoveryEmail`, `sendOrderInvoice` | `fulfillment-agent`, `my-orders-agent`, `orders-agent`, `payments-agent`, `shop-agent`, `store-setup-agent` |
+| Orders.GiftCards | `adjustGiftCardBalance`, `emailGiftCard`, `getGiftCard`, `issueGiftCard`, `listGiftCards`, `updateGiftCard` | `payments-agent` |
+| Orders.Returns | `getOrderReturn`, `listOrderReturns`, `receiveOrderReturn`, `requestMyOrderReturn`, `updateOrderReturnStatus`, `withdrawMyOrderReturn` | `my-orders-agent`, `orders-agent` |
+| Products | `getProduct`, `listProducts`, `saveProduct`, `saveProductPlans`, `saveProductVariants`, `setProductAddOns`, `setProductPriceTiers`, `setProductStatus`, `updateProductPricing` | `catalog-agent`, `marketplace-agent`, `sales-channels-agent`, `subscriptions-agent` |
+| Products.Bundles | `setProductBundleItems` | `catalog-agent` |
+| Products.Feeds | `getProductFeedStatus`, `regenerateProductFeedKey`, `setProductFeedDetails` | `sales-channels-agent` |
+| Products.Grouped | `setGroupedProducts` | `catalog-agent` |
+| Products.Recommendations | `setProductRecommendations` | `catalog-agent` |
+| Shipping | `buyShipmentLabel`, `createShipment`, `deleteShipment`, `deleteShippingMethod`, `getMyOrderShipments`, `getOrderFulfillment`, `getShipmentLabelRates`, `saveShippingMethod`, `setProductShippingDetails`, `shipShipment`, `testShippingRates`, `updateShipmentStatus` | `catalog-agent`, `fulfillment-agent`, `my-orders-agent`, `orders-agent`, `store-setup-agent` |
+| Taxation | `deleteTaxRule`, `saveTaxRule`, `setProductTaxCategory` | `finance-setup-agent` |
+| Taxation.EFiling | `checkEFilingStatus`, `recordEFilingAnswer`, `submitTaxReturnEFiling` | `tax-filing-agent` |
+| Taxation.IncomeTax | `deleteIncomeTaxRule`, `saveIncomeTaxRule`, `verifyIncomeTaxRule` | `finance-setup-agent` |
+| Taxation.Returns | `amendTaxReturn`, `deleteTaxReturn`, `getTaxReturn`, `listTaxReturnPeriods`, `markTaxReturnFiled`, `prepareTaxReturn`, `recordTaxReturnPayment`, `removeTaxReturnPayment`, `setTaxReturnReady` | `tax-filing-agent` |
+| Taxation.Tables | `deleteTaxTable`, `saveTaxTable` | `finance-setup-agent` |
+| Taxation.TaxForms | `checkTaxFormFormula` | `finance-setup-agent` |
+| Transactions | `addTransactionNote`, `adjustTransaction`, `applyTransactionCredit`, `cancelTransaction`, `cancelTransactionAutoCharge`, `getMyPaymentReceipt`, `getMyStatement`, `getPaymentReceipt`, `getTransaction`, `listPaymentIssues`, `listPayments`, `listRefunds`, `listTransactions`, `payMyTransaction`, `previewTransactionAction`, `recordTransactionPayment`, `refundPayment`, `resolvePaymentIssue`, `resolveRefund`, `reverseTransactionEntry`, `sendTransactionNotice`, `setPartyCollectionSettings`, `setTransactionRemindersPaused` | `my-billing-agent`, `payments-agent`, `transactions-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts M1, M3, M5 to M9, F9 and F10. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: the 21 back-office commerce modules under `src/Modules/` — Products (+ Products.AzureAI, Products.Elasticsearch, Products.Lucene), Inventory, Carts, Checkout, Orders, Commerce, Commerce.StoreProfile, Commerce.Webhooks, Markets, Taxation, Shipping, Fulfillment, Fulfillment.Printify, Stripe, PayLater, Transactions, Receipts, PointOfSale — with their shared code in `src/Core/*` and `src/Abstractions/*`. Everything below was read from code (manifests, admin menus, controllers, settings drivers, permission classes, recipe steps, core services); the user manual under `src/CrestApps.Docs/docs/user-manual/commerce/` was used only to cross-check. The two plans (`docs/ecommerce-plan.md`, `docs/commerce-suite-review-and-plan.md`) say nothing about admin AI tools.

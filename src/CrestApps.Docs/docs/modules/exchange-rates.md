@@ -35,3 +35,7 @@ A module that needs a rate asks this service; it never keeps its own rate table.
 ## Recipes and deployment
 
 The **Exchange rates** deployment step and the `ExchangeRates` recipe step move the rates (matched by id); `ExchangeRateSettings` moves with the Settings step. With CrestApps Recipes, each has its schema.
+
+## AI tools
+
+With the **Orchard Core AI Agent** feature on, `getExchangeRate` (Manage exchange rates) gives the rate of a currency to the reporting currency on a day, as invoices take it, and the `exchangeRate` record kind lets `saveRecord` and `deleteRecord` enter rates by hand through the Exchange Rates page's editor. The **finance-setup-agent** carries them.

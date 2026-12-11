@@ -1,9 +1,11 @@
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Products.Core.Listing;
+using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Reviews.Indexes;
 using CrestApps.OrchardCore.Reviews.Models;
 using OrchardCore;
+using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
 using OrchardCore.Settings;
 using YesSql;
@@ -37,6 +39,30 @@ public sealed class ReviewService
         _siteService = siteService;
         _refreshers = refreshers;
         _clock = clock;
+    }
+
+    /// <summary>
+    /// Returns whether a rating is one a review can give: 1 to <see cref="ReviewsConstants.MaxRating"/> stars.
+    /// </summary>
+    /// <param name="rating">The number of stars.</param>
+    public static bool IsValidRating(int rating)
+        => rating is >= 1 and <= ReviewsConstants.MaxRating;
+
+    /// <summary>
+    /// Finds a product that can be reviewed: a published content item with a product part.
+    /// </summary>
+    /// <param name="contentManager">The content manager.</param>
+    /// <param name="productId">The product's content item id.</param>
+    /// <returns>The product, or <see langword="null"/> when there is no such product.</returns>
+    public static async Task<ContentItem> FindReviewableProductAsync(IContentManager contentManager, string productId)
+    {
+        ArgumentNullException.ThrowIfNull(contentManager);
+
+        return !string.IsNullOrEmpty(productId) &&
+            await contentManager.GetAsync(productId, VersionOptions.Published) is { } product &&
+            product.Has<ProductPart>()
+            ? product
+            : null;
     }
 
     /// <summary>

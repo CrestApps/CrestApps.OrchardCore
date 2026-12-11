@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
 using OrchardCore.Users;
 
@@ -18,7 +19,9 @@ namespace CrestApps.OrchardCore.Omnichannel.Managements.AI;
 
 /// <summary>
 /// Completes an activity with a disposition and notes, as the Complete page does: the disposition must be one the
-/// activity's subject offers, and the activity disposition service then runs the subject's actions.
+/// activity's subject offers, the contact of an activity that matched several is chosen first, and the activity
+/// disposition service then runs the subject's actions with the follow-up choices given (due time, preparation notes,
+/// calendar).
 /// </summary>
 public sealed class CompleteOmnichannelActivityTool : AIFunction
 {
@@ -28,7 +31,7 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
     public const string TheName = "completeOmnichannelActivity";
 
     private static readonly JsonElement _jsonSchema = JsonSerializer.Deserialize<JsonElement>(
-    """
+    $$"""
     {
       "type": "object",
       "properties": {
@@ -43,7 +46,12 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
         "notes": {
           "type": "string",
           "description": "Notes about the outcome. They are added after any notes the activity already has."
-        }
+        },
+        "contactContentItemId": {
+          "type": "string",
+          "description": "When the activity matched several contacts (getOmnichannelActivity lists them as contactCandidates): the one it was with."
+        },
+        "followUps": {{ActivityArguments.FollowUpsSchema}}
       },
       "required": ["id"],
       "additionalProperties": false
@@ -54,7 +62,7 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Completes an activity with a disposition and notes. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion), so read the subject flow first when unsure. The subject's own form fields are not filled; follow-up dates use the subject actions' defaults.";
+    public override string Description => "Completes an activity with a disposition and notes, choosing its contact first when it matched several. The disposition's subject actions then run (follow-up activity, retry, do-not-contact flags, lead conversion), with the follow-up due times, preparation notes and calendar choices given; read the subject flow first when unsure. The subject's own form fields are not filled.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -140,14 +148,42 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
             }
         }
 
+        // An activity that matched several contacts is completed with the one it was with, as the Complete page asks.
+        if (activity.ContactResolutionStatus == ContactResolutionStatus.Ambiguous)
+        {
+            var contactId = AIModuleTools.ReadString(arguments, "contactContentItemId");
+
+            if (contactId is null)
+            {
+                return "Nothing was completed: this activity matched several contacts. Give the one it was with in contactContentItemId (getOmnichannelActivity lists them as contactCandidates).";
+            }
+
+            var contact = await services.GetRequiredService<IContentManager>().GetAsync(contactId, VersionOptions.Latest);
+
+            if (contact is null || !activity.TryResolveContact(contact, caller.FindFirstValue(ClaimTypes.NameIdentifier), caller.Identity?.Name, services.GetRequiredService<IClock>().UtcNow))
+            {
+                return $"Nothing was completed: '{contactId}' is not one of the contacts this activity matched.";
+            }
+        }
+
+        var (followUpError, dates, preparationNotes, calendar) = await ActivityArguments.ReadFollowUpsAsync(services, arguments);
+
+        if (followUpError is not null)
+        {
+            return $"Nothing was completed: {followUpError}";
+        }
+
         var request = new ActivityDispositionRequest
         {
             Activity = activity,
             DispositionId = dispositionId,
             Notes = AIModuleTools.ReadString(arguments, "notes"),
+            ActionScheduleDates = dates,
+            ActionPreparationNotes = preparationNotes,
+            ActionsToCalendar = calendar,
             Source = ActivityDispositionSource.Agent,
             ActorId = caller.FindFirstValue(ClaimTypes.NameIdentifier),
-            ActorDisplayName = await GetDisplayNameAsync(services, caller, cancellationToken),
+            ActorDisplayName = await ActivityArguments.GetDisplayNameAsync(services, caller, cancellationToken),
         };
         var result = await services.GetRequiredService<IActivityDispositionService>().ApplyAsync(request, cancellationToken);
 
@@ -189,24 +225,5 @@ public sealed class CompleteOmnichannelActivityTool : AIFunction
             },
             followUpActivities = followUps,
         });
-    }
-
-    private static async Task<string> GetDisplayNameAsync(IServiceProvider services, ClaimsPrincipal caller, CancellationToken cancellationToken)
-    {
-        var userManager = services.GetService<UserManager<IUser>>();
-        var displayNameProvider = services.GetService<IDisplayNameProvider>();
-        var user = userManager is null ? null : await userManager.GetUserAsync(caller);
-
-        if (user is not null && displayNameProvider is not null)
-        {
-            var displayName = await displayNameProvider.GetAsync(user, cancellationToken);
-
-            if (!string.IsNullOrWhiteSpace(displayName))
-            {
-                return displayName;
-            }
-        }
-
-        return caller.Identity?.Name;
     }
 }

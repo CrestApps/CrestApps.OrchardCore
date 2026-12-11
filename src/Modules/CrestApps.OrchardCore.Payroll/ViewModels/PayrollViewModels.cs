@@ -17,6 +17,7 @@ public class EmployerViewModel
 
     public string LegalName { get; set; }
 
+    [SensitiveValue]
     public string TaxId { get; set; }
 
     public string CountryPack { get; set; }
@@ -84,6 +85,7 @@ public class EmployerRegistrationRow
 
     public string Agency { get; set; }
 
+    [SensitiveValue]
     public string AccountId { get; set; }
 
     public string DepositFrequency { get; set; }
@@ -276,6 +278,7 @@ public class PayProfileViewModel
 
     public string Job { get; set; }
 
+    [SensitiveValue]
     public string TaxId { get; set; }
 
     public bool RemoveTaxId { get; set; }
@@ -406,6 +409,8 @@ public class PayItemsIndexViewModel
 /// </summary>
 public class PayItemViewModel
 {
+    public string ProfileId { get; set; }
+
     public string PayCodeId { get; set; }
 
     public string Amount { get; set; }
@@ -467,6 +472,7 @@ public class PayProfileTaxIdViewModel
     public string StaffName { get; set; }
 
     [BindNever]
+    [SensitiveValue]
     public string TaxId { get; set; }
 }
 

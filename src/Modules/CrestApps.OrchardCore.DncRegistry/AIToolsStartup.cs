@@ -31,7 +31,13 @@ public sealed class AIToolsStartup : StartupBase
     {
         services.AddCoreAITool<ListLocalDncListsTool>(ListLocalDncListsTool.TheName)
             .WithTitle(S["List Local Do-Not-Call Lists"])
-            .WithDescription(S["Lists the local do-not-call lists with country, status, number count, processed and imported totals and any import error."])
+            .WithDescription(S["Lists the local do-not-call lists with country, status, number count, processed and imported totals, the number of rejected rows and any import error."])
+            .WithCategory(S["Telephony"])
+            .Selectable();
+
+        services.AddCoreAITool<GetLocalDncListImportErrorsTool>(GetLocalDncListImportErrorsTool.TheName)
+            .WithTitle(S["Get Local Do-Not-Call List Import Errors"])
+            .WithDescription(S["Returns a local do-not-call list import's rejected rows, paged: the row number, the row's text from the uploaded file and why it was rejected."])
             .WithCategory(S["Telephony"])
             .Selectable();
 

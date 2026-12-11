@@ -103,6 +103,7 @@ public sealed class Startup : StartupBase
 
         // How other modules, such as Contact Center, push to a user's soft phones without using the hub itself.
         services.AddSingleton<ISoftPhoneClientNotifier, SoftPhoneClientNotifier>();
+        services.AddSingleton<SoftPhoneCallControlRequests>();
 
         services.AddScoped<ITelephonyProviderResolver, DefaultTelephonyProviderResolver>();
         services.AddScoped<IVoiceAgentMediaProviderResolver, VoiceAgentMediaProviderResolver>();

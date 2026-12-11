@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CrestApps.OrchardCore.AI;
 using CrestApps.OrchardCore.Core.Services;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.AI;
@@ -110,6 +111,8 @@ internal sealed class ReportToolHarness : IAsyncDisposable
         TemporarySqliteDatabase.DisposeAndDelete(_store, _databasePath);
     }
 
+    public IAIFilterEditor FilterEditor { get; set; }
+
     /// <summary>
     /// Builds the services of a tool call.
     /// </summary>
@@ -126,6 +129,12 @@ internal sealed class ReportToolHarness : IAsyncDisposable
         }
 
         var services = new ServiceCollection();
+
+        if (FilterEditor is not null)
+        {
+            services.AddSingleton(FilterEditor);
+        }
+
         var authorization = new ReportsAuthorizationService(granted);
 
         authorization.With(new ReportDesignAuthorizationHandler(new Lazy<IAuthorizationService>(() => authorization)));
@@ -301,10 +310,13 @@ internal sealed class SalesTestReport : IReport
 
     public static Permission ExportPermission { get; } = new("ExportSalesTestReport", LocalizationSource.Create<SalesTestReport>("Export sales test report"));
 
+    public ReportFilter LastFilter { get; private set; }
+
     public static ReportDefaultDateRange DefaultDateRange { get; } = ReportDefaultDateRange.LastDays(7);
 
     public Task<ReportDocument> RunAsync(ReportContext context, CancellationToken cancellationToken = default)
     {
+        LastFilter = context.Filter;
         var range = context.Filter.GetDateRange();
         var rows = new List<ReportRow>();
 

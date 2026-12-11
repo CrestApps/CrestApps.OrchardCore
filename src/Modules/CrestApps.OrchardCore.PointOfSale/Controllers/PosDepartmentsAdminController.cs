@@ -1,13 +1,9 @@
-using System.Globalization;
-using CrestApps.Core.Services;
 using CrestApps.OrchardCore.PointOfSale.Models;
 using CrestApps.OrchardCore.PointOfSale.Services;
 using CrestApps.OrchardCore.PointOfSale.ViewModels;
-using CrestApps.OrchardCore.Taxation.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -33,11 +29,11 @@ namespace CrestApps.OrchardCore.PointOfSale.Controllers;
 public sealed class PosDepartmentsAdminController : Controller
 {
     private readonly IPosDepartmentStore _departments;
-    private readonly IEnumerable<INamedCatalog<TaxCategory>> _taxCategories;
+    private readonly PosDepartmentEditorRules _rules;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
     private readonly IClock _clock;
-    private readonly IDisplayManager<PosDepartmentEditViewModel> _displayManager;
+    private readonly IDisplayManager<PosDepartment> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
 
     internal readonly IHtmlLocalizer H;
@@ -45,17 +41,17 @@ public sealed class PosDepartmentsAdminController : Controller
 
     public PosDepartmentsAdminController(
         IPosDepartmentStore departments,
-        IEnumerable<INamedCatalog<TaxCategory>> taxCategories,
+        PosDepartmentEditorRules rules,
         IAuthorizationService authorizationService,
         INotifier notifier,
         IClock clock,
-        IDisplayManager<PosDepartmentEditViewModel> displayManager,
+        IDisplayManager<PosDepartment> displayManager,
         IUpdateModelAccessor updateModelAccessor,
         IHtmlLocalizer<PosDepartmentsAdminController> htmlLocalizer,
         IStringLocalizer<PosDepartmentsAdminController> stringLocalizer)
     {
         _departments = departments;
-        _taxCategories = taxCategories;
+        _rules = rules;
         _authorizationService = authorizationService;
         _notifier = notifier;
         _clock = clock;
@@ -94,17 +90,17 @@ public sealed class PosDepartmentsAdminController : Controller
             return Forbid();
         }
 
-        var position = (await _departments.GetAllAsync(HttpContext.RequestAborted)).Select(department => department.Position).DefaultIfEmpty(0).Max() + 1;
+        var department = new PosDepartment { Position = await _rules.GetNextPositionAsync(HttpContext.RequestAborted) };
 
-        var model = await PopulateAsync(new PosDepartmentEditViewModel { Position = position });
-        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
-
-        return View("Edit", model);
+        return View("Edit", new PosDepartmentEditViewModel
+        {
+            Editor = await _displayManager.BuildEditorAsync(department, _updateModelAccessor.ModelUpdater, isNew: true),
+        });
     }
 
     [HttpPost]
     [ActionName(nameof(Create))]
-    public async Task<IActionResult> CreatePost(PosDepartmentEditViewModel model)
+    public async Task<IActionResult> CreatePost()
     {
         if (!await _authorizationService.AuthorizeAsync(User, PosPermissions.ManageRegisters))
         {
@@ -112,15 +108,17 @@ public sealed class PosDepartmentsAdminController : Controller
         }
 
         var department = new PosDepartment { ItemId = IdGenerator.GenerateId(), CreatedUtc = _clock.UtcNow };
+        var model = new PosDepartmentEditViewModel
+        {
+            Editor = await _displayManager.UpdateEditorAsync(department, _updateModelAccessor.ModelUpdater, isNew: true),
+        };
 
-        await PopulateAsync(model);
-        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: true);
-
-        if (!await ApplyAsync(model, department))
+        if (!ModelState.IsValid)
         {
             return View("Edit", model);
         }
 
+        department.ModifiedUtc = _clock.UtcNow;
         await _departments.CreateAsync(department);
         await _notifier.SuccessAsync(H["The department was added. Registers show a key for it unless their keys are programmed."]);
 
@@ -139,26 +137,16 @@ public sealed class PosDepartmentsAdminController : Controller
             return NotFound();
         }
 
-        var model = await PopulateAsync(new PosDepartmentEditViewModel
+        return View(new PosDepartmentEditViewModel
         {
-            Name = department.Name,
-            Number = department.Number,
-            TaxCategoryCode = department.TaxCategoryCode,
-            Color = department.Color,
-            MinimumAmount = department.MinimumAmount?.ToString(CultureInfo.InvariantCulture),
-            MaximumAmount = department.MaximumAmount?.ToString(CultureInfo.InvariantCulture),
-            Position = department.Position,
-            IsEnabled = department.IsEnabled,
-        }, department.ItemId);
-
-        model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
-
-        return View(model);
+            ItemId = department.ItemId,
+            Editor = await _displayManager.BuildEditorAsync(department, _updateModelAccessor.ModelUpdater, isNew: false),
+        });
     }
 
     [HttpPost]
     [ActionName(nameof(Edit))]
-    public async Task<IActionResult> EditPost(string itemId, PosDepartmentEditViewModel model)
+    public async Task<IActionResult> EditPost(string itemId)
     {
         if (!await _authorizationService.AuthorizeAsync(User, PosPermissions.ManageRegisters))
         {
@@ -170,14 +158,18 @@ public sealed class PosDepartmentsAdminController : Controller
             return NotFound();
         }
 
-        await PopulateAsync(model, department.ItemId);
-        model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: false);
+        var model = new PosDepartmentEditViewModel
+        {
+            ItemId = department.ItemId,
+            Editor = await _displayManager.UpdateEditorAsync(department, _updateModelAccessor.ModelUpdater, isNew: false),
+        };
 
-        if (!await ApplyAsync(model, department))
+        if (!ModelState.IsValid)
         {
             return View(model);
         }
 
+        department.ModifiedUtc = _clock.UtcNow;
         await _departments.UpdateAsync(department);
         await _notifier.SuccessAsync(H["The department was saved."]);
 
@@ -202,94 +194,5 @@ public sealed class PosDepartmentsAdminController : Controller
         await _notifier.SuccessAsync(H["The department was removed. Its past sales keep its name."]);
 
         return RedirectToAction(nameof(Index));
-    }
-
-    // Applies the form onto the department and checks it; false when it isn't valid, with the problems in ModelState.
-    private async Task<bool> ApplyAsync(PosDepartmentEditViewModel model, PosDepartment department)
-    {
-        var minimum = ParseAmount(model.MinimumAmount, nameof(model.MinimumAmount));
-        var maximum = ParseAmount(model.MaximumAmount, nameof(model.MaximumAmount));
-        var candidate = new PosDepartment
-        {
-            ItemId = department.ItemId,
-            Name = model.Name,
-            Number = model.Number,
-            TaxCategoryCode = model.TaxCategoryCode,
-            Color = model.Color,
-            MinimumAmount = minimum,
-            MaximumAmount = maximum,
-            Position = model.Position,
-            IsEnabled = model.IsEnabled,
-        };
-
-        PosDepartments.Normalize(candidate);
-
-        foreach (var problem in PosDepartments.Validate(candidate, await _departments.GetAllAsync(HttpContext.RequestAborted), S))
-        {
-            ModelState.AddModelError(string.Empty, problem);
-        }
-
-        if (!ModelState.IsValid)
-        {
-            return false;
-        }
-
-        department.Name = candidate.Name;
-        department.Number = candidate.Number;
-        department.TaxCategoryCode = candidate.TaxCategoryCode;
-        department.Color = candidate.Color;
-        department.MinimumAmount = candidate.MinimumAmount;
-        department.MaximumAmount = candidate.MaximumAmount;
-        department.Position = candidate.Position;
-        department.IsEnabled = candidate.IsEnabled;
-        department.ModifiedUtc = _clock.UtcNow;
-
-        return true;
-    }
-
-    // Amounts are typed in the invariant culture, as the number field sends them, so "2,50" is never read as 250.
-    private decimal? ParseAmount(string value, string field)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        if (decimal.TryParse(value.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) && amount > 0m)
-        {
-            return amount;
-        }
-
-        ModelState.AddModelError(field, S["Enter an amount more than zero, such as 50.00, or leave it blank."]);
-
-        return null;
-    }
-
-    private async Task<PosDepartmentEditViewModel> PopulateAsync(PosDepartmentEditViewModel model, string itemId = null)
-    {
-        model.ItemId = itemId;
-
-        var catalog = _taxCategories.FirstOrDefault();
-
-        if (catalog is not null)
-        {
-            model.HasTaxCategories = true;
-            model.TaxCategories =
-            [
-                new SelectListItem(S["The store's default rate"], string.Empty, string.IsNullOrEmpty(model.TaxCategoryCode)),
-                .. (await catalog.GetAllAsync())
-                    .Where(category => !string.IsNullOrEmpty(category.Code))
-                    .OrderBy(category => category.Name, StringComparer.OrdinalIgnoreCase)
-                    .Select(category => new SelectListItem($"{category.Name} ({category.Code})", category.Code, string.Equals(category.Code, model.TaxCategoryCode, StringComparison.OrdinalIgnoreCase))),
-            ];
-
-            // A code no category has any more still shows, so saving doesn't quietly drop it.
-            if (!string.IsNullOrEmpty(model.TaxCategoryCode) && !model.TaxCategories.Any(item => item.Selected))
-            {
-                model.TaxCategories.Add(new SelectListItem(model.TaxCategoryCode, model.TaxCategoryCode, true));
-            }
-        }
-
-        return model;
     }
 }

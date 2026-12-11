@@ -28,7 +28,6 @@ public sealed class Startup : StartupBase
         services.AddScoped<LearningTutorProfiles>();
         services.AddAIDataSourceResultFilter<LearningRetrievalFilter>();
         services.AddScoped<LearnerLearningReader>();
-        services.AddScoped<LearnerRecordsLister>();
 
         services.AddContentPart<LearningAssistantPart>()
             .UseDisplayDriver<LearningAssistantPartDisplayDriver>();

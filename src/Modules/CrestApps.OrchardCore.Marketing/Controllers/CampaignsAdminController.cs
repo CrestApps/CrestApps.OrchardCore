@@ -1,9 +1,7 @@
-using CrestApps.OrchardCore.MailingLists;
 using CrestApps.OrchardCore.Marketing.Models;
 using CrestApps.OrchardCore.Marketing.Services;
 using CrestApps.OrchardCore.Marketing.ViewModels;
 using CrestApps.OrchardCore.Outreach;
-using Fluid;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -17,7 +15,6 @@ using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.ModelBinding;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Liquid;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Settings;
@@ -41,6 +38,7 @@ public sealed class CampaignsAdminController : Controller
     private readonly ISegmentStore _segments;
     private readonly IOutreachAudienceProvider _mailingLists;
     private readonly CampaignService _campaignService;
+    private readonly CampaignEditorRules _editorRules;
     private readonly ISiteService _siteService;
     private readonly IAuthorizationService _authorizationService;
     private readonly INotifier _notifier;
@@ -57,6 +55,7 @@ public sealed class CampaignsAdminController : Controller
         ISegmentStore segments,
         IEnumerable<IOutreachAudienceProvider> audienceProviders,
         CampaignService campaignService,
+        CampaignEditorRules editorRules,
         ISiteService siteService,
         IAuthorizationService authorizationService,
         INotifier notifier,
@@ -70,8 +69,9 @@ public sealed class CampaignsAdminController : Controller
         _campaigns = campaigns;
         _segments = segments;
         // Mailing lists are an audience only while the Mailing Lists feature, which provides it, is on.
-        _mailingLists = audienceProviders.FirstOrDefault(provider => string.Equals(provider.Name, MailingListsConstants.OutreachAudienceSource, StringComparison.Ordinal));
+        _mailingLists = CampaignEditorRules.FindMailingLists(audienceProviders);
         _campaignService = campaignService;
+        _editorRules = editorRules;
         _siteService = siteService;
         _authorizationService = authorizationService;
         _notifier = notifier;
@@ -233,48 +233,19 @@ public sealed class CampaignsAdminController : Controller
     /// who gave no name. Liquid that can't be parsed or rendered comes back as errors, not as a failed request.
     /// </summary>
     [HttpPost]
-    public async Task<IActionResult> Preview(string subject, string body, string audienceKind, string previewAs, [FromServices] ILiquidTemplateManager liquidTemplateManager)
+    public async Task<IActionResult> Preview(string subject, string body, string audienceKind, string previewAs)
     {
         if (!await _authorizationService.AuthorizeAsync(User, MarketingPermissions.ManageMarketing))
         {
             return Forbid();
         }
 
-        var errors = new List<string>();
+        var withoutName = string.Equals(previewAs, CampaignService.PreviewAsNoName, StringComparison.OrdinalIgnoreCase);
+        var preview = await _campaignService.PreviewAsync(subject, body, audienceKind, withoutName);
 
-        if (!string.IsNullOrEmpty(subject) && !liquidTemplateManager.Validate(subject, out var subjectErrors))
-        {
-            errors.AddRange(subjectErrors.Select(error => S["Subject: {0}", error].Value));
-        }
-
-        if (!string.IsNullOrEmpty(body) && !liquidTemplateManager.Validate(body, out var bodyErrors))
-        {
-            errors.AddRange(bodyErrors);
-        }
-
-        if (errors.Count > 0)
-        {
-            return BadRequest(new { errors });
-        }
-
-        var campaign = new Campaign
-        {
-            AudienceKind = CampaignAudienceKinds.IsMailingList(audienceKind) ? CampaignAudienceKinds.MailingList : CampaignAudienceKinds.Segment,
-            Subject = subject,
-            Body = body,
-        };
-
-        try
-        {
-            var withoutName = string.Equals(previewAs, CampaignService.PreviewAsNoName, StringComparison.OrdinalIgnoreCase);
-            var (renderedSubject, html) = await _campaignService.RenderPreviewAsync(campaign, withoutName);
-
-            return Json(new { subject = renderedSubject, html });
-        }
-        catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or FormatException or ParseException)
-        {
-            return BadRequest(new { errors = new[] { exception.Message } });
-        }
+        return preview.Succeeded
+            ? Json(new { subject = preview.Subject, html = preview.Html })
+            : BadRequest(new { errors = preview.Errors });
     }
 
     [HttpPost]
@@ -357,52 +328,12 @@ public sealed class CampaignsAdminController : Controller
         return RedirectToAction(nameof(Edit), new { itemId = campaign.ItemId });
     }
 
+    // Checks the editor's values with the campaign's rules, which the AI tools share, and copies them onto the campaign.
     private async Task<bool> ApplyAsync(CampaignEditViewModel model, Campaign campaign)
     {
-        if (string.IsNullOrWhiteSpace(model.Name))
+        foreach (var (field, message) in await _editorRules.ValidateAsync(model, User, HttpContext.RequestAborted))
         {
-            ModelState.AddModelError(nameof(model.Name), S["Name the campaign. Only staff see it."]);
-        }
-
-        // The address is kept as the e-mail channel knows it, so the campaign is sent from it as long as it exists.
-        var sender = await _campaignService.FindSenderAddressAsync(model.SenderAddress);
-
-        if (sender is null)
-        {
-            ModelState.AddModelError(nameof(model.SenderAddress), S["Choose the e-mail address the campaign is sent from."]);
-        }
-
-        var toList = CampaignAudienceKinds.IsMailingList(model.AudienceKind);
-
-        if (toList)
-        {
-            // Only an enabled list, while the Mailing Lists feature is on, can be chosen.
-            if (_mailingLists is null)
-            {
-                ModelState.AddModelError(nameof(model.AudienceKind), S["Campaigns go to a mailing list only while the Mailing Lists feature is on. Choose a segment."]);
-            }
-            else if (!await _mailingLists.CanSendAsync(User, HttpContext.RequestAborted))
-            {
-                ModelState.AddModelError(nameof(model.AudienceKind), S["You are not allowed to send to mailing lists. Choose a segment."]);
-            }
-            else if (string.IsNullOrEmpty(model.MailingListId) || await _mailingLists.FindAsync(model.MailingListId, HttpContext.RequestAborted) is not { IsAvailable: true })
-            {
-                ModelState.AddModelError(nameof(model.MailingListId), S["Choose the mailing list it goes to."]);
-            }
-        }
-        else if (string.IsNullOrEmpty(model.SegmentId) || await _segments.FindByIdAsync(model.SegmentId) is null)
-        {
-            ModelState.AddModelError(nameof(model.SegmentId), S["Choose the segment it goes to."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.Subject))
-        {
-            ModelState.AddModelError(nameof(model.Subject), S["Write the email's subject."]);
-        }
-
-        if (string.IsNullOrWhiteSpace(model.Body))
-        {
-            ModelState.AddModelError(nameof(model.Body), S["Write the email."]);
+            ModelState.AddModelError(field, message);
         }
 
         if (!ModelState.IsValid)
@@ -410,14 +341,7 @@ public sealed class CampaignsAdminController : Controller
             return false;
         }
 
-        campaign.Name = model.Name.Trim();
-        campaign.AudienceKind = toList ? CampaignAudienceKinds.MailingList : CampaignAudienceKinds.Segment;
-        campaign.SegmentId = toList ? null : model.SegmentId;
-        campaign.MailingListId = toList ? model.MailingListId : null;
-        campaign.SenderAddress = sender.Value.Trim();
-        campaign.Subject = model.Subject.Trim();
-        campaign.Body = model.Body;
-        campaign.ScheduledUtc = model.ScheduledLocal is { } local ? (await _localClock.ConvertToUtcAsync(local)) : null;
+        await _editorRules.ApplyAsync(model, campaign);
 
         return true;
     }

@@ -1,5 +1,48 @@
 # CrestApps: AI knowledge, reports and data platform
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| AI.Agent | `clearAIUserMemory`, `deleteAIDataSource`, `saveAIDataSource` | `ai-knowledge-agent`, `ai-operations-agent` |
+| AI.DataSources | `listAIDataSources`, `searchAIDataSource`, `syncAIDataSource` | `ai-knowledge-agent` |
+| AI.Documents | `generate_file`, `get_document_metadata`, `inspect_image`, `read_document`, `search_documents`, `view_document_figure` | Direct tools |
+| AI.Documents.Profiles | `addAIProfileDocument`, `listAIProfileDocuments`, `removeAIProfileDocument` | `ai-knowledge-agent` |
+| AI.FileSources | `deleteAIFileSource`, `listAIFileSources`, `runAIFileSource`, `saveAIFileSource` | `ai-knowledge-agent` |
+| AI.WebCrawlers | `deleteAIWebCrawler`, `listAIWebCrawlers`, `runAIWebCrawler`, `saveAIWebCrawler` | `ai-knowledge-agent` |
+| DataConnectors | `deleteConnectedDataSet`, `deleteDataConnection`, `getConnectedDataSet`, `listConnectedDataSets`, `listDataConnectionResources`, `listDataConnections`, `previewConnectedDataSet`, `refreshConnectedDataSet`, `saveConnectedDataSet`, `saveDataConnection`, `testDataConnection` | `data-connectors-agent` |
+| KnowledgeBase | `getKnowledgeArticle`, `searchKnowledgeBase` | `customer-service-agent`, `visitor-help-agent` |
+| Learning | `addCourseItems`, `approveCourseCompletion`, `approveEnrollment`, `clearEnrollmentReview`, `completeCourseItemForLearner`, `createCourse`, `enrollLearners`, `extendEnrollment`, `findCourses`, `getCourse`, `getEnrollment`, `getLearnerRecord`, `listEnrollments`, `listLearnersExpiringSoon`, `listOverdueLearners`, `rejectEnrollment`, `saveCourseItemSettings`, `saveCourseOutline`, `saveCourseSettings`, `setCourseStaff`, `setEnrollmentStatus` | `learning-admin-agent`, `learning-authoring-agent` |
+| Learning.AI | `explainMyQuizResult`, `getMyLearningProgress`, `getMyNextLesson` | `learning-tutor-agent` |
+| Learning.AI.Authoring | `draftCourseOutline`, `draftQuizQuestions`, `draftRubric`, `suggestSubmissionScore`, `translateCourseItem` | `learning-authoring-agent`, `learning-grading-agent` |
+| Learning.Assessments | `listGradingQueue` | `learning-grading-agent` |
+| Learning.Assessments.Gradebook | `getCourseGradebook` | `learning-grading-agent` |
+| Learning.Certifications | `getMyEducationCredits`, `listCertificationPathPeople`, `listCertificationPaths`, `listExternalLearning`, `listMyCertifications`, `recheckCertificationPath`, `reverseEnrollmentCredits`, `reviewExternalLearning`, `revokeCertificateFromReview`, `saveCertificationPath`, `startCertificationPathForUser`, `submitMyExternalLearning` | `learning-credentials-agent`, `my-learning-records-agent` |
+| Learning.Classes | `acceptMyClassPlace`, `cancelClassSession`, `cancelMyClassRegistration`, `getClassSessionRoster`, `listClassSessions`, `listMyClassSessions`, `recordClassAttendance`, `registerMeForClassSession`, `saveClassSession` | `learning-admin-agent`, `learning-tutor-agent` |
+| Learning.Cohorts | `setLearningCohorts` | `learning-admin-agent` |
+| Learning.Commerce | `giveLearningSeat`, `inviteToLearningSeat`, `listMyLearningSeats`, `takeBackLearningSeat` | `learning-seats-agent` |
+| Learning.Competencies | `listMyCompetencies` | `my-learning-records-agent` |
+| Learning.Coursework | `getCourseworkSubmission`, `getMyCourseworkFeedback`, `gradeCourseworkSubmission`, `listCourseworkSubmissions`, `returnCourseworkSubmission`, `saveCourseworkSettings`, `startCourseworkSignOff`, `submitMyCoursework` | `learning-authoring-agent`, `learning-grading-agent`, `learning-tutor-agent` |
+| Learning.Credentials | `awardCredential`, `getCredentialAward`, `listCredentialAwards`, `listMyCredentials`, `revokeCredentialAward`, `saveCredentialDefinition`, `setMyCredentialNameVisibility`, `verifyCredential` | `learning-credentials-agent`, `my-learning-records-agent`, `visitor-help-agent` |
+| Learning.LearnerPages | `getMyTranscript`, `markMyCourseItemDone`, `searchCourseCatalog` | `learning-tutor-agent`, `my-learning-records-agent`, `visitor-help-agent` |
+| Learning.Lti | `deleteExternalTool`, `listExternalTools`, `saveExternalTool` | `learning-authoring-agent` |
+| Learning.Packages.Scorm | `importLearningPackage` | `learning-authoring-agent` |
+| Learning.Programs | `getMyRequiredLearning`, `listLearningPathPeople`, `saveLearningPath`, `startLearningPathForUser`, `startMyLearningPath` | `learning-programs-agent`, `learning-tutor-agent` |
+| Learning.Programs.RequiredLearning | `exemptFromRequiredLearning`, `listRequiredLearningPeople`, `previewRequiredLearning`, `removeRequiredLearningExemption`, `runRequiredLearning` | `learning-programs-agent` |
+| Learning.Programs.TeamLearning | `getTeamRequiredLearning` | `learning-programs-agent` |
+| Learning.SelfEnrollment | `enrollMeInCourse` | `learning-tutor-agent` |
+| Learning.Xapi | `getLearningStatement`, `listLearningStatements` | `learning-grading-agent` |
+| Reports | `exportReport`, `getReport`, `listReports`, `runReport` | `report-builder-agent`, `reports-agent` |
+| Reports.Builder | `cloneReportDesign`, `deleteReportDesign`, `deleteReportGroup`, `deleteReportView`, `discardReportDesignDraft`, `getReportDataSetSchema`, `listReportDataSets`, `listReportGroups`, `listReportViews`, `queryReportData`, `refreshReportView`, `restoreReportDesignVersion`, `saveReportDesign`, `saveReportGroup`, `saveReportView`, `setReportShareLink`, `shareReportDesign` | `data-pipelines-agent`, `report-builder-agent`, `reports-agent` |
+| Reports.Subscriptions | `deleteReportSubscription`, `listReportSubscriptions`, `saveReportSubscription`, `sendReportSubscription` | `reports-agent` |
+| Surveys.AI | `changeBankQuestions`, `changeSurveyResponseScore`, `compareSurveyVersions`, `createSurveyDraft`, `createSurveyTemplateFromSurvey`, `deleteBankQuestions`, `deleteSurvey`, `deleteSurveyResponse`, `discardSurveyDraft`, `duplicateSurvey`, `editSurveyDraft`, `getSurvey`, `getSurveyCollectorQrCode`, `getSurveyResponse`, `getSurveyResults`, `getSurveyTranslations`, `gradeSurveyResponse`, `grantSurveyAccommodation`, `importQuestionBankFile`, `inviteToSurvey`, `listBankQuestions`, `listMySurveyResponses`, `listSurveyAccommodations`, `listSurveyCollectors`, `listSurveyGradingQueue`, `listSurveyInvitations`, `listSurveyResponses`, `listSurveyVersions`, `listSurveys`, `previewSurveyPublish`, `publishSurvey`, `regradeSurveyResponse`, `regradeSurveyVersions`, `resetSurveyAnonymitySecret`, `restoreSurveyVersion`, `retrySurveyResponseUpkeep`, `revokeSurveyAccommodation`, `saveBankQuestion`, `saveSurveyAccess`, `saveSurveyCollector`, `saveSurveyInvitationSettings`, `saveSurveyTranslations`, `sendSurveyInvitations`, `sendSurveyReminders`, `setSurveyCollectorStatus`, `setSurveyStatus`, `summarizeSurveyAnswers`, `voidSurveyResponse` | `learning-grading-agent`, `my-billing-agent`, `survey-distribution-agent`, `survey-responses-agent`, `surveys-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts O8, O12 and W8. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: 25 module folders under `src/Modules/`. None of them registers an AI tool today (`AddCoreAITool`, `AIToolsStartup` and `AIFunction` have no match in any of the 25 folders). All tools below are new and would live in each module's own `AIToolsStartup` gated by `[RequireFeatures("CrestApps.OrchardCore.AI")]`.

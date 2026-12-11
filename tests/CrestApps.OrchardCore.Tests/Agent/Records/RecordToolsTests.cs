@@ -115,6 +115,32 @@ public sealed class RecordToolsTests
     }
 
     [Fact]
+    public async Task RecordAccessCheck_RefusesEveryOperationBeforeReadingOrChangingRecords()
+    {
+        const string refusal = "Confirm your password before accessing pay.";
+        var harness = new RecordToolHarness
+        {
+            Configure = services => services.AddAIRecordKind<TestRecord>("privateRecord", kind => kind
+                .WithDescription("Private records")
+                .WithPermission(ManageRecords)
+                .WithAccessCheck((_, _) => Task.FromResult(refusal))
+                .WithProjection(record => new { id = record.ItemId })
+                .UseEditorReplay()),
+        };
+
+        using var services = harness.Build();
+        var kinds = Kinds(services);
+        Assert.Equal(refusal, await AgentToolTestContext.InvokeAsync(new ListRecordsTool(kinds), services,
+            new() { ["kind"] = "privateRecord" }));
+        Assert.Equal(refusal, await AgentToolTestContext.InvokeAsync(new GetRecordTool(kinds), services,
+            new() { ["kind"] = "privateRecord", ["id"] = "one" }));
+        Assert.Equal(refusal, await AgentToolTestContext.InvokeAsync(new SaveRecordTool(kinds), services,
+            new() { ["kind"] = "privateRecord", ["values"] = JsonNode.Parse("""{ "Name": "Change" }""") }));
+        Assert.Equal(refusal, await AgentToolTestContext.InvokeAsync(new DeleteRecordTool(kinds), services,
+            new() { ["kind"] = "privateRecord", ["id"] = "one" }));
+    }
+
+    [Fact]
     public async Task ListRecords_ReturnsAPageOfTheAllowListedFields_WithoutSecrets()
     {
         // Arrange
@@ -689,7 +715,7 @@ public sealed class RecordToolsTests
     }
 
     [Fact]
-    public void TheRecordTools_AreRegisteredWithTheirTexts_AndOnlyDeleteRecordAsksForApproval()
+    public void TheRecordTools_AreRegisteredWithTheirTexts_AndApprovalIsRequiredForProtectedSavesAndDeletion()
     {
         // Arrange
         var services = new ServiceCollection();
@@ -702,9 +728,9 @@ public sealed class RecordToolsTests
         var tools = provider.GetRequiredService<IOptions<AIToolDefinitionOptions>>().Value.Tools;
 
         // Assert
-        Assert.Equal(4, tools.Count);
+        Assert.Equal(5, tools.Count);
 
-        foreach (var name in new[] { ListRecordsTool.TheName, GetRecordTool.TheName, SaveRecordTool.TheName, DeleteRecordTool.TheName })
+        foreach (var name in new[] { ListRecordsTool.TheName, GetRecordTool.TheName, SaveRecordTool.TheName, SaveRecordWithApprovalTool.ToolName, DeleteRecordTool.TheName })
         {
             var tool = tools[name];
 
@@ -713,7 +739,7 @@ public sealed class RecordToolsTests
             Assert.NotEqual(name, tool.Description);
             Assert.False(string.IsNullOrWhiteSpace(tool.Category));
             Assert.True(tool.IsSelectable());
-            Assert.Equal(name == DeleteRecordTool.TheName, tool.RequiresApproval);
+            Assert.Equal(name is DeleteRecordTool.TheName or SaveRecordWithApprovalTool.ToolName, tool.RequiresApproval);
         }
     }
 

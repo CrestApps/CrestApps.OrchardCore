@@ -28,6 +28,22 @@ public sealed class AIToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddCoreAITool<AddAIProfileDocumentTool>(AddAIProfileDocumentTool.TheName)
+            .WithTitle(S["Add AI Profile Document"])
+            .WithDescription(S["Adds knowledge from an authorized media file or a document in the caller's current chat. People using the profile may see its contents."])
+            .WithCategory(S["AI Knowledge"])
+            .AsWrite()
+            .RequireApproval()
+            .Selectable();
+
+        services.AddCoreAITool<RemoveAIProfileDocumentTool>(RemoveAIProfileDocumentTool.TheName)
+            .WithTitle(S["Remove AI Profile Document"])
+            .WithDescription(S["Removes a document and its indexed chunks from one AI profile."])
+            .WithCategory(S["AI Knowledge"])
+            .AsDestructive()
+            .RequireApproval()
+            .Selectable();
+
         services.AddCoreAITool<ListAIProfileDocumentsTool>(ListAIProfileDocumentsTool.TheName)
             .WithTitle(S["List AI Profile Documents"])
             .WithDescription(S["Lists the documents an AI profile answers from, with file name, type and size. Use it to see what knowledge a profile has before adding or removing a document."])

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Core.Deployments;
-using CrestApps.OrchardCore.Surveys.Core.Access;
 using CrestApps.OrchardCore.Surveys.Core.Services;
 using CrestApps.OrchardCore.Surveys.Models;
 using CrestApps.OrchardCore.Surveys.Services;
@@ -16,7 +15,6 @@ using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
 
@@ -30,12 +28,10 @@ public sealed class SurveyTemplatesController : Controller
     private static readonly JsonSerializerOptions _indented = new(CatalogDeploymentSerializer.Options) { WriteIndented = true };
 
     private readonly SurveyTemplateStore _store;
-    private readonly SurveyStore _surveys;
+    private readonly SurveyTemplateEditor _editor;
     private readonly IAuthorizationService _authorizationService;
-    private readonly ISurveyAuthorizationService _surveyAuthorization;
     private readonly IShapeFactory _shapeFactory;
     private readonly INotifier _notifier;
-    private readonly IClock _clock;
     private readonly PagerOptions _pagerOptions;
     private readonly SurveyAccessScopes _scopes;
     private readonly SurveyIndexReader _reader;
@@ -47,12 +43,10 @@ public sealed class SurveyTemplatesController : Controller
     /// Initializes a new instance of the <see cref="SurveyTemplatesController"/> class.
     /// </summary>
     /// <param name="store">The template store.</param>
-    /// <param name="surveys">The survey store.</param>
+    /// <param name="editor">Checks, applies and saves the fields of a template.</param>
     /// <param name="authorizationService">The authorization service.</param>
-    /// <param name="surveyAuthorization">The survey authorization service.</param>
     /// <param name="shapeFactory">The shape factory.</param>
     /// <param name="notifier">The notifier.</param>
-    /// <param name="clock">The clock.</param>
     /// <param name="pagerOptions">The pager options.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
@@ -60,12 +54,10 @@ public sealed class SurveyTemplatesController : Controller
     /// <param name="reader">Reads surveys from the survey index.</param>
     public SurveyTemplatesController(
         SurveyTemplateStore store,
-        SurveyStore surveys,
+        SurveyTemplateEditor editor,
         IAuthorizationService authorizationService,
-        ISurveyAuthorizationService surveyAuthorization,
         IShapeFactory shapeFactory,
         INotifier notifier,
-        IClock clock,
         IOptions<PagerOptions> pagerOptions,
         IHtmlLocalizer<SurveyTemplatesController> htmlLocalizer,
         IStringLocalizer<SurveyTemplatesController> stringLocalizer,
@@ -73,12 +65,10 @@ public sealed class SurveyTemplatesController : Controller
         SurveyIndexReader reader)
     {
         _store = store;
-        _surveys = surveys;
+        _editor = editor;
         _authorizationService = authorizationService;
-        _surveyAuthorization = surveyAuthorization;
         _shapeFactory = shapeFactory;
         _notifier = notifier;
-        _clock = clock;
         _pagerOptions = pagerOptions.Value;
         _scopes = scopes;
         _reader = reader;
@@ -177,20 +167,14 @@ public sealed class SurveyTemplatesController : Controller
             return Forbid();
         }
 
-        var template = new SurveyTemplate
-        {
-            ItemId = IdGenerator.GenerateId(),
-            CreatedUtc = _clock.UtcNow,
-            OwnerId = SurveyUserIds.Of(User),
-            Author = User.Identity?.Name,
-        };
+        var template = _editor.New(User);
 
         if (!await ApplyAsync(template, model, isNew: true))
         {
             return View("Edit", await BuildAsync(model));
         }
 
-        await _store.CreateAsync(template, HttpContext.RequestAborted);
+        await _editor.SaveAsync(template, isNew: true, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The template was added. New surveys can start from it."]);
 
         return RedirectToAction(nameof(Index));
@@ -259,8 +243,7 @@ public sealed class SurveyTemplatesController : Controller
             return View(await BuildAsync(model));
         }
 
-        template.ModifiedUtc = _clock.UtcNow;
-        await _store.UpdateAsync(template, HttpContext.RequestAborted);
+        await _editor.SaveAsync(template, isNew: false, HttpContext.RequestAborted);
         await _notifier.SuccessAsync(H["The template was saved."]);
 
         return RedirectToAction(nameof(Index));
@@ -291,96 +274,32 @@ public sealed class SurveyTemplatesController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    /// <summary>
-    /// Finds a survey to copy into a template. A template carries the draft with its answer keys, so the user must be
-    /// allowed to edit the survey; course-owned surveys are never copied.
-    /// </summary>
-    private async Task<Survey> FindCopyableSurveyAsync(string surveyId)
-    {
-        if (string.IsNullOrEmpty(surveyId))
-        {
-            return null;
-        }
+    // A template carries the draft with its answer keys, so the user must be allowed to edit the survey copied; course-owned
+    // surveys are never copied (SurveyTemplateEditor).
+    private Task<Survey> FindCopyableSurveyAsync(string surveyId)
+        => _editor.FindCopyableSurveyAsync(User, surveyId, HttpContext.RequestAborted);
 
-        var survey = await _surveys.FindByIdAsync(surveyId, HttpContext.RequestAborted);
-
-        if (survey is null || survey.Owner is not null
-            || !await _surveyAuthorization.AuthorizeAsync(User, survey, SurveyOperation.Manage, HttpContext.RequestAborted))
-        {
-            return null;
-        }
-
-        return survey;
-    }
-
+    // The rules of the shared SurveyTemplateEditor, which the AI tools save templates through too.
     private async Task<bool> ApplyAsync(SurveyTemplate template, SurveyTemplateEditViewModel model, bool isNew)
     {
-        var name = SurveyNames.Slugify(string.IsNullOrWhiteSpace(model.Name) ? model.Title : model.Name);
-
-        if (string.IsNullOrWhiteSpace(model.Title))
+        var errors = await _editor.ApplyAsync(User, template, new SurveyTemplateFields
         {
-            ModelState.AddModelError(nameof(model.Title), S["The title is required."]);
+            Title = model.Title,
+            Name = model.Name,
+            Description = model.Description,
+            Kind = model.Kind,
+            Icon = model.Icon,
+            Position = model.Position,
+            DefinitionJson = model.DefinitionJson,
+            FromSurveyId = model.FromSurveyId,
+        }, isNew, HttpContext.RequestAborted);
+
+        foreach (var error in errors)
+        {
+            ModelState.AddModelError(error.Field, error.Message);
         }
 
-        if (string.IsNullOrEmpty(name) || string.Equals(name, SurveyTemplateNames.Blank, StringComparison.OrdinalIgnoreCase))
-        {
-            ModelState.AddModelError(nameof(model.Name), S["Enter another technical name."]);
-        }
-        else if (await _store.FindByNameAsync(name, HttpContext.RequestAborted) is { } existing && existing.ItemId != template.ItemId)
-        {
-            ModelState.AddModelError(nameof(model.Name), S["Another template already has this technical name."]);
-        }
-
-        // The select offers the built-in kinds and a template's own; a posted kind is checked here, since the staff pages
-        // show it.
-        if (!string.IsNullOrWhiteSpace(model.Kind) && !SurveyKinds.IsValid(model.Kind.Trim()))
-        {
-            ModelState.AddModelError(nameof(model.Kind), S["Pick a kind from the list."]);
-        }
-
-        var definition = new SurveyDefinition();
-
-        if (isNew && string.IsNullOrWhiteSpace(model.DefinitionJson) && !string.IsNullOrEmpty(model.FromSurveyId))
-        {
-            var survey = await FindCopyableSurveyAsync(model.FromSurveyId);
-
-            if (survey is null)
-            {
-                ModelState.AddModelError(nameof(model.FromSurveyId), S["Pick a survey you may edit."]);
-            }
-            else
-            {
-                definition = survey.Draft ?? definition;
-            }
-        }
-        else if (!string.IsNullOrWhiteSpace(model.DefinitionJson))
-        {
-            try
-            {
-                definition = JsonSerializer.Deserialize<SurveyDefinition>(model.DefinitionJson, CatalogDeploymentSerializer.Options) ?? definition;
-            }
-            catch (JsonException)
-            {
-                ModelState.AddModelError(nameof(model.DefinitionJson), S["The questions are not valid JSON of a survey definition."]);
-            }
-        }
-
-        if (!ModelState.IsValid)
-        {
-            return false;
-        }
-
-        SurveyDefinitions.EnsureBasics(definition);
-
-        template.Title = model.Title.Trim();
-        template.Name = name;
-        template.Description = model.Description?.Trim();
-        template.Kind = string.IsNullOrWhiteSpace(model.Kind) ? SurveyKinds.Survey : model.Kind.Trim();
-        template.Icon = string.IsNullOrWhiteSpace(model.Icon) ? "fa-solid fa-clipboard-list" : model.Icon.Trim();
-        template.Position = model.Position;
-        template.Definition = definition;
-
-        return true;
+        return errors.Count == 0;
     }
 
     private async Task<SurveyTemplateEditViewModel> BuildAsync(SurveyTemplateEditViewModel model)

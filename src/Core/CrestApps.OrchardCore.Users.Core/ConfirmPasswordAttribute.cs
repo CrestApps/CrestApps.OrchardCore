@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,23 +34,6 @@ public sealed class ConfirmPasswordAttribute : Attribute, IAsyncActionFilter
             return;
         }
 
-        context.Result = new RedirectResult(confirmation.GetConfirmationUrl(ReturnUrl(httpContext.Request)) ?? "/");
-    }
-
-    // The page itself for a GET; for a form posted after the confirmation ran out, the page the form was on.
-    private static string ReturnUrl(HttpRequest request)
-    {
-        if (HttpMethods.IsGet(request.Method))
-        {
-            return request.PathBase + request.Path + request.QueryString;
-        }
-
-        if (Uri.TryCreate(request.Headers.Referer.ToString(), UriKind.Absolute, out var referer)
-            && string.Equals(referer.Host, request.Host.Host, StringComparison.OrdinalIgnoreCase))
-        {
-            return referer.PathAndQuery;
-        }
-
-        return request.PathBase + "/";
+        context.Result = new RedirectResult(confirmation.GetConfirmationUrl(PasswordConfirmationRequests.ForAction(httpContext.Request)) ?? "/");
     }
 }

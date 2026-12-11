@@ -210,69 +210,6 @@ internal static class ContactCenterRecordKinds
     }
 
     /// <summary>
-    /// Describes a business-hours calendar, a Business Hours schedule, with the argument names
-    /// <c>saveBusinessHoursCalendar</c> takes: a weekday with several opening windows is listed once per window, the
-    /// holidays are the dates closed all day, and the special days list every holiday and special day in full, with its
-    /// hours and name. Its times and dates are wall-clock times and dates of its own time zone,
-    /// not instants, so they are given as stored.
-    /// </summary>
-    /// <param name="calendar">The schedule.</param>
-    /// <returns>The allow-listed fields.</returns>
-    public static object DescribeCalendar(BusinessHoursSchedule calendar)
-        => new
-        {
-            id = calendar.ItemId,
-            name = calendar.Name,
-            description = calendar.Description,
-            timeZoneId = string.IsNullOrWhiteSpace(calendar.Hours?.TimeZoneId) ? "UTC" : calendar.Hours.TimeZoneId,
-            enabled = calendar.Enabled,
-            weeklySchedule = Enum.GetValues<DayOfWeek>()
-                .SelectMany(day => (calendar.Hours?.Windows ?? []).Where(window => window is not null && window.Day == day).OrderBy(window => window.OpenMinute).ToList() is { Count: > 0 } windows
-                    ? windows.Select(window => (object)new { day = day.ToString(), open = FormatMinutes(window.OpenMinute), close = FormatMinutes(window.CloseMinute) })
-                    : [new { day = day.ToString(), closed = true }])
-                .ToList(),
-            holidays = (calendar.Hours?.DateExceptions ?? [])
-                .Where(exception => exception is not null && exception.Closed)
-                .Select(exception => exception.Date)
-                .Distinct()
-                .Order()
-                .Select(date => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
-                .ToList(),
-            specialDays = (calendar.Hours?.DateExceptions ?? [])
-                .Where(exception => exception is not null)
-                .GroupBy(exception => exception.Date)
-                .Select(group => group.Last())
-                .OrderBy(exception => exception.Date)
-                .Select(exception => exception.Closed
-                    ? (object)new
-                    {
-                        date = exception.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        closed = true,
-                        name = string.IsNullOrWhiteSpace(exception.Name) ? null : exception.Name.Trim(),
-                    }
-                    : new
-                    {
-                        date = exception.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        open = FormatMinutes(exception.OpenMinute),
-                        close = FormatMinutes(exception.CloseMinute),
-                        name = string.IsNullOrWhiteSpace(exception.Name) ? null : exception.Name.Trim(),
-                    })
-                .ToList(),
-        };
-
-    /// <summary>
-    /// Writes minutes after midnight as a time of day, with 24:00 for the end of the day.
-    /// </summary>
-    /// <param name="minutes">The minutes after midnight.</param>
-    /// <returns>The time of day, HH:mm.</returns>
-    public static string FormatMinutes(int minutes)
-    {
-        var clamped = Math.Clamp(minutes, 0, 1440);
-
-        return string.Create(CultureInfo.InvariantCulture, $"{clamped / 60:D2}:{clamped % 60:D2}");
-    }
-
-    /// <summary>
     /// Describes an inbound entry point in full, phone menu included, with the argument names
     /// <c>saveContactCenterEntryPoint</c> takes. The settings other features keep on it (messaging, the AI agent for
     /// texts or calls) are named, never returned; they are changed on its page.

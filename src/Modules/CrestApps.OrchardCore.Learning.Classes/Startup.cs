@@ -43,6 +43,9 @@ public sealed class Startup : StartupBase
 
         services.AddScoped<ClassLearnerResolver>();
         services.AddScoped<ClassesAdminScope>();
+        services.AddScoped<ClassSessionAdmin>();
+        services.AddScoped<ClassPanelBuilder>();
+        services.AddScoped<ClassRegistrationText>();
         services.AddPermissionProvider<ClassesPermissionProvider>();
         services.AddDisplayDriver<ClassSessionRow, ClassSessionRowDisplayDriver>();
         services.AddDisplayDriver<ClassSessionEditViewModel, ClassSessionEditDisplayDriver>();

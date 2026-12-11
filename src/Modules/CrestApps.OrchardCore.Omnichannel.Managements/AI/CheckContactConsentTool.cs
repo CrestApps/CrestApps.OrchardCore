@@ -43,6 +43,11 @@ internal sealed class CheckContactConsentTool : AIFunction
         "contactId": {
           "type": "string",
           "description": "The content item ID of the CRM contact the person is, when known, so the contact's own do-not-call, do-not-text or do-not-e-mail flag is checked too."
+        },
+        "purpose": {
+          "type": "string",
+          "enum": ["any", "marketing"],
+          "description": "any (the default): whether they opted out of the channel for everything. marketing: whether they may get marketing, such as campaigns and newsletters; it also finds a 'stop all marketing' from the e-mail preferences page, which still lets order and support messages through."
         }
       },
       "required": ["channel", "address"],
@@ -54,7 +59,7 @@ internal sealed class CheckContactConsentTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Tells whether a person opted out of phone calls, text messages or e-mail at a number or address, optionally for a CRM contact, and what recorded the opt-out (the contact's flags, an opt-out recorded against the address, or a do-not-call list). It asks the same consent service every send, dial and campaign asks; opted-out numbers and addresses are skipped. It does not check quiet hours, calling windows or numbers not in service.";
+    public override string Description => "Tells whether a person opted out of phone calls, text messages or e-mail at a number or address, optionally for a CRM contact, and what recorded the opt-out (the contact's flags, an opt-out recorded against the address, or a do-not-call list). With purpose marketing it tells whether they may get marketing, which a 'stop all marketing' also stops. It asks the same consent service every send, dial and campaign asks; opted-out numbers and addresses are skipped. It does not check quiet hours, calling windows or numbers not in service.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -126,6 +131,18 @@ internal sealed class CheckContactConsentTool : AIFunction
             }
         }
 
+        var marketing = AIModuleTools.ReadString(arguments, "purpose")?.ToLowerInvariant() switch
+        {
+            null or "any" => false,
+            "marketing" => true,
+            _ => (bool?)null,
+        };
+
+        if (marketing is null)
+        {
+            return "purpose must be any or marketing.";
+        }
+
         var consent = services.GetService<IConsentService>();
 
         if (consent is null)
@@ -140,6 +157,7 @@ internal sealed class CheckContactConsentTool : AIFunction
             ContactKind = contact is null ? null : ConsentContactKinds.Contact,
             ContactId = contact?.ContentItemId,
             Contact = contact,
+            Purpose = marketing.Value ? ConsentPurposes.Marketing : null,
         }, cancellationToken);
 
         var how = channel switch
@@ -149,11 +167,17 @@ internal sealed class CheckContactConsentTool : AIFunction
             _ => "phone calls",
         };
 
+        if (marketing.Value)
+        {
+            how = $"marketing by {how}";
+        }
+
         return AIModuleTools.Json(new
         {
             channel,
             address,
             contactId = contact?.ContentItemId,
+            purpose = marketing.Value ? "marketing" : "any",
             optedOut = status.HasOptedOut,
             recordedBy = status.HasOptedOut ? DescribeSource(status.Source) : null,
             message = status.HasOptedOut
@@ -168,6 +192,7 @@ internal sealed class CheckContactConsentTool : AIFunction
             ConsentSourceNames.ContactPreferences => "the contact's communication preferences (do-not-call, do-not-text or do-not-e-mail)",
             ConsentSourceNames.DoNotCallLists => "one of the site's do-not-call lists",
             ConsentSourceNames.CustomerMarketing => "the customer's marketing preferences",
+            ConsentSourceNames.AddressOptOuts => "an opt-out kept for the address, such as 'stop all marketing' on the e-mail preferences page",
             _ => $"an opt-out recorded against the address ({source})",
         };
 }

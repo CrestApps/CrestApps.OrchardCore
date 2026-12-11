@@ -368,21 +368,29 @@ public sealed class WorkforceTimeClockAdminAIToolTests
     }
 
     [Fact]
-    public void NewStartup_RegistersTwelveToolsWithSixApprovals_OnTheTimeClockFeature_AndNoDroppedTool()
+    public void NewStartup_RegistersTimeClockToolsWithExpectedApprovals_OnTheTimeClockFeature_AndNoDroppedTool()
     {
         var tools = WorkforceTimeOffAdminAIToolTests.GetTools(typeof(TimeClockAdminAIToolsStartup));
         var required = typeof(TimeClockAdminAIToolsStartup).GetCustomAttributes(typeof(RequireFeaturesAttribute), inherit: false).Cast<RequireFeaturesAttribute>().Single();
         var feature = typeof(TimeClockAdminAIToolsStartup).GetCustomAttributes(typeof(FeatureAttribute), inherit: false).Cast<FeatureAttribute>().Single();
 
-        Assert.Equal(12, tools.Count);
+        var portal = WorkforceTimeOffAdminAIToolTests.GetTools(typeof(MyTimeClockToolsStartup));
+        Assert.Contains(WorkforceConstants.Features.Portal, RequireFeaturesAttribute.GetRequiredFeatureNamesForType(typeof(MyTimeClockToolsStartup)));
+        Assert.Equal(15, tools.Count);
+        Assert.Equal(3, portal.Count);
+        Assert.DoesNotContain("removeWorkerKioskPin", tools.Keys);
+        Assert.Contains(ListPastPayrollExportsTool.ToolName, tools.Keys);
+        Assert.Contains(GetMyTimesheetTool.ToolName, portal.Keys);
+        Assert.Contains(RequestPunchCorrectionTool.ToolName, portal.Keys);
+        Assert.Contains(SubmitMyTimesheetTool.ToolName, portal.Keys);
 
         // The tools that change the hours a worker is paid for ask first, as deciding a timesheet does.
         Assert.Equal(
-            [AddTimesheetLineTool.ToolName, DecidePunchCorrectionTool.ToolName, DecideTimesheetTool.ToolName, RemoveTimesheetLineTool.ToolName, RemoveTimesheetPunchTool.ToolName, SaveTimesheetPunchTool.ToolName],
-            tools.Values.Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
+            [AddTimesheetLineTool.ToolName, DecidePunchCorrectionTool.ToolName, DecideTimesheetTool.ToolName, LockTimesheetsTool.ToolName, RemoveTimesheetLineTool.ToolName, RemoveTimesheetPunchTool.ToolName, RenewTimeClockKioskAddressTool.ToolName, SaveTimesheetPunchTool.ToolName, SubmitMyTimesheetTool.ToolName],
+            tools.Values.Concat(portal.Values).Where(tool => tool.RequiresApproval).Select(tool => tool.Name).Order(StringComparer.Ordinal));
         Assert.Contains(AIFeatureIds.Agent, required.RequiredFeatureNames);
         Assert.Equal(WorkforceConstants.Features.TimeClock, feature.FeatureName);
-        Assert.Empty(tools.Keys.Intersect(["lockPayPeriod", "runPayrollExport", "listPayrollExports", "setWorkerTimeClockPin", "renewTimeClockKioskAddress", "saveWorkerPayRate", "removeWorkerPayRate"]));
+        Assert.Empty(tools.Keys.Intersect(["lockPayPeriod", "runPayrollExport", "listPayrollExports", "setWorkerTimeClockPin", "saveWorkerPayRate", "removeWorkerPayRate"]));
     }
 
     private static AIFunction Create(string toolName)

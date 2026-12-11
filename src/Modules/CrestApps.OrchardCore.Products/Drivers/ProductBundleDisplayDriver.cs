@@ -93,51 +93,34 @@ public sealed class ProductBundleDisplayDriver : ContentPartDisplayDriver<Produc
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var self = part.ContentItem.ContentItemId;
-        var rows = (model.Items ?? []).Where(item => !string.IsNullOrWhiteSpace(item.ContentItemId)).ToList();
+        // The "How many" box shows 1 as a placeholder, so a product chosen without a number holds one; the same product
+        // twice is one row with both quantities.
+        var selection = ProductBundleRules.Select(part.ContentItem.ContentItemId, (model.Items ?? []).Select(item => (item.ContentItemId, item.Quantity)));
 
-        // The "How many" box shows 1 as a placeholder, so a product chosen without a number holds one.
-        foreach (var row in rows)
-        {
-            row.Quantity ??= 1;
-        }
-
-        if (rows.Any(item => item.Quantity is not (> 0 and <= 100)))
+        if (selection.QuantityOutOfRange)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Items), S["Each product in a bundle needs a quantity from 1 to 100."]);
         }
 
-        if (rows.Any(item => item.ContentItemId == self))
+        if (selection.HoldsItself)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Items), S["A bundle can't hold itself."]);
         }
 
-        // The same product twice is one row with both quantities.
-        var picked = rows
-            .Where(item => item.ContentItemId != self && item.Quantity is > 0 and <= 100)
-            .GroupBy(item => item.ContentItemId.Trim(), StringComparer.Ordinal)
-            .Select(group => (Id: group.Key, Quantity: Math.Min(100, group.Sum(item => item.Quantity ?? 0))))
-            .Take(ProductBundlePart.MaxItems)
-            .ToList();
-        var parts = (await _contentManager.GetAsync(picked.Select(item => item.Id), VersionOptions.Latest)).ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
+        var parts = (await _contentManager.GetAsync(selection.Items.Select(item => item.Id), VersionOptions.Latest)).ToDictionary(item => item.ContentItemId, StringComparer.Ordinal);
 
         // A part sold in variants can't say which one the bundle holds.
-        if (parts.Values.FirstOrDefault(item => item.TryGet<ProductVariantsPart>(out var variants) && variants.HasVariants) is { } withVariants)
+        if (ProductBundleRules.FindSoldInVariants(parts.Values) is { } withVariants)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Items), S["{0} is sold in variants, so it can't be part of a bundle. Choose a product without variants.", withVariants.DisplayText]);
         }
 
-        if (parts.Values.FirstOrDefault(item => item.TryGet<ProductBundlePart>(out var inner) && inner.Items is { Count: > 0 }) is { } nested)
+        if (ProductBundleRules.FindBundle(parts.Values) is { } nested)
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Items), S["{0} is a bundle itself. A bundle is made of single products.", nested.DisplayText]);
         }
 
-        part.ContentItem.Alter<ProductBundlePart>(bundle => bundle.Items =
-        [
-            .. picked
-                .Where(item => parts.ContainsKey(item.Id))
-                .Select(item => new ProductBundleItem { ContentItemId = item.Id, Title = parts[item.Id].DisplayText, Quantity = item.Quantity }),
-        ]);
+        part.ContentItem.Alter<ProductBundlePart>(bundle => bundle.Items = ProductBundleRules.ToItems(selection.Items, parts));
 
         return Edit(part, context);
     }

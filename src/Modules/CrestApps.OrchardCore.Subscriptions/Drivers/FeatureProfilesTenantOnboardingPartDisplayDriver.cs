@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Subscriptions.Core.Models;
+using CrestApps.OrchardCore.Subscriptions.Services;
 using CrestApps.OrchardCore.Subscriptions.ViewModels;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
@@ -44,10 +45,10 @@ public sealed class FeatureProfilesTenantOnboardingPartDisplayDriver : ContentPa
         // which failed, and the saved profile was never shown as selected.
         return Initialize<FeatureProfilesViewModel>("TenantOnboardingPartFeatureProfile_Edit", async model =>
         {
-            var profiles = await _featureProfilesService.GetFeatureProfilesAsync();
+            var profiles = await TenantOnboardingPartRules.GetFeatureProfilesAsync(_featureProfilesService);
 
             model.FeatureProfile = part.FeatureProfile;
-            model.FeatureProfiles = profiles.Values
+            model.FeatureProfiles = profiles
                 .Select(profile => new SelectListItem(profile.Name, profile.Id))
                 .ToArray();
         }).Location("Content:5");
@@ -67,9 +68,9 @@ public sealed class FeatureProfilesTenantOnboardingPartDisplayDriver : ContentPa
 
         if (!string.IsNullOrEmpty(model.FeatureProfile))
         {
-            var profiles = await _featureProfilesService.GetFeatureProfilesAsync();
+            var profiles = await TenantOnboardingPartRules.GetFeatureProfilesAsync(_featureProfilesService);
 
-            if (!profiles.Values.Any(recipe => recipe.Id == model.FeatureProfile))
+            if (!TenantOnboardingPartRules.IsFeatureProfile(profiles, model.FeatureProfile))
             {
                 context.Updater.ModelState.AddModelError(Prefix, nameof(model.FeatureProfile), S["Invalid Features Profile."]);
             }

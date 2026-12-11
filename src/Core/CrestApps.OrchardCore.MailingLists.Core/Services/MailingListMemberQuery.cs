@@ -36,4 +36,10 @@ public sealed class MailingListMemberQuery
     /// Gets whether only members whose last change did not reach the provider are shown.
     /// </summary>
     public bool NotSyncedOnly { get; init; }
+
+    /// <summary>
+    /// Gets the sync state the members are in, such as <see cref="MailingListSyncState.Failed"/> for the members whose
+    /// last change every attempt failed to send, or <see langword="null"/> for every state.
+    /// </summary>
+    public MailingListSyncState? SyncState { get; init; }
 }

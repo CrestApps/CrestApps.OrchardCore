@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AI.Core.Catalogs;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.ContactCenter.Controllers;
@@ -78,7 +79,7 @@ internal sealed class ListSharedVoicemailsTool : ContactCenterSetupToolBase
             return NotAllowedMessage;
         }
 
-        var reader = new ContactCenterToolArguments(arguments);
+        var reader = new CatalogToolArguments(arguments);
         var (page, pageSize) = ReadPaging(reader);
 
         if (!reader.TryReadChoice<SharedVoicemailStatusFilter>("status", null, out var status))

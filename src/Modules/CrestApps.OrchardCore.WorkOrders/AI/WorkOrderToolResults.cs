@@ -85,6 +85,8 @@ internal static class WorkOrderToolResults
                 },
             accessNotes = workOrder.AccessNotes,
             assetIds = workOrder.AssetIds,
+            preferredTechnicianIds = workOrder.PreferredWorkerIds,
+            excludedTechnicianIds = workOrder.ExcludedWorkerIds,
             earliest = await WorkOrderToolSupport.LocalAsync(services, workOrder.EarliestUtc),
             latest = await WorkOrderToolSupport.LocalAsync(services, workOrder.LatestUtc),
             estimatedMinutes = workOrder.EstimatedMinutes,

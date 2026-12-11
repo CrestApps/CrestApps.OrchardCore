@@ -62,21 +62,24 @@ internal sealed class ApprovalPolicyConditionsDisplayDriver : DisplayDriver<Appr
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         var conditions = Conditions(policy);
+        var amounts = conditions.HasFlag(ApprovalConditions.Amount);
 
-        // A condition the type doesn't use is cleared, so it can't keep choosing the policy unseen.
-        policy.MinimumAmount = conditions.HasFlag(ApprovalConditions.Amount) ? Amount(model.MinimumAmount, nameof(model.MinimumAmount), context) : null;
-        policy.MaximumAmount = conditions.HasFlag(ApprovalConditions.Amount) ? Amount(model.MaximumAmount, nameof(model.MaximumAmount), context) : null;
-        policy.Currency = conditions.HasFlag(ApprovalConditions.Amount) && !string.IsNullOrWhiteSpace(model.Currency) ? model.Currency.Trim().ToUpperInvariant() : null;
-        policy.AccessScope = conditions.HasFlag(ApprovalConditions.Scope) && !string.IsNullOrWhiteSpace(model.AccessScope) ? model.AccessScope.Trim() : null;
+        // A condition the type doesn't use is cleared, so it can't keep choosing the policy unseen (the shared editor
+        // rules, also used by the saveApprovalPolicy AI tool).
+        ApprovalPolicyEditorRules.ApplyConditions(
+            policy,
+            conditions,
+            amounts ? Amount(model.MinimumAmount, nameof(model.MinimumAmount), context) : null,
+            amounts ? Amount(model.MaximumAmount, nameof(model.MaximumAmount), context) : null,
+            model.Currency,
+            model.AccessScope);
 
         return Edit(policy, context);
     }
 
     // The conditions of the policy's type; a general policy shows them all.
     private ApprovalConditions Conditions(ApprovalPolicy policy)
-        => string.IsNullOrEmpty(policy?.Type)
-            ? ApprovalConditions.Amount | ApprovalConditions.Scope
-            : _types.Find(policy.Type)?.Conditions ?? ApprovalConditions.None;
+        => ApprovalPolicyEditorRules.ConditionsOf(_types, policy);
 
     // Amounts are typed as text with a dot so a decimal comma never changes them; the handler checks their order.
     private decimal? Amount(string text, string field, UpdateEditorContext context)

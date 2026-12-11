@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Core.Api;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Api;
-using CrestApps.OrchardCore.Commerce.Emails;
 using CrestApps.OrchardCore.Orders;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
@@ -19,7 +18,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Localization;
 using OrchardCore.Entities;
 using OrchardCore.Settings;
 
@@ -342,11 +340,7 @@ internal static class PosApiEndpoints
         string orderId,
         ApiEmailReceiptRequest request,
         HttpContext httpContext,
-        IOrderStore orders,
-        IRegisterStore registers,
-        PosShiftService shifts,
-        IStringLocalizerFactory localizerFactory,
-        ICommerceEmailSender emailSender)
+        PosReceiptService receipts)
     {
         var email = request?.Email?.Trim();
 
@@ -355,43 +349,26 @@ internal static class PosApiEndpoints
             return ApiProblems.Validation("email", "Give the email address to send it to.");
         }
 
-        if (await FindSaleAsync(orderId, httpContext, orders, registers, shifts) is not { } order)
+        if (await receipts.FindSaleAsync(orderId, httpContext.User, httpContext.RequestAborted) is not { } order)
         {
             return ApiProblems.NotFound();
         }
 
-        if (await PosReceipts.RenderAsync(order, httpContext.RequestServices) is not { } html || !emailSender.CanSend)
+        return await receipts.EmailAsync(order, email, httpContext.RequestAborted) switch
         {
-            return ApiProblems.Conflict(ApiProblems.Codes.Unsupported, "Turn on Receipts and Email to email receipts.");
-        }
-
-        var sent = await emailSender.SendAsync(new CommerceEmail
-        {
-            Kind = PosReceipts.EmailKind,
-            To = email,
-            Models = OrderEmailModels.For(order),
-            Reference = order.OrderNumber,
-        }, _ => Task.FromResult(new CommerceEmailContent
-        {
-            Subject = localizerFactory.Create(typeof(PosApiEndpoints))["Receipt for order {0}", order.OrderNumber],
-            Html = html,
-        }), httpContext.RequestAborted);
-
-        return sent
-            ? TypedResults.NoContent()
-            : ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, "The receipt couldn't be sent.");
+            PosReceiptEmailResult.Sent => TypedResults.NoContent(),
+            PosReceiptEmailResult.NotAvailable => ApiProblems.Conflict(ApiProblems.Codes.Unsupported, "Turn on Receipts and Email to email receipts."),
+            PosReceiptEmailResult.InvalidAddress => ApiProblems.Validation("email", "Give the email address to send it to."),
+            _ => ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, "The receipt couldn't be sent."),
+        };
     }
 
     private static async Task<Results<Ok<ApiPosReturn>, ValidationProblem, ProblemHttpResult>> ReturnAsync(
         ApiPosReturnRequest request,
         HttpContext httpContext,
-        IOrderStore orders,
         IRegisterStore registers,
-        IRegisterShiftStore shiftStore,
         PosShiftService shifts,
-        IOrderOperationsService operations,
-        IAuthorizationService authorizationService,
-        ICheckoutTenderLedger ledger)
+        PosReturnService returns)
     {
         if (request?.Amount is <= 0m)
         {
@@ -404,45 +381,25 @@ internal static class PosApiEndpoints
         }
 
         // A till returns the store's register sales; an online order is returned there only by staff who manage orders.
-        if (await orders.FindByIdAsync(request.OrderId, httpContext.RequestAborted) is not { Status: OrderStatus.Paid } order ||
-            (!OrderChannels.IsCounterSale(order) && !await authorizationService.AuthorizeAsync(httpContext.User, OrderPermissions.ManageOrders)))
+        if (await returns.FindReturnableAsync(request.OrderId, httpContext.User, httpContext.RequestAborted) is not { } order)
         {
             return ApiProblems.NotFound("There's no paid order with that id you may return.");
         }
 
-        // Cash given back comes out of this register's drawer, so the drawer must be open to count it.
-        if (await shiftStore.FindOpenAsync(register.ItemId, httpContext.RequestAborted) is not { } shift)
+        var result = await returns.ReturnAsync(register, order, request.Amount, request.Reason, request.Restock != false, httpContext.User, httpContext.RequestAborted);
+
+        if (result.ShiftClosed)
         {
             return ApiProblems.Conflict(PosCodes.ShiftClosed, "Open a shift at the register first.");
         }
-
-        var cashBefore = await GetCashHeldAsync(ledger, order, httpContext.RequestAborted);
-        var result = await operations.RefundAsync(order, request.Amount, request.Reason ?? "Returned at the till", request.Restock != false, PosShiftService.GetName(httpContext.User), asStoreCredit: false, httpContext.RequestAborted);
 
         if (!result.Succeeded)
         {
             return ApiProblems.Conflict(ApiProblems.Codes.NotAvailable, string.Join(" ", result.Errors));
         }
 
-        // What the refund put back on the sale's cash goes back in cash, out of this register's drawer. The card is
-        // refunded first, so this is only what the card didn't cover.
-        var cashBack = Math.Max(0m, cashBefore - await GetCashHeldAsync(ledger, order, httpContext.RequestAborted));
-
-        if (cashBack > 0m)
-        {
-            await shifts.MoveCashAsync(shift, -cashBack, $"Refund of order {order.OrderNumber}", httpContext.User, httpContext.RequestAborted);
-        }
-
-        return TypedResults.Ok(new ApiPosReturn(order.ItemId, order.OrderNumber, ApiMoney.From(result.Refunded, order.Currency), ApiMoney.From(cashBack, order.Currency), result.Messages));
+        return TypedResults.Ok(new ApiPosReturn(order.ItemId, order.OrderNumber, ApiMoney.From(result.Refunded, order.Currency), ApiMoney.From(result.CashBack, order.Currency), [.. result.Messages]));
     }
-
-    // The cash a sale was paid with that hasn't been given back yet.
-    private static async Task<decimal> GetCashHeldAsync(ICheckoutTenderLedger ledger, Order order, CancellationToken cancellationToken)
-        => string.IsNullOrEmpty(order.CheckoutSessionId)
-            ? 0m
-            : (await ledger.GetRedeemedAsync(order.CheckoutSessionId, cancellationToken))
-                .Where(hold => hold.ProviderKey == PosConstants.CashTenderKey)
-                .Sum(hold => hold.Amount - hold.ReturnedAmount);
 
     // A shift opens for whoever may sell at its register.
     private static async Task<(RegisterShift Shift, Register Register)?> FindShiftAsync(string shiftId, HttpContext httpContext, IRegisterShiftStore shiftStore, IRegisterStore registers, PosShiftService shifts)

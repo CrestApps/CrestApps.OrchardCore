@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Documents;
 using OrchardCore.Modules;
 using OrchardCore.Security.Permissions;
 
@@ -47,7 +48,7 @@ internal sealed class ListMessagingBroadcastsTool : MessagingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists broadcasts with status and sent, failed and skipped counts.";
+    public override string Description => "Lists broadcasts, newest first, with their status, subject, audience (such as a mailing list) and the counts of recipients processed, sent, failed, skipped (opted out) and still waiting to be sent.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -65,9 +66,15 @@ internal sealed class ListMessagingBroadcastsTool : MessagingAIToolBase
         var localClock = services.GetService<ILocalClock>();
         var items = new List<object>();
 
+        // The run counts a message the channel held back as sent; what the outbox later did with it is in a document of
+        // its own, read once for the list, so a held message is never reported as sent.
+        var outcomes = services.GetService<IDocumentManager<MessagingBroadcastQueueOutcomes>>() is { } documents
+            ? await documents.GetOrCreateImmutableAsync()
+            : null;
+
         foreach (var broadcast in broadcasts.Skip((page - 1) * pageSize).Take(pageSize))
         {
-            items.Add(await DescribeAsync(localClock, broadcast));
+            items.Add(await DescribeAsync(localClock, broadcast, outcomes?.Find(broadcast.ItemId)));
         }
 
         return Json(new
@@ -83,18 +90,28 @@ internal sealed class ListMessagingBroadcastsTool : MessagingAIToolBase
     /// <summary>
     /// Describes a broadcast from an explicit list of fields.
     /// </summary>
-    internal static async Task<object> DescribeAsync(ILocalClock localClock, MessagingBroadcast broadcast)
+    internal static async Task<object> DescribeAsync(ILocalClock localClock, MessagingBroadcast broadcast, MessagingBroadcastQueueOutcome outcome = null)
         => new
         {
             id = broadcast.ItemId,
             name = broadcast.Name,
             channel = broadcast.Channel,
             fromAddress = broadcast.ServiceAddress,
-            status = broadcast.Status.ToString(),
+            status = broadcast.GetDisplayStatus(outcome).ToString(),
+            subject = broadcast.Subject,
+            audience = string.IsNullOrEmpty(broadcast.AudienceProvider)
+                ? null
+                : new
+                {
+                    kind = broadcast.AudienceProvider,
+                    id = broadcast.AudienceId,
+                },
             recipientCount = broadcast.Recipients?.Count ?? 0,
-            sentCount = broadcast.SentCount,
-            failedCount = broadcast.FailedCount,
+            processedCount = broadcast.ProcessedRecipients?.Count ?? 0,
+            sentCount = broadcast.GetSentCount(outcome),
+            failedCount = broadcast.GetFailedCount(outcome),
             skippedCount = broadcast.SkippedCount,
+            waitingCount = broadcast.GetQueuedCount(outcome),
             created = await ToLocalAsync(localClock, broadcast.CreatedUtc),
             completed = await ToLocalAsync(localClock, broadcast.CompletedUtc),
         };

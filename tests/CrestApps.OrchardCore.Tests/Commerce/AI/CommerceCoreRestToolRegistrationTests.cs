@@ -28,8 +28,8 @@ namespace CrestApps.OrchardCore.Tests.Commerce.AI;
 /// The tools of the rest of commerce core (returns, gift cards, order diagnosis, shipments and labels, rates, Stripe,
 /// transactions, the payment ledgers and register shifts) are registered with a title, a description and a category,
 /// can be picked on a profile, ask for approval only when they send, move or record money for good, or cannot be undone,
-/// and are registered by startups that require the AI feature. Markets, registers, departments, shipping zones, tax rules
-/// and tax tables are read-only record kinds.
+/// and are registered by startups that require the AI feature. Markets and shipping zones are writable record kinds since
+/// issue #1412 (M1); registers stay read-only; the other kinds are checked for their permission.
 /// </summary>
 public sealed class CommerceCoreRestToolRegistrationTests
 {
@@ -144,7 +144,7 @@ public sealed class CommerceCoreRestToolRegistrationTests
     }
 
     [Fact]
-    public void TheRecordKinds_AreReadOnly_WithTheirPagesPermission()
+    public void TheRecordKinds_HaveTheirPagesPermission_AndTheirWriteMode()
     {
         // Act
         var kinds = GetKinds(_startups);
@@ -153,10 +153,12 @@ public sealed class CommerceCoreRestToolRegistrationTests
         Assert.Equal(new[] { "market", "posDepartment", "posRegister", "shippingZone", "taxRule", "taxTable" }, kinds.Keys.Order(StringComparer.Ordinal));
         Assert.All(kinds.Values, kind =>
         {
-            Assert.False(kind.CanWrite);
             Assert.False(string.IsNullOrWhiteSpace(kind.Description));
             Assert.NotEqual(kind.Name, kind.Title);
         });
+        Assert.True(kinds["market"].CanWrite);
+        Assert.True(kinds["shippingZone"].CanWrite);
+        Assert.False(kinds["posRegister"].CanWrite);
         Assert.Equal(MarketsPermissions.ManageMarkets.Name, kinds["market"].Permission.Name);
         Assert.Equal(PosPermissions.ManageRegisters.Name, kinds["posRegister"].Permission.Name);
         Assert.Equal(PosPermissions.ManageRegisters.Name, kinds["posDepartment"].Permission.Name);

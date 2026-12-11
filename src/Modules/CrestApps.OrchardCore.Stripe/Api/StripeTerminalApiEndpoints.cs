@@ -56,9 +56,7 @@ internal static class StripeTerminalApiEndpoints
 
         try
         {
-            var readers = await new ReaderService(stripeClient).ListAsync(new ReaderListOptions { Limit = 100 }, cancellationToken: httpContext.RequestAborted);
-
-            return TypedResults.Ok<IReadOnlyList<ApiStripeReader>>(readers.Data.Select(ToApi).ToList());
+            return TypedResults.Ok(await StripeTerminalReaders.ListAsync(stripeClient, httpContext.RequestAborted));
         }
         catch (StripeException exception)
         {
@@ -156,7 +154,7 @@ internal static class StripeTerminalApiEndpoints
         }
     }
 
-    private static ApiStripeReader ToApi(Reader reader)
+    internal static ApiStripeReader ToApi(Reader reader)
         => new(reader.Id, reader.Label, reader.DeviceType, reader.Status, reader.LocationId, reader.Action?.Type, reader.Action?.Status);
 }
 

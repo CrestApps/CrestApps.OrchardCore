@@ -1,7 +1,5 @@
-using System.Security.Claims;
 using CrestApps.OrchardCore.Api;
 using CrestApps.OrchardCore.Commerce.Api;
-using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
 using CrestApps.OrchardCore.Shipping.Models;
 using CrestApps.OrchardCore.Shipping.Services;
@@ -10,7 +8,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
-using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Shipping.Api;
 
@@ -19,9 +16,6 @@ namespace CrestApps.OrchardCore.Shipping.Api;
 /// </summary>
 internal static class ShipmentApiEndpoints
 {
-    // The Orders module's permission, by name: what lets a buyer see their own orders.
-    private static readonly Permission _viewOwnOrders = new("ViewOwnOrders");
-
     public static IEndpointRouteBuilder MapShipmentApi(this IEndpointRouteBuilder routes)
     {
         var account = routes.MapCommerceApi("Account");
@@ -67,21 +61,17 @@ internal static class ShipmentApiEndpoints
     private static async Task<Results<Ok<IReadOnlyList<ApiShipment>>, ProblemHttpResult>> ListMineAsync(
         string orderId,
         HttpContext httpContext,
-        IAuthorizationService authorizationService,
-        IOrderStore orders,
-        IShipmentStore shipments)
+        BuyerShipmentService buyerShipments)
     {
-        var order = string.IsNullOrEmpty(orderId) ? null : await orders.FindByIdAsync(orderId, httpContext.RequestAborted);
+        // Only the buyer's own paid order opens; anything else reads as not found.
+        var order = string.IsNullOrEmpty(orderId) ? null : await buyerShipments.FindOwnOrderAsync(httpContext.User, orderId, cancellationToken: httpContext.RequestAborted);
 
-        if (order is null ||
-            order.Status != OrderStatus.Paid ||
-            !string.Equals(order.UserId, httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier), StringComparison.Ordinal) ||
-            !await authorizationService.AuthorizeAsync(httpContext.User, _viewOwnOrders))
+        if (order is null)
         {
             return ApiProblems.NotFound();
         }
 
-        var list = await shipments.ListByOrderAsync(order.ItemId, httpContext.RequestAborted);
+        var list = await buyerShipments.ListAsync(order, httpContext.RequestAborted);
 
         return TypedResults.Ok<IReadOnlyList<ApiShipment>>(list.Select(ToApi).ToList());
     }

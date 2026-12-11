@@ -37,5 +37,25 @@ public sealed class QueriesToolsStartup : StartupBase
             .WithDescription(S["Executes a saved query by name with optional parameters and returns its rows or content items. Use it to answer data questions with queries an administrator already defined."])
             .WithCategory(S["Query Management"])
             .Selectable();
+
+        services.AddCoreAITool<SaveQueryTool>(SaveQueryTool.TheName)
+            .WithTitle(S["Save Query"])
+            .WithDescription(S["Creates or changes a saved query: source (Sql, Lucene or Elasticsearch), index, template, parameters schema and whether it returns content items. A SQL query needs the permission to manage SQL queries."])
+            .WithCategory(S["Queries"])
+            .AsWrite()
+            .Selectable();
+
+        services.AddCoreAITool<DeleteQueryTool>(DeleteQueryTool.TheName)
+            .WithTitle(S["Delete Query"])
+            .WithDescription(S["Deletes a saved query; pages, widgets and API callers that run it stop working. It cannot be undone."])
+            .WithCategory(S["Queries"])
+            .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<RunAdHocQueryTool>(RunAdHocQueryTool.TheName)
+            .WithTitle(S["Run Ad Hoc Query"])
+            .WithDescription(S["Runs an unsaved Lucene or Elasticsearch query against an index, as the admin query pages do, and returns the results. SQL is not run this way."])
+            .WithCategory(S["Queries"])
+            .Selectable();
     }
 }

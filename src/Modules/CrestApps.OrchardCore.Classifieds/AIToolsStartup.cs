@@ -42,3 +42,33 @@ public sealed class AIToolsStartup : StartupBase
             .Selectable();
     }
 }
+
+/// <summary>
+/// Registers <c>setClassifiedListing</c> when the Classifieds and AI Agent features are on. It needs
+/// <c>ModerateClassifieds</c> and <c>EditContent</c> on the listing, as staff editing a listing in its admin editor.
+/// </summary>
+[Feature(ClassifiedsConstants.Feature)]
+[RequireFeatures(AIFeatureIds.Agent)]
+public sealed class ClassifiedListingAIToolsStartup : StartupBase
+{
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ClassifiedListingAIToolsStartup"/> class.
+    /// </summary>
+    /// <param name="stringLocalizer">The string localizer.</param>
+    public ClassifiedListingAIToolsStartup(IStringLocalizer<ClassifiedListingAIToolsStartup> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<SetClassifiedListingTool>(SetClassifiedListingTool.TheName)
+            .WithTitle(S["Set Classified Listing"])
+            .WithDescription(S["Changes what staff set on a posted classified listing: its place and coordinates (a latitude and longitude together, or neither), when it expires and until when it is featured, in the site's time zone. An approved listing stays shown. To approve or reject a listing, use moderateClassified."])
+            .WithCategory(S["Classifieds"])
+            .Selectable();
+    }
+}

@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Routing;
+using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.DisplayManagement.Notify;
@@ -257,7 +258,12 @@ public sealed class ClassLearnerTests
             ? new ClaimsIdentity()
             : new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId)], "Test");
 
-        return new ClassRegistrationController(authorization.Object, CreateResolver(enrollments), registrations.Object, notifier.Object, localizer.Object)
+        var texts = new Mock<IStringLocalizer<ClassRegistrationText>>();
+        texts
+            .Setup(service => service[It.IsAny<string>()])
+            .Returns<string>(name => new LocalizedString(name, name));
+
+        return new ClassRegistrationController(authorization.Object, CreateResolver(enrollments), registrations.Object, notifier.Object, localizer.Object, new ClassRegistrationText(texts.Object))
         {
             ControllerContext = new ControllerContext
             {

@@ -20,6 +20,7 @@ public static class CohortsServiceCollectionExtensions
         services.TryAddScoped<CrestApps.OrchardCore.Users.ICohortService, DefaultCohortService>();
         services.AddUserAudienceRuleSource<CohortUserAudienceRuleSource>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IUserEventHandler, CohortUserEventHandler>());
+        services.AddCohortUsage<AudienceCohortUsage>();
 
         return services;
     }

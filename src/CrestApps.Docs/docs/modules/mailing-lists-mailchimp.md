@@ -166,6 +166,17 @@ The welcome coupon of the Checkout bridge writes its code to the `WelcomeCode` f
 
 The meter `CrestApps.OrchardCore.MailingLists.Mailchimp` counts `crestapps.mailing_lists.mailchimp.webhooks`, with the `result` (`accepted`, `duplicate`, `ignored`, `rejected_url`, `rejected_signature`, `rejected_body`, `rejected_audience`, `busy`, `error`), the event `type` and the tenant. Push failures are counted by Mailing Lists' `crestapps.mailing_lists.sync_failures` with `provider = Mailchimp`.
 
+## AI tools
+
+With the Orchard Core AI Agent feature on, the module registers four tools, which the Mailing Lists Agent carries. They run the same actions as the settings page and a list's Mailchimp card, through `MailchimpAdminService`, and never read or return the API key or a webhook secret.
+
+| Function | What it does | Permission |
+| --- | --- | --- |
+| `testMailchimpConnection` | Calls Mailchimp with the saved settings and says whether it answered, refused the key or could not be reached. | **Manage the mailing lists settings** |
+| `listMailchimpAudiences` | The account's audiences with their ids, for a list's `AudienceId`. | **Manage mailing lists** |
+| `registerMailchimpWebhook` | Registers a list's webhook, deleting the one registered before. Asks for approval. | **Manage mailing lists** |
+| `createMailchimpMergeField` | Adds the merge field a member profile field is sent to, unless the audience has it. The list's merge field rows must name it first. Asks for approval. | **Manage mailing lists** |
+
 ## Limitations
 
 - **Switching a list to Mailchimp** copies its members to the audience in the background (`MailingLists.ProviderResync`), in batches of new addresses; members Mailchimp already holds reach the site only when they change there.

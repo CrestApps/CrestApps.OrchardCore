@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.AI.Agent.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Agent.Users;
@@ -506,10 +507,42 @@ public sealed class UserAccountStateToolsTests
     }
 
     [Fact]
-    public async Task ResetUserSignInFactors_Passkeys_SaysTheSiteHasNone()
+    public async Task ResetUserSignInFactors_Passkeys_RemovesThemAndSwitchesOffTwoFactorWhenNoSecondFactorIsLeft()
+    {
+        // Arrange: passkeys alone need the permission to edit the user, not the one to disable two-factor sign-in.
+        var harness = new UserRoleToolHarness
+        {
+            Authorize = (permission, _) => permission.Name != UsersPermissions.DisableTwoFactorAuthenticationForUsers.Name,
+        };
+        harness.Jane.Passkeys.Add(new UserPasskey { Name = "Phone", CredentialId = [1], CreatedUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) });
+        harness.Jane.Passkeys.Add(new UserPasskey { Name = "Key", CredentialId = [2], CreatedUtc = new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc) });
+
+        using var services = harness.Build();
+
+        // Act
+        var result = AgentToolTestContext.ReadJson(await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
+        {
+            ["userId"] = "user-jane",
+            ["factors"] = new[] { ResetUserSignInFactorsTool.PasskeysFactor },
+        }));
+
+        // Assert
+        Assert.True(result.GetProperty("changed").GetBoolean());
+        Assert.Equal(2, result.GetProperty("passkeysRemoved").GetInt32());
+        Assert.Empty(harness.Jane.Passkeys);
+        Assert.False(harness.Jane.TwoFactorEnabled);
+        Assert.Contains("user-jane", harness.Store.Updated);
+    }
+
+    [Fact]
+    public async Task ResetUserSignInFactors_Passkeys_WithoutThePermissionToEditTheUser_RefusesAndChangesNothing()
     {
         // Arrange
-        var harness = new UserRoleToolHarness();
+        var harness = new UserRoleToolHarness
+        {
+            Authorize = (permission, _) => permission.Name != UsersPermissions.EditUsers.Name,
+        };
+        harness.Jane.Passkeys.Add(new UserPasskey { Name = "Phone", CredentialId = [1] });
 
         using var services = harness.Build();
 
@@ -517,11 +550,12 @@ public sealed class UserAccountStateToolsTests
         var result = await AgentToolTestContext.InvokeAsync(new ResetUserSignInFactorsTool(), services, new()
         {
             ["userId"] = "user-jane",
-            ["factors"] = new[] { "passkeys" },
+            ["factors"] = new[] { ResetUserSignInFactorsTool.PasskeysFactor },
         });
 
         // Assert
-        Assert.StartsWith("Nothing was changed: passkeys cannot be removed here", result, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was changed: you are not allowed to remove the passkeys", result, StringComparison.Ordinal);
+        Assert.Single(harness.Jane.Passkeys);
         harness.VerifyNothingChanged();
     }
 

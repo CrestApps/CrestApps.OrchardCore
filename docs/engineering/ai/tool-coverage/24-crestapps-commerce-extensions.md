@@ -1,5 +1,41 @@
 # CrestApps: commerce extensions
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| AgenticCommerce | `addToStoreCart`, `getStoreCart`, `getStoreProduct`, `listAgentCheckouts`, `searchStoreProducts`, `startStoreCheckout`, `updateStoreCartLine` | `sales-channels-agent`, `shop-agent` |
+| AgenticCommerce.Feeds | `getAgentFeedStatus`, `pushAgentFeeds`, `saveAgentFeedTarget` | `sales-channels-agent` |
+| Banking | `closeMyBankAccount`, `deleteBankAccount`, `getBankAccount`, `listBankAccounts`, `listMyBankAccounts`, `setBankAccountStatus`, `verifyBankAccount` | `banking-agent`, `disbursements-agent`, `my-pay-agent` |
+| Banking.Checks | `issueCheck`, `listChecks`, `reissueCheck`, `setCheckCleared`, `setNextCheckNumber`, `stopCheckPayment`, `updateCheck`, `voidCheck` | `banking-agent` |
+| Banking.Disbursements | `batchDisbursements`, `cancelDisbursement`, `cancelDisbursementBatch`, `createDisbursement`, `listDisbursementBatches`, `listDisbursements`, `releaseDisbursementBatch`, `reopenDisbursementBatch`, `settleDisbursementBatch` | `disbursements-agent` |
+| Classifieds | `listClassifieds`, `listMyClassifieds`, `moderateClassified`, `renewMyClassified`, `saveMyClassified`, `searchClassifieds`, `setClassifiedListing`, `upgradeMyClassified` | `marketplace-agent`, `my-account-agent`, `shop-agent` |
+| Downloads | `listMyDownloads`, `listOrderDownloads`, `setOrderDownloadAccess`, `setProductDownloadLimits` | `catalog-agent`, `my-orders-agent`, `orders-agent` |
+| Fundraising | `getFundraisingCampaignProgress`, `listMyDonations`, `saveFundraisingCampaignSettings` | `my-orders-agent`, `orders-agent` |
+| Invoicing | `decideInvoiceApproval`, `deductInvoiceDeposit`, `deleteDraftCreditNote`, `deleteDraftInvoice`, `draftInvoice`, `findInvoices`, `getInvoice`, `getMyInvoice`, `issueCreditNote`, `issueInvoice`, `listMyInvoices`, `payMyInvoices`, `previewCreditNote`, `previewInvoiceAction`, `recordInvoicePayment`, `reinstateInvoice`, `requestInvoiceDeposit`, `reviseInvoice`, `sendInvoiceReminder`, `summarizeReceivables`, `updateDraftInvoice`, `voidInvoice`, `writeOffInvoice` | `billing-agent`, `invoicing-agent`, `my-billing-agent` |
+| Invoicing.Billing | `addBillableChargesToInvoice`, `addTimeToInvoice`, `getMeterUsage`, `recordMeterUsage` | `billing-agent` |
+| Invoicing.Collections | `assessLateFee`, `getCustomerStatement`, `sendInvoiceStatement` | `billing-agent`, `invoicing-agent` |
+| Invoicing.Estimates | `cancelEstimate`, `convertEstimateToInvoice`, `deleteDraftEstimate`, `draftEstimate`, `recordEstimateDecision`, `reviseEstimate`, `sendEstimate`, `updateDraftEstimate` | `estimates-agent` |
+| Invoicing.Recurring | `activateRecurringPlan`, `cancelRecurringPlan`, `deleteRecurringPlan`, `pauseOrResumeRecurringPlan`, `runRecurringPlanNow`, `saveRecurringInvoicePlan` | `billing-agent` |
+| Marketing | `cancelMarketingCampaign`, `getCampaignAudience`, `getMarketingSegment`, `previewMarketingCampaign`, `saveMarketingCampaign`, `sendMarketingCampaign`, `sendMarketingCampaignTest` | `marketing-agent` |
+| Marketplace | `getMyVendorAccount`, `getVendor`, `setProductVendor` | `marketplace-agent`, `my-account-agent` |
+| Markets | `setProductMarkets`, `setStoreMarket` | `catalog-agent`, `shop-agent` |
+| Memberships | `endMembership`, `listMemberships`, `listMyMemberships`, `setProductMembership` | `catalog-agent`, `my-orders-agent`, `subscriptions-agent` |
+| NLWeb | `ask` | `visitor-help-agent` |
+| Plaid | `testPlaidConnection` | `banking-agent` |
+| PointOfSale | `closeRegisterShift`, `declareShiftTips`, `emailPosReceipt`, `listRegisterShifts`, `openRegisterShift`, `recordRegisterCashMovement`, `refundPosSale`, `saveRegister` | `point-of-sale-agent` |
+| Reviews | `deleteProductReview`, `listProductReviews`, `moderateProductReview`, `submitProductReview` | `marketplace-agent`, `my-orders-agent` |
+| Stripe | `disconnectStripe`, `getStripeConnectionStatus`, `listCardReaders` | `payments-agent`, `point-of-sale-agent` |
+| Subscriptions | `cancelMySubscription`, `cancelSubscription`, `getSubscription`, `listMySubscriptions`, `listSubscriptions`, `setSubscriptionPaused`, `setSubscriptionPlanEntitlements` | `my-orders-agent`, `subscriptions-agent` |
+| Subscriptions.Installments | `cancelInstallmentPlan`, `chargeInstallmentPayment`, `createInstallmentPlan`, `getInstallmentPlan`, `listInstallmentPlans` | `subscriptions-agent` |
+| Subscriptions.Tenants | `listMySites`, `listSiteProvisioningJobs`, `resolveSiteProvisioningJob`, `setProductSiteSetup` | `my-account-agent`, `subscriptions-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts M2, M4, M9, F12 and W8. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: `CrestApps.OrchardCore.Subscriptions`, `.Memberships`, `.Marketplace`, `.Classifieds`, `.Fundraising`, `.Downloads`, `.Reviews`, `.Marketing`, `.Bookings`, `.AgenticCommerce` under `src/Modules/`. Everything below was read from code (manifests, startups, controllers, drivers, services, recipe steps); doc pages were used only to cross-check menu paths.

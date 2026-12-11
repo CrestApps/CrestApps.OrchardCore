@@ -27,6 +27,7 @@ public sealed class MessagingToolRegistrationTests
         (SetMessagingAvailabilityTool.TheName, false),
         (ListMessagingBroadcastsTool.TheName, false),
         (SendMessagingBroadcastTool.TheName, true),
+        (ListMessagingReplyTemplatesTool.TheName, false),
     ];
 
     public static TheoryData<string, bool> Tools
@@ -166,6 +167,7 @@ public sealed class MessagingToolRegistrationTests
             TransferMessagingConversationTool.TheName => new TransferMessagingConversationTool(),
             SetMessagingAvailabilityTool.TheName => new SetMessagingAvailabilityTool(),
             ListMessagingBroadcastsTool.TheName => new ListMessagingBroadcastsTool(),
+            ListMessagingReplyTemplatesTool.TheName => new ListMessagingReplyTemplatesTool(),
             _ => new SendMessagingBroadcastTool(),
         };
 

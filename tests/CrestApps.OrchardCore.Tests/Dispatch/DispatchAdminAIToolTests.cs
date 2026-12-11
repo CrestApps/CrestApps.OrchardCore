@@ -5,15 +5,21 @@ using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.Dispatch;
 using CrestApps.OrchardCore.Dispatch.AI;
 using CrestApps.OrchardCore.Dispatch.Models;
+using CrestApps.OrchardCore.Dispatch.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Workforce;
 using CrestApps.OrchardCore.WorkOrders;
+using CrestApps.OrchardCore.Workforce;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using Moq;
+using OrchardCore.Environment.Extensions.Features;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Modules;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Tests.Dispatch;
 
@@ -33,6 +39,7 @@ public sealed class DispatchAdminAIToolTests
         (CloseVisitTool.ToolName, true),
         (GetDispatchBoardTool.ToolName, false),
         (GetFieldServiceKpisTool.ToolName, false),
+        (GetFieldServiceSetupStatusTool.ToolName, false),
     ];
 
     private static readonly ClaimsPrincipal _dispatcher = CalendarTestHarness.User("dispatcher", DispatchPermissions.ManageDispatch.Name);
@@ -238,7 +245,7 @@ public sealed class DispatchAdminAIToolTests
     }
 
     [Fact]
-    public void NewStartup_RegistersEightToolsWithTwoApprovals_OnTheDispatchFeature()
+    public void NewStartup_RegistersNineToolsWithTwoApprovals_OnTheDispatchFeature()
     {
         var tools = GetTools();
         var required = typeof(DispatchAdminAIToolsStartup).GetCustomAttributes(typeof(RequireFeaturesAttribute), inherit: false).Cast<RequireFeaturesAttribute>().Single();
@@ -252,6 +259,52 @@ public sealed class DispatchAdminAIToolTests
         Assert.DoesNotContain("unassignVisit", tools.Keys);
     }
 
+    [Fact]
+    public async Task GetFieldServiceSetupStatus_GivesTheGetStartedChecklist_InOrder()
+    {
+        // Arrange
+        await using var kit = await CreateKitAsync();
+        var ana = await kit.AddTechnicianAsync("Ana Field");
+        var features = new Mock<IShellFeaturesManager>();
+        var site = new Mock<ISiteService>();
+
+        // Shift planning and the Field page are on; Assets is off.
+        features.Setup(manager => manager.GetEnabledFeaturesAsync())
+            .ReturnsAsync(() => new[] { WorkforceConstants.Features.ShiftPlanning, DispatchConstants.Features.Mobile }.Select(id => Mock.Of<IFeatureInfo>(feature => feature.Id == id)).ToList());
+        site.Setup(service => service.GetSiteSettingsAsync()).ReturnsAsync(new SiteSettings());
+
+        // Act
+        var result = await kit.Harness.RunAsync(async services =>
+        {
+            var overlay = new OverlayServiceProvider(services);
+
+            overlay.Add(features.Object);
+            overlay.Add(site.Object);
+            overlay.Add(new FieldServiceSetupChecklist(overlay, features.Object, site.Object, new PassThroughLocalizer<FieldServiceSetupChecklist>()));
+            services.GetRequiredService<IHttpContextAccessor>().HttpContext = new DefaultHttpContext { User = CalendarTestHarness.User("admin", DispatchPermissions.ManageDispatchSettings.Name), RequestServices = overlay };
+
+            return (await Create(GetFieldServiceSetupStatusTool.ToolName).InvokeAsync(new AIFunctionArguments { Services = overlay })).ToString();
+        });
+        var steps = JsonElement.Parse(result).GetProperty("steps").EnumerateArray().ToList();
+        var dispatcher = await InvokeAsync(kit, GetFieldServiceSetupStatusTool.ToolName, _dispatcher, []);
+
+        // Assert
+        Assert.Equal(9, steps.Count);
+        Assert.Equal("Choose maps and geocoding", steps[0].GetProperty("title").GetString());
+        Assert.False(steps[0].GetProperty("done").GetBoolean());
+        Assert.Equal("Add the technicians", steps[2].GetProperty("title").GetString());
+        Assert.True(steps[2].GetProperty("done").GetBoolean());
+        Assert.Equal("Technicians: 1 · Linked to a user: 1", steps[2].GetProperty("status").GetString());
+        Assert.True(steps[4].GetProperty("done").GetBoolean());
+        Assert.True(steps[5].GetProperty("featureOff").GetBoolean());
+        Assert.Equal("/Admin/Features", steps[5].GetProperty("path").GetString());
+        Assert.False(steps[6].GetProperty("done").GetBoolean());
+        Assert.Equal("/Admin/my-work/field", steps[7].GetProperty("path").GetString());
+        Assert.Equal("Choose maps and geocoding", JsonElement.Parse(result).GetProperty("next").GetString());
+        Assert.Equal(DispatchAdminToolBase.NotAllowed(DispatchPermissions.ManageDispatchSettings), dispatcher);
+        Assert.NotNull(ana);
+    }
+
     private static AIFunction Create(string toolName)
         => toolName switch
         {
@@ -263,6 +316,7 @@ public sealed class DispatchAdminAIToolTests
             CloseVisitTool.ToolName => new CloseVisitTool(),
             GetDispatchBoardTool.ToolName => new GetDispatchBoardTool(),
             GetFieldServiceKpisTool.ToolName => new GetFieldServiceKpisTool(),
+            GetFieldServiceSetupStatusTool.ToolName => new GetFieldServiceSetupStatusTool(),
             _ => throw new ArgumentOutOfRangeException(nameof(toolName), toolName, "Unknown tool."),
         };
 
@@ -296,6 +350,25 @@ public sealed class DispatchAdminAIToolTests
 
             return result?.ToString();
         });
+
+    // The kit's services, with the site and feature services the checklist reads in front of them.
+    private sealed class OverlayServiceProvider : IServiceProvider
+    {
+        private readonly IServiceProvider _inner;
+        private readonly Dictionary<Type, object> _services = [];
+
+        public OverlayServiceProvider(IServiceProvider inner)
+        {
+            _inner = inner;
+        }
+
+        public void Add<T>(T service)
+            where T : class
+            => _services[typeof(T)] = service;
+
+        public object GetService(Type serviceType)
+            => _services.TryGetValue(serviceType, out var service) ? service : _inner.GetService(serviceType);
+    }
 
     private sealed class PassThroughLocalizer<T> : IStringLocalizer<T>
     {

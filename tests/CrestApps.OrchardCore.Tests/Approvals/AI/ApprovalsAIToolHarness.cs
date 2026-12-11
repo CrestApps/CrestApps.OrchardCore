@@ -61,6 +61,17 @@ internal static class ApprovalsAIToolHarness
     /// <param name="grants">The permissions granted to every signed-in person.</param>
     /// <returns>The services.</returns>
     public static ServiceProvider Services(ApprovalsTestContext context, ClaimsPrincipal user, params Permission[] grants)
+        => Services(context, user, configure: null, grants);
+
+    /// <summary>
+    /// Builds the services of a tool call, with more services a test adds, such as the policy manager.
+    /// </summary>
+    /// <param name="context">The approvals.</param>
+    /// <param name="user">The caller, or <see langword="null"/> for nobody.</param>
+    /// <param name="configure">Adds or replaces services, or <see langword="null"/>.</param>
+    /// <param name="grants">The permissions granted to every signed-in person.</param>
+    /// <returns>The services.</returns>
+    public static ServiceProvider Services(ApprovalsTestContext context, ClaimsPrincipal user, Action<IServiceCollection> configure, params Permission[] grants)
     {
         var services = new ServiceCollection();
         var authorization = TestSecurity.Granting(grants);
@@ -79,6 +90,7 @@ internal static class ApprovalsAIToolHarness
         services.AddSingleton(new ApprovalRequestAccess(context.Service, authorization, context.Access));
         services.AddSingleton<ILocalClock>(new FixedOffsetLocalClock(() => context.Now, TimeSpan.FromHours(-5)));
         services.AddSingleton(clock.Object);
+        configure?.Invoke(services);
 
         return services.BuildServiceProvider();
     }

@@ -41,7 +41,7 @@ public sealed class AIAgentStartup : StartupBase
             agent.Instructions = """
                 You work with forecasting, intraday and adherence for the contact center.
                 - For planning groups, forecast events, capacity plans and adherence rule sets, use listRecords and getRecord with the record kind (planningGroup, forecastEvent, capacityPlan, adherenceRuleSet); listRecords with no kind lists the kinds. They are read-only here.
-                - Forecasts are read here only: they are built, adjusted, activated and deleted on the Forecasts page.
+                - Read the forecast before adjusting it. Explain that activating replaces team coverage before requesting approval.
                 - Check getIntradayStatus before reforecastIntraday or postIntradayOffer, and post an offer only with the team, time range and number of places the job gives.
                 - Read an agent's day with getAdherenceDay before you add an exception with addAdherenceException, and give it the reason the job states.
                 - saveContactCenterTimeStages accepts only existing stage ids, so read them with getContactCenterTimeStages first.
@@ -61,9 +61,7 @@ public sealed class AIAgentStartup : StartupBase
                 "listAdherenceExceptions",
                 "addAdherenceException",
                 "deleteAdherenceException",
-                "getContactCenterTimeStages",
-                "saveContactCenterTimeStages",
-                "createWorkersForAgents",
+                "createForecast", "adjustForecast", "activateForecast", "deleteForecast", "recalculateAdherenceDay",
                 "listRecords",
                 "getRecord");
         });

@@ -153,6 +153,41 @@ internal static class OrchardCorePermissions
     /// </summary>
     public static readonly Permission ManageSharedLinks = new("ManageSharedLinks", LocalizationSource.Create("Manage shared links", typeof(OrchardCorePermissions)));
 
+    /// <summary>
+    /// The permission to manage the site's Liquid templates, as the Templates module names it.
+    /// </summary>
+    public static readonly Permission ManageTemplates = new("ManageTemplates", LocalizationSource.Create("Manage templates", typeof(OrchardCorePermissions)), isSecurityCritical: true);
+
+    /// <summary>
+    /// The permission to manage the admin's Liquid templates, as the Templates module names it.
+    /// </summary>
+    public static readonly Permission ManageAdminTemplates = new("ManageAdminTemplates", LocalizationSource.Create("Manage admin templates", typeof(OrchardCorePermissions)), isSecurityCritical: true);
+
+    /// <summary>
+    /// The permission to manage placements, as the Placements module names it.
+    /// </summary>
+    public static readonly Permission ManagePlacements = new("ManagePlacements", LocalizationSource.Create("Manage placements", typeof(OrchardCorePermissions)));
+
+    /// <summary>
+    /// The permission to manage layers and their widgets, as the Layers module names it.
+    /// </summary>
+    public static readonly Permission ManageLayers = new("ManageLayers", LocalizationSource.Create("Manage layers", typeof(OrchardCorePermissions)));
+
+    // The Custom Settings module declares this template in its module assembly; the permission to manage resource
+    // settings implies it, as there.
+    private static readonly PermissionTemplate _manageCustomSettings = new(
+        "ManageCustomSettings_{0}",
+        LocalizationSource.Create("Manage Custom Settings - {0}", typeof(OrchardCorePermissions)),
+        new Permission("ManageResourceSettings"));
+
+    /// <summary>
+    /// Creates the permission to manage one custom settings type, as the Custom Settings module names it.
+    /// </summary>
+    /// <param name="settingsType">The technical name of the custom settings content type.</param>
+    /// <returns>The permission for that settings type.</returns>
+    public static Permission CreateManageCustomSettings(string settingsType)
+        => _manageCustomSettings.CreateDynamicPermission(settingsType);
+
     // The Users module declares this template in its module assembly. As there, the permission to manage users implies it.
     private static readonly PermissionTemplate _manageOwnCustomUserSettings = new(
         "ManageOwnCustomUserSettings_{0}",

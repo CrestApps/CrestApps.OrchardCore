@@ -1,7 +1,9 @@
 using System.Text.Json;
 using CrestApps.OrchardCore.Learning.Core.Services;
 using CrestApps.OrchardCore.Learning.Models;
+using CrestApps.Core.Security;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Handlers;
 
@@ -16,14 +18,16 @@ namespace CrestApps.OrchardCore.Learning.Handlers;
 internal sealed class CourseSettingsGuardHandler : ContentPartHandler<CoursePart>
 {
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IServiceProvider _services;
     private readonly CourseSettingsPolicy _policy;
 
     // The values as read from the store, by content item, captured the first time the course is loaded in this scope.
     private readonly Dictionary<string, StoredSettings> _stored = new(StringComparer.Ordinal);
 
-    public CourseSettingsGuardHandler(IHttpContextAccessor httpContextAccessor, CourseSettingsPolicy policy)
+    public CourseSettingsGuardHandler(IHttpContextAccessor httpContextAccessor, IServiceProvider services, CourseSettingsPolicy policy)
     {
         _httpContextAccessor = httpContextAccessor;
+        _services = services;
         _policy = policy;
     }
 
@@ -49,7 +53,9 @@ internal sealed class CourseSettingsGuardHandler : ContentPartHandler<CoursePart
 
     private async Task GuardAsync(ContentItem contentItem, CoursePart part, CoursePart original)
     {
-        var user = _httpContextAccessor.HttpContext?.User;
+        // The person saving: the chat publishes its caller through the user accessor (an AI tool's save has no request
+        // of its own), and a page's request is the fallback.
+        var user = _services.GetService<IUserAccessor>()?.User ?? _httpContextAccessor.HttpContext?.User;
 
         if (user?.Identity?.IsAuthenticated != true || await _policy.CanChangeEnrollmentSettingsAsync(user, contentItem.ContentItemId))
         {

@@ -69,10 +69,14 @@ public sealed class Startup : StartupBase
         services.AddLearningCertificationsCore();
 
         services.TryAddScoped<PendingCertificationPath>();
+        services.AddScoped<CertificationPathEditor>();
+        services.AddScoped<LearnerCertificationPages>();
+        services.AddScoped<EnrollmentReviewCertifications>();
+        services.AddScoped<CertificationsText>();
         services.AddScoped<ICourseCompletionLinkProvider, CertificationCompletionLinkProvider>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Certification>, CertificationPathCatalogHandler>());
         services.AddDisplayDriver<Certification, CertificationPathDisplayDriver>();
-        services.AddDisplayDriver<EducationCreditTypeEditViewModel, EducationCreditTypeEditDisplayDriver>();
+        services.AddDisplayDriver<EducationCreditType, EducationCreditTypeEditDisplayDriver>();
         services.AddDisplayDriver<ExternalLearningReviewViewModel, ExternalLearningReviewDisplayDriver>();
         services.AddDisplayDriver<CertificationPathProgress, CertificationPathProgressRowDisplayDriver>();
         services.AddSingleton<IBackgroundTask, CertificationUpkeepBackgroundTask>();
@@ -252,6 +256,7 @@ public sealed class CompetenciesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddLearningCompetenciesCore();
+        services.AddScoped<LearnerCompetenciesPage>();
         services.AddContentPart<CompetenciesPart>()
             .UseDisplayDriver<CompetenciesPartDisplayDriver>();
         services.AddDataMigration<CompetenciesMigrations>();

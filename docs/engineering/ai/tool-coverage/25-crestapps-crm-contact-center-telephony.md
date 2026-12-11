@@ -1,5 +1,41 @@
 # CrestApps: CRM, contact center and telephony
 
+<!-- current-registrations -->
+
+## Current registrations for issue 1412
+
+The original audit below records design decisions at the time. This table lists current visible functions by registering feature, with the common namespace omitted. Agents are listed when their tool set intersects the row. See the [current roster](../../../../src/CrestApps.Docs/docs/ai/agent.md#built-in-agent-roster) and [function reference](../../../../src/CrestApps.Docs/docs/ai/tools.md) for the full lists.
+
+| Feature | Functions | Agents |
+| --- | --- | --- |
+| BusinessHours | `checkBusinessHours`, `deleteBusinessHoursSchedule`, `saveBusinessHoursCalendar`, `saveBusinessHoursSchedule` | `contact-center-setup-agent`, `contact-center-supervisor-agent`, `service-desk-setup-agent` |
+| ContactCenter | `getContactCenterHealth`, `listVoiceMedia`, `resyncVoiceMedia`, `saveVoiceMedia` | `contact-center-setup-agent`, `contact-center-supervisor-agent` |
+| ContactCenter.AgentEntitlements | `saveContactCenterAgent` | `contact-center-setup-agent` |
+| ContactCenter.Agents | `getMyAgentWorkState`, `listContactCenterAgents`, `setContactCenterAgentState` | `contact-center-setup-agent`, `contact-center-supervisor-agent`, `contact-center-workspace-agent` |
+| ContactCenter.Dialer | `listCallbackRequests`, `scheduleContactCenterCallback` | `contact-center-records-agent` |
+| ContactCenter.EntryPoints | `saveContactCenterEntryPoint` | `contact-center-setup-agent` |
+| ContactCenter.InboundVoice | `callBackSharedVoicemail`, `deleteSharedVoicemail`, `listSharedVoicemails`, `respondToMyCallOffer`, `updateSharedVoicemail` | `contact-center-records-agent`, `contact-center-workspace-agent` |
+| ContactCenter.IntervalStatistics | `getIntervalStatisticsStatus`, `rebuildIntervalStatistics` | `contact-center-setup-agent` |
+| ContactCenter.Queues | `deleteContactCenterRecord`, `saveContactCenterQueue` | `contact-center-setup-agent` |
+| ContactCenter.Recording | `eraseCallRecording`, `getCallRecording`, `listCallRecordings`, `setMyCallRecordingPaused`, `shareCallRecording` | `contact-center-records-agent`, `contact-center-workspace-agent` |
+| ContactCenter.Supervision | `controlLiveAIVoiceCall`, `freeContactCenterAgent`, `getLiveAIVoiceCallTranscript`, `listLiveAIVoiceCalls`, `sendMessageToContactCenterAgent`, `sendNoteToLiveAIVoiceCall` | `contact-center-supervisor-agent` |
+| ContactCenter.Voice | `deleteMyVoicemail`, `saveContactCenterExternalDestinations`, `setMyVoicemailGreeting`, `setOutboundLineAgents`, `transferMyContactCenterCall` | `contact-center-setup-agent`, `contact-center-workspace-agent` |
+| DncRegistry.Local | `deleteLocalDncList`, `getLocalDncListImportErrors`, `importLocalDncList`, `listLocalDncLists`, `setLocalDncListImportState` | `phone-numbers-agent` |
+| Omnichannel.ChannelEndpoints | `deleteOmnichannelAddress`, `saveOmnichannelAddress` | `omnichannel-setup-agent` |
+| Omnichannel.Crm | `convertLead`, `listCrmRecords`, `rebuildContactAIMemory`, `saveCrmRecord` | `ai-operations-agent`, `crm-agent` |
+| Omnichannel.Managements | `cancelAIActivity`, `checkContactConsent`, `completeOmnichannelActivity`, `createOmnichannelActivity`, `deleteActivityBatch`, `deleteOmnichannelRecord`, `getOmnichannelActivity`, `listActivityBatches`, `listNotInServiceNumbers`, `listOmnichannelActivities`, `listSubjectFlows`, `loadActivityBatch`, `previewActivityBatch`, `purgeOmnichannelActivities`, `recordContactOptOut`, `saveActivityBatch`, `saveOmnichannelCadence`, `saveSubjectAction`, `saveSubjectFlowSettings`, `setNumberNotInService`, `startAIActivity`, `updateOmnichannelActivities` | `contact-center-workspace-agent`, `crm-agent`, `omnichannel-setup-agent`, `phone-numbers-agent` |
+| Omnichannel.Messaging | `getMessagingConversation`, `listMessagingBroadcasts`, `listMessagingConversations`, `listMessagingReplyTemplates`, `saveMessagingEntryPointSettings`, `sendMessagingBroadcast`, `sendMessagingMessage`, `setMessagingAvailability`, `setTextingAgents`, `transferMessagingConversation`, `updateMessagingConversation` | `contact-center-workspace-agent`, `customer-service-agent`, `messaging-setup-agent` |
+| Omnichannel.Messaging.Email | `getEmailAddressHealth`, `listEmailSuppressions`, `removeEmailSuppressions`, `resumeEmailBulkSending`, `saveEmailAddressSettings`, `suppressEmailAddresses`, `testEmailAddressConnection` | `messaging-setup-agent` |
+| PhoneNumbers.Verifications | `listPhoneNumberVerifications`, `retryPhoneNumberVerifications` | `phone-numbers-agent` |
+| ServiceLevels | `deleteServiceLevelPolicy`, `getServiceLevelTimers`, `listServiceLevelRisks`, `saveServiceLevelPolicy` | `service-desk-setup-agent`, `work-orders-agent` |
+| Telephony.SoftPhone.Core | `controlMySoftPhoneCall`, `dialFromSoftPhone`, `listMySoftPhoneHistory`, `markMyVoicemailsRead` | `contact-center-workspace-agent` |
+| Telnyx | `getTelnyxConnectionStatus`, `listTelnyxNumbers`, `searchTelnyxAvailableNumbers`, `setTelnyxNumberCallerName` | `phone-numbers-agent` |
+| Tickets | `addTicketReply`, `createTicket`, `createWorkOrderFromTicket`, `deleteTicket`, `deleteTicketBoard`, `getTicket`, `getTicketBoard`, `linkTicket`, `listTicketOptions`, `logTicketTime`, `mergeTickets`, `removeTicketProtectedInformation`, `runTicketAction`, `saveTicketBoard`, `saveTicketEmailTemplates`, `saveTicketFields`, `searchTickets`, `setAgreementTicketTerms`, `updateTicket` | `service-desk-setup-agent`, `tickets-agent` |
+| Tickets.Approvals | `cancelTicketApproval`, `decideTicketApproval` | `tickets-agent` |
+| Tickets.Portal | `getMyTicketRequest`, `listMyTicketRequests`, `openMyTicketRequest`, `rateMyTicketRequest`, `replyToMyTicketRequest` | `my-requests-agent` |
+
+<!-- end current-registrations -->
+
 Part of the [AI tool coverage plan](README.md). Status: built in pull request #1334, as recorded in [status.md](status.md), which also says where a tool is narrower than this file. What is left is in [issue #1412](https://github.com/CrestApps/CrestApps.OrchardCore/issues/1412), parts C2 to C10. The design rules, the permission and approval model and the test plan that apply to every tool below are in [01-foundation.md](01-foundation.md) and [03-testing.md](03-testing.md); the final agent roster is in [02-agents.md](02-agents.md) and wins over the agent notes in this file.
 
 Scope: 17 module folders under `CrestApps.OrchardCore/src/Modules` (Omnichannel, Omnichannel.Managements, Omnichannel.EventGrid, Omnichannel.Messaging, Omnichannel.Messaging.Azure, Omnichannel.Messaging.Sms, Omnichannel.Sms, Omnichannel.Voice, ContactCenter, Telephony, Telephony.Azure, Telnyx, Asterisk, DialPad, DncRegistry, DncRegistry.Azure, Outreach) plus their `src/Core/*` and `src/Abstractions/*` projects.
@@ -10,6 +46,41 @@ Conventions used in every section below:
 - Recipe steps exist for nearly all of these records, so `importOrchardCoreRecipe` can already create or update them. It cannot list, read back, or delete them, and it gives the model no per-record schema, which is why dedicated `list`/`get`/`save` tools are still proposed.
 - All tools for a CrestApps module go in that module's own `AIToolsStartup` gated by `[RequireFeatures("CrestApps.OrchardCore.AI")]`, plus the `[Feature(...)]` of the feature that owns the record.
 - Existing tools in this group (all registered `.Hidden()`, given to an automated conversation by the conversation itself, never selectable): `transferToLiveAgent` (Omnichannel.Managements, `Startup.cs`), `endCall`, `collectSecureDigits`, `pressKeys` (Omnichannel.Voice, `Startup.cs`). They are in-call tools for the AI voice/SMS agent and are not admin tools; nothing below replaces them.
+
+## Ticket and requester tools
+
+| Staff tool | Behavior |
+| --- | --- |
+| `deleteTicket`, `mergeTickets` | Delete a ticket or merge it into another after approval. Merging requires permission on both tickets. |
+| `linkTicket`, `createWorkOrderFromTicket` | Link a visible record or create a linked work order when Work Orders is enabled. |
+| `runTicketAction` | Start an offered workflow after approval. The workflow can send messages. |
+| `removeTicketProtectedInformation` | Remove a protected item by id after approval without returning its value. |
+| `decideTicketApproval`, `cancelTicketApproval` | Record the current approver's decision or cancel a pending approval with permission. Both ask for confirmation. |
+| `logTicketTime` | With Time Tracker enabled, log minutes, start or stop your timer, or read the time summary. |
+
+Use `me` as the assignee in `updateTicket` to take a ticket.
+
+### My support requests
+
+With the ticket portal enabled, the My Requests agent uses the signed-in requester's identity. Account administrators can list their organization's requests. Only the original requester can rate a request.
+
+| Function | Description |
+| --- | --- |
+| `listMyTicketRequests`, `getMyTicketRequest` | List requests or read one by number. The conversation includes public replies and excludes redacted text. |
+| `openMyTicketRequest` | List available desks and types, then open a request with a subject and description. Use the portal for additional form fields. |
+| `replyToMyTicketRequest` | Send a public reply after approval. A closed request can lead to a follow-up ticket. |
+| `rateMyTicketRequest` | Submit a score and optional comment. |
+
+### Service desk setup
+
+The Service Desk Setup agent uses the record tools for desks, priorities, statuses and saved views. Its other tools depend on the enabled features.
+
+| Function | Description |
+| --- | --- |
+| `getTicketBoard` | List visible boards or read columns and cards by board id. |
+| `saveTicketBoard`, `deleteTicketBoard` | Manage shared boards after approval. Supplying columns replaces the column list. Personal boards stay in the admin UI. |
+| `saveBusinessHoursSchedule`, `checkBusinessHours`, `deleteBusinessHoursSchedule` | Manage schedules and check opening times with Business Hours enabled. Changes require approval. Existing profiles can still use `saveBusinessHoursCalendar`. |
+| `saveServiceLevelPolicy`, `deleteServiceLevelPolicy` | Set a policy's schedule and targets or delete an unused policy after approval. Supplying targets replaces the grid. |
 
 ## Omnichannel activities — `CrestApps.OrchardCore.Omnichannel.Activities` (headless services), `CrestApps.OrchardCore.Omnichannel.Managements` (screens)
 

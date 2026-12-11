@@ -20,7 +20,7 @@
 <script at="Foot">
     (() => {
         const picker = document.getElementById('department-color-picker');
-        const text = document.getElementById('@Html.IdFor(model => model.Color)');
+        const text = document.querySelector('[data-department-color]');
 
         picker.addEventListener('input', () => text.value = picker.value.toUpperCase());
         text.addEventListener('change', () => {

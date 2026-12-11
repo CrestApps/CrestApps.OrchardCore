@@ -44,3 +44,18 @@ public sealed class AIToolsStartup : StartupBase
             .Selectable();
     }
 }
+
+[Feature(StripeConstants.Feature.ModuleId)]
+[RequireFeatures(AIFeatureIds.Agent, Commerce.CommerceConstants.Features.PointOfSale)]
+public sealed class TerminalToolsStartup(IStringLocalizer<TerminalToolsStartup> S) : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddCoreAITool<ListCardReadersTool>(ListCardReadersTool.TheName)
+            .WithTitle(S["List Card Readers"])
+            .WithDescription(S["Lists Stripe Terminal readers and their status. Readers are paired in the till app."])
+            .WithCategory(S["Payments"])
+            .RequireApproval()
+            .Selectable();
+    }
+}

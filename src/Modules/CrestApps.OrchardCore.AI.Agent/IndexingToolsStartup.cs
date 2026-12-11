@@ -1,5 +1,6 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.Indexing;
+using CrestApps.OrchardCore.AI.Agent.Queries;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
@@ -63,6 +64,20 @@ public sealed class IndexingToolsStartup : StartupBase
             .WithDescription(S["Deletes one or more index profiles together with their physical indexes. Check first that no saved query, the site search settings or a content picker uses the index."])
             .WithCategory(S["Search Management"])
             .AsDestructive()
+            .Selectable();
+
+        services.AddCoreAITool<ResetIndexProfileTool>(ResetIndexProfileTool.TheName)
+            .WithTitle(S["Reset Index Profile"])
+            .WithDescription(S["Restarts indexing of an index from the beginning without deleting the index; the indexing runs again in the background."])
+            .WithCategory(S["Indexing"])
+            .AsWrite()
+            .Selectable();
+
+        services.AddCoreAITool<UpdateIndexProfileSettingsTool>(UpdateIndexProfileSettingsTool.TheName)
+            .WithTitle(S["Update Index Profile Settings"])
+            .WithDescription(S["Reads or changes an index's provider settings by replaying its editor (analyzer, stored fields, embedding deployment of AI indexes). Without changes it returns the editor's sections, values and schema."])
+            .WithCategory(S["Indexing"])
+            .AsWrite()
             .Selectable();
     }
 }

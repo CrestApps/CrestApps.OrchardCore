@@ -1,8 +1,10 @@
+using System.Text.Json;
 using CrestApps.OrchardCore.AI.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Invoicing.AI;
@@ -43,4 +45,52 @@ internal static class EstimateToolSupport
         => string.IsNullOrEmpty(itemId)
             ? null
             : AIModuleTools.GetAdminPath(services, InvoicingConstants.Features.Area, controller, "Detail", new RouteValueDictionary { ["itemId"] = itemId });
+
+    /// <summary>
+    /// Reads the lines of an estimate or a draft invoice: a description, a quantity (1 when left out) and a unit price each.
+    /// </summary>
+    /// <param name="arguments">The arguments.</param>
+    /// <param name="refused">How a refusal starts, such as "Nothing was drafted".</param>
+    /// <param name="maxLines">The most lines taken from a chat.</param>
+    /// <returns>The lines, or the sentence that says why they were refused.</returns>
+    public static (List<(string Description, decimal Quantity, decimal UnitPrice)> Lines, string Error) ReadLines(AIFunctionArguments arguments, string refused, int maxLines)
+    {
+        var items = InvoicingToolArguments.ReadArray(arguments, "lines");
+
+        if (items is null || items.Count == 0)
+        {
+            return (null, $"{refused}: give at least one line with a description and a unit price.");
+        }
+
+        if (items.Count > maxLines)
+        {
+            return (null, $"{refused}: a document takes at most {maxLines} lines from a chat.");
+        }
+
+        var lines = new List<(string, decimal, decimal)>();
+
+        foreach (var item in items)
+        {
+            if (item.ValueKind != JsonValueKind.Object ||
+                !item.TryGetProperty("description", out var description) || description.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(description.GetString()) ||
+                !item.TryGetProperty("unitPrice", out var price) || !InvoicingToolArguments.TryGetDecimal(price, out var unitPrice))
+            {
+                return (null, $"{refused}: every line needs a description and a unit price.");
+            }
+
+            var quantity = 1m;
+
+            if (item.TryGetProperty("quantity", out var quantityValue) && quantityValue.ValueKind != JsonValueKind.Null)
+            {
+                if (!InvoicingToolArguments.TryGetDecimal(quantityValue, out quantity) || quantity <= 0m)
+                {
+                    return (null, $"{refused}: the quantity of \"{description.GetString().Trim()}\" must be more than zero.");
+                }
+            }
+
+            lines.Add((description.GetString().Trim(), quantity, unitPrice));
+        }
+
+        return (lines, null);
+    }
 }

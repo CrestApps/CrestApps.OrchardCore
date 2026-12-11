@@ -7,10 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Notify;
-using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Learning.Certifications.Controllers;
 
@@ -23,16 +21,16 @@ public sealed class MyCreditsController : Controller
     private const long MaxEvidenceBytes = 10 * 1024 * 1024;
 
     private readonly IEducationCreditService _credits;
-    private readonly ILocalClock _localClock;
+    private readonly LearnerCertificationPages _pages;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
 
-    public MyCreditsController(IEducationCreditService credits, ILocalClock localClock, INotifier notifier, IHtmlLocalizer<MyCreditsController> htmlLocalizer, IStringLocalizer<MyCreditsController> stringLocalizer)
+    public MyCreditsController(IEducationCreditService credits, LearnerCertificationPages pages, INotifier notifier, IHtmlLocalizer<MyCreditsController> htmlLocalizer, IStringLocalizer<MyCreditsController> stringLocalizer)
     {
         _credits = credits;
-        _localClock = localClock;
+        _pages = pages;
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
@@ -102,43 +100,6 @@ public sealed class MyCreditsController : Controller
         return View(nameof(Index), await BuildAsync(form));
     }
 
-    private async Task<MyCreditsViewModel> BuildAsync(MyExternalLearningForm form)
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var types = (await _credits.ListTypesAsync(HttpContext.RequestAborted)).ToDictionary(type => type.ItemId, StringComparer.Ordinal);
-        var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
-        var balances = await _credits.GetBalancesAsync(userId, today, HttpContext.RequestAborted);
-        var entries = new List<MyCreditEntry>();
-
-        foreach (var entry in await _credits.ListEntriesAsync(userId, HttpContext.RequestAborted))
-        {
-            entries.Add(new MyCreditEntry
-            {
-                Entry = entry,
-                TypeName = types.TryGetValue(entry.Bucket, out var type) ? type.Name : entry.Bucket,
-                Earned = entry.EffectiveDate.ToString("d"),
-                Expires = entry.ExpiresOn?.ToString("d"),
-            });
-        }
-
-        return new MyCreditsViewModel
-        {
-            Balances = balances
-                .Where(balance => types.ContainsKey(balance.Key))
-                .Select(balance => new MyCreditBalance { Name = types[balance.Key].Name, Unit = types[balance.Key].Unit, Amount = balance.Value })
-                .OrderBy(balance => balance.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToArray(),
-            Entries = entries,
-            Submissions = (await _credits.ListExternalForUserAsync(userId, HttpContext.RequestAborted))
-                .Select(submission => new MyExternalLearning
-                {
-                    Submission = submission,
-                    TypeName = types.TryGetValue(submission.CreditTypeId ?? string.Empty, out var type) ? type.Name : submission.CreditTypeId,
-                    Completed = submission.CompletedOn.ToString("d"),
-                })
-                .ToArray(),
-            ExternalTypes = types.Values.Where(type => type.AllowExternalLearning).Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == form.CreditTypeId)).ToList(),
-            Form = form,
-        };
-    }
+    private Task<MyCreditsViewModel> BuildAsync(MyExternalLearningForm form)
+        => _pages.BuildCreditsAsync(User.FindFirstValue(ClaimTypes.NameIdentifier), form, HttpContext.RequestAborted);
 }

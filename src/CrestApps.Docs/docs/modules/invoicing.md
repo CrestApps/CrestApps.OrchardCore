@@ -231,14 +231,28 @@ A refused command answers `409` with the code `invalid-state` and the reasons; a
 
 ## AI tools
 
-With the AI feature on, `InvoicingAIToolsStartup` registers four tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab (they are not safe for anonymous visitors). Each acts as the signed-in user and answers *not allowed* without a signed-in user holding the permission:
+With the **Orchard Core AI Agent** feature on, the Invoicing features register tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab, and four agents that carry them. Each tool acts as the signed-in user (read from `IUserAccessor`, which the chat hubs set), checks the permission of the page or button it stands for, and answers *not allowed* otherwise. Tools that delete, e-mail, issue or charge ask for approval.
 
 | Tool | Permission | What it does |
 | --- | --- | --- |
 | `findInvoices` | View invoices | Invoices by state (draft, open, overdue, paid, void, uncollectible, pendingApproval) and part of the number, customer or reference, newest first (up to 25): number, customer, total, still due, dates, overdue. |
-| `summarizeReceivables` | View invoices | What open invoices still owe per currency: total, overdue, aging (not due, 1–30, 31–60, 61–90, over 90 days) and the five customers who owe most, from up to 1,000 open invoices (`partial` says when there were more). |
-| `draftInvoice` | Create invoices and change drafts | A draft from a customer (a party, or a name and e-mail), currency, reference and lines of description, quantity and unit price, worked out like any draft; it never issues, and returns the draft's id, total and admin link. |
-| `sendInvoiceReminder` | Create invoices and change drafts | E-mails an open invoice that still owes something to its customer again, with its PDF and pay link (`IInvoiceSender`), found by number or id. |
+| `summarizeReceivables` | View invoices | What open invoices still owe per currency: total, overdue, aging and the five customers who owe most. |
+| `draftInvoice` | Create invoices and change drafts | A draft from a customer, currency, reference and lines; it never issues. |
+| `updateDraftInvoice` | Create invoices and change drafts | Changes a draft through the editor's own write (`InvoiceDraftEditor`): customer, currency, issue date, payment term, reference, purchase order, notes, lines (a line with a saved line's id keeps it). An invoice's own terms are never shown or taken: they may hold bank details. |
+| `deleteDraftInvoice` | Create invoices and change drafts | Deletes a draft (asks). An issued invoice is never deleted. |
+| `reviseInvoice` | Create invoices + Issue invoices | Drafts a revision of an open invoice; issuing it on its page voids the one it revises. |
+| `reinstateInvoice` | Void invoices | Makes a written-off invoice owed again, with a reason. |
+| `deleteDraftCreditNote` | Manage credit notes | Deletes a draft credit note (asks). |
+| `sendInvoiceReminder` | Create invoices and change drafts (+ Issue invoices for a draft) | E-mails an open invoice that still owes something again with its PDF and pay link, or issues and sends a draft when **Issue on send** is on; `to`, `cc` and `bcc` send it elsewhere (asks). |
+| `getCustomerStatement` (Collections) | View invoices | Reads a customer's statement: open items by how late they are, or activity over a period. |
+| `draftEstimate`, `updateDraftEstimate`, `sendEstimate`, `recordEstimateDecision`, `reviseEstimate`, `cancelEstimate`, `deleteDraftEstimate`, `convertEstimateToInvoice` (Estimates) | Manage estimates | Draft, change, send (asks), record the customer's acceptance or decline, revise, cancel (asks), delete a draft (asks) and invoice an estimate. |
+| `saveRecurringInvoicePlan`, `activateRecurringPlan`, `pauseOrResumeRecurringPlan`, `runRecurringPlanNow`, `cancelRecurringPlan`, `deleteRecurringPlan` (Recurring) | Manage recurring invoices | Save a plan through the plan editor's own write (`RecurringPlanDraftEditor`), start, pause or resume, run today's due runs now, cancel or delete a draft. All ask: a running plan issues, e-mails or charges with nobody asked again. |
+| `addBillableChargesToInvoice`, `getMeterUsage`, `recordMeterUsage` (Billing), `addTimeToInvoice` (Billing + Time Tracker) | Create invoices and change drafts | Add unbilled charges or tracked time to a draft, read a meter's latest usage by customer, record usage once per event id. |
+| `requestInvoiceDeposit`, `deductInvoiceDeposit` | Create invoices and change drafts | Draft a deposit invoice for part of a draft, and take a paid deposit off it. |
+| `assessLateFee` (Collections) | Issue invoices | Charges the next late fee due on an overdue invoice now (asks). |
+| `listMyInvoices`, `getMyInvoice`, `payMyInvoices` | View own invoices | The signed-in customer's own invoices; paying starts one checkout (`MyInvoicePayments`, as My invoices' Pay button) and returns its link. Another person's invoice is not found. |
+
+The agents: **invoicing-agent** (invoices, credit notes and statements, 20 tools), **estimates-agent**, **billing-agent** (recurring plans, usage, unbilled work, deposits, late fees, and the `billableItem`, `usageMeter`, `lateFeePolicy` and `recurringInvoicePlan` record kinds) and **my-billing-agent** (the customer's own invoices, statement, receipts and surveys). The `estimate` and `recurringInvoicePlan` record kinds are read with `listRecords` and `getRecord` and name the tools that write them.
 
 ## Workflows and webhooks
 

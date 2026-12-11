@@ -4,6 +4,8 @@ using System.Text.Json.Nodes;
 using CrestApps.Core;
 using CrestApps.Core.AI.A2A.Models;
 using CrestApps.Core.AI.Chat;
+using CrestApps.Core.AI.Chat.Privacy;
+using CrestApps.Core.AI.Clients;
 using CrestApps.Core.AI.Completions;
 using CrestApps.Core.AI.Deployments;
 using CrestApps.Core.AI.Mcp;
@@ -99,6 +101,26 @@ internal sealed class AIOperationsToolHarness
         services.AddSingleton(CreateApiKeyStore());
         services.AddSingleton(CreateRoleService());
         services.AddSingleton(CreateSessionManager());
+
+        // Deleting another user's conversation goes through the privacy service. The ordinary session
+        // manager remains restricted to the caller, just as it is on the history page.
+        var store = new Mock<IAIChatSessionStore>();
+        store.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, CancellationToken _) => Sessions.FirstOrDefault(session => session.SessionId == id));
+        store.Setup(value => value.DeleteAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((string id, CancellationToken _) =>
+            {
+                Sessions.RemoveAll(session => session.SessionId == id);
+                DeletedSessions.Add(id);
+            });
+        services.AddLogging();
+        services.AddOptions();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(store.Object);
+        services.AddSingleton(Mock.Of<CrestApps.Core.AI.IAIChatSessionPromptStore>());
+        services.AddSingleton(Mock.Of<IAIDeploymentManager>());
+        services.AddSingleton(Mock.Of<IAIClientFactory>());
+        services.AddScoped<AIConversationPrivacyService>();
         services.AddSingleton(CreateUsageService());
         services.AddSingleton(CreateDeploymentStore());
         services.AddSingleton(CreateInteractionManager());

@@ -381,7 +381,7 @@ The service checks no permission; the caller does. Observers (`IDisbursementObse
 | **Printed check** (`Check`) | Disbursements, when Checks is on | Issues one check per disbursement for the same record and access scope, dated the effective date. A cleared check settles the disbursement, a voided or stopped one cancels it, and a reissue moves it onto the new check. |
 | **Paid outside the system** (`Manual`) | Disbursements | Releasing records the payments as settled. |
 
-A module adds a provider with `AddDisbursementProvider<T>()` (`IDisbursementProvider`: name, display name, method, `SubmitAsync`).
+A module adds a provider with `AddDisbursementProvider<T>()` (`IDisbursementProvider`: name, display name, method, `SubmitAsync`). A provider that records its own batches as paid from its events, such as Plaid Transfer, says so with `SettlesItself`: **Mark paid** on Disbursement Batches and the `settleDisbursementBatch` AI tool refuse its batches.
 
 The bank file settings (`NachaOriginSettings`: immediate destination and origin with names, company name and identification, entry description, offset) are kept on one of the business's bank accounts, in its properties, and edited in the **Bank file (ACH)** card of the account page.
 
@@ -427,3 +427,15 @@ Events (category Disbursements): **Disbursement Created**, **Disbursement Added 
 Batch events (category Disbursements, from `IDisbursementBatchObserver`): **Disbursement Batch Created**, **Released** (a release the provider paid in full starts Settled too), **Reopened** (a batch stuck in sending; `Reason` says why), **Canceled** and **Settled**. Input: `BatchId`, `Provider`, `SourceBankAccountId`, `SourceBankAccountName`, `EffectiveDate`, `Count`, `TotalAmount`, `Currency`, `Status`, `PreviousStatus`, `SourceKind`, `AccessScope`, `FileName`, `ProviderReference`, `Change`, `Reason`, `Settled` (how many it paid), `Actor`. Never the file or an account number. **Disbursement Returns Applied** starts when a returns file is applied, with `Returned`, `Problems` (a count), `ProblemMessages` and `Actor`; each returned disbursement also starts Disbursement Returned.
 
 Task: **Settle Disbursement Batches** (`AgeInDays`, 3 by default) records as paid the released batches older than the age that the bank did not return, which also verifies the accounts of their test entries. Run it from a Timer Event once a day; it writes the count to the workflow output `SettledDisbursements`.
+
+## AI tools
+
+With the Orchard Core AI Agent feature on, each Banking feature adds AI tools that check the same permission as its pages and go through the same services. No tool returns a full account or routing number (the last digits only), a check line (MICR) or a tax id, and none takes a typed account number: a payment goes by check or to a saved bank account chosen by its id. Times are shown in the user's or site's time zone.
+
+| Feature | Tools | Agent |
+| --- | --- | --- |
+| Bank Accounts | `listBankAccounts`, `getBankAccount`, `verifyBankAccount`, `setBankAccountStatus` (Closed is final), `deleteBankAccount` (only an account nothing uses), and the record kind `bankAccount` (written by replaying the bank account editor; the numbers are never shown or taken, so a payee's account is added on the page). For the signed-in person: `listMyBankAccounts` and `closeMyBankAccount`. | **Banking Agent** (`banking-agent`); the own-account tools are on Payroll's **My Pay Agent** |
+| Checks | `listChecks`, `issueCheck`, `updateCheck` (a check that waits to print), `voidCheck`, `reissueCheck`, `setCheckCleared`, `stopCheckPayment`, `setNextCheckNumber`, and the record kind `checkLayout` (signature images and the check line font are uploaded on the page only). | **Banking Agent** |
+| Disbursements | `listDisbursements` and `listDisbursementBatches` (with the provider and the bank's return codes), `createDisbursement`, `cancelDisbursement`, `batchDisbursements`, `releaseDisbursementBatch` (a Plaid Transfer batch moves the money at once), `settleDisbursementBatch` (refuses a batch its provider settles), `cancelDisbursementBatch`, `reopenDisbursementBatch`. | **Disbursements Agent** (`disbursements-agent`) |
+
+Every tool that changes a status, voids, cancels, deletes, sends or pays asks for approval first; the lists, reads, `setCheckCleared` and `setNextCheckNumber` do not.

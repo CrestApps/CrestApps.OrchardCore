@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Channels;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Core.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Services;
+using CrestApps.OrchardCore.Outreach;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
@@ -46,19 +47,30 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
           "type": "string",
           "description": "The ID of our address to send from. It must be on a channel that supports broadcasts."
         },
+        "audienceId": {
+          "type": "string",
+          "description": "Instead of contactIds: an audience to send to, such as a mailing list's ID from listMailingLists. Everyone on it gets the message; who may receive it is decided when it is sent."
+        },
+        "audienceProvider": {
+          "type": "string",
+          "description": "With audienceId: the kind of audience, such as MailingList. Leave it out to use the one that has audienceId."
+        },
         "contactIds": {
           "type": "array",
           "items": { "type": "string" },
-          "minItems": 1,
           "maxItems": 500,
           "description": "The content item IDs of the existing CRM contacts to message. Each is messaged at their own address on the sending address's channel (for text messages, their mobile number first). Numbers or addresses typed into the chat are not accepted."
+        },
+        "subject": {
+          "type": "string",
+          "description": "For e-mail: the subject. Ignored on channels without subjects, such as text messages."
         },
         "body": {
           "type": "string",
           "description": "The message text."
         }
       },
-      "required": ["name", "fromAddressId", "contactIds", "body"],
+      "required": ["name", "fromAddressId", "body"],
       "additionalProperties": false
     }
     """);
@@ -67,7 +79,7 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Queues one message to many existing CRM contacts (by contact ID, never typed numbers) from a chosen address; each contact gets an individual 1:1 thread at their own address. Opted-out numbers are skipped and text messages wait for quiet hours to end. Costs carrier fees per message.";
+    public override string Description => "Queues one message, with a subject for e-mail, to many existing CRM contacts (by contact ID, never typed numbers) or to an audience such as a mailing list, from a chosen address; each recipient gets an individual 1:1 thread at their own address. Opted-out numbers are skipped and text messages wait for quiet hours to end. Costs carrier fees per message.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -81,6 +93,7 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
         var name = ReadString(arguments, "name");
         var body = ReadString(arguments, "body");
         var contactIds = ReadStrings(arguments, "contactIds");
+        var audienceId = ReadString(arguments, "audienceId");
 
         if (name is null)
         {
@@ -92,9 +105,19 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
             return "Nothing was queued: a message body is required.";
         }
 
+        if (audienceId is not null)
+        {
+            if (contactIds.Count > 0)
+            {
+                return "Nothing was queued: give either contactIds or audienceId, not both.";
+            }
+
+            return await QueueToAudienceAsync(arguments, services, user, name, body, audienceId, cancellationToken);
+        }
+
         if (contactIds.Count == 0)
         {
-            return "Nothing was queued: give at least one contact in contactIds.";
+            return "Nothing was queued: give at least one contact in contactIds, or an audience such as a mailing list in audienceId.";
         }
 
         if (contactIds.Count > MaxRecipients)
@@ -212,6 +235,7 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
         broadcast.Name = name;
         broadcast.Channel = channel.Name;
         broadcast.ServiceAddress = check.Endpoint.Value;
+        broadcast.Subject = channel.Capabilities.SupportsSubject ? MessagingSubjects.Clean(ReadString(arguments, "subject")) : null;
         broadcast.Body = body;
         broadcast.Recipients = check.Recipients.ToList();
         broadcast.OwnerAgentId = agent?.ItemId;
@@ -223,6 +247,92 @@ internal sealed class SendMessagingBroadcastTool : MessagingAIToolBase
         {
             queued = true,
             message = $"The broadcast was queued and will be sent to {broadcast.Recipients.Count} contact(s) in the background. Opted-out numbers are skipped; read the counts with listMessagingBroadcasts.",
+            broadcast = await ListMessagingBroadcastsTool.DescribeAsync(services.GetService<ILocalClock>(), broadcast),
+        });
+    }
+
+    // A broadcast to an audience, such as a mailing list, as the Broadcasts page queues one: the audience is checked
+    // now (the user may send to it, it can still be sent to, it supports the channel), and its members are read when it
+    // is sent, so who gets it is decided then.
+    private static async Task<string> QueueToAudienceAsync(
+        AIFunctionArguments arguments,
+        IServiceProvider services,
+        ClaimsPrincipal user,
+        string name,
+        string body,
+        string audienceId,
+        CancellationToken cancellationToken)
+    {
+        var (provider, audience) = await MessagingBroadcastAudiences.ResolveAsync(
+            services.GetServices<IOutreachAudienceProvider>(),
+            user,
+            ReadString(arguments, "audienceProvider"),
+            audienceId,
+            cancellationToken);
+
+        if (provider is null)
+        {
+            return $"Nothing was queued: no audience you may send to has the ID '{audienceId}', or it can't be sent to any more. Find a mailing list with listMailingLists.";
+        }
+
+        var endpointManager = services.GetRequiredService<IOmnichannelChannelEndpointManager>();
+        var channelResolver = services.GetRequiredService<IMessagingChannelResolver>();
+        var workspaceBuilder = services.GetRequiredService<MessagingWorkspaceBuilder>();
+        var check = await MessagingRecipientRules.CheckAsync(
+            endpointManager,
+            channelResolver,
+            services.GetRequiredService<MessagingContactSearch>(),
+            workspaceBuilder,
+            user,
+            ReadString(arguments, "fromAddressId"),
+            recipientsText: null,
+            contactAddresses: null,
+            cancellationToken);
+
+        if (check.Endpoint is null || check.Channel is null)
+        {
+            return FromAddressRefusal;
+        }
+
+        var channel = check.Channel;
+
+        if (!channel.Capabilities.SupportsBroadcast)
+        {
+            return $"Nothing was queued: {channel.DisplayName.Value} does not support broadcasts.";
+        }
+
+        if (!provider.Supports(channel.Name))
+        {
+            return $"Nothing was queued: {provider.DisplayName} can't be sent to on {channel.DisplayName.Value}. Send from an address of a channel it supports, such as an e-mail address.";
+        }
+
+        // A broadcast is bulk mail, so the sending address must send it the way mailbox providers require.
+        if (await services.GetServices<IBulkSendCheck>().FindProblemAsync(channel.Name, check.Endpoint.Value, cancellationToken) is { } bulkProblem)
+        {
+            return "Nothing was queued: " + bulkProblem;
+        }
+
+        var agent = await workspaceBuilder.GetCurrentAgentAsync(user);
+        var manager = services.GetRequiredService<IMessagingBroadcastManager>();
+        var broadcast = await manager.NewAsync(cancellationToken: cancellationToken);
+        broadcast.ItemId = UniqueId.GenerateId();
+        broadcast.Name = name;
+        broadcast.Channel = channel.Name;
+        broadcast.ServiceAddress = check.Endpoint.Value;
+        broadcast.Subject = channel.Capabilities.SupportsSubject ? MessagingSubjects.Clean(ReadString(arguments, "subject")) : null;
+        broadcast.Body = body;
+        broadcast.Recipients = [];
+        broadcast.AudienceProvider = provider.Name;
+        broadcast.AudienceId = audience.Id;
+        broadcast.OwnerAgentId = agent?.ItemId;
+        broadcast.Status = MessagingBroadcastStatus.Queued;
+
+        await manager.CreateAsync(broadcast, cancellationToken);
+
+        return Json(new
+        {
+            queued = true,
+            message = $"The broadcast was queued and will be sent in the background to everyone on {audience.DisplayText}. People who unsubscribed or opted out are skipped; read the counts with listMessagingBroadcasts.",
             broadcast = await ListMessagingBroadcastsTool.DescribeAsync(services.GetService<ILocalClock>(), broadcast),
         });
     }

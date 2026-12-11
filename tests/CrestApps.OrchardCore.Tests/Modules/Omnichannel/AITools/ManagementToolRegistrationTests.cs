@@ -34,6 +34,11 @@ public sealed class ManagementToolRegistrationTests
         (CancelAIActivityTool.TheName, false, typeof(ManagementAIToolsStartup)),
         (SaveOmnichannelAddressTool.TheName, true, typeof(ChannelEndpointsAIToolsStartup)),
         (ConvertLeadTool.TheName, false, typeof(CrmAIToolsStartup)),
+        (SaveSubjectFlowSettingsTool.TheName, false, typeof(ManagementAIToolsStartup)),
+        (DeleteOmnichannelAddressTool.TheName, true, typeof(ChannelEndpointsAIToolsStartup)),
+        (ListCrmRecordsTool.TheName, false, typeof(CrmAIToolsStartup)),
+        (RebuildContactAIMemoryTool.TheName, true, typeof(CrmAIToolsStartup)),
+        (SaveCrmRecordTool.TheName, false, typeof(CrmAIToolsStartup)),
     ];
 
     public static TheoryData<string, bool> Tools
@@ -202,6 +207,11 @@ public sealed class ManagementToolRegistrationTests
             CancelAIActivityTool.TheName => new CancelAIActivityTool(),
             SaveOmnichannelAddressTool.TheName => new SaveOmnichannelAddressTool(),
             CheckContactConsentTool.TheName => new CheckContactConsentTool(),
+            SaveSubjectFlowSettingsTool.TheName => new SaveSubjectFlowSettingsTool(),
+            DeleteOmnichannelAddressTool.TheName => new DeleteOmnichannelAddressTool(),
+            ListCrmRecordsTool.TheName => new ListCrmRecordsTool(),
+            RebuildContactAIMemoryTool.TheName => new RebuildContactAIMemoryTool(),
+            SaveCrmRecordTool.TheName => new SaveCrmRecordTool(),
             _ => new ConvertLeadTool(),
         };
 

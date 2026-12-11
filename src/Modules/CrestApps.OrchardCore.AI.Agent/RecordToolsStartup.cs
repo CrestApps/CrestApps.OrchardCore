@@ -49,6 +49,14 @@ public sealed class RecordToolsStartup : StartupBase
             .WithCategory(S["Records"])
             .Selectable();
 
+        services.AddCoreAITool<SaveRecordWithApprovalTool>(SaveRecordWithApprovalTool.ToolName)
+            .WithTitle(S["Save Record With Approval"])
+            .WithDescription(S["Saves a record after user approval. Use the same arguments as saveRecord for a kind requiring approval."])
+            .WithCategory(S["Records"])
+            .Selectable()
+            .AsWrite()
+            .RequireApproval();
+
         services.AddCoreAITool<DeleteRecordTool>(DeleteRecordTool.TheName)
             .WithTitle(S["Delete Record"])
             .WithDescription(S["Deletes records of a kind by their ids. A record that is still in use is not deleted. This cannot be undone."])

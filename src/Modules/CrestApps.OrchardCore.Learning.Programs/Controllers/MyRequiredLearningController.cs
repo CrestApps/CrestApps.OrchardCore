@@ -1,14 +1,10 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Learning.Programs.Core;
 using CrestApps.OrchardCore.Learning.Programs.Drivers;
-using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Learning.Programs.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
-using OrchardCore.ContentManagement.Routing;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Learning.Programs.Controllers;
@@ -19,13 +15,13 @@ namespace CrestApps.OrchardCore.Learning.Programs.Controllers;
 [Authorize]
 public sealed class MyRequiredLearningController : Controller
 {
-    private readonly ILearningPathService _paths;
+    private readonly MyRequiredLearningReader _reader;
     private readonly IContentManager _contentManager;
     private readonly ILocalClock _localClock;
 
-    public MyRequiredLearningController(ILearningPathService paths, IContentManager contentManager, ILocalClock localClock)
+    public MyRequiredLearningController(MyRequiredLearningReader reader, IContentManager contentManager, ILocalClock localClock)
     {
-        _paths = paths;
+        _reader = reader;
         _contentManager = contentManager;
         _localClock = localClock;
     }
@@ -35,66 +31,42 @@ public sealed class MyRequiredLearningController : Controller
     /// </summary>
     [HttpGet]
     [Route("learning/required")]
-    public async Task<IActionResult> Index([FromServices] IServiceProvider services)
+    public async Task<IActionResult> Index()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var required = new List<MyRequiredLearningItem>();
 
-        if (services.GetService<IRequiredLearningService>() is { } requiredLearning)
+        foreach (var item in await _reader.ListRequiredAsync(userId, HttpContext.RequestAborted))
         {
-            var targets = services.GetServices<IRequiredLearningTarget>().ToArray();
-
-            foreach (var assignment in (await requiredLearning.ListForUsersAsync([userId], HttpContext.RequestAborted)).Where(assignment => assignment.State != RequiredLearningState.NotRequired))
+            required.Add(new MyRequiredLearningItem
             {
-                var rule = await requiredLearning.FindByIdAsync(assignment.RequirementId, HttpContext.RequestAborted);
-
-                if (rule is null)
-                {
-                    continue;
-                }
-
-                var target = targets.FirstOrDefault(candidate => candidate.Kind == rule.TargetKind);
-
-                required.Add(new MyRequiredLearningItem
-                {
-                    Assignment = assignment,
-                    Name = target is null ? rule.Name : await target.GetDisplayTextAsync(rule.TargetId, HttpContext.RequestAborted) ?? rule.Name,
-                    TargetKind = rule.TargetKind,
-                    TargetId = rule.TargetId,
-                    Due = await ProgramsDates.FormatAsync(_localClock, assignment.DueUtc),
-                });
-            }
+                Assignment = item.Assignment,
+                Name = item.Name,
+                TargetKind = item.TargetKind,
+                TargetId = item.TargetId,
+                Due = await ProgramsDates.FormatAsync(_localClock, item.Assignment.DueUtc),
+            });
         }
 
         var paths = new List<MyLearningPathItem>();
 
-        foreach (var progress in await _paths.ListForUserAsync(userId, HttpContext.RequestAborted))
+        foreach (var item in await _reader.ListPathsAsync(userId, HttpContext.RequestAborted))
         {
-            var path = await _contentManager.GetAsync(progress.PathId, VersionOptions.Published);
-
-            if (path is null || !path.TryGet<LearningPathPart>(out var part))
-            {
-                continue;
-            }
-
-            var route = await _contentManager.PopulateAspectAsync<ContentItemMetadata>(path);
+            var route = await _contentManager.PopulateAspectAsync<ContentItemMetadata>(item.Path);
 
             paths.Add(new MyLearningPathItem
             {
-                Progress = progress,
-                Title = path.DisplayText,
+                Progress = item.Progress,
+                Title = item.Path.DisplayText,
                 Url = route.DisplayRouteValues is null ? null : Url.RouteUrl(route.DisplayRouteValues),
-                StageCount = LearningPathRules.Stages(part).Count,
+                StageCount = item.StageCount,
             });
         }
 
         return View(new MyRequiredLearningViewModel
         {
-            Required = required
-                .OrderBy(item => item.Assignment.IsOpen ? 0 : 1)
-                .ThenBy(item => item.Assignment.DueUtc ?? DateTime.MaxValue)
-                .ToArray(),
-            Paths = paths.OrderBy(item => item.Progress.State).ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase).ToArray(),
+            Required = required,
+            Paths = paths,
         });
     }
 }
