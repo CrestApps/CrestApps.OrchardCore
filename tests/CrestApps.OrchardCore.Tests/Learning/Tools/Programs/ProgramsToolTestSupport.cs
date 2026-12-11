@@ -41,6 +41,11 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
 
     public Dictionary<string, List<StaffMember>> Reports { get; }
 
+    /// <summary>
+    /// Gets the content items the tools created, as the content manager's CreateAsync stored them.
+    /// </summary>
+    public List<ContentItem> Created { get; private init; } = [];
+
     public global::CrestApps.OrchardCore.Tests.Calendars.CalendarTestHarness Harness => Programs.Inner.Harness;
 
     public static async Task<ProgramsToolHarness> CreateAsync()
@@ -50,6 +55,8 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
         var evidence = new InMemoryEvidence();
         var staff = new Dictionary<string, StaffMember>(StringComparer.Ordinal);
         var reports = new Dictionary<string, List<StaffMember>>(StringComparer.Ordinal);
+
+        var created = new List<ContentItem>();
 
         programs = await ProgramsHarness.CreateAsync(services =>
         {
@@ -62,7 +69,7 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
             services.RemoveAll<LearnerUserLookup>();
             services.AddScoped<LearnerUserLookup, NamedLookup>();
             services.RemoveAll<IContentManager>();
-            services.AddSingleton(_ => ContentManager(() => programs));
+            services.AddSingleton(_ => ContentManager(() => programs, created));
 
             var members = new Mock<IStaffMemberManager>();
             members.Setup(manager => manager.FindByUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
@@ -80,15 +87,26 @@ internal sealed class ProgramsToolHarness : IAsyncDisposable
         people.Set("cid", "Cid Moss", "cid@contoso.com");
         people.Set("boss", "Bo Sanders", "boss@contoso.com");
 
-        return new ProgramsToolHarness(programs, people, evidence, staff, reports);
+        return new ProgramsToolHarness(programs, people, evidence, staff, reports) { Created = created };
     }
 
     public ValueTask DisposeAsync()
         => Programs.Inner.DisposeAsync();
 
-    private static IContentManager ContentManager(Func<ProgramsHarness> programs)
+    private static IContentManager ContentManager(Func<ProgramsHarness> programs, List<ContentItem> created)
     {
         var manager = new Mock<IContentManager>();
+
+        manager.Setup(value => value.NewAsync(It.IsAny<string>()))
+            .ReturnsAsync((string type) => new ContentItem { ContentType = type, ContentItemId = "new" + (created.Count + 1) });
+        manager.Setup(value => value.CreateAsync(It.IsAny<ContentItem>(), It.IsAny<VersionOptions>()))
+            .Callback((ContentItem item, VersionOptions options) =>
+            {
+                item.Published = options.IsPublished;
+                item.Latest = true;
+                created.Add(item);
+            })
+            .ReturnsAsync(true);
 
         manager.Setup(value => value.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync((string id, VersionOptions _) => Find(programs(), id));

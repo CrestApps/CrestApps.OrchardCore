@@ -6,6 +6,8 @@ using CrestApps.OrchardCore.Learning.Models;
 using Microsoft.Extensions.AI;
 using OrchardCore.ContentManagement;
 using OrchardCore.Contents;
+using OrchardCore.Html.Models;
+using OrchardCore.Lists.Models;
 using static CrestApps.OrchardCore.Tests.Learning.Tools.LearningToolTestKit;
 
 namespace CrestApps.OrchardCore.Tests.Learning.Tools.Authoring;
@@ -30,6 +32,8 @@ public sealed class CourseAuthoringToolsTests
         (SetCourseStaffTool.TheName, () => new SetCourseStaffTool()),
         (SaveCourseOutlineTool.TheName, () => new SaveCourseOutlineTool()),
         (SaveCourseItemSettingsTool.TheName, () => new SaveCourseItemSettingsTool()),
+        (CreateCourseTool.TheName, () => new CreateCourseTool()),
+        (AddCourseItemsTool.TheName, () => new AddCourseItemsTool()),
     ];
 
     public static TheoryData<string> ToolNames
@@ -62,6 +66,8 @@ public sealed class CourseAuthoringToolsTests
             ["passMark"] = 70,
             ["instructors"] = new[] { "ann" },
             ["sections"] = new[] { new { title = "Intro", items = new[] { new { itemId = "item1" } } } },
+            ["title"] = "New course",
+            ["items"] = new[] { new { type = "PageLesson", title = "New lesson" } },
         };
 
         // Act
@@ -283,7 +289,99 @@ public sealed class CourseAuthoringToolsTests
     }
 
     [Fact]
-    public void AuthoringStartup_RegistersTheSixToolsOnTheLearningFeature_AndTheAgentCarriesFifteen()
+    public async Task CreateCourse_PublishesByDefault_SavesADraftWhenAsked_OrWhenTheUserMayNotPublish()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var author = User("admin", _edit, _publish);
+
+        // Act
+        var published = Parse(await InvokeAsync(kit.Harness, new CreateCourseTool(), author, new() { ["title"] = "Food Safety", ["summary"] = "Hygiene and storage." }));
+        var draft = Parse(await InvokeAsync(kit.Harness, new CreateCourseTool(), author, new() { ["title"] = "Draft course", ["saveAsDraft"] = true }));
+        var noPublishRight = Parse(await InvokeAsync(kit.Harness, new CreateCourseTool(), User("ed", _edit), new() { ["title"] = "Ed's course" }));
+        var course = kit.Items[published.GetProperty("courseId").GetString()];
+
+        // Assert
+        Assert.Equal("The course is created and published.", published.GetProperty("message").GetString());
+        Assert.True(course.Published);
+        Assert.Equal(LearningConstants.ContentTypes.Course, course.ContentType);
+        Assert.Equal("Food Safety", course.DisplayText);
+        Assert.Equal("admin", course.Owner);
+        Assert.Equal("Hygiene and storage.", course.Get<CoursePart>(nameof(CoursePart)).Summary);
+        Assert.False(draft.GetProperty("published").GetBoolean());
+        Assert.False(noPublishRight.GetProperty("published").GetBoolean());
+        Assert.Contains(draft.GetProperty("courseId").GetString(), kit.DraftIds);
+        Assert.Contains(noPublishRight.GetProperty("courseId").GetString(), kit.DraftIds);
+    }
+
+    [Fact]
+    public async Task AddCourseItems_CreatesItemsInTheCourse_AndPlacesThemInSectionsByTitle()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var author = User("admin", _edit, _publish);
+
+        // Act
+        var added = Parse(await InvokeAsync(kit.Harness, new AddCourseItemsTool(), author, new()
+        {
+            ["courseId"] = "course1",
+            ["items"] = new object[]
+            {
+                new { type = "pagelesson", title = "Hand Washing", body = "Wet your hands.\n\nScrub for 20 seconds.", section = "Hygiene" },
+                new { itemId = "item1", section = "Hygiene" },
+            },
+        }));
+        var newId = added.GetProperty("items")[0].GetProperty("itemId").GetString();
+        var lesson = kit.Items[newId];
+        var sections = kit.Items["course1"].Get<CourseOutlinePart>(nameof(CourseOutlinePart)).Sections;
+
+        // Assert
+        Assert.StartsWith("2 item(s) added to the course. Outline: The change is published.", added.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.True(lesson.Published);
+        Assert.Equal(LearningConstants.ContentTypes.PageLesson, lesson.ContentType);
+        Assert.Equal("Hand Washing", lesson.DisplayText);
+        Assert.Equal("course1", lesson.Get<ContainedPart>(nameof(ContainedPart)).ListContentItemId);
+        Assert.Equal("<p>Wet your hands.</p><p>Scrub for 20 seconds.</p>", lesson.Get<HtmlBodyPart>(nameof(HtmlBodyPart)).Html);
+        var hygiene = Assert.Single(sections, section => section.Title == "Hygiene");
+        Assert.Equal([newId, "item1"], hygiene.Items.Select(item => item.ContentItemId));
+        Assert.DoesNotContain(sections.Where(section => section.Title != "Hygiene"), section => section.Items.Any(item => item.ContentItemId == "item1"));
+    }
+
+    [Fact]
+    public async Task AddCourseItems_RefusesAnUnknownTypeOrAnItemOfAnotherCourse_AndAddsNothing()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        await kit.AddCourseAsync("other", "Other");
+        await kit.AddItemAsync("other", "foreign");
+        var author = User("admin", _edit, _publish);
+        var before = kit.Items.Count;
+
+        // Act
+        var unknownType = await InvokeAsync(kit.Harness, new AddCourseItemsTool(), author, new()
+        {
+            ["courseId"] = "course1",
+            ["items"] = new object[] { new { type = "PageLesson", title = "Fine" }, new { type = "Podcast", title = "Nope" } },
+        });
+        var foreign = await InvokeAsync(kit.Harness, new AddCourseItemsTool(), author, new() { ["courseId"] = "course1", ["items"] = new object[] { new { itemId = "foreign" } } });
+        var noTitle = await InvokeAsync(kit.Harness, new AddCourseItemsTool(), author, new() { ["courseId"] = "course1", ["items"] = new object[] { new { type = "PageLesson" } } });
+
+        // Assert
+        Assert.StartsWith("Nothing was added: 'Podcast' is not a course item type. The course item types are: PageLesson.", Assert.IsType<string>(unknownType), StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was added: '", Assert.IsType<string>(foreign), StringComparison.Ordinal);
+        Assert.Contains("(foreign) belongs to another course.", (string)foreign, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was added: a new PageLesson needs a title.", Assert.IsType<string>(noTitle), StringComparison.Ordinal);
+        Assert.Equal(before, kit.Items.Count);
+        Assert.Empty(kit.PublishedIds);
+        Assert.Empty(kit.DraftIds);
+        Assert.Equal("other", kit.Items["foreign"].Get<ContainedPart>(nameof(ContainedPart)).ListContentItemId);
+    }
+
+    [Fact]
+    public void AuthoringStartup_RegistersTheEightToolsOnTheLearningFeature_AndTheAgentCarriesSeventeen()
     {
         // Act
         var tools = GetTools(typeof(AuthoringAIToolsStartup));
@@ -303,7 +401,7 @@ public sealed class CourseAuthoringToolsTests
         Assert.Equal(LearningConstants.Features.Learning, features.Feature);
         Assert.Contains(AIFeatureIds.Agent, features.Required);
         Assert.Equal("Learning Authoring Agent", agent.DisplayText);
-        Assert.Equal(15, agent.ToolNames.Count);
+        Assert.Equal(17, agent.ToolNames.Count);
         Assert.All(Tools, tool => Assert.Contains(tool.Name, agent.ToolNames));
         Assert.Contains("saveCourseworkSettings", agent.ToolNames);
         Assert.Contains("importLearningPackage", agent.ToolNames);

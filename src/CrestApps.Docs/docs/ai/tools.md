@@ -3308,10 +3308,12 @@ The following functions supplement the tables above. Feature names omit the comm
 
 | Function | Approval | Description |
 | --- | --- | --- |
+| `addCourseItems` | No | Adds new lessons, quizzes and other course items to a course, or existing items, and places them in its outline's sections. New items are published unless asked for a draft. |
 | `approveCourseCompletion` | No | Gives the staff approval a course's completion criteria wait for. |
 | `approveEnrollment` | Yes | Approves a pending enrollment request. |
 | `clearEnrollmentReview` | No | Clears the needs review flag of a completed enrollment whose result changed, with a note. |
 | `completeCourseItemForLearner` | No | Marks one course item complete for a learner, with a reason (a staff override). |
+| `createCourse` | No | Creates a course with a title, summary and description, published unless asked for a draft. |
 | `enrollLearners` | Yes | Enrolls one or more people in a course, with an access end, a due date and optionally skipping the prerequisites. |
 | `extendEnrollment` | No | Changes when an enrollment's access ends and its due date, with a reason. |
 | `findCourses` | No | Finds courses by title or code, among the courses the user may manage or teaches. |
@@ -3454,7 +3456,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | --- | --- | --- |
 | `getMyRequiredLearning` | No | For the signed-in learner: what is required of them, with due dates and states, and their learning paths with progress. |
 | `listLearningPathPeople` | No | Lists the people on a learning path by state, with the stage each is on. |
-| `saveLearningPath` | No | Sets a learning path's stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves. |
+| `saveLearningPath` | No | Creates a learning path or changes one, and sets its stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves. |
 | `startLearningPathForUser` | Yes | Starts a person on a learning path, enrolling them in its first stage. |
 | `startMyLearningPath` | No | For the signed-in learner: starts a learning path that allows self-start. |
 

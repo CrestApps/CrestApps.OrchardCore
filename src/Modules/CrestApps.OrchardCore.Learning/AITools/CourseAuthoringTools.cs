@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
 using CrestApps.OrchardCore.Learning.Core.AI;
@@ -12,7 +13,11 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.ContentManagement.Metadata.Models;
 using OrchardCore.Contents;
+using OrchardCore.Html.Models;
+using OrchardCore.Infrastructure.Html;
+using OrchardCore.Lists.Models;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Title.Models;
 
 namespace CrestApps.OrchardCore.Learning.AITools;
 
@@ -566,7 +571,7 @@ internal sealed class SaveCourseOutlineTool : CourseAuthoringToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Arranges a course: its sections in order (title, summary, opens a number of days after enrollment) and, in each, the course's items in order, each required or not. The sections replace the outline; keep a section's id to keep its other release rules. An item left out of every section stays in the course, unplaced. Items are added to a course in its editor; this only arranges them.";
+    public override string Description => "Arranges a course: its sections in order (title, summary, opens a number of days after enrollment) and, in each, the course's items in order, each required or not. The sections replace the outline; keep a section's id to keep its other release rules. An item left out of every section stays in the course, unplaced. Items are added to a course with addCourseItems (or in its editor); this only arranges them.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -839,5 +844,402 @@ internal sealed class SaveCourseItemSettingsTool : CourseAuthoringToolBase
             opensFrom = Format(saved.OpensFrom),
             opensDaysAfterEnrollment = saved.OpensDaysAfterEnrollment,
         });
+    }
+}
+
+/// <summary>
+/// Creates a course, published unless the caller asks for a draft or may not publish, for someone who may create one
+/// (<see cref="CommonPermissions.EditContent"/> on a new course they own). Its items are added with
+/// <see cref="AddCourseItemsTool"/>.
+/// </summary>
+internal sealed class CreateCourseTool : CourseAuthoringToolBase
+{
+    public const string TheName = "createCourse";
+
+    /// <inheritdoc />
+    public override string Name => TheName;
+
+    /// <inheritdoc />
+    public override string Description => "Creates a course with a title, a short summary and an optional description, and publishes it unless saveAsDraft is true or the user may not publish. Returns the course id; add its lessons, quizzes and other items with addCourseItems, then change its settings with saveCourseSettings.";
+
+    /// <inheritdoc />
+    protected override string SchemaText => """
+        {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string", "description": "The course's title." },
+            "summary": { "type": "string", "description": "Optional. A short summary shown in the catalog." },
+            "description": { "type": "string", "description": "Optional. The course's description, as HTML or plain text." },
+            "saveAsDraft": { "type": "boolean", "description": "Optional. Save the new course as a draft instead of publishing it." }
+          },
+          "required": ["title"],
+          "additionalProperties": false
+        }
+        """;
+
+    /// <inheritdoc />
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var title = Read(arguments, "title");
+
+        if (title is null)
+        {
+            return "Nothing was created: give the course a title.";
+        }
+
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var probe = new ContentItem { ContentType = LearningConstants.ContentTypes.Course, Owner = UserIdOf(user) };
+
+        if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, probe))
+        {
+            return "Nothing was created: the user may not create courses. It needs 'EditContent' on courses.";
+        }
+
+        var publish = ReadBool(arguments, "saveAsDraft") != true && await IsAllowedAsync(services, user, CommonPermissions.PublishContent, probe);
+        var course = await contentManager.NewAsync(LearningConstants.ContentTypes.Course);
+
+        CourseItemFactory.Describe(services, course, user, title, Read(arguments, "description"));
+        course.Alter<CoursePart>(part => part.Summary = Read(arguments, "summary"));
+
+        var validation = await contentManager.ValidateAsync(course);
+
+        if (!validation.Succeeded)
+        {
+            return "Nothing was created: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
+        }
+
+        if (!await contentManager.CreateAsync(course, publish ? VersionOptions.Published : VersionOptions.Draft))
+        {
+            return "Nothing was created: the site refused to create the course.";
+        }
+
+        return Json(new
+        {
+            message = publish ? "The course is created and published." : "The course is created as a draft: publish it from the editor to open it to learners.",
+            courseId = course.ContentItemId,
+            title = course.DisplayText,
+            published = publish,
+        });
+    }
+}
+
+/// <summary>
+/// Adds items to a course: new items of a course item type (a page lesson, a video lesson, a quiz...) with a title and
+/// body, or existing course items not yet in another course, and optionally places each in a section of the outline by
+/// the section's title. A new item is published unless the caller asks for a draft or may not publish. Needs
+/// <see cref="CommonPermissions.EditContent"/> on the course, and on an existing item.
+/// </summary>
+internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
+{
+    public const string TheName = "addCourseItems";
+
+    private const int MaxItems = 50;
+
+    /// <inheritdoc />
+    public override string Name => TheName;
+
+    /// <inheritdoc />
+    public override string Description => "Adds items to a course: each item is either a new one (type: a course item type such as PageLesson, VideoLesson or QuizLesson; title; body as HTML or plain text) or an existing course item by itemId that is not in another course. Give an item a section title to place it at the end of that section of the outline; a section that does not exist is added. New items are published unless saveAsDraft is true or the user may not publish. A quiz's questions are written in its survey with the survey tools, not here. Nothing is added when any item is refused.";
+
+    /// <inheritdoc />
+    protected override string SchemaText => """
+        {
+          "type": "object",
+          "properties": {
+            "courseId": { "type": "string", "description": "The course's id." },
+            "items": {
+              "type": "array",
+              "description": "The items to add, in order.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "itemId": { "type": "string", "description": "An existing course item to add. Leave out type, title and body." },
+                  "type": { "type": "string", "description": "The course item type of a new item, such as PageLesson, VideoLesson, FileLesson, LinkLesson or QuizLesson." },
+                  "title": { "type": "string", "description": "A new item's title." },
+                  "body": { "type": "string", "description": "Optional. A new item's text, as HTML or plain text." },
+                  "section": { "type": "string", "description": "Optional. The title of the outline section to place the item in." }
+                }
+              }
+            },
+            "saveAsDraft": { "type": "boolean", "description": "Optional. Save new items, and the outline change, as drafts instead of publishing them." }
+          },
+          "required": ["courseId", "items"],
+          "additionalProperties": false
+        }
+        """;
+
+    /// <inheritdoc />
+    protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        var (course, refusal) = await LoadCourseAsync(services, user, Read(arguments, "courseId"), "added");
+
+        if (refusal is not null)
+        {
+            return refusal;
+        }
+
+        var requested = ReadObjects(arguments, "items");
+
+        if (requested is null || requested.Count == 0)
+        {
+            return "Nothing was added: give the items to add.";
+        }
+
+        if (requested.Count > MaxItems)
+        {
+            return $"Nothing was added: add at most {MaxItems} items at a time.";
+        }
+
+        var contentManager = services.GetRequiredService<IContentManager>();
+        var definitions = services.GetRequiredService<IContentDefinitionManager>();
+        var itemTypes = (await definitions.ListTypeDefinitionsAsync())
+            .Where(type => type.Parts.Any(part => part.PartDefinition?.Name == nameof(CourseItemPart)))
+            .ToDictionary(type => type.Name, StringComparer.OrdinalIgnoreCase);
+        var saveAsDraft = ReadBool(arguments, "saveAsDraft") == true;
+        var planned = new List<PlannedItem>();
+        var errors = new List<string>();
+
+        // Every item is checked before anything is saved, so a refusal adds nothing.
+        foreach (var entry in requested)
+        {
+            var section = Text(entry, "section");
+            var itemId = Text(entry, "itemId");
+
+            if (itemId is not null)
+            {
+                var existing = await contentManager.GetAsync(itemId, VersionOptions.Latest);
+
+                if (existing is null || !existing.Has<CourseItemPart>())
+                {
+                    errors.Add($"'{itemId}' is not a course item.");
+
+                    continue;
+                }
+
+                var containerId = existing.TryGet<ContainedPart>(out var contained) ? contained.ListContentItemId : null;
+
+                if (!string.IsNullOrEmpty(containerId) && containerId != course.ContentItemId)
+                {
+                    errors.Add($"'{existing.DisplayText}' ({itemId}) belongs to another course.");
+
+                    continue;
+                }
+
+                if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, existing))
+                {
+                    errors.Add($"the user may not edit '{existing.DisplayText}' ({itemId}).");
+
+                    continue;
+                }
+
+                planned.Add(new PlannedItem(existing, null, null, null, section, containerId == course.ContentItemId));
+
+                continue;
+            }
+
+            var typeName = Text(entry, "type");
+            var title = Text(entry, "title");
+
+            if (typeName is null || !itemTypes.TryGetValue(typeName, out var type))
+            {
+                errors.Add($"'{typeName}' is not a course item type. The course item types are: {string.Join(", ", itemTypes.Keys.Order(StringComparer.Ordinal))}.");
+
+                continue;
+            }
+
+            if (title is null)
+            {
+                errors.Add($"a new {type.Name} needs a title.");
+
+                continue;
+            }
+
+            var body = Text(entry, "body");
+
+            if (body is not null && !type.Parts.Any(part => part.PartDefinition?.Name == nameof(HtmlBodyPart)))
+            {
+                errors.Add($"a {type.Name} has no body text; leave out the body of '{title}'.");
+
+                continue;
+            }
+
+            planned.Add(new PlannedItem(null, type, title, body, section, false));
+        }
+
+        if (errors.Count > 0)
+        {
+            return "Nothing was added: " + string.Join(" ", errors);
+        }
+
+        var probe = new ContentItem { Owner = UserIdOf(user) };
+        var added = new List<(ContentItem Item, bool Published, string Section)>();
+        var order = (await services.GetRequiredService<CourseEditorOptions>().GetContainedItemsAsync(course.ContentItemId)).Count;
+
+        foreach (var plan in planned)
+        {
+            if (plan.Existing is not null)
+            {
+                if (plan.AlreadyInCourse)
+                {
+                    added.Add((plan.Existing, plan.Existing.Published, plan.Section));
+
+                    continue;
+                }
+
+                var position = ++order;
+                var attached = await services.GetRequiredService<CourseContentSaver>().SaveAsync(user, plan.Existing, saveAsDraft, item =>
+                {
+                    item.Alter<ContainedPart>(part =>
+                    {
+                        part.ListContentItemId = course.ContentItemId;
+                        part.ListContentType = course.ContentType;
+                        part.Order = position;
+                    });
+
+                    return Task.FromResult<IReadOnlyList<string>>([]);
+                });
+
+                if (!attached.Succeeded)
+                {
+                    return Partial(added, $"'{plan.Existing.DisplayText}' was not added: " + string.Join(" ", attached.Errors));
+                }
+
+                added.Add((attached.Item, attached.Published, plan.Section));
+
+                continue;
+            }
+
+            probe.ContentType = plan.Type.Name;
+
+            if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, probe))
+            {
+                return Partial(added, $"the user may not create a {plan.Type.Name}. It needs 'EditContent' on it.");
+            }
+
+            var publish = !saveAsDraft && await IsAllowedAsync(services, user, CommonPermissions.PublishContent, probe);
+            var created = await contentManager.NewAsync(plan.Type.Name);
+            var itemOrder = ++order;
+
+            CourseItemFactory.Describe(services, created, user, plan.Title, plan.Body);
+            created.Alter<ContainedPart>(part =>
+            {
+                part.ListContentItemId = course.ContentItemId;
+                part.ListContentType = course.ContentType;
+                part.Order = itemOrder;
+            });
+
+            var validation = await contentManager.ValidateAsync(created);
+
+            if (!validation.Succeeded)
+            {
+                return Partial(added, $"'{plan.Title}' was not added: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+            }
+
+            if (!await contentManager.CreateAsync(created, publish ? VersionOptions.Published : VersionOptions.Draft))
+            {
+                return Partial(added, $"the site refused to create '{plan.Title}'.");
+            }
+
+            added.Add((created, publish, plan.Section));
+        }
+
+        string outline = null;
+
+        if (added.Any(item => item.Section is not null))
+        {
+            var latestCourse = await contentManager.GetAsync(course.ContentItemId, VersionOptions.Latest);
+            var placed = await services.GetRequiredService<CourseContentSaver>().SaveAsync(user, latestCourse, saveAsDraft, item =>
+            {
+                var part = item.GetOrCreate<CourseOutlinePart>();
+
+                part.Sections ??= [];
+
+                foreach (var (addedItem, _, sectionTitle) in added.Where(entry => entry.Section is not null))
+                {
+                    foreach (var other in part.Sections)
+                    {
+                        other.Items = (other.Items ?? []).Where(outlineItem => outlineItem.ContentItemId != addedItem.ContentItemId).ToList();
+                    }
+
+                    var section = part.Sections.FirstOrDefault(candidate => string.Equals(candidate.Title, sectionTitle, StringComparison.OrdinalIgnoreCase));
+
+                    if (section is null)
+                    {
+                        section = new CourseSection { Id = global::OrchardCore.IdGenerator.GenerateId(), Title = sectionTitle };
+                        part.Sections.Add(section);
+                    }
+
+                    section.Items ??= [];
+                    section.Items.Add(new CourseOutlineItem { ContentItemId = addedItem.ContentItemId });
+                }
+
+                part.Apply();
+
+                return Task.FromResult<IReadOnlyList<string>>([]);
+            });
+
+            outline = placed.Succeeded
+                ? "Outline: " + Outcome(placed)
+                : "The items were added, but not placed in sections: " + string.Join(" ", placed.Errors) + " Use saveCourseOutline.";
+        }
+
+        return Json(new
+        {
+            message = $"{added.Count} item(s) added to the course." + (outline is null ? " They are unplaced; arrange them with saveCourseOutline." : " " + outline),
+            items = added.Select(entry => new
+            {
+                itemId = entry.Item.ContentItemId,
+                title = entry.Item.DisplayText,
+                type = entry.Item.ContentType,
+                published = entry.Published,
+                section = entry.Section,
+            }),
+        });
+    }
+
+    private static string Partial(List<(ContentItem Item, bool Published, string Section)> added, string reason)
+        => added.Count == 0
+            ? "Nothing was added: " + reason
+            : $"Stopped after adding {string.Join(", ", added.Select(entry => $"'{entry.Item.DisplayText}' ({entry.Item.ContentItemId})"))}: {reason}";
+
+    private sealed record PlannedItem(ContentItem Existing, ContentTypeDefinition Type, string Title, string Body, string Section, bool AlreadyInCourse);
+}
+
+/// <summary>
+/// Fills the common parts of a course or course item the authoring tools create: its owner, title and body.
+/// </summary>
+internal static class CourseItemFactory
+{
+    /// <summary>
+    /// Sets the owner, the title and, when given, the body (HTML is sanitized; plain text becomes paragraphs).
+    /// </summary>
+    public static void Describe(IServiceProvider services, ContentItem item, ClaimsPrincipal user, string title, string body)
+    {
+        item.Owner = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        item.Author = user.Identity?.Name;
+        item.DisplayText = title;
+        item.Alter<TitlePart>(part => part.Title = title);
+
+        if (!string.IsNullOrWhiteSpace(body))
+        {
+            item.Alter<HtmlBodyPart>(part => part.Html = ToHtml(services, body));
+        }
+    }
+
+    /// <summary>
+    /// Turns body text into safe HTML.
+    /// </summary>
+    public static string ToHtml(IServiceProvider services, string body)
+    {
+        if (body.Contains('<', StringComparison.Ordinal))
+        {
+            return services.GetService<IHtmlSanitizerService>()?.Sanitize(body) ?? WebUtility.HtmlEncode(body);
+        }
+
+        var paragraphs = body.Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(paragraph => "<p>" + WebUtility.HtmlEncode(paragraph).Replace("\n", "<br>", StringComparison.Ordinal) + "</p>");
+
+        return string.Concat(paragraphs);
     }
 }

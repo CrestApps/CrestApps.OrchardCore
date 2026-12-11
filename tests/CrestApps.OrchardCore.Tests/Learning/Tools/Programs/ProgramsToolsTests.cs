@@ -225,6 +225,36 @@ public sealed class ProgramsToolsTests
     }
 
     [Fact]
+    public async Task SaveLearningPath_WithATitleAndNoPathId_CreatesAPublishedPath_AndNeedsATitleOrAPathId()
+    {
+        // Arrange
+        await using var h = await ProgramsToolHarness.CreateAsync();
+        var lead = User("lead", _edit, _publish);
+        var sets = new object[] { new Dictionary<string, object> { ["title"] = "Basics", ["courseIds"] = new[] { "c1" } } };
+
+        // Act
+        var neither = await InvokeAsync(h.Harness, new SaveLearningPathTool(), lead, new() { ["sets"] = sets });
+        var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), User("author", _edit), new() { ["title"] = "Starter", ["sets"] = sets });
+        var refusedCount = h.Created.Count;
+        var created = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), lead, new() { ["title"] = "Kitchen Starter", ["sets"] = sets, ["allowSelfStart"] = true }));
+        var path = Assert.Single(h.Created);
+        var part = path.Get<LearningPathPart>(nameof(LearningPathPart));
+
+        // Assert
+        Assert.StartsWith("Nothing was saved: give the pathId", Assert.IsType<string>(neither), StringComparison.Ordinal);
+        Assert.Equal(LearningToolBase.Denied(CommonPermissions.PublishContent), publishWithoutRight);
+        Assert.Equal(0, refusedCount);
+        Assert.Equal("The learning path is created and published.", created.GetProperty("message").GetString());
+        Assert.Equal(path.ContentItemId, created.GetProperty("pathId").GetString());
+        Assert.Equal(ProgramsConstants.LearningPathContentType, path.ContentType);
+        Assert.True(path.Published);
+        Assert.Equal("Kitchen Starter", path.DisplayText);
+        Assert.Equal("lead", path.Owner);
+        Assert.Equal(["Basics"], part.Sets.Select(set => set.Title));
+        Assert.True(part.AllowSelfStart);
+    }
+
+    [Fact]
     public async Task StartLearningPathForUser_AndListLearningPathPeople_StartAPersonAndListThem()
     {
         // Arrange

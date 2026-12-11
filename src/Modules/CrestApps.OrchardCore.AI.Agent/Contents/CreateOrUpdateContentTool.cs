@@ -139,6 +139,15 @@ public sealed class CreateOrUpdateContentTool : AIFunction
 
         using var doc = JsonDocument.ParseValue(ref reader);
 
+        // JsonDocument keeps a property given twice, but JsonObject throws on it when it is first read, so a duplicate
+        // is refused here, plainly, instead of failing the tool call.
+        if (FindDuplicateProperty(doc.RootElement, "contentItem") is { } duplicate)
+        {
+            logger.LogWarning("AI tool '{ToolName}': The contentItem argument gives the property '{Property}' more than once.", TheName, duplicate);
+
+            return $"Nothing was saved: the contentItem argument gives '{duplicate}' more than once. Give each property once.";
+        }
+
         var inputNode = JsonNode.Parse(doc.RootElement.GetRawText()) as JsonObject;
 
         if (inputNode is null)
@@ -356,6 +365,47 @@ public sealed class CreateOrUpdateContentTool : AIFunction
     private static async Task<bool> IsAllowedAsync(IServiceProvider services, ContentItem contentItem, bool isDraft)
         => await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.EditContent, contentItem) &&
             (isDraft || await AgentToolAuthorization.IsAuthorizedAsync(services, CommonPermissions.PublishContent, contentItem));
+
+    /// <summary>
+    /// Finds the first property an object of the JSON gives more than once, at any depth.
+    /// </summary>
+    /// <returns>The property's path, or <see langword="null"/> when every property is given once.</returns>
+    internal static string FindDuplicateProperty(JsonElement element, string path)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+
+            foreach (var property in element.EnumerateObject())
+            {
+                var propertyPath = path + "." + property.Name;
+
+                if (!names.Add(property.Name))
+                {
+                    return propertyPath;
+                }
+
+                if (FindDuplicateProperty(property.Value, propertyPath) is { } nested)
+                {
+                    return nested;
+                }
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            var index = 0;
+
+            foreach (var item in element.EnumerateArray())
+            {
+                if (FindDuplicateProperty(item, $"{path}[{index++}]") is { } nested)
+                {
+                    return nested;
+                }
+            }
+        }
+
+        return null;
+    }
 
     private static string GetStringPropertyValue(JsonObject jsonObject, string propertyName)
     {

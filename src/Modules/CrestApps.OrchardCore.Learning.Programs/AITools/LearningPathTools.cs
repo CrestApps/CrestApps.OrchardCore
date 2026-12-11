@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Contents;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Title.Models;
 
 namespace CrestApps.OrchardCore.Learning.Programs.AITools;
 
@@ -118,14 +119,15 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Sets a learning path's stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Published unless publish is false.";
+    public override string Description => "Creates a learning path (no pathId, a title) or changes one (pathId), and sets its stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Returns the path's id. Published unless publish is false.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
         {
           "type": "object",
           "properties": {
-            "pathId": { "type": "string", "description": "The learning path's content item id." },
+            "pathId": { "type": "string", "description": "The learning path's content item id. Leave it out, and give a title, to create a new path." },
+            "title": { "type": "string", "description": "With no pathId: the new learning path's title." },
             "sets": {
               "type": "array",
               "description": "Optional. The course sets in order; they replace the path's sets.",
@@ -144,7 +146,6 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
             "allowSelfStart": { "type": "boolean", "description": "Optional. Whether people may start the path themselves." },
             "publish": { "type": "boolean", "description": "Optional. Left out or true, the change is published at once (needs Publish content); false saves it as a draft." }
           },
-          "required": ["pathId"],
           "additionalProperties": false
         }
         """;
@@ -157,16 +158,46 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
     {
         var contentManager = services.GetRequiredService<IContentManager>();
         var pathId = Read(arguments, "pathId");
-        var path = pathId is null ? null : await contentManager.GetAsync(pathId, VersionOptions.DraftRequired);
+        var isNew = pathId is null;
+        ContentItem path;
+        LearningPathPart part;
 
-        if (path is null || !path.TryGet<LearningPathPart>(out var part))
+        if (isNew)
         {
-            return "Nothing was saved: no learning path has this id.";
+            var title = Read(arguments, "title");
+
+            if (title is null)
+            {
+                return "Nothing was saved: give the pathId of the learning path to change, or a title to create a new one.";
+            }
+
+            var probe = new ContentItem { ContentType = ProgramsConstants.LearningPathContentType, Owner = user.FindFirstValue(ClaimTypes.NameIdentifier) };
+
+            if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, probe))
+            {
+                return Denied(CommonPermissions.EditContent);
+            }
+
+            path = await contentManager.NewAsync(ProgramsConstants.LearningPathContentType);
+            path.Owner = probe.Owner;
+            path.Author = user.Identity?.Name;
+            path.DisplayText = title;
+            path.Alter<TitlePart>(titlePart => titlePart.Title = title);
+            part = path.GetOrCreate<LearningPathPart>();
         }
-
-        if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, path))
+        else
         {
-            return Denied(CommonPermissions.EditContent);
+            path = await contentManager.GetAsync(pathId, VersionOptions.DraftRequired);
+
+            if (path is null || !path.TryGet(out part))
+            {
+                return "Nothing was saved: no learning path has this id.";
+            }
+
+            if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, path))
+            {
+                return Denied(CommonPermissions.EditContent);
+            }
         }
 
         var publish = ReadBool(arguments, "publish") != false;
@@ -238,16 +269,28 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
         }
 
         path.Apply(part);
-        await contentManager.UpdateAsync(path);
 
-        if (publish)
+        if (isNew)
         {
-            await contentManager.PublishAsync(path);
+            if (!await contentManager.CreateAsync(path, publish ? VersionOptions.Published : VersionOptions.Draft))
+            {
+                return "Nothing was saved: the site refused to create the learning path.";
+            }
+        }
+        else
+        {
+            await contentManager.UpdateAsync(path);
+
+            if (publish)
+            {
+                await contentManager.PublishAsync(path);
+            }
         }
 
         return Json(new
         {
-            message = publish ? "The learning path is saved and published." : "The learning path is saved as a draft; publish it to apply the change.",
+            message = (isNew ? "The learning path is created" : "The learning path is saved") + (publish ? " and published." : " as a draft; publish it to apply the change."),
+            pathId = path.ContentItemId,
             path = path.DisplayText,
             allowSelfStart = part.AllowSelfStart,
             stages = LearningPathRules.Stages(part).Select((stage, index) => new

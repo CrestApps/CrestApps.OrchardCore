@@ -158,6 +158,19 @@ internal sealed class AuthoringTestKit
             .Setup(content => content.GetAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<VersionOptions>()))
             .ReturnsAsync((IEnumerable<string> ids, VersionOptions options) => ids.Where(Items.ContainsKey).Select(id => Items[id]).ToList());
         manager
+            .Setup(content => content.NewAsync(It.IsAny<string>()))
+            .ReturnsAsync((string type) => new ContentItem { ContentType = type, ContentItemId = "new" + (Items.Count + 1) });
+        manager
+            .Setup(content => content.CreateAsync(It.IsAny<ContentItem>(), It.IsAny<VersionOptions>()))
+            .Callback((ContentItem item, VersionOptions options) =>
+            {
+                item.Published = options.IsPublished;
+                item.Latest = true;
+                Items[item.ContentItemId] = item;
+                (options.IsPublished ? PublishedIds : DraftIds).Add(item.ContentItemId);
+            })
+            .ReturnsAsync(true);
+        manager
             .Setup(content => content.ValidateAsync(It.IsAny<ContentItem>()))
             .ReturnsAsync(new ContentValidateResult());
         manager
@@ -186,7 +199,11 @@ internal sealed class AuthoringTestKit
     private static IContentDefinitionManager Definitions()
     {
         var course = new ContentTypeDefinition(LearningConstants.ContentTypes.Course, "Course", [new ContentTypePartDefinition(nameof(CoursePart), new ContentPartDefinition(nameof(CoursePart)), [])], []);
-        var lesson = new ContentTypeDefinition(LearningConstants.ContentTypes.PageLesson, "Page lesson", [new ContentTypePartDefinition(nameof(CourseItemPart), new ContentPartDefinition(nameof(CourseItemPart)), [])], []);
+        var lesson = new ContentTypeDefinition(LearningConstants.ContentTypes.PageLesson, "Page lesson",
+        [
+            new ContentTypePartDefinition(nameof(CourseItemPart), new ContentPartDefinition(nameof(CourseItemPart)), []),
+            new ContentTypePartDefinition("HtmlBodyPart", new ContentPartDefinition("HtmlBodyPart"), []),
+        ], []);
         var definitions = new Mock<IContentDefinitionManager>();
 
         definitions.Setup(manager => manager.ListTypeDefinitionsAsync()).ReturnsAsync([course, lesson]);

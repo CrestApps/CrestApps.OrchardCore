@@ -83,6 +83,35 @@ public sealed class CreateOrUpdateContentToolTests
         Assert.Contains("nested item", text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("""{ "ContentType": "Article", "ContentType": "Article" }""", "contentItem.ContentType")]
+    [InlineData("""{ "ContentType": "Article", "BagPart": { "ContentItems": [ { "TitlePart": { "Title": "A", "Title": "B" } } ] } }""", "contentItem.BagPart.ContentItems[0].TitlePart.Title")]
+    public async Task InvokeAsync_WhenAPropertyIsGivenTwice_RefusesPlainly_AndSavesNothing(string json, string path)
+    {
+        // Arrange
+        var contentManager = new Mock<IContentManager>(MockBehavior.Strict);
+        var services = AgentToolTestContext.CreateServices()
+            .AddSingleton<ILogger<CreateOrUpdateContentTool>>(NullLogger<CreateOrUpdateContentTool>.Instance)
+            .AddSingleton<IContentItemPayloadAssistanceService>(new TestContentItemPayloadAssistanceService(new ContentItemPayloadValidationResult(true, [], [], null)))
+            .AddSingleton(contentManager.Object)
+            .AddSingleton(new Mock<IContentDefinitionManager>(MockBehavior.Strict).Object)
+            .BuildServiceProvider();
+        var arguments = new AIFunctionArguments(new Dictionary<string, object>
+        {
+            ["contentItem"] = json,
+            ["isDraft"] = false,
+        })
+        {
+            Services = services,
+        };
+
+        // Act
+        var result = await new CreateOrUpdateContentTool().InvokeAsync(arguments, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal($"Nothing was saved: the contentItem argument gives '{path}' more than once. Give each property once.", Assert.IsType<string>(result));
+    }
+
     private sealed class TestContentItemPayloadAssistanceService(
         ContentItemPayloadValidationResult validationResult) : IContentItemPayloadAssistanceService
     {

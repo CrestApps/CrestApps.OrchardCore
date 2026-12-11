@@ -41,7 +41,7 @@ public sealed class PathsAIToolsStartup : StartupBase
 
         services.AddCoreAITool<SaveLearningPathTool>(SaveLearningPathTool.TheName)
             .WithTitle(S["Save Learning Path"])
-            .WithDescription(S["Sets a learning path's stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves."])
+            .WithDescription(S["Creates a learning path or changes one, and sets its stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves."])
             .WithCategory(S["Learning"])
             .Selectable()
             .AsWrite();
@@ -203,7 +203,7 @@ public sealed class ProgramsAIAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Learning Programs Agent"];
-            agent.Description = S["Works with required learning and learning paths: lists, adds, changes and deletes required-learning rules (what is required of which audience or people, the due date, reminders and escalation), previews and runs them, lists who a rule covers by state, exempts people or takes an exemption back, shows a manager the required learning of everyone reporting to them, sets a learning path's stages, lists the people on a path and starts a person on one. Hand it any job about required or mandatory training, compliance due dates, exemptions, a team's required learning, or learning paths. Pass the rule, path or person by name when known."];
+            agent.Description = S["Works with required learning and learning paths: lists, adds, changes and deletes required-learning rules (what is required of which audience or people, the due date, reminders and escalation), previews and runs them, lists who a rule covers by state, exempts people or takes an exemption back, shows a manager the required learning of everyone reporting to them, creates a learning path or sets an existing one's stages, lists the people on a path and starts a person on one. Hand it any job about required or mandatory training, compliance due dates, exemptions, a team's required learning, or learning paths. Pass the rule, path or person by name when known."];
             agent.Instructions = """
                 You manage required learning and learning paths.
                 - Required-learning rules are the learningRequirement record kind: list them with listRecords, read one with getRecord, add or change one with saveRecord, and delete one with deleteRecord (its enrollments stay; the evidence files of its exemptions are deleted). Call getRecord or saveRecord with dryRun first when unsure of the fields.
@@ -211,7 +211,7 @@ public sealed class ProgramsAIAgentStartup : StartupBase
                 - previewRequiredLearning shows who a rule would cover before running it. listRequiredLearningPeople lists who it covers by state (Required, InProgress, Overdue, Completed, Exempt, NotRequired) with due dates.
                 - exemptFromRequiredLearning exempts a person with a reason; an evidence file is added on the page, never here. removeRequiredLearningExemption takes the exemption back and deletes its evidence file.
                 - getTeamRequiredLearning shows the signed-in manager the required learning of everyone reporting to them, overdue first.
-                - saveLearningPath sets a path's course sets (Then starts a new stage; And/Or join sets within a stage; All, Any or AtLeast a number of courses complete a set) and whether people may start it themselves; it publishes unless publish is false. listLearningPathPeople lists who is on a path; startLearningPathForUser starts a person on it, enrolling them in its first courses.
+                - saveLearningPath creates a path when given a title and no pathId (it returns the new pathId), or changes the path with that pathId; it sets the path's course sets (Then starts a new stage; And/Or join sets within a stage; All, Any or AtLeast a number of courses complete a set) and whether people may start it themselves; it publishes unless publish is false. listLearningPathPeople lists who is on a path; startLearningPathForUser starts a person on it, enrolling them in its first courses.
                 - Times come back in the user's time zone; give them as they are. When a tool refuses, say why in plain words; never claim a change a tool did not make.
                 """;
 
