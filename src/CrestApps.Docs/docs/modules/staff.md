@@ -6,6 +6,10 @@ description: "One record for the people who work for the business: the staff mem
 
 The **Staff** module keeps one record for every person who works for the business: an employee, a contractor or a crew member, with or without a user account. Other modules build on it instead of keeping their own people records. Workforce schedules staff members, Contact Center agents and Point of Sale cashiers are staff members, Dispatch sends staff members to jobs, Scheduling books them, and Accounts names the staff who look after each account. Each of those modules adds its own card to the staff editor and its own capability to the record.
 
+<YouTube video="staff" title="Video overview of Staff" />
+
+The video walks through the staff directory, adding a staff member, linking a user account, the staff profile, capabilities, and the settings and permissions.
+
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
 | `CrestApps.OrchardCore.Staff` | Staff | CrestApps Users, Roles |
@@ -24,6 +28,8 @@ The name and email have a single owner. For a linked staff member the user accou
 A user account belongs to one staff member at most. The editor's user picker offers only accounts that aren't linked yet (the `StaffUnlinked` user audience), and saving refuses an account another staff member has. Once saved, the link is fixed: the editor shows the account as text, and changing or removing it is refused however the record is saved (editor, recipe or code), so pay, history and badges never move from one person to another. A staff member saved without an account can be linked once later. For another account, add a new staff member.
 
 ## The staff member
+
+<YouTube video="staff-employment-pay-and-badges" title="Video of the employment details, leave, pay and badge of a staff member" />
 
 | Field | Notes |
 | --- | --- |
@@ -52,19 +58,25 @@ Each staff member is a YesSql document in the `Staff` collection, with `StaffMem
 | Teams | `StaffTeams_Edit` | Teams, while it is on |
 | Capabilities | `StaffMemberCapabilities_Edit` | Staff, listing what other modules register |
 | Pay, Badge | `StaffMemberPay_Edit`, `StaffMemberBadge_Edit` | the Staff Compensation and Staff Badges features |
-
-**Pay (Staff Compensation).** `StaffPayRates` holds the pay basis (`StaffPayBasis`: `Hourly` or `Salary`; the older `PerUnit` is still read and is paid as hourly), dated hourly rates (`StaffPayRate`, optionally for one kind of work; `RateOn(date, activityCodeId)`), dated yearly salaries (`StaffSalary`; `SalaryOn(date)` falls back to the older undated `AnnualSalary`), the loaded cost of an hour (`CostOn(date)`), and the commission on sales (`CommissionRate`, a percent; Orders pays it through Payroll). The **Pay** card, under `ManageStaffPay`, is the only editor: a **Pay type** (Hourly or Salary) decides whether it shows the rate rows or the salary rows. There is no currency on it: payroll pays in the employer's currency (the Company page; **Settings** → **Payroll** gives new employers a default), so the amounts are in that currency. The old `Currency` property stays on `StaffPayRates` for records and recipes that carry it, and nothing reads it. Rates and salaries stay dated rows, the usual way payroll keeps compensation history (a raise from a day on, back pay, and pay statements that keep the rate they were paid at): the card lists the saved rows newest first, a person with none starts with one empty row, and **Add New Rate** / **Add New Salary** add another. The **For work** column (a rate for one kind of work) shows only when Workforce is on or a rate already has one. Amounts are typed and shown with the invariant culture (a dot for decimals). Every change writes a `Pay` entry to the staff history (`StaffHistoryFields.Pay`) with the pay on one line; its values are shown only to people who manage staff pay, and the **Staff history** data set leaves pay entries out for other readers.
 | Skills | `StaffMemberSkills_Edit` | Skills |
 | Phone | `PhoneStaff_Edit` | Telephony (the person's extension) |
 | Agent | `AgentStaff_Edit` | Contact Center |
 | Workforce shifts | `WorkforceStaffFields_Edit` | Workforce (hours, availability and shift rules) |
 | Preferred technicians, fleet driver | `WorkOrderTechnicians_Edit`, `AssetFleetDriver_Edit` | Work Orders and Assets, on their own editors |
 
+**Pay (Staff Compensation).** `StaffPayRates` holds the pay basis (`StaffPayBasis`: `Hourly` or `Salary`; the older `PerUnit` is still read and is paid as hourly), dated hourly rates (`StaffPayRate`, optionally for one kind of work; `RateOn(date, activityCodeId)`), dated yearly salaries (`StaffSalary`; `SalaryOn(date)` falls back to the older undated `AnnualSalary`), the loaded cost of an hour (`CostOn(date)`), and the commission on sales (`CommissionRate`, a percent; Orders pays it through Payroll). The **Pay** card, under `ManageStaffPay`, is the only editor: a **Pay type** (Hourly or Salary) decides whether it shows the rate rows or the salary rows. There is no currency on it: payroll pays in the employer's currency (the Company page; **Settings** → **Payroll** gives new employers a default), so the amounts are in that currency. The old `Currency` property stays on `StaffPayRates` for records and recipes that carry it, and nothing reads it. Rates and salaries stay dated rows, the usual way payroll keeps compensation history (a raise from a day on, back pay, and pay statements that keep the rate they were paid at): the card lists the saved rows newest first, a person with none starts with one empty row, and **Add New Rate** / **Add New Salary** add another. The **For work** column (a rate for one kind of work) shows only when Workforce is on or a rate already has one. Amounts are typed and shown with the invariant culture (a dot for decimals). Every change writes a `Pay` entry to the staff history (`StaffHistoryFields.Pay`) with the pay on one line; its values are shown only to people who manage staff pay, and the **Staff history** data set leaves pay entries out for other readers.
+
+<YouTube video="staff-employment-pay-and-badges" title="Video of the Pay card" start={180} end={258} />
+
+<YouTube video="staff-employment-pay-and-badges" title="Video of the Badge and PIN card" start={258} end={290} />
+
 **Staff** → **My Profile** shows a person their own record and a **My work** list that other modules fill through `IStaffHomeLinkProvider`. A user linked to a staff member who is not terminated and holds **View one's own staff profile** may open the admin to reach these pages (`StaffAdminAccessAuthorizationHandler`); each page still checks its own permission. **Staff** → **Organization Chart** (Staff Organization Chart feature) draws the reporting line as a chart you can zoom, pan, expand and collapse, with each person's picture (from the User Avatars feature, else their initials), job title and main team, using [d3-org-chart](https://github.com/bumbeishvili/org-chart). **Settings** → **Staff** turns on **Offer only staff where people are assigned work** and **Show where each person works** (the Place of Work card, off by default).
 
 **Optional editor fields.** A field only some businesses need stays out of the way until a module that reads it asks for it, through `StaffEditorOptions` (`services.Configure<StaffEditorOptions>(...)`): Dispatch sets `ShowPlaceOfWork` (technicians start from their home base), and Workforce sets `ShowSchedulingFields` (seniority date and contracted hours a week, which the scheduler and accruals read) and `ShowRatesByKindOfWork`. A person who already has a value keeps the field, and a field that wasn't shown is never cleared on save.
 
 ### Capabilities
+
+<YouTube video="staff" title="Video of capabilities" start={295} end={347} />
 
 Capabilities put people in pools: who the dispatch board offers, who can take calls, who can be booked, who runs a register. **Staff** → **Capabilities** (people with **Manage staff**) lists them on an admin list with a client-side search (name, technical name and description):
 
@@ -86,6 +98,8 @@ How good someone is at something belongs in [Skills](./skills.md), which Dispatc
 A module that needs "who may be offered for this work" registers a capability with `AddStaffCapability`; one that needs "who is good enough" asks for a `SkillRequirement`. Both pages say so in a hint at the top.
 
 ### The staff profile
+
+<YouTube video="staff" title="Video of the staff profile" start={241} end={295} />
 
 Choosing a person in the list opens their profile (**Staff** → **All Staff** → *a name*, `staff/profile/{id}`), the hub of everything about them, like an account's page. A header shows their picture or initials, name, job title, main team, status and user account, with **Edit Staff Member** for those who manage them. Down the side are the sections modules add; the selected one is kept in the address's hash (`#staff-teams`).
 
@@ -137,6 +151,8 @@ Register the services with `services.AddStaffCore()`; it is safe to repeat. `Add
 
 ## People pickers
 
+<YouTube video="staff" title="Video of the Staff settings and permissions" start={347} end={389} />
+
 The `StaffPicker` view component picks working staff (`capability` narrows to a kind of work, `valueType = "userId"` stores user ids, `multiple` picks several). Work orders pick their preferred and excluded technicians with it, fleet vehicles their default driver, Scheduling the person behind a staff resource, and accounts their account team.
 
 Pickers that store users ask Users for the `Staff` audience (`UserSearchQuery.Audience`, the `audience` argument of the `UserPicker` view component and the user search endpoint): activity assignees, lead and opportunity owners, bulk assignment, phone extensions and lines, time entries and certificates. Until **Offer only staff where people are assigned work** is on, the audience isn't limited, so a site keeps offering every user while its staff are set up.
@@ -147,7 +163,7 @@ Working staff with a user account are put in a role named **Staff** (created wit
 
 ## Other modules on Staff
 
-- **Workforce** schedules staff members. Its hours and availability live in `WorkforceStaffSettings` on the staff member (`staff.MaxHoursPerWeek` and the like are C# extension properties), the Workers list is a scheduling view of staff, and payroll export reads `StaffPayRates`.
+- **Workforce** schedules staff members. Its hours and availability live in `WorkforceStaffSettings` on the staff member (`staff.MaxHoursPerWeek` and the like are C# extension properties), the people it schedules are staff members (there is no separate Workers list: **Staff** → **All Staff** is the list), and payroll export reads `StaffPayRates`.
 - **Contact Center** makes every new agent a staff member with the `Agent` capability (after the request, off the sign-in path), shows an agent card on the staff editor and signs out people who leave. Workforce for Contact Center gives agents their staff record through `IStaffAccountService`.
 - **Dispatch** reads technicians, home bases and time zones from Staff, adds a **Technician** name and **Labor cost** (hours at each person's cost of an hour) to the Visits report data set, and unassigns the future visits of people who leave.
 - **Scheduling** picks the person behind a staff resource among staff and fills an empty name or time zone from their record.
@@ -158,9 +174,17 @@ Working staff with a user account are put in a role named **Staff** (created wit
 
 ## Reports, workflows and AI
 
-With Data Pipelines on, the **Staff** report data source offers **Staff members** (one row per person: job, main team, manager, employment, status, capabilities, dates) and **Staff history** (one row per change), for headcount, hires, departures and turnover. With Workflows on, **Staff Member Hired**, **Staff Member Left** and **Staff Manager Changed** start workflows with the person's id, user, name, job, manager and team. With AI on, the **Find staff** (`staffFind`) and **Reporting line** (`staffReportingLine`) tools answer people who may view staff.
+<YouTube video="staff-reports-workflows-and-deployment" title="Video of Staff, Teams and Skills in reports, workflows, AI tools and deployment" />
+
+Find them in the admin: the data sets in **Reports** → **Report Builder** (add a data source to a report and pick the **Staff** data source), the events in the **Activities** list of a workflow's designer (**Design** → **Workflows**), and the tools under **Agents & Tools** on the **Capabilities** tab of an AI profile.
+
+With Data Pipelines on, the **Staff** report data source offers **Staff members** (one row per person: job, main team, manager, employment, status, capabilities, dates) and **Staff history** (one row per change), for headcount, hires, departures and turnover. With Workflows on, **Staff Member Hired**, **Staff Member Left** and **Staff Manager Changed** start workflows with the person's id, user, name, job, manager and team. With AI on, the **Find staff** (`staffFind`) and **Reporting line** (`staffReportingLine`) tools answer people who may view staff. The Staff history data set prints the status, employment type and similar values as their stored names (such as `FullTime`).
 
 ## Recipes and deployment
+
+<YouTube video="staff-reports-workflows-and-deployment" title="Video of the Teams, Staff and Skills deployment steps" start={336} end={386} />
+
+In a deployment plan, the **People setup** group offers the **Teams**, **Staff** and **Skills and certifications** steps. Teams exports the team tree. Staff has **Include sensitive data** (dates of birth, off by default). Skills and certifications has **Include the skills people hold** and **Include the certificates people hold**.
 
 The `Staff` recipe step creates or updates staff members, matched by id, then employee number, then user (by `userName`); teams are given by name and the manager by id or `managerEmployeeNumber`, in any order. `pay`, when given, replaces the person's pay (`StaffPayRates`, such as `{ "payBasis": "Salary", "currency": "USD", "salaries": [ { "effectiveFrom": "2026-01-01", "annualAmount": 78000 } ] }`); the deployment step never writes it. The **Staff** deployment step exports every staff member with their teams by name and their user by user name, and leaves out the date of birth unless **Include sensitive data** is ticked. The `StaffSettings` site settings travel in Orchard Core's `Settings` step.
 

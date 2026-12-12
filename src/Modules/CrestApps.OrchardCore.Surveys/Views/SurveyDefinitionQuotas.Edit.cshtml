@@ -68,7 +68,11 @@
                     }
                 </select>
             </div>
-            <input type="hidden" name="@(rules)[__index__]" value="" data-rule-value />
+            <details data-rule-field>
+                <summary class="small">@T["Count responses when"]</summary>
+                <input type="hidden" name="@(rules)[__index__]" value="" data-rule-value />
+                <div data-rule-builder></div>
+            </details>
         </div>
     </template>
     <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Quota"]</button>

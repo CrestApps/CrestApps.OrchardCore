@@ -1328,7 +1328,7 @@ The record's title comes from its own module (a ticket's number and subject, wri
 
 **Available when:** `CrestApps.OrchardCore.KnowledgeBase` with `CrestApps.OrchardCore.AI.Agent` on
 
-These tools act for the signed-in person using the AI and refuse anonymous callers. They read only the published articles that person may open, change nothing and ask for no approval. They are in the **Knowledge Base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
+These tools act for the person using the AI, and for a visitor when nobody is signed in, so a profile offered to anonymous users can answer from the articles for everyone. They read only the published articles that person may open, change nothing and ask for no approval. They are in the **Knowledge Base** category and selectable on AI profiles. See [Knowledge Base](../modules/knowledge-base).
 
 | Function | Description |
 | --- | --- |

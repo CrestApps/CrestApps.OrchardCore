@@ -11,14 +11,18 @@ An **account** is a business or household you work with. Its contacts belong to 
 equipment and work orders, depending on the features your site uses. Each business is kept once, as one account, and
 every part of the site uses that same account.
 
+<YouTube video="accounts" title="Video overview of accounts: finding and creating them, putting contacts in them, the account page, its members and locations, and moving them" />
+
 ## Finding your accounts
 
 Open **Accounts** in the admin menu to list them. On a site with the CRM, the list is under
 **Interaction Center** → **Accounts** instead.
 
-Search the list by name, and open an account with **View** to see its page.
+Search the list by name, and open an account with **List Items** to see its page.
 
 ## Creating an account
+
+<YouTube video="accounts" title="Video of finding and creating an account" start={97} end={144} />
 
 1. Open the accounts list and select **New Account**.
 2. Type the account's name.
@@ -26,12 +30,16 @@ Search the list by name, and open an account with **View** to see its page.
 
 ## Putting a contact in an account
 
+<YouTube video="accounts" title="Video of putting a contact in an account with the Account picker" start={144} end={184} />
+
 Open the contact and pick the account in its **Account** field, then save. To move the contact to another account,
 pick that one instead. To take it out of every account, clear the field.
 
 You can also create the contact from the account's page. It is then already in the account.
 
 ## The account's page
+
+<YouTube video="accounts" title="Video of the account's page and its sections" start={184} end={274} />
 
 The account's page brings together everything that belongs to the account. Its sections are listed down the left;
 click one to see it on the right. On a phone, pick the section from the list at the top. Which sections you see
@@ -58,6 +66,8 @@ accounts yet. Turning on a feature that uses accounts, such as the CRM, sets thi
 The account's editor has tabs too: the account's name first, then **Members**, **Locations** and **Business**.
 
 ## The people who sign in for an account
+
+<YouTube video="accounts" title="Video of choosing the people who sign in for an account" start={274} end={326} />
 
 With **Account Members** on, an account's editor has a **Members** card. Enter the **User name or email** of each
 person who signs in for the account (they need a user account first) and choose a **Role**: a **Member** acts for the
@@ -90,6 +100,8 @@ A person is a member of one account only, so someone who already belongs to anot
 
 ## An account's locations
 
+<YouTube video="accounts" title="Video of an account's locations and its account team" start={326} end={382} />
+
 With **Account Locations** on, an account's editor has a **Locations** card for the places the account has, such as
 its head office or its warehouses. Give each a name and its address, in the same address form as the rest of the site:
 choose the country first and the form asks for what that country's addresses need. Save to add another; clear a
@@ -97,8 +109,10 @@ location's fields to remove it.
 
 ## Moving accounts to another site
 
-To copy accounts to another site, add the **Accounts** step to a deployment plan under **Configuration** → **Import/Export** →
-**Deployment Plans**. Leave **Also export the records the accounts hold** ticked to bring their contacts and
+<YouTube video="accounts" title="Video of importing, moving and deleting accounts" start={382} end={440} />
+
+To copy accounts to another site, add the **Accounts** step to a deployment plan under **Tools** → **Deployments** →
+**Plans**. Leave **Also export the records the accounts hold** ticked to bring their contacts and
 opportunities too. Every account comes with its members, locations and business buying settings. Import the file on the
 other site as you would any deployment package. Importing the same file again updates the accounts instead of copying
 them.

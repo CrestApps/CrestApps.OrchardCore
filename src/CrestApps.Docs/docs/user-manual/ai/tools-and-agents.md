@@ -85,7 +85,7 @@ A tool instance is a tool that you set up yourself, from a ready-made kind, with
 
 | Kind | Use it to | Fields to fill in |
 | --- | --- | --- |
-| **HTTP API Request** | Call a web service, such as your order or booking system. | **Base URL**, **HTTP method**, **Timeout**, **Headers**, which values the AI may fill in (**Model provided values**), and the **Authentication type** with its credentials. Your technical team provides these. |
+| **HTTP API Request** | Call a web service, such as your order or booking system. | **Base URL**, **HTTP method**, **Timeout**, **Headers**, which values the AI may fill in (**Model provided values**), the **Parameters** the AI or the conversation fills in, and the **Authentication type** with its credentials. Your technical team provides these. |
 | **Documentation search (sitemap)** | Search a public documentation site that has a sitemap, such as most help centers. | **Base URL** of the site, and optionally **Sitemap URL**, **Maximum results** and **Maximum pages**. |
 | **Documentation search (search index)** | Search a documentation site that publishes a search index file. | **Base URL**, and optionally **Index URL** and **Maximum results**. |
 | **Documentation search (Algolia DocSearch)** | Search a documentation site that uses Algolia search. | **Application id**, **Search-only API key** and **Index name** from the site, and optionally **Maximum results**. |
@@ -93,6 +93,14 @@ A tool instance is a tool that you set up yourself, from a ready-made kind, with
 | **Data source search (vector)** | Let the AI search one of your [data sources](knowledge.md#data-sources) only when it needs to. | **Data source**, **Retrieval mode**, **Strictness**, **Retrieved documents** and **Filter**. |
 
 Secrets such as API keys and passwords are stored securely and never shown again. To keep a stored secret, leave its field blank when you edit the instance.
+
+#### Parameters
+
+Under **Parameters**, each parameter is one value the tool needs. **Filled by** says who provides it: **AI model provides**, **Fixed value** or **From context**. **Send as** says where the value goes: a **Path segment**, a **Request body field** or a **Query string parameter**. The AI cannot fill a request header, so **Request header** is not offered for a value the AI provides.
+
+<YouTube video="ai-tool-instance-parameters" title="Video of where a parameter value goes" start={211} end={249} />
+
+<YouTube video="ai-tool-instance-parameters" title="Video of checking and saving the parameters" start={249} end={286} />
 
 :::note
 A data source search tool cannot force the AI to answer only from your data. When answers must come from your content, attach the data source to the profile on its **Knowledge** tab and turn on **Restrict answers to retrieved data only** instead.

@@ -124,6 +124,8 @@ For example, two tours that use the same boat can both be blocked with the boat'
 
 With the **Workflows** feature on, the **Commerce** category of the workflow editor has these booking events:
 
+<YouTube video="bookings-workflows" title="Video of the booking events in the workflow editor and a workflow for paid bookings" />
+
 | Event | Starts when |
 | --- | --- |
 | **Booking Created** | A booking is made, whether it's held, requested or paid. |
@@ -133,8 +135,10 @@ With the **Workflows** feature on, the **Commerce** category of the workflow edi
 | **Booking Completed** | A booking is marked **Complete**. |
 | **Booking No-Show** | A booking is marked **No-show**. |
 | **Booking Expired** | A hold or a request runs out. |
-| **Booking Payment Received** | An order with bookings is paid in full or by deposit, or a payment is made on a booking's balance. |
+| **Booking Payment Received** | An order with bookings is paid in full or by deposit, or a payment is made on a booking's balance. An order with two bookings starts it twice, once for each booking, and the amount it hands over is the amount of the whole order. |
 | **Booking Payment Failed** | Charging a booking's balance to the kept card fails. The event says whether the charge is tried again. |
 | **Booking Refunded** | Money is refunded on an order with confirmed bookings, including a refund made from the order. |
+
+The booking events have no settings of their own, so a workflow that starts on one cannot be limited to a single product. To act on only some products, add an **If/Else** task after the event that checks the product.
 
 For example: text the buyer the meeting point the day a booking is confirmed, alert the guide when a booking is canceled, or email the buyer when their balance can't be charged. The values each event hands to the next steps are listed in the [Technical Manual](../../modules/bookings.md#workflow-events).

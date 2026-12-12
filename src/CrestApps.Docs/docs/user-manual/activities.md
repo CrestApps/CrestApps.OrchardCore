@@ -44,9 +44,11 @@ Narrow the list with the filters: **Urgency**, **Subject**, **Channel**, **Time 
 
 With **Calendars** on, each follow-up with a **Schedule at** time also has **Add to my calendar**. Tick it when you've agreed a time with the person, such as "call back tomorrow at 10", so you don't miss it:
 
-1. Tick **Add to my calendar**.
-2. Optionally click **Choose on my calendar**. Your calendar opens with your events on it, so you can see when you're free. Click (or drag across) the time you want; it goes into **Schedule at**.
-3. Click **Complete**. The follow-up goes on the calendar of the person it's assigned to (you, unless the subject flow assigns it to someone else) as a 15-minute event, with the contact's name, number and your preparation notes.
+1. Tick **Add to my calendar**. The event goes on the calendar of the person the follow-up is assigned to, which is you unless the subject flow assigns it to someone else.
+2. Optionally click **Choose on my calendar**. A calendar opens with your events on it, so you can see when you're free. Click (or drag across) the time you want; it goes into **Schedule at**.
+3. Click **Complete**. The follow-up goes on that calendar as a 15-minute event, with the contact's name, number and your preparation notes.
+
+<YouTube video="calendars-dashboard-follow-ups-and-reports" title="Video of putting a follow-up activity on your calendar" start={167} end={223} />
 
 The activity and its event then stay at the same time: rescheduling the activity moves the event, and dragging the event on the calendar reschedules the activity while it hasn't been worked yet. Cancelling the activity cancels the event. Cancelling or deleting the event takes the activity off the calendar but leaves the activity as it is. The event reminds you before it starts, like any calendar event.
 
