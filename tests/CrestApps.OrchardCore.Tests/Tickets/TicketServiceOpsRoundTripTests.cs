@@ -86,6 +86,36 @@ public sealed class TicketServiceOpsRoundTripTests
         Assert.Equal(2, imported.LeadDays);
     }
 
+    [Fact]
+    public async Task EscalationChains_ExportThenImport_KeepTheStepsAndTheirIds()
+    {
+        // Arrange
+        var desks = new InMemoryCatalog<TicketDesk>();
+        desks.Entries.Add(new TicketDesk { ItemId = "support", Name = "Support" });
+        ICatalogEntryHandler<TicketEscalationChain> Handler(IServiceProvider services)
+            => new TicketEscalationChainHandler(desks, new InMemoryCatalog<TicketEscalationChain>(), RecipeRoundTrip.Localizer<TicketEscalationChainHandler>());
+        var source = Manager<TicketEscalationChain>(Handler);
+        var chain = await source.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+        chain.Name = "Support escalations";
+        chain.DeskId = "support";
+        chain.Steps = [new TicketEscalationStep { Name = "Tell the lead", Trigger = TicketEscalationTrigger.Warning, NotifyTeamLead = true }];
+        await source.CreateAsync(chain, TestContext.Current.CancellationToken);
+        var target = Manager<TicketEscalationChain>(Handler);
+
+        // Act
+        var step = await RecipeRoundTrip.ExportAsync(new global::CrestApps.OrchardCore.Tickets.Escalations.TicketEscalationChainsDeploymentSource(source), new global::CrestApps.OrchardCore.Tickets.Escalations.TicketEscalationChainsDeploymentStep());
+        var errors = await RecipeRoundTrip.RunAsync(new global::CrestApps.OrchardCore.Tickets.Escalations.TicketEscalationChainsRecipeStep(target), step);
+        var imported = Assert.Single(await target.GetAllAsync(TestContext.Current.CancellationToken));
+
+        // Assert: the step's id, given on save, travels with it, so tickets that ran it don't run it again.
+        Assert.Empty(errors);
+        Assert.NotNull(chain.Steps[0].Id);
+        Assert.Equal(chain.Steps[0].Id, Assert.Single(imported.Steps).Id);
+        Assert.Equal(TicketEscalationTrigger.Warning, imported.Steps[0].Trigger);
+        Assert.True(imported.Steps[0].NotifyTeamLead);
+        Assert.Equal("support", imported.DeskId);
+    }
+
     internal static ICatalogManager<T> Manager<T>(Func<IServiceProvider, ICatalogEntryHandler<T>> handler = null)
         where T : CatalogItem, ITicketSettingsRecord, new()
     {

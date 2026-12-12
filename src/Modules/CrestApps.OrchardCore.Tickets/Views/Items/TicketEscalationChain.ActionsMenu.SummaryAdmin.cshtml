@@ -1,0 +1,11 @@
+@model ShapeViewModel<TicketEscalationChain>
+
+<a asp-action="Clone"
+   asp-controller="TicketEscalationChains"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item"
+   data-url-af="RemoveUrl UnsafeUrl"
+   data-title="@T["Copy"]"
+   data-message="@T["Create a copy of this escalation chain? The copy is off and has no desk until you choose one."]"
+   data-ok-text="@T["Yes"]"
+   data-cancel-text="@T["Cancel"]">@T["Copy"]</a>

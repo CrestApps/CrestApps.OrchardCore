@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Escalations
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TicketEscalationStepRunEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-arrow-up-right-dots" aria-hidden="true"></i>
+    @T["Ticket Escalation Step Run"]
+</h4>
+<p>@T["Starts when an escalation step runs on a ticket. Input: TicketId, ChainId, StepId, StepName, Metric, Trigger and NotifiedUserIds."]</p>
