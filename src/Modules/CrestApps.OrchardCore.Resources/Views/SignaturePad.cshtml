@@ -1,0 +1,26 @@
+@{
+    // A signature pad (signature-pad.js): the signer draws with a finger, a pen or the mouse, and the drawing posts with
+    // the form under InputName as a PNG data URL. Without the script, the pad stays hidden and a note says signing needs
+    // JavaScript.
+    //
+    // InputName (required), InputId, Value (a drawing kept from an earlier post), Label (the canvas's accessible name),
+    // Height (in pixels, 80 to 400, 150 by default), DescribedBy, Invalid.
+    var inputName = (string)Model.InputName;
+    var inputId = (string)Model.InputId ?? inputName?.Replace('.', '_');
+    var value = (string)Model.Value;
+    var label = (string)Model.Label ?? T["Signature area"].Value;
+    var height = Model.Height is int requested ? Math.Clamp(requested, 80, 400) : 150;
+    var describedBy = (string)Model.DescribedBy;
+    var invalid = Model.Invalid is true;
+}
+
+<script asp-name="signature-pad" at="Foot"></script>
+
+<div class="signature-pad" data-signature-pad-control>
+    <input type="hidden" id="@inputId" name="@inputName" value="@value" />
+    <div data-signature-pad hidden>
+        <canvas class="border rounded w-100 d-block bg-body" style="height: @(height)px; touch-action: none" role="img" aria-label="@label" aria-describedby="@describedBy" aria-invalid="@(invalid ? "true" : null)"></canvas>
+        <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-signature-clear>@T["Clear"]</button>
+    </div>
+    <noscript><div class="text-body-secondary">@T["Signing needs JavaScript."]</div></noscript>
+</div>

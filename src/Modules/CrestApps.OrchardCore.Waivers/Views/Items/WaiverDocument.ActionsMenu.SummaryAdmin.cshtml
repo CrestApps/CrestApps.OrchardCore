@@ -1,0 +1,12 @@
+@model ShapeViewModel<WaiverDocument>
+
+<a asp-action="Delete"
+   asp-controller="Waivers"
+   asp-route-area="CrestApps.OrchardCore.Waivers"
+   asp-route-id="@Model.Value.ItemId"
+   class="dropdown-item"
+   data-url-af="RemoveUrl UnsafeUrl"
+   data-title="@T["Delete"]"
+   data-message="@T["Delete this waiver? A waiver someone signed is kept; retire it instead."]"
+   data-ok-text="@T["Delete"]"
+   data-cancel-text="@T["Cancel"]">@T["Delete"]</a>

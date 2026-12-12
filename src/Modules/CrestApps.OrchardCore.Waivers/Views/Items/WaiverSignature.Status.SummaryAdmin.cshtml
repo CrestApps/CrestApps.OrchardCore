@@ -1,0 +1,37 @@
+@model ShapeViewModel<WaiverSignatureRow>
+
+@{
+    var signature = Model.Value.Signature;
+    var standing = Model.Value.Standing;
+}
+
+@if (signature.WithdrawnUtc is not null)
+{
+    <span class="badge text-bg-danger fw-normal">@T["Withdrawn"]</span>
+}
+else if (standing is null)
+{
+    <span class="badge text-bg-light border fw-normal">@T["Document deleted"]</span>
+}
+else if (standing.IsSigned)
+{
+    <span class="badge text-bg-success fw-normal">@T["Counts"]</span>
+}
+else if (standing.SignAgainReason == WaiverSignAgainReason.NewVersion)
+{
+    <span class="badge text-bg-warning fw-normal" title="@T["A newer version asks everyone to sign again"]">@T["Older version"]</span>
+}
+else
+{
+    <span class="badge text-bg-warning fw-normal" title="@T["The re-sign interval passed"]">@T["Expired"]</span>
+}
+<span class="badge ta-badge fw-normal" title="@T["How it was signed"]">
+    @if (signature.Method == WaiverSignatureMethods.Drawn)
+    {
+        <i class="fa-solid fa-signature" aria-hidden="true"></i> @T["Drawn"]
+    }
+    else
+    {
+        <i class="fa-solid fa-keyboard" aria-hidden="true"></i> @T["Typed"]
+    }
+</span>

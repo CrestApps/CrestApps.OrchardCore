@@ -44,6 +44,7 @@ The feature also registers reusable scripts that other modules can require by na
 | `collapsible-panel` | – | Toggle behavior for collapsible admin panels. |
 | `date-range-picker` | `flatpickr`, `flatpickr-culture` | A reusable date-range dropdown described below. |
 | `file-drop` | – | The file picker of the `FileDropInput` shape, described below (script and `file-drop` style). |
+| `signature-pad` | – | The signature pad of the `SignaturePad` shape, described below. Its functions are also `window.CrestAppsSignaturePad`. |
 | `email-html-editor` | – | The editor and live preview of the `EmailHtmlEditor` shape, described below (script and `email-html-editor` style). It sets up Orchard Core's `monaco` editor itself. |
 | `fullcalendar` | – | [FullCalendar](https://fullcalendar.io/) 7 global build (`FullCalendar.Calendar`), with the day grid, time grid, list, multi-month and interaction plugins. |
 | `fullcalendar-locales` | `fullcalendar` | Every FullCalendar translation; pass the page culture as the calendar's `locale`. |
@@ -122,6 +123,23 @@ The script auto-initializes every element with a `data-date-range-picker` attrib
 | `[data-drp-panel="after"]` | Panel with a single `[data-drp-after-date]` date-time input; choosing a value sets only the **from** input (on or after). |
 
 Presets are computed in the browser using the supplied first day of the week; the resulting range is written into the from/to inputs and the surrounding form submits them. The `DateRangePicker` view component renders this exact contract; see its `Views/Shared/Components/DateRangePicker/Default.cshtml` view for a complete, localized example.
+
+## Signature pad
+
+The `SignaturePad` shape renders a box the signer draws their signature in with a finger, a pen or the mouse, with a **Clear** button. The drawing posts with the form under the input's name as a PNG data URL; without script, the box stays hidden and a note says signing needs JavaScript. A page that adds a pad later calls `CrestAppsSignaturePad.initSignaturePads(element)`, and the control raises a bubbling `signature:change` event when the drawing changes. Waivers' signing page and Surveys' signature question use it.
+
+```cshtml
+@await DisplayAsync(await New.SignaturePad(InputName: "DrawnSignature", Label: T["Draw your signature"].Value))
+```
+
+| Property | Description |
+| --- | --- |
+| `InputName` | The name the drawing posts under. Required. |
+| `InputId` | The hidden input's id. Defaults to the name with dots replaced by underscores. |
+| `Value` | A drawing kept from an earlier post, put back on the pad. |
+| `Label` | The pad's accessible name. |
+| `Height` | The pad's height in pixels, from 80 to 400; 150 by default. |
+| `DescribedBy`, `Invalid` | The pad's `aria-describedby`, and whether it is marked invalid. |
 
 ## File drop input
 
