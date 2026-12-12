@@ -25,6 +25,11 @@ public sealed class EstimateIndex : CatalogItemIndex
 
     public decimal Total { get; set; }
 
+    /// <summary>
+    /// Gets or sets what the estimate's recurring lines come to each month.
+    /// </summary>
+    public decimal? MonthlyRecurringTotal { get; set; }
+
     public DateTime? ExpiryDate { get; set; }
 
     public DateTime? SentUtc { get; set; }
@@ -60,6 +65,7 @@ public sealed class EstimateIndexProvider : IndexProvider<Estimate>
                 Reference = Truncate(estimate.Reference, InvoiceIndexProvider.TextLength),
                 Currency = estimate.Currency,
                 Total = estimate.Totals?.Total ?? 0m,
+                MonthlyRecurringTotal = estimate.MonthlyRecurringTotal,
                 ExpiryDate = estimate.ExpiryDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
                 SentUtc = estimate.SentUtc,
                 CreatedUtc = estimate.CreatedUtc,

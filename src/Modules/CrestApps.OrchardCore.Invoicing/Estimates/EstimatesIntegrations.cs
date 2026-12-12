@@ -514,6 +514,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField(nameof(Estimate.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, money);
         AddField("Total", S["Total"], DataFieldType.Decimal, record => record.Totals?.Total ?? 0m, money);
         AddField("TaxTotal", S["Tax"], DataFieldType.Decimal, record => record.Totals?.TaxTotal ?? 0m, money);
+        AddField(nameof(Estimate.MonthlyRecurringTotal), S["Recurring each month"], DataFieldType.Decimal, record => record.MonthlyRecurringTotal, money);
         AddField(nameof(Estimate.DepositPercent), S["Deposit (%)"], DataFieldType.Decimal, record => record.DepositPercent, money);
         AddField(nameof(Estimate.DepositAmount), S["Deposit (amount)"], DataFieldType.Decimal, record => record.DepositAmount, money);
 

@@ -9,11 +9,15 @@ using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
 using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Parties.Services;
+using CrestApps.OrchardCore.Rates;
+using CrestApps.OrchardCore.Rates.Services;
+using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
@@ -497,7 +501,7 @@ public sealed class EstimatesAdminController : Controller
     {
         model.Editor = await _editorManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew);
 
-        EstimateDraftEditor.Apply(model, estimate);
+        EstimateDraftEditor.Apply(model, estimate, await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates));
 
         if (!string.IsNullOrEmpty(estimate.Currency) && estimate.Currency.Length != 3)
         {
@@ -509,7 +513,7 @@ public sealed class EstimatesAdminController : Controller
             ModelState.AddModelError(nameof(model.BillTo), S["Pick who the estimate is for from the list."]);
         }
 
-        await InvoiceCalculation.ApplyAsync(_calculator, estimate, await GetSettingsAsync(), issueDate: null, HttpContext.RequestAborted);
+        await EstimateCalculation.ApplyAsync(_calculator, HttpContext.RequestServices.GetServices<IEstimateLinePricer>(), estimate, await GetSettingsAsync(), issueDate: null, HttpContext.RequestAborted);
 
         foreach (var error in (await _estimates.ValidateAsync(estimate)).Errors)
         {
@@ -566,6 +570,8 @@ public sealed class EstimatesAdminController : Controller
             new(S["Item"], nameof(DocumentLineKind.Item)),
             new(S["Service"], nameof(DocumentLineKind.Service)),
             new(S["Time"], nameof(DocumentLineKind.Time)),
+            new(S["Labor"], nameof(DocumentLineKind.Labor)),
+            new(S["Recurring"], nameof(DocumentLineKind.Recurring)),
             new(S["Expense"], nameof(DocumentLineKind.Expense)),
             new(S["Fee"], nameof(DocumentLineKind.Fee)),
             new(S["Text"], nameof(DocumentLineKind.Text)),
@@ -574,6 +580,7 @@ public sealed class EstimatesAdminController : Controller
         model.PartySearchEndpoint = Url.RouteUrl(InvoicePartySearchEndpoints.RouteName);
         model.CanSend = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates);
         model.Totals ??= estimate.Totals;
+        model.QuoteOptions = await BuildQuoteOptionsAsync(estimate);
 
         if (PartyRef.TryParse(model.BillTo, out var party))
         {
@@ -583,6 +590,39 @@ public sealed class EstimatesAdminController : Controller
         model.Editor = await _editorManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, isNew: string.IsNullOrEmpty(model.ItemId));
 
         return model;
+    }
+
+// The work roles, stages and conversion targets the lines editor offers, from the features that are on.
+    private async Task<EstimateLinesEditorOptions> BuildQuoteOptionsAsync(Estimate estimate)
+    {
+        var services = HttpContext.RequestServices;
+        var options = new EstimateLinesEditorOptions
+        {
+            CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
+            ConversionTargets = [.. services.GetServices<IEstimateConversionTarget>()
+                .Select(target => new SelectListItem(target.Name, target.Name))
+                .OrderBy(item => item.Text, StringComparer.CurrentCultureIgnoreCase)],
+        };
+
+        if (services.GetService<IWorkRoleManager>() is { } workRoles)
+        {
+            var used = estimate.Lines.Select(line => line.EstimateOptions?.WorkRoleId).Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
+
+            options.WorkRoles = [.. (await workRoles.GetAllAsync())
+                .Where(role => role.Active || used.Contains(role.ItemId))
+                .OrderBy(role => role.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(role => new SelectListItem(role.Name, role.ItemId))];
+        }
+
+        if (services.GetService<ITimeStageManager>() is { } stages)
+        {
+            options.TimeStages = [.. (await stages.GetAllAsync())
+                .Where(stage => stage.Enabled)
+                .OrderBy(stage => stage.Position)
+                .Select(stage => new SelectListItem(stage.Name, stage.ItemId))];
+        }
+
+        return options;
     }
 
     private async Task<IActionResult> CompleteAsync(EstimateCommandResult result, string itemId, LocalizedHtmlString success)

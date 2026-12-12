@@ -36,6 +36,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
     private readonly IEstimateManager _estimates;
     private readonly IInvoiceManager _invoices;
     private readonly IDocumentCalculator _calculator;
+    private readonly IEnumerable<IEstimateLinePricer> _pricers;
     private readonly INumberSeries _numberSeries;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
@@ -53,6 +54,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         IEstimateManager estimates,
         IInvoiceManager invoices,
         IDocumentCalculator calculator,
+        IEnumerable<IEstimateLinePricer> pricers,
         INumberSeries numberSeries,
         IDistributedLock distributedLock,
         ISession session,
@@ -68,6 +70,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         _estimates = estimates;
         _invoices = invoices;
         _calculator = calculator;
+        _pricers = pricers;
         _numberSeries = numberSeries;
         _distributedLock = distributedLock;
         _session = session;
@@ -116,7 +119,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            await InvoiceCalculation.ApplyAsync(_calculator, estimate, settings, today, cancellationToken);
+            await EstimateCalculation.ApplyAsync(_calculator, _pricers, estimate, settings, today, cancellationToken);
 
             foreach (var error in InvoiceIssueRules.ValidateTotals(estimate))
             {
@@ -400,7 +403,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             invoice.Terms = estimate.Terms;
             invoice.Footer = estimate.Footer;
 
-            foreach (var line in estimate.Lines.Where(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+            foreach (var line in EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount))
             {
                 if (!chosen.TryGetValue(line.Id, out var percent))
                 {
@@ -456,7 +459,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             estimate.InvoiceIds.Add(invoice.ItemId);
 
             // Fully invoiced once every billable line reaches 100%.
-            var billable = estimate.Lines.Where(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)).ToList();
+            var billable = EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount).ToList();
 
             if (billable.All(line => invoiced.GetValueOrDefault(line.Id) + chosen.GetValueOrDefault(line.Id) >= 100m))
             {
@@ -593,7 +596,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }
         else
         {
-            invoice.Lines = [.. estimate.Lines.Select(line => CopyLine(line, keepId: false))];
+            invoice.Lines = [.. EstimateSections.OneTimeLines(estimate).Select(line => CopyLine(line, keepId: false))];
             invoice.Charges = [.. estimate.Charges];
             invoice.Notes = estimate.Notes;
             invoice.Terms = estimate.Terms;
@@ -656,7 +659,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         {
             if (await _invoices.FindByIdAsync(invoiceId, cancellationToken) is { Kind: InvoiceKind.Standard } invoice &&
                 invoice.Status != InvoiceStatus.Void &&
-                invoice.Lines.Count(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal)) == estimate.Lines.Count &&
+                invoice.Lines.Count(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal)) == EstimateSections.OneTimeLines(estimate).Count() &&
                 invoice.Lines.Where(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal))
                     .All(line => estimate.Lines.FirstOrDefault(source => source.Id == line.SourceId) is { } source && source.Quantity == line.Quantity))
             {
@@ -814,7 +817,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         => new()
         {
             Id = keepId ? line.Id : IdGenerator.GenerateId(),
-            Kind = line.Kind,
+            Kind = keepId || line.Kind != DocumentLineKind.Labor ? line.Kind : DocumentLineKind.Time,
             ProductId = line.ProductId,
             Sku = line.Sku,
             Name = line.Name,
@@ -832,6 +835,23 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             ServiceEnd = line.ServiceEnd,
             SourceType = keepId ? line.SourceType : InvoicingConstants.EstimateReferenceType,
             SourceId = keepId ? line.SourceId : line.Id,
+
+            // A revision keeps what the estimate says of the line; an invoice keeps none of it, and bills labor as time.
+            EstimateOptions = keepId ? CopyOptions(line.EstimateOptions) : null,
+        };
+
+    private static EstimateLineOptions CopyOptions(EstimateLineOptions options)
+        => options is null ? null : new EstimateLineOptions
+        {
+            Optional = options.Optional,
+            Selected = options.Selected,
+            Recurrence = options.Recurrence is null ? null : new EstimateRecurrence { Frequency = options.Recurrence.Frequency, TermMonths = options.Recurrence.TermMonths },
+            WorkRoleId = options.WorkRoleId,
+            TimeStageId = options.TimeStageId,
+            RatedUnitPrice = options.RatedUnitPrice,
+            RateCardId = options.RateCardId,
+            UnitCost = options.UnitCost,
+            ConversionTarget = options.ConversionTarget,
         };
 
     private async Task<DateOnly> GetTodayAsync()

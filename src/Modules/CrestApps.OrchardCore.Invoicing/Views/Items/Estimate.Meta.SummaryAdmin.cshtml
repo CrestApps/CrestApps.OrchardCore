@@ -18,6 +18,13 @@
         <i class="fa-solid fa-sack-dollar text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Total"]</span>
         @MoneyFormatter.Format(estimate.Totals?.Total ?? 0m, estimate.Currency)
     </span>
+    @if (estimate.MonthlyRecurringTotal != 0m)
+    {
+        <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Recurring each month"]">
+            <i class="fa-solid fa-rotate text-secondary" aria-hidden="true"></i><span class="visually-hidden">@T["Recurring each month"]</span>
+            @T["{0} a month", MoneyFormatter.Format(estimate.MonthlyRecurringTotal, estimate.Currency)]
+        </span>
+    }
 }
 @* The expiry date is a date in the site's time zone, kept as a date: it is shown as it is. *@
 @if (estimate.ExpiryDate is { } expiry && estimate.Status == EstimateStatus.Sent)

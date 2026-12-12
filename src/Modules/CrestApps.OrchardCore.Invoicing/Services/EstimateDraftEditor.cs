@@ -38,14 +38,37 @@ internal static class EstimateDraftEditor
         model.Totals = estimate.Totals;
         model.Taxes = estimate.Taxes ?? [];
 
+        model.RecurringTotals = estimate.RecurringTotals ?? [];
+
         model.Lines = InvoiceDraftEditor.BuildLines(estimate.Lines);
+
+        for (var i = 0; i < model.Lines.Count && i < estimate.Lines.Count; i++)
+        {
+            if (estimate.Lines[i]?.EstimateOptions is not { } options)
+            {
+                continue;
+            }
+
+            var row = model.Lines[i];
+
+            row.Optional = options.Optional;
+            row.Selected = options.Selected;
+            row.Frequency = options.Recurrence?.Frequency;
+            row.TermMonths = options.Recurrence?.TermMonths;
+            row.WorkRoleId = options.WorkRoleId;
+            row.TimeStageId = options.TimeStageId;
+            row.UnitCost = options.UnitCost;
+            row.ConversionTarget = options.ConversionTarget;
+        }
+
         InvoiceDraftEditor.AddBlankRowWhenEmpty(model.Lines);
     }
 
     /// <summary>
-    /// Writes what was posted onto the draft. Totals are worked out after, by the calculator.
+    /// Writes what was posted onto the draft. Totals are worked out after, by the calculator. A line's cost is written
+    /// only when the person may see costs; otherwise the line keeps the cost it had.
     /// </summary>
-    public static void Apply(EstimateEditViewModel model, Estimate estimate)
+    public static void Apply(EstimateEditViewModel model, Estimate estimate, bool canSeeCost = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(estimate);
@@ -72,7 +95,26 @@ internal static class EstimateDraftEditor
         estimate.Footer = Clean(model.Footer);
         estimate.InternalNote = Clean(model.InternalNote);
 
-        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false);
+        InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, (row, line) => ApplyOptions(row, line, canSeeCost));
+    }
+
+    // The estimate's own options of a line: kept only where they mean something for the line's kind.
+    private static void ApplyOptions(InvoiceLineEditViewModel row, DocumentLine line, bool canSeeCost)
+    {
+        var cost = canSeeCost ? (row.UnitCost is >= 0m ? row.UnitCost : null) : line.EstimateOptions?.UnitCost;
+        var options = line.EstimateOptions ?? new EstimateLineOptions();
+
+        options.Optional = row.Optional;
+        options.Selected = !row.Optional || row.Selected;
+        options.UnitCost = line.HasAmount ? cost : null;
+        options.Recurrence = line.Kind == DocumentLineKind.Recurring
+            ? new EstimateRecurrence { Frequency = row.Frequency ?? EstimateRecurringFrequency.Month, TermMonths = row.TermMonths is > 0 ? row.TermMonths : null }
+            : null;
+        options.WorkRoleId = line.Kind == DocumentLineKind.Labor ? Clean(row.WorkRoleId) : null;
+        options.TimeStageId = line.Kind == DocumentLineKind.Labor ? Clean(row.TimeStageId) : null;
+        options.ConversionTarget = line.Kind == DocumentLineKind.Section ? Clean(row.ConversionTarget) : null;
+
+        line.EstimateOptions = options is { Optional: false, Recurrence: null, WorkRoleId: null, UnitCost: null, ConversionTarget: null } ? null : options;
     }
 
     private static string Clean(string value)

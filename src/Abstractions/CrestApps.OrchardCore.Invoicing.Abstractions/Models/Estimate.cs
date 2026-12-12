@@ -75,6 +75,18 @@ public sealed class Estimate : InvoicingDocument
     /// Gets the invoices made from the estimate: a deposit invoice, then the invoice of the work.
     /// </summary>
     public IList<string> InvoiceIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the totals of the recurring lines in the offer, one per frequency. <see cref="InvoicingDocument.Totals"/>
+    /// holds the one-time totals. Computed.
+    /// </summary>
+    public IList<EstimateRecurringTotal> RecurringTotals { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what the recurring lines in the offer come to each month (a quarterly total divided by three, a
+    /// yearly one by twelve), rounded to the currency. Computed.
+    /// </summary>
+    public decimal MonthlyRecurringTotal { get; set; }
 }
 
 /// <summary>

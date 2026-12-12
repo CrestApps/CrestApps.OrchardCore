@@ -50,6 +50,20 @@ public sealed class EstimatesMigrations : DataMigration
             .CreateIndex("IDX_EstimateIndex_Created", "CreatedUtc", "DocumentId"),
             collection: InvoicingConstants.CollectionName);
 
-        return 1;
+return 1;
+    }
+
+    // PSA lane wp07
+    /// <summary>
+    /// Adds what the recurring lines of an estimate come to each month (plan M10).
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom1Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<EstimateIndex>(table => table
+            .AddColumn<decimal>("MonthlyRecurringTotal", column => column.Nullable()),
+            collection: InvoicingConstants.CollectionName);
+
+        return 2;
     }
 }

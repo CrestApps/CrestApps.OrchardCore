@@ -19,6 +19,16 @@ public class EstimateEditViewModel : InvoiceEditViewModel
     public EstimateConversion OnAcceptance { get; set; }
 
     public bool CanSend { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the lines editor offers for the estimate's own line options.
+    /// </summary>
+    public EstimateLinesEditorOptions QuoteOptions { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recurring totals from the last calculation, shown only.
+    /// </summary>
+    public IList<EstimateRecurringTotal> RecurringTotals { get; set; } = [];
 }
 
 public class EstimatesAdminIndexOptions

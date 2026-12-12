@@ -104,3 +104,23 @@ describe('hasAmount', () => {
         expect(lines.hasAmount('Section')).toBe(false);
     });
 });
+
+// An estimate's one-time total leaves out recurring lines and optional lines or sections not chosen (plan M10).
+describe('counted', () => {
+    it('counts one-time lines and leaves out recurring lines', () => {
+        expect(lines.counted([{ kind: 'Item' }, { kind: 'Recurring' }, { kind: 'Labor' }])).toEqual([true, false, true]);
+    });
+
+    it('leaves out an optional line not chosen, and counts one chosen', () => {
+        expect(lines.counted([{ kind: 'Item', optional: true, selected: false }, { kind: 'Item', optional: true, selected: true }])).toEqual([false, true]);
+    });
+
+    it('leaves out the lines of an optional section not chosen, up to the next heading', () => {
+        expect(lines.counted([
+            { kind: 'Section', optional: true, selected: false },
+            { kind: 'Item' },
+            { kind: 'Section' },
+            { kind: 'Item' },
+        ])).toEqual([false, false, false, true]);
+    });
+});

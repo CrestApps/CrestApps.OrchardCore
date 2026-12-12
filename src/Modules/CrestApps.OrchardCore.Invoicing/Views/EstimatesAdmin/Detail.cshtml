@@ -130,7 +130,7 @@
                 <div class="card-header">@T["Invoice in part"]</div>
                 <form asp-action="Progress" asp-route-itemId="@estimate.ItemId" method="post">
                     <ul class="list-group list-group-flush">
-                        @foreach (var line in estimate.Lines.Where(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+                        @foreach (var line in EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount))
                         {
                             var done = Model.InvoicedPercents.TryGetValue(line.Id, out var percent) ? percent : 0m;
                             <li class="list-group-item">
