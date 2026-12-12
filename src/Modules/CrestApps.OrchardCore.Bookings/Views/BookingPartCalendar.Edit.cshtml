@@ -9,3 +9,13 @@
         <span class="hint">@T["Dates and times that are busy on this calendar can't be booked, such as when the room or the guide is already taken."]</span>
     </div>
 </div>
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="ResourceCalendarId" class="ocat-label">@T["Reserve resource"]</label>
+    <div class="ocat-limited">
+        <select asp-for="ResourceCalendarId" asp-items="Model.Resources" class="form-select">
+            <option value="">@T["None"]</option>
+        </select>
+        <span class="hint">@T["For time slots. Each booking reserves this resource, such as a field or a court, on its calendar, so it can't be booked twice at the same time, by another product or by an event added to the calendar. Choose a resource calendar that limits overlapping events."]</span>
+    </div>
+</div>

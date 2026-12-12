@@ -10,7 +10,7 @@ Visuals decide how the people who run a report see its result. Without visuals, 
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of adding a table with subtotals, a chart, metrics and a pivot table to a report" start={301} end={348} />
+<YouTube video="report-builder" title="Narrated video of adding a chart with a reference line, metrics and a table side by side, and where dashboards are built" start={242} end={290} />
 
 | | |
 | --- | --- |
@@ -70,6 +70,10 @@ A value column shown as a calculation, such as **Percent of total** or **Running
 
 ### Reference lines
 
+The video below draws an average line and a target line on a bar chart.
+
+<YouTube video="report-builder-table-calculations-and-reference-lines" title="Video of reference lines on a chart" start={207} end={261} />
+
 A reference line is a dashed line across a bar, line or area chart, so people see at a glance which bars are above the average or how far the totals are from a target. Click **Add reference line** under the chart's properties, then set:
 
 | Setting | What it does |
@@ -82,7 +86,7 @@ A reference line is a dashed line across a bar, line or area chart, so people se
 
 For example, a bar chart of revenue per agent with an **Average** line and a **Constant** line at 10,000 labeled *Target* shows *Average: 7,250* and *Target: 10,000* at the end of the two lines. A line computed from a value column takes that column's color; a constant line, or a line of a chart split into series, is drawn in the text color. The chart's axis stretches to show every line.
 
-Reference lines are drawn on screen and in PDF exports. Pie and doughnut charts draw none. A chart can have up to 10 reference lines.
+Reference lines are drawn on screen and in PDF exports. Pie and doughnut charts draw none. A chart can have up to 10 reference lines. **Add reference line** is disabled until the chart has a value column ticked under **Values**.
 
 ## Metrics
 

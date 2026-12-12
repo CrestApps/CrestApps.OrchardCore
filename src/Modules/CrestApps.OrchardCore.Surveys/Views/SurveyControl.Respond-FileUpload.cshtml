@@ -3,7 +3,8 @@
 
 @{
     var settings = Model.GetSettings<FileUploadSettings>();
-    var accept = settings.AllowedFormats is { Count: > 0 } ? string.Join(",", settings.AllowedFormats.Select(format => "." + format.Trim().TrimStart('.'))) : null;
+    var formats = settings.GetAllowedFormats();
+    var accept = formats.Count > 0 ? string.Join(",", formats.Select(format => "." + format.Trim().TrimStart('.'))) : null;
 }
 @if (Model.Answer?.AttachmentIds is { Count: > 0 } existing)
 {

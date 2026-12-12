@@ -136,15 +136,19 @@ A rule tied to a **Jurisdiction** only charges buyers whose address is in that j
 
 Under **Commerce** → **Taxation** → **Tax Registrations**, record each jurisdiction where your business is registered to collect a tax, with the number the agency gave. Once you add a registration, only the jurisdictions and tax types you are registered for collect tax; with none, every rule collects. With Tax Returns on, a registration also says how often you file and when returns are due; see [Tax returns](../finance/tax-returns.md).
 
+**Use tax** is the tax a business owes on purchases that came without sales tax. It has its own tax type, **UseTax**, under **Commerce** → **Taxation** → **Types**. A registration set to **Every tax type** files sales tax and use tax on one return, and the return shows the purchases that owe use tax and the use tax on them as their own boxes. The figures come from the modules that keep your books, so a site with no such module shows them only when they are imported.
+
 ## Where you sell from
 
-<YouTube video="taxation" title="Video of the tax origin settings" start={231} end={244} />
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of the tax origin settings" start={135} end={166} />
 
 Some taxes are charged where the seller is rather than where the buyer is. Under **Settings** → **Commerce** → **Tax Origin**, enter your store's **Country**, **State or province** and, if your taxes depend on them, county, city and postal code. Leave the country blank when every tax you collect is based on where the buyer is.
 
 Customers you mark **Exempt from tax** under [Customers](customers.md) pay no tax when they check out signed in.
 
 ## Choose how tax is rounded
+
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of choosing where tax is rounded" start={85} end={135} />
 
 Open **Settings** → **Commerce** → **Tax Calculation** (permission **Manage taxation**) to choose where tax is rounded to the cent. The checkout and [invoices](invoicing.md) both use this setting, so a cart and an invoice with the same lines come to the same tax.
 
@@ -160,7 +164,7 @@ Changing it changes what the checkout charges from then on. Orders and issued in
 
 ## 6. Classify your products
 
-<YouTube video="taxation" title="Video of adding the Taxation part and setting a product's tax category" start={244} end={285} />
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of setting the Taxation part and classifying a product" start={166} end={234} />
 
 Rules only apply to items that carry the **Taxation** part. Add it to each content type you sell, usually the same type that has the **Product** part (see [Products and Currencies](products-and-currencies.md)).
 
@@ -274,6 +278,8 @@ Only taxes whose **Tax type** is *VAT* are counted. Orders to your own country, 
 
 ## TaxJar
 
+<YouTube video="sales-tax-settings-and-use-tax" title="Video of the TaxJar settings" start={234} end={274} />
+
 For sales tax in the United States, where rates change by state, county and city, **TaxJar** can work out the tax instead of your own rules. You need a TaxJar account.
 
 | | |
@@ -298,4 +304,4 @@ Saving restarts your site, so the new settings are used at once. This takes a mo
 
 For an order to one of those countries, with prices that don't include tax, TaxJar works out the tax on each item and on shipping from your store's address (**Settings** → **Commerce** → **Tax Origin**) and the address the order goes to. The order summary shows it as *Sales tax* (*VAT* for a country other than the United States), with the combined rate of the places that tax the address. Your own rules aren't used for that order. Orders to other countries, and orders in a market whose prices include tax, use your own rules.
 
-If TaxJar can't be reached, or can't work out the tax, your own tax rules work it out instead, so the sale goes on, and the problem is written to the site's log. Customers marked **Exempt from tax** are sent to TaxJar as exempt.
+If TaxJar can't be reached, or can't work out the tax, your own tax rules work it out instead, so the sale goes on, and the problem is written to the site's log. Customers marked **Exempt from tax** are sent to TaxJar as exempt. Each item is sent with its **Tax classification** as TaxJar's product tax code; the item's **External tax code** is not used for this.

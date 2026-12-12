@@ -11,7 +11,7 @@ To report on data that lives in two places (for example customers and their orde
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of what a join does, the inner, left, right and full join, and joining data sets on the Data model tab" start={347} end={462} />
+<YouTube video="report-builder" title="Narrated video of what a join does, a join the builder makes for you, the Data model tab and the join type" start={289} end={332} />
 
 | | |
 | --- | --- |

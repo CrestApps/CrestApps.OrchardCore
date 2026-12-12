@@ -172,18 +172,20 @@ It's best to enable **Orchard Core AI Agent** (i.e., `CrestApps.OrchardCore.AI.A
 
 ### AG-UI: the assistant works on the page with the user
 
+<YouTube video="ai-chat-approvals-and-page-context" title="Video of the tool cards, the approvals and the page context of the admin widget" />
+
 The chat page, the admin widget, the frontend widget and the profile test page run the chat as an [AG-UI](https://docs.ag-ui.com) agent, over CrestApps.Core's AI chat hub (`RunAgent`). Nothing needs to be turned on. The user sees what the assistant does and keeps control of it:
 
 - **Tool calls.** Each tool the assistant calls shows as a card in its message, with the tool's title, its input and its result, while it runs and after the chat reloads. The cards use the titles the tools are registered with (`.WithTitle(...)`), and every text is localized through `AIChatUIConfiguration`.
-- **Tool approvals.** Tools that delete, disable, import or send ask the user first (see [Tool approvals](#tool-approvals)).
+- **Tool approvals.** Tools that delete, send outside the site, or change access, sign-in or what the site runs ask the user first (see [Tool approvals](#tool-approvals)).
 - **Page context.** The admin widget tells the assistant which page the user is on (see [Page context](#page-context)).
 - **Page tools.** With the [WebMCP](mcp/webmcp.md) module and a profile that has **Allow page tools**, the assistant reads the page (`page_read_content` reads the text and tables it shows), fills in forms without submitting them and opens other pages of the site.
 
 #### Tool approvals
 
-A tool registered with `.RequireApproval()` does not run until the user answers. The run ends with an interrupt, the tool card shows **Allow** and **Deny**, and the answer starts a new run that makes the call, or tells the assistant it was denied. The tool's own permission checks still run when it executes. Chats that cannot ask, such as an SMS or voice conversation, run such tools as before.
+A tool registered with `.RequireApproval()` does not run until the user answers. The run ends with an interrupt, the tool card shows **Allow** and **Deny**, and the answer starts a new run that makes the call, or tells the assistant it was denied. The tool's own permission checks still run when it executes. Where nobody can answer, such as in an SMS or voice conversation, a workflow or an MCP client, a tool that asks does not run.
 
-These **Orchard Core AI Agent** tools ask first: **Delete Content Item**, **Remove Content Type Definitions**, **Remove Content Part Definitions**, **Disable Feature**, **Disable Tenant**, **Remove Tenant**, **Setup Tenant**, **Import Orchard Core Recipe**, **Run Non-Startup Recipes**, **Send Email** and **Send SMS**. Mark your own tools the same way:
+Most **Orchard Core AI Agent** tools ask first because of their kind: they delete something (Destructive), send something outside the site or call a paid service (External), or change access, sign-in, secrets or what the site runs (Security). [AI Tools](tools.md) marks each tool that asks, and the card shows the tool's title, such as **Delete Content Item**. Mark your own tools the same way:
 
 ```csharp
 services.AddCoreAITool<ArchiveOrdersTool>(ArchiveOrdersTool.TheName)

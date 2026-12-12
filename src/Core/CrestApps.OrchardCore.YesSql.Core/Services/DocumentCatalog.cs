@@ -129,33 +129,21 @@ public class DocumentCatalog<T, TIndex> : ICatalog<T>
 
                 if (typeof(INameAwareIndex).IsAssignableFrom(typeof(TIndex)))
                 {
-                    if (context.Sorted)
-                    {
-                        query = query.With<INameAwareIndex>(x => x.Name.Contains(context.Name))
-                            .OrderBy(x => x.Name);
-                    }
-                    else
-                    {
-                        query = query.With<INameAwareIndex>(x => x.Name.Contains(context.Name));
-                    }
+                    query = FilterByText(query, nameof(INameAwareIndex.Name), context.Name, context.Sorted);
                 }
                 else if (typeof(IDisplayTextAwareIndex).IsAssignableFrom(typeof(TIndex)))
                 {
-                    if (context.Sorted)
-                    {
-                        query = query.With<IDisplayTextAwareIndex>(x => x.DisplayText.Contains(context.Name))
-                            .OrderBy(x => x.DisplayText);
-                    }
-                    else
-                    {
-                        query = query.With<IDisplayTextAwareIndex>(x => x.DisplayText.Contains(context.Name));
-                    }
+                    query = FilterByText(query, nameof(IDisplayTextAwareIndex.DisplayText), context.Name, context.Sorted);
                 }
             }
 
             if (!string.IsNullOrEmpty(context.Source) && typeof(ISourceAwareIndex).IsAssignableFrom(typeof(TIndex)))
             {
-                query = query.With<ISourceAwareIndex>(x => x.Source == context.Source);
+                var index = Expression.Parameter(typeof(TIndex), "index");
+
+                query = query.With(Expression.Lambda<Func<TIndex, bool>>(
+                    Expression.Equal(IndexProperty(index, nameof(ISourceAwareIndex.Source)), Expression.Constant(context.Source)),
+                    index));
             }
 
             await PagingAsync(query, context);
@@ -168,6 +156,31 @@ public class DocumentCatalog<T, TIndex> : ICatalog<T>
             Count = await query.CountAsync(cancellationToken),
             Entries = await LoadedAsync(await query.Skip(skip).Take(pageSize).ListAsync(cancellationToken))
         };
+    }
+
+    // The condition is written against the catalog's own index type, because YesSql reads the table to query from the
+    // type of the lambda's parameter: a lambda over an interface, such as INameAwareIndex, looks for a table that does
+    // not exist.
+    private static IQuery<T> FilterByText(IQuery<T> query, string property, string text, bool sorted)
+    {
+        var index = Expression.Parameter(typeof(TIndex), "index");
+        var column = IndexProperty(index, property);
+
+        var filtered = query.With(Expression.Lambda<Func<TIndex, bool>>(
+            Expression.Call(column, _stringContains, Expression.Constant(text)),
+            index));
+
+        return sorted
+            ? filtered.OrderBy(Expression.Lambda<Func<TIndex, object>>(column, index))
+            : filtered;
+    }
+
+    private static MemberExpression IndexProperty(ParameterExpression index, string name)
+    {
+        var property = typeof(TIndex).GetProperty(name, BindingFlags.Public | BindingFlags.Instance)
+            ?? throw new InvalidOperationException($"The index '{typeof(TIndex).FullName}' has no public '{name}' property to search.");
+
+        return Expression.Property(index, property);
     }
 
     /// <summary>

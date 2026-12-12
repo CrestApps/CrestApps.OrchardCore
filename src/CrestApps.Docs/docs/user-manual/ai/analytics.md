@@ -168,3 +168,16 @@ The **Voice** section covers automated AI phone calls:
 | **Barge-ins per call** | How often callers talked over the assistant and it stopped to listen. |
 
 Some figures cannot be measured on every kind of call and are left out rather than counted as zero. How each figure is measured is explained in the [Technical Manual](../../ai/usage-analytics.md). For the automated calls themselves, see [Automated AI SMS and Voice](../automated-ai.md).
+
+### What it costs
+
+<YouTube video="ai-deployment-pricing-and-cost" title="Video of the estimated cost in the AI Usage Analytics report" start={185} end={239} />
+
+When the AI deployments carry their prices (see [Pricing](connections.md#pricing)), the report estimates what the usage cost:
+
+- Above **Metered usage**, **Estimated cost** shows a total for each currency.
+- Each row of **Metered usage**, **Audio usage** and **Chat completions** ends with **Est. cost**. A dash means the deployment of that row has no prices.
+- **Metered usage** also counts **Cache writes**, and **Other usage** for anything else the provider reports, such as web searches.
+- Group the chat completions by **AI profile** to see which assistant costs the most.
+
+The estimate uses your prices, not your provider's bill. For a cost report of your own, the AI completion usage data set of the Report Builder has **Estimated cost** and **Cost currency**.

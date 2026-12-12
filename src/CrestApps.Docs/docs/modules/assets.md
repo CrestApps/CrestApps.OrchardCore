@@ -10,6 +10,8 @@ The **Assets** module (`CrestApps.OrchardCore.Assets`, with `Assets.Abstractions
 
 The admin screens are described in the User Manual: [Assets](../user-manual/field-service/assets.md).
 
+<YouTube video="field-service-assets" title="Narrated video of adding an asset type, an asset, its owner and a meter reading" />
+
 ## Features
 
 | Feature | Id | Depends on |
@@ -67,9 +69,13 @@ With Omnichannel Management on, a CRM contact's page, and with Accounts on, an a
 
 ## Recipes and deployment
 
+<YouTube video="field-service-administration" title="Video of copying the asset setup with a deployment plan" start={298} end={359} />
+
 The `Assets` recipe step creates or updates asset types (`Types`) and assets (`Assets`, parents first) by `ItemId`, with the editor's checks. The **Asset types and assets** deployment step exports the types, and the assets unless told not to. Meter readings stay where they were taken.
 
 ## Permissions
+
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
 
 | Permission | Allows |
 | --- | --- |

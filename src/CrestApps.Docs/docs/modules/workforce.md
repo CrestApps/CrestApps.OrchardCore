@@ -14,11 +14,13 @@ user_manual:
 
 The **Workforce** module is the base of workforce management. It keeps the people who work and how they are organized, and gives every team a Workforce calendar on the shared [Calendars](./calendars.md) module, where shifts and approved time off are published. It uses the shared [Skills](./skills.md) catalog for workers' skills and certificates, and the shared [Teams](./teams.md) hierarchy for how they are organized.
 
+<YouTube video="workforce-workers" title="Video overview of Workforce workers and teams" />
+
 The admin screens are described in the User Manual: [Workers and Teams](../user-manual/workforce/workers-and-teams.md) and [Shift Planning](../user-manual/workforce/shift-planning.md), [Time Off](../user-manual/workforce/time-off.md), [Labor Rules](../user-manual/workforce/labor-rules.md), [Time Clock](../user-manual/workforce/time-clock.md) and [My Work Portal](../user-manual/workforce/my-work-portal.md).
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
-| `CrestApps.OrchardCore.Workforce` | Workforce | `CrestApps.OrchardCore.Calendars`, `CrestApps.OrchardCore.Skills`, `CrestApps.OrchardCore.Teams` |
+| `CrestApps.OrchardCore.Workforce` | Workforce | `CrestApps.OrchardCore.Calendars`, `CrestApps.OrchardCore.Skills`, `CrestApps.OrchardCore.Staff`, `CrestApps.OrchardCore.Teams` |
 | `CrestApps.OrchardCore.Workforce.ShiftPlanning` | Workforce Shift Planning | `CrestApps.OrchardCore.Workforce` |
 | `CrestApps.OrchardCore.Workforce.TimeOff` | Workforce Time Off | `CrestApps.OrchardCore.Workforce` |
 | `CrestApps.OrchardCore.Workforce.LaborRules` | Workforce Labor Rules | `CrestApps.OrchardCore.Workforce.ShiftPlanning` |
@@ -41,9 +43,11 @@ Every Workforce record is a YesSql document in the `Workforce` collection, with 
 
 ## Workers and user accounts
 
-A worker is linked to a user by `UserId` on their staff record. The user editor's **Staff** card (from [Staff](./staff.md)) makes a user a staff member or edits their record, and Workforce adds its **Scheduling** card to the staff editor with `WorkforceStaffDisplayDriver`. Workforce managers (**Manage workers**) manage the staff of their teams, and **Manage the whole workforce** everyone, through Staff's scope permissions.
+A worker is linked to a user by `UserId` on their staff record. The user editor's **Staff** card (from [Staff](./staff.md)) makes a user a staff member or edits their record, and Workforce adds its **Workforce Shifts** card to the staff editor with `WorkforceStaffDisplayDriver`. Workforce managers (**Manage workers**) manage the staff of their teams, and **Manage the whole workforce** everyone, through Staff's scope permissions.
 
 ## The Workforce calendar type
+
+<YouTube video="workforce-workers" title="Video of the team calendar" start={230} end={272} />
 
 The module registers the `Workforce` calendar type with `ManagedByCode()` and creates one calendar per team when the team is saved (`WorkforceTeamCatalogHandler`, an `ICatalogEntryHandler<Team>`; `Source` = `Workforce`, `SourceId` = the team id). The calendar follows the team's name, time zone and whether it is in use. `WorkforceTeamDeletionGuard`, an `ITeamDeletionGuard`, keeps a team with current workers from being deleted.
 
@@ -84,6 +88,10 @@ The shift planning pages are under the **Calendars** menu, after Scheduling's, s
 
 The **Workforce Shift Planning** feature (`CrestApps.OrchardCore.Workforce.ShiftPlanning`) plans schedules as drafts and publishes them to the team's Workforce calendar. Its services are registered by `AddWorkforceCore()`; the feature adds the index tables, the admin screens and the permissions.
 
+Watch a schedule planned, auto-scheduled and published in the admin:
+
+<YouTube video="workforce-shift-planning" title="Video of planning, auto-scheduling and publishing a team's shifts" />
+
 | Record | What it holds |
 | --- | --- |
 | `ShiftTemplate` | A reusable shift: name, color, start time of day, length in minutes (up to a day, so it may end after midnight), `Segments` (activity code, offset and length in minutes), the teams that may use it (empty for all) and the skills it needs. |
@@ -118,6 +126,10 @@ The **Workforce Shift Planning** feature (`CrestApps.OrchardCore.Workforce.Shift
 ## Time off
 
 The **Workforce Time Off** feature (`CrestApps.OrchardCore.Workforce.TimeOff`) registers its services with `AddWorkforceTimeOffCore()`, and adds the index tables, the admin screens, the permissions and the accrual task.
+
+Watch the types, policies and balances set up in the admin:
+
+<YouTube video="workforce-time-off" title="Video of time-off types, policies and balances" />
 
 | Record | What it holds |
 | --- | --- |
@@ -238,6 +250,8 @@ The `WorkforceLaborRules` step matches sets by id or name, and teams by `teamNam
 
 ## Time clock
 
+<YouTube video="workforce-time-clock" title="Video overview of the time clock" />
+
 The **Workforce Time Clock** feature (`CrestApps.OrchardCore.Workforce.TimeClock`) registers its services with `AddWorkforceTimeClockCore()`. A team's `TimeClockPolicyId` names its policy; sub-teams use the nearest parent's (`ITimeClockService.GetPolicyAsync`).
 
 **Punches.** `TimePunch` records are never changed. `ITimeClockService.PunchAsync` records one under the worker's lock, once per `IdempotencyKey` (an offline punch's id, or an event id from another system), when it follows the worker's last punch (an open punch older than 16 hours no longer counts), its source is allowed, it isn't earlier than `BlockEarlyPunchInMinutes` before a shift, and the worker's timesheet for the day is still open. With `RequireGeofence`, browser and app punches must carry a location; one farther than the radius from the team's `Location` is recorded with `WithinGeofence` false. `CorrectAsync` and `RemoveAsync` record a manager's punch with `ReplacesPunchId` (and `Removes` for a removal) and a reason; `ListAsync` returns the punches that count. A contact center or dispatch integration calls `PunchAsync` with its source and the event's id as the key, so a replayed event is recorded once.
@@ -343,7 +357,7 @@ A module that puts its own time on a worker's shifts, such as [Learning Classes]
 
 Modules that extend Workforce, such as Workforce Contact Center and Dispatch, build on base types in `CrestApps.OrchardCore.Workforce.Core`, never on the Workforce module's own classes: `WorkforceAIToolBase` for AI tools that run as the signed-in user, `MyWorkPortal` and `MyWorkNavViewModel` for pages in the My Work portal, `WorkforceSetupViewModel` and `WorkforceSetupStep` for a Get Started checklist, `RecipeImport` (with its `JsonOptions`) for recipe steps that save catalog records with the admin's checks, `IWorkforceReportDataSet`, `WorkforceReportDataSet<TRecord, TIndex>` and `WorkforceReportRow<T>` for report data sets, and `WorkforceEventActivity`, `WorkforceEventActivityDisplayDriver<TActivity>` and `WorkforceEventActivityViewModel` for workflow events limited to some teams. Their full type names are unchanged, so workflow activities keep their names.
 
-The worker editor (`workforce/workers/edit/{id?}`) edits the worker's staff record with `IDisplayManager<StaffMember>`, so it shows the same cards as the staff editor ([Staff](./staff.md#extension-points)): Staff's own fields (`StaffMemberFields_Edit` at `Content:1`), Workforce's **Scheduling** card (`WorkforceStaffFields_Edit` at `Content:5`, from `WorkforceStaffDisplayDriver`), the Skills card and the cards other modules add with a `DisplayDriver<StaffMember>`. Bind your own view model with the driver's `Prefix` and report errors under it (`$"{Prefix}.Field"`); the staff member's rules run after every section and are reported under the `StaffMember` prefix. When anything fails nothing is saved and the editor cancels the session, so what a section wrote, such as skills, is not kept either. The certificates under the editor stay a separate form.
+The worker editor (`workforce/workers/edit/{id?}`) edits the worker's staff record with `IDisplayManager<StaffMember>`, so it shows the same cards as the staff editor ([Staff](./staff.md#extension-points)): Staff's own fields (`StaffMemberFields_Edit` at `Content:1`), Workforce's **Workforce Shifts** card (`WorkforceStaffFields_Edit` at `Content:5`, from `WorkforceStaffDisplayDriver`), the Skills card and the cards other modules add with a `DisplayDriver<StaffMember>`. Bind your own view model with the driver's `Prefix` and report errors under it (`$"{Prefix}.Field"`); the staff member's rules run after every section and are reported under the `StaffMember` prefix. When anything fails nothing is saved and the editor cancels the session, so what a section wrote, such as skills, is not kept either. The certificates under the editor stay a separate form.
 
 ## Reports
 

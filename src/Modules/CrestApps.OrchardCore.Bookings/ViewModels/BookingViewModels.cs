@@ -31,6 +31,8 @@ public class BookingPartViewModel
 
     public int SlotMinutes { get; set; }
 
+    public int MaxOccurrences { get; set; }
+
     public int DaysAhead { get; set; }
 
     public string DepositPercent { get; set; }
@@ -117,6 +119,11 @@ public class BookingPickerViewModel
     public int BalanceDueDaysBefore { get; set; }
 
     public IList<BookingCancellationTier> CancellationTiers { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the most times a time slot can be booked to repeat, or zero when it can't.
+    /// </summary>
+    public int MaxOccurrences { get; set; }
 }
 
 /// <summary>
@@ -149,6 +156,22 @@ public class BookingDetailViewModel
     public IList<IShape> Travelers { get; set; } = [];
 
     public string OrderUrl { get; set; }
+
+    /// <summary>
+    /// Gets or sets every time of the booking's series, the earliest first, or nothing when it doesn't repeat.
+    /// </summary>
+    public IList<Booking> Series { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the times of the series canceling the rest of it from this booking on would cancel.
+    /// </summary>
+    public IList<Booking> RestOfSeries { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what canceling the rest of the series now gives back, or <see langword="null"/> when there's no later
+    /// time to cancel with it.
+    /// </summary>
+    public BookingCancellationQuote SeriesCancellation { get; set; }
 }
 
 public class BookingDatesViewModel

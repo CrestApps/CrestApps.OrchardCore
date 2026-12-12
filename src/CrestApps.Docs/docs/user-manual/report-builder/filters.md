@@ -11,7 +11,7 @@ Filters decide which data a report shows. A filter can narrow the rows before th
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of adding filters and letting viewers change the period and values" start={265} end={302} />
+<YouTube video="report-builder" title="Narrated video of adding a filter and letting viewers change it" start={208} end={243} />
 
 | | |
 | --- | --- |
@@ -23,11 +23,19 @@ Watch the short video, then follow the steps below.
 
 ## Add a filter
 
+The video below adds filters in three ways, sets their conditions and values, and lets viewers change them.
+
+<YouTube video="report-builder-filters" title="Video overview of Report Builder filters" />
+
+<YouTube video="report-builder-filters" title="Video of adding a filter by drag, by its filter icon and from a column's menu" start={82} end={121} />
+
 1. Drag a field onto **Filters**, or click the filter icon next to it in the **Data** pane. You can also drag a column from **Columns** or **Rows**, or pick **Filter on this field** in the column's menu.
 2. Click the filter to set it in **Properties** on the right.
 3. Pick a **Condition** and enter a **Value**.
 
-A measure, such as *Number of rows* or *Sum of Total*, filters the result: dragging it onto **Filters** adds a **Result, after grouping** filter on that column with the condition **is at least**, ready for a value such as 10 for agents with at least 10 calls.
+A measure, such as *Number of rows* or *Sum of Total*, filters the result: dragging it onto **Filters** adds a **Result, after grouping** filter on that column with the condition **is at least**, ready for a value such as 10 for agents with at least 10 calls. The video below filters the result.
+
+<YouTube video="report-builder-filters" title="Video of a filter on the result, after grouping" start={159} end={183} />
 
 | Setting | What it does |
 | --- | --- |
@@ -44,6 +52,10 @@ To remove a filter, click the cross on it.
 
 ## Conditions
 
+The video below sets a date filter and a number condition.
+
+<YouTube video="report-builder-filters" title="Video of dates and numbers in a filter" start={121} end={159} />
+
 The conditions you can pick depend on the type of the field:
 
 | Field type | Conditions |
@@ -57,6 +69,12 @@ Text is compared without regard to upper and lower case. **is empty** matches ro
 
 ## Let viewers change a filter
 
+The video below lets viewers change a filter with each control, then runs the report.
+
+<YouTube video="report-builder-filters" title="Video of filters viewers can change, with every control" start={183} end={239} />
+
+<YouTube video="report-builder-filters" title="Video of the report page with Show and Reset Filters" start={239} end={269} />
+
 Check **Let viewers change this filter** to show the filter above the report. The people who run the report change it and click **Show**. The values you set are what the report opens with. A filter viewers can change is marked **Viewer** on the **Filters** shelf.
 
 Pick the **Control** viewers use:
@@ -67,7 +85,7 @@ Pick the **Control** viewers use:
 | **Text box** | A box to type a value. | Text, numbers, dates |
 | **Drop-down list** | A list of the values found in the data, to pick one, or **Any**. | Text, numbers |
 | **List with several choices** | A list of the values found in the data, to pick several. | Text, numbers |
-| **Recent period** | A choice of periods grouped by days, weeks, months, quarters and years, such as **Today**, **Yesterday**, **Last 30 days**, **This week**, **Last month**, **Month to date**, **Last 3 months**, **This quarter**, **Year to date** or **All time**. Its **Default period** is what the report opens with. | Dates |
+| **Recent period (last 30 days...)** | A choice of periods grouped by days, weeks, months, quarters and years, such as **Today**, **Yesterday**, **Last 30 days**, **This week**, **Last month**, **Month to date**, **Last 3 months**, **This quarter**, **Year to date** or **All time**. Its **Default period** is what the report opens with. | Dates |
 | **Date range** | A start and an end date. | Dates |
 | **Number range** | A smallest and a largest number. | Numbers |
 | **Yes or no** | A choice of **Any**, **Yes** or **No**. | Yes or no fields |
@@ -94,7 +112,7 @@ A **Drop-down list** or a **List with several choices** lists the values found i
 | Choices | What viewers see |
 | --- | --- |
 | **The values in the data** | The values of the field that the report's other fixed filters leave in, up to 500. |
-| **The rows of another data set** | Pick a **Data source**, a **Data set**, the **Value field** the filter compares and the **Text field** people see. For example, filter orders by *Owner* with the choices from the **Users** data set: **Value field** *User id*, **Text field** *User name*. Viewers pick names; the filter compares ids. The data set is read with the report owner's access, like the report's own data. |
+| **The rows of another data set** | Pick a **Data set** (the list is grouped by data source), the **Value field** the filter compares and the **Text field** people see. For example, filter orders by *Owner* with the choices from the **Users** data set: **Value field** *User id*, **Text field** *User name*. Viewers pick names; the filter compares ids. The data set is read with the report owner's access, like the report's own data. |
 | **A list I type** | One choice per line, such as `NV = Nevada`: the value the filter compares, then optionally `=` and the text people see. |
 
 ### Let viewers exclude values

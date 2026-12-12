@@ -10,7 +10,7 @@ Each column of a report has settings: how its values are combined (added up, cou
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of changing how columns add up and are formatted, and adding a calculated field" start={207} end={266} />
+<YouTube video="report-builder" title="Narrated video of changing how columns add up, are formatted, calculated and colored, and adding a calculated field" start={155} end={209} />
 
 | | |
 | --- | --- |
@@ -22,6 +22,10 @@ Watch the short video, then follow the steps below.
 
 ## Column settings
 
+The video below covers the settings of a column: dimensions and measures, transforms, the header and the format, and how a report is sorted.
+
+<YouTube video="report-builder-columns-and-sorting" title="Video overview of Report Builder columns and sorting" />
+
 Click a column on the **Columns** shelf to change it in **Properties** on the right.
 
 | Setting | What it does |
@@ -32,6 +36,7 @@ Click a column on the **Columns** shelf to change it in **Properties** on the ri
 | **Format** | How values are shown, such as **N0** (whole numbers), **C2** (currency) or **MMM yyyy** (month and year). Click the question mark next to the box for a list of common formats. See [Formats](#formats). |
 | **Show as** | Shows a measure as a quick table calculation, such as a percent of total or a running total, instead of its plain values. See [Show values as a calculation](#show-values-as-a-calculation). |
 | **Shelf** | **Columns** or **Rows**. See [Lay out rows and columns](build-a-report.md#lay-out-rows-and-columns). |
+| **Compute along** | Appears once **Show as** is not **Value**: which values a calculation runs over in a cross-tab, **Down the rows**, **Across the columns** or **Over the whole table**. See [Compute along](#compute-along). |
 | **Hide from tables** | Keeps the column for grouping, charts and filters without showing it in tables. |
 | **Colors** | The colors of its header and cells, a color scale, and color rules. See [Colors](#colors). |
 
@@ -40,6 +45,8 @@ The column also shows the technical name of its field, which is how you write th
 Most of these settings are also in the column's menu: click the arrow on the column, or right-click it.
 
 ### Aggregates
+
+<YouTube video="report-builder-columns-and-sorting" title="Video of dimensions and measures" start={77} end={130} />
 
 The choices depend on the type of the field:
 
@@ -53,6 +60,8 @@ The choices depend on the type of the field:
 **Count** counts the rows that have a value; **Count distinct** counts the different values, for example how many different customers ordered. When a field is dropped on **Columns**, numbers are summed and every other field becomes a dimension. Numbers that identify a record, such as an ID, are not summed.
 
 ### Transforms
+
+<YouTube video="report-builder-columns-and-sorting" title="Video of transforms" start={130} end={173} />
 
 | Field type | Transform | Result |
 | --- | --- | --- |
@@ -71,6 +80,8 @@ The choices depend on the type of the field:
 Dates and times are shown, grouped and filtered in the site's time zone.
 
 ### Formats
+
+<YouTube video="report-builder-columns-and-sorting" title="Video of the header and the format of a column" start={173} end={213} />
 
 Leave **Format** empty and values are shown in a way that suits them: whole numbers with thousands separators, other numbers with up to two decimals, dates as short dates, and yes or no values as **Yes** and **No**.
 
@@ -102,6 +113,12 @@ The examples are written in US English. The report uses the language settings of
 
 ## Show values as a calculation
 
+The video below shows a measure as a percent of total, a rank and a running total, the change from one week to the next, and reference lines.
+
+<YouTube video="report-builder-table-calculations-and-reference-lines" title="Video overview of Report Builder table calculations and reference lines" />
+
+<YouTube video="report-builder-table-calculations-and-reference-lines" title="Video of showing a measure as a calculation" start={79} end={134} />
+
 A measure can show each value compared with the others the table or chart shows, without writing a formula. Click the arrow on the measure and pick **Show as**, or set **Show as** under **Properties**.
 
 | Show as | Each value shows | Example with 300, 150 and 20 |
@@ -121,6 +138,8 @@ Totals rows, subtotal rows and the row totals of a cross-tab keep showing the pl
 
 ### Compute along
 
+<YouTube video="report-builder-table-calculations-and-reference-lines" title="Video of Compute along in a cross-tab" start={174} end={207} />
+
 In a cross-tab, pick which values each calculation runs over with **Compute along**, in the column's menu or under **Properties**:
 
 | Compute along | In a cross-tab | In a chart split into series |
@@ -133,6 +152,8 @@ A table without columns across the top, and a chart that isn't split into series
 
 ### How calculated values are shown
 
+<YouTube video="report-builder-table-calculations-and-reference-lines" title="Video of the change over time, a header and a percent format" start={134} end={174} />
+
 Percentages are shown with one decimal, such as 63.8%. To show them another way, set the column's **Format** to a percent format such as **P0** or **P2**. Ranks are shown as whole numbers. Running totals and differences use the column's own format. A rise is marked with a plus sign, such as +130 or +50.0%, and a fall with a minus sign.
 
 A chart of a percentage reads its axis in percent. Color rules and color scales compare the values shown: a percentage is a fraction, so a rule for *less than 20%* is written *less than 0.2*.
@@ -141,13 +162,17 @@ Metrics show their plain totals, whatever the column is shown as.
 
 ## Colors
 
+The video below sets the colors of a column, a color scale and color rules.
+
+<YouTube video="report-builder-cross-tabs-and-colors" title="Video of column colors, a color scale and color rules" start={212} end={283} />
+
 Colors help people spot problem areas at a glance, such as agents with a low score in red. Click a column and set its **Colors** under **Properties**. Click a color box to pick one of the common colors, a **Custom color**, or **None**.
 
 | Setting | What it does |
 | --- | --- |
 | **Header text**, **Header fill** | The colors of the column header. |
 | **Cell text**, **Cell fill** | The colors of every cell of the column. |
-| **Color scale** | Shades each number from a low color at the smallest value to a high color at the largest, like a heat map. Pick **Red, yellow, green**, **Green, yellow, red**, **White to blue**, **White to red**, or **Custom** to choose the low, middle and high colors. Choose whether it fills the cells or colors their text. Numbers only. |
+| **Color scale** | Shades each number from a low color at the smallest value to a high color at the largest, like a heat map. Pick **Red, yellow, green (low to high)**, **Green, yellow, red (low to high)**, **White to blue**, **White to red**, or **Custom** to choose the low, middle and high colors. Choose whether it fills the cells or colors their text. Numbers only. |
 | **Color rules** | Color the cells whose value meets a condition, such as *less than 20*, *between 20 and 50*, *equals Sale* or *is empty*. Each rule fills the cell or colors the text. The first rule a value meets wins, so put the most important rule first with the arrow. |
 
 To color numbers in three bands, click **Add red, orange, green**. It adds three rules: below a value in red, between two values in orange, and from the second value in green. Type the two values, such as 20 and 50, in the rules.
@@ -188,10 +213,12 @@ A calculated field works out a new value with a formula, like a spreadsheet.
 3. Write the **Formula**. Click a field or function in the lists on the right to insert it.
 4. Click **Check**. The builder shows the result type, or what is wrong. Click **Apply**.
 
-You don't have to type common formulas:
+You don't have to type common formulas. The video below picks a quick formula from the menu of a field.
+
+<YouTube video="report-builder-cross-tabs-and-colors" title="Video of a calculated field made from a quick formula" start={161} end={212} />
 
 - In the formula window, click **ƒ** next to a field to insert a formula that suits its type around it: **Sum**, **Average**, **Minimum**, **Maximum**, **Median**, **Count** and **Count (distinct)**, and functions such as **Round to 2 decimals**, **Upper case**, **Year**, **Start of the month** or **Days until today**. The choices depend on the type of the field, as they do for a column's aggregates. When the label is empty, it is filled for you, such as *Sum of Total*.
-- In the **Data** pane, right-click a field (or click its **⋮** button) and pick **New calculated field**, then a formula. The formula window opens with the formula and a label written. Pick **Custom formula…** to start from the field alone.
+- In the **Data** pane, right-click a field (or click its **More options** (⋮) button) and pick **New calculated field**, then a formula. The formula window opens with the formula and a label written. Pick **Custom formula…** to start from the field alone.
 - Type in **Search functions** to find a function in the list, which is grouped by category.
 
 You can always edit the formula, combine formulas, or write your own.

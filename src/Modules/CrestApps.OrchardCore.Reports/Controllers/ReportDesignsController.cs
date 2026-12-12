@@ -305,7 +305,7 @@ public sealed class ReportDesignsController : Controller
 
         var copy = new ReportDesign
         {
-            DisplayText = H["{0} (copy)", design.DisplayText].Value,
+            DisplayText = string.Format(H["{0} (copy)"].Value, design.DisplayText),
             Description = design.Description,
             GroupId = design.GroupId,
             Query = design.Query,

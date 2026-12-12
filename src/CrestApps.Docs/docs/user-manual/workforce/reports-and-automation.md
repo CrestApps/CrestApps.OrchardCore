@@ -10,7 +10,7 @@ This page covers what helps you set up Workforce and use what it records: the **
 
 | | |
 | --- | --- |
-| **Menu** | **Workforce** → **Workers** → **Get started**; Reports; Workflows; **Configuration** → **Recipes**; **Configuration** → **Import/Export** |
+| **Menu** | **Workforce** → **Workers** → **Get started**; Reports; Workflows; **Tools** → **Recipes**; **Configuration** → **Import/Export** |
 | **Permission** | Manage workforce teams for Get Started; the permission of each data set for reports |
 | **Feature** | Workforce, and Reports, Workflows, AI or Workforce API for each part |
 
@@ -20,7 +20,7 @@ This page covers what helps you set up Workforce and use what it records: the **
 
 Open **Workforce** → **Workers** and choose **Get started**. The page lists the steps of setting up Workforce in order: the team tree, workers, shift planning, time off, labor rules, the time clock and My Work. Each step shows what is there now, is marked **Done** once it is set up, and has a button to its page. A step whose feature is off says so, with a link to the features.
 
-To try Workforce with sample data, run **Workforce sample** under **Configuration** → **Recipes**. It adds a region with a clinic and two teams, six workers, early and late shift templates, vacation and sick time, an example rule set, and a time clock with pay periods every two weeks. Link the sample workers to user accounts under **Workforce** → **Workers** to try My Work as them.
+To try Workforce with sample data, run **Workforce sample** under **Tools** → **Recipes**. It adds a region with a clinic and two teams, six workers, early and late shift templates, vacation and sick time, an example rule set, and a time clock with pay periods every two weeks. Link the sample workers to user accounts under **Workforce** → **Workers** to try My Work as them.
 
 :::warning[The sample rule set is an example]
 The sample's labor rules show how rule sets work. Check the rules and numbers that apply where your teams work before you use them.
@@ -40,7 +40,11 @@ With **Reports** on, the report builder has a **Workforce** data source. Each da
 | **Time-off requests** | Request: dates, amount, status, when asked for and decided | Approve time off, with Time Off |
 | **Predictability pay** | Entry: the change, the notice, the premium and its status | Approve predictability pay, with Labor Rules |
 
-For example, a report of **Timesheet lines** grouped by team and pay code shows overtime hours by team for a pay period, and one of **Schedule changes** grouped by team, counting those the worker didn't ask for, shows how often each team's schedule changes after it is published.
+The main fields of the data sets are: **Punches**: Punch, When, From, At the site, Corrects a punch, Removes a punch and Reason; **Timesheet lines**: Day, Pay code ID, Hours, From, Period start and Status; **Attendance exceptions**: Exception, Day, Minutes, Points, Status and Raised; **Predictability pay**: Change, Shift start, Notice (hours), Premium (hours), Status and Recorded. Pay code ID shows the id of the code, not its name.
+
+<YouTube video="workforce-time-and-attendance-reports" title="Video of the Punches, Timesheet lines, Attendance exceptions and Predictability pay data sets" />
+
+For example, a report of **Timesheet lines** with **Team** and the sum of **Hours** shows the hours each team worked in a pay period; filter it on **Status** to keep approved or locked timesheets, and one of **Schedule changes** grouped by team, counting those the worker didn't ask for, shows how often each team's schedule changes after it is published.
 
 ## Workflows
 

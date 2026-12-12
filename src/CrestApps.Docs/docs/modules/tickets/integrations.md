@@ -9,6 +9,8 @@ user_manual:
   - user-manual/service-desk/open-a-ticket
 ---
 
+<YouTube video="service-desk-time-agreements-and-work-orders" title="Video overview of time on tickets, agreements, the account tickets and work orders" />
+
 ## Accounts
 
 With Accounts on, an account's **Service** tab has a **Service level** card (`AccountServiceLevelDisplayDriver`, for users who may view tickets): the policy of each agreement in force that names one, for the tickets it covers, then the account's own (`TicketAccountPart`), with **Change** to edit the account and links to the policies for those who manage them. An account's page also has a **Tickets** tab with its latest 25 tickets in the user's scope, **New ticket** for the account, and **View all in the ticket list**, which opens the list filtered to the account (`?accountId=`, every state). The list shows the filter as an **Account** chip that removes it; the account's name shows to a user who may view the account.
