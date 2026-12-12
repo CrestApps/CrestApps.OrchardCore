@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RecurringTicketScheduleCreatedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+    @T["Recurring Ticket Schedule Created"]
+</h4>
+<p>@T["Starts when a recurring ticket schedule is created. Input: ScheduleId, Name, TemplateId, AccountId and Enabled."]</p>

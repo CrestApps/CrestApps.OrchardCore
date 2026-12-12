@@ -1,0 +1,41 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@model RecurringTicketScheduleViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label>
+    <div class="ocat-end">
+        <input asp-for="Name" class="form-control" />
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="TemplateId" class="ocat-label ocat-label-required">@T["Ticket template"]</label>
+    <div class="ocat-end">
+        <select asp-for="TemplateId" asp-items="Model.Templates" class="form-select">
+            <option value="">@T["Choose a ticket template"]</option>
+        </select>
+        <span asp-validation-for="TemplateId" class="text-danger"></span>
+        <span class="hint">@T["Each occurrence opens a ticket from this template, with its child tickets and checklist."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="Enabled" class="form-check-input" type="checkbox" />
+            <label asp-for="Enabled" class="form-check-label">@T["Open tickets"]</label>
+            <span class="hint dashed">@T["Turn it off to pause the schedule; occurrences while it is off are not opened later."]</span>
+        </div>
+    </div>
+</div>
+
+@if (Model.OccurrenceCount > 0)
+{
+    <div class="ocat-wrapper">
+        <span class="ocat-label">@T["Occurrences handled"]</span>
+        <div class="ocat-end">
+            <span class="form-control-plaintext">@Model.OccurrenceCount</span>
+        </div>
+    </div>
+}

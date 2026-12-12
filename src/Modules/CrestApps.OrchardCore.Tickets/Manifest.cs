@@ -95,6 +95,17 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
+    Id = TicketsConstants.Features.Recurring,
+    Name = "Recurring Tickets",
+    Description = "Recurring ticket schedules under Service Desk > Recurring Tickets: a ticket template opened on a repeat rule in a time zone, for an account, desk, team or assignee, some days ahead, until an end date or a number of occurrences, once per occurrence.",
+    Category = "Service Desk",
+    Dependencies =
+    [
+        TicketsConstants.Features.Templates,
+    ]
+)]
+
+[assembly: Feature(
     Id = TicketsConstants.Features.Api,
     Name = "Tickets API",
     Description = "Lets other systems list, read, open, change, reply to and add notes to tickets over a JSON API, api/tickets/v1, with the caller's ticket permissions. Enable OpenAPI to document it.",

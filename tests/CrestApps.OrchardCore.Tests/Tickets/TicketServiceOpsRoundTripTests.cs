@@ -52,6 +52,40 @@ public sealed class TicketServiceOpsRoundTripTests
         Assert.Equal("Create the account", Assert.Single(imported.Children).Subject);
     }
 
+    [Fact]
+    public async Task RecurringTicketSchedules_ExportThenImport_KeepTheOccurrencesHandled()
+    {
+        // Arrange
+        var source = Manager<RecurringTicketSchedule>();
+        var schedule = await source.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+        schedule.Name = "Monthly server check";
+        schedule.TemplateId = "4tktemplate000000000000000";
+        schedule.RecurrenceRule = "FREQ=MONTHLY;BYMONTHDAY=1";
+        schedule.StartsOn = new DateOnly(2026, 12, 1);
+        schedule.TimeOfDay = new TimeOnly(9, 0);
+        schedule.TimeZoneId = "America/New_York";
+        schedule.LeadDays = 2;
+        schedule.WhenPreviousOpen = RecurringTicketWhenPreviousOpen.Skip;
+        schedule.LastOccurrence = new DateTime(2026, 12, 1, 9, 0, 0);
+        schedule.OccurrenceCount = 1;
+        await source.CreateAsync(schedule, TestContext.Current.CancellationToken);
+        var target = Manager<RecurringTicketSchedule>();
+
+        // Act
+        var step = await RecipeRoundTrip.ExportAsync(new global::CrestApps.OrchardCore.Tickets.Recurring.RecurringTicketSchedulesDeploymentSource(source), new global::CrestApps.OrchardCore.Tickets.Recurring.RecurringTicketSchedulesDeploymentStep());
+        var errors = await RecipeRoundTrip.RunAsync(new global::CrestApps.OrchardCore.Tickets.Recurring.RecurringTicketSchedulesRecipeStep(target), step);
+        var imported = Assert.Single(await target.GetAllAsync(TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Empty(errors);
+        Assert.Equal("FREQ=MONTHLY;BYMONTHDAY=1", imported.RecurrenceRule);
+        Assert.Equal(new DateOnly(2026, 12, 1), imported.StartsOn);
+        Assert.Equal(new TimeOnly(9, 0), imported.TimeOfDay);
+        Assert.Equal(RecurringTicketWhenPreviousOpen.Skip, imported.WhenPreviousOpen);
+        Assert.Equal(new DateTime(2026, 12, 1, 9, 0, 0), imported.LastOccurrence);
+        Assert.Equal(2, imported.LeadDays);
+    }
+
     internal static ICatalogManager<T> Manager<T>(Func<IServiceProvider, ICatalogEntryHandler<T>> handler = null)
         where T : CatalogItem, ITicketSettingsRecord, new()
     {

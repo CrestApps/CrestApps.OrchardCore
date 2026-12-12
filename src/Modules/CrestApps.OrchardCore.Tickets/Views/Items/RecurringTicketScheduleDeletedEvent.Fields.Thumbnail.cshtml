@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Recurring
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RecurringTicketScheduleDeletedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-calendar-minus" aria-hidden="true"></i>
+    @T["Recurring Ticket Schedule Deleted"]
+</h4>
+<p>@T["Starts when a recurring ticket schedule is deleted. Input: ScheduleId, Name, TemplateId, AccountId and Enabled."]</p>
