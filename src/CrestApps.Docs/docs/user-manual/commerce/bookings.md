@@ -120,6 +120,17 @@ With Calendars on, a booking product's **Booking** settings have **Block with ca
 
 For example, two tours that use the same boat can both be blocked with the boat's calendar, and a team's **Out of office** days close the dates its guide is away. The Bookings calendar itself isn't offered, since every booking is busy on it.
 
+### Reserve a resource with each time slot
+
+A time slot product's **Booking** settings also have **Reserve resource**, which lists your resource calendars, such as a field's, a court's or a room's. Choose one, and each booking of the product reserves that resource on its calendar:
+
+- The booking's event on the Bookings calendar invites the resource, so the time shows as taken on the resource's calendar too.
+- A time the resource can't take shows as full on the product's page. When two buyers check out the last time at once, only one gets it; the other is told the time is no longer available.
+- Other products that reserve the same resource, and events added to the resource's calendar, can't take a time that is booked, and a booking can't take a time those already took.
+- Canceling the booking, or its hold running out, frees the resource.
+
+The resource calendar decides how many bookings it takes at once: tick **Limit overlapping events** on it and set **Events that may overlap** (see [Overlaps](../calendars/calendars.md#overlaps)). Room and equipment calendars start with a limit of 1. A resource calendar that allows overlaps doesn't refuse anything.
+
 ## Workflows
 
 With the **Workflows** feature on, the **Commerce** category of the workflow editor has these booking events:

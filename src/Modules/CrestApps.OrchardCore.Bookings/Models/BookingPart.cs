@@ -92,6 +92,13 @@ public sealed class BookingPart : ContentPart
     /// Bookings Calendar feature.
     /// </summary>
     public string BlockingCalendarId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the resource calendar a time slot booking reserves, such as a field's or a court's. While the Calendars
+    /// feature is on, each booking of a time slot is a calendar event that invites this resource, so the calendar refuses a
+    /// booking when the resource is already taken, under the same lock as the calendar's own events.
+    /// </summary>
+    public string ResourceCalendarId { get; set; }
 }
 
 /// <summary>

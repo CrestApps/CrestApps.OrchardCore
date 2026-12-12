@@ -502,6 +502,9 @@ public sealed class BookingService
             Title = line.Title,
             Kind = part.Kind,
             SlotKeys = [.. keys],
+
+            // A time slot reserves the product's resource calendar, such as a field's, while the Calendars feature is on.
+            ResourceCalendarId = part.Kind == BookingKind.TimeSlot && !string.IsNullOrWhiteSpace(part.ResourceCalendarId) ? part.ResourceCalendarId.Trim() : null,
             StartsUtc = startsUtc,
             EndsUtc = part.Kind switch
             {
@@ -528,11 +531,12 @@ public sealed class BookingService
         };
     }
 
+    // Gives back what bookings that were never saved held, what they reserved on a resource calendar included.
     private async Task ReleaseAsync(IEnumerable<Booking> bookings, CancellationToken cancellationToken)
     {
         foreach (var booking in bookings)
         {
-            await _capacity.ReleaseAsync(booking, sold: false, cancellationToken);
+            await _capacity.CancelHoldAsync(booking, cancellationToken);
         }
     }
 }
