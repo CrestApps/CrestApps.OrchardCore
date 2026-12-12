@@ -28,6 +28,7 @@ internal sealed class AgreementTypesRecipeStepSchema : RecipeStepSchemaBase
                             ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The currency of its amounts.")),
                             ("Entitlements", AgreementsRecipeSchemas.Entitlements()),
                             ("CoverageRules", AgreementsRecipeSchemas.CoverageRules()),
+                            ("Additions", AgreementsRecipeSchemas.Additions()),
                             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is offered.")))
                         .Required("Name", "Kind")
                         .AdditionalProperties(true))

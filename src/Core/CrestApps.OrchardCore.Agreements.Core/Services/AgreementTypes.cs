@@ -215,5 +215,11 @@ public sealed class AgreementTypeService : IAgreementTypeService
             return copy;
         })];
         agreement.CoverageRules = JsonSerializer.Deserialize<List<CoverageRule>>(JsonSerializer.Serialize(type.CoverageRules ?? [], _copyOptions), _copyOptions);
+        agreement.Additions = [.. JsonSerializer.Deserialize<List<AgreementAddition>>(JsonSerializer.Serialize(type.Additions ?? [], _copyOptions), _copyOptions).Select(addition =>
+        {
+            addition.Id = Guid.NewGuid().ToString("n")[..12];
+
+            return addition;
+        })];
     }
 }

@@ -76,4 +76,25 @@ internal static class AgreementsRecipeSchemas
                     ("RateCardId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The rate card covered work is priced with.")))
                 .AdditionalProperties(true))
             .Description("The rules of the work covered or left out; the most specific matching include rule wins.");
+
+    public static JsonSchemaBuilder Additions()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Array | SchemaValueType.Null)
+            .Items(new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object)
+                .Properties(
+                    ("Id", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The line id, unique within the agreement.")),
+                    ("ProductId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The product billed.")),
+                    ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("What the line says on the invoice.")),
+                    ("Quantity", new JsonSchemaBuilder().Type(SchemaValueType.Number).Minimum(0).Description("The fixed quantity.")),
+                    ("QuantitySource", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The quantity source read on the billing day, such as AccountContacts.")),
+                    ("UnitPrice", new JsonSchemaBuilder().Type(SchemaValueType.Number).Minimum(0).Description("The price of one unit for one period.")),
+                    ("UnitCost", new JsonSchemaBuilder().Type(SchemaValueType.Number).Minimum(0).Description("The cost of one unit for one period.")),
+                    ("Frequency", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Month", "Quarter", "Year").Description("How often it is billed.")),
+                    ("Timing", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Advance", "Arrears").Description("Billed at the start or the end of the period.")),
+                    ("ProRata", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("None", "Daily").Description("How a part period is billed.")),
+                    ("Start", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's first day.")),
+                    ("End", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Format(Formats.Date).Description("The line's last day.")))
+                .AdditionalProperties(true))
+            .Description("The recurring lines billed each period.");
 }

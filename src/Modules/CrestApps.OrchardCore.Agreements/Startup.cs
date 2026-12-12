@@ -49,6 +49,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
         services.AddScoped<AgreementCoverageFilterNames>();
         services.AddDisplayDriver<Agreement, AgreementCoverageDisplayDriver>();
+        services.AddDisplayDriver<Agreement, AgreementAdditionsDisplayDriver>();
         services.AddDisplayDriver<AgreementType, AgreementTypeDisplayDriver>();
         services.AddDataMigration<AgreementsMigrations>();
         services.TryAddScoped<IAgreementShapeState, AgreementShapeState>();

@@ -50,6 +50,11 @@ public sealed class AgreementType : CatalogItem
     public List<CoverageRule> CoverageRules { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the recurring lines a new agreement starts with.
+    /// </summary>
+    public List<AgreementAddition> Additions { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether it is offered when making an agreement.
     /// </summary>
     public bool Enabled { get; set; } = true;

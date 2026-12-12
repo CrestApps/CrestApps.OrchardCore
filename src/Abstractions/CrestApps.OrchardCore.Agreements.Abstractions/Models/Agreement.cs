@@ -103,6 +103,11 @@ public sealed class Agreement : CatalogItem
     /// covers work its rules don't.
     /// </summary>
     public bool IsAccountDefault { get; set; }
+
+    /// <summary>
+    /// Gets or sets the recurring lines billed each period (plan M09 C).
+    /// </summary>
+    public List<AgreementAddition> Additions { get; set; } = [];
     /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>

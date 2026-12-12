@@ -57,5 +57,6 @@ public sealed class DataSourcesStartup : StartupBase
         services.AddDataSource<AgreementsReportDataSource>();
         services.AddScoped<IAgreementsReportDataSet, AgreementRegisterDataSet>();
         services.AddScoped<IAgreementsReportDataSet, AgreementTypesDataSet>();
+        services.AddScoped<IAgreementsReportDataSet, AgreementRecurringLinesDataSet>();
     }
 }

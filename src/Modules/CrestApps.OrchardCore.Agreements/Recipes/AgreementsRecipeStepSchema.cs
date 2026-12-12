@@ -38,6 +38,7 @@ internal sealed class AgreementsRecipeStepSchema : RecipeStepSchemaBase
                                 .Description("The hours it covers.")),
                             ("Entitlements", AgreementsRecipeSchemas.Entitlements()),
                             ("CoverageRules", AgreementsRecipeSchemas.CoverageRules()),
+                            ("Additions", AgreementsRecipeSchemas.Additions()),
                             ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement kind, such as RecurringService or Retainer.")),
                             ("TypeId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The agreement type it was made from.")),
                             ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The currency of its amounts.")),
