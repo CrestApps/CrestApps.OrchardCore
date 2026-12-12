@@ -2,12 +2,13 @@
 
 @{
     var approve = Model.Kind == ApprovalDecisionKind.Approve;
-    RenderTitleSegments(approve ? T["Approve Request"] : T["Reject Request"]);
 }
 
-<div class="container my-4" style="max-width: 40rem;">
-    <h1 class="h3 mb-3">@(approve ? T["Approve Request"] : T["Reject Request"])</h1>
+<zone Name="Title">
+    <breadcrumb name="ApprovalsDecisionLink" title="@(approve ? T["Approve Request"] : T["Reject Request"])" />
+</zone>
 
+<div class="container my-4" style="max-width: 40rem;">
     @if (Model.Request is { } request)
     {
         <div class="card mb-3">
