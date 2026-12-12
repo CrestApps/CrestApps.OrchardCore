@@ -492,9 +492,9 @@ public sealed class BookingReportDataSourceTests : IAsyncLifetime
         return booking;
     }
 
-    private static BookingMigrations Migrations(ISchemaBuilder schemaBuilder)
+    private BookingMigrations Migrations(ISchemaBuilder schemaBuilder)
     {
-        return new BookingMigrations(new Mock<IContentDefinitionManager>().Object)
+        return new BookingMigrations(new Mock<IContentDefinitionManager>().Object, _store)
         {
             SchemaBuilder = schemaBuilder,
         };

@@ -235,6 +235,8 @@
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Outreach\CrestApps.OrchardCore.Outreach.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.Outreach.Core\CrestApps.OrchardCore.Outreach.Core.csproj" />
     <ProjectReference Include="..\..\src\Abstractions\CrestApps.OrchardCore.Outreach.Abstractions\CrestApps.OrchardCore.Outreach.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Abstractions\CrestApps.OrchardCore.Bookings.Abstractions\CrestApps.OrchardCore.Bookings.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.Bookings.Core\CrestApps.OrchardCore.Bookings.Core.csproj" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Bookings\CrestApps.OrchardCore.Bookings.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Memberships\CrestApps.OrchardCore.Memberships.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Marketplace\CrestApps.OrchardCore.Marketplace.csproj" PrivateAssets="none" />
