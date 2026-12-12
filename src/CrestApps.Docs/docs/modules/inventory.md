@@ -12,7 +12,7 @@ user_manual:
 | **Features** | `CrestApps.OrchardCore.Inventory`, `CrestApps.OrchardCore.Inventory.StockAlerts` (Back-in-Stock Alerts), `CrestApps.OrchardCore.Inventory.PurchaseOrders` (Purchase Orders), `CrestApps.OrchardCore.Inventory.Api` (Inventory API) |
 | **Core** | `CrestApps.OrchardCore.Inventory.Core` |
 | **Category** | Commerce |
-| **Depends on** | Commerce, Products, `OrchardCore.Contents` |
+| **Depends on** | Commerce Foundation (not the storefront Commerce feature), Products, `OrchardCore.Contents` |
 
 The **Inventory** feature counts the units of each product and variant on hand. The counts live outside the content item, as stock items. Every change is a movement in a ledger, and the stock item's count can be rebuilt from the movements.
 
@@ -46,7 +46,7 @@ All of these live in the `Inventory` YesSql collection.
   - `RebuildAsync(stockItemId)` sets `OnHand` to the sum of the item's movements.
 - **Where units come from.** An order's units of an item come from one location that has them all: the one the order asked for (`StockRequest.LocationId`, such as a pickup shop's stock location), then the locations in their listed order, then any location no longer listed that still holds units. Failing that, from each in turn; units no location has (a backorder) are owed by the first. Units held before the buyer chose where the order is fulfilled from are sold from that location when it has them, and units go back to the location they were sold from.
 - `ConsumeAsync(stockItemId, locationId, quantity, referenceType, referenceId, reason, actor)` uses units up at a location, refusing more than it has available (`NotEnoughAtLocation`), with a `Consumed` movement that says what they were for.
-- **`IInventoryLocationService.GetLocationsAsync()`** lists the locations in the order orders take units from them: the site's own, then those owned by other records, then any still in the settings; the default location, named *Main location* until it's renamed, is first when it isn't stored. `InventoryLocationService` also implements the Orders module's `IFulfillmentLocationProvider` with the site's own locations only, so Shipping offers them as a pickup location's **Stock comes from** and a van never fulfills an order.
+- **`IInventoryLocationService.GetLocationsAsync()`** lists the locations in the order orders take units from them: the site's own, then those owned by other records, then any still in the settings; the default location, named *Main location* until it's renamed, is first when it isn't stored. `InventoryLocationService` also gives the Orders module's `IFulfillmentLocationProvider` the site's own locations only, registered when Orders is on, so Shipping offers them as a pickup location's **Stock comes from** and a van never fulfills an order.
 - **Reservations.**
   - `ReserveAsync(orderId, lines, expiresUtc)` holds every counted line or none: a line short of available units, on an item that doesn't allow backorders, returns a `StockShortage` and holds nothing. Uncounted products are skipped, and an item the order already holds isn't held again.
   - `CommitAsync(orderId, lines)` sells what the order holds: `Reserved` and `OnHand` go down and a `Sold` movement records the order. A line with no hold left (expired, or the order was replaced) is sold anyway, and an item already sold for the order is skipped, so a retried completion sells nothing twice.
@@ -111,6 +111,8 @@ With Product Listing on, `InventorySearchDocumentContributor` writes the built-i
 - **Content Transfer.** `InventoryPartContentImportHandler` adds the `InventoryPart_*` columns: `TrackInventory`, `AllowBackorder`, `LowStockThreshold`, `ShipsFrom`, `Stock` (available, for a product without variants) and `VariantStock` (each variant's, by SKU or options, such as `TEE-S=4; M / Red=2`). Counts are set once the import has saved the product (`InventoryCountApplier`, in a deferred task after the stock items are synced), keeping the units unpaid orders hold on hand besides them.
 
 ## Orders
+
+Inventory runs without the store: its feature depends on Commerce Foundation and Products, never on the storefront Commerce feature, so a tenant can count stock and receive purchase orders with no Orders, Carts or Checkout. Everything that reads orders is registered by `OrdersStartup`, marked `[RequireFeatures(Orders)]`: the order event handler below, the expired-holds sweep, and the Orders module's `IFulfillmentLocationProvider` (the site's own locations). The availability provider counts a cart's own unpaid holds only when the Orders feature registers `IOrderStore`.
 
 With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties stock to orders:
 

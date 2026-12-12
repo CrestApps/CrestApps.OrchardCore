@@ -17,11 +17,13 @@ Enable a feature under **Configuration > Features**, or with the `Feature` step 
 
 Enabling a feature of this module enables the features it depends on:
 
-- [`CrestApps.OrchardCore.Commerce`](../CrestApps.OrchardCore.Commerce/README.md)
+- Commerce Foundation (`CrestApps.OrchardCore.Commerce.Foundation`, in [`CrestApps.OrchardCore.Commerce`](../CrestApps.OrchardCore.Commerce/README.md)), not the storefront Commerce feature: Inventory and Purchase Orders run on a tenant without the store
 - [`CrestApps.OrchardCore.Products`](../CrestApps.OrchardCore.Products/README.md)
 - `OrchardCore.Contents`
 - `OrchardCore.Email`
 - [`CrestApps.OrchardCore.Resources`](../CrestApps.OrchardCore.Resources/README.md)
+
+The order integration (holds and sales of stock for orders, the expired-holds sweep, the locations orders are fulfilled from and the units a cart's own unpaid orders hold) comes with the Orders feature, in a startup marked `[RequireFeatures(Orders)]`; the API comes with Inventory API and the webhooks with Commerce Webhooks.
 
 ## Extension points
 
