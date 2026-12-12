@@ -40,5 +40,67 @@ public static class AssetsConstants
         /// Fleet: vehicles and equipment as schedulable resources, with van stock.
         /// </summary>
         public const string Fleet = "CrestApps.OrchardCore.Assets.Fleet";
+
+        /// <summary>
+        /// Relationships: configuration items linked to each other (depends on, runs on, connected to, installed on,
+        /// contains, backed up by), shown on the asset's page with what a failure would impact.
+        /// </summary>
+        public const string Relationships = "CrestApps.OrchardCore.Assets.Relationships";
+
+        /// <summary>
+        /// Software: software licenses with their seats, expiry, account and the assets they are installed on.
+        /// </summary>
+        public const string Software = "CrestApps.OrchardCore.Assets.Software";
+
+        /// <summary>
+        /// Discovery: assets kept up to date from other systems by external key, without overwriting what people set.
+        /// </summary>
+        public const string Discovery = "CrestApps.OrchardCore.Assets.Discovery";
+    }
+
+    /// <summary>
+    /// The record kind of a software license.
+    /// </summary>
+    public const string SoftwareLicenseRecordKind = "SoftwareLicense";
+
+    /// <summary>
+    /// The recipe and deployment step of software licenses.
+    /// </summary>
+    public const string SoftwareLicensesRecipeStep = "SoftwareLicenses";
+
+    /// <summary>
+    /// The deepest an impact query follows relationships.
+    /// </summary>
+    public const int MaxImpactDepth = 10;
+
+    /// <summary>
+    /// The workflow events of the Assets module.
+    /// </summary>
+    public static class Events
+    {
+        /// <summary>
+        /// A software license was created.
+        /// </summary>
+        public const string SoftwareLicenseCreated = "SoftwareLicenseCreated";
+
+        /// <summary>
+        /// A software license was changed.
+        /// </summary>
+        public const string SoftwareLicenseUpdated = "SoftwareLicenseUpdated";
+
+        /// <summary>
+        /// A software license was deleted.
+        /// </summary>
+        public const string SoftwareLicenseDeleted = "SoftwareLicenseDeleted";
+
+        /// <summary>
+        /// A software license is about to expire; raised once per expiry date.
+        /// </summary>
+        public const string SoftwareLicenseExpiring = "SoftwareLicenseExpiring";
+
+        /// <summary>
+        /// An asset's warranty is about to end; raised once per end date.
+        /// </summary>
+        public const string AssetWarrantyExpiring = "AssetWarrantyExpiring";
     }
 }

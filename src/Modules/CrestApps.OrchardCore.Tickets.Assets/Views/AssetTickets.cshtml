@@ -1,0 +1,22 @@
+@model AssetTicketsViewModel
+
+<div class="card mb-3" id="asset-tickets"><div class="card-body">
+    <h2 class="h6">@T["Tickets"]</h2>
+    @if (Model.Tickets.Count == 0)
+    {
+        <p class="small text-muted mb-0">@T["No ticket affects this asset."]</p>
+    }
+    else
+    {
+        <ul class="list-unstyled small mb-0">
+            @foreach (var ticket in Model.Tickets)
+            {
+                var part = ticket.GetOrCreate<TicketPart>();
+                <li class="py-1">
+                    <a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@ticket.ContentItemId">@part?.Number @ticket.DisplayText</a>
+                    <span class="text-muted">@part?.StatusCategory</span>
+                </li>
+            }
+        </ul>
+    }
+</div></div>

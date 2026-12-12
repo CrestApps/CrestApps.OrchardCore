@@ -65,6 +65,11 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         // WP08: time approval and posting.
         CrestApps.OrchardCore.TimeTracker.TimeTrackerConstants.Features.Approvals,
+
+        // WP11: assets as configuration items, tickets on assets and change management.
+        CrestApps.OrchardCore.Assets.AssetsConstants.Features.Relationships,
+        CrestApps.OrchardCore.Assets.AssetsConstants.Features.Software,
+        TicketsCmdbConstants.Features.Changes,
     ];
 
     private IPlaywright _playwright;

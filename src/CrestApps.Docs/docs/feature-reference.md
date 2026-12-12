@@ -230,6 +230,8 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Timeline` | Timeline | [Timeline](./modules/timeline) |
 | `CrestApps.OrchardCore.Tickets` | Tickets | [Tickets](./modules/tickets) |
 | `CrestApps.OrchardCore.Tickets.Api` | Tickets API | [Tickets](./modules/tickets/api) |
+| `CrestApps.OrchardCore.Tickets.Assets` | Tickets Assets | [Tickets and assets](./modules/tickets/assets) |
+| `CrestApps.OrchardCore.Tickets.Changes` | Tickets Changes | [Changes](./modules/tickets/changes) |
 | `CrestApps.OrchardCore.Tickets.Portal` | Tickets Portal | [Tickets](./modules/tickets/portal-and-web-form#portal) |
 | `CrestApps.OrchardCore.Tickets.WebForm` | Ticket Web Form | [Tickets](./modules/tickets/portal-and-web-form#web-form) |
 | `CrestApps.OrchardCore.KnowledgeBase` | Knowledge Base | [Knowledge Base](./modules/knowledge-base) |
@@ -277,6 +279,9 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | --- | --- | --- |
 | `CrestApps.OrchardCore.Assets` | Assets | [Assets](./modules/assets) |
 | `CrestApps.OrchardCore.Assets.Fleet` | Fleet | [Assets](./modules/assets#fleet) |
+| `CrestApps.OrchardCore.Assets.Relationships` | Asset Relationships | [Assets](./modules/assets#configuration-items) |
+| `CrestApps.OrchardCore.Assets.Software` | Software Licenses | [Assets](./modules/assets#software-licenses) |
+| `CrestApps.OrchardCore.Assets.Discovery` | Asset Discovery | [Assets](./modules/assets#discovery) |
 | `CrestApps.OrchardCore.Dispatch` | Dispatch | [Dispatch](./modules/dispatch) |
 | `CrestApps.OrchardCore.TimeTracker` | Time Tracker | [Time Tracker](./modules/time-tracker) |
 | `CrestApps.OrchardCore.TimeTracker.Approvals` | Time Approval | [Time Approval](./modules/time-approval) |

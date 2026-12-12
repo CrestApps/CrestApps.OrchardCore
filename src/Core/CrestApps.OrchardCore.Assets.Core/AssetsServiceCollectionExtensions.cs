@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Models;
+using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Parties;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -28,6 +29,24 @@ public static class AssetsServiceCollectionExtensions
         services.TryAddScoped<AssetService>();
         services.AddPartyDirectory();
         services.TryAddScoped<AssetOwnerDirectory>();
+        services.TryAddScoped<AssetExpiryNotices>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the software license store, manager and checks, and keeps an asset a license is installed on from
+    /// being deleted.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddSoftwareLicensesCore(this IServiceCollection services)
+    {
+        services.TryAddScoped<SoftwareLicenseStore>();
+        services.TryAddScoped<SoftwareLicenseManager>();
+        services.TryAddScoped<ICatalogManager<SoftwareLicense>>(serviceProvider => serviceProvider.GetRequiredService<SoftwareLicenseManager>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<SoftwareLicense>, SoftwareLicenseHandler>());
+        services.AddAssetUsage<SoftwareLicenseAssetUsage>();
 
         return services;
     }

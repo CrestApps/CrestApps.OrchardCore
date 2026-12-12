@@ -140,6 +140,11 @@ public class AssetTypeEditViewModel
     public string Description { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the deployed assets of the type count toward an agreement's Assets of the account quantity.
+    /// </summary>
+    public bool CountsOnAgreements { get; set; }
+
+    /// <summary>
     /// Gets or sets the attributes; rows without a name are left out.
     /// </summary>
     public List<AssetAttributeEditModel> Attributes { get; set; } = [];

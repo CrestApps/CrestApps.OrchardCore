@@ -16,7 +16,7 @@ Watch the short video of adding an asset type and an asset, then follow the step
 | --- | --- |
 | **Menu** | **Assets** → **Assets**, Asset Types |
 | **Permission** | Manage assets; View assets to see them |
-| **Feature** | Assets; Fleet to book vehicles and equipment and keep van stock |
+| **Feature** | Assets; Fleet to book vehicles and equipment and keep van stock; Asset Relationships; Software Licenses |
 
 <AskYourAdmin />
 
@@ -50,6 +50,29 @@ A contact's page lists the assets they own, and so does an account's, on its **S
 A vehicle the business owns has a **Vehicle** section for its plate and VIN. The section also shows on a customer's vehicle, but what is typed there isn't saved.
 
 An asset with assets inside it can't be deleted, and neither can one that other records point to, such as a vehicle that trips were driven in. Set its state to **Retired** instead; the page says what points to it.
+
+## Life cycle and discovered assets
+
+In the **Life Cycle** card, choose where the asset is in its life: Ordered, In stock, Deployed, In repair, Retired or Disposed. Only deployed assets count toward an agreement's **Assets of the account** quantity; tick **Count on agreements** on the asset types that count.
+
+An asset another system keeps up to date, such as a monitoring tool, shows the keys it is known by under **Known by**. When you change one of its values, it is kept by hand: the other system no longer overwrites it. **Kept by hand** lists those values; clear one to let the other system write it again.
+
+## Relationships and impact
+
+With **Asset Relationships** on, an asset's page has a **Relationships** card:
+
+1. Under **This asset**, choose how it relates to another one: depends on, runs on, connected to, installed on, contains, backed up by, or their reverse.
+2. Choose the **Other asset** and select **Add Relationship**. The cross beside a relationship removes it.
+
+**Impact** lists what a failure of this asset would affect: the assets that depend on it, run on it, are installed on it or sit inside it, and theirs in turn, up to ten steps away.
+
+An asset linked to another record (a relationship, a ticket, a change) can't be deleted. Set its state to **Retired** instead.
+
+## Software licenses
+
+With **Software Licenses** on, go to **Assets** → **Software Licenses** and select **Add Software License**. Enter the product, version, publisher, where it was bought (never the license key), the number of seats and the last day it is valid, then choose the account it belongs to and the assets it is installed on. A license can't be installed on more assets than it has seats.
+
+An asset's page lists the licenses installed on it. The people who manage assets get one notification before a license or a warranty ends (30 days before, unless your administrator changed it).
 
 ## Record a meter reading
 

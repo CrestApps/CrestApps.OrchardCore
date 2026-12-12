@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Assets.Software
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AssetWarrantyExpiringEvent>
+
+<header><h4><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Asset Warranty Expiring"])</h4></header>
+<p class="hint">@T["Starts once for each end date of an asset's warranty, when it is close."]</p>
