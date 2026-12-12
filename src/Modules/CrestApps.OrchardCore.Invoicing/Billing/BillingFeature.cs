@@ -117,7 +117,8 @@ public sealed class TimeTrackerBillableSource : IBillableSource
         var stages = (await _stages.GetAllAsync(cancellationToken)).ToDictionary(stage => stage.ItemId, stage => stage.Name, StringComparer.Ordinal);
         var candidates = new List<BillableCandidate>();
 
-        foreach (var entry in entries.Where(entry => entry.EndUtc is not null && string.IsNullOrEmpty(entry.BilledInvoiceId)).OrderBy(entry => entry.StartUtc))
+        // Time posted by Time Approval is billed through its billable items, never offered here again (PSA lane wp08).
+        foreach (var entry in entries.Where(entry => entry.EndUtc is not null && string.IsNullOrEmpty(entry.BilledInvoiceId) && entry.ApprovalState != TimeEntryApprovalState.Posted).OrderBy(entry => entry.StartUtc))
         {
             var hours = Math.Round((decimal)(entry.EndUtc.Value - entry.StartUtc).TotalMinutes / 60m, 2, MidpointRounding.AwayFromZero);
 

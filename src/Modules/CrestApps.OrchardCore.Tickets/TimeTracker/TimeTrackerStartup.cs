@@ -19,6 +19,7 @@ public sealed class TimeTrackerStartup : StartupBase
     {
         services.AddScoped<TicketTime>();
         services.AddTimeEntryDefaultsProvider<TicketTimeEntryDefaults>();
+        services.AddScoped<CrestApps.OrchardCore.TimeTracker.Services.ITimeEntryPartyResolver, TicketTimeEntryPartyResolver>();
         services.AddDisplayDriver<TicketDesk, TicketDeskTimeDisplayDriver>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketTimeDisplayDriver>();
