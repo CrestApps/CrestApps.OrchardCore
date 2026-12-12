@@ -1,0 +1,89 @@
+@model MyWaiversViewModel
+
+@{
+    ViewData["Title"] = T["My Waivers"];
+}
+
+<div class="product-breadcrumb">
+    <breadcrumb name="MyWaivers" title="@T["My Waivers"]">
+        <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+    </breadcrumb>
+</div>
+<h1 class="h3 mb-3">@T["My Waivers"]</h1>
+<p class="text-body-secondary">@T["The waivers and consent forms you and the people in your care have signed, and what is still needed."]</p>
+
+@foreach (var person in Model.People)
+{
+    var forValue = person.IsSelf ? null : person.Party.ToString();
+
+    <section class="card mb-3" aria-labelledby="person-@person.Party.Id">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h5 mb-0 me-auto" id="person-@person.Party.Id">@(person.IsSelf ? T["You"].Value : person.Name)</h2>
+            @if (person.Compliance.Standings.Count == 0)
+            {
+                <span class="badge text-bg-light border">@T["Nothing to sign"]</span>
+            }
+            else if (person.Compliance.IsMet)
+            {
+                <span class="badge text-bg-success">@T["All signed"]</span>
+            }
+            else
+            {
+                <span class="badge text-bg-warning">@T["Signature needed"]</span>
+            }
+        </div>
+        @if (person.Compliance.Standings.Count > 0)
+        {
+            <ul class="list-group list-group-flush">
+                @foreach (var standing in person.Compliance.Standings)
+                {
+                    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+                        <div class="me-auto">
+                            <div class="fw-semibold">@standing.Document.Name</div>
+                            @if (standing.IsSigned)
+                            {
+                                <div class="small text-body-secondary">
+                                    @T["Signed by {0} on", standing.Signature.SignerName] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(standing.Signature.SignedUtc, DateTimeKind.Utc), Format: "d"))
+                                    @if (standing.ValidUntilUtc is { } until)
+                                    {
+                                        <span>&middot; @T["sign again from"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(until, DateTimeKind.Utc), Format: "d"))</span>
+                                    }
+                                </div>
+                            }
+                            else if (standing.State == WaiverStandingState.SignAgain)
+                            {
+                                <div class="small text-warning-emphasis">
+                                    @(standing.SignAgainReason == WaiverSignAgainReason.NewVersion
+                                        ? T["The text changed. Read the new version and sign it again."]
+                                        : T["The signature has expired. Sign it again."])
+                                </div>
+                            }
+                            else if (!string.IsNullOrEmpty(standing.Document.Description))
+                            {
+                                <div class="small text-body-secondary">@standing.Document.Description</div>
+                            }
+                        </div>
+                        @if (standing.IsSigned)
+                        {
+                            <span class="badge text-bg-success">@T["Signed"]</span>
+                        }
+                        else
+                        {
+                            <a class="btn btn-primary btn-sm" href="@Url.Content(WaiversConstants.SignPath)?documentId=@Uri.EscapeDataString(standing.Document.ItemId)@(forValue is null ? null : "&for=" + Uri.EscapeDataString(forValue))">@(standing.State == WaiverStandingState.SignAgain ? T["Sign Again"] : T["Sign"])</a>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@if (Model.OnBehalfDocuments.Count > 0)
+{
+    <section class="card mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2">
+            <p class="mb-0 me-auto">@T["Signing for a child or someone else in your care? Add them, then sign what they need."]</p>
+            <a class="btn btn-outline-primary" href="@Url.Content(WaiversConstants.SignPath)?for=@Uri.EscapeDataString(WaiversConstants.DependentPartyKind + ":")">@T["Sign for Someone in My Care"]</a>
+        </div>
+    </section>
+}

@@ -1,0 +1,78 @@
+@model WaiverDocumentViewModel
+
+@{
+    var kinds = new[]
+    {
+        (WaiverResignIntervalKind.Never, T["Once, until a new version asks for a new signature"].Value),
+        (WaiverResignIntervalKind.Days, T["Every few days"].Value),
+        (WaiverResignIntervalKind.Months, T["Every few months"].Value),
+        (WaiverResignIntervalKind.Season, T["Each season"].Value),
+    };
+    var monthNames = System.Globalization.CultureInfo.CurrentUICulture.DateTimeFormat;
+}
+
+<div class="ocat-wrapper" role="group" aria-labelledby="waiver-signature-methods">
+    <span class="ocat-label" id="waiver-signature-methods">@T["Ways to sign"]</span>
+    <div class="ocat-end">
+        <div class="form-check">
+            <input asp-for="AllowTyped" class="form-check-input" />
+            <label asp-for="AllowTyped" class="form-check-label">@T["Type their full name"]</label>
+        </div>
+        <div class="form-check">
+            <input asp-for="AllowDrawn" class="form-check-input" />
+            <label asp-for="AllowDrawn" class="form-check-label">@T["Draw their signature"]</label>
+        </div>
+        <span class="hint">@T["Choose at least one. A drawn signature is made with a finger, a pen or the mouse."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AllowSigningOnBehalf" class="form-check-input" />
+            <label asp-for="AllowSigningOnBehalf" class="form-check-label">@T["A parent or guardian may sign for someone in their care"]</label>
+            <span class="hint dashed">@T["Such as a parent for a child. The signature records who signed, for whom and who they are to them."]</span>
+        </div>
+    </div>
+</div>
+
+<div class="ocat-wrapper" asp-validation-class-for="IntervalKind">
+    <label asp-for="IntervalKind" class="ocat-label">@T["Signed again"]</label>
+    <div class="ocat-end">
+        <select asp-for="IntervalKind" class="form-select">
+            @foreach (var (value, text) in kinds)
+            {
+                <option value="@value" selected="@(Model.IntervalKind == value)">@text</option>
+            }
+        </select>
+        <span class="hint">@T["When a signature stops counting and the person is asked to sign again."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="IntervalValue">
+    <label asp-for="IntervalValue" class="ocat-label">@T["Days or months"]</label>
+    <div class="ocat-limited">
+        <input asp-for="IntervalValue" type="number" min="1" max="3650" class="form-control" />
+        <span class="hint">@T["With 'Every few days' or 'Every few months': how long a signature counts, such as 12 months."]</span>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="SeasonStartMonth">
+    <label asp-for="SeasonStartMonth" class="ocat-label">@T["Season starts in"]</label>
+    <div class="ocat-limited">
+        <select asp-for="SeasonStartMonth" class="form-select">
+            @for (var month = 1; month <= 12; month++)
+            {
+                <option value="@month" selected="@(Model.SeasonStartMonth == month)">@monthNames.GetMonthName(month)</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="SeasonStartDay">
+    <label asp-for="SeasonStartDay" class="ocat-label">@T["Season starts on day"]</label>
+    <div class="ocat-limited">
+        <input asp-for="SeasonStartDay" type="number" min="1" max="31" class="form-control" />
+        <span class="hint">@T["With 'Each season': a signature counts until the next season starts, on this day in the site's time zone."]</span>
+    </div>
+</div>

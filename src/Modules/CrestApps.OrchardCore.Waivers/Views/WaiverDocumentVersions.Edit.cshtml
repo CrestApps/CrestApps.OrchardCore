@@ -1,0 +1,23 @@
+@model WaiverDocumentTextViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <ul class="list-unstyled mb-0">
+            @foreach (var version in Model.Versions)
+            {
+                <li class="mb-2">
+                    <span class="fw-semibold">@T["Version {0}", version.Number]</span>
+                    <span class="text-body-secondary">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(version.PublishedUtc, DateTimeKind.Utc), Format: "g"))</span>
+                    @if (version.RequiresResign && version.Number > 1)
+                    {
+                        <span class="badge ta-badge fw-normal" title="@T["Everyone who signed an earlier version signs this one"]"><i class="fa-solid fa-signature" aria-hidden="true"></i> @T["Signed again"]</span>
+                    }
+                    @if (!string.IsNullOrEmpty(version.ChangeNote))
+                    {
+                        <div class="text-body-secondary">@version.ChangeNote</div>
+                    }
+                </li>
+            }
+        </ul>
+    </div>
+</div>

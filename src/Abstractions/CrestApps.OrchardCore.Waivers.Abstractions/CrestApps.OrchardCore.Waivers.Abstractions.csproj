@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CrestApps.OrchardCore.Waivers</RootNamespace>
+    <Title>CrestApps OrchardCore Waivers Abstractions</Title>
+    <Description>
+      $(CrestAppsDescription)
+
+      Public contracts for waivers and consent forms people sign: the document with its versions and re-sign interval,
+      the signature (who signed, for whom, which version, when and how), the service that records signatures, and the
+      service other modules call to ask whether a person has signed what they need, to gate a registration or a
+      check-in.
+    </Description>
+    <PackageTags>$(PackageTags) Waivers Consent ConsentForms Signatures Abstractions</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CrestApps.Core.Abstractions" />
+    <PackageReference Include="OrchardCore.Abstractions" />
+    <PackageReference Include="OrchardCore.Infrastructure.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CrestApps.OrchardCore.Parties.Abstractions\CrestApps.OrchardCore.Parties.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>
