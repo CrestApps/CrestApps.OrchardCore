@@ -59,6 +59,31 @@ public sealed class RateResolverTests
     }
 
     [Fact]
+    public async Task WorkWithoutRole_PricedAsTheStaffDefaultRole()
+    {
+        // Arrange
+        var doubles = new ResolverDoubles();
+
+        await using var kit = await RatesKit.CreateAsync(doubles.Register);
+        var role = await kit.AddRoleAsync("ENG", "Senior Engineer");
+
+        doubles.AddStaff("staff-1", new StaffPayRates { Currency = "USD", HourlyCost = 60m });
+        doubles.Staff["staff-1"].Put(new StaffWorkRole { DefaultWorkRoleId = role.ItemId });
+        await kit.AddCardAsync(card =>
+        {
+            card.DefaultRate = 100m;
+            card.Status = RateCardStatus.Active;
+            card.Lines = [new RateLine { WorkRoleId = role.ItemId, Kind = RateLineKind.Fixed, Value = 220m }];
+        });
+
+        // Act
+        var result = await ResolveAsync(kit, new RateRequest { Date = new DateOnly(2026, 12, 1), StaffMemberId = "staff-1" });
+
+        // Assert
+        Assert.Equal(new RateAmount(220m, "USD"), result.BillRate);
+    }
+
+    [Fact]
     public async Task ForeignCurrency_ConvertedOnWorkDate()
     {
         // Arrange

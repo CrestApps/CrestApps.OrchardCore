@@ -19,6 +19,11 @@ What an hour of work is charged and what it costs.
 - **Rate Preview** (Content > Rates > Rate Preview, `ViewBillRates`) shows the rate of a role, stage, account and day
   and the card that decided; the cost only with `ViewCostRates`. The **Rates API** feature adds
   `GET api/rates/v1/resolve` with the same rules.
+- The staff member's editor has a **Rates** card (for people who manage rates) with the person's default work role;
+  work that names no role is priced as it. With Accounts on, an account's page lists its rate cards in the Service tab,
+  with **Add Rate Card**. With Content Transfer on, **Rate cards** can be imported from a CSV or Excel file, one row per
+  rate (`Card`, `Currency`, `Account`, `EffectiveFrom`, `EffectiveTo`, `DefaultRate`, `WorkRole`, `Stage`, `Kind`,
+  `Rate`); an import adds draft cards or changes drafts, never an active card.
 - Permissions: **Manage work roles and rate cards** (`ManageRates`), **View bill rates** (`ViewBillRates`, implied by
   `ManageRates`) and **View cost rates** (`ViewCostRates`, implied by nothing: cost comes from people's pay).
 - The **WorkRoles** and **RateCards** recipe steps and deployment steps import and export them (a card's line may name

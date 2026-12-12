@@ -1,6 +1,7 @@
 using CrestApps.Core;
 using CrestApps.OrchardCore.Currencies;
 using CrestApps.OrchardCore.ExchangeRates.Services;
+using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
@@ -47,12 +48,22 @@ internal sealed class RateResolver : IRateResolver
 
         var date = request.Date ?? await GetWorkDateAsync(request);
         var billable = request.StageBillable ?? await IsBillableAsync(request.TimeStageId, cancellationToken);
+        var staff = string.IsNullOrEmpty(request.StaffMemberId) ? null : await _staff.FindByIdAsync(request.StaffMemberId, cancellationToken);
+
+        // Work that names no role is priced as the person's default work role.
+        var roleId = request.WorkRoleId;
+
+        if (string.IsNullOrEmpty(roleId) && staff is not null && staff.TryGet<StaffWorkRole>(out var staffRole))
+        {
+            roleId = staffRole?.DefaultWorkRoleId;
+        }
+
         var dated = new RateRequest
         {
             Date = date,
             WorkStartUtc = request.WorkStartUtc,
             TimeZoneId = request.TimeZoneId,
-            WorkRoleId = request.WorkRoleId,
+            WorkRoleId = roleId,
             TimeStageId = request.TimeStageId,
             StageBillable = billable,
             Party = request.Party,
@@ -66,9 +77,9 @@ internal sealed class RateResolver : IRateResolver
         var cards = await _cards.ListInForceAsync(RateCalculator.Walk(dated).ToArray(), date, cancellationToken);
         var result = await RateCalculator.CalculateAsync(dated, billable, cards, (from, to, day) => ExchangeAsync(from, to, day, cancellationToken));
 
-        if (!string.IsNullOrEmpty(request.StaffMemberId))
+        if (staff is not null)
         {
-            result.CostRate = await GetCostAsync(request.StaffMemberId, date, result.BillRate?.Currency ?? request.Currency, cancellationToken);
+            result.CostRate = await GetCostAsync(staff, date, result.BillRate?.Currency ?? request.Currency, cancellationToken);
         }
 
         return result;
@@ -111,10 +122,9 @@ internal sealed class RateResolver : IRateResolver
     }
 
     // The cost of the person's hour on the work date, in the bill rate's currency when it converts, else in the pay's.
-    private async Task<RateAmount> GetCostAsync(string staffMemberId, DateOnly date, string currency, CancellationToken cancellationToken)
+    private async Task<RateAmount> GetCostAsync(StaffMember staff, DateOnly date, string currency, CancellationToken cancellationToken)
     {
-        if (await _staff.FindByIdAsync(staffMemberId, cancellationToken) is not { } staff
-            || !staff.TryGet<StaffPayRates>(out var pay)
+        if (!staff.TryGet<StaffPayRates>(out var pay)
             || pay?.CostOn(date) is not { } cost)
         {
             return null;

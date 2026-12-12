@@ -1,8 +1,11 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Rates.Api;
 using CrestApps.OrchardCore.Rates.AuditTrail;
+using CrestApps.OrchardCore.Rates.ContentTransfer;
 using CrestApps.OrchardCore.Rates.Core.Indexes;
 using CrestApps.OrchardCore.Rates.Deployments;
 using CrestApps.OrchardCore.Rates.Drivers;
@@ -15,12 +18,14 @@ using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Rates.Workflows;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
+using CrestApps.OrchardCore.Staff.Models;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.AuditTrail.Services.Models;
+using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
@@ -52,6 +57,7 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<RatesMigrations>();
         services.AddDisplayDriver<WorkRole, WorkRoleDisplayDriver>();
         services.AddDisplayDriver<RateCard, RateCardDisplayDriver>();
+        services.AddDisplayDriver<StaffMember, StaffWorkRoleDisplayDriver>();
         services.AddPartyDirectory();
         services.AddRateScope<PartyRateScopeProvider>(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<Startup>("Account"));
         services.AddNavigationProvider<RatesAdminMenu>();
@@ -165,6 +171,32 @@ public sealed class DataSourcesStartup : StartupBase
             .AddDataSource<RatesReportDataSource>()
             .AddScoped<IRatesReportDataSet, RateCardRegisterDataSet>()
             .AddScoped<IRatesReportDataSet, WorkRolesDataSet>();
+    }
+}
+
+/// <summary>
+/// Shows the rate cards of an account in the Service tab of its page.
+/// </summary>
+[RequireFeatures(AccountsConstants.Feature)]
+public sealed class AccountsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IContentDisplayDriver, AccountRateCardsDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// Lets rate cards be imported from a file through ContentTransfer.
+/// </summary>
+[RequireFeatures(ContentTransferConstants.Feature.ModuleId)]
+public sealed class ContentTransferStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddContentTransferImportTarget<RateCardsImportTarget>();
     }
 }
 

@@ -1,4 +1,6 @@
 using CrestApps.OrchardCore.Core.Controllers;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -55,6 +57,18 @@ public sealed class RateCardsController : CatalogAdminController<RateCard>
 
     protected override string GetName(RateCard entry)
         => entry?.Name;
+
+    // "Add Rate Card" on an account's page opens the editor with the card already for that account.
+    protected override Task<bool> InitializeNewAsync(RateCard model)
+    {
+        if (Request.Query["accountId"].ToString() is { Length: > 0 } accountId)
+        {
+            model.ScopeKind = RatesConstants.ScopeKinds.Party;
+            model.Scope = new RecordRef(PartyKinds.Account, accountId);
+        }
+
+        return Task.FromResult(true);
+    }
 
     // Active first, then drafts, then retired; the latest start first within each.
     protected override IEnumerable<RateCard> OrderAll(IEnumerable<RateCard> entries)
