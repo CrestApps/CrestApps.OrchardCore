@@ -128,15 +128,12 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketDesk>, TicketSettingsRecordHandler<TicketDesk>>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketView>, TicketSettingsRecordHandler<TicketView>>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketBoard>, TicketSettingsRecordHandler<TicketBoard>>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketBoard>, TicketBoardHandler>());
 
         services.AddDisplayDriver<TicketStatus, TicketStatusDisplayDriver>();
         services.AddDisplayDriver<TicketPriority, TicketPriorityDisplayDriver>();
         services.AddDisplayDriver<TicketDesk, TicketDeskDisplayDriver>();
         services.AddDisplayDriver<TicketDesk, TicketDeskPriorityMatrixDisplayDriver>();
         services.AddDisplayDriver<TicketView, TicketViewDisplayDriver>();
-        services.AddDisplayDriver<TicketBoard, TicketBoardDisplayDriver>();
-
         // The ticket boards are boards of the Boards building block, whose source is tickets. The boards kept before move
         // to Boards with a resumable step, and show from where they were until it has checked them.
         services.AddBoardSource<TicketBoardSource>(TicketBoardSource.SourceKind);
@@ -148,7 +145,6 @@ public sealed class Startup : StartupBase
 
         services.AddPermissionProvider<TicketsPermissionsProvider>();
         services.AddScoped<IAuthorizationHandler, TicketContentAuthorizationHandler>();
-        services.TryAddScoped<ITicketBoardPins, UserTicketBoardPins>();
         services.TryAddScoped<ITicketPasswordConfirmation, TicketPasswordConfirmation>();
         services.TryAddScoped<TicketProtectedReveals>();
         services.AddNavigationProvider<TicketsAdminMenu>();

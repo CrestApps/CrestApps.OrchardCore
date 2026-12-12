@@ -1,30 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
-import '../../../src/Modules/CrestApps.OrchardCore.Tickets/Assets/js/ticket-board-editor.js';
+import '../../../src/Modules/CrestApps.OrchardCore.Boards/Assets/js/board-editor.js';
 
-const editor = globalThis.CrestAppsTicketBoardEditor;
+const editor = globalThis.CrestAppsBoardEditor;
 
 // Each column row posts its fields as Columns[n]; after a row is added, removed or moved, the rows are numbered again
 // in the order they stand.
 describe('renumber', () => {
-    const prefixName = 'TicketBoard.Columns';
-    const prefixId = 'TicketBoard_Columns';
+    const prefixName = 'Board.Columns';
+    const prefixId = 'Board_Columns';
 
     it('numbers a field name', () => {
-        expect(editor.renumber('TicketBoard.Columns[3].StatusIds', prefixName, prefixId, 1)).toBe('TicketBoard.Columns[1].StatusIds');
+        expect(editor.renumber('Board.Columns[3].StatusIds', prefixName, prefixId, 1)).toBe('Board.Columns[1].StatusIds');
     });
 
     it('numbers a new row from the template', () => {
-        expect(editor.renumber('TicketBoard.Columns[__index__].Name', prefixName, prefixId, 4)).toBe('TicketBoard.Columns[4].Name');
-        expect(editor.renumber('TicketBoard_Columns___index___Name', prefixName, prefixId, 4)).toBe('TicketBoard_Columns_4_Name');
+        expect(editor.renumber('Board.Columns[__index__].Name', prefixName, prefixId, 4)).toBe('Board.Columns[4].Name');
+        expect(editor.renumber('Board_Columns___index___Name', prefixName, prefixId, 4)).toBe('Board_Columns_4_Name');
     });
 
     it('numbers an id and a label target', () => {
-        expect(editor.renumber('TicketBoard_Columns_12_Status_open', prefixName, prefixId, 0)).toBe('TicketBoard_Columns_0_Status_open');
+        expect(editor.renumber('Board_Columns_12_Status_open', prefixName, prefixId, 0)).toBe('Board_Columns_0_Status_open');
     });
 
     it('leaves other names alone', () => {
-        expect(editor.renumber('TicketBoard.Name', prefixName, prefixId, 2)).toBe('TicketBoard.Name');
+        expect(editor.renumber('Board.Name', prefixName, prefixId, 2)).toBe('Board.Name');
         expect(editor.renumber('', prefixName, prefixId, 2)).toBe('');
     });
 });

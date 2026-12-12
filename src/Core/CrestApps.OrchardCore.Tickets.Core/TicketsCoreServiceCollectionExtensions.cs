@@ -37,7 +37,6 @@ public static class TicketsCoreServiceCollectionExtensions
         services.AddNumberSequence();
         services.TryAddScoped<ITicketService, DefaultTicketService>();
         services.TryAddScoped<ITicketAccessService, DefaultTicketAccessService>();
-        services.TryAddScoped<ITicketBoardService, DefaultTicketBoardService>();
         services.TryAddScoped<ITicketProtectedInformation, DefaultTicketProtectedInformation>();
         services.TryAddScoped<TicketProtectedInformationCleaner>();
         services.TryAddScoped<ITicketCategoryService, TicketCategoryService>();

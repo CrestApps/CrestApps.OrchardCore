@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import '../../../src/Modules/CrestApps.OrchardCore.Tickets/Assets/js/ticket-board.js';
+import '../../../src/Modules/CrestApps.OrchardCore.Resources/Assets/js/board.js';
 
-const board = globalThis.CrestAppsTicketBoard;
+const board = globalThis.CrestAppsBoard;
 
 const transitions = {
     New: ['Open', 'Pending', 'OnHold', 'Solved', 'Closed', 'New'],
@@ -13,13 +13,13 @@ const transitions = {
 };
 
 const columns = [
-    { id: 'todo', statuses: [{ id: 'new', category: 'New' }], cards: [{ id: 't1', statusId: 'new' }], total: 1 },
-    { id: 'doing', statuses: [{ id: 'open', category: 'Open' }], cards: [], total: 0 },
-    { id: 'waiting', statuses: [{ id: 'requester', category: 'Pending' }, { id: 'supplier', category: 'OnHold' }], cards: [], total: 0 },
-    { id: 'reopened', statuses: [{ id: 'new-again', category: 'New' }], cards: [], total: 0 },
+    { id: 'todo', statuses: [{ id: 'new', group: 'New' }], cards: [{ id: 't1', statusId: 'new' }], total: 1 },
+    { id: 'doing', statuses: [{ id: 'open', group: 'Open' }], cards: [], total: 0 },
+    { id: 'waiting', statuses: [{ id: 'requester', group: 'Pending' }, { id: 'supplier', group: 'OnHold' }], cards: [], total: 0 },
+    { id: 'reopened', statuses: [{ id: 'new-again', group: 'New' }], cards: [], total: 0 },
 ];
 
-// The board shows a ticket in the column of its status.
+// The board shows a card in the column of its status.
 describe('columnOf', () => {
     it('finds the column that has the status', () => {
         expect(board.columnOf(columns, 'supplier').id).toBe('waiting');
@@ -30,28 +30,33 @@ describe('columnOf', () => {
     });
 });
 
-// A drag greys out the columns the ticket can't move to; the server still decides.
+// A drag greys out the columns the card can't move to; the server still decides.
 describe('canDrop', () => {
     it('lets a card the user may move go to a column its life cycle reaches', () => {
-        expect(board.canDrop({ canMove: true, statusId: 'new', category: 'New' }, columns[2], transitions)).toBe(true);
+        expect(board.canDrop({ canMove: true, statusId: 'new', group: 'New' }, columns[2], transitions)).toBe(true);
     });
 
     it('refuses a card the user may not move', () => {
-        expect(board.canDrop({ canMove: false, statusId: 'new', category: 'New' }, columns[1], transitions)).toBe(false);
+        expect(board.canDrop({ canMove: false, statusId: 'new', group: 'New' }, columns[1], transitions)).toBe(false);
     });
 
-    it('refuses a column whose statuses the ticket can no longer reach', () => {
-        // A pending ticket can't go back to New.
-        expect(board.canDrop({ canMove: true, statusId: 'requester', category: 'Pending' }, columns[3], transitions)).toBe(false);
+    it('refuses a column whose statuses the card can no longer reach', () => {
+        // A pending card can't go back to New.
+        expect(board.canDrop({ canMove: true, statusId: 'requester', group: 'Pending' }, columns[3], transitions)).toBe(false);
+    });
+
+    it('lets a card go to any column with a status when its source has no transitions', () => {
+        expect(board.canDrop({ canMove: true, statusId: 'requester', group: 'Pending' }, columns[3], null)).toBe(true);
+        expect(board.canDrop({ canMove: true, statusId: 'requester', group: 'Pending' }, { id: 'empty', statuses: [] }, null)).toBe(false);
     });
 
     it('lets a card go back to its own column', () => {
-        expect(board.canDrop({ canMove: true, statusId: 'new', category: 'New' }, columns[0], transitions)).toBe(true);
+        expect(board.canDrop({ canMove: true, statusId: 'new', group: 'New' }, columns[0], transitions)).toBe(true);
     });
 });
 
 describe('countOf', () => {
-    it('says when the column shows only some of its tickets', () => {
+    it('says when the column shows only some of its cards', () => {
         expect(board.countOf({ cards: [{}, {}], total: 5 })).toEqual({ shown: 2, total: 5, partial: true, overLimit: false });
     });
 
@@ -86,6 +91,25 @@ describe('placeCard', () => {
 
         expect(columns[0].cards).toHaveLength(1);
         expect(columns[1].cards).toHaveLength(0);
+    });
+});
+
+// Swimlanes group a column's cards by the board's swimlane field, in the order of the lanes, and keep the rest last.
+describe('lanesOf', () => {
+    it('keeps every card together when the board has no swimlanes', () => {
+        const cards = [{ id: 'a' }, { id: 'b' }];
+
+        expect(board.lanesOf(cards, [])).toEqual([{ lane: null, cards }]);
+    });
+
+    it('groups the cards by lane, in the order of the lanes, and leaves out an empty lane', () => {
+        const lanes = [{ key: 'high', name: 'High' }, { key: 'low', name: 'Low' }, { key: 'none', name: 'None' }];
+        const cards = [{ id: 'a', lane: { key: 'low' } }, { id: 'b', lane: { key: 'high' } }, { id: 'c' }];
+
+        const groups = board.lanesOf(cards, lanes);
+
+        expect(groups.map((group) => group.lane.key)).toEqual(['high', 'low', '']);
+        expect(groups.map((group) => group.cards.map((card) => card.id))).toEqual([['b'], ['a'], ['c']]);
     });
 });
 
@@ -131,7 +155,7 @@ describe('connectLive', () => {
         const states = [];
 
         await board.connectLive('/hubs/tickets', signalR, onPing, (value) => states.push(value));
-        handlers.TicketsChanged();
+        handlers.CardsChanged();
 
         expect(connection.invoke).toHaveBeenCalledWith('Subscribe');
         expect(states).toEqual([true]);
