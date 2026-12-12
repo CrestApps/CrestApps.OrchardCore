@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.Core.Services;
@@ -29,6 +30,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     private const string IndexRouteName = "AgreementsIndex";
 
     private readonly ILocalClock _localClock;
+    private readonly IAgreementTypeManager _types;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementsController"/> class.
@@ -40,11 +42,13 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         IDisplayManager<Agreement> displayManager,
         INotifier notifier,
         ILocalClock localClock,
+        IAgreementTypeManager types,
         IHtmlLocalizer<AgreementsController> htmlLocalizer,
         IStringLocalizer<AgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
         _localClock = localClock;
+        _types = types;
     }
 
     /// <inheritdoc/>
@@ -84,6 +88,18 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     {
         // The time zone the user sees times in: theirs, the site's, or the server's when neither is set.
         model.TimeZoneId ??= (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
+
+        // "New Agreement" from a type starts from its template.
+
+        if (Request.Query.TryGetValue("typeId", out var typeId) && !string.IsNullOrWhiteSpace(typeId) && await _types.FindByIdAsync(typeId.ToString().Trim()) is { } type)
+
+        {
+
+            AgreementTypeService.Apply(type, model);
+
+        }
+
+        
 
         if (Request.Query.TryGetValue("accountId", out var accountId) && !string.IsNullOrWhiteSpace(accountId))
         {
@@ -183,4 +199,50 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     [Admin("agreements/delete/{id}", "AgreementsDelete")]
     public Task<IActionResult> Delete(string id)
         => DeleteAsync(id);
+
+    [HttpPost]
+    [Admin("agreements/lifecycle/{id}", "AgreementsLifecycle")]
+    public async Task<IActionResult> Lifecycle(string id, AgreementAction move, [FromServices] IAgreementLifecycleService lifecycle)
+    {
+        if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
+        {
+            return Forbid();
+        }
+
+        var result = await lifecycle.ApplyAsync(id, move);
+
+        if (result.Succeeded)
+        {
+            await Notifier.SuccessAsync(H["The agreement is now {0}.", result.Agreement.Status]);
+        }
+        else
+        {
+            await Notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+        }
+
+        return RedirectToAction(nameof(Edit), new { id });
+    }
+
+    [HttpPost]
+    [Admin("agreements/renew/{id}", "AgreementsRenew")]
+    public async Task<IActionResult> Renew(string id, [FromServices] IAgreementRenewalService renewals)
+    {
+        if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.RenewAgreements))
+        {
+            return Forbid();
+        }
+
+        var result = await renewals.RenewAsync(id);
+
+        if (!result.Succeeded)
+        {
+            await Notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        await Notifier.SuccessAsync(H["The agreement has been renewed as {0}.", result.Created.Number]);
+
+        return RedirectToAction(nameof(Edit), new { id = result.Created.ItemId });
+    }
 }

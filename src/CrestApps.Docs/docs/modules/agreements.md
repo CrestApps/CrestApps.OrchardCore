@@ -90,3 +90,57 @@ With Notifications on, `AgreementAccountManagerNotifier` sends the account's man
 Tickets is a consumer: its terms are `TicketAgreementTerms` (the desks and ticket types it covers, the service-level policy of its tickets) with a **Tickets** panel, a new ticket takes the agreement that covers it, and its billable time counts against the hours (see [Tickets](./tickets/integrations.md#agreements)).
 
 Work Orders is one consumer: its visit schedules are `WorkOrderAgreementTerms` with a **Visits** panel, and the billable labor of its completed work orders counts against the hours (see [Work Orders](./work-orders.md#service-agreements)).
+
+## Kinds and types
+
+An agreement has a `Kind`, one of the kinds registered with `AddAgreementKind` (`IAgreementKind`). Agreements registers seven: `RecurringService`, `BlockHours`, `Retainer`, `PerIncident`, `TimeAndMaterials`, `FixedPrice` and `Umbrella`. A kind nobody registered is refused; an agreement made before kinds has none. Only `Umbrella` changes how coverage ranks.
+
+An `AgreementType` (**Content > Agreements > Types**, permission `ManageAgreementTypes`) is a template: kind, term in months, rounding, currency, entitlements and coverage rules. `IAgreementTypeService.NewFromTypeAsync` (and **New Agreement** on a type's row, `agreements/create?typeId=...`) copies the template onto a new agreement, with new entitlement ids; later changes to the type don't reach it. The `AgreementTypes` recipe and deployment steps carry types.
+
+## Entitlements
+
+`Agreement.Entitlements` lists what the agreement gives (`AgreementEntitlement`):
+
+| Value | Meaning |
+| --- | --- |
+| `Kind` | `Hours` (amount in minutes), `Money` (in the agreement's `Currency`), `Incidents` (a count) or `Unlimited` (covered with no balance) |
+| `Period` | `Term` (one block for the agreement), `Month`, `Quarter` or `Year` (calendar periods in the agreement's time zone; a clipped first or last period gets the full allowance) |
+| `Rollover` | `Mode` `None`, `Carry` or `CarryCapped` (at most `CapPercent` of the allowance, rounded down to the unit), and `ExpiresAfterPeriods` (empty: a carried amount never expires while the agreement runs). Ignored for `Term` and `Unlimited` |
+| `Purchases` | Top-ups, each valid from `From` to `To`; they never roll over |
+| `TopUp` | The automatic top-up: a purchase of `Amount` valid `ValidMonths`, bought once per threshold and period when the share used passes `ThresholdPercent`, billed at `Price` |
+| `OverageRate` | The price of an hour past what an Hours entitlement gives, for the Agreements Billing bridge |
+
+The balance stays computed from usage at read time (decision D-06): `IAgreementBalanceService.GetEntitlementBalancesAsync` runs `EntitlementCalculator`, which draws each entry, in start order and after rounding (Hours and Unlimited only), from carried amounts (oldest first), then the period's allowance, then purchases valid on its day (earliest end first); the rest is overage. `AgreementUsage` carries a `Unit` (`Minutes`, `Money`, `Incidents`) and `Quantity`; an entry draws the entitlement it names (`EntitlementId`) or the first of its unit (time draws an Unlimited entitlement before an Hours one). Usage providers: Tickets reports billable ticket time (minutes) and one incident per ticket solved under an agreement with an Incidents entitlement; Invoicing Billing reports billable items charged to an agreement (`AgreementCharge` in the item's properties) as money; Work Orders reports labor.
+
+An agreement without entitlements is read as one Hours entitlement from its earlier `Hours`. The resumable step `Agreements.EntitlementsFromHours` writes that entitlement beside the hours, compares every agreement's balance before and after, keeps the report (`IAgreementShapeState`), logs it and notifies administrators. Until it has verified, an agreement with both reads its hours (decision D-19); the hours are never changed.
+
+## Coverage
+
+`Agreement.CoverageRules` lists `CoverageRule`s: `Include` (covers, or leaves out), `WorkRoleIds`, `TimeStageIds`, `SubjectFilters` (`Kind`, `Values`), `TimeWindow` (a Business Hours schedule, inside or outside its open hours), `SiteIds` and `RateCardId`. A rule matches when every list that names values holds the work's value. Subject filters are registered with `AddCoverageSubjectFilter` (`ICoverageSubjectFilter`): Agreements gives `RecordKind`; Tickets gives `Desk`, `TicketType` (compared without case) and `Category`.
+
+`IAgreementCoverageService.ResolveAsync(CoverageRequest)` returns a `CoverageDecision` (`AgreementId`, `EntitlementId`, `RateCardId`, `Reason`). Among the account's active agreements in force on the work date with a matching include rule, it ranks non-umbrella first, then the most specific matching include rule (the number of criterion kinds it names), the earliest start, the account's default agreement (`IsAccountDefault`) and the lowest number; the first one no exclude rule matches wins. The reason is `no-agreement-in-force`, `not-covered`, `excluded-by-{id}`, `non-umbrella-first`, `most-specific`, `earliest-start`, `account-default`, `lowest-number` or `only-match`. A request without an account or work date is refused.
+
+Tickets' `ITicketAgreementResolver` is an adapter of the coverage service for new tickets; time is still charged to the ticket's agreement when it is logged, and past usage never moves. Until the resumable step `Tickets.AgreementCoverageFromTerms` has written and verified each agreement's ticket terms as one include rule limited to tickets (with its desks and types), the terms are read as that rule. `AgreementCoverageIndex` (one row per criterion value) finds the agreements naming a work role, stage, subject value or rate card; a work role or rate card a rule names can't be deleted. Agreements is the Rates scope `Agreement`.
+
+## Recurring lines and quantity sources
+
+`Agreement.Additions` lists recurring lines (`AgreementAddition`): description, product, a fixed `Quantity` or a `QuantitySource`, `UnitPrice`, `UnitCost`, `Frequency` (`Month`, `Quarter`, `Year`), `Timing` (`Advance`, `Arrears`), `ProRata` (`None`, `Daily`) and optional `Start` and `End`. Quantity sources are registered with `AddAdditionQuantitySource` (`IAdditionQuantitySource`); Accounts registers `AccountContacts`, the number of the account's members. `AgreementAdditionCalculator` reads a quantity on the run day and computes a period's charge, whole or by its share of days. The Recurring Lines card shows only to users with `ViewAgreementFinancials`.
+
+## Life cycle, renewals, amendments and top-ups
+
+The states are `Draft`, `PendingSignature`, `Active`, `Paused` (shown as Suspended), `Expired`, `Canceled` (shown as Cancelled) and `Renewed`; `AgreementStates.Moves` is the `TransitionTable`. `IAgreementLifecycleService.ApplyAsync` activates, sends for signature, signs, suspends, resumes or cancels. `IAgreementRenewalService.RenewAsync` makes a new version (`Version`, `ParentAgreementId`, `RenewedById`) starting the day after the end, with the recurring lines' prices raised by the uplift (`RenewalPolicy`), and marks the old one `Renewed`; the background task renews agreements that renew on their own instead of expiring them. `IAgreementAmendmentService.AmendAsync` changes an agreement and keeps an `AgreementAmendment` (number, effective day, reason, changes, terms before and after); usage already counted never moves. `IAgreementTopUpService` buys top-ups by hand or once per threshold and period (`TopUpKey`), under a lock of the agreement; a registered `IAgreementTopUpCharger` charges it, and a failure is recorded as a payment issue when a payment issue recorder is on, otherwise the account manager is told.
+
+Observers (`IAgreementObserver`) hear `OnStatusChangedAsync`, `OnRenewedAsync`, `OnAmendedAsync`, `OnThresholdReachedAsync` (each entitlement but the hours, at 80% and 100%), `OnToppedUpAsync`, `OnTopUpFailedAsync` and `OnMilestoneBillableAsync`, besides `OnExpiringAsync` and `OnHoursUsedAsync`.
+
+## Agreements Billing
+
+The feature `CrestApps.OrchardCore.Agreements.Billing` bridges to Invoicing (Recurring and Billing). `AgreementBillingService` keeps one recurring plan per active agreement with recurring lines (its schedule from the first line's frequency and timing), runs it with each line's quantity read on the run day (a line whose source can't tell is left out of that run and logged), and posts the overage of closed Hours periods (at `OverageRate`), due milestones and top-ups as billable items whose ids are derived from their source, so each is made once. It registers an `IEstimateConversionTarget` (an accepted estimate's section whose name starts with "Recurring" becomes a draft agreement's recurring lines) and an `IInvoiceGroupingPolicy` (billable items grouped by agreement). Its background task runs hourly.
+
+## Health and profitability
+
+Agreements gives Accounts two health signals: `AgreementConsumption` (full up to 80% of the most used entitlement's period, none at 130%) and `AgreementRenewal` (falling as an agreement that doesn't renew on its own nears its end, from 60 days). `AgreementProfitabilityCalculator` computes the profitability read model of a period: billed revenue by kind against time (each entry's cost rounded to the cent), expenses and parts, with the effective hourly rate and the margin.
+
+## Workflows and data
+
+With Workflows on, the events are Agreement Created, Updated, Deleted, Status Changed, Activated, Suspended, Expiring, Expired, Renewed, Amended, Threshold Reached, Exhausted, Topped Up and Milestone Billable, and Agreement Type Created, Updated and Deleted; the tasks are Change Agreement Status, Renew Agreement and Top Up Agreement. With Data Pipelines on, the **Agreements** data source has the agreement register, agreement types and amendments (`ViewAgreements`), and the recurring lines (`ViewAgreementFinancials`). The recipe and deployment steps are `Agreements`, `AgreementTypes` and `AgreementAmendments`.
+

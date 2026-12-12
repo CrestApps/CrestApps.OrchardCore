@@ -1,0 +1,158 @@
+@model AgreementLifecycleViewModel
+@using System.Globalization
+@{
+    string StatusName(AgreementStatus status) => status switch
+    {
+        AgreementStatus.Active => T["Active"].Value,
+        AgreementStatus.PendingSignature => T["Pending signature"].Value,
+        AgreementStatus.Paused => T["Suspended"].Value,
+        AgreementStatus.Expired => T["Expired"].Value,
+        AgreementStatus.Canceled => T["Cancelled"].Value,
+        AgreementStatus.Renewed => T["Renewed"].Value,
+        _ => T["Draft"].Value,
+    };
+    string ActionName(CrestApps.OrchardCore.Agreements.Services.AgreementAction action) => action switch
+    {
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Activate => T["Activate"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.SendForSignature => T["Send for Signature"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Sign => T["Mark as Signed"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Suspend => T["Suspend"].Value,
+        CrestApps.OrchardCore.Agreements.Services.AgreementAction.Resume => T["Resume"].Value,
+        _ => T["Cancel Agreement"].Value,
+    };
+}
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <p class="mb-2">
+            <span class="badge text-bg-light border fw-normal">@StatusName(Model.Status)</span>
+            <span class="badge ta-badge fw-normal">@T["Version {0}", Model.Version]</span>
+            @if (!string.IsNullOrEmpty(Model.ParentAgreementId))
+            {
+                <a asp-action="Edit" asp-controller="Agreements" asp-route-id="@Model.ParentAgreementId" class="ms-2">@T["Earlier version"]</a>
+            }
+            @if (!string.IsNullOrEmpty(Model.RenewedById))
+            {
+                <a asp-action="Edit" asp-controller="Agreements" asp-route-id="@Model.RenewedById" class="ms-2">@T["Renewal"]</a>
+            }
+        </p>
+        @if (!string.IsNullOrEmpty(Model.AgreementId) && (Model.Actions.Count > 0 || Model.CanRenew))
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var action in Model.Actions)
+                {
+                    <button type="submit"
+                            class="btn btn-sm @(action is CrestApps.OrchardCore.Agreements.Services.AgreementAction.Cancel ? "btn-outline-danger" : "btn-outline-secondary")"
+                            formaction="@Url.Action("Lifecycle", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId, move = action })"
+                            data-url-af="RemoveUrl UnsafeUrl"
+                            data-title="@ActionName(action)"
+                            data-message="@T["Move this agreement? Changes on this page that aren't saved are lost."]"
+                            data-ok-text="@T["Yes"]"
+                            data-cancel-text="@T["Cancel"]">@ActionName(action)</button>
+                }
+                @if (Model.CanRenew)
+                {
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-primary"
+                            formaction="@Url.Action("Renew", "Agreements", new { area = "CrestApps.OrchardCore.Agreements", id = Model.AgreementId })"
+                            data-url-af="RemoveUrl UnsafeUrl"
+                            data-title="@T["Renew"]"
+                            data-message="@T["Renew this agreement as a new version, its recurring lines raised by the uplift?"]"
+                            data-ok-text="@T["Renew"]"
+                            data-cancel-text="@T["Cancel"]">@T["Renew"]</button>
+                }
+            </div>
+        }
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="AutoRenew" type="checkbox" class="form-check-input" />
+            <label asp-for="AutoRenew" class="form-check-label">@T["Renew on its own at its end"]</label>
+            <span class="hint dashed">@T["The renewal is a new version starting the day after the end, linked to this one."]</span>
+        </div>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="UpliftPercent" class="ocat-label">@T["Uplift on renewal, in percent"]</label>
+    <div class="ocat-limited">
+        <input asp-for="UpliftPercent" type="number" step="0.01" class="form-control" />
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="RenewalTermMonths" class="ocat-label">@T["Renewal term in months"]</label>
+    <div class="ocat-limited">
+        <input asp-for="RenewalTermMonths" type="number" min="1" class="form-control" />
+        <span class="hint">@T["Empty repeats the agreement's own length."]</span>
+    </div>
+</div>
+<hr />
+<p class="fw-semibold mb-2">@T["Milestones"]</p>
+@for (var i = 0; i < Model.Milestones.Count; i++)
+{
+    var row = Model.Milestones[i];
+    <fieldset class="border rounded p-3 mb-3">
+        <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(row.IsNew ? T["Add a Milestone"] : T["Milestone {0}", row.Name])</legend>
+        <input type="hidden" asp-for="Milestones[i].Id" />
+        <input type="hidden" asp-for="Milestones[i].IsNew" />
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Milestones[i].Name" class="ocat-label">@T["Name"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Milestones[i].Name" class="form-control" />
+                @if (!row.IsNew && row.Status != MilestoneStatus.Pending)
+                {
+                    <span class="hint">@(row.Status == MilestoneStatus.Billed ? T["Billed."] : T["Billable: waiting to be invoiced."])</span>
+                }
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Milestones[i].Amount" class="ocat-label">@T["Amount"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Milestones[i].Amount" type="number" step="0.01" min="0" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Milestones[i].DueDate" class="ocat-label">@T["Billable on"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Milestones[i].DueDate" type="date" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Milestones[i].DueOn" class="ocat-label">@T["Or when achieved"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Milestones[i].DueOn" class="form-control" />
+                <span class="hint">@T["A project milestone, as Kind:Id."]</span>
+            </div>
+        </div>
+        @if (!row.IsNew)
+        {
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <div class="form-check">
+                        <input asp-for="Milestones[i].Remove" type="checkbox" class="form-check-input" />
+                        <label asp-for="Milestones[i].Remove" class="form-check-label">@T["Remove this milestone"]</label>
+                    </div>
+                </div>
+            </div>
+        }
+    </fieldset>
+}
+@if (Model.Amendments.Count > 0)
+{
+    <hr />
+    <p class="fw-semibold mb-2">@T["Amendments"]</p>
+    <ul class="mb-0">
+        @foreach (var amendment in Model.Amendments)
+        {
+            <li>
+                <span class="fw-semibold">@T["Amendment {0}", amendment.Sequence]</span>
+                <span class="text-body-secondary">@amendment.EffectiveDate.ToString("d", CultureInfo.CurrentCulture)</span>
+                @amendment.Reason
+                @if (amendment.Changes.Count > 0)
+                {
+                    <span class="hint d-block">@string.Join("; ", amendment.Changes)</span>
+                }
+            </li>
+        }
+    </ul>
+}

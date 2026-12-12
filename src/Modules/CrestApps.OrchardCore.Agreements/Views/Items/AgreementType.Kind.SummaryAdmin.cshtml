@@ -1,0 +1,6 @@
+@model AgreementTypeKindViewModel
+<span class="badge ta-badge fw-normal">@Model.KindName</span>
+@if (!Model.Type.Enabled)
+{
+    <span class="badge text-bg-light border fw-normal">@T["Not offered"]</span>
+}

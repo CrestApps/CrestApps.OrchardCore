@@ -77,6 +77,24 @@ internal sealed class AgreementAccountManagerNotifier : IAgreementObserver
         }, cancellationToken);
     }
 
+    public async Task OnTopUpFailedAsync(Agreement agreement, AgreementEntitlement entitlement, EntitlementPurchase purchase, string reason, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        // Finance follows a payment issue when a recorder is on; otherwise the account manager is told.
+        if (_services.GetService<CrestApps.OrchardCore.Transactions.Services.IPaymentIssueRecorder>() is not null)
+        {
+            return;
+        }
+
+        await NotifyAsync(agreement, AgreementsConstants.NotificationTypes.Hours, account => new NotificationMessage
+        {
+            Subject = S["The top-up of agreement {0} with {1} couldn't be charged", agreement.Number, account],
+            Summary = S["Charge it by hand: {0}", reason],
+            TextBody = S["The top-up bought for {0} {1} with {2} couldn't be charged: {3}", agreement.Number, agreement.Name, account, reason],
+        }, cancellationToken);
+    }
+
     private async Task NotifyAsync(Agreement agreement, string type, Func<string, NotificationMessage> message, CancellationToken cancellationToken)
     {
         if (string.IsNullOrEmpty(agreement.AccountId)

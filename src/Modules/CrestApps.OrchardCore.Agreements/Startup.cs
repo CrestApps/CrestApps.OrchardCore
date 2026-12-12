@@ -10,9 +10,11 @@ using CrestApps.OrchardCore.Agreements.Recipes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
@@ -43,9 +45,25 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementHandler>());
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
         services.AddIndexProvider<AgreementIndexProvider>();
+        services.AddIndexProvider<AgreementTypeIndexProvider>();
+        services.AddIndexProvider<AgreementCoverageIndexProvider>();
+        services.AddIndexProvider<AgreementAmendmentIndexProvider>();
+        services.AddDisplayDriver<Agreement, AgreementLifecycleDisplayDriver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Accounts.Services.IAccountHealthSignalProvider, AgreementHealthSignalProvider>());
+        services.AddRecipeExecutionStep<AgreementAmendmentsRecipeStep>();
+        services.AddScoped<IRecipeStep, AgreementAmendmentsRecipeStepSchema>();
+        services.AddDeployment<AgreementAmendmentsDeploymentSource, AgreementAmendmentsDeploymentStep, AgreementAmendmentsDeploymentStepDisplayDriver>();
+        services.AddDeploymentStepSchema<AgreementAmendmentsDeploymentStepSchema>();
+        services.AddScoped<AgreementCoverageFilterNames>();
+        services.AddDisplayDriver<Agreement, AgreementCoverageDisplayDriver>();
+        services.AddDisplayDriver<Agreement, AgreementAdditionsDisplayDriver>();
+        services.AddDisplayDriver<AgreementType, AgreementTypeDisplayDriver>();
         services.AddDataMigration<AgreementsMigrations>();
+        services.TryAddScoped<IAgreementShapeState, AgreementShapeState>();
+        services.AddResumableStep<AgreementEntitlementsStep>();
         services.AddDisplayDriver<Agreement, AgreementDisplayDriver>();
         services.AddDisplayDriver<Agreement, AgreementHoursDisplayDriver>();
+        services.AddDisplayDriver<Agreement, AgreementEntitlementsDisplayDriver>();
         services.AddNavigationProvider<AgreementsAdminMenu>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementsBackgroundTask>());
         services.AddScoped<IContentDisplayDriver, AccountAgreementsDisplayDriver>();
@@ -54,6 +72,10 @@ public sealed class Startup : StartupBase
         services.AddScoped<IRecipeStep, AgreementsRecipeStepSchema>();
         services.AddDeployment<AgreementsDeploymentSource, AgreementsDeploymentStep, AgreementsDeploymentStepDisplayDriver>();
         services.AddDeploymentStepSchema<AgreementsDeploymentStepSchema>();
+        services.AddRecipeExecutionStep<AgreementTypesRecipeStep>();
+        services.AddScoped<IRecipeStep, AgreementTypesRecipeStepSchema>();
+        services.AddDeployment<AgreementTypesDeploymentSource, AgreementTypesDeploymentStep, AgreementTypesDeploymentStepDisplayDriver>();
+        services.AddDeploymentStepSchema<AgreementTypesDeploymentStepSchema>();
     }
 }
 
@@ -68,6 +90,8 @@ public sealed class AgreementNotificationsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IAgreementObserver, AgreementAccountManagerNotifier>();
+        services.AddScoped<IAgreementShapeReportObserver, AgreementShapeReportNotifier>();
+        services.AddScoped<IAgreementObserver, AgreementTopUpFailureRecorder>();
         services.AddNotificationType(
             AgreementsConstants.NotificationTypes.Hours,
             LocalizationSource.Create<AgreementNotificationsStartup>("Agreement hours"),
@@ -106,6 +130,9 @@ internal sealed class AgreementsPermissionsProvider : IPermissionProvider
     [
         AgreementsPermissions.ManageAgreements,
         AgreementsPermissions.ViewAgreements,
+        AgreementsPermissions.ManageAgreementTypes,
+        AgreementsPermissions.RenewAgreements,
+        AgreementsPermissions.ViewAgreementFinancials,
     ];
 
     /// <inheritdoc/>
@@ -139,4 +166,30 @@ public sealed class AgreementsBackgroundTask : IBackgroundTask
     /// <inheritdoc/>
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementLifecycle>().RunAsync(cancellationToken);
+}
+
+/// <summary>
+/// Registers agreements as a rate card scope, and keeps the work roles and rate cards coverage rules name from being
+/// deleted.
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Rates.RatesConstants.Features.Rates)]
+public sealed class RatesStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRateScope<AgreementRateScopeProvider>(CrestApps.OrchardCore.Rates.RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"));
+        services.AddRateUsage<AgreementCoverageRateUsage>();
+    }
+}
+
+/// <summary>
+/// Lets coverage rules name a time window: inside or outside a Business Hours schedule's open hours.
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.BusinessHours.BusinessHoursConstants.Features.BusinessHours)]
+public sealed class BusinessHoursStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<IAgreementTimeWindow, BusinessHoursTimeWindow>();
 }

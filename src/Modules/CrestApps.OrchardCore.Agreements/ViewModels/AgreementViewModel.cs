@@ -62,6 +62,22 @@ public class AgreementViewModel
     public string Notes { get; set; }
 
     /// <summary>
+    /// Gets or sets the agreement kind.
+    /// </summary>
+    public string Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency of its amounts.
+    /// </summary>
+    public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kinds to pick from.
+    /// </summary>
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public IEnumerable<SelectListItem> Kinds { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the time zones to choose from.
     /// </summary>
     [BindNever]

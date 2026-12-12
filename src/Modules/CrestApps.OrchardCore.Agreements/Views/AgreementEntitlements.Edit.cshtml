@@ -1,0 +1,206 @@
+@model AgreementEntitlementsViewModel
+@using System.Globalization
+@{
+    Microsoft.AspNetCore.Html.IHtmlContent Amount(EntitlementKind kind, decimal value)
+        => kind == EntitlementKind.Hours
+            ? T["{0} hours", (value / 60).ToString("0.##", CultureInfo.CurrentCulture)]
+            : new Microsoft.AspNetCore.Html.HtmlString(value.ToString(kind == EntitlementKind.Money ? "N2" : "0.##", CultureInfo.CurrentCulture));
+}
+<div class="ocat-limited-wrapper" asp-validation-class-for="RoundingMinutes">
+    <label asp-for="RoundingMinutes" class="ocat-label">@T["Round each entry up to"]</label>
+    <div class="ocat-limited">
+        <select asp-for="RoundingMinutes" class="form-select">
+            <option value="0">@T["Don't round"]</option>
+            <option value="6">@T["6 minutes"]</option>
+            <option value="15">@T["15 minutes"]</option>
+            <option value="30">@T["30 minutes"]</option>
+        </select>
+        <span class="hint">@T["Applies to time drawn from hours and unlimited entitlements; money and incidents are never rounded."]</span>
+    </div>
+</div>
+@for (var i = 0; i < Model.Rows.Count; i++)
+{
+    var row = Model.Rows[i];
+    var isNew = string.IsNullOrEmpty(row.Id);
+    var balance = Model.Balances.FirstOrDefault(item => item.Entitlement.Id == row.Id);
+    <fieldset class="border rounded p-3 mb-3" data-entitlement-row="@i">
+        <legend class="float-none w-auto px-2 fs-6 fw-semibold">@(isNew ? T["Add an Entitlement"] : T["Entitlement {0}", string.IsNullOrEmpty(row.Name) ? row.Kind?.ToString() : row.Name])</legend>
+        <input type="hidden" asp-for="Rows[i].Id" />
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].Kind" class="ocat-label">@T["Gives"]</label>
+            <div class="ocat-limited">
+                <select asp-for="Rows[i].Kind" class="form-select">
+                    <option value="">@(isNew ? T["Nothing to add"] : T["Choose what it gives"])</option>
+                    <option value="@EntitlementKind.Hours">@T["Hours"]</option>
+                    <option value="@EntitlementKind.Money">@T["Money"]</option>
+                    <option value="@EntitlementKind.Incidents">@T["Incidents"]</option>
+                    <option value="@EntitlementKind.Unlimited">@T["Unlimited"]</option>
+                </select>
+                <span class="hint">@T["Hours are drawn by time charged to the agreement, money by what is billed under it, incidents by tickets solved under it."]</span>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].Name" class="ocat-label">@T["Name"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].Name" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].Amount" class="ocat-label">@T["Amount"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].Amount" type="number" step="0.01" min="0" class="form-control" />
+                <span class="hint">@T["Hours for hours, an amount in the agreement's currency for money, a count for incidents; for the whole agreement or each period. Unlimited needs none."]</span>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].Period" class="ocat-label">@T["Period"]</label>
+            <div class="ocat-limited">
+                <select asp-for="Rows[i].Period" class="form-select">
+                    <option value="@EntitlementPeriod.Term">@T["The whole agreement (a block)"]</option>
+                    <option value="@EntitlementPeriod.Month">@T["Each month"]</option>
+                    <option value="@EntitlementPeriod.Quarter">@T["Each quarter"]</option>
+                    <option value="@EntitlementPeriod.Year">@T["Each year"]</option>
+                </select>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].RolloverMode" class="ocat-label">@T["Unused amount"]</label>
+            <div class="ocat-limited">
+                <select asp-for="Rows[i].RolloverMode" class="form-select">
+                    <option value="@RolloverMode.None">@T["Expires at the end of the period"]</option>
+                    <option value="@RolloverMode.Carry">@T["Carries into the next period"]</option>
+                    <option value="@RolloverMode.CarryCapped">@T["Carries up to a share of the allowance"]</option>
+                </select>
+                <span class="hint">@T["Carried amounts are used first, oldest first, then the period's allowance, then purchases. A block never carries."]</span>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].CapPercent" class="ocat-label">@T["Most carried, in percent"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].CapPercent" type="number" min="1" max="100" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].ExpiresAfterPeriods" class="ocat-label">@T["Carried amounts expire after"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].ExpiresAfterPeriods" type="number" min="1" class="form-control" />
+                <span class="hint">@T["Periods after the one they came from; empty keeps them while the agreement runs."]</span>
+            </div>
+        </div>
+        <div class="ocat-wrapper">
+            <div class="ocat-end-offset">
+                <div class="form-check">
+                    <input asp-for="Rows[i].TopUpEnabled" type="checkbox" class="form-check-input" />
+                    <label asp-for="Rows[i].TopUpEnabled" class="form-check-label">@T["Top up automatically"]</label>
+                    <span class="hint dashed">@T["Buys the amount below once a period when the share used passes the threshold, and bills its price."]</span>
+                </div>
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].TopUpThresholdPercent" class="ocat-label">@T["Top-up threshold, in percent"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].TopUpThresholdPercent" type="number" min="1" max="100" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].TopUpAmount" class="ocat-label">@T["Top-up amount"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].TopUpAmount" type="number" step="0.01" min="0" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].TopUpValidMonths" class="ocat-label">@T["Top-up valid for, in months"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].TopUpValidMonths" type="number" min="1" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="Rows[i].TopUpPrice" class="ocat-label">@T["Top-up price"]</label>
+            <div class="ocat-limited">
+                <input asp-for="Rows[i].TopUpPrice" type="number" step="0.01" min="0" class="form-control" />
+            </div>
+        </div>
+        @if (!isNew)
+        {
+            @if (row.Purchases.Count > 0)
+            {
+                <div class="ocat-wrapper">
+                    <div class="ocat-end-offset">
+                        <p class="mb-1 fw-semibold">@T["Purchases"]</p>
+                        <ul class="mb-0">
+                            @foreach (var purchase in row.Purchases)
+                            {
+                                var left = balance?.Purchases.FirstOrDefault(item => item.PurchaseId == purchase.Id);
+                                <li>@Amount(row.Kind ?? EntitlementKind.Hours, purchase.Amount), @purchase.From.ToString("d", CultureInfo.CurrentCulture) – @purchase.To.ToString("d", CultureInfo.CurrentCulture)@if (left is not null) { <span class="text-body-secondary"> · @T["{0} left", Amount(row.Kind ?? EntitlementKind.Hours, left.Left)]</span> }</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            }
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Rows[i].PurchaseAmount" class="ocat-label">@T["Add a purchase"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="Rows[i].PurchaseAmount" type="number" step="0.01" class="form-control" placeholder="@T["Amount"]" />
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Rows[i].PurchaseFrom" class="ocat-label">@T["Purchase valid from"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="Rows[i].PurchaseFrom" type="date" class="form-control" />
+                </div>
+            </div>
+            <div class="ocat-limited-wrapper">
+                <label asp-for="Rows[i].PurchaseTo" class="ocat-label">@T["Purchase valid through"]</label>
+                <div class="ocat-limited">
+                    <input asp-for="Rows[i].PurchaseTo" type="date" class="form-control" />
+                </div>
+            </div>
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <div class="form-check">
+                        <input asp-for="Rows[i].Remove" type="checkbox" class="form-check-input" />
+                        <label asp-for="Rows[i].Remove" class="form-check-label">@T["Remove this entitlement"]</label>
+                        <span class="hint dashed">@T["The usage already counted stays on the agreement."]</span>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (balance?.Current is { } current && row.Kind is { } kind)
+        {
+            var share = Math.Min(100, current.UsedShare * 100);
+            <div class="ocat-wrapper">
+                <div class="ocat-end-offset">
+                    <hr />
+                    <p class="mb-1">
+                        @if (kind == EntitlementKind.Unlimited)
+                        {
+                            @T["Used {0}, all covered", Amount(EntitlementKind.Hours, current.Used)]
+                        }
+                        else
+                        {
+                            @T["Used {0} of {1}", Amount(kind, current.Used), Amount(kind, current.Available)]
+                        }
+                        <span class="text-body-secondary">(@current.Start.ToString("d", CultureInfo.CurrentCulture)@(current.End is { } end ? " – " + end.ToString("d", CultureInfo.CurrentCulture) : null))</span>
+                    </p>
+                    @if (kind != EntitlementKind.Unlimited)
+                    {
+                        <div class="progress mb-2" role="progressbar" aria-label="@T["Share used"]" aria-valuenow="@((int)share)" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar @(current.UsedShare >= 1 ? "bg-danger" : current.UsedShare >= 0.8 ? "bg-warning" : null)" style="width: @((int)share)%"></div>
+                        </div>
+                        <p class="small text-body-secondary mb-0">
+                            @T["Left: {0}", Amount(kind, current.Left)]
+                            @if (current.CarriedIn > 0)
+                            {
+                                <span class="ms-2">@T["Carried in: {0}", Amount(kind, current.CarriedIn)]</span>
+                            }
+                            @if (current.Overage > 0)
+                            {
+                                <span class="text-danger ms-2">@T["Over by {0}, billable", Amount(kind, current.Overage)]</span>
+                            }
+                        </p>
+                    }
+                </div>
+            </div>
+        }
+    </fieldset>
+}

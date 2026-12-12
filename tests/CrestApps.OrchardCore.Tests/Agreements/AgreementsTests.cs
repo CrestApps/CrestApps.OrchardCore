@@ -205,7 +205,7 @@ public sealed class AgreementsTests
                     configure?.Invoke(services);
                 },
                 AgreementsIndexSchema.CreateAsync,
-                [new AgreementIndexProvider()],
+                [new AgreementIndexProvider(), new AgreementTypeIndexProvider(), new AgreementCoverageIndexProvider(), new AgreementAmendmentIndexProvider()],
                 [AgreementsConstants.CollectionName]);
 
             return kit;
