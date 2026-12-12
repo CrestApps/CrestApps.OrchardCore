@@ -27,6 +27,7 @@ public sealed class BookingCapacityService
     private readonly ILogger _logger;
     private readonly IBookingSlotFilter[] _slotFilters;
     private readonly IBookingReservationHandler[] _reservationHandlers;
+    private readonly BookingWaitlistService _waitlist;
 
     private TimeZoneInfo _timeZone;
 
@@ -39,7 +40,8 @@ public sealed class BookingCapacityService
         IClock clock,
         ILogger<BookingCapacityService> logger,
         IEnumerable<IBookingSlotFilter> slotFilters = null,
-        IEnumerable<IBookingReservationHandler> reservationHandlers = null)
+        IEnumerable<IBookingReservationHandler> reservationHandlers = null,
+        BookingWaitlistService waitlist = null)
     {
         _slots = slots;
         _bookings = bookings;
@@ -50,6 +52,7 @@ public sealed class BookingCapacityService
         _logger = logger;
         _slotFilters = slotFilters?.ToArray() ?? [];
         _reservationHandlers = reservationHandlers?.ToArray() ?? [];
+        _waitlist = waitlist;
     }
 
     /// <summary>
@@ -97,7 +100,14 @@ public sealed class BookingCapacityService
     /// Returns how much is left on each of the dates or times, counting what the cart's own unpaid orders hold as its own, so
     /// a page can say which times of a series are full.
     /// </summary>
-    public async Task<IReadOnlyDictionary<string, int>> GetRemainingByKeyAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, string cartId, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyDictionary<string, int>> GetRemainingByKeyAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, string cartId, CancellationToken cancellationToken = default)
+        => GetRemainingByKeyAsync(contentItemId, part, slotKeys, cartId, waitlistEntryId: null, cancellationToken);
+
+    /// <summary>
+    /// Returns how much is left on each of the dates or times, counting what the cart's own unpaid orders hold as its own,
+    /// and the places offered to the waitlist entry the line books, while its offer is open.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, int>> GetRemainingByKeyAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, string cartId, string waitlistEntryId, CancellationToken cancellationToken = default)
     {
         var result = new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -109,6 +119,9 @@ public sealed class BookingCapacityService
         var slots = await _slots.ListAsync(contentItemId, slotKeys, cancellationToken);
         var own = await _bookings.ListHeldByCartAsync(cartId, contentItemId, cancellationToken);
         var closed = await GetClosedKeysAsync(contentItemId, part, slotKeys, cancellationToken);
+        var offer = _waitlist is null || string.IsNullOrEmpty(waitlistEntryId)
+            ? null
+            : await _waitlist.FindOfferAsync(new Booking { WaitlistEntryId = waitlistEntryId, ContentItemId = contentItemId, SlotKeys = [.. slotKeys] }, cancellationToken);
 
         foreach (var key in slotKeys)
         {
@@ -119,7 +132,7 @@ public sealed class BookingCapacityService
             // shows that time as taken.
             var left = closed.Contains(key) && ownSeats == 0 ? 0 : slot is null
                 ? part.Kind == BookingKind.Departure ? 0 : Math.Max(0, part.Capacity)
-                : slot.Closed ? 0 : slot.Remaining + ownSeats;
+                : slot.Closed ? 0 : slot.Remaining + ownSeats + GetOfferedSeats(offer, slot);
 
             result[key] = result.TryGetValue(key, out var known) ? Math.Min(known, left) : left;
         }
@@ -142,6 +155,8 @@ public sealed class BookingCapacityService
             return false;
         }
 
+        BookingWaitlistEntry offer;
+
         await using (locker)
         {
             if ((await GetClosedKeysAsync(booking.ContentItemId, part, booking.SlotKeys, cancellationToken)).Count > 0)
@@ -151,6 +166,9 @@ public sealed class BookingCapacityService
 
             var slots = (await _slots.ListAsync(booking.ContentItemId, booking.SlotKeys, cancellationToken)).ToList();
             var timeZone = await GetTimeZoneAsync();
+
+            // Places offered to the person from a date's waitlist are theirs to book, and only theirs.
+            offer = _waitlist is null ? null : await _waitlist.FindOfferAsync(booking, cancellationToken);
             var created = new List<BookingSlot>();
 
             foreach (var key in booking.SlotKeys)
@@ -178,7 +196,7 @@ public sealed class BookingCapacityService
                     slots.Add(slot);
                 }
 
-                if (slot.Closed || slot.Remaining < booking.Seats)
+                if (slot.Closed || slot.Remaining + GetOfferedSeats(offer, slot) < booking.Seats)
                 {
                     return false;
                 }
@@ -197,6 +215,7 @@ public sealed class BookingCapacityService
             {
                 var slot = slots.First(candidate => string.Equals(candidate.SlotKey, key, StringComparison.Ordinal));
 
+                slot.Offered = Math.Max(0, slot.Offered - GetOfferedSeats(offer, slot));
                 slot.Held += booking.Seats;
                 slot.ModifiedUtc = now;
 
@@ -210,8 +229,19 @@ public sealed class BookingCapacityService
                 }
             }
 
+            if (offer is not null)
+            {
+                await _waitlist.MarkBookedAsync(offer, booking, cancellationToken);
+            }
+
             // Written before the lock is let go, so the next checkout sees what this one holds.
             await _session.FlushAsync(cancellationToken);
+        }
+
+        // Places offered and not booked, such as when fewer people booked than were offered them, pass to the next person.
+        if (offer is not null && offer.People > booking.Seats)
+        {
+            await _waitlist.OfferAsync(booking.ContentItemId, booking.SlotKeys, cancellationToken);
         }
 
         return true;
@@ -225,12 +255,33 @@ public sealed class BookingCapacityService
     {
         ArgumentNullException.ThrowIfNull(booking);
 
-        await ReleaseAsync(booking, sold: false, cancellationToken);
+        await ReturnHoldAsync(booking, cancellationToken);
 
         foreach (var handler in _reservationHandlers)
         {
             await handler.CancelAsync(booking, cancellationToken);
         }
+    }
+
+    /// <summary>
+    /// Gives back what a booking held so its order can be booked again, such as when the order's lines change: places it
+    /// took from a waitlist offer that is still open are kept for the person again, and the rest is free.
+    /// </summary>
+    public async Task ReturnHoldAsync(Booking booking, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(booking);
+
+        var reopened = _waitlist is null ? null : await _waitlist.ReopenOfferAsync(booking, cancellationToken);
+
+        await ChangeAsync(booking, slot =>
+        {
+            slot.Held = Math.Max(0, slot.Held - booking.Seats);
+
+            if (reopened is not null && string.Equals(slot.SlotKey, reopened.SlotKey, StringComparison.Ordinal))
+            {
+                slot.Offered += reopened.People;
+            }
+        }, freed: true, cancellationToken);
     }
 
     private async Task<bool> ReserveAsync(Booking booking, BookingPart part, CancellationToken cancellationToken)
@@ -300,10 +351,11 @@ public sealed class BookingCapacityService
         {
             slot.Held = Math.Max(0, slot.Held - booking.Seats);
             slot.Sold += booking.Seats;
-        }, cancellationToken);
+        }, freed: false, cancellationToken);
 
     /// <summary>
-    /// Gives a booking's dates back: what it held, or, with <paramref name="sold"/>, what it took.
+    /// Gives a booking's dates back: what it held, or, with <paramref name="sold"/>, what it took. Places that free up on a
+    /// departure are offered to its date's waitlist.
     /// </summary>
     public Task ReleaseAsync(Booking booking, bool sold, CancellationToken cancellationToken = default)
         => ChangeAsync(booking, slot =>
@@ -316,9 +368,9 @@ public sealed class BookingCapacityService
             {
                 slot.Held = Math.Max(0, slot.Held - booking.Seats);
             }
-        }, cancellationToken);
+        }, freed: true, cancellationToken);
 
-    private async Task ChangeAsync(Booking booking, Action<BookingSlot> change, CancellationToken cancellationToken)
+    private async Task ChangeAsync(Booking booking, Action<BookingSlot> change, bool freed, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(booking);
 
@@ -348,11 +400,26 @@ public sealed class BookingCapacityService
         {
             _logger.LogDebug("The dates of booking '{BookingId}' were changed.", booking.ItemId);
         }
+
+        // Offered once the lock is let go: the waitlist takes the same lock.
+        if (freed && _waitlist is not null)
+        {
+            await _waitlist.OfferAsync(booking.ContentItemId, booking.SlotKeys, cancellationToken);
+        }
     }
+
+    // The places a waitlist offer keeps on a date for the person booking from it.
+    private static int GetOfferedSeats(BookingWaitlistEntry offer, BookingSlot slot)
+        => offer is not null && string.Equals(offer.SlotKey, slot.SlotKey, StringComparison.Ordinal)
+            ? Math.Min(offer.People, slot.Offered)
+            : 0;
 
     internal static DateTime? GetStartUtc(string slotKey, TimeZoneInfo timeZone)
         => BookingSchedule.GetStartUtc(slotKey, timeZone);
 
-    private static string GetLockKey(string contentItemId)
+    /// <summary>
+    /// Returns the key of the lock a product's dates are changed under.
+    /// </summary>
+    internal static string GetLockKey(string contentItemId)
         => "BOOKING_SLOTS_" + contentItemId;
 }

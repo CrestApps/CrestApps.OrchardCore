@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Bookings.Models;
+using CrestApps.OrchardCore.Parties.Models;
 
 namespace CrestApps.OrchardCore.Bookings.Services;
 
@@ -35,4 +36,13 @@ public interface IBookingStore : ICatalog<Booking>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The person's bookings.</returns>
     Task<IReadOnlyList<Booking>> ListForPersonAsync(IEnumerable<string> userIds, IEnumerable<string> emails, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the bookings a party attends, such as the camps a child is booked on, the latest date first.
+    /// </summary>
+    /// <param name="party">The party.</param>
+    /// <param name="take">The most to return.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The bookings.</returns>
+    Task<IReadOnlyList<Booking>> ListByAttendeeAsync(PartyRef party, int take, CancellationToken cancellationToken = default);
 }

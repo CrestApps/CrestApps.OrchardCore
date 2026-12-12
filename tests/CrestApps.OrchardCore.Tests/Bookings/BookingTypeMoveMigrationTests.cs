@@ -42,7 +42,7 @@ public sealed class BookingTypeMoveMigrationTests : IAsyncLifetime
             var transaction = await session.BeginTransactionAsync(cancellationToken);
 
             // A new site saves its documents with the new assembly already, so Create is at the last version.
-            Assert.Equal(4, await Migrations(new SchemaBuilder(_store.Configuration, transaction)).CreateAsync());
+            Assert.Equal(5, await Migrations(new SchemaBuilder(_store.Configuration, transaction)).CreateAsync());
 
             await transaction.CommitAsync(cancellationToken);
         }

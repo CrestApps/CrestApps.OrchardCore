@@ -95,6 +95,17 @@ public sealed class BookingPart : ContentPart
     public bool AskForTravelers { get; set; }
 
     /// <summary>
+    /// Gets or sets whether shoppers can join a waitlist for a full departure date, and are offered places that free up.
+    /// </summary>
+    public bool Waitlist { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many hours places offered to someone on the waitlist are kept for them before they pass to the next
+    /// person. An offer never lasts past the date's start.
+    /// </summary>
+    public int WaitlistOfferHours { get; set; } = 24;
+
+    /// <summary>
     /// Gets or sets the calendar whose busy times close the product's dates and times, such as a room's calendar. Used by the
     /// Bookings Calendar feature.
     /// </summary>

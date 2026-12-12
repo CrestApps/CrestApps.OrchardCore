@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Bookings.Indexes;
 using CrestApps.OrchardCore.Bookings.Models;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using YesSql;
@@ -133,6 +134,14 @@ public sealed class BookingStore : DocumentCatalog<Booking, BookingIndex>, IBook
         return [.. found.Values.OrderBy(booking => booking.CreatedUtc)];
     }
 
+    public async Task<IReadOnlyList<Booking>> ListByAttendeeAsync(PartyRef party, int take, CancellationToken cancellationToken = default)
+        => party.IsEmpty
+            ? []
+            : [.. await Session.Query<Booking, BookingAttendeeIndex>(index => index.PartyKind == party.Kind && index.PartyId == party.Id, collection: CollectionName)
+                .OrderByDescending(index => index.StartsUtc)
+                .Take(Math.Clamp(take, 1, MaxBookingsPerPerson))
+                .ListAsync(cancellationToken)];
+
     public async Task<IReadOnlyList<Booking>> ListByOrderAsync(string orderId, CancellationToken cancellationToken = default)
         => string.IsNullOrEmpty(orderId)
             ? []
@@ -230,4 +239,153 @@ public sealed class BookingBalanceStore : DocumentCatalog<BookingBalance, Bookin
             .OrderBy(index => index.DueUtc)
             .Take(take)
             .ListAsync(cancellationToken)];
+}
+
+public sealed class BookingWaitlistStore : DocumentCatalog<BookingWaitlistEntry, BookingWaitlistEntryIndex>, IBookingWaitlistStore
+{
+    // A privacy request, or a date's list, reads at most this many entries.
+    private const int MaxEntries = 1000;
+
+    public BookingWaitlistStore(ISession session)
+        : base(session)
+    {
+        CollectionName = BookingsConstants.CollectionName;
+    }
+
+    public async Task<IReadOnlyList<BookingWaitlistEntry>> ListOpenAsync(string contentItemId, IEnumerable<string> slotKeys, CancellationToken cancellationToken = default)
+    {
+        var keys = slotKeys?.Where(key => !string.IsNullOrEmpty(key)).Distinct(StringComparer.Ordinal).ToArray() ?? [];
+
+        if (string.IsNullOrEmpty(contentItemId) || keys.Length == 0)
+        {
+            return [];
+        }
+
+        return [.. await Session.Query<BookingWaitlistEntry, BookingWaitlistEntryIndex>(index =>
+                index.ContentItemId == contentItemId &&
+                index.SlotKey.IsIn(keys) &&
+                (index.Status == BookingWaitlistStatus.Waiting || index.Status == BookingWaitlistStatus.Offered),
+                collection: CollectionName)
+            .OrderBy(index => index.CreatedUtc)
+            .ThenBy(index => index.Id)
+            .Take(MaxEntries)
+            .ListAsync(cancellationToken)];
+    }
+
+    public async Task<IReadOnlyList<BookingWaitlistEntry>> ListExpiredOffersAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default)
+        => [.. await Session.Query<BookingWaitlistEntry, BookingWaitlistEntryIndex>(index =>
+                index.Status == BookingWaitlistStatus.Offered && index.OfferExpiresUtc != null && index.OfferExpiresUtc < utcNow,
+                collection: CollectionName)
+            .OrderBy(index => index.OfferExpiresUtc)
+            .Take(take)
+            .ListAsync(cancellationToken)];
+
+    public async Task<IReadOnlyList<BookingWaitlistEntry>> ListWaitingAsync(int take, CancellationToken cancellationToken = default)
+        => [.. await Session.Query<BookingWaitlistEntry, BookingWaitlistEntryIndex>(index => index.Status == BookingWaitlistStatus.Waiting, collection: CollectionName)
+            .OrderBy(index => index.CreatedUtc)
+            .ThenBy(index => index.Id)
+            .Take(take)
+            .ListAsync(cancellationToken)];
+
+    public async Task<IReadOnlyDictionary<string, (int Waiting, int Offered)>> CountOpenAsync(string contentItemId, CancellationToken cancellationToken = default)
+    {
+        var counts = new Dictionary<string, (int Waiting, int Offered)>(StringComparer.Ordinal);
+
+        if (string.IsNullOrEmpty(contentItemId))
+        {
+            return counts;
+        }
+
+        var open = await Session.QueryIndex<BookingWaitlistEntryIndex>(index =>
+                index.ContentItemId == contentItemId &&
+                (index.Status == BookingWaitlistStatus.Waiting || index.Status == BookingWaitlistStatus.Offered),
+                collection: CollectionName)
+            .Take(MaxEntries)
+            .ListAsync(cancellationToken);
+
+        foreach (var index in open)
+        {
+            var (waiting, offered) = counts.GetValueOrDefault(index.SlotKey);
+
+            counts[index.SlotKey] = index.Status == BookingWaitlistStatus.Offered ? (waiting, offered + 1) : (waiting + 1, offered);
+        }
+
+        return counts;
+    }
+
+    public async Task<(int Count, IReadOnlyList<BookingWaitlistEntry> Entries)> PageAsync(BookingWaitlistQuery query, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        query ??= new BookingWaitlistQuery();
+
+        var entries = Session.Query<BookingWaitlistEntry, BookingWaitlistEntryIndex>(collection: CollectionName);
+
+        if (query.Status is { } status)
+        {
+            entries = entries.Where(index => index.Status == status);
+        }
+        else
+        {
+            entries = entries.Where(index => index.Status == BookingWaitlistStatus.Waiting || index.Status == BookingWaitlistStatus.Offered);
+        }
+
+        if (!string.IsNullOrEmpty(query.ContentItemId))
+        {
+            entries = entries.Where(index => index.ContentItemId == query.ContentItemId);
+        }
+
+        if (!string.IsNullOrEmpty(query.SlotKey))
+        {
+            entries = entries.Where(index => index.SlotKey == query.SlotKey);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var search = query.Search.Trim();
+            var email = search.ToLowerInvariant();
+
+            entries = entries.Where(index => index.CustomerName.StartsWith(search) || index.CustomerEmail.StartsWith(email) || index.Title.StartsWith(search));
+        }
+
+        var count = await entries.CountAsync(cancellationToken);
+        var page = await entries
+            .OrderBy(index => index.StartsUtc)
+            .ThenBy(index => index.CreatedUtc)
+            .ThenBy(index => index.Id)
+            .Skip(skip)
+            .Take(take)
+            .ListAsync(cancellationToken);
+
+        return (count, [.. page]);
+    }
+
+    public async Task<IReadOnlyList<BookingWaitlistEntry>> ListForPersonAsync(IEnumerable<string> userIds, IEnumerable<string> emails, CancellationToken cancellationToken = default)
+    {
+        var users = (userIds ?? []).Where(userId => !string.IsNullOrEmpty(userId)).Distinct(StringComparer.Ordinal).ToArray();
+        var addresses = (emails ?? []).Select(BookingIndex.NormalizeEmail).Where(email => email is not null).Distinct(StringComparer.Ordinal).ToArray();
+        var found = new Dictionary<string, BookingWaitlistEntry>(StringComparer.Ordinal);
+
+        if (users.Length > 0)
+        {
+            foreach (var entry in await Session.Query<BookingWaitlistEntry, BookingWaitlistEntryIndex>(index => index.UserId.IsIn(users), collection: CollectionName)
+                .OrderBy(index => index.CreatedUtc)
+                .Take(MaxEntries)
+                .ListAsync(cancellationToken))
+            {
+                found.TryAdd(entry.ItemId, entry);
+            }
+        }
+
+        if (addresses.Length > 0)
+        {
+            foreach (var entry in await Session.Query<BookingWaitlistEntry, BookingWaitlistEntryIndex>(index => index.CustomerEmail.IsIn(addresses), collection: CollectionName)
+                .OrderBy(index => index.CreatedUtc)
+                .Take(MaxEntries)
+                .ListAsync(cancellationToken))
+            {
+                found.TryAdd(entry.ItemId, entry);
+            }
+        }
+
+        return [.. found.Values.OrderBy(entry => entry.CreatedUtc)];
+    }
 }

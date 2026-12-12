@@ -31,6 +31,11 @@ public sealed class BookingSlot : CatalogItem
     public int Sold { get; set; }
 
     /// <summary>
+    /// Gets or sets how much is kept for people on the date's waitlist who were offered a place and haven't booked it yet.
+    /// </summary>
+    public int Offered { get; set; }
+
+    /// <summary>
     /// Gets or sets the date's own price, in the product's currency, in place of the product's, such as a departure
     /// in high season, or <see langword="null"/>.
     /// </summary>
@@ -43,8 +48,11 @@ public sealed class BookingSlot : CatalogItem
 
     public DateTime ModifiedUtc { get; set; }
 
+    /// <summary>
+    /// Gets how much anyone can still book: the capacity less what is held, sold and offered to the waitlist.
+    /// </summary>
     public int Remaining
-        => Math.Max(0, Capacity - Held - Sold);
+        => Math.Max(0, Capacity - Held - Sold - Offered);
 }
 
 /// <summary>
@@ -145,6 +153,17 @@ public sealed class Booking : CatalogItem
     /// Gets or sets each traveler's details, as the Traveler content type's parts and fields.
     /// </summary>
     public List<JsonObject> Travelers { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets who each person of the booking is, when they're known: a user, a contact, a customer or another party,
+    /// such as the child who attends a camp. A person who isn't linked to anyone has no entry.
+    /// </summary>
+    public List<BookingAttendee> Attendees { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the waitlist entry whose offer the booking took, or <see langword="null"/>.
+    /// </summary>
+    public string WaitlistEntryId { get; set; }
 
     /// <summary>
     /// Gets or sets the cancellation policy as it was when it was booked.

@@ -26,6 +26,7 @@ public sealed class BookingDates
     private readonly IBookingSlotStore _slots;
     private readonly BookingCapacityService _capacity;
     private readonly IClock _clock;
+    private readonly BookingWaitlistService _waitlist;
 
     internal readonly IStringLocalizer S;
 
@@ -36,12 +37,14 @@ public sealed class BookingDates
         IBookingSlotStore slots,
         BookingCapacityService capacity,
         IClock clock,
-        IStringLocalizer<BookingDates> stringLocalizer)
+        IStringLocalizer<BookingDates> stringLocalizer,
+        BookingWaitlistService waitlist = null)
     {
         _slots = slots;
         _capacity = capacity;
         _clock = clock;
         S = stringLocalizer;
+        _waitlist = waitlist;
     }
 
     /// <summary>
@@ -148,6 +151,12 @@ public sealed class BookingDates
         slot.ModifiedUtc = _clock.UtcNow;
 
         await _slots.UpdateAsync(slot, cancellationToken);
+
+        // Places added to a full date, or a date opened again, go to the people waiting for it first.
+        if (_waitlist is not null)
+        {
+            await _waitlist.OfferAsync(slot.ContentItemId, [slot.SlotKey], cancellationToken);
+        }
 
         return null;
     }

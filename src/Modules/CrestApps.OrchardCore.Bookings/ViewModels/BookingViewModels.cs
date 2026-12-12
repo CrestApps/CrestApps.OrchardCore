@@ -45,6 +45,10 @@ public class BookingPartViewModel
 
     public bool AskForTravelers { get; set; }
 
+    public bool Waitlist { get; set; }
+
+    public int WaitlistOfferHours { get; set; } = 24;
+
     [BindNever]
     public string ContentItemId { get; set; }
 
@@ -124,6 +128,35 @@ public class BookingPickerViewModel
     /// Gets or sets the most times a time slot can be booked to repeat, or zero when it can't.
     /// </summary>
     public int MaxOccurrences { get; set; }
+
+    public string ContentItemId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the full dates a shopper can join the waitlist of, or none when the product keeps no waitlist.
+    /// </summary>
+    public IList<BookingPickerOption> WaitlistDates { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the people a signed-in shopper can say the places are for.
+    /// </summary>
+    public IList<(string Value, string Name)> AttendeeChoices { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the signed token of the waitlist offer the page was opened from, while the offer is open.
+    /// </summary>
+    public string OfferToken { get; set; }
+
+    /// <summary>
+    /// Gets or sets the date the offer is for.
+    /// </summary>
+    public string OfferDate { get; set; }
+
+    public int OfferPeople { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the offer ends, in the shopper's time zone.
+    /// </summary>
+    public DateTime? OfferExpires { get; set; }
 }
 
 /// <summary>
@@ -143,8 +176,37 @@ public class BookingsIndexViewModel
     public AdminListContext<Booking> List { get; set; }
 }
 
+public class BookingWaitlistIndexViewModel
+{
+    public string Search { get; set; }
+
+    public BookingWaitlistStatus? Status { get; set; }
+
+    public string ContentItemId { get; set; }
+
+    public string Date { get; set; }
+
+    /// <summary>
+    /// Gets or sets the title of the product the list is narrowed to.
+    /// </summary>
+    public string ProductTitle { get; set; }
+
+    [BindNever]
+    public AdminListContext<BookingWaitlistEntry> List { get; set; }
+}
+
 public class BookingDetailViewModel
 {
+    /// <summary>
+    /// The most people of a booking that can be linked to a party: a group, not a crowd.
+    /// </summary>
+    public const int MaxAttendees = 50;
+
+    /// <summary>
+    /// The start of the name each person's party picker posts, followed by the person's number from 0.
+    /// </summary>
+    public const string AttendeeField = "attendee.";
+
     public Booking Booking { get; set; }
 
     public BookingBalance Balance { get; set; }
@@ -185,6 +247,11 @@ public class BookingDatesViewModel
     public string Currency { get; set; }
 
     public IList<BookingSlot> Slots { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets, by date, how many people wait on its waitlist and how many were offered places.
+    /// </summary>
+    public IReadOnlyDictionary<string, (int Waiting, int Offered)> Waitlist { get; set; } = new Dictionary<string, (int Waiting, int Offered)>();
 
     public string NewDate { get; set; }
 
@@ -228,6 +295,17 @@ public sealed record BookingSearchResult(string ContentItemId, string Title, str
 public class BookingTravelersViewModel
 {
     public IList<(string Title, IList<IShape> Editors)> Bookings { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets, for each booking in <see cref="Bookings"/>, the name of each traveler's "who is this" choice and the
+    /// party chosen, as <c>Kind:Id</c>.
+    /// </summary>
+    public IList<IList<(string Name, string Selected)>> AttendeeFields { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the people a signed-in buyer can say a traveler is, or none.
+    /// </summary>
+    public IList<(string Value, string Name)> AttendeeChoices { get; set; } = [];
 }
 
 public class BookingTravelerData

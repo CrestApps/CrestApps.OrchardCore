@@ -293,7 +293,8 @@ public sealed class BookingService
         {
             if (booking.Status is BookingStatus.Held or BookingStatus.Requested)
             {
-                await _capacity.ReleaseAsync(booking, sold: false, cancellationToken);
+                // Places it took from a waitlist offer that is still open stay the person's, for the order booked again.
+                await _capacity.ReturnHoldAsync(booking, cancellationToken);
                 await _bookings.DeleteAsync(booking, cancellationToken);
             }
         }
@@ -772,6 +773,9 @@ public sealed class BookingService
             Total = total,
             Currency = order.Currency,
             CancellationTiers = [.. (part.CancellationTiers ?? []).Select(tier => new BookingCancellationTier { DaysBefore = tier.DaysBefore, FeePercent = tier.FeePercent })],
+
+            // Places offered from the date's waitlist are booked by the person they were offered to.
+            WaitlistEntryId = line.Details.GetValueOrDefault(BookingsConstants.Details.Offer),
             CreatedUtc = now,
             ModifiedUtc = now,
         };

@@ -117,6 +117,25 @@
             </div>
         }
 
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">@T["Attendees"]</h5>
+                <p class="small text-body-secondary">@T["Who each person is: a user, a contact, a customer or another record, such as the child who attends. Their bookings are found from their record."]</p>
+                <form asp-action="SaveAttendees" asp-route-itemId="@booking.ItemId" method="post" data-booking-attendees>
+                    @for (var person = 0; person < Math.Min(Math.Max(1, booking.People), BookingDetailViewModel.MaxAttendees); person++)
+                    {
+                        var linked = booking.Attendees?.FirstOrDefault(attendee => attendee.Person == person)?.Party;
+
+                        <div class="mb-2">
+                            <div class="small text-body-secondary mb-1">@T["Person {0}", person + 1]</div>
+                            @await Component.InvokeAsync("PartyPicker", new { name = BookingDetailViewModel.AttendeeField + person, selectedValues = linked is { IsEmpty: false } party ? new[] { party.ToString() } : Array.Empty<string>(), buttonText = T["Choose who it is"].Value, smallButton = true })
+                        </div>
+                    }
+                    <button type="submit" class="btn btn-primary btn-sm">@T["Save Attendees"]</button>
+                </form>
+            </div>
+        </div>
+
         @if (booking.Status == BookingStatus.Requested)
         {
             <div class="alert alert-warning">

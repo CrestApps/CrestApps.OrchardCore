@@ -24,6 +24,11 @@ public static class BookingsConstants
     public const string TransactionSource = "Bookings";
 
     /// <summary>
+    /// The purpose of the signed token in the link that takes someone on a waitlist to the places offered to them.
+    /// </summary>
+    public const string WaitlistOfferPurpose = "CrestApps.Bookings.WaitlistOffer";
+
+    /// <summary>
     /// The keys a booking keeps on its cart and order line.
     /// </summary>
     public static class Details
@@ -65,5 +70,11 @@ public static class BookingsConstants
         /// of times.
         /// </summary>
         public const string RepeatUntil = "booking.repeat.until";
+
+        /// <summary>
+        /// The waitlist entry whose offered places the line books. Posted as the signed token of the offer's link, and kept
+        /// as the entry's id once the token is checked.
+        /// </summary>
+        public const string Offer = "booking.offer";
     }
 }
