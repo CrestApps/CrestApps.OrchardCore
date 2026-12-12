@@ -50,7 +50,7 @@ public sealed class EstimatesMigrations : DataMigration
             .CreateIndex("IDX_EstimateIndex_Created", "CreatedUtc", "DocumentId"),
             collection: InvoicingConstants.CollectionName);
 
-return 1;
+        return 1;
     }
 
     // PSA lane wp07

@@ -132,6 +132,17 @@ public interface IEstimateCommandService
     /// <param name="note">Why, required to reject.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     Task<EstimateCommandResult> DecideApprovalAsync(string estimateId, bool approve, string decidedBy, string note, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Turns a section of an accepted estimate into the record a conversion target makes, such as an agreement (plan
+    /// M10), in its own unit of work under the estimate's lock, once: a section already converted returns what it made.
+    /// A target that makes nothing is recorded as failed on the estimate and can be tried again.
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="sectionId">The section's id.</param>
+    /// <param name="targetName">The target's name, or <see langword="null"/> for the one the section names.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> ConvertSectionAsync(string estimateId, string sectionId, string targetName, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -196,6 +207,11 @@ public sealed class EstimateCommandResult
     /// Gets or sets whether the command had been done already.
     /// </summary>
     public bool AlreadyDone { get; set; }
+
+    /// <summary>
+    /// Gets or sets the conversion of a section the command made, or found made.
+    /// </summary>
+    public EstimateConversionRecord Conversion { get; set; }
 
     /// <summary>
     /// Gets or sets whether the estimate was not sent because its margin or discount needs approval first.
@@ -263,5 +279,11 @@ public interface IEstimateObserver
     /// Called after the approval of an estimate is decided; <see cref="Estimate.MarginApproval"/> says how.
     /// </summary>
     Task ApprovalDecidedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// Called after a section of an estimate is turned into a record by a conversion target.
+    /// </summary>
+    Task SectionConvertedAsync(Estimate estimate, EstimateConversionRecord conversion, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 }

@@ -7,8 +7,10 @@ using CrestApps.OrchardCore.Parties.Models;
 namespace CrestApps.OrchardCore.Agreements.Billing;
 
 /// <summary>
-/// Turns an accepted estimate's recurring section into a draft agreement (plan M09 J): the lines after a section line
-/// whose name starts with "Recurring", up to the next section, become monthly recurring lines billed in advance.
+/// Turns a section of an accepted estimate into a draft agreement (plan M09 J, M10): the section's recurring lines in the
+/// offer become the agreement's recurring lines, billed in advance at their frequency, with their unit cost. A section
+/// whose heading starts with "Recurring" counts each of its lines as a monthly recurring line, as estimates made before
+/// recurring lines did.
 /// </summary>
 internal sealed class AgreementEstimateConversionTarget : IEstimateConversionTarget
 {
@@ -21,32 +23,40 @@ internal sealed class AgreementEstimateConversionTarget : IEstimateConversionTar
 
     public string Name => AgreementsConstants.RecordKind;
 
-    public bool CanConvert(Estimate estimate)
-        => estimate?.BillTo?.Party is { Kind: PartyKinds.Account } party && !party.IsEmpty && RecurringLines(estimate).Count > 0;
+    public bool CanConvert(Estimate estimate, EstimateSection section)
+        => estimate?.BillTo?.Party is { Kind: PartyKinds.Account } party && !party.IsEmpty && section is not null && RecurringLines(section).Count > 0;
 
-    public async Task<string> ConvertAsync(Estimate estimate, CancellationToken cancellationToken = default)
+    public async Task<string> ConvertAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(estimate);
 
-        if (!CanConvert(estimate))
+        if (!CanConvert(estimate, section))
         {
             return null;
         }
 
         var agreement = await _agreements.NewAsync(cancellationToken: cancellationToken);
-        agreement.Name = string.IsNullOrWhiteSpace(estimate.Reference) ? "Agreement from estimate " + estimate.Number : estimate.Reference;
+        agreement.Name = string.IsNullOrWhiteSpace(estimate.Reference)
+            ? string.IsNullOrWhiteSpace(section.Title) ? "Agreement from estimate " + estimate.Number : $"{section.Title} ({estimate.Number})"
+            : estimate.Reference;
         agreement.AccountId = estimate.BillTo.Party.Id;
         agreement.Kind = AgreementKinds.RecurringService;
         agreement.Currency = estimate.Currency;
         agreement.Status = AgreementStatus.Draft;
-        agreement.Additions = [.. RecurringLines(estimate).Select(line => new AgreementAddition
+        agreement.Additions = [.. RecurringLines(section).Select(line => new AgreementAddition
         {
             Id = Guid.NewGuid().ToString("n")[..12],
             ProductId = line.ProductId,
             Description = line.Name,
             Quantity = line.Quantity,
             UnitPrice = line.UnitPrice,
-            Frequency = AdditionFrequency.Month,
+            UnitCost = line.EstimateOptions?.UnitCost ?? 0m,
+            Frequency = line.EstimateOptions?.Recurrence?.Frequency switch
+            {
+                EstimateRecurringFrequency.Quarter => AdditionFrequency.Quarter,
+                EstimateRecurringFrequency.Year => AdditionFrequency.Year,
+                _ => AdditionFrequency.Month,
+            },
             Timing = AdditionTiming.Advance,
         })];
 
@@ -62,27 +72,11 @@ internal sealed class AgreementEstimateConversionTarget : IEstimateConversionTar
         return AgreementsConstants.RecordKind + ":" + agreement.ItemId;
     }
 
-    internal static List<DocumentLine> RecurringLines(Estimate estimate)
+    internal static List<DocumentLine> RecurringLines(EstimateSection section)
     {
-        var lines = new List<DocumentLine>();
-        var inSection = false;
+        var legacy = section.Title?.StartsWith("Recurring", StringComparison.OrdinalIgnoreCase) == true;
 
-        foreach (var line in estimate.Lines ?? [])
-        {
-            if (line.Kind == DocumentLineKind.Section)
-            {
-                inSection = line.Name?.StartsWith("Recurring", StringComparison.OrdinalIgnoreCase) == true;
-
-                continue;
-            }
-
-            if (inSection && line.Kind != DocumentLineKind.Text && line.Quantity > 0)
-            {
-                lines.Add(line);
-            }
-        }
-
-        return lines;
+        return [.. section.IncludedLines.Where(line => line.Quantity > 0 && (line.Kind == DocumentLineKind.Recurring || legacy && line.HasAmount))];
     }
 }
 

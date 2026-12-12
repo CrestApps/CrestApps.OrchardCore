@@ -235,6 +235,49 @@
             </div>
         }
 
+        @if (Model.Sections.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@T["Sections"]</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in Model.Sections)
+                    {
+                        <li class="list-group-item small">
+                            <div class="fw-semibold">@(item.Section.Title ?? T["Main section"].Value)</div>
+                            @if (item.Conversion is { Status: EstimateConversionStatus.Done } done)
+                            {
+                                <div class="text-success">@T["Turned into {0}: {1}", done.Target, done.TargetRef]</div>
+                            }
+                            else
+                            {
+                                @if (item.Conversion is { Status: EstimateConversionStatus.Failed } failed)
+                                {
+                                    <div class="text-danger">@failed.Error</div>
+                                }
+                                @if (Model.CanManage && item.Targets.Count > 0)
+                                {
+                                    <form asp-action="ConvertSection" asp-route-itemId="@estimate.ItemId" method="post" class="input-group input-group-sm mt-1">
+                                        <input type="hidden" name="sectionId" value="@item.Section.Id" />
+                                        <select name="target" class="form-select" aria-label="@T["Make"]">
+                                            @foreach (var target in item.Targets)
+                                            {
+                                                <option value="@target" selected="@string.Equals(target, item.Section.ConversionTarget, StringComparison.OrdinalIgnoreCase)">@target</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-outline-primary">@(item.Conversion is null ? T["Convert"] : T["Try Again"])</button>
+                                    </form>
+                                }
+                                else if (item.Targets.Count == 0)
+                                {
+                                    <div class="text-muted">@T["Nothing else can be made from this section."]</div>
+                                }
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
         @if (!string.IsNullOrEmpty(Model.ShareUrl))
         {
             <div class="card mb-3">

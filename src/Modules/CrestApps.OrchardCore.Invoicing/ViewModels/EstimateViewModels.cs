@@ -106,6 +106,23 @@ public class EstimateDetailViewModel
     /// Gets or sets whether the estimate still says what its customer signed: its fingerprint matches the signature's.
     /// </summary>
     public bool SignatureMatches { get; set; }
+
+    /// <summary>
+    /// Gets or sets the sections of an accepted estimate, with what they were or can be turned into.
+    /// </summary>
+    public IReadOnlyList<EstimateSectionConversionViewModel> Sections { get; set; } = [];
+}
+
+/// <summary>
+/// A section of an accepted estimate on its page: what it was turned into, or the targets that can make something of it.
+/// </summary>
+public class EstimateSectionConversionViewModel
+{
+    public EstimateSection Section { get; set; }
+
+    public EstimateConversionRecord Conversion { get; set; }
+
+    public IReadOnlyList<string> Targets { get; set; } = [];
 }
 
 /// <summary>

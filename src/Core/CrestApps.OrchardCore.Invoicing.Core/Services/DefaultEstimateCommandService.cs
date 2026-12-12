@@ -170,7 +170,30 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<EstimateCommandResult> AcceptAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken = default)
+    public async Task<EstimateCommandResult> AcceptAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await AcceptCoreAsync(estimateId, request, cancellationToken);
+
+        // Each section that names what it becomes is converted once, in its own unit of work, after the acceptance is saved.
+        if (result.Succeeded && !result.AlreadyDone && result.Estimate is { } accepted)
+        {
+            foreach (var section in EstimateSections.Of(accepted).Where(section => section.IsIncluded && section.ConversionTarget is not null).ToList())
+            {
+                try
+                {
+                    await ConvertSectionAsync(estimateId, section.Id, targetName: null, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "The section '{SectionId}' of the accepted estimate '{EstimateId}' could not be converted; it can be converted from the estimate's page.", section.Id, estimateId);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private Task<EstimateCommandResult> AcceptCoreAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken)
         => RunAsync(estimateId, async (estimate, result) =>
         {
             ArgumentNullException.ThrowIfNull(request);
@@ -616,7 +639,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         return expired;
     }
 
-/// <inheritdoc/>
+    /// <inheritdoc/>
     public Task<EstimateCommandResult> SubmitForApprovalAsync(string estimateId, string submittedBy, CancellationToken cancellationToken = default)
         => RunAsync(estimateId, async (estimate, result) =>
         {
@@ -715,6 +738,84 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 : S["Rejected by {0}: {1}", decider ?? S["an approver"].Value, reason].Value);
 
             return Task.FromResult<Func<IEstimateObserver, Task>>(observer => observer.ApprovalDecidedAsync(estimate, cancellationToken));
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<EstimateCommandResult> ConvertSectionAsync(string estimateId, string sectionId, string targetName, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, async (estimate, result) =>
+        {
+            if (estimate.Status is not (EstimateStatus.Accepted or EstimateStatus.Invoiced))
+            {
+                result.Fail(S["Only the sections of an accepted estimate can be turned into other records."]);
+
+                return null;
+            }
+
+            var section = EstimateSections.Find(estimate, sectionId);
+
+            if (section is null || !section.IsIncluded)
+            {
+                result.Fail(S["This section is not in the estimate the customer accepted."]);
+
+                return null;
+            }
+
+            var record = estimate.Conversions.FirstOrDefault(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal));
+
+            if (record is { Status: EstimateConversionStatus.Done })
+            {
+                result.AlreadyDone = true;
+                result.Conversion = record;
+
+                return null;
+            }
+
+            var name = string.IsNullOrWhiteSpace(targetName) ? section.ConversionTarget : targetName.Trim();
+            var target = string.IsNullOrEmpty(name)
+                ? null
+                : _serviceProvider.GetServices<IEstimateConversionTarget>().FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
+
+            if (target is null)
+            {
+                result.Fail(string.IsNullOrEmpty(name) ? S["Choose what to turn the section into."] : S["Nothing named {0} can be made from an estimate here. Is its feature on?", name]);
+
+                return null;
+            }
+
+            if (record is null)
+            {
+                record = new EstimateConversionRecord { SectionId = section.Id };
+                estimate.Conversions.Add(record);
+            }
+
+            var title = section.Title ?? S["the main section"].Value;
+            var canConvert = target.CanConvert(estimate, section);
+            var made = canConvert ? await target.ConvertAsync(estimate, section, cancellationToken) : null;
+
+            record.Target = target.Name;
+            record.Attempts++;
+            record.CreatedUtc = _clock.UtcNow;
+            result.Conversion = record;
+
+            if (string.IsNullOrEmpty(made))
+            {
+                record.Status = EstimateConversionStatus.Failed;
+                record.Error = canConvert
+                    ? S["Making a {0} from the section failed. Check what it needs and try again.", target.Name].Value
+                    : S["A {0} can't be made from this section.", target.Name].Value;
+
+                AddHistory(estimate, DocumentEventKinds.Note, S["Section {0}: {1}", title, record.Error].Value);
+
+                return null;
+            }
+
+            record.Status = EstimateConversionStatus.Done;
+            record.TargetRef = made;
+            record.Error = null;
+
+            AddHistory(estimate, DocumentEventKinds.Converted, S["Section {0} was turned into {1} {2}.", title, target.Name, made].Value);
+
+            return observer => observer.SectionConvertedAsync(estimate, record, cancellationToken);
         }, cancellationToken);
 
     // Approved, and the offer is still the one approved.

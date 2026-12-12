@@ -99,6 +99,12 @@ public sealed class Estimate : InvoicingDocument
     /// address they signed from, and the fingerprint of the document they signed.
     /// </summary>
     public EstimateSignature Signature { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the sections of the accepted estimate were turned into, such as an agreement: one record per
+    /// section, made once.
+    /// </summary>
+    public IList<EstimateConversionRecord> Conversions { get; set; } = [];
 }
 
 /// <summary>
@@ -167,6 +173,63 @@ public enum EstimateConversion
     /// The deposit only, as a prepayment invoice.
     /// </summary>
     Deposit = 2,
+}
+
+/// <summary>
+/// What a section of an accepted estimate was turned into by a conversion target (plan M10), or why it could not be.
+/// </summary>
+public sealed class EstimateConversionRecord
+{
+    /// <summary>
+    /// Gets or sets the section's id (<see cref="EstimateSection.Id"/>); one record per section.
+    /// </summary>
+    public string SectionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the conversion target, such as <c>Agreement</c>.
+    /// </summary>
+    public string Target { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record made, as <c>Kind:Id</c>, once it is made.
+    /// </summary>
+    public string TargetRef { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the conversion stands.
+    /// </summary>
+    public EstimateConversionStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the last attempt made nothing.
+    /// </summary>
+    public string Error { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many times it was tried.
+    /// </summary>
+    public int Attempts { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the record was made, or the last attempt failed, in UTC.
+    /// </summary>
+    public DateTime CreatedUtc { get; set; }
+}
+
+/// <summary>
+/// Where the conversion of a section stands.
+/// </summary>
+public enum EstimateConversionStatus
+{
+    /// <summary>
+    /// The record was made.
+    /// </summary>
+    Done = 0,
+
+    /// <summary>
+    /// The target made nothing; it can be tried again.
+    /// </summary>
+    Failed = 1,
 }
 
 /// <summary>

@@ -68,7 +68,7 @@ public sealed class DocumentLinesEditorViewModel
         };
     }
 
-/// <summary>
+    /// <summary>
     /// The editor of a draft estimate: the invoice editor with the estimate's own line options.
     /// </summary>
     public static DocumentLinesEditorViewModel For(EstimateEditViewModel model, string hint, string totalLabel)

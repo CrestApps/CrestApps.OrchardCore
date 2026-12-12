@@ -300,6 +300,11 @@ public static class InvoicingConstants
         public const string EstimateConverted = "estimate.converted";
 
         /// <summary>
+        /// A section of an accepted estimate was turned into another record, such as an agreement.
+        /// </summary>
+        public const string EstimateSectionConverted = "estimate.section_converted";
+
+        /// <summary>
         /// A recurring plan made an invoice.
         /// </summary>
         public const string RecurringInvoiceGenerated = "recurring-plan.invoice-generated";

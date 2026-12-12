@@ -237,7 +237,7 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         };
     }
 
-// What the customer is asked to choose on an estimate: optional lines and sections, and how a recurring line recurs.
+    // What the customer is asked to choose on an estimate: optional lines and sections, and how a recurring line recurs.
     // Never its cost.
     private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line, HashSet<DocumentLine> leftOut)
     {

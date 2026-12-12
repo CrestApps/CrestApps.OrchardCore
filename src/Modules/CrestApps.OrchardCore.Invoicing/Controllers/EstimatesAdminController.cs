@@ -303,6 +303,7 @@ public sealed class EstimatesAdminController : Controller
             Margin = await margins.ComputeAsync(estimate, HttpContext.RequestAborted),
             IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal),
             SignatureMatches = estimate.Signature is { } signature && string.Equals(signature.DocumentSha256, EstimateDocumentHash.ComputeDocument(estimate), StringComparison.Ordinal),
+            Sections = estimate.Status is EstimateStatus.Accepted or EstimateStatus.Invoiced ? BuildSections(estimate) : [],
         });
     }
 
@@ -379,6 +380,29 @@ public sealed class EstimatesAdminController : Controller
         var result = await _commands.DecideApprovalAsync(itemId, approve, User.Identity?.Name, note, HttpContext.RequestAborted);
 
         return await CompleteAsync(result, itemId, approve ? H["The estimate was approved. It can be sent."] : H["The estimate was rejected and is a draft again."]);
+    }
+
+    /// <summary>
+    /// Turns a section of an accepted estimate into another record, such as an agreement, once.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> ConvertSection(string itemId, string sectionId, string target)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates))
+        {
+            return Forbid();
+        }
+
+        var result = await _commands.ConvertSectionAsync(itemId, sectionId, target, HttpContext.RequestAborted);
+
+        if (result.Succeeded && result.Conversion is { Status: EstimateConversionStatus.Failed } failed)
+        {
+            await _notifier.WarningAsync(new LocalizedHtmlString(failed.Error, HtmlEncoder.Default.Encode(failed.Error)));
+
+            return RedirectToAction(nameof(Detail), new { itemId });
+        }
+
+        return await CompleteAsync(result, itemId, result.AlreadyDone ? H["This section was converted already."] : H["The section was converted."]);
     }
 
     /// <summary>
@@ -627,7 +651,22 @@ public sealed class EstimatesAdminController : Controller
         return model;
     }
 
-// The work roles, stages and conversion targets the lines editor offers, from the features that are on.
+    // The sections in the accepted offer, with what they were turned into or what can be made of them.
+    private List<EstimateSectionConversionViewModel> BuildSections(Estimate estimate)
+    {
+        var targets = HttpContext.RequestServices.GetServices<IEstimateConversionTarget>().ToList();
+
+        return [.. EstimateSections.Of(estimate)
+            .Where(section => section.IsIncluded && section.IncludedLines.Any(line => line.HasAmount))
+            .Select(section => new EstimateSectionConversionViewModel
+            {
+                Section = section,
+                Conversion = estimate.Conversions.FirstOrDefault(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal)),
+                Targets = [.. targets.Where(target => target.CanConvert(estimate, section)).Select(target => target.Name)],
+            })];
+    }
+
+    // The work roles, stages and conversion targets the lines editor offers, from the features that are on.
     private async Task<EstimateLinesEditorOptions> BuildQuoteOptionsAsync(Estimate estimate)
     {
         var services = HttpContext.RequestServices;

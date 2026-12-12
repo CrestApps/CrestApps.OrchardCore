@@ -144,6 +144,52 @@ public sealed class SubmitEstimateForApprovalTask : EstimateTaskActivity<SubmitE
 }
 
 /// <summary>
+/// Turns a section of an accepted estimate into another record, such as an agreement, once. A target that makes nothing
+/// ends the task with <c>Failed</c>; the failure is recorded on the estimate.
+/// </summary>
+public sealed class ConvertEstimateSectionTask : EstimateTaskActivity<ConvertEstimateSectionTask>
+{
+    public ConvertEstimateSectionTask(IEstimateManager estimates, IEstimateCommandService commands, IWorkflowExpressionEvaluator expressionEvaluator, IStringLocalizer<ConvertEstimateSectionTask> stringLocalizer)
+        : base(estimates, commands, expressionEvaluator, stringLocalizer)
+    {
+    }
+
+    /// <inheritdoc />
+    public override LocalizedString DisplayText => S["Convert Estimate Section"];
+
+    /// <summary>
+    /// Gets or sets the id of the section, a Liquid expression.
+    /// </summary>
+    public string SectionId
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
+    /// <summary>
+    /// Gets or sets what to make, such as <c>Agreement</c>, a Liquid expression; empty for the one the section names.
+    /// </summary>
+    public string Target
+    {
+        get => GetProperty<string>();
+        set => SetProperty(value);
+    }
+
+    /// <inheritdoc />
+    protected override async Task<EstimateCommandResult> RunAsync(Estimate estimate, WorkflowExecutionContext workflowContext)
+    {
+        var result = await Commands.ConvertSectionAsync(estimate.ItemId, await EvaluateAsync(SectionId, workflowContext), await EvaluateAsync(Target, workflowContext));
+
+        if (result.Succeeded && result.Conversion is { Status: EstimateConversionStatus.Failed } failed)
+        {
+            result.Fail(failed.Error);
+        }
+
+        return result;
+    }
+}
+
+/// <summary>
 /// The editor of an estimate workflow task: copies the task's text fields to and from <see cref="EstimateTaskViewModel"/>.
 /// </summary>
 /// <typeparam name="TActivity">The task type.</typeparam>
