@@ -7,7 +7,8 @@ namespace CrestApps.OrchardCore.Tests.Architecture;
 /// Keeps the PSA suite on top of the building blocks, never under them: no project outside <c>CrestApps.OrchardCore.Psa</c>
 /// and its <c>CrestApps.OrchardCore.Psa.*</c> projects references one inside, by project or by package. The PSA projects
 /// compose Tickets, Agreements, Invoicing, Approvals and the rest; a building block that reached into them could not be
-/// used without the suite. Test projects may reference them.
+/// used without the suite. Test projects may reference them, and so may the Targets projects under <c>src/Targets</c>,
+/// which only bundle every module into one package.
 /// </summary>
 public sealed class PsaReferenceGuardTests
 {
@@ -58,7 +59,7 @@ public sealed class PsaReferenceGuardTests
 
         foreach (var path in Directory.EnumerateFiles(sourceRoot, "*.csproj", SearchOption.AllDirectories))
         {
-            if (IsBuildOutput(path))
+            if (IsBuildOutput(path) || IsTargets(sourceRoot, path))
             {
                 continue;
             }
@@ -73,6 +74,10 @@ public sealed class PsaReferenceGuardTests
 
         return projects;
     }
+
+    // The Targets projects bundle every module, the PSA ones included, into the package a site references.
+    private static bool IsTargets(string sourceRoot, string path)
+        => Path.GetRelativePath(sourceRoot, path).StartsWith("Targets" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBuildOutput(string path)
         => path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
