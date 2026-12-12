@@ -38,6 +38,8 @@ public sealed class ProjectsController : Controller
     private readonly IProjectAccessService _access;
     private readonly ICatalogManager<Project> _manager;
     private readonly ICatalog<ProjectType> _types;
+    private readonly ICatalog<ProjectTemplate> _templates;
+    private readonly IProjectTemplateService _templateService;
     private readonly IDisplayManager<Project> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly IAuthorizationService _authorizationService;
@@ -61,6 +63,8 @@ public sealed class ProjectsController : Controller
         IProjectAccessService access,
         ICatalogManager<Project> manager,
         ICatalog<ProjectType> types,
+        ICatalog<ProjectTemplate> templates,
+        IProjectTemplateService templateService,
         IDisplayManager<Project> displayManager,
         IUpdateModelAccessor updateModelAccessor,
         IAuthorizationService authorizationService,
@@ -79,6 +83,8 @@ public sealed class ProjectsController : Controller
         _access = access;
         _manager = manager;
         _types = types;
+        _templates = templates;
+        _templateService = templateService;
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
         _authorizationService = authorizationService;
@@ -137,6 +143,9 @@ public sealed class ProjectsController : Controller
         var pagerShape = await _shapeFactory.PagerAsync(pager, count, routeData);
 
         options.CanCreate = await _authorizationService.AuthorizeAsync(User, ProjectsPermissions.ManageProjects);
+        options.Templates = options.CanCreate
+            ? [.. (await _templates.GetAllAsync(HttpContext.RequestAborted)).Where(template => template.Active).OrderBy(template => template.Name, StringComparer.OrdinalIgnoreCase)]
+            : [];
         options.List = new AdminListContext<Project>
         {
             Source = projects,
@@ -149,8 +158,9 @@ public sealed class ProjectsController : Controller
     /// <summary>
     /// Shows the editor of a new project.
     /// </summary>
+    /// <param name="templateId">The template the project is made from, or <see langword="null"/>.</param>
     [Admin("projects/create", "ProjectsCreate")]
-    public async Task<IActionResult> Create()
+    public async Task<IActionResult> Create(string templateId = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, ProjectsPermissions.ManageProjects))
         {
@@ -158,6 +168,8 @@ public sealed class ProjectsController : Controller
         }
 
         var project = await NewProjectAsync();
+
+        await FromTemplateAsync(project, templateId);
 
         return View(new EditCatalogEntryViewModel
         {
@@ -168,10 +180,11 @@ public sealed class ProjectsController : Controller
     /// <summary>
     /// Saves a new project.
     /// </summary>
+    /// <param name="templateId">The template the project is made from, or <see langword="null"/>.</param>
     [HttpPost]
     [ActionName(nameof(Create))]
     [Admin("projects/create", "ProjectsCreate")]
-    public async Task<IActionResult> CreatePost()
+    public async Task<IActionResult> CreatePost(string templateId = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, ProjectsPermissions.ManageProjects))
         {
@@ -179,11 +192,14 @@ public sealed class ProjectsController : Controller
         }
 
         var project = await NewProjectAsync();
+        var template = await FromTemplateAsync(project, templateId);
         var editor = await _displayManager.UpdateEditorAsync(project, _updateModelAccessor.ModelUpdater, isNew: true);
 
         if (ModelState.IsValid)
         {
-            var result = await _projects.CreateAsync(project, HttpContext.RequestAborted);
+            var result = template is null
+                ? await _projects.CreateAsync(project, HttpContext.RequestAborted)
+                : await _templateService.CreateProjectAsync(template.ItemId, project, HttpContext.RequestAborted);
 
             if (result.Succeeded)
             {
@@ -430,6 +446,21 @@ public sealed class ProjectsController : Controller
         }
 
         return project;
+    }
+
+    // A project made from a template starts with its type and billing; its phases, tasks and budget are copied on save.
+    private async Task<ProjectTemplate> FromTemplateAsync(Project project, string templateId)
+    {
+        if (string.IsNullOrEmpty(templateId) || await _templates.FindByIdAsync(templateId, HttpContext.RequestAborted) is not { } template)
+        {
+            return null;
+        }
+
+        project.TypeId ??= template.TypeId;
+        project.BillingMethod = template.BillingMethod;
+        ViewData["Template"] = template;
+
+        return template;
     }
 
     private async Task NotifyAsync(IReadOnlyList<string> errors, LocalizedHtmlString success)

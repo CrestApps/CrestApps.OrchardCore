@@ -7,6 +7,11 @@
 </zone>
 
 <form method="post" class="no-multisubmit">
+    @if (ViewData["Template"] is ProjectTemplate template)
+    {
+        <input type="hidden" name="templateId" value="@template.ItemId" />
+        <div class="alert alert-info">@T["The project is made from the template {0}: its phases, tasks, work roles and budget are added when you save.", template.Name]</div>
+    }
     @Html.ValidationSummary()
     @await DisplayAsync(Model.Editor)
 

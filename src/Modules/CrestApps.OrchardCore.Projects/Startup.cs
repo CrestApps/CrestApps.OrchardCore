@@ -1,6 +1,8 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Invoicing;
+using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Projects.Core.Indexes;
 using CrestApps.OrchardCore.Projects.Deployments;
 using CrestApps.OrchardCore.Projects.Drivers;
@@ -10,6 +12,7 @@ using CrestApps.OrchardCore.Projects.Navigation;
 using CrestApps.OrchardCore.Projects.Recipes;
 using CrestApps.OrchardCore.Projects.Reports;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Projects.Templates;
 using CrestApps.OrchardCore.Projects.Workflows;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -200,6 +203,111 @@ public sealed class DataSourcesStartup : StartupBase
             .AddDataSource<ProjectsReportDataSource>()
             .AddScoped<IProjectsReportDataSet, ProjectsDataSet>()
             .AddScoped<IProjectsReportDataSet, ProjectTasksDataSet>();
+    }
+}
+
+/// <summary>
+/// Registers project templates: their pages, editor and menu item.
+/// </summary>
+[Feature(ProjectsConstants.Features.Templates)]
+public sealed class TemplatesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDisplayDriver<ProjectTemplate, ProjectTemplateDisplayDriver>();
+        services.AddNavigationProvider<ProjectTemplatesAdminMenu>();
+    }
+}
+
+/// <summary>
+/// Imports project templates with a recipe step.
+/// </summary>
+[Feature(ProjectsConstants.Features.Templates)]
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
+public sealed class TemplatesRecipesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRecipeExecutionStep<ProjectTemplatesRecipeStep>();
+    }
+}
+
+/// <summary>
+/// Exports project templates with a deployment step.
+/// </summary>
+[Feature(ProjectsConstants.Features.Templates)]
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
+public sealed class TemplatesDeploymentStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDeployment<ProjectTemplatesDeploymentSource, ProjectTemplatesDeploymentStep, SummaryDeploymentStepDisplayDriver<ProjectTemplatesDeploymentStep>>();
+    }
+}
+
+/// <summary>
+/// Describes the project templates recipe and deployment steps to CrestApps Recipes.
+/// </summary>
+[Feature(ProjectsConstants.Features.Templates)]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class TemplatesRecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IRecipeStep, ProjectTemplatesRecipeStepSchema>();
+        services.AddDeploymentStepSchema<ProjectTemplatesDeploymentStepSchema>();
+    }
+}
+
+/// <summary>
+/// Starts workflows when project templates change, and makes projects from them in tasks.
+/// </summary>
+[Feature(ProjectsConstants.Features.Templates)]
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class TemplatesWorkflowsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<ProjectTemplateChangedEvent, ProjectsEventDisplayDriver<ProjectTemplateChangedEvent>>();
+        services.AddActivity<CreateProjectFromTemplateTask, ProjectsTaskDisplayDriver<CreateProjectFromTemplateTask>>();
+        services.AddActivity<SetProjectTemplateActiveTask, ProjectsTaskDisplayDriver<SetProjectTemplateActiveTask>>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ProjectTemplate>, ProjectTemplateWorkflowHandler>());
+    }
+}
+
+/// <summary>
+/// Describes the project template workflow activities to CrestApps Recipes.
+/// </summary>
+[Feature(ProjectsConstants.Features.Templates)]
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
+public sealed class TemplatesWorkflowsRecipeSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddWorkflowActivitySchema<ProjectTemplateChangedEventSchema>()
+            .AddWorkflowActivitySchema<CreateProjectFromTemplateTaskSchema>()
+            .AddWorkflowActivitySchema<SetProjectTemplateActiveTaskSchema>();
+    }
+}
+
+/// <summary>
+/// Turns the labor section of an accepted estimate into a project, when Estimates is on.
+/// </summary>
+[Feature(ProjectsConstants.Features.Templates)]
+[RequireFeatures(InvoicingConstants.Features.Estimates)]
+public sealed class EstimatesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddEstimateConversionTarget<ProjectEstimateConversionTarget>();
     }
 }
 

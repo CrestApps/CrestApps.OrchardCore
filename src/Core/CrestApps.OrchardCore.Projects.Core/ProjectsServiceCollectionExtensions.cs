@@ -40,6 +40,7 @@ public static class ProjectsCoreServiceCollectionExtensions
         services.TryAddScoped<IProjectScheduleService, ProjectScheduleService>();
         services.TryAddScoped<IProjectService, ProjectService>();
         services.TryAddScoped<IProjectTaskService, ProjectTaskService>();
+        services.TryAddScoped<IProjectTemplateService, ProjectTemplateService>();
 
         services.AddNumberSequence();
         services.AddNumberSeries(ProjectsConstants.NumberSeries.Project, LocalizationSource.Create("Projects", typeof(ProjectsCoreServiceCollectionExtensions)), new NumberSeriesFormat("PRJ-{seq:00000}", 1));

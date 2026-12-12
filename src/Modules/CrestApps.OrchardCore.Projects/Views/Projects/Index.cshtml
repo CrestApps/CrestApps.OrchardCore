@@ -16,6 +16,20 @@
                 </div>
                 @if (Model.CanCreate)
                 {
+                    @if (Model.Templates.Count > 0)
+                    {
+                        <div class="col-auto">
+                            <div class="dropdown">
+                                <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">@T["Add From Template"]</button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    @foreach (var template in Model.Templates)
+                                    {
+                                        <li><a class="dropdown-item" asp-action="Create" asp-route-templateId="@template.ItemId">@template.Name</a></li>
+                                    }
+                                </ul>
+                            </div>
+                        </div>
+                    }
                     <div class="col-auto">
                         <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Project"]</a>
                     </div>

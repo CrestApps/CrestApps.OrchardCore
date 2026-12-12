@@ -224,6 +224,10 @@ public class ProjectListViewModel
     /// <summary>Gets or sets whether the viewer may add projects.</summary>
     [BindNever]
     public bool CanCreate { get; set; }
+
+    /// <summary>Gets or sets the templates new projects can be made from.</summary>
+    [BindNever]
+    public IReadOnlyList<ProjectTemplate> Templates { get; set; } = [];
 }
 
 /// <summary>

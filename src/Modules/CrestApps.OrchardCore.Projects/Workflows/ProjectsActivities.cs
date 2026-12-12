@@ -169,8 +169,8 @@ public class ProjectsTaskViewModel
     /// <summary>Gets or sets a number of hours.</summary>
     public string Hours { get; set; }
 
-    /// <summary>Gets or sets a name.</summary>
-    public string Name { get; set; }
+    /// <summary>Gets or sets the name of a new project.</summary>
+    public string ProjectName { get; set; }
 
     /// <summary>Gets or sets a reason.</summary>
     public string Reason { get; set; }
