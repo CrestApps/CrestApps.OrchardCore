@@ -21,6 +21,16 @@ public static class ResourcePlanningConstants
     public const string SettingsGroupId = "resource-planning";
 
     /// <summary>
+    /// The start of the name of the lock of a person's or a work role's allocations.
+    /// </summary>
+    public const string LockPrefix = "ResourcePlanning.";
+
+    /// <summary>
+    /// The record kind of allocations.
+    /// </summary>
+    public const string AllocationRecordKind = "Allocation";
+
+    /// <summary>
     /// The most days a capacity request covers.
     /// </summary>
     public const int MaxDays = 400;

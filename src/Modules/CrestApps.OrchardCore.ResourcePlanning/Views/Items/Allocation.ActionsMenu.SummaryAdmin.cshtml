@@ -1,0 +1,7 @@
+@model ShapeViewModel<AllocationRowViewModel>
+
+@if (Model.Value.Allocation.Status == AllocationStatus.Active)
+{
+    <a asp-action="Release" asp-controller="Allocations" asp-area="CrestApps.OrchardCore.ResourcePlanning" asp-route-id="@Model.Value.Allocation.ItemId" class="dropdown-item" data-title="@T["Release"]" data-message="@T["Release the allocation? Its hours no longer count as booked."]" data-url-af="RemoveUrl UnsafeUrl">@T["Release"]</a>
+}
+<a asp-action="Delete" asp-controller="Allocations" asp-area="CrestApps.OrchardCore.ResourcePlanning" asp-route-id="@Model.Value.Allocation.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the allocation? Release it instead to keep a record of it."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

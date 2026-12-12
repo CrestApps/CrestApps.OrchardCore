@@ -7,7 +7,9 @@ using CrestApps.OrchardCore.ResourcePlanning;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
 using Microsoft.AspNetCore.Authorization;
+using CrestApps.OrchardCore.Dispatch.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 using YesSql;
@@ -151,14 +153,39 @@ internal sealed class ServiceVisitWorkItemSource : IWorkItemSource
 }
 
 /// <summary>
-/// With Resource Planning on, scheduled visits are demand on the planning board.
+/// Releases the allocations of a visit that no longer needs anyone's time (plan M12 D): completed, ended incomplete or
+/// canceled.
 /// </summary>
-[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
+internal sealed class VisitAllocationReleaser : IVisitObserver
+{
+    private readonly IAllocationService _allocations;
+
+    internal readonly IStringLocalizer S;
+
+    public VisitAllocationReleaser(IAllocationService allocations, IStringLocalizer<VisitAllocationReleaser> stringLocalizer)
+    {
+        _allocations = allocations;
+        S = stringLocalizer;
+    }
+
+    public async Task OnEventAsync(ServiceVisit visit, string eventName, IReadOnlyDictionary<string, object> detail, CancellationToken cancellationToken = default)
+    {
+        if (visit is not null && eventName == DispatchConstants.Events.StatusChanged && visit.Status is VisitStatus.Completed or VisitStatus.Incomplete or VisitStatus.Canceled)
+        {
+            await _allocations.ReleaseForWorkItemAsync(new RecordRef(ServiceVisitWorkItemSource.WorkItemKind, visit.ItemId), S["The visit is over or canceled."], cancellationToken);
+        }
+    }
+}
+
+/// <summary>
+/// With Resource Planning on, scheduled visits are demand on the planning board.
+/// </summary>[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
 public sealed class ResourcePlanningStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddWorkItemSource<ServiceVisitWorkItemSource>(ServiceVisitWorkItemSource.WorkItemKind);
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IVisitObserver, VisitAllocationReleaser>());
     }
 }

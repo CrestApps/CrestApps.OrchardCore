@@ -46,4 +46,20 @@ public static class ResourcePlanningServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers an observer that hears about allocations after each change is saved.
+    /// </summary>
+    /// <typeparam name="TObserver">The observer.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddResourcePlanningObserver<TObserver>(this IServiceCollection services)
+        where TObserver : class, IResourcePlanningObserver
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IResourcePlanningObserver, TObserver>());
+
+        return services;
+    }
 }

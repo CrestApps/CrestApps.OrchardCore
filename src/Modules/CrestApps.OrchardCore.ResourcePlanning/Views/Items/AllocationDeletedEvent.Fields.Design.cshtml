@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AllocationDeletedEvent>
+
+<header><h4><i class="fa-solid fa-calendar-xmark" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Allocation Deleted"])</h4></header>
+<p class="hint">@T["Starts when an allocation is deleted. Input: the allocation's fields."]</p>

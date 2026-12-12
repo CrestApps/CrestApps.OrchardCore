@@ -1,4 +1,7 @@
 using System.Security.Claims;
+using CrestApps.Core.Handlers;
+using CrestApps.Core.Models;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Projects.Core.Indexes;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
@@ -8,6 +11,7 @@ using CrestApps.OrchardCore.ResourcePlanning;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 using YesSql;
@@ -259,14 +263,66 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
 }
 
 /// <summary>
-/// With Resource Planning on, project tasks and role demands are demand on the planning board.
+/// Releases the allocations of project work that no longer needs anyone's time (plan M12 D): a task completed,
+/// cancelled or deleted, and every task of a project that is cancelled or closed.
 /// </summary>
-[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
+internal sealed class ProjectAllocationReleaser : CatalogEntryHandlerBase<ProjectTask>, IProjectObserver
+{
+    private readonly IAllocationService _allocations;
+    private readonly IProjectTaskService _tasks;
+
+    internal readonly IStringLocalizer S;
+
+    public ProjectAllocationReleaser(IAllocationService allocations, IProjectTaskService tasks, IStringLocalizer<ProjectAllocationReleaser> stringLocalizer)
+    {
+        _allocations = allocations;
+        _tasks = tasks;
+        S = stringLocalizer;
+    }
+
+    public async Task OnTaskStatusChangedAsync(Project project, ProjectTask task, ProjectTaskStatus previous, CancellationToken cancellationToken = default)
+    {
+        if (task.Status is ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled)
+        {
+            await _allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), task.Status == ProjectTaskStatus.Completed ? S["The task was completed."] : S["The task was cancelled."], cancellationToken);
+        }
+    }
+
+    public async Task OnStatusChangedAsync(Project project, ProjectStatus previous, CancellationToken cancellationToken = default)
+    {
+        if (project.Status == ProjectStatus.Cancelled)
+        {
+            await ReleaseProjectAsync(project, cancellationToken);
+        }
+    }
+
+    public Task OnClosedAsync(Project project, CancellationToken cancellationToken = default)
+        => ReleaseProjectAsync(project, cancellationToken);
+
+    public override async Task DeletedAsync(DeletedContext<ProjectTask> context, CancellationToken cancellationToken = default)
+        => await _allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, context.Model.ItemId), S["The task was deleted."], cancellationToken);
+
+    private async Task ReleaseProjectAsync(Project project, CancellationToken cancellationToken)
+    {
+        var reason = project.Status == ProjectStatus.Cancelled ? S["The project was cancelled."] : S["The project was closed."];
+
+        foreach (var task in await _tasks.ListAsync(project.ItemId, cancellationToken))
+        {
+            await _allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), reason, cancellationToken);
+        }
+    }
+}
+
+/// <summary>
+/// With Resource Planning on, project tasks and role demands are demand on the planning board.
+/// </summary>[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
 public sealed class ResourcePlanningStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddWorkItemSource<ProjectTaskWorkItemSource>(ProjectsConstants.RecordKinds.ProjectTask);
+        services.AddProjectObserver<ProjectAllocationReleaser>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ProjectTask>, ProjectAllocationReleaser>());
     }
 }

@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.ResourcePlanning;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Capacity;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Indexes;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
+using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -49,6 +50,16 @@ internal sealed class ResourcePlanningKit : IAsyncDisposable
     public List<CalendarEvent> Shifts { get; } = [];
 
     public List<TimeOffRequest> TimeOff { get; } = [];
+
+    /// <summary>
+    /// Gets the Staff scope of each user, by user id; a user not here manages nobody.
+    /// </summary>
+    public Dictionary<string, StaffScope> StaffScopes { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Gets the observer that records what the allocation commands told.
+    /// </summary>
+    public RecordingResourcePlanningObserver Observer { get; } = new();
 
     public static async Task<ResourcePlanningKit> CreateAsync(Action<IServiceCollection> configure = null, IIndexProvider[] indexProviders = null)
     {
@@ -123,6 +134,13 @@ internal sealed class ResourcePlanningKit : IAsyncDisposable
                 schedules.Setup(service => service.FindAsync("holidays", It.IsAny<CancellationToken>())).ReturnsAsync(() => kit.Holidays);
                 services.AddSingleton(schedules.Object);
 
+                var scope = new Mock<IStaffScopeService>();
+
+                scope.Setup(service => service.GetScopeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
+                    .ReturnsAsync((ClaimsPrincipal user, CancellationToken _) => kit.StaffScopes.GetValueOrDefault(user?.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty) ?? StaffScope.None);
+                services.AddSingleton(scope.Object);
+                services.AddSingleton<IResourcePlanningObserver>(kit.Observer);
+
                 services.AddCapacityInputSource<WorkforceShiftCapacitySource>();
                 services.AddCapacityInputSource<WorkforceTimeOffCapacitySource>();
                 services.AddCapacityInputSource<HolidayCapacitySource>();
@@ -130,7 +148,7 @@ internal sealed class ResourcePlanningKit : IAsyncDisposable
                 configure?.Invoke(services);
             },
             ResourcePlanningIndexSchema.CreateAsync,
-            [new CapacityProfileIndexProvider(), .. indexProviders ?? []],
+            [new CapacityProfileIndexProvider(), new AllocationIndexProvider(), .. indexProviders ?? []],
             [ResourcePlanningConstants.CollectionName]);
 
         return kit;
@@ -187,4 +205,34 @@ internal sealed class ResourcePlanningKit : IAsyncDisposable
 
     public ValueTask DisposeAsync()
         => Harness.DisposeAsync();
+}
+
+/// <summary>
+/// Records what resource planning observers are told.
+/// </summary>
+internal sealed class RecordingResourcePlanningObserver : IResourcePlanningObserver
+{
+    public List<string> Events { get; } = [];
+
+    public Task AllocationBookedAsync(Allocation allocation, CancellationToken cancellationToken = default)
+        => Add($"booked:{allocation.StaffMemberId}:{allocation.Kind}");
+
+    public Task AllocationChangedAsync(Allocation allocation, Allocation previous, CancellationToken cancellationToken = default)
+        => Add($"changed:{previous.Kind}->{allocation.Kind}");
+
+    public Task AllocationReleasedAsync(Allocation allocation, CancellationToken cancellationToken = default)
+        => Add($"released:{allocation.ReleaseReason}");
+
+    public Task OverallocationDetectedAsync(string staffMemberId, IReadOnlyList<DateOnly> dates, IReadOnlyList<Allocation> allocations, CancellationToken cancellationToken = default)
+        => Add($"over:{staffMemberId}:{string.Join(",", dates.Select(date => date.ToString("MM-dd", System.Globalization.CultureInfo.InvariantCulture)))}");
+
+    private Task Add(string text)
+    {
+        lock (Events)
+        {
+            Events.Add(text);
+        }
+
+        return Task.CompletedTask;
+    }
 }

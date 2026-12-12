@@ -1,0 +1,6 @@
+@model ShapeViewModel<AllocationRowViewModel>
+
+@if (Model.Value.Allocation.Status == AllocationStatus.Active)
+{
+    <a asp-action="Edit" asp-controller="Allocations" asp-area="CrestApps.OrchardCore.ResourcePlanning" asp-route-id="@Model.Value.Allocation.ItemId" class="btn btn-primary btn-sm">@T["Edit"]</a>
+}

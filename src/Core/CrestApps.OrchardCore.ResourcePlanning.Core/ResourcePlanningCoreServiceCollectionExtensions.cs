@@ -16,8 +16,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class ResourcePlanningCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the work item directory, the capacity profiles and the capacity service. Work item sources and capacity
-    /// input sources are added by the modules that own what they read.
+    /// Adds the work item directory, the capacity profiles, the capacity service, allocations and their access rule.
+    /// Work item sources and capacity input sources are added by the modules that own what they read.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
@@ -33,6 +33,12 @@ public static class ResourcePlanningCoreServiceCollectionExtensions
         services.TryAddScoped<ICatalog<CapacityProfile>>(provider => provider.GetRequiredService<CapacityProfileStore>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<CapacityProfile>, CapacityProfileHandler>());
         services.TryAddScoped<ICapacityService, DefaultCapacityService>();
+        services.TryAddScoped<AllocationStore>();
+        services.TryAddScoped<ICatalog<Allocation>>(provider => provider.GetRequiredService<AllocationStore>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Allocation>, AllocationHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICapacityDemandSource, AllocationDemandSource>());
+        services.TryAddScoped<IResourcePlanningAccessService, DefaultResourcePlanningAccessService>();
+        services.TryAddScoped<IAllocationService, DefaultAllocationService>();
 
         return services;
     }

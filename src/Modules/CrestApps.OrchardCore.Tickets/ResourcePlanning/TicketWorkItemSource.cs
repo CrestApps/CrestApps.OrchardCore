@@ -185,14 +185,45 @@ internal sealed class TicketWorkItemSource : IWorkItemSource
 }
 
 /// <summary>
-/// With Resource Planning on, tickets with planned dates are demand on the planning board.
+/// Releases the allocations of a ticket that no longer needs anyone's time (plan M12 D): solved, closed, merged into
+/// another or deleted.
 /// </summary>
-[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
+internal sealed class TicketAllocationReleaser : ITicketObserver
+{
+    private readonly IAllocationService _allocations;
+
+    internal readonly IStringLocalizer S;
+
+    public TicketAllocationReleaser(IAllocationService allocations, IStringLocalizer<TicketAllocationReleaser> stringLocalizer)
+    {
+        _allocations = allocations;
+        S = stringLocalizer;
+    }
+
+    public async Task StatusChangedAsync(ContentItem ticket, TicketStatus previous, TicketStatus current, CancellationToken cancellationToken = default)
+    {
+        if (current?.Category is TicketStatusCategory.Solved or TicketStatusCategory.Closed)
+        {
+            await _allocations.ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was solved or closed."], cancellationToken);
+        }
+    }
+
+    public Task MergedAsync(ContentItem ticket, ContentItem into, CancellationToken cancellationToken = default)
+        => _allocations.ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was merged into another."], cancellationToken);
+
+    public Task DeletedAsync(ContentItem ticket, CancellationToken cancellationToken = default)
+        => _allocations.ReleaseForWorkItemAsync(new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId), S["The ticket was deleted."], cancellationToken);
+}
+
+/// <summary>
+/// With Resource Planning on, tickets with planned dates are demand on the planning board.
+/// </summary>[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
 public sealed class ResourcePlanningStartup : StartupBase
 {
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddWorkItemSource<TicketWorkItemSource>(TicketsConstants.RecordKind);
+        services.AddTicketObserver<TicketAllocationReleaser>();
     }
 }
