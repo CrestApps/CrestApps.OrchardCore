@@ -1,0 +1,222 @@
+using CrestApps.Core;
+using CrestApps.OrchardCore.Assets.Core.Services;
+using CrestApps.OrchardCore.Assets.Models;
+using CrestApps.OrchardCore.Inventory.Core;
+using CrestApps.OrchardCore.Inventory.Core.Models;
+using CrestApps.OrchardCore.Inventory.Core.Services;
+using CrestApps.OrchardCore.Invoicing.Models;
+using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Records;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
+
+/// <summary>
+/// The procurement workflow in the browser (WP12-T05): the requisition an accepted quote's hardware section became is
+/// listed under Commerce › Requisitions; purchasing picks the supplier and creates the purchase order, marks it ordered,
+/// receives the routers with their serial numbers and delivers them, and the customer gets the routers as assets.
+/// </summary>
+public sealed class ProcurementWorkflowTests
+{
+    private readonly PsaSiteFixture _site;
+
+    public ProcurementWorkflowTests(PsaSiteFixture site)
+    {
+        _site = site;
+    }
+
+    [Fact]
+    public async Task QuoteHardware_RequisitionPurchaseOrderReceiptAssets()
+    {
+        _site.SkipWhenUnavailable();
+
+        if (_site.Host is null)
+        {
+            Assert.Skip("The quote is seeded through the hosted site; a running site named by PSA_SITE_URL can't be seeded.");
+        }
+
+        // Arrange: a serialized router whose delivered units become assets, and an accepted quote whose hardware section
+        // was turned into a requisition.
+        var suffix = Guid.NewGuid().ToString("n")[..6];
+        var accountId = "acc-ui-" + suffix;
+        var sku = "RTR-" + suffix;
+        var serials = new[] { $"SN-{suffix}-1", $"SN-{suffix}-2" };
+        var requisitionId = await SeedAsync(accountId, sku);
+
+        await using var staff = await _site.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _site.SiteUrl.ToString() });
+        var page = await staff.NewPageAsync();
+        await SignInAsync(page);
+
+        // Act: the list, then the requisition: pick the supplier and create the purchase order.
+        var list = await page.GotoAsync("Admin/requisitions");
+        Assert.True(list?.Ok, $"Commerce › Requisitions answered {list?.Status}.");
+        var listText = await page.Locator("body").InnerTextAsync();
+
+        var editor = await page.GotoAsync($"Admin/requisitions/{requisitionId}");
+        Assert.True(editor?.Ok, $"The requisition page answered {editor?.Status}.");
+        await page.Locator("input[name='Lines[0].Supplier']").FillAsync("Northwind Traders");
+        await page.Locator("button:has-text('Create Purchase Orders')").ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+
+        // The purchase order: mark it ordered, then receive the routers with their serial numbers.
+        await page.Locator("a[href*='/purchase-orders/']").First.ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.Locator("button:has-text('Mark as Ordered')").ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        await page.Locator("input[name='Lines[0].Receive']").FillAsync("2");
+        await page.Locator("textarea[name='Lines[0].SerialNumbers']").FillAsync(string.Join('\n', serials));
+        await page.Locator("button:has-text('Receive What Arrived')").ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        var orderText = await page.Locator("body").InnerTextAsync();
+
+        // Back on the requisition: deliver the routers to the customer.
+        await page.GotoAsync($"Admin/requisitions/{requisitionId}");
+        await page.Locator("textarea[name='Lines[0].SerialNumbers']").FillAsync(string.Join('\n', serials));
+        await page.Locator("button:has-text(\"Deliver What's Ready\")").ClickAsync();
+        await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
+        var requisitionText = await page.Locator("body").InnerTextAsync();
+
+        await page.GotoAsync($"Admin/serial-numbers?Options.Search={serials[0]}");
+        var serialsText = await page.Locator("body").InnerTextAsync();
+
+        var assets = await _site.Host.InTenantAsync(_site.Tenant, services => services.GetRequiredService<AssetStore>().ListByOwnerAsync(AssetOwnerKind.Account, accountId, 10, TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Contains("Hardware", listText, StringComparison.Ordinal);
+        Assert.Contains("Received", orderText, StringComparison.Ordinal);
+        Assert.Contains("Delivered", requisitionText, StringComparison.Ordinal);
+        Assert.Contains(serials[0], serialsText, StringComparison.Ordinal);
+        Assert.Equal(serials, assets.Select(asset => asset.SerialNumber).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task ProcurementPages_RenderInBothListLayouts()
+    {
+        _site.SkipWhenUnavailable();
+
+        if (_site.Host is null)
+        {
+            Assert.Skip("The layouts are switched through the hosted site's settings.");
+        }
+
+        // Arrange: a requisition to list.
+        var suffix = Guid.NewGuid().ToString("n")[..6];
+        var requisitionId = await SeedAsync("acc-ui-" + suffix, "RTR-" + suffix);
+        var number = await _site.Host.InTenantAsync(_site.Tenant, async services => (await services.GetRequiredService<PurchaseRequisitionManager>().FindByIdAsync(requisitionId, TestContext.Current.CancellationToken)).Number);
+
+        await using var staff = await _site.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _site.SiteUrl.ToString() });
+        var page = await staff.NewPageAsync();
+        await SignInAsync(page);
+
+        var failures = new List<string>();
+
+        try
+        {
+            // Act: every procurement list in the List layout with Buttons, then the Grid layout with a Menu.
+            foreach (var (listLayout, actionsLayout) in new[] { ("List", "Buttons"), ("Grid", "Menu") })
+            {
+                await SetLayoutAsync(listLayout, actionsLayout);
+
+                foreach (var path in new[] { "Admin/requisitions?Options.Show=all", "Admin/purchase-orders?Options.Show=all", "Admin/serial-numbers", $"Admin/requisitions/{requisitionId}" })
+                {
+                    var response = await page.GotoAsync(path);
+                    var text = await page.Locator("body").InnerTextAsync();
+
+                    if (response?.Ok != true || (path.StartsWith("Admin/requisitions?", StringComparison.Ordinal) && !text.Contains(number, StringComparison.Ordinal)))
+                    {
+                        failures.Add($"{listLayout}/{actionsLayout} {path}: {response?.Status}");
+                    }
+                }
+            }
+        }
+        finally
+        {
+            await SetLayoutAsync("List", "Buttons");
+        }
+
+        // Assert
+        Assert.Empty(failures);
+    }
+
+    private Task SetLayoutAsync(string listLayout, string actionsLayout)
+        => _site.Host.InTenantAsync(_site.Tenant, async services =>
+        {
+            var siteService = services.GetRequiredService<global::OrchardCore.Settings.ISiteService>();
+            var site = await siteService.LoadSiteSettingsAsync();
+            if (site.Properties["AdminSettings"] is not System.Text.Json.Nodes.JsonObject settings)
+            {
+                settings = new System.Text.Json.Nodes.JsonObject();
+                site.Properties["AdminSettings"] = settings;
+            }
+
+            settings["ListLayout"] = listLayout;
+            settings["ActionsLayout"] = actionsLayout;
+            await siteService.UpdateSiteSettingsAsync(site);
+        });
+
+    // A router with an asset type, and an accepted quote for two of them converted into a requisition.
+    private async Task<string> SeedAsync(string accountId, string sku)
+    {
+        var estimateId = await _site.Host.InTenantAsync(_site.Tenant, async services =>
+        {
+            var types = services.GetRequiredService<AssetTypeManager>();
+            var type = await types.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            type.Name = "Router " + sku;
+            type.Category = AssetCategory.CustomerUnit;
+            await types.CreateAsync(type, TestContext.Current.CancellationToken);
+
+            await services.GetRequiredService<IStockItemStore>().CreateAsync(new StockItem
+            {
+                ItemId = UniqueId.GenerateId(),
+                ContentItemId = "product-" + sku,
+                Title = "Router " + sku,
+                Sku = sku,
+                Tracking = StockTracking.Serial,
+                AssetTypeId = type.ItemId,
+            }, TestContext.Current.CancellationToken);
+
+            var manager = services.GetRequiredService<IEstimateManager>();
+            var quote = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
+
+            quote.Currency = "USD";
+            quote.BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, accountId), Contact = new() { Name = "Fabrikam Ltd." } };
+            quote.Lines =
+            [
+                new DocumentLine { Id = "hardware", Kind = DocumentLineKind.Section, Name = "Hardware", Quantity = 0m },
+                new DocumentLine { Id = "router", Kind = DocumentLineKind.Item, Sku = sku, Name = "Router", Quantity = 2m, UnitPrice = 249m, EstimateOptions = new EstimateLineOptions { UnitCost = 180m } },
+            ];
+
+            await manager.CreateAsync(quote, TestContext.Current.CancellationToken);
+
+            return quote.ItemId;
+        });
+
+        await _site.Host.InTenantAsync(_site.Tenant, services => services.GetRequiredService<IEstimateCommandService>().SendAsync(estimateId, TestContext.Current.CancellationToken));
+        await _site.Host.InTenantAsync(_site.Tenant, async services => await services.GetRequiredService<IEstimateCommandService>().AcceptAsync(estimateId, new EstimateAcceptanceRequest
+        {
+            Name = "Pat Doe",
+            IpAddress = "203.0.113.9",
+            Today = DateOnly.FromDateTime(services.GetRequiredService<global::OrchardCore.Modules.IClock>().UtcNow),
+        }, TestContext.Current.CancellationToken));
+
+        var converted = await _site.Host.InTenantAsync(_site.Tenant, services => services.GetRequiredService<IEstimateCommandService>().ConvertSectionAsync(estimateId, "hardware", InventoryConstants.RecordKinds.PurchaseRequisition, TestContext.Current.CancellationToken));
+
+        Assert.True(converted.Succeeded, string.Join(" ", converted.Errors));
+        Assert.True(RecordRef.TryParse(converted.Conversion.TargetRef, out var requisition));
+
+        return requisition.Id;
+    }
+
+    private async Task SignInAsync(IPage page)
+    {
+        await page.GotoAsync("Login");
+        await page.Locator("input[name='LoginForm.UserName']").FillAsync(_site.UserName);
+        await page.Locator("input[name='LoginForm.Password']").FillAsync(_site.Password);
+        await page.Locator("form:has(input[name='LoginForm.UserName']) button[type='submit']").First.ClickAsync();
+        await page.WaitForURLAsync(url => !url.Contains("/Login", StringComparison.OrdinalIgnoreCase));
+    }
+}

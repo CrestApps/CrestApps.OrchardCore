@@ -140,6 +140,15 @@ With the **Serial and Lot Tracking** feature on, open a product and, in its **Pu
 - A serial number can be issued once. Lots are used oldest first.
 - A serialized unit delivered to a customer becomes the customer's asset, linked to the requisition it was bought through.
 
+### From a quote to the customer's assets
+
+1. The customer accepts a quote with a hardware section. Convert the section to **Purchase requisition**: a submitted requisition for the quote's customer appears under **Commerce** → **Requisitions**.
+2. Purchasing picks the suppliers and clicks **Create Purchase Orders**, then **Mark as Ordered** on each purchase order (a large one may wait for approval first).
+3. When the hardware arrives, receive it on the purchase order with its serial numbers.
+4. On the requisition, enter the serial numbers and click **Deliver What's Ready**. Each router, firewall or switch becomes one of the customer's assets, of the type its product names.
+
+Inventory, purchase orders, requisitions and serial numbers don't need the store: a site without Carts, Checkout or Orders can use them all.
+
 ## Export and import counts
 
 <YouTube video="inventory" title="Video of importing counts from a CSV file" start={169} end={201} />

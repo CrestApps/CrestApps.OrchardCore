@@ -59,7 +59,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
         await new InventoryMigrations(Mock.Of<IContentDefinitionManager>()) { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await new PurchaseOrderMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await new PurchaseRequisitionMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
-        await new CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
+        await new TrackedUnitMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
         return store;

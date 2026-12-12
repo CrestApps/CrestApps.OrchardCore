@@ -83,7 +83,7 @@ internal sealed class InventoryPartPurchasingDisplayDriver : ContentPartDisplayD
 /// <summary>
 /// The Purchasing card of a product's inventory settings.
 /// </summary>
-public sealed class InventoryPartPurchasingViewModel
+public class InventoryPartPurchasingViewModel
 {
     public string PreferredSupplierAccountId { get; set; }
 

@@ -6,7 +6,7 @@ using OrchardCore.ContentManagement.Metadata.Settings;
 using OrchardCore.Data.Migration;
 using YesSql.Sql;
 
-namespace CrestApps.OrchardCore.Inventory.Suppliers;
+namespace CrestApps.OrchardCore.Inventory.Migrations;
 
 /// <summary>
 /// Defines the supplier part, adds it to the Account type the Accounts feature creates, and creates the supplier index.

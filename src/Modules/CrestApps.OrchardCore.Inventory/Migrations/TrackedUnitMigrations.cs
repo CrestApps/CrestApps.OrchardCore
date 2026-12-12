@@ -4,7 +4,7 @@ using CrestApps.OrchardCore.Inventory.Core.Services;
 using OrchardCore.Data.Migration;
 using YesSql.Sql;
 
-namespace CrestApps.OrchardCore.Inventory.Tracking;
+namespace CrestApps.OrchardCore.Inventory.Migrations;
 
 /// <summary>
 /// Creates the table serial numbers and lots are found by.

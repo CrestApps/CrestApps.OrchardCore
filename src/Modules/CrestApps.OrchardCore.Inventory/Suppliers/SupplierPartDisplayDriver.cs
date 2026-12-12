@@ -107,7 +107,7 @@ internal sealed class SupplierPartDisplayDriver : ContentPartDisplayDriver<Suppl
 /// <summary>
 /// The supplier tab of an account.
 /// </summary>
-public sealed class SupplierPartViewModel
+public class SupplierPartViewModel
 {
     public bool IsSupplier { get; set; }
 

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Indexes;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -167,6 +168,7 @@ internal sealed class PurchaseRequisitionRecordSource : IRecordSource
 
     public string Kind => InventoryConstants.RecordKinds.PurchaseRequisition;
 
+    [JsonIgnore]
     public LocalizationSource DisplayName => _displayName;
 
     public async Task<bool> CanSearchAsync(ClaimsPrincipal user, CancellationToken cancellationToken = default)
