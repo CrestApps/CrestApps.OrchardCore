@@ -93,6 +93,12 @@ public sealed class Estimate : InvoicingDocument
     /// <see cref="EstimateApprovalSettings"/>.
     /// </summary>
     public EstimateMarginApproval MarginApproval { get; set; }
+
+    /// <summary>
+    /// Gets or sets the customer's signature of the estimate they accepted: the name they typed, when, a hash of the
+    /// address they signed from, and the fingerprint of the document they signed.
+    /// </summary>
+    public EstimateSignature Signature { get; set; }
 }
 
 /// <summary>
@@ -161,6 +167,38 @@ public enum EstimateConversion
     /// The deposit only, as a prepayment invoice.
     /// </summary>
     Deposit = 2,
+}
+
+/// <summary>
+/// The electronic signature of an accepted estimate (plan M10): enough to show later who accepted which document.
+/// </summary>
+public sealed class EstimateSignature
+{
+    /// <summary>
+    /// Gets or sets the name the customer typed to sign.
+    /// </summary>
+    public string Name { get; set; }
+
+    /// <summary>
+    /// Gets or sets when they signed, in UTC.
+    /// </summary>
+    public DateTime SignedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the SHA-256 of the estimate's id and the address they signed from, so the address can be checked
+    /// against a known one without being kept.
+    /// </summary>
+    public string IpHash { get; set; }
+
+    /// <summary>
+    /// Gets or sets the SHA-256 of the document they signed, with the options they chose, as lowercase hexadecimal.
+    /// </summary>
+    public string DocumentSha256 { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user who signed, when they were signed in.
+    /// </summary>
+    public string UserId { get; set; }
 }
 
 /// <summary>

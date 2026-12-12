@@ -26,6 +26,12 @@ public static class InvoicingConstants
     public const string EstimateReferenceType = "Estimate";
 
     /// <summary>
+    /// The rate-limit group of the public estimate page and its accept, decline and option endpoints: each visitor gets a
+    /// number of calls a minute when Orchard Core's Rate Limits feature is on.
+    /// </summary>
+    public const string EstimatePublicRateLimitGroup = "estimate-public";
+
+    /// <summary>
     /// The approval types Invoicing registers with Approvals.
     /// </summary>
     public static class ApprovalTypes

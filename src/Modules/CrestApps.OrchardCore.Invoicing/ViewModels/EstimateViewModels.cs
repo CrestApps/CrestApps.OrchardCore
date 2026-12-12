@@ -101,6 +101,11 @@ public class EstimateDetailViewModel
     /// Gets or sets whether the estimate's offer, as it is, was approved.
     /// </summary>
     public bool IsApproved { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the estimate still says what its customer signed: its fingerprint matches the signature's.
+    /// </summary>
+    public bool SignatureMatches { get; set; }
 }
 
 /// <summary>

@@ -57,6 +57,16 @@ public interface IEstimateCommandService
     Task<EstimateCommandResult> AcceptAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Records which optional lines and sections the customer chose on a sent estimate that has not expired, and works
+    /// its totals out again, so the page shows what accepting it signs (plan M10).
+    /// </summary>
+    /// <param name="estimateId">The estimate.</param>
+    /// <param name="selectedOptionIds">The ids of the optional lines and section headings chosen; the others are left out.</param>
+    /// <param name="today">The day it is in the site's time zone, which decides whether the estimate has expired.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    Task<EstimateCommandResult> ChooseOptionsAsync(string estimateId, IReadOnlyCollection<string> selectedOptionIds, DateOnly today, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Records that the customer declined a sent estimate.
     /// </summary>
     Task<EstimateCommandResult> DeclineAsync(string estimateId, string reason, CancellationToken cancellationToken = default);
@@ -148,6 +158,12 @@ public sealed class EstimateAcceptanceRequest
     /// Gets or sets the day it is in the site's time zone, which decides whether the estimate has expired.
     /// </summary>
     public DateOnly Today { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ids of the optional lines and section headings the customer chose, or <see langword="null"/> to
+    /// accept the options as they stand.
+    /// </summary>
+    public IReadOnlyCollection<string> SelectedOptionIds { get; set; }
 }
 
 /// <summary>

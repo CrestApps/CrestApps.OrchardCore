@@ -205,6 +205,12 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
+            // The customer signs the document as they chose it.
+            if (request.SelectedOptionIds is not null)
+            {
+                await ApplyChoicesAsync(estimate, request.SelectedOptionIds, cancellationToken);
+            }
+
             var now = _clock.UtcNow;
 
             estimate.Acceptance = new EstimateAcceptance
@@ -213,6 +219,14 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 AcceptedUtc = now,
                 IpAddress = request.IpAddress,
                 TermsShown = estimate.Terms,
+                UserId = request.UserId,
+            };
+            estimate.Signature = new EstimateSignature
+            {
+                Name = name,
+                SignedUtc = now,
+                IpHash = EstimateDocumentHash.HashIpAddress(estimate.ItemId, request.IpAddress),
+                DocumentSha256 = EstimateDocumentHash.ComputeDocument(estimate),
                 UserId = request.UserId,
             };
             estimate.Status = EstimateStatus.Accepted;
@@ -239,6 +253,54 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 }
             };
         }, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<EstimateCommandResult> ChooseOptionsAsync(string estimateId, IReadOnlyCollection<string> selectedOptionIds, DateOnly today, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, async (estimate, result) =>
+        {
+            if (estimate.Status != EstimateStatus.Sent || estimate.ExpiryDate is { } expiry && expiry < today)
+            {
+                result.Fail(S["This estimate can no longer be changed."]);
+
+                return null;
+            }
+
+            if (!await ApplyChoicesAsync(estimate, selectedOptionIds ?? [], cancellationToken))
+            {
+                result.AlreadyDone = true;
+
+                return null;
+            }
+
+            AddHistory(estimate, DocumentEventKinds.Note, S["The customer chose the options: {0}.", string.Join(", ", EstimateSections.IncludedLines(estimate).Where(line => line.EstimateOptions?.Optional == true).Select(line => line.Name))].Value);
+
+            return null;
+        }, cancellationToken);
+
+    // Sets which optional lines and sections are in the offer, and works the totals out again with the prices as sent.
+    private async Task<bool> ApplyChoicesAsync(Estimate estimate, IEnumerable<string> selectedOptionIds, CancellationToken cancellationToken)
+    {
+        var chosen = selectedOptionIds.Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
+        var changed = false;
+
+        foreach (var line in estimate.Lines.Where(line => line.EstimateOptions?.Optional == true))
+        {
+            var pick = chosen.Contains(line.Id);
+
+            if (line.EstimateOptions.Selected != pick)
+            {
+                line.EstimateOptions.Selected = pick;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await EstimateCalculation.ApplyAsync(_calculator, [], estimate, await GetSettingsAsync(), estimate.IssueDate, cancellationToken);
+        }
+
+        return changed;
+    }
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> DeclineAsync(string estimateId, string reason, CancellationToken cancellationToken = default)

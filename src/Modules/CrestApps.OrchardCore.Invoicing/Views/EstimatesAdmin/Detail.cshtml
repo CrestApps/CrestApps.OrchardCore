@@ -246,7 +246,30 @@
             </div>
         }
 
-        @if (estimate.Acceptance is { } acceptance)
+        @if (estimate.Signature is { } signature)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@T["Signature"]</div>
+                <div class="card-body small">
+                    <div>@T["Signed by {0}", signature.Name]</div>
+                    <div>@((await LocalAsync(signature.SignedUtc)).ToString("g"))</div>
+                    <div class="text-muted text-break">@T["Document fingerprint (SHA-256): {0}", signature.DocumentSha256]</div>
+                    @if (!string.IsNullOrEmpty(signature.IpHash))
+                    {
+                        <div class="text-muted text-break">@T["Address hash: {0}", signature.IpHash]</div>
+                    }
+                    @if (Model.SignatureMatches)
+                    {
+                        <span class="badge text-bg-success mt-1">@T["The estimate still says what was signed"]</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-danger mt-1">@T["The estimate no longer matches what was signed"]</span>
+                    }
+                </div>
+            </div>
+        }
+        else if (estimate.Acceptance is { } acceptance)
         {
             <div class="card mb-3">
                 <div class="card-header">@T["Accepted"]</div>

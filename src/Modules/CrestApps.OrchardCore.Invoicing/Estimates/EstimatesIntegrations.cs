@@ -65,6 +65,8 @@ internal static class EstimateWorkflowInput
             ["MonthlyRecurringTotal"] = estimate.MonthlyRecurringTotal,
             ["ApprovalStatus"] = estimate.MarginApproval?.Status.ToString(),
             ["ApprovalNote"] = estimate.MarginApproval?.Note,
+            ["SignedBy"] = estimate.Signature?.Name,
+            ["DocumentSha256"] = estimate.Signature?.DocumentSha256,
         };
     }
 }
@@ -625,6 +627,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField("CreatedUtc", S["Created"], DataFieldType.DateTime, record => record.CreatedUtc, dates);
         AddField(nameof(Estimate.SentUtc), S["Sent"], DataFieldType.DateTime, record => record.SentUtc, dates);
         AddField(nameof(Estimate.ClosedUtc), S["Answered or expired"], DataFieldType.DateTime, record => record.ClosedUtc, dates);
+        AddField("SignedUtc", S["Signed"], DataFieldType.DateTime, record => record.Signature?.SignedUtc, dates);
 
         CompleteDescription();
     }
