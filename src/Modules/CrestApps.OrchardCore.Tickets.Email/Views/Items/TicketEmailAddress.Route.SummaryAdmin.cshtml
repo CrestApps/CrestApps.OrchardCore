@@ -1,0 +1,14 @@
+@model TicketEmailAddressRowViewModel
+
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["E-mail address"]">
+    <i class="fa-solid fa-envelope text-secondary me-1" aria-hidden="true"></i>@(Model.Address ?? T["(address removed)"].Value)
+</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Desk"]">
+    <i class="fa-solid fa-headset text-secondary me-1" aria-hidden="true"></i>@(Model.Desk ?? T["(desk removed)"].Value)
+</span>
+@if (!Model.Mapping.Enabled)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Mail to this address reaches the messaging workspace."]">
+        <i class="fa-solid fa-circle-pause text-warning me-1" aria-hidden="true"></i>@T["Off"]
+    </span>
+}

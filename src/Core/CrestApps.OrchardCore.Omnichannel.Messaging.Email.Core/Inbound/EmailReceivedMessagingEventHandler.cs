@@ -11,14 +11,17 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 public sealed class EmailReceivedMessagingEventHandler : IOmnichannelEventHandler
 {
     private readonly IMessagingInboundProcessor _inboundProcessor;
+    private readonly IEnumerable<IEmailInboundConsumer> _consumers;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="EmailReceivedMessagingEventHandler"/> class.
     /// </summary>
     /// <param name="inboundProcessor">The workspace's inbound pipeline.</param>
-    public EmailReceivedMessagingEventHandler(IMessagingInboundProcessor inboundProcessor)
+    /// <param name="consumers">The features that take some emails away from the workspace, such as the service desk.</param>
+    public EmailReceivedMessagingEventHandler(IMessagingInboundProcessor inboundProcessor, IEnumerable<IEmailInboundConsumer> consumers)
     {
         _inboundProcessor = inboundProcessor;
+        _consumers = consumers;
     }
 
     /// <inheritdoc/>
@@ -30,6 +33,14 @@ public sealed class EmailReceivedMessagingEventHandler : IOmnichannelEventHandle
             !omnichannelEvent.Message.IsInbound)
         {
             return;
+        }
+
+        foreach (var consumer in _consumers)
+        {
+            if (await consumer.ConsumeAsync(omnichannelEvent.Message, cancellationToken))
+            {
+                return;
+            }
         }
 
         await _inboundProcessor.ProcessAsync(omnichannelEvent.Message, cancellationToken);

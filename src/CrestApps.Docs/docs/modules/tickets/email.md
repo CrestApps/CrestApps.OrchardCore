@@ -1,0 +1,54 @@
+---
+sidebar_label: E-mail to tickets
+title: E-mail to tickets
+description: "The Tickets E-mail feature: e-mail addresses mapped to desks, threading by signed reference and headers, requesters, agents, follow-ups, participants, automatic mail and answers from the mailbox."
+user_manual:
+  - user-manual/service-desk/email-to-tickets
+---
+
+| | |
+| --- | --- |
+| **Feature Name** | Tickets E-mail |
+| **Feature ID** | `CrestApps.OrchardCore.Tickets.Email` |
+| **Module** | `CrestApps.OrchardCore.Tickets.Email` |
+| **Depends on** | Tickets, Email Messaging Channel |
+
+The feature turns the mail of the [email channel](../../omnichannel/email.md) into tickets. It never receives mail itself: whatever the address's source (a provider webhook, the raw-MIME webhook, IMAP, [Microsoft Graph or Gmail](../../omnichannel/email-sign-in-and-push.md)), the channel's `IEmailInboundReceiver` commits the email to the durable inbox, and the inbox handler raises `EmailReceived`. Before the messaging workspace takes it, `EmailReceivedMessagingEventHandler` asks each `IEmailInboundConsumer`; `TicketEmailIntake` takes the email when its address is mapped to a desk, and the workspace never sees it.
+
+## E-mail addresses
+
+**Service Desk** → **E-mail Addresses** (beside **Desks**, permission **Manage ticket settings**) lists the mappings (`TicketEmailAddress`, a ticket settings record in the `ServiceDesk` collection): an Omnichannel address with the Email capability, mapped once; the desk; the ticket type (empty for the default); **Make a contact of an unknown sender**; and whether it is on (off leaves the address's mail to the workspace).
+
+## What an e-mail does
+
+1. **Automatic mail** (the channel flags out-of-office, bounce, list and bulk mail) opens nothing and is never answered: it is quarantined with the cause `AutomaticMail` (holder `Tickets`) in the channel's quarantine. Releasing it takes it in as if a person had written it.
+2. **Threading.** The ticket is found by the signed reference the e-mail quotes, `[ref:{ticket id}.{signature}]` (a keyed hash with the tenant's key, `IKeyedHasher`, purpose `Tickets.Email.Reference`, so a reference cannot be made up), then by the `In-Reply-To` and `References` headers against the `Message-ID`s of the ticket's thread (`TicketEmailMessage`). Never by the subject.
+3. **New thread → ticket** on the mapping's desk and type, with channel `Email`, the subject and the reply text (the quoted history is not copied). The requester is the user with the sender's address, else the Omnichannel contact with it, else a new contact when the mapping makes contacts, else only the sender's name and address with `RequesterUnverified` (whose e-mails never show what they wrote). The account comes from the requester as for any ticket.
+4. **Reply → public reply** from the requester's side (`FromRequester`), the e-mail's `Message-ID` kept on the entry (`Email.MessageId`).
+5. **Agent's address → agent reply**: a user who may reply on the ticket and is not its requester writes an agent reply, but only when the receiving side vouched for the sender's domain (DMARC passed, `EmailMessageMetadata.IsFromDomainAuthenticated`); anybody can write an agent's address into From, so an unvouched one becomes an internal note marked as from an unverified sender.
+6. **Closed beyond the window → follow-up**: the ticket service's own rule turns a requester's reply to a ticket closed, or solved past the desk's reopen window, into a follow-up ticket; the thread continues on the follow-up.
+7. **Copied addresses → participants** only when they are people of the ticket's account: one of its contacts (`IAccountContactFinder`) or a user who is a member of it (`IPartyMembershipService`). Anybody else copied is ignored.
+8. The e-mail's files are kept on the ticket through Attachments.
+
+## Answers from the mailbox
+
+`TicketEmailRoute`, an `ITicketRequesterEmailRoute` that `TicketEmailOutbox` asks first, sends the requester e-mails of a ticket that came by e-mail (received, replies, solved, rating) from the address it came to, through the address's own transport, even to a requester with a site account: they wrote by e-mail and read the answer there. Each carries `In-Reply-To` and `References` of the thread's latest e-mail, the requester's own subject for an answer (`Re: …`), and the ticket's signed reference at the end; the acknowledgement has `Auto-Submitted: auto-replied`. The site's `Message-ID` is recorded on the thread. When the address cannot send it (no transport, a refusal, a suppressed recipient), the e-mail goes the usual way with the reference added. A transport that cannot set headers (Orchard Core's e-mail service) still sends the reference.
+
+## Workflows, data, recipes
+
+| Workflow activity | Kind | What it does |
+| --- | --- | --- |
+| **Ticket E-mail Address Changed** | Event | A mapping was created, updated or deleted. Input: `MappingId`, `Name`, `AddressId`, `DeskId`, `Enabled`, `Change` |
+| **Ticket E-mail Received** | Event | An e-mail opened a ticket or was added to one. Input: `TicketId`, `Number`, `DeskId`, `AddressId`, `Sender`, `Kind` (`NewTicket`, `Reply`, `AgentReply`, `Note`, `FollowUp`) |
+| **Set Ticket E-mail Address On or Off** | Task | Turns a mapping on or off by id or name |
+
+The `TicketEmailAddresses` recipe and deployment steps import and export the mappings (matched by id or name), and with Data Pipelines Core on the **Ticket e-mail** data source has the **Ticket e-mail addresses** data set, for users with **Manage ticket settings**.
+
+```json
+{
+  "name": "TicketEmailAddresses",
+  "Addresses": [
+    { "Name": "IT support", "AddressId": "<omnichannel address id>", "DeskId": "<desk id>", "CreateContacts": false, "Enabled": true }
+  ]
+}
+```

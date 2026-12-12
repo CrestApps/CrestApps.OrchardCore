@@ -40,6 +40,12 @@ public static class EmailChannelConstants
     public const string DeliveryEventsRoute = "api/omnichannel/email/events/{provider}";
 
     /// <summary>
+    /// The route the Gmail push subscription (Google Cloud Pub/Sub) posts to, relative to the tenant. Every call carries
+    /// the site's inbound webhook key.
+    /// </summary>
+    public const string GmailPushRoute = "api/omnichannel/email/gmail/push";
+
+    /// <summary>
     /// The stable technical name of the provider inbox handler that processes delivery events.
     /// </summary>
     public const string DeliveryEventsInboxHandlerName = "email-delivery-events";
@@ -64,6 +70,27 @@ public static class EmailChannelConstants
     /// The largest inbound email accepted, in bytes, attachments included.
     /// </summary>
     public const long MaxInboundEmailBytes = 30L * 1024 * 1024;
+
+    /// <summary>
+    /// The features the email channel's module adds to the Email Messaging Channel.
+    /// </summary>
+    public static class Features
+    {
+        /// <summary>
+        /// OAuth 2.0 sign-in of an address's mailbox (Microsoft 365, Google), with XOAUTH2 for IMAP and SMTP.
+        /// </summary>
+        public const string OAuth = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth";
+
+        /// <summary>
+        /// Microsoft Graph change notifications and delta query as an inbound source.
+        /// </summary>
+        public const string MicrosoftGraph = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph";
+
+        /// <summary>
+        /// Gmail push (Pub/Sub) and history as an inbound source.
+        /// </summary>
+        public const string Gmail = "CrestApps.OrchardCore.Omnichannel.Messaging.Email.Gmail";
+    }
 
     /// <summary>
     /// The technical names of the built-in sending transports.

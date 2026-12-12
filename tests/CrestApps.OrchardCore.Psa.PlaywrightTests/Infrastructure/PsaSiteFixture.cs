@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Users;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OrchardCore.Environment.Shell;
 
@@ -47,10 +49,24 @@ public sealed class PsaSiteFixture : IAsyncLifetime
     private static readonly string[] _features =
     [
         TicketsConstants.Features.Tickets,
+
+        // WP05: e-mail to tickets (brings the e-mail messaging channel along).
+        CrestApps.OrchardCore.Tickets.Email.TicketsEmailConstants.Feature,
     ];
 
     private IPlaywright _playwright;
     private PsaTestHost _host;
+
+    /// <summary>
+    /// Gets the host the fixture runs the site on, or <see langword="null"/> when it tests a running site
+    /// (<see cref="SiteUrlVariable"/>), whose setup the tests cannot reach.
+    /// </summary>
+    public PsaTestHost Host => _host;
+
+    /// <summary>
+    /// Gets the hosted site's Default tenant, or <see langword="null"/> when it tests a running site.
+    /// </summary>
+    public PsaTenant Tenant { get; private set; }
 
     /// <summary>
     /// Gets the shared browser, or <see langword="null"/> when the tests are skipped.
@@ -112,7 +128,21 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         _host = new PsaTestHost();
         await _host.InitializeAsync();
-        await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
+        Tenant = await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
+
+        // The Psa recipe turns on the Session Policy feature, which asks administrators to enrol a second sign-in factor
+        // before they reach the admin. The browser tests sign in with a password only, so the hosted site turns it off,
+        // before any browser reaches it; SessionPolicyTests in the integration tests cover the policy itself.
+        await _host.InTenantAsync(Tenant, async services =>
+        {
+            var features = services.GetRequiredService<IShellFeaturesManager>();
+            var sessionPolicy = (await features.GetEnabledFeaturesAsync()).Where(feature => feature.Id == UsersConstants.Feature.SessionPolicy).ToList();
+
+            if (sessionPolicy.Count > 0)
+            {
+                await features.DisableFeaturesAsync(sessionPolicy, force: true);
+            }
+        });
 
         SiteUrl = _host.BaseAddress;
         UserName = PsaTestHost.AdminUserName;

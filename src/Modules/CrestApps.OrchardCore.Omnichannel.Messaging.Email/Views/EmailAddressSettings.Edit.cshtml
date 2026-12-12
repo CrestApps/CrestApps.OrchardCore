@@ -247,6 +247,14 @@
                 <option value="@EmailInboundMode.None">@T["Not receiving (send only)"]</option>
                 <option value="@EmailInboundMode.Webhook">@T["My email provider posts it to a webhook"]</option>
                 <option value="@EmailInboundMode.Mailbox">@T["Reading the mailbox (IMAP)"]</option>
+                @if (Model.PushInboundModes.Contains(EmailInboundMode.MicrosoftGraph) || Model.InboundMode == EmailInboundMode.MicrosoftGraph)
+                {
+                    <option value="@EmailInboundMode.MicrosoftGraph">@T["Microsoft 365 notifies the site (Microsoft Graph)"]</option>
+                }
+                @if (Model.PushInboundModes.Contains(EmailInboundMode.Gmail) || Model.InboundMode == EmailInboundMode.Gmail)
+                {
+                    <option value="@EmailInboundMode.Gmail">@T["Gmail notifies the site (Pub/Sub)"]</option>
+                }
             </select>
             <span class="hint">@T["Use the webhook when your provider can post inbound mail (SendGrid, Mailgun, Postmark, Amazon SES, Cloudflare and others). Read the mailbox when it cannot, as with Microsoft 365, Google Workspace or a hosting provider's mail server."]</span>
         </div>

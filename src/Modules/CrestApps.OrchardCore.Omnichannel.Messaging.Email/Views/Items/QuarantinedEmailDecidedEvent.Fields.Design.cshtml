@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<QuarantinedEmailDecidedEvent>
+
+<header><h4><i class="fa-solid fa-envelope-circle-check" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Quarantined Email Released or Dismissed"])</h4></header>
+<p class="hint">@T["Starts when a quarantined email is released or dismissed. Input: QuarantineItemId, AddressId, ServiceAddress, Sender, Subject, Cause and Status."]</p>

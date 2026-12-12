@@ -21,4 +21,16 @@ public enum EmailInboundMode
     /// call a webhook.
     /// </summary>
     Mailbox,
+
+    /// <summary>
+    /// Microsoft Graph tells the site about new mail with change notifications, and the site reads it with a delta query,
+    /// signed in to the Microsoft 365 mailbox with OAuth.
+    /// </summary>
+    MicrosoftGraph,
+
+    /// <summary>
+    /// Gmail tells the site about new mail through Google Cloud Pub/Sub, and the site reads it from the mailbox's history,
+    /// signed in to the Google mailbox with OAuth.
+    /// </summary>
+    Gmail,
 }
