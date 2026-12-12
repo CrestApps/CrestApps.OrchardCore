@@ -65,9 +65,7 @@ internal sealed class TicketAssetsDisplayDriver : ContentPartDisplayDriver<Ticke
         var canEdit = await _access.CanAsync(user, part.ContentItem, TicketOperation.Edit, cancellationToken);
         var today = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
         var linked = items.Select(item => item.Asset.ItemId).ToHashSet(StringComparer.Ordinal);
-        var choices = canEdit && !string.IsNullOrEmpty(part.AccountId)
-            ? await AccountAssetsAsync(part.AccountId, cancellationToken)
-            : [];
+        var choices = canEdit ? await ChoicesAsync(part.AccountId, cancellationToken) : [];
 
         return Initialize<TicketAssetsViewModel>("TicketPart_Assets", model =>
         {
@@ -80,9 +78,15 @@ internal sealed class TicketAssetsDisplayDriver : ContentPartDisplayDriver<Ticke
         }).Location(TicketsConstants.DisplayTypes.DetailAdmin, "Sidebar:1.7");
     }
 
-    // The account's own assets, by name, for the picker: a ticket only links to its account's assets.
-    private Task<IReadOnlyList<Asset>> AccountAssetsAsync(string accountId, CancellationToken cancellationToken)
-        => _assets.ListByOwnerAsync(AssetOwnerKind.Account, accountId, MaxChoices, cancellationToken);
+    // The account's own assets, then the business's own, by name, for the picker: a ticket never links to another
+    // account's assets.
+    private async Task<IReadOnlyList<Asset>> ChoicesAsync(string accountId, CancellationToken cancellationToken)
+    {
+        var account = string.IsNullOrEmpty(accountId) ? [] : await _assets.ListByOwnerAsync(AssetOwnerKind.Account, accountId, MaxChoices, cancellationToken);
+        var internalAssets = await _assets.ListByOwnerAsync(AssetOwnerKind.Internal, null, MaxChoices, cancellationToken);
+
+        return [.. account, .. internalAssets];
+    }
 }
 
 /// <summary>

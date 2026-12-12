@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Tickets.Changes.Calendar;
 using CrestApps.OrchardCore.Tickets.Changes.Indexes;
 using CrestApps.OrchardCore.Tickets.Changes.Services;
@@ -108,7 +109,7 @@ public sealed class ChangesController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        return RedirectToAction("Index", "Calendar", new { area = "CrestApps.OrchardCore.Calendars", calendars = calendar.ItemId });
+        return RedirectToAction("Index", "Calendar", new { area = CalendarsConstants.Features.Calendars, calendars = calendar.ItemId });
     }
 
     /// <summary>

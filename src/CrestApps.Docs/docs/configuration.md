@@ -603,6 +603,27 @@ OrchardCore__CrestApps__AI__FileSources__MaxItemsPerRun=500
 
 See [File Sources](ai/file-sources.md).
 
+## Assets
+
+The warranty and software license expiry notices go out the given number of days before the end date (default 30).
+See [Assets](./modules/assets.md#expiry-notices).
+
+```json
+{
+  "OrchardCore": {
+    "CrestApps": {
+      "Assets": {
+        "LeadDays": 30
+      }
+    }
+  }
+}
+```
+
+```bash
+OrchardCore__CrestApps__Assets__LeadDays=30
+```
+
 ## Data connectors
 
 | | |
