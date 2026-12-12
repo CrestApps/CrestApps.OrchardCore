@@ -45,6 +45,7 @@ public static class AgreementsServiceCollectionExtensions
             provider.GetServices<ICatalogEntryHandler<AgreementAmendment>>(),
             provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CatalogManager<AgreementAmendment>>>()));
         services.TryAddScoped<AgreementCommandService>();
+        services.TryAddScoped<AgreementProfitabilityService>();
         services.TryAddScoped<IAgreementLifecycleService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementRenewalService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementAmendmentService>(provider => provider.GetRequiredService<AgreementCommandService>());

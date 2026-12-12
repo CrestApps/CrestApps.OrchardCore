@@ -30,6 +30,7 @@ public sealed class BillingStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTopUpCharger, AgreementTopUpBillableCharger>());
         services.AddEstimateConversionTarget<AgreementEstimateConversionTarget>();
         services.AddInvoiceGroupingPolicy<AgreementInvoiceGroupingPolicy>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Agreements.Core.Services.IAgreementProfitabilitySource, AgreementBillingProfitabilitySource>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementBillingBackgroundTask>());
     }
 }
