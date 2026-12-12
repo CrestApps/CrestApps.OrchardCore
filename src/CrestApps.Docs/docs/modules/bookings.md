@@ -11,7 +11,7 @@ user_manual: user-manual/commerce/bookings
 | **Category** | Commerce |
 | **Depends on** | Commerce, Orders, Customers, Transactions; with Calendars (`CrestApps.OrchardCore.Calendars`) also on, bookings go on the calendar |
 | **Seams it fills** | `ICartLineHandler` (Carts), `IOrderEventHandler` (Orders), `ICheckoutTenderProvider` and two `CheckoutFlowDisplayDriver`s (Checkout), `ICartActionProvider` (Carts); with Calendars on, a calendar type and `ICalendarAvailabilityService` (Calendars) |
-| **Seams it offers** | `IBookingHandler`, `IBookingSlotFilter`, `IBookingReservationHandler` |
+| **Seams it offers** | `IBookingHandler`, `IBookingSlotFilter`, `IBookingReservationHandler`, `IBookingPriceProvider` |
 
 <YouTube video="bookings" title="Narrated video overview of Bookings" />
 
@@ -62,7 +62,7 @@ A departure is booked only on the dates the store added. A night or a time slot 
 `BookingCartLineHandler` is an `ICartLineHandler` (order 10, before add-ons):
 
 - **Prepare:** keeps the date (and check-out and occupancy) after `BookingSchedule.Check`, or refuses the line.
-- **Evaluate:** prices one unit from each date's own price, the weekend price or the product's price, converted from the product's currency with `CartLineEvaluateContext.ConvertAsync`. It sets `PeoplePerUnit`, so add-ons priced per person charge each one. It limits `MaxQuantity` to what's left on the fullest date, and describes the line ("Date: Wednesday, 9 December 2026", "Double room (2 people)").
+- **Evaluate:** prices one unit from each date's own price, the weekend price or the product's price, converted from the product's currency with `CartLineEvaluateContext.ConvertAsync`, then changed by the [booking price providers](#booking-prices). It sets `PeoplePerUnit`, so add-ons priced per person charge each one. It limits `MaxQuantity` to what's left on the fullest date, and describes the line ("Date: Wednesday, 9 December 2026", "Double room (2 people)").
 
 ## Times that repeat
 
@@ -182,6 +182,39 @@ Each is reported once. An order reported paid again confirms no booking twice, s
 `IBookingSlotFilter` closes some of a product's dates or times for a reason Bookings doesn't track itself. `GetClosedSlotKeysAsync(contentItemId, part, slotKeys, timeZone)` returns which of the slot keys (`yyyy-MM-dd` or `yyyy-MM-ddTHH:mm`, in the given time zone) are closed. `BookingCapacityService` asks every filter in `GetRemainingAsync`, so a closed date shows as full, and again in `HoldAsync`, so it can't be held. A date or time the cart's own unpaid order already holds stays its own in `GetRemainingAsync`, even when a filter now closes it.
 
 `IBookingReservationHandler` reserves what a booking takes outside Bookings, such as a resource calendar. `HoldAsync` calls every handler's `ReserveAsync(booking, part)` last, still under the product's capacity lock (`BOOKING_SLOTS_{contentItemId}`) and after its own capacity check; a handler returns why it refuses, or `null`. When one refuses, the hold fails, nothing is held, and what the handlers before it reserved is let go with `CancelAsync(booking)`. `BookingCapacityService.CancelHoldAsync(booking)` gives back the dates and reservations of a booking that was never saved, as `BookingService.BookAsync` does when another line of the order can't be booked. A saved booking lets go of what it reserved through its `IBookingHandler`s when it is canceled, expires or is deleted.
+
+## Booking prices
+
+`IBookingPriceProvider` changes or replaces the price of a date, night or time for the buyer, such as a peak-hour or weekend rate, or a lower price for members. `BookingPricing` prices each date of a booking: its own price (`BookingSlot.Price`), a weekend night's price (`WeekendPrice`), or else the product's, then runs every provider's `PriceAsync(BookingPriceContext)` in `Order`, lowest first; providers of the same order run in the order they were registered, and each sees the price the ones before it left. It runs:
+
+- **In the cart:** `BookingCartLineHandler.EvaluateAsync` prices each night of a stay and each time of a series on its own, in the line's currency, so the cart and checkout total are the providers' prices.
+- **On the product page:** the picker prices each departure date and each free time on its own, in the product's currency, and shows a price beside it, in the shopper's currency, when it isn't the product's price ("18:00 ($45.00)").
+- **When a series is booked:** `BookingService.BookAsync` splits the line's total across its times by the same prices, so each booking's `Total` is what its time cost.
+
+`BookingPriceContext` carries `ContentItem`, `Part`, `SlotKey`, `LocalStart` (the start as the site's clock reads it), `Slot` (the stored date, or `null` for a night or time no one has held yet), `Index` and `Count` (where the date is among the nights of a stay or the times of a series), `Occupancy` and `People` (no occupancy on the product page before one is chosen, unless the product has only one), `User` (the buyer, from the request), `Currency`, `DefaultPrice` and the settable `Price`. `ConvertAsync(amount)` converts an amount in the product's own currency into `Currency`. A price is for each person when the product is priced per person, else for each unit; an option's `PriceAdjustment` is added once a booking afterwards, and a price below zero is taken as free.
+
+```csharp
+internal sealed class MemberPriceProvider : IBookingPriceProvider
+{
+    // After a peak-hour provider of order 0, so members get their rate off the peak price.
+    public int Order
+        => 100;
+
+    public async Task PriceAsync(BookingPriceContext context, CancellationToken cancellationToken = default)
+    {
+        if (context.User?.IsInRole("Member") == true)
+        {
+            // A member rate kept in the store's currency replaces the price; or change it, such as 20% off.
+            context.Price = Math.Min(context.Price, await context.ConvertAsync(40m, cancellationToken));
+        }
+    }
+}
+
+// In a startup:
+services.AddScoped<IBookingPriceProvider, MemberPriceProvider>();
+```
+
+The product's price a provider starts from in the cart is the one the Products price resolver gave the line, buyer prices (`IBuyerPriceProvider`) and volume prices included. On the product page it is the product's price or sale price.
 
 ## Workflow events
 

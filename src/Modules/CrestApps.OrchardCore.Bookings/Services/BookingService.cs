@@ -34,6 +34,7 @@ public sealed class BookingService
     private readonly ITransactionManager _transactionManager;
     private readonly ITransactionCommandService _transactionCommands;
     private readonly IEnumerable<IBookingPaymentHandler> _paymentHandlers;
+    private readonly BookingPricing _pricing;
 
     internal readonly IStringLocalizer S;
 
@@ -51,7 +52,8 @@ public sealed class BookingService
         IOrderRefunder orderRefunder,
         ITransactionManager transactionManager,
         ITransactionCommandService transactionCommands,
-        IEnumerable<IBookingPaymentHandler> paymentHandlers)
+        IEnumerable<IBookingPaymentHandler> paymentHandlers,
+        BookingPricing pricing)
     {
         _bookings = bookings;
         _balances = balances;
@@ -66,6 +68,7 @@ public sealed class BookingService
         _transactionManager = transactionManager;
         _transactionCommands = transactionCommands;
         _paymentHandlers = paymentHandlers;
+        _pricing = pricing;
         S = stringLocalizer;
     }
 
@@ -679,14 +682,22 @@ public sealed class BookingService
             return [];
         }
 
-        // The line's price is split across the times by each one's own price, or the product's, so canceling one gives back
-        // its part.
+        // The line's price is split across the times by each one's price, its own or the product's as the price providers
+        // leave it, so canceling one gives back its part.
         var slots = await _capacity.ListSlotsAsync(line.ContentItemId, times, cancellationToken);
-        var basePrice = item.TryGet<Products.Core.Models.ProductPart>(out var product) ? product.SalePrice ?? product.Price ?? 0m : 0m;
-        var weights = times
-            .Select(key => slots.FirstOrDefault(slot => string.Equals(slot.SlotKey, key, StringComparison.Ordinal))?.Price ?? basePrice)
-            .Select(weight => Math.Max(0m, weight))
-            .ToList();
+        item.TryGet<Products.Core.Models.ProductPart>(out var product);
+        var occupancy = BookingCartLineHandler.Find(part, line.Details.GetValueOrDefault(BookingsConstants.Details.Occupancy));
+        var weights = (await _pricing.GetPricesAsync(new BookingPriceRequest
+        {
+            ContentItem = item,
+            Part = part,
+            SlotKeys = times,
+            Slots = slots,
+            Occupancy = occupancy,
+            People = Math.Max(1, occupancy?.People ?? 1),
+            Currency = product?.Currency,
+            ProductPrice = Products.Core.Services.ProductSale.GetPrice(product, null, _clock.UtcNow) ?? 0m,
+        }, cancellationToken)).ToList();
 
         if (weights.Sum() <= 0m)
         {

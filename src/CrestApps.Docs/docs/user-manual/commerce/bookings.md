@@ -49,6 +49,8 @@ Under **Options**, add what a unit can be, such as a **Double room** for 2 peopl
 
 An add-on can be priced **per person**, such as meals for each traveler, or as a **percent of the price**, such as travel insurance. Choose it under the product's **Add-ons**.
 
+A developer can add rules that change the price of a date, night or time for whoever books it, such as more at peak hours or on weekends, or less for members. The product page shows a date's or a time's price beside it when it isn't the product's price, and the cart and checkout charge the same price.
+
 ## Times that repeat
 
 A time can be booked to repeat, such as a field every Tuesday at 18:00 for a season. On a product that offers **A time**, enter **Repeats up to**, such as 26. On the product's page, the buyer then chooses **Repeats** (every week, or every 2, 3 or 4 weeks) and either how many **Times** or the last date (**Or until**).

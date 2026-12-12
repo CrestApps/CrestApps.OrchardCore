@@ -14,12 +14,14 @@ namespace CrestApps.OrchardCore.Bookings.Services;
 internal sealed class BookingCartLineHandler : ICartLineHandler
 {
     private readonly BookingCapacityService _capacity;
+    private readonly BookingPricing _pricing;
 
     internal readonly IStringLocalizer S;
 
-    public BookingCartLineHandler(BookingCapacityService capacity, IStringLocalizer<BookingCartLineHandler> stringLocalizer)
+    public BookingCartLineHandler(BookingCapacityService capacity, BookingPricing pricing, IStringLocalizer<BookingCartLineHandler> stringLocalizer)
     {
         _capacity = capacity;
+        _pricing = pricing;
         S = stringLocalizer;
     }
 
@@ -180,19 +182,21 @@ internal sealed class BookingCartLineHandler : ICartLineHandler
 
         context.PeoplePerUnit = people;
 
-        // Each date at its own price, a weekend night at the weekend price, or else the product's.
+        // Each date at its own price, a weekend night at the weekend price, or else the product's, as the price providers
+        // leave it for the buyer.
         var slots = await _capacity.ListSlotsAsync(context.ContentItem.ContentItemId, keys, cancellationToken);
-        var weekendPrice = part.Kind == BookingKind.Nightly && part.WeekendPrice is { } weekend ? await context.ConvertAsync(weekend, cancellationToken) : (decimal?)null;
-        var prices = new List<decimal>();
-
-        foreach (var key in keys)
+        var prices = await _pricing.GetPricesAsync(new BookingPriceRequest
         {
-            var slot = slots.FirstOrDefault(candidate => string.Equals(candidate.SlotKey, key, StringComparison.Ordinal));
-
-            prices.Add(slot?.Price is { } own
-                ? await context.ConvertAsync(own, cancellationToken)
-                : weekendPrice is { } price && BookingSchedule.IsWeekendNight(key) ? price : context.UnitPrice);
-        }
+            ContentItem = context.ContentItem,
+            Part = part,
+            SlotKeys = keys,
+            Slots = slots,
+            Occupancy = occupancy,
+            People = people,
+            Currency = context.Price?.Currency ?? context.ProductPart?.Currency,
+            ProductPrice = context.UnitPrice,
+            Convert = context.ConvertAsync,
+        }, cancellationToken);
 
         // An option's price change is once a booking, so once for each time of a series.
         var adjustment = occupancy is null ? 0m : await context.ConvertAsync(occupancy.PriceAdjustment, cancellationToken) * (series ? keys.Count : 1);

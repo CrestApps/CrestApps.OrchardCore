@@ -290,6 +290,23 @@ public sealed class BookingSeriesTests : IDisposable
     }
 
     [Fact]
+    public async Task BookingASeries_SplitsItsTotal_ByThePriceProvidersPrices()
+    {
+        // Arrange: a price provider makes the first time free and the third cost twice the product's price.
+        var pricing = new BookingPricing([new FreeFirstTimePriceProvider()], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>());
+        var service = CreateService(Field(), pricing);
+
+        _order = NewOrder(lineTotal: 400m, repeat: "FREQ=WEEKLY;COUNT=4");
+
+        // Act
+        var problem = await service.BookAsync(_order, TestContext.Current.CancellationToken);
+
+        // Assert: each booking's share is the price the cart charged for its time.
+        Assert.Null(problem);
+        Assert.Equal([0m, 100m, 200m, 100m], _bookings.Select(booking => booking.Total));
+    }
+
+    [Fact]
     public async Task ASeriesWithATimeThatsTaken_IsRefusedWhole_AndHoldsNothing()
     {
         // Arrange: the third Tuesday is already booked.
@@ -491,7 +508,7 @@ public sealed class BookingSeriesTests : IDisposable
     }
 
     private BookingCartLineHandler CreateCartHandler()
-        => new(CreateCapacity(), new PassThroughLocalizer<BookingCartLineHandler>());
+        => new(CreateCapacity(), new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()), new PassThroughLocalizer<BookingCartLineHandler>());
 
     private BookingCapacityService CreateCapacity()
     {
@@ -549,7 +566,7 @@ public sealed class BookingSeriesTests : IDisposable
         return clock.Object;
     }
 
-    private BookingService CreateService(ContentItem product)
+    private BookingService CreateService(ContentItem product, BookingPricing pricing = null)
     {
         var contentManager = new Mock<IContentManager>();
 
@@ -624,7 +641,23 @@ public sealed class BookingSeriesTests : IDisposable
             refunder.Object,
             transactions.Object,
             commands.Object,
-            []);
+            [],
+            pricing ?? new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
+    }
+
+    private sealed class FreeFirstTimePriceProvider : IBookingPriceProvider
+    {
+        public Task PriceAsync(BookingPriceContext context, CancellationToken cancellationToken = default)
+        {
+            context.Price = context.Index switch
+            {
+                0 => 0m,
+                2 => context.DefaultPrice * 2m,
+                _ => context.Price,
+            };
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class NoopLocker : ILocker

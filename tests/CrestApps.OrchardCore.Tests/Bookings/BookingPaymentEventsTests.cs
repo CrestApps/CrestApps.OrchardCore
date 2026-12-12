@@ -443,7 +443,8 @@ public sealed class BookingPaymentEventsTests
             Mock.Of<IOrderRefunder>(),
             Mock.Of<ITransactionManager>(),
             Mock.Of<ITransactionCommandService>(),
-            [_recorder]);
+            [_recorder],
+            new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
     }
 
     private BookingBalanceCharger CreateCharger()

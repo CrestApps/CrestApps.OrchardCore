@@ -71,7 +71,7 @@
                         <optgroup label="@day">
                             @foreach (var time in times)
                             {
-                                <option value="@time.Key" selected="@(time.Key == Model.SelectedDate)">@time.Label</option>
+                                <option value="@time.Key" selected="@(time.Key == Model.SelectedDate)">@(time.Price is null ? time.Label : T.GetString("{0} ({1})", time.Label, time.Price).Value)</option>
                             }
                         </optgroup>
                     }
