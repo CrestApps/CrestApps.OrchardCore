@@ -101,16 +101,29 @@ public sealed class BookingService
                 return S["The store confirms {0} before it's paid. Choose Request to book on your cart.", line.Title];
             }
 
-            var booking = await NewAsync(order, line, part, cancellationToken);
+            // A time slot booked to repeat is a booking for each of its times, held all or none.
+            var bookings = await NewAsync(order, line, item, part, cancellationToken);
 
-            if (booking is null || !await _capacity.HoldAsync(booking, part, cancellationToken))
+            if (bookings.Count == 0)
             {
                 await ReleaseAsync(made, cancellationToken);
 
                 return S["{0} is no longer available then. Choose another date.", line.Title];
             }
 
-            made.Add(booking);
+            foreach (var booking in bookings)
+            {
+                if (!await _capacity.HoldAsync(booking, part, cancellationToken))
+                {
+                    await ReleaseAsync(made, cancellationToken);
+
+                    return bookings.Count > 1
+                        ? S["{0} is no longer available on {1}. Choose another time, or end the series before then.", line.Title, BookingEmailSender.ToLocal(booking.StartsUtc, await _capacity.GetTimeZoneAsync()).ToString("f", System.Globalization.CultureInfo.CurrentCulture)]
+                        : S["{0} is no longer available then. Choose another date.", line.Title];
+                }
+
+                made.Add(booking);
+            }
         }
 
         foreach (var booking in made)
@@ -363,15 +376,32 @@ public sealed class BookingService
     {
         ArgumentNullException.ThrowIfNull(booking);
 
-        var order = await _orders.FindByIdAsync(booking.OrderId, cancellationToken);
+        return await QuoteCancellationAsync([booking], cancellationToken);
+    }
+
+    /// <summary>
+    /// Works out what canceling bookings of one order together now gives back under their policy, such as the rest of a
+    /// series: each one's fee on its own date, and their refunds added up. The days before and the fee's percent are the
+    /// first one's.
+    /// </summary>
+    public async Task<BookingCancellationQuote> QuoteCancellationAsync(IReadOnlyList<Booking> bookings, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bookings);
+
+        if (bookings.Count == 0)
+        {
+            return new BookingCancellationQuote(0, 0m, 0m, 0m);
+        }
+
+        var first = bookings.MinBy(booking => booking.StartsUtc);
+        var order = await _orders.FindByIdAsync(first.OrderId, cancellationToken);
         var timeZone = await _capacity.GetTimeZoneAsync();
         var today = DateOnly.FromDateTime(BookingEmailSender.ToLocal(_clock.UtcNow, timeZone));
-        var start = DateOnly.FromDateTime(BookingEmailSender.ToLocal(booking.StartsUtc, timeZone));
-        var daysBefore = start.DayNumber - today.DayNumber;
-        var feePercent = BookingSchedule.GetCancellationFeePercent(booking.CancellationTiers, daysBefore);
 
-        // What was paid toward this booking: its share of what can still be refunded for the order.
-        var refundable = 0m;
+        // What was paid for the order, and what of it can still be refunded.
+        var originallyPaid = 0m;
+        var paidNow = 0m;
+        var orderTotal = 0m;
 
         if (order is not null)
         {
@@ -379,36 +409,110 @@ public sealed class BookingService
 
             // What the balance put on the ledger counts as refundable, since it can be let go of, but it was never paid.
             var deferred = (order.Tenders ?? []).Where(tender => tender.ProviderKey == BookingsConstants.BalanceTenderKey).Sum(tender => tender.Amount);
-            var paid = Math.Max(0m, orderRefundable - deferred);
-            var orderTotal = order.Total ?? order.Subtotal;
 
-            refundable = orderTotal > 0m ? Money.Round(paid * Math.Min(1m, booking.Total / orderTotal), booking.Currency) : paid;
+            paidNow = Math.Max(0m, orderRefundable - deferred);
+
+            // A booking's share is of what was paid before any of the order's bookings was refunded, so canceling the times
+            // of a series one by one gives each the same share.
+            originallyPaid = paidNow + order.RefundedAmount;
+            orderTotal = order.Total ?? order.Subtotal;
         }
 
-        return new BookingCancellationQuote(daysBefore, feePercent, refundable, BookingSchedule.GetRefund(booking.Total, refundable, feePercent, booking.Currency));
+        var paid = 0m;
+        var refund = 0m;
+
+        foreach (var booking in bookings)
+        {
+            var start = DateOnly.FromDateTime(BookingEmailSender.ToLocal(booking.StartsUtc, timeZone));
+            var feePercent = BookingSchedule.GetCancellationFeePercent(booking.CancellationTiers, start.DayNumber - today.DayNumber);
+            var share = order is null
+                ? 0m
+                : orderTotal > 0m
+                    ? Money.Round(originallyPaid * Math.Min(1m, booking.Total / orderTotal), booking.Currency)
+                    : originallyPaid;
+
+            // Never more than can still be refunded for the order.
+            share = Math.Min(share, Math.Max(0m, paidNow - paid));
+            paid += share;
+            refund += BookingSchedule.GetRefund(booking.Total, share, feePercent, booking.Currency);
+        }
+
+        var firstStart = DateOnly.FromDateTime(BookingEmailSender.ToLocal(first.StartsUtc, timeZone));
+        var daysBefore = firstStart.DayNumber - today.DayNumber;
+
+        return new BookingCancellationQuote(daysBefore, BookingSchedule.GetCancellationFeePercent(first.CancellationTiers, daysBefore), paid, refund);
     }
 
     /// <summary>
-    /// Cancels a booking: refunds what its policy gives back (or <paramref name="refund"/>, when staff choose another
-    /// amount), lets go of what's still owed on it, gives its dates back, and tells the buyer.
+    /// Lists the times of the series a booking is one of, the earliest first, or only the booking when it doesn't repeat.
     /// </summary>
-    public async Task<(bool Succeeded, IReadOnlyList<string> Errors)> CancelAsync(Booking booking, decimal? refund, string reason, string actorName, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<Booking>> ListSeriesAsync(Booking booking, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(booking);
 
-        if (booking.Status is not (BookingStatus.Confirmed or BookingStatus.Requested or BookingStatus.Held))
+        if (string.IsNullOrEmpty(booking.SeriesId))
+        {
+            return [booking];
+        }
+
+        return [.. (await _bookings.ListByOrderAsync(booking.OrderId, cancellationToken))
+            .Where(candidate => string.Equals(candidate.SeriesId, booking.SeriesId, StringComparison.Ordinal))
+            .OrderBy(candidate => candidate.StartsUtc)];
+    }
+
+    /// <summary>
+    /// Lists the times of a booking's series that can still be canceled from it on: the booking itself and the later ones.
+    /// </summary>
+    public async Task<IReadOnlyList<Booking>> ListRestOfSeriesAsync(Booking booking, CancellationToken cancellationToken = default)
+        => [.. (await ListSeriesAsync(booking, cancellationToken))
+            .Where(candidate => candidate.StartsUtc >= booking.StartsUtc && IsCancelable(candidate))];
+
+    /// <summary>
+    /// Cancels a booking: refunds what its policy gives back (or <paramref name="refund"/>, when staff choose another
+    /// amount), lets go of what's still owed on it, gives its dates back, and tells the buyer. A booking that is one time of a
+    /// series is canceled alone; the rest of the series stays booked.
+    /// </summary>
+    public Task<(bool Succeeded, IReadOnlyList<string> Errors)> CancelAsync(Booking booking, decimal? refund, string reason, string actorName, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(booking);
+
+        return CancelAsync([booking], refund, reason, actorName, cancellationToken);
+    }
+
+    /// <summary>
+    /// Cancels the rest of a series from one of its times on: that time and every later one that is still booked, with one
+    /// refund of what their policy gives back (or <paramref name="refund"/>), one note on the order and one message to the
+    /// buyer. The times before it stay as they are.
+    /// </summary>
+    public async Task<(bool Succeeded, IReadOnlyList<string> Errors)> CancelRestOfSeriesAsync(Booking booking, decimal? refund, string reason, string actorName, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(booking);
+
+        if (!IsCancelable(booking))
         {
             return (false, [S["This booking can't be canceled any more."]]);
         }
 
-        var order = await _orders.FindByIdAsync(booking.OrderId, cancellationToken);
-        var quote = await QuoteCancellationAsync(booking, cancellationToken);
+        return await CancelAsync(await ListRestOfSeriesAsync(booking, cancellationToken), refund, reason, actorName, cancellationToken);
+    }
+
+    private async Task<(bool Succeeded, IReadOnlyList<string> Errors)> CancelAsync(IReadOnlyList<Booking> bookings, decimal? refund, string reason, string actorName, CancellationToken cancellationToken)
+    {
+        if (bookings.Count == 0 || bookings.Any(booking => !IsCancelable(booking)))
+        {
+            return (false, [S["This booking can't be canceled any more."]]);
+        }
+
+        var first = bookings.MinBy(booking => booking.StartsUtc);
+        var order = await _orders.FindByIdAsync(first.OrderId, cancellationToken);
+        var quote = await QuoteCancellationAsync(bookings, cancellationToken);
         var amount = Math.Clamp(refund ?? quote.Refund, 0m, quote.Paid);
         var refunded = 0m;
+        var label = bookings.Count > 1 ? S["{0}, {1} times", first.Title, bookings.Count].Value : first.Title;
 
         if (order is not null && amount > 0m)
         {
-            var (done, errors) = await _orderRefunder.RefundAsync(order, amount, string.IsNullOrWhiteSpace(reason) ? S["{0} canceled", booking.Title].Value : reason, actorName, cancellationToken);
+            var (done, errors) = await _orderRefunder.RefundAsync(order, amount, string.IsNullOrWhiteSpace(reason) ? S["{0} canceled", label].Value : reason, actorName, cancellationToken);
 
             if (errors.Count > 0 && done <= 0m)
             {
@@ -417,37 +521,116 @@ public sealed class BookingService
 
             refunded = done;
 
-            // A refund commits what it changed, which detaches what was read before it: the booking is read again, so
-            // it's updated rather than stored twice.
-            booking = await _bookings.FindByIdAsync(booking.ItemId, cancellationToken) ?? booking;
+            // A refund commits what it changed, which detaches what was read before it: the bookings are read again, so
+            // they're updated rather than stored twice.
+            var reread = new List<Booking>();
+
+            foreach (var booking in bookings)
+            {
+                reread.Add(await _bookings.FindByIdAsync(booking.ItemId, cancellationToken) ?? booking);
+            }
+
+            bookings = reread;
+            first = bookings.MinBy(booking => booking.StartsUtc);
         }
 
-        // What's still owed on it isn't any more.
+        // What's still owed on them isn't any more: all of it when nothing else on the order is still booked, otherwise
+        // their part of it.
         if (order is not null)
         {
-            await CancelBalanceAsync(order, S["The booking was canceled."].Value, cancellationToken);
+            await ReduceBalanceAsync(order, bookings, S["The booking was canceled."].Value, cancellationToken);
         }
-
-        await _capacity.ReleaseAsync(booking, sold: booking.Status == BookingStatus.Confirmed, cancellationToken);
 
         var now = _clock.UtcNow;
+        var paidLeft = refunded;
+        var timeZone = await _capacity.GetTimeZoneAsync();
+        var today = DateOnly.FromDateTime(BookingEmailSender.ToLocal(now, timeZone));
+        var canceledTotal = bookings.Sum(booking => booking.Total);
 
-        booking.Status = BookingStatus.Canceled;
-        booking.CanceledUtc = now;
-        booking.ModifiedUtc = now;
-        booking.CancellationFee = Money.Round(booking.Total * quote.FeePercent / 100m, booking.Currency);
-        booking.Refunded = refunded;
-        booking.CancelReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        for (var index = 0; index < bookings.Count; index++)
+        {
+            var booking = bookings[index];
 
-        await _bookings.UpdateAsync(booking, cancellationToken);
+            await _capacity.ReleaseAsync(booking, sold: booking.Status == BookingStatus.Confirmed, cancellationToken);
+
+            var start = DateOnly.FromDateTime(BookingEmailSender.ToLocal(booking.StartsUtc, timeZone));
+            var feePercent = BookingSchedule.GetCancellationFeePercent(booking.CancellationTiers, start.DayNumber - today.DayNumber);
+
+            // The refund is split across the bookings by their price; the last takes what's left.
+            var share = index == bookings.Count - 1
+                ? paidLeft
+                : Math.Min(paidLeft, canceledTotal > 0m ? Money.Round(refunded * booking.Total / canceledTotal, booking.Currency) : 0m);
+
+            paidLeft -= share;
+
+            booking.Status = BookingStatus.Canceled;
+            booking.CanceledUtc = now;
+            booking.ModifiedUtc = now;
+            booking.CancellationFee = Money.Round(booking.Total * feePercent / 100m, booking.Currency);
+            booking.Refunded = share;
+            booking.CancelReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+
+            await _bookings.UpdateAsync(booking, cancellationToken);
+        }
 
         if (order is not null)
         {
-            await _orderService.AddNoteAsync(order, S["{0} canceled {1} days before, with a {2}% fee: {3} refunded.", booking.Title, quote.DaysBefore, quote.FeePercent, Products.Core.Services.ProductPriceFormatter.Format(refunded, booking.Currency)], OrderNoteKind.Event, actorName, cancellationToken);
-            await _emails.SendCanceledAsync(order, booking, refunded, await _capacity.GetTimeZoneAsync(), cancellationToken);
+            await _orderService.AddNoteAsync(order, S["{0} canceled {1} days before, with a {2}% fee: {3} refunded.", label, quote.DaysBefore, quote.FeePercent, Products.Core.Services.ProductPriceFormatter.Format(refunded, first.Currency)], OrderNoteKind.Event, actorName, cancellationToken);
+            await _emails.SendCanceledAsync(order, bookings, refunded, timeZone, cancellationToken);
         }
 
         return (true, []);
+    }
+
+    private static bool IsCancelable(Booking booking)
+        => booking.Status is BookingStatus.Confirmed or BookingStatus.Requested or BookingStatus.Held;
+
+    // Lets go of what's owed on an order for canceled bookings: the whole balance when none of its other bookings is still
+    // booked, otherwise only these bookings' part of it, so the rest of a series is still charged.
+    private async Task ReduceBalanceAsync(Order order, IReadOnlyList<Booking> canceled, string reason, CancellationToken cancellationToken)
+    {
+        var ids = canceled.Select(booking => booking.ItemId).ToHashSet(StringComparer.Ordinal);
+        var others = (await _bookings.ListByOrderAsync(order.ItemId, cancellationToken))
+            .Where(booking => !ids.Contains(booking.ItemId) && IsCancelable(booking))
+            .ToList();
+
+        if (others.Count == 0)
+        {
+            await CancelBalanceAsync(order, reason, cancellationToken);
+
+            return;
+        }
+
+        if (await _balances.FindByOrderAsync(order.ItemId, cancellationToken) is not { Status: BookingBalanceStatus.Scheduled or BookingBalanceStatus.Failed } balance ||
+            await _transactionManager.FindByIdAsync(balance.TransactionId, cancellationToken) is not { OutstandingAmount: > 0m } transaction)
+        {
+            return;
+        }
+
+        // Each booking owes the order's balance in proportion to its price.
+        var deferred = (order.Tenders ?? []).Where(tender => tender.ProviderKey == BookingsConstants.BalanceTenderKey).Sum(tender => tender.Amount);
+        var orderTotal = order.Total ?? order.Subtotal;
+        var waived = orderTotal > 0m
+            ? Math.Min(transaction.OutstandingAmount, Money.Round(deferred * canceled.Sum(booking => booking.Total) / orderTotal, order.Currency))
+            : 0m;
+
+        if (waived <= 0m)
+        {
+            return;
+        }
+
+        var result = await _transactionCommands.AdjustAsync(transaction.ItemId, waived, TransactionAdjustmentKind.Waiver, reason, cancellationToken);
+
+        if (!result.Succeeded)
+        {
+            _logger.LogWarning("Part of the balance of order '{OrderNumber}' couldn't be waived: {Errors}", order.OrderNumber, string.Join(" ", result.Errors));
+
+            return;
+        }
+
+        balance = await _balances.FindByIdAsync(balance.ItemId, cancellationToken) ?? balance;
+        balance.Amount = Math.Max(0m, Money.Round(balance.Amount - waived, order.Currency));
+        await _balances.UpdateAsync(balance, cancellationToken);
     }
 
     // Lets go of an order's balance: it's not charged, and what's owed on its invoice is waived.
@@ -472,17 +655,69 @@ public sealed class BookingService
         }
     }
 
-    private async Task<Booking> NewAsync(Order order, OrderLine line, BookingPart part, CancellationToken cancellationToken)
+    // The booking of an order line, or one booking for each time of a time slot booked to repeat. Nothing when its dates
+    // don't read right any more.
+    private async Task<IReadOnlyList<Booking>> NewAsync(Order order, OrderLine line, ContentItem item, BookingPart part, CancellationToken cancellationToken)
     {
         line.Details.TryGetValue(BookingsConstants.Details.End, out var end);
+        line.Details.TryGetValue(BookingsConstants.Details.Repeat, out var repeat);
 
         var keys = BookingSchedule.GetSlotKeys(part.Kind, line.Details[BookingsConstants.Details.Date], end);
 
         if (keys.Count == 0)
         {
-            return null;
+            return [];
         }
 
+        if (string.IsNullOrEmpty(repeat))
+        {
+            return [await NewAsync(order, line, part, keys, line.LineTotal)];
+        }
+
+        if (part.Kind != BookingKind.TimeSlot || BookingSchedule.GetSeries(keys[0], repeat, Math.Max(2, part.MaxOccurrences), out var times) is not null)
+        {
+            return [];
+        }
+
+        // The line's price is split across the times by each one's own price, or the product's, so canceling one gives back
+        // its part.
+        var slots = await _capacity.ListSlotsAsync(line.ContentItemId, times, cancellationToken);
+        var basePrice = item.TryGet<Products.Core.Models.ProductPart>(out var product) ? product.SalePrice ?? product.Price ?? 0m : 0m;
+        var weights = times
+            .Select(key => slots.FirstOrDefault(slot => string.Equals(slot.SlotKey, key, StringComparison.Ordinal))?.Price ?? basePrice)
+            .Select(weight => Math.Max(0m, weight))
+            .ToList();
+
+        if (weights.Sum() <= 0m)
+        {
+            weights = [.. times.Select(_ => 1m)];
+        }
+
+        var seriesId = global::OrchardCore.IdGenerator.GenerateId();
+        var totalWeight = weights.Sum();
+        var left = line.LineTotal;
+        var bookings = new List<Booking>();
+
+        for (var index = 0; index < times.Count; index++)
+        {
+            var total = index == times.Count - 1 ? left : Money.Round(line.LineTotal * weights[index] / totalWeight, order.Currency);
+
+            left -= total;
+
+            var booking = await NewAsync(order, line, part, [times[index]], total);
+
+            booking.SeriesId = seriesId;
+            booking.SeriesRule = repeat;
+            booking.SeriesIndex = index + 1;
+            booking.SeriesCount = times.Count;
+            bookings.Add(booking);
+        }
+
+        return bookings;
+    }
+
+    private async Task<Booking> NewAsync(Order order, OrderLine line, BookingPart part, IReadOnlyList<string> keys, decimal total)
+    {
         var timeZone = await _capacity.GetTimeZoneAsync();
         var occupancy = BookingCartLineHandler.Find(part, line.Details.GetValueOrDefault(BookingsConstants.Details.Occupancy));
         var people = Math.Max(1, occupancy?.People ?? 1);
@@ -502,6 +737,9 @@ public sealed class BookingService
             Title = line.Title,
             Kind = part.Kind,
             SlotKeys = [.. keys],
+
+            // A time slot reserves the product's resource calendar, such as a field's, while the Calendars feature is on.
+            ResourceCalendarId = part.Kind == BookingKind.TimeSlot && !string.IsNullOrWhiteSpace(part.ResourceCalendarId) ? part.ResourceCalendarId.Trim() : null,
             StartsUtc = startsUtc,
             EndsUtc = part.Kind switch
             {
@@ -520,7 +758,7 @@ public sealed class BookingService
             UserId = order.UserId,
             CustomerName = order.CustomerName,
             CustomerEmail = order.CustomerEmail,
-            Total = line.LineTotal,
+            Total = total,
             Currency = order.Currency,
             CancellationTiers = [.. (part.CancellationTiers ?? []).Select(tier => new BookingCancellationTier { DaysBefore = tier.DaysBefore, FeePercent = tier.FeePercent })],
             CreatedUtc = now,
@@ -528,11 +766,12 @@ public sealed class BookingService
         };
     }
 
+    // Gives back what bookings that were never saved held, what they reserved on a resource calendar included.
     private async Task ReleaseAsync(IEnumerable<Booking> bookings, CancellationToken cancellationToken)
     {
         foreach (var booking in bookings)
         {
-            await _capacity.ReleaseAsync(booking, sold: false, cancellationToken);
+            await _capacity.CancelHoldAsync(booking, cancellationToken);
         }
     }
 }

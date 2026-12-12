@@ -77,6 +77,14 @@ internal sealed class GetBookingTool : BookingsAIToolBase
             ? await services.GetRequiredService<BookingService>().QuoteCancellationAsync(booking, cancellationToken)
             : null;
 
+        // A time of a series: canceling the rest of it from here on, with cancelBooking's restOfSeries.
+        var restOfSeries = quote is not null && booking.SeriesCount > 1
+            ? await services.GetRequiredService<BookingService>().ListRestOfSeriesAsync(booking, cancellationToken)
+            : [];
+        var seriesQuote = restOfSeries.Count > 1
+            ? await services.GetRequiredService<BookingService>().QuoteCancellationAsync(restOfSeries, cancellationToken)
+            : null;
+
         return Json(new
         {
             id = booking.ItemId,
@@ -92,6 +100,10 @@ internal sealed class GetBookingTool : BookingsAIToolBase
             seats = booking.Seats,
             option = booking.OccupancyLabel,
             status = ToCamel(booking.Status.ToString()),
+            seriesId = booking.SeriesId,
+            seriesIndex = booking.SeriesCount > 1 ? booking.SeriesIndex : (int?)null,
+            seriesCount = booking.SeriesCount > 1 ? booking.SeriesCount : (int?)null,
+            repeats = booking.SeriesRule,
             holdExpires = BookingTime(booking.HoldExpiresUtc, timeZone),
             customerName,
             customerEmail,
@@ -129,6 +141,16 @@ internal sealed class GetBookingTool : BookingsAIToolBase
                     policyRefund = quote.Refund,
                     currency = booking.Currency,
                     note = "cancelBooking refunds at most 'paid'; 'policyRefund' is what the cancellation policy gives back.",
+                },
+            restOfSeriesCancellation = seriesQuote is null
+                ? null
+                : new
+                {
+                    times = restOfSeries.Count,
+                    paid = seriesQuote.Paid,
+                    policyRefund = seriesQuote.Refund,
+                    currency = booking.Currency,
+                    note = "With cancelBooking's restOfSeries, this time and the later ones still booked are canceled together; refund at most this 'paid'.",
                 },
             adminPath = GetAdminPath(services, "BookingsDetail", new { area = BookingsConstants.Feature, itemId = booking.ItemId }),
         });

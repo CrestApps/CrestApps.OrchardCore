@@ -11,7 +11,7 @@ user_manual: user-manual/commerce/bookings
 | **Category** | Commerce |
 | **Depends on** | Commerce, Orders, Customers, Transactions; with Calendars (`CrestApps.OrchardCore.Calendars`) also on, bookings go on the calendar |
 | **Seams it fills** | `ICartLineHandler` (Carts), `IOrderEventHandler` (Orders), `ICheckoutTenderProvider` and two `CheckoutFlowDisplayDriver`s (Checkout), `ICartActionProvider` (Carts); with Calendars on, a calendar type and `ICalendarAvailabilityService` (Calendars) |
-| **Seams it offers** | `IBookingHandler`, `IBookingSlotFilter` |
+| **Seams it offers** | `IBookingHandler`, `IBookingSlotFilter`, `IBookingReservationHandler` |
 
 <YouTube video="bookings" title="Narrated video overview of Bookings" />
 
@@ -33,13 +33,14 @@ Admin screens are described in the [User Manual](../user-manual/commerce/booking
 | `Occupancies` | `BookingOccupancy` (`Id`, `Label`, `People`, `PriceAdjustment`): what a unit holds, such as a double room for two, and what it adds or takes off the price once, such as a single supplement. |
 | `MinNights`, `MaxNights`, `WeekendPrice` | A stay's length, and the price of a Friday or Saturday night. |
 | `Hours`, `SlotMinutes` | When time slots run, by day of the week (`BookingOpeningHours`), and their length. |
+| `MaxOccurrences` | For time slots: the most times a buyer can book a time to repeat, every week or every few weeks. 0, the default, means one time at a time. See [Times that repeat](#times-that-repeat). |
 | `DaysAhead` | How far ahead stays and time slots can be booked. |
 | `DepositPercent`, `BalanceDueDaysBefore` | The share paid now, and how many days before the date the rest is due. |
 | `CancellationTiers` | `BookingCancellationTier` (`DaysBefore`, `FeePercent`): what canceling costs, by how long before the date. |
 | `RequestToBook` | Whether the store confirms each booking before it's paid. |
 | `AskForTravelers` | Whether checkout asks each person's details from the `Traveler` content type. |
 
-`CartOptions.ChooseOnProductPageParts` holds `BookingPart`, so a product card links to the product's page, where the date is chosen. The part's display for the `ProductAction` display type is the `BookingPicker` shape on the product's own page. Its fields post with the *Add to cart* form through the `form` attribute, as `details[booking.date]`, `details[booking.end]` and `details[booking.occupancy]`. `?date=` and `?end=` on the page choose them.
+`CartOptions.ChooseOnProductPageParts` holds `BookingPart`, so a product card links to the product's page, where the date is chosen. The part's display for the `ProductAction` display type is the `BookingPicker` shape on the product's own page. Its fields post with the *Add to cart* form through the `form` attribute, as `details[booking.date]`, `details[booking.end]` and `details[booking.occupancy]`, and for a time that repeats `details[booking.repeat.every]`, `details[booking.repeat.times]` and `details[booking.repeat.until]`. `?date=` and `?end=` on the page choose them.
 
 ## Dates and capacity
 
@@ -62,6 +63,19 @@ A departure is booked only on the dates the store added. A night or a time slot 
 
 - **Prepare:** keeps the date (and check-out and occupancy) after `BookingSchedule.Check`, or refuses the line.
 - **Evaluate:** prices one unit from each date's own price, the weekend price or the product's price, converted from the product's currency with `CartLineEvaluateContext.ConvertAsync`. It sets `PeoplePerUnit`, so add-ons priced per person charge each one. It limits `MaxQuantity` to what's left on the fullest date, and describes the line ("Date: Wednesday, 9 December 2026", "Double room (2 people)").
+
+## Times that repeat
+
+A time slot whose product allows it (`MaxOccurrences` of 2 or more) can be booked to repeat, such as a field every Tuesday at 18:00 for a season. Bookings reuses the Calendars recurrence rule (`RecurrenceRule` and `RecurrenceExpander` in Calendars.Abstractions) rather than its own:
+
+- **The rule:** `BookingSchedule.GetRepeatRule` makes an RFC 5545 weekly rule from every how many weeks (1 to `MaxRepeatWeeks`, 52) and a number of times or a last date, such as `FREQ=WEEKLY;INTERVAL=2;COUNT=10`. `TryParseRepeat` takes only such a rule: weekly on the first time's day, finite, without `BYDAY`, `BYMONTH`, `BYMONTHDAY` or `BYSETPOS`, and with no UTC `UNTIL`.
+- **The times:** `GetSeries` expands the rule in wall-clock time, so each time is a `yyyy-MM-ddTHH:mm` key in the site's time zone and keeps its time of day across a daylight-saving change; `GetStartUtc` converts each one, moving a time the spring change skips forward by the gap. It refuses a rule that makes one time (`once`) or more than `MaxOccurrences` (`many`).
+- **Adding it:** `BookingCartLineHandler.PrepareAsync` turns the posted `booking.repeat.every`, `booking.repeat.times` and `booking.repeat.until` (or a posted `booking.repeat` rule) into the `booking.repeat` detail, after `CheckSeries` runs `Check` on every time: one beyond `DaysAhead`, for one, refuses the line and names the date.
+- **Pricing it:** `EvaluateAsync` prices one unit as every time's price added up, with an occupancy's adjustment once a time, and limits `MaxQuantity` to what's left on the fullest time. `BookingCapacityService.GetRemainingByKeyAsync` gives what's left on each time, through the slot filters, so a time that's full or that the reserved resource is taken at is named in the line's problem. The line reads "Repeats: Every week, 10 times, until Tue 6 Apr 2027".
+- **Booking it:** `BookingService.BookAsync` makes a `Booking` for each time, with the same `SeriesId`, `SeriesRule`, `SeriesIndex` (from 1) and `SeriesCount`, and holds them one by one, all or none. A time that's taken by then, here or on the resource calendar, gives back what the series held and refuses the order, naming the time. The line's total is split across the times by each one's own price or the product's, so each booking's `Total` is its share. Each time is a calendar event of its own, and reserves the resource of its own.
+- **Canceling it:** `CancelAsync` cancels one time; `CancelRestOfSeriesAsync` cancels a time and every later one still booked (`ListRestOfSeriesAsync`), with one refund, one order note and one email (`BookingEmailSender.SendCanceledAsync` with the bookings). `QuoteCancellationAsync` takes a list of bookings and adds up each one's refund under its own date's fee. While other bookings of the order are still booked, the balance isn't canceled: only the canceled bookings' share of it is waived on its transaction.
+
+The admin booking page lists the series, with **Cancel This Time** and **Cancel the Rest of the Series**. The `getBooking` AI tool reports `seriesIndex`, `seriesCount`, `repeats` and `restOfSeriesCancellation`, and `cancelBooking` takes `restOfSeries`.
 
 ## Orders and bookings
 
@@ -98,13 +112,13 @@ The balance's transaction carries its charge from the start (`DeferredBalanceDeb
 `BookingService.QuoteCancellationAsync` works out a cancellation:
 
 - **Fee:** the policy's percent for the days left before the date.
-- **Paid:** the booking's share of what can be refunded for the order. The balance tender's amount isn't counted, since it was never paid.
+- **Paid:** the booking's share, by its price, of what was paid for the order, never more than can still be refunded. The share is of what was paid before any refund, so canceling a series' times one by one gives each the same share. The balance tender's amount isn't counted, since it was never paid.
 - **Refund:** what was paid less the fee.
 
 `CancelAsync` does the cancellation:
 
 1. Refunds through `IOrderRefunder` (Orders.Core, provided by the Orders feature), or staff's own amount.
-2. Waives what's still owed on the balance.
+2. Waives what's still owed on the balance: all of it when nothing else on the order is still booked, otherwise the canceled bookings' share of it.
 3. Gives the dates back, notes the order and emails the buyer.
 
 ## Requests to book
@@ -165,7 +179,9 @@ services.AddScoped<IBookingHandler, BookingAuditHandler>();
 
 Each is reported once. An order reported paid again confirms no booking twice, so it reports nothing new; the ledger applies a payment and an order records a refund only once; and a balance that already failed for good, was paid or was let go of reports no further failure. Each try of a declined charge reports its own failure. Only bookings that were confirmed are included in a balance payment, a failed charge or a refund. The handlers run inside the unit of work that records the money; a handler that throws is logged and doesn't undo it.
 
-`IBookingSlotFilter` closes some of a product's dates or times for a reason Bookings doesn't track itself. `GetClosedSlotKeysAsync(contentItemId, part, slotKeys, timeZone)` returns which of the slot keys (`yyyy-MM-dd` or `yyyy-MM-ddTHH:mm`, in the given time zone) are closed. `BookingCapacityService` asks every filter in `GetRemainingAsync`, so a closed date shows as full, and again in `HoldAsync`, so it can't be held.
+`IBookingSlotFilter` closes some of a product's dates or times for a reason Bookings doesn't track itself. `GetClosedSlotKeysAsync(contentItemId, part, slotKeys, timeZone)` returns which of the slot keys (`yyyy-MM-dd` or `yyyy-MM-ddTHH:mm`, in the given time zone) are closed. `BookingCapacityService` asks every filter in `GetRemainingAsync`, so a closed date shows as full, and again in `HoldAsync`, so it can't be held. A date or time the cart's own unpaid order already holds stays its own in `GetRemainingAsync`, even when a filter now closes it.
+
+`IBookingReservationHandler` reserves what a booking takes outside Bookings, such as a resource calendar. `HoldAsync` calls every handler's `ReserveAsync(booking, part)` last, still under the product's capacity lock (`BOOKING_SLOTS_{contentItemId}`) and after its own capacity check; a handler returns why it refuses, or `null`. When one refuses, the hold fails, nothing is held, and what the handlers before it reserved is let go with `CancelAsync(booking)`. `BookingCapacityService.CancelHoldAsync(booking)` gives back the dates and reservations of a booking that was never saved, as `BookingService.BookAsync` does when another line of the order can't be booked. A saved booking lets go of what it reserved through its `IBookingHandler`s when it is canceled, expires or is deleted.
 
 ## Workflow events
 
@@ -228,6 +244,8 @@ The handler writes with `SkipConflictCheck` (Bookings checks capacity itself) an
 **Sync to calendar.** `BookingCalendarController.Sync` (`bookings-calendar/sync` in the admin, **Manage bookings**) adds or updates the event of every booking from today on, held ones included, for bookings made before Calendars was on. It answers `404` while Calendars is off. It changes only what differs, so running it again is harmless. **Commerce** → **Bookings** → **Calendar** shows a **Sync to calendar** button, and **Open in calendar** (the calendar view on the Bookings calendar, same month) once the calendar exists.
 
 **Block with calendar.** With Calendars on, Bookings adds a **Block with calendar** setting to the Booking part (`BookingPart.BlockingCalendarId`, edited by `BookingPartCalendarDisplayDriver`), listing every calendar except the Bookings calendar itself. `BookingCalendarSlotFilter` is its `IBookingSlotFilter`: it reads busy time on that calendar through `ICalendarAvailabilityService.GetBusyAsync`, tentative events included and busy-time sources left out. A time slot is closed when anything busy overlaps it; a departure date or a night is closed when anything busy falls on that day. Use it to keep a room, a guide or a vehicle from being sold twice across products, or to close dates that a team calendar marks as out of office.
+
+**Reserve resource.** A time slot product can name a resource calendar to reserve (`BookingPart.ResourceCalendarId`, **Reserve resource** in the same editor, which lists only resource calendars), such as a field's or a court's. A booking copies it to `Booking.ResourceCalendarId` when it is made, and its event on the Bookings calendar invites that resource (`CalendarAttendee.ResourceCalendarId`, role `Resource`). `BookingCalendarHandler` is also an `IBookingReservationHandler`: when the time is held, it takes the resource calendar's lock (`CalendarLockKeys.Calendar`, `CALENDAR_{id}`, the one the calendar event manager takes for the calendar's own events), creates or revives the event through `ICalendarEventManager` with `CalendarLocksHeld` (so the calendar's overlap check runs without taking the lock again), and flushes it before it lets the lock go. When the resource limits overlapping events and is already taken, by another product's booking or by an event added in the calendar, the calendar refuses the event and the booking is refused: the buyer sees that the time is no longer available. An event added in the calendar at a booked time is refused the same way. The event is cancelled with the booking, which frees the resource. `BookingCalendarSlotFilter` also shows a time slot as full when as many busy events overlap it on the resource as the resource's `Capacity` (**Events that may overlap**), so buyers don't pick it. A resource that lets events overlap refuses nothing. Bookings made before the setting, or put on the calendar by **Sync to calendar**, invite the resource without the check.
 
 ## Recipes
 
