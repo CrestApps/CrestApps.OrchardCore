@@ -1,4 +1,5 @@
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -99,7 +100,10 @@ internal sealed class TicketsMigrations : DataMigration
         await DefineCategoriesAsync();
         await SeedAsync();
 
-        return 19;
+        // The board seeded above is moved to Boards, as an earlier board is.
+        await _steps.RequestAsync(TicketBoardsToBoardsStep.StepName);
+
+        return 20;
     }
 
     /// <summary>
@@ -367,6 +371,18 @@ internal sealed class TicketsMigrations : DataMigration
         await _steps.RequestAsync(TicketEmailHandOverStep.StepName);
 
         return 19;
+    }
+
+    /// <summary>
+    /// Moves the ticket boards to boards of the Boards building block, with a resumable step that checks each copy; the
+    /// earlier boards keep showing until it is done.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom19Async()
+    {
+        await _steps.RequestAsync(TicketBoardsToBoardsStep.StepName);
+
+        return 20;
     }
 
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.
