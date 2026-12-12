@@ -29,6 +29,10 @@ public static class TicketTemplatesServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketTemplate>, TicketTemplateHandler>());
         services.TryAddScoped<ITicketTemplateService, DefaultTicketTemplateService>();
 
+        // A service catalog category's fulfilment opens its template's child tickets under an approved request.
+        services.TryAddScoped<TicketFulfilment>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketObserver, TicketFulfilmentObserver>());
+
         return services;
     }
 }

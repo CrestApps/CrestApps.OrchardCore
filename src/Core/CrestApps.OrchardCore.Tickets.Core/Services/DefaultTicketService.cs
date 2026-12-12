@@ -164,6 +164,11 @@ public sealed partial class DefaultTicketService : ITicketService
             {
                 errors.Add(S["Choose a more specific category than {0}.", category.Name]);
             }
+            else if (request.Channel is TicketsConstants.Channels.Portal or TicketsConstants.Channels.WebForm && !category.IsOfferedTo(request.AccountId))
+            {
+                // A category offered to some accounts only is refused to a customer of another one, whatever was posted.
+                errors.Add(S["This category isn't offered to your account."]);
+            }
         }
 
         var deskId = ChooseDesk(request, category, settings, desks, contentType);
@@ -1575,6 +1580,12 @@ public sealed partial class DefaultTicketService : ITicketService
                 Enqueue(observer => observer.ApprovalRequestedAsync(ticket, next, cancellationToken));
             }
 
+            if (approval.State is TicketApprovalState.Approved or TicketApprovalState.Rejected)
+            {
+                var decided = approval.State;
+                Enqueue(observer => observer.ApprovalDecidedAsync(ticket, decided, cancellationToken));
+            }
+
             return new TicketResult { Ticket = ticket };
         }, cancellationToken);
     }
@@ -1658,6 +1669,34 @@ public sealed partial class DefaultTicketService : ITicketService
 
             return new TicketResult { Ticket = ticket };
         }, cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task<bool> TryMarkOnceAsync(string ticketId, string key, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+
+        var marked = false;
+        var result = await WithLockAsync(ticketId, null, async ticket =>
+        {
+            var part = ticket.GetOrCreate<TicketPart>();
+
+            part.RunKeys ??= [];
+
+            if (part.RunKeys.Contains(key, StringComparer.Ordinal))
+            {
+                return new TicketResult { Ticket = ticket };
+            }
+
+            part.RunKeys.Add(key);
+            ticket.Apply(part);
+            await _contentManager.UpdateAsync(ticket);
+            marked = true;
+
+            return new TicketResult { Ticket = ticket };
+        }, cancellationToken);
+
+        return result.Succeeded && marked;
+    }
 
     /// <inheritdoc/>
     public Task<TicketResult> EditAsync(string ticketId, Func<ContentItem, Task<bool>> edit, TicketActor actor = null, CancellationToken cancellationToken = default)

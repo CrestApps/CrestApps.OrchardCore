@@ -36,6 +36,17 @@ public sealed class TicketApprovalStarter : ITicketObserver
         var typeDefinition = await _contentDefinitionManager.GetTypeDefinitionAsync(ticket.ContentType);
         var settings = typeDefinition?.Parts.FirstOrDefault(part => part.PartDefinition.Name == TicketsConstants.PartName)?.GetSettings<TicketApprovalSettings>();
 
+        // A category's approval (the service catalog's, its own or inherited) comes before the ticket type's.
+        var categoryId = ticket.GetOrCreate<TicketPart>().CategoryId;
+        var category = string.IsNullOrEmpty(categoryId) || _services.GetService<ITicketCategoryService>() is not { } categories
+            ? null
+            : await categories.FindAsync(ticket.ContentType, categoryId, cancellationToken);
+
+        if (category?.ApprovalSteps is { Count: > 0 } categorySteps)
+        {
+            settings = new TicketApprovalSettings { Steps = categorySteps, WaitingStatusId = category.ApprovalWaitingStatusId };
+        }
+
         if (settings?.Steps is not { Count: > 0 } definitions)
         {
             return;

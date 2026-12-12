@@ -32,8 +32,12 @@ internal static class TicketCategoryForm
                 category.Name,
                 category.ParentId,
                 Selectable: !leavesOnly || !offered.Any(child => child.ParentId == category.Id),
-                Description: category.CustomerDescription))];
+                Description: Describe(category)))];
     }
+
+    // What a customer reads about a category: its description, then its price when the service catalog shows one.
+    private static string Describe(TicketCategory category)
+        => string.Join(" ", new[] { category.CustomerDescription, category.DisplayedPrice }.Where(text => !string.IsNullOrWhiteSpace(text)).Select(text => text.Trim())) is { Length: > 0 } text ? text : null;
 
     /// <summary>
     /// Finds the chosen category among those offered and puts it on the new ticket.

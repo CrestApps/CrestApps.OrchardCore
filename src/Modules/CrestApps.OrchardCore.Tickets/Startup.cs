@@ -98,7 +98,8 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<TicketPartDisplayDriver>()
             .UseDisplayDriver<TicketPlanningDisplayDriver>();
         services.AddContentPart<TicketCategoryPart>()
-            .UseDisplayDriver<TicketCategoryPartDisplayDriver>();
+            .UseDisplayDriver<TicketCategoryPartDisplayDriver>()
+            .UseDisplayDriver<TicketCategoryCatalogDisplayDriver>();
 
         // The category as a source of the type's field rules, and the fields customers don't fill in as hidden fields.
         services.AddScoped<IContentConditionSource, TicketCategoryConditionSource>();
