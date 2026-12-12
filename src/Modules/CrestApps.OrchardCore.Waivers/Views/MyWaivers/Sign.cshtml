@@ -1,0 +1,182 @@
+@model SignWaiverViewModel
+
+@{
+    ViewData["Title"] = Model.Document.Name;
+    var document = Model.Document;
+    var allowTyped = document.SignatureMethods.HasFlag(WaiverSignatureMethods.Typed);
+    var allowDrawn = document.SignatureMethods.HasFlag(WaiverSignatureMethods.Drawn);
+    var chooseFor = !Model.PersonFixed && document.AllowSigningOnBehalf;
+    var newDependent = WaiversConstants.DependentPartyKind + ":";
+    var relationships = new[]
+    {
+        (WaiverSignerRelationship.Parent, T["Parent"].Value),
+        (WaiverSignerRelationship.LegalGuardian, T["Legal guardian"].Value),
+        (WaiverSignerRelationship.Other, T["Someone else who may sign for them"].Value),
+    };
+}
+
+<div class="product-breadcrumb">
+    <breadcrumb name="MyWaiversSign" title="@(new Microsoft.AspNetCore.Html.HtmlContentBuilder().Append(document.Name))">
+        <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+        <breadcrumb-item id="MyWaivers" url="@Url.Content(WaiversConstants.MyWaiversPath)">@T["My Waivers"]</breadcrumb-item>
+    </breadcrumb>
+</div>
+<h1 class="h3 mb-1">@document.Name</h1>
+<p class="text-body-secondary mb-3">@T["Version {0}", Model.Version.Number]@(string.IsNullOrEmpty(document.Description) ? null : " · " + document.Description)</p>
+
+@if (Model.Standing?.State == WaiverStandingState.SignAgain)
+{
+    <div class="alert alert-info" role="status">
+        @(Model.Standing.SignAgainReason == WaiverSignAgainReason.NewVersion
+            ? T["The text changed since it was last signed. Read this version and sign it again."]
+            : T["The last signature has expired. Read the text and sign it again."])
+    </div>
+}
+
+<div class="border rounded p-3 mb-4 overflow-auto bg-body-tertiary" style="max-height: 28rem" tabindex="0" aria-label="@T["The text of {0}", document.Name]">
+    @Html.Raw(Model.Version.Body)
+</div>
+
+<form method="post" asp-action="Sign" class="no-multisubmit" data-waiver-sign-form>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        @Html.ValidationSummary(false, string.Empty, new { @class = "alert alert-danger" })
+    }
+    <input type="hidden" asp-for="DocumentId" />
+    <input type="hidden" asp-for="VersionNumber" />
+    <input type="hidden" asp-for="Documents" />
+    <input type="hidden" asp-for="ReturnUrl" />
+
+    @if (chooseFor)
+    {
+        <div class="mb-3">
+            <label asp-for="For" class="form-label">@T["Who are you signing for?"]</label>
+            <select asp-for="For" class="form-select" data-waiver-for>
+                <option value="" selected="@(string.IsNullOrEmpty(Model.For))">@T["Myself"]</option>
+                @foreach (var dependent in Model.Dependents)
+                {
+                    var value = WaiversConstants.DependentPartyKind + ":" + dependent.Id;
+                    <option value="@value" selected="@(Model.For == value)">@dependent.Name</option>
+                }
+                <option value="@newDependent" selected="@(Model.For == newDependent)">@T["Someone else in my care"]</option>
+            </select>
+        </div>
+    }
+    else
+    {
+        <input type="hidden" asp-for="For" />
+        @if (Model.OnBehalf && !string.IsNullOrEmpty(Model.SignedForName))
+        {
+            <p class="mb-3">@T["You are signing for {0}.", Model.SignedForName]</p>
+        }
+    }
+
+    @if (document.AllowSigningOnBehalf)
+    {
+        <div data-waiver-on-behalf hidden="@(!Model.OnBehalf && !chooseFor)">
+            <div class="mb-3">
+                <label asp-for="SignedForName" class="form-label">@T["Their full name"]</label>
+                <input asp-for="SignedForName" class="form-control" autocomplete="off" />
+                <span asp-validation-for="SignedForName" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Relationship" class="form-label">@T["You are their"]</label>
+                <select asp-for="Relationship" class="form-select">
+                    @foreach (var (value, text) in relationships)
+                    {
+                        <option value="@value" selected="@(Model.Relationship == value)">@text</option>
+                    }
+                </select>
+                <span asp-validation-for="Relationship" class="text-danger"></span>
+            </div>
+        </div>
+    }
+
+    <div class="mb-3">
+        <label asp-for="SignerName" class="form-label">@T["Your full name"]</label>
+        <input asp-for="SignerName" class="form-control" autocomplete="name" required />
+        <span asp-validation-for="SignerName" class="text-danger"></span>
+    </div>
+
+    @if (allowTyped && allowDrawn)
+    {
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">@T["How do you want to sign?"]</legend>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="Method" id="method-typed" value="@WaiverSignatureMethods.Typed" data-waiver-method />
+                <label class="form-check-label" for="method-typed">@T["Type my name"]</label>
+            </div>
+            <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" asp-for="Method" id="method-drawn" value="@WaiverSignatureMethods.Drawn" data-waiver-method />
+                <label class="form-check-label" for="method-drawn">@T["Draw my signature"]</label>
+            </div>
+        </fieldset>
+    }
+    else
+    {
+        <input type="hidden" asp-for="Method" />
+    }
+
+    @if (allowTyped)
+    {
+        <div class="mb-3" data-waiver-method-section="@WaiverSignatureMethods.Typed" hidden="@(Model.Method != WaiverSignatureMethods.Typed)">
+            <label asp-for="TypedSignature" class="form-label">@T["Type your full name to sign"]</label>
+            <input asp-for="TypedSignature" class="form-control fst-italic" autocomplete="off" />
+            <span asp-validation-for="TypedSignature" class="text-danger"></span>
+        </div>
+    }
+
+    @if (allowDrawn)
+    {
+        <div class="mb-3" data-waiver-method-section="@WaiverSignatureMethods.Drawn" hidden="@(Model.Method != WaiverSignatureMethods.Drawn)">
+            <span class="form-label d-block" id="drawn-signature-label">@T["Draw your signature"]</span>
+            @await DisplayAsync(await New.SignaturePad(InputName: Html.NameFor(m => m.DrawnSignature).ToString(), Value: Model.DrawnSignature, Label: T["Draw your signature"].Value, DescribedBy: "drawn-signature-label"))
+            <span asp-validation-for="DrawnSignature" class="text-danger"></span>
+        </div>
+    }
+
+    <div class="form-check mb-3">
+        <input asp-for="Agree" class="form-check-input" />
+        <label asp-for="Agree" class="form-check-label">@T["I have read the text above and I agree to it."]</label>
+        <span asp-validation-for="Agree" class="text-danger d-block"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">@T["Sign"]</button>
+    <a class="btn btn-link" href="@Url.Content(WaiversConstants.MyWaiversPath)">@T["Cancel"]</a>
+</form>
+
+<script at="Foot">
+    (function () {
+        const form = document.querySelector('[data-waiver-sign-form]');
+
+        if (!form) {
+            return;
+        }
+
+        const forSelect = form.querySelector('[data-waiver-for]');
+        const onBehalf = form.querySelector('[data-waiver-on-behalf]');
+
+        const showOnBehalf = () => {
+            if (forSelect && onBehalf) {
+                onBehalf.hidden = forSelect.value === '';
+            }
+        };
+
+        const showMethod = () => {
+            const checked = form.querySelector('[data-waiver-method]:checked');
+
+            if (!checked) {
+                return;
+            }
+
+            form.querySelectorAll('[data-waiver-method-section]').forEach((section) => {
+                section.hidden = section.dataset.waiverMethodSection !== checked.value;
+            });
+        };
+
+        forSelect?.addEventListener('change', showOnBehalf);
+        form.querySelectorAll('[data-waiver-method]').forEach((radio) => radio.addEventListener('change', showMethod));
+        showOnBehalf();
+        showMethod();
+    })();
+</script>

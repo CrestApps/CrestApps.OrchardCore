@@ -121,6 +121,13 @@
                 <input asp-for="SlotMinutes" type="number" min="5" step="5" class="form-control" />
             </div>
         </div>
+        <div class="ocat-limited-wrapper">
+            <label asp-for="MaxOccurrences" class="ocat-label">@T["Repeats up to"]</label>
+            <div class="ocat-limited">
+                <input asp-for="MaxOccurrences" type="number" min="0" max="104" class="form-control" />
+                <span class="hint">@T["How many times a buyer can book a time to repeat, every week or every few weeks, such as 26 for a season. Every time is checked, and the series is one order line. Leave 0 to book one time at a time."]</span>
+            </div>
+        </div>
     </div>
 
     <div class="ocat-limited-wrapper" data-booking-for="@BookingKind.Nightly @BookingKind.TimeSlot">

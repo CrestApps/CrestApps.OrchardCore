@@ -58,9 +58,26 @@ public sealed class BookingEmailSender
     {
         ArgumentNullException.ThrowIfNull(booking);
 
+        return SendCanceledAsync(order, [booking], refunded, timeZone, cancellationToken);
+    }
+
+    /// <summary>
+    /// Tells the buyer that bookings of one order were canceled together, such as the rest of a series, in one message.
+    /// </summary>
+    public Task<bool> SendCanceledAsync(Order order, IReadOnlyList<Booking> bookings, decimal refunded, TimeZoneInfo timeZone, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(bookings);
+
+        if (bookings.Count == 0)
+        {
+            return Task.FromResult(false);
+        }
+
+        var booking = bookings[0];
+
         return SendAsync(order, booking.CustomerEmail ?? order?.CustomerEmail, booking.CustomerName ?? order?.CustomerName, () =>
         {
-            var lines = new List<string> { Describe(booking, timeZone) };
+            var lines = bookings.Select(canceled => Describe(canceled, timeZone)).ToList();
 
             lines.Add(refunded > 0m
                 ? S["{0} is refunded to how you paid. It can take a few days to show.", ProductPriceFormatter.Format(refunded, booking.Currency)].Value

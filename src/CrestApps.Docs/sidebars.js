@@ -436,6 +436,7 @@ const sidebars = {
                 'user-manual/administration/phone-number-verification',
                 'user-manual/administration/time-zones',
                 'user-manual/administration/business-hours-schedules',
+                'user-manual/administration/waivers',
                 'user-manual/administration/wizard',
                 'user-manual/administration/recipes',
                 'user-manual/administration/child-tenants',
@@ -862,6 +863,7 @@ const sidebars = {
                 'modules/webhooks',
                 'modules/outreach',
                 'modules/consent',
+                'modules/waivers',
                 {
                     type: 'category',
                     label: 'Mailing Lists',
