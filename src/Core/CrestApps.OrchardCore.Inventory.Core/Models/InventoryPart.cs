@@ -28,4 +28,42 @@ public sealed class InventoryPart : ContentPart
     /// none are in stock.
     /// </summary>
     public DateTime? ReleaseDateUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether each unit is tracked by its serial number, or units by the lot they came in, when received
+    /// and issued.
+    /// </summary>
+    public StockTracking Tracking { get; set; }
+
+    /// <summary>
+    /// Gets or sets the asset type a serialized unit becomes when it is delivered to a customer, or
+    /// <see langword="null"/> for none.
+    /// </summary>
+    public string AssetTypeId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the supplier account the product is usually bought from, or <see langword="null"/>.
+    /// </summary>
+    public string PreferredSupplierAccountId { get; set; }
+}
+
+/// <summary>
+/// How the units of a product are told apart.
+/// </summary>
+public enum StockTracking
+{
+    /// <summary>
+    /// Units are only counted.
+    /// </summary>
+    None = 0,
+
+    /// <summary>
+    /// Each unit has its own serial number, recorded when it is received and issued.
+    /// </summary>
+    Serial = 1,
+
+    /// <summary>
+    /// Units come in lots (batches) with a lot number, recorded when they are received and issued.
+    /// </summary>
+    Lot = 2,
 }

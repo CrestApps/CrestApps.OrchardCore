@@ -48,6 +48,8 @@ public sealed class PurchaseOrdersAdminController : Controller
     private readonly INotifier _notifier;
     private readonly ISession _session;
     private readonly PagerOptions _pagerOptions;
+    private readonly ISupplierDirectory _suppliers;
+    private readonly IPurchaseOrderHandler[] _handlers;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -68,7 +70,9 @@ public sealed class PurchaseOrdersAdminController : Controller
         ISession session,
         IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<PurchaseOrdersAdminController> stringLocalizer,
-        IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer)
+        IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer,
+        ISupplierDirectory suppliers = null,
+        IEnumerable<IPurchaseOrderHandler> handlers = null)
     {
         _orders = orders;
         _items = items;
@@ -84,6 +88,10 @@ public sealed class PurchaseOrdersAdminController : Controller
         _notifier = notifier;
         _session = session;
         _pagerOptions = pagerOptions.Value;
+
+        // Registered when the Accounts feature is on: a supplier can then be an account with a supplier part.
+        _suppliers = suppliers;
+        _handlers = handlers?.ToArray() ?? [];
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -116,6 +124,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         [
             new SelectListItem(S["Open"], string.Empty, string.IsNullOrEmpty(options.Show)),
             new SelectListItem(S["Drafts"], nameof(PurchaseOrderStatus.Draft), options.Show == nameof(PurchaseOrderStatus.Draft)),
+            new SelectListItem(S["Waiting for approval"], nameof(PurchaseOrderStatus.PendingApproval), options.Show == nameof(PurchaseOrderStatus.PendingApproval)),
             new SelectListItem(S["Ordered"], nameof(PurchaseOrderStatus.Ordered), options.Show == nameof(PurchaseOrderStatus.Ordered)),
             new SelectListItem(S["Partly received"], nameof(PurchaseOrderStatus.PartiallyReceived), options.Show == nameof(PurchaseOrderStatus.PartiallyReceived)),
             new SelectListItem(S["Received"], nameof(PurchaseOrderStatus.Received), options.Show == nameof(PurchaseOrderStatus.Received)),
@@ -316,6 +325,25 @@ public sealed class PurchaseOrdersAdminController : Controller
             return RedirectToAction(nameof(Edit), new { purchaseOrderId });
         }
 
+        // A handler, such as the PurchaseOrder approval type, can hold the order for an approval first.
+        var ordering = new PurchaseOrderOrderingContext(order, User);
+
+        foreach (var handler in _handlers)
+        {
+            await handler.OrderingAsync(ordering, HttpContext.RequestAborted);
+        }
+
+        if (ordering.NeedsApproval)
+        {
+            order.Status = PurchaseOrderStatus.PendingApproval;
+            order.ModifiedUtc = _clock.UtcNow;
+            await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+
+            await _notifier.InformationAsync(H["Purchase order {0} needs approval before it's ordered. It's ordered once approved.", order.Number]);
+
+            return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+        }
+
         order.Status = PurchaseOrderStatus.Ordered;
         order.OrderedUtc = order.ModifiedUtc = _clock.UtcNow;
         await _orders.UpdateAsync(order, HttpContext.RequestAborted);
@@ -341,13 +369,27 @@ public sealed class PurchaseOrdersAdminController : Controller
             return NotFound();
         }
 
-        var quantities = all
-            ? order.Lines.ToDictionary(line => line.LineId, line => line.Outstanding)
-            : (model?.Lines ?? []).Where(line => !string.IsNullOrEmpty(line?.LineId) && line.Receive > 0)
-                .GroupBy(line => line.LineId)
-                .ToDictionary(group => group.Key, group => Math.Min(PurchaseOrderRules.MaxQuantity, group.Sum(line => line.Receive.Value)));
+        var posted = (model?.Lines ?? []).Where(line => !string.IsNullOrEmpty(line?.LineId)).GroupBy(line => line.LineId).ToDictionary(group => group.Key, group => group.First());
+        var receipt = all
+            ? order.Lines.Select(line => Receipt(line.LineId, line.Outstanding, posted.GetValueOrDefault(line.LineId))).ToArray()
+            : posted.Values.Where(line => line.Receive > 0).Select(line => Receipt(line.LineId, Math.Min(PurchaseOrderRules.MaxQuantity, line.Receive.Value), line)).ToArray();
 
-        var received = await _receiver.ReceiveAsync(order, quantities, StockActor.ForUser(User), HttpContext.RequestAborted);
+        // Serialized and lot-tracked items arrive with their serial numbers or lot; a receipt missing them is refused whole.
+        var result = await _receiver.ReceiveAsync(order, receipt, StockActor.ForUser(User), HttpContext.RequestAborted);
+
+        if (result.Refused)
+        {
+            await _session.CancelAsync();
+
+            foreach (var error in result.Errors)
+            {
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, error));
+            }
+
+            return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+        }
+
+        var received = result.Received;
 
         if (received == 0)
         {
@@ -438,11 +480,23 @@ public sealed class PurchaseOrdersAdminController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    private static PurchaseOrderReceiptLine Receipt(string lineId, int quantity, PurchaseOrderLineViewModel posted)
+        => new()
+        {
+            LineId = lineId,
+            Quantity = quantity,
+            SerialNumbers = SerialNumberText.Split(posted?.SerialNumbers),
+            LotNumber = posted?.LotNumber,
+            LotExpiresOn = posted?.LotExpiresOn is { } expires ? DateOnly.FromDateTime(expires) : null,
+        };
+
     private async Task<PurchaseOrder> FindAsync(string purchaseOrderId)
         => string.IsNullOrEmpty(purchaseOrderId) ? null : await _orders.FindByIdAsync(purchaseOrderId, HttpContext.RequestAborted);
 
     private async Task ApplyDetailsAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
     {
+        var supplierAccountGiven = await ApplySupplierAccountAsync(order, model);
+
         var supplierGiven = PurchaseOrderRules.ApplyDetails(order, new PurchaseOrderDetails
         {
             Supplier = model.Supplier,
@@ -453,10 +507,47 @@ public sealed class PurchaseOrdersAdminController : Controller
             Note = model.Note,
         }, await _locations.GetLocationsAsync());
 
-        if (!supplierGiven)
+        if (!supplierGiven && supplierAccountGiven)
         {
             ModelState.AddModelError(nameof(model.Supplier), S["Enter who the stock is ordered from."]);
         }
+    }
+
+    // A supplier account fills in the supplier's name, and its order e-mail when none is given. Returns false when the
+    // account given is not a supplier, whose error is already added.
+    private async Task<bool> ApplySupplierAccountAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.SupplierAccountId))
+        {
+            order.SupplierAccountId = null;
+
+            return true;
+        }
+
+        var supplier = _suppliers is null ? null : await _suppliers.FindAsync(model.SupplierAccountId, HttpContext.RequestAborted);
+
+        if (supplier is null)
+        {
+            ModelState.AddModelError(nameof(model.SupplierAccountId), S["The account chosen is not a supplier."]);
+
+            return false;
+        }
+
+        order.SupplierAccountId = supplier.AccountId;
+        model.Supplier = supplier.Name;
+
+        if (string.IsNullOrWhiteSpace(model.SupplierEmail))
+        {
+            model.SupplierEmail = supplier.OrderEmail;
+        }
+
+        // A new order expects its stock after the supplier's lead time, unless a date is given.
+        if (order.Status == PurchaseOrderStatus.Draft && order.Lines.Count == 0 && model.ExpectedDate is null && supplier.LeadTimeDays is { } days)
+        {
+            model.ExpectedDate = _clock.UtcNow.Date.AddDays(days);
+        }
+
+        return true;
     }
 
     private async Task ApplyLinesAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
@@ -485,6 +576,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         {
             model.PurchaseOrderId = order.ItemId;
             model.Supplier = order.Supplier;
+            model.SupplierAccountId = order.SupplierAccountId;
             model.SupplierEmail = order.SupplierEmail;
             model.LocationId = order.LocationId;
             model.Currency = order.Currency;
@@ -500,8 +592,26 @@ public sealed class PurchaseOrdersAdminController : Controller
         model.LocationName = locations.FirstOrDefault(location => location.LocationId == (order?.LocationId ?? model.LocationId))?.Name ?? order?.LocationId;
         model.Currencies = currencies.Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, currency.CurrencyCode == model.Currency)).ToArray();
         model.Suppliers = await _orders.ListSuppliersAsync(HttpContext.RequestAborted);
+        model.SupplierAccounts = _suppliers is null
+            ? []
+            : (await _suppliers.ListAsync(HttpContext.RequestAborted)).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId, supplier.AccountId == model.SupplierAccountId)).ToArray();
         model.CanManage = await _authorizationService.AuthorizeAsync(User, InventoryPermissions.ManageInventory);
         model.SearchEndpoint = Url.RouteUrl(StockItemSearchEndpoints.RouteName);
+
+        if (order?.CanReceive == true)
+        {
+            var tracking = new Dictionary<string, StockTracking>(StringComparer.Ordinal);
+
+            foreach (var line in order.Lines.Where(line => line.Outstanding > 0))
+            {
+                if (await _items.FindByIdAsync(line.StockItemId, HttpContext.RequestAborted) is { Tracking: not StockTracking.None } item)
+                {
+                    tracking[line.LineId] = item.Tracking;
+                }
+            }
+
+            model.LineTracking = tracking;
+        }
     }
 
     private static RouteValueDictionary FilterRouteValues(PurchaseOrderIndexOptions options, PagerParameters pagerParameters)

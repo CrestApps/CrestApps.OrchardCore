@@ -74,7 +74,6 @@ public sealed class Startup : StartupBase
         services.AddScoped<ICatalog<StockLocation>>(serviceProvider => serviceProvider.GetRequiredService<StockLocationStore>());
         services.AddScoped<InventoryLocationService>();
         services.AddScoped<IInventoryLocationService>(serviceProvider => serviceProvider.GetRequiredService<InventoryLocationService>());
-        services.AddScoped<IFulfillmentLocationProvider>(serviceProvider => serviceProvider.GetRequiredService<InventoryLocationService>());
         services.AddScoped<InventoryProductSynchronizer>();
         services.AddScoped<InventorySyncService>();
         services.AddScoped<StockCountImporter>();
@@ -106,13 +105,16 @@ public sealed class Startup : StartupBase
 }
 
 /// <summary>
-/// Holds stock for orders while they are paid for, sells it when they are paid, and releases it otherwise.
+/// The order integration, registered only when the Orders feature is on, so Inventory runs without the store: holds
+/// stock for orders while they are paid for, sells it when they are paid, and releases it otherwise, and gives the
+/// site's own locations to order returns and shipping as the places orders are fulfilled from.
 /// </summary>
 [RequireFeatures(OrderConstants.Features.Orders)]
 public sealed class OrdersStartup : StartupBase
 {
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.AddScoped<IFulfillmentLocationProvider>(serviceProvider => serviceProvider.GetRequiredService<InventoryLocationService>());
         services.AddScoped<IOrderEventHandler, InventoryOrderEventHandler>();
         services.AddSingleton<IBackgroundTask, ExpiredStockHoldsBackgroundTask>();
     }

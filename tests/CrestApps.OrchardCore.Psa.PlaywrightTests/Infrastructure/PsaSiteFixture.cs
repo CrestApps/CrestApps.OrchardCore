@@ -78,6 +78,12 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Projects,
         CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Templates,
         CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Billing,
+
+        // WP12: procurement without the store: suppliers, requisitions, purchase orders, serial numbers and assets.
+        CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Inventory,
+        CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.PurchaseOrders,
+        CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Requisitions,
+        CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Tracking,
     ];
 
     private IPlaywright _playwright;

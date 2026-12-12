@@ -30,8 +30,9 @@ internal sealed class PurchaseOrderMigrations : DataMigration
         }, collection: InventoryConstants.CollectionName);
 
         await CreateReportIndexAsync();
+        await AddSupplierAccountAsync();
 
-        return 2;
+        return 3;
     }
 
     /// <summary>
@@ -44,6 +45,29 @@ internal sealed class PurchaseOrderMigrations : DataMigration
         await CreateReportIndexAsync();
 
         return 2;
+    }
+
+    /// <summary>
+    /// Adds the supplier's account, so a supplier that is an account finds its purchase orders.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    // PSA lane wp12
+    public async Task<int> UpdateFrom2Async()
+    {
+        await AddSupplierAccountAsync();
+
+        return 3;
+    }
+
+    private async Task AddSupplierAccountAsync()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<PurchaseOrderIndex>(table => table
+            .AddColumn<string>("SupplierAccountId", column => column.Nullable().WithLength(26)),
+            collection: InventoryConstants.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<PurchaseOrderIndex>(table => table
+            .CreateIndex("IDX_PurchaseOrderIndex_SupplierAccountId", "SupplierAccountId"),
+            collection: InventoryConstants.CollectionName);
     }
 
     private Task<bool> CreateReportIndexAsync()

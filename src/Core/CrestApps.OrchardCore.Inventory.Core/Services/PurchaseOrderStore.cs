@@ -17,6 +17,15 @@ public interface IPurchaseOrderStore
     /// </summary>
     Task<IReadOnlyList<string>> ListSuppliersAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Gets the newest purchase orders of a supplier account, newest first.
+    /// </summary>
+    /// <param name="supplierAccountId">The supplier's account.</param>
+    /// <param name="take">How many to return at most.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The purchase orders.</returns>
+    Task<IReadOnlyList<PurchaseOrder>> ListBySupplierAccountAsync(string supplierAccountId, int take, CancellationToken cancellationToken = default);
+
     ValueTask CreateAsync(PurchaseOrder order, CancellationToken cancellationToken = default);
 
     ValueTask UpdateAsync(PurchaseOrder order, CancellationToken cancellationToken = default);
@@ -77,6 +86,19 @@ public sealed class PurchaseOrderStore : DocumentCatalog<PurchaseOrder, Purchase
         var page = await orders.OrderByDescending(index => index.CreatedUtc).ThenByDescending(index => index.Id).Skip(skip).Take(take).ListAsync(cancellationToken);
 
         return (count, page.ToArray());
+    }
+
+    public async Task<IReadOnlyList<PurchaseOrder>> ListBySupplierAccountAsync(string supplierAccountId, int take, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(supplierAccountId) || take <= 0)
+        {
+            return [];
+        }
+
+        return [.. await Session.Query<PurchaseOrder, PurchaseOrderIndex>(index => index.SupplierAccountId == supplierAccountId, collection: CollectionName)
+            .OrderByDescending(index => index.CreatedUtc)
+            .Take(take)
+            .ListAsync(cancellationToken)];
     }
 
     public async Task<IReadOnlyList<string>> ListSuppliersAsync(CancellationToken cancellationToken = default)

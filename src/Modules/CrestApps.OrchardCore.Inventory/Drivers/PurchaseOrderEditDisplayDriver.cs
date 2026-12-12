@@ -41,6 +41,7 @@ internal sealed class PurchaseOrderEditDisplayDriver : DisplayDriver<PurchaseOrd
             model,
             Prefix,
             m => m.Supplier,
+            m => m.SupplierAccountId,
             m => m.SupplierEmail,
             m => m.LocationId,
             m => m.Currency,
@@ -65,6 +66,8 @@ internal sealed class PurchaseOrderEditDisplayDriver : DisplayDriver<PurchaseOrd
     {
         model.PurchaseOrderId = source.PurchaseOrderId;
         model.Supplier = source.Supplier;
+        model.SupplierAccountId = source.SupplierAccountId;
+        model.SupplierAccounts = source.SupplierAccounts;
         model.SupplierEmail = source.SupplierEmail;
         model.LocationId = source.LocationId;
         model.Currency = source.Currency;
@@ -80,5 +83,6 @@ internal sealed class PurchaseOrderEditDisplayDriver : DisplayDriver<PurchaseOrd
         model.Suppliers = source.Suppliers;
         model.CanManage = source.CanManage;
         model.SearchEndpoint = source.SearchEndpoint;
+        model.LineTracking = source.LineTracking;
     }
 }

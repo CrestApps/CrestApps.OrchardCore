@@ -85,7 +85,11 @@
         "CrestApps.OrchardCore.Psa.Portal",
         "CrestApps.OrchardCore.Projects",
         "CrestApps.OrchardCore.Projects.Templates",
-        "CrestApps.OrchardCore.Projects.Billing"
+        "CrestApps.OrchardCore.Projects.Billing",
+        "CrestApps.OrchardCore.Inventory",
+        "CrestApps.OrchardCore.Inventory.PurchaseOrders",
+        "CrestApps.OrchardCore.Inventory.Requisitions",
+        "CrestApps.OrchardCore.Inventory.Tracking"
       ]
     },
     {
@@ -428,12 +432,12 @@
         {
           "Name": "Service Desk Agent",
           "Description": "Works the tickets of their teams: replies, notes and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases" ]
         },
         {
           "Name": "Service Manager",
           "Description": "Runs the service desk: every ticket, assignment, boards, service levels and business hours.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions" ]
         },
         {
           "Name": "Dispatcher",
@@ -443,7 +447,7 @@
         {
           "Name": "Field Technician",
           "Description": "Works the tickets assigned to them, on site or remotely.",
-          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases" ]
         },
         {
           "Name": "Project Manager",

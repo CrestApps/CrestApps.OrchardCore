@@ -1,4 +1,3 @@
-using System.Globalization;
 using CrestApps.Core;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Inventory.Core.Models;
@@ -24,7 +23,6 @@ internal static class PurchaseOrderRules
     /// </summary>
     public const int MaxQuantity = 1_000_000;
 
-    private const string NumberSeries = "Inventory.PurchaseOrder";
     private const int LowStockScanPageSize = 500;
     private const int LowStockScanMaxItems = 5_000;
 
@@ -44,14 +42,8 @@ internal static class PurchaseOrderRules
     /// <param name="now">The current UTC time.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number.</returns>
-    public static async Task<string> NewNumberAsync(INumberSequence numberSequence, DateTime now, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(numberSequence);
-
-        var sequence = await numberSequence.NextAsync(NumberSeries, cancellationToken: cancellationToken);
-
-        return $"PO-{now.ToString("yyMMdd", CultureInfo.InvariantCulture)}-{ReadableCodes.FromNumber(sequence, 5)}";
-    }
+    public static Task<string> NewNumberAsync(INumberSequence numberSequence, DateTime now, CancellationToken cancellationToken = default)
+        => PurchaseOrderNumbers.NewAsync(numberSequence, now, cancellationToken);
 
     /// <summary>
     /// Applies a purchase order's details. The location changes only to a listed one, and only until some stock has

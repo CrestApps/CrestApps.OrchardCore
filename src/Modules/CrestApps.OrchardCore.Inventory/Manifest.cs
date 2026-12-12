@@ -19,7 +19,7 @@ using OrchardCore.Modules.Manifest;
     Category = "Commerce",
     Dependencies =
     [
-        CommerceConstants.Features.Area,
+        CommerceConstants.Features.Foundation,
         ProductConstants.Feature.ModuleId,
         OrchardCoreFeatureIds.Contents,
     ]
@@ -53,6 +53,28 @@ using OrchardCore.Modules.Manifest;
     Id = InventoryConstants.Features.Api,
     Name = "Inventory API",
     Description = "Gives stock at each location over the commerce JSON API, and lets staff receive, adjust and move it. Enable OpenAPI to document it.",
+    Category = "Commerce",
+    Dependencies =
+    [
+        InventoryConstants.Features.Inventory,
+    ]
+)]
+
+[assembly: Feature(
+    Id = InventoryConstants.Features.Requisitions,
+    Name = "Purchase Requisitions",
+    Description = "Asks for stock to be bought for a quote, a ticket or a customer, turns the requests into purchase orders by supplier, and delivers what arrives, under Commerce > Requisitions.",
+    Category = "Commerce",
+    Dependencies =
+    [
+        InventoryConstants.Features.PurchaseOrders,
+    ]
+)]
+
+[assembly: Feature(
+    Id = InventoryConstants.Features.Tracking,
+    Name = "Serial and Lot Tracking",
+    Description = "Records the serial numbers and lots of stock as it is received and issued, under Commerce > Serial Numbers, and makes serialized units delivered to a customer into assets when Assets is on.",
     Category = "Commerce",
     Dependencies =
     [

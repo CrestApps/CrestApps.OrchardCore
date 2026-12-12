@@ -10,6 +10,11 @@ public sealed class StockReservationIndex : CatalogItemIndex
 
     public string OrderId { get; set; }
 
+    /// <summary>
+    /// Gets or sets the demand the units are held for, as <c>Kind:Id</c>.
+    /// </summary>
+    public string Demand { get; set; }
+
     public StockReservationStatus Status { get; set; }
 
     public DateTime ExpiresUtc { get; set; }
@@ -32,6 +37,7 @@ public sealed class StockReservationIndexProvider : IndexProvider<StockReservati
                 ItemId = reservation.ItemId,
                 StockItemId = reservation.StockItemId,
                 OrderId = reservation.OrderId,
+                Demand = reservation.Demand,
                 Status = reservation.Status,
                 ExpiresUtc = reservation.ExpiresUtc,
             });
