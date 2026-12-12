@@ -780,7 +780,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | WP04 Service operations | P3 | WP03 | In progress | — |
 | WP05 E-mail | P3 | WP03, #817 | In progress | — |
 | WP06 Agreements | P4 | WP03 | In progress | — |
-| WP07 Quotes | P4 | WP06 | Not started | — |
+| WP07 Quotes | P4 | WP06 | In progress | — |
 | WP08 Time approval | P5 | WP06 | Not started | — |
 | WP09 Projects | P5 | WP08, WP02 | Not started | — |
 | WP10 Resource planning | P5 | WP09 | Not started | — |

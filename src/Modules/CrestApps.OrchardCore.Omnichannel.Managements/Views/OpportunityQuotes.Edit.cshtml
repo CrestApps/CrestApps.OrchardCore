@@ -53,7 +53,7 @@ else
 
 @if (Model.CanCreate)
 {
-    <button type="submit" class="btn btn-sm btn-outline-primary" formnovalidate formaction="@Url.Action("Create", "OpportunityQuotes", new { area = "CrestApps.OrchardCore.Omnichannel.Managements", opportunityId = Model.OpportunityId })">
+    <button type="submit" class="btn btn-sm btn-outline-primary" formnovalidate formaction="@Url.Action("Create", "OpportunityQuotes", new { area = CrestApps.OrchardCore.Omnichannel.Core.OmnichannelConstants.Features.Managements, opportunityId = Model.OpportunityId })">
         <i class="fa-solid fa-file-signature" aria-hidden="true"></i> @T["Create Quote"]
     </button>
     <span class="hint d-block">@T["Makes a draft quote for the opportunity's account, linked to the opportunity. Changes not saved on this page are left out."]</span>

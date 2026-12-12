@@ -53,6 +53,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         // WP05: e-mail to tickets (brings the e-mail messaging channel along).
         CrestApps.OrchardCore.Tickets.Email.TicketsEmailConstants.Feature,
         CrestApps.OrchardCore.Agreements.AgreementsConstants.Features.Billing,
+
+        // WP07: quotes (Invoicing Estimates), turned into agreements through Agreements Billing.
+        CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Estimates,
     ];
 
     private IPlaywright _playwright;

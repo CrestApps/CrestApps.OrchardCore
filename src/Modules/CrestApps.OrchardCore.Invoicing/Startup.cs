@@ -66,6 +66,10 @@ public sealed class Startup : StartupBase
         services.AddScoped<DocumentLinesEditorContext>();
         services.AddTransient<IConfigureOptions<ResourceManagementOptions>, InvoicingResourceManagementOptionsConfiguration>();
 
+        // Invoices and estimates are e-mailed through the store's sender, registered here as well as by the Commerce
+        // features, so a site with Invoicing and no store sends them (or offers their links when e-mail is off).
+        CrestApps.OrchardCore.Commerce.Core.CommerceEmailServiceCollectionExtensions.AddCommerceEmailSender(services);
+
         services
             .AddInvoicingCore()
             .AddRecipeExecutionStep<InvoicesStep>()
