@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Invoicing.Estimates
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<EstimateApprovalDecidedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-gavel" aria-hidden="true"></i>
+    @T["Estimate Approval Decided"]
+</h4>
+<p>@T["Starts when the approval of an estimate is approved or rejected."]</p>

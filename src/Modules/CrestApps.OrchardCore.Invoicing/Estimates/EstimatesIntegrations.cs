@@ -62,6 +62,9 @@ internal static class EstimateWorkflowInput
             ["AcceptedBy"] = estimate.Acceptance?.Name,
             ["DeclineReason"] = estimate.DeclineReason,
             ["InvoiceIds"] = estimate.InvoiceIds.ToArray(),
+            ["MonthlyRecurringTotal"] = estimate.MonthlyRecurringTotal,
+            ["ApprovalStatus"] = estimate.MarginApproval?.Status.ToString(),
+            ["ApprovalNote"] = estimate.MarginApproval?.Note,
         };
     }
 }
@@ -135,6 +138,40 @@ public sealed class EstimateExpiredEvent : InvoiceEventActivity
 }
 
 /// <summary>
+/// Starts when an estimate is submitted for approval of its margin or discount.
+/// </summary>
+public sealed class EstimateApprovalRequestedEvent : InvoiceEventActivity
+{
+    public EstimateApprovalRequestedEvent(IStringLocalizer<EstimateApprovalRequestedEvent> stringLocalizer)
+        : base(stringLocalizer)
+    {
+    }
+
+    /// <inheritdoc />
+    public override string Name => nameof(EstimateApprovalRequestedEvent);
+
+    /// <inheritdoc />
+    public override LocalizedString DisplayText => S["Estimate Approval Requested"];
+}
+
+/// <summary>
+/// Starts when the approval of an estimate is decided: <c>Workflow.Input.ApprovalStatus</c> is Approved or Rejected.
+/// </summary>
+public sealed class EstimateApprovalDecidedEvent : InvoiceEventActivity
+{
+    public EstimateApprovalDecidedEvent(IStringLocalizer<EstimateApprovalDecidedEvent> stringLocalizer)
+        : base(stringLocalizer)
+    {
+    }
+
+    /// <inheritdoc />
+    public override string Name => nameof(EstimateApprovalDecidedEvent);
+
+    /// <inheritdoc />
+    public override LocalizedString DisplayText => S["Estimate Approval Decided"];
+}
+
+/// <summary>
 /// Starts the estimate workflow events after the request's work is saved.
 /// </summary>
 internal sealed class EstimateWorkflowObserver : IEstimateObserver
@@ -157,6 +194,12 @@ internal sealed class EstimateWorkflowObserver : IEstimateObserver
 
     public Task ExpiredAsync(Estimate estimate, CancellationToken cancellationToken = default)
         => TriggerAsync(nameof(EstimateExpiredEvent), estimate);
+
+    public Task ApprovalRequestedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => TriggerAsync(nameof(EstimateApprovalRequestedEvent), estimate);
+
+    public Task ApprovalDecidedAsync(Estimate estimate, CancellationToken cancellationToken = default)
+        => TriggerAsync(nameof(EstimateApprovalDecidedEvent), estimate);
 
     private Task TriggerAsync(string eventName, Estimate estimate)
     {
@@ -239,6 +282,9 @@ public sealed class EstimateWorkflowsStartup : StartupBase
         services.AddActivity<EstimateAcceptedEvent, InvoiceEventDisplayDriver<EstimateAcceptedEvent>>();
         services.AddActivity<EstimateDeclinedEvent, InvoiceEventDisplayDriver<EstimateDeclinedEvent>>();
         services.AddActivity<EstimateExpiredEvent, InvoiceEventDisplayDriver<EstimateExpiredEvent>>();
+        services.AddActivity<EstimateApprovalRequestedEvent, InvoiceEventDisplayDriver<EstimateApprovalRequestedEvent>>();
+        services.AddActivity<EstimateApprovalDecidedEvent, InvoiceEventDisplayDriver<EstimateApprovalDecidedEvent>>();
+        services.AddActivity<SubmitEstimateForApprovalTask, EstimateTaskDisplayDriver<SubmitEstimateForApprovalTask>>();
     }
 }
 
@@ -252,7 +298,10 @@ public sealed class EstimateWorkflowsRecipesSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<EstimateSentEventSchema>()
             .AddWorkflowActivitySchema<EstimateAcceptedEventSchema>()
             .AddWorkflowActivitySchema<EstimateDeclinedEventSchema>()
-            .AddWorkflowActivitySchema<EstimateExpiredEventSchema>();
+            .AddWorkflowActivitySchema<EstimateExpiredEventSchema>()
+            .AddWorkflowActivitySchema<EstimateApprovalRequestedEventSchema>()
+            .AddWorkflowActivitySchema<EstimateApprovalDecidedEventSchema>()
+            .AddWorkflowActivitySchema<SubmitEstimateForApprovalTaskSchema>();
     }
 }
 
@@ -333,6 +382,58 @@ internal sealed class EstimateExpiredEventSchema : WorkflowActivitySchemaDefinit
 
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
         => [];
+}
+
+internal sealed class EstimateApprovalRequestedEventSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "EstimateApprovalRequestedEvent";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Estimate Approval Requested";
+
+    protected override string Description => "Starts when an estimate is submitted for approval of its margin or discount";
+
+    protected override IEnumerable<string> Outcomes => ["Done"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        => [];
+}
+
+internal sealed class EstimateApprovalDecidedEventSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "EstimateApprovalDecidedEvent";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Estimate Approval Decided";
+
+    protected override string Description => "Starts when the approval of an estimate is approved or rejected";
+
+    protected override IEnumerable<string> Outcomes => ["Done"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        => [];
+}
+
+internal sealed class SubmitEstimateForApprovalTaskSchema : WorkflowActivitySchemaDefinitionBase
+{
+    public override string Name => "SubmitEstimateForApprovalTask";
+
+    protected override string Category => "Invoicing";
+
+    protected override string DisplayText => "Submit Estimate for Approval";
+
+    protected override string Description => "Submits a draft estimate whose margin or discount crosses a threshold for approval";
+
+    protected override IEnumerable<string> Outcomes => ["Done", "NotFound", "Failed"];
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(WorkflowActivitySchemaContext context)
+        =>
+        [
+            ("EstimateId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The id of the estimate, a Liquid expression such as {{ Workflow.Input.EstimateId }}.")),
+            ("OutputName", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The name the estimate is written under in the workflow output; empty for Estimate.")),
+        ];
 }
 
 /// <summary>
@@ -447,7 +548,7 @@ internal sealed class EstimatesRecipeStepSchema : IRecipeStep
                         .Properties(
                             ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The estimate's 26-character id. A draft with this id is replaced; a sent estimate with this id is kept as it is.")),
                             ("Number", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The estimate's number, kept as it is. Required on a sent estimate.")),
-                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled or Invoiced.")),
+                            ("Status", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("Draft, Sent, Accepted, Declined, Expired, Canceled, Invoiced or PendingApproval.")),
                             ("ExpiryDate", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The last day it can be accepted, yyyy-MM-dd.")),
                             ("Lines", new JsonSchemaBuilder().Type(SchemaValueType.Array).Description("The lines, as on an invoice.")))
                         .Required("ItemId")
@@ -476,6 +577,7 @@ public sealed class EstimatesRecipeSchemasStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, EstimatesRecipeStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, CrestApps.OrchardCore.Invoicing.Recipes.EstimateApprovalSettingsSchema>();
         services.AddDeploymentStepSchema<EstimatesDeploymentStepSchema>();
     }
 }

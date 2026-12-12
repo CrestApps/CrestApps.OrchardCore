@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Invoicing.Estimates
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<EstimateApprovalRequestedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+    @T["Estimate Approval Requested"]
+</h4>
+<p>@T["Starts when an estimate is submitted for approval of its margin or discount."]</p>

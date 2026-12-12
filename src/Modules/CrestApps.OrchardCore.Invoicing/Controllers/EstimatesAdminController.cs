@@ -221,7 +221,7 @@ public sealed class EstimatesAdminController : Controller
 
         if (estimate.Status != EstimateStatus.Draft)
         {
-            await _notifier.WarningAsync(H["A sent estimate can't be changed. Revise it instead."]);
+            await _notifier.WarningAsync(estimate.Status == EstimateStatus.PendingApproval ? H["This estimate is waiting for approval. It can be changed once it is decided."] : H["A sent estimate can't be changed. Revise it instead."]);
 
             return RedirectToAction(nameof(Detail), new { itemId });
         }
@@ -264,7 +264,7 @@ public sealed class EstimatesAdminController : Controller
     /// <summary>
     /// Shows an estimate as the customer sees it, with its history and actions.
     /// </summary>
-    public async Task<IActionResult> Detail(string itemId, [FromServices] IInvoiceDocumentBuilder builder, [FromServices] EstimateShareLinkService links, [FromServices] EstimateSender sender)
+    public async Task<IActionResult> Detail(string itemId, [FromServices] IInvoiceDocumentBuilder builder, [FromServices] EstimateShareLinkService links, [FromServices] EstimateSender sender, [FromServices] IEstimateMarginService margins)
     {
         if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ViewInvoices))
         {
@@ -298,6 +298,10 @@ public sealed class EstimatesAdminController : Controller
             CanConvertDeposit = (estimate.DepositAmount is > 0m || estimate.DepositPercent is > 0m) && !invoices.Any(invoice => invoice.Kind == InvoiceKind.Prepayment && invoice.Status != InvoiceStatus.Void),
             Invoices = invoices,
             InvoicedPercents = await _commands.GetInvoicedPercentsAsync(estimate.ItemId, HttpContext.RequestAborted),
+            CanSeeCost = await _authorizationService.AuthorizeAsync(User, RatesPermissions.ViewCostRates),
+            CanApprove = await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ApproveEstimateMargins),
+            Margin = await margins.ComputeAsync(estimate, HttpContext.RequestAborted),
+            IsApproved = estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval && string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal),
         });
     }
 
@@ -344,6 +348,36 @@ public sealed class EstimatesAdminController : Controller
         var sent = await _commands.SendAsync(itemId, HttpContext.RequestAborted);
 
         return await CompleteAsync(sent, itemId, sent.Estimate is { } numbered ? H["Estimate {0} is ready to share. E-mail isn't set up, so copy its link below.", numbered.Number] : null);
+    }
+
+    /// <summary>
+    /// Submits a draft whose margin or discount crosses a threshold for approval.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> SubmitForApproval(string itemId)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates))
+        {
+            return Forbid();
+        }
+
+        return await CompleteAsync(await _commands.SubmitForApprovalAsync(itemId, User.Identity?.Name, HttpContext.RequestAborted), itemId, H["The estimate was submitted for approval."]);
+    }
+
+    /// <summary>
+    /// Approves or rejects an estimate waiting for approval.
+    /// </summary>
+    [HttpPost]
+    public async Task<IActionResult> DecideApproval(string itemId, bool approve, string note)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ApproveEstimateMargins))
+        {
+            return Forbid();
+        }
+
+        var result = await _commands.DecideApprovalAsync(itemId, approve, User.Identity?.Name, note, HttpContext.RequestAborted);
+
+        return await CompleteAsync(result, itemId, approve ? H["The estimate was approved. It can be sent."] : H["The estimate was rejected and is a draft again."]);
     }
 
     /// <summary>
@@ -677,6 +711,7 @@ public sealed class EstimatesAdminController : Controller
         [
             new(S["Any status"], string.Empty, selected is null),
             new(S["Draft"], nameof(EstimateStatus.Draft), selected == EstimateStatus.Draft),
+            new(S["Waiting for approval"], nameof(EstimateStatus.PendingApproval), selected == EstimateStatus.PendingApproval),
             new(S["Awaiting answer"], nameof(EstimateStatus.Sent), selected == EstimateStatus.Sent),
             new(S["Accepted"], nameof(EstimateStatus.Accepted), selected == EstimateStatus.Accepted),
             new(S["Invoiced"], nameof(EstimateStatus.Invoiced), selected == EstimateStatus.Invoiced),

@@ -112,6 +112,7 @@ public static class InvoicingServiceCollectionExtensions
         services.TryAddScoped<IEstimateStore, EstimateStore>();
         services.TryAddScoped<IEstimateManager, EstimateManager>();
         services.TryAddScoped<IEstimateCommandService, DefaultEstimateCommandService>();
+        services.TryAddScoped<IEstimateMarginService, DefaultEstimateMarginService>();
         services.TryAddScoped<EstimateShareLinkService>();
         services.TryAddScoped<EstimateSender>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Estimate>, EstimateHandler>());

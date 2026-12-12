@@ -26,6 +26,17 @@ public static class InvoicingConstants
     public const string EstimateReferenceType = "Estimate";
 
     /// <summary>
+    /// The approval types Invoicing registers with Approvals.
+    /// </summary>
+    public static class ApprovalTypes
+    {
+        /// <summary>
+        /// An estimate whose margin or discount crosses a threshold, before it is sent (plan M10).
+        /// </summary>
+        public const string Estimate = "Estimate";
+    }
+
+    /// <summary>
     /// The source type of an invoice a recurring plan made.
     /// </summary>
     public const string RecurringPlanReferenceType = "RecurringPlan";

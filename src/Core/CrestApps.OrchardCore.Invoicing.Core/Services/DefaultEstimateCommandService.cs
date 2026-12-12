@@ -37,6 +37,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
     private readonly IInvoiceManager _invoices;
     private readonly IDocumentCalculator _calculator;
     private readonly IEnumerable<IEstimateLinePricer> _pricers;
+    private readonly IEstimateMarginService _margins;
     private readonly INumberSeries _numberSeries;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
@@ -55,6 +56,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         IInvoiceManager invoices,
         IDocumentCalculator calculator,
         IEnumerable<IEstimateLinePricer> pricers,
+        IEstimateMarginService margins,
         INumberSeries numberSeries,
         IDistributedLock distributedLock,
         ISession session,
@@ -71,6 +73,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         _invoices = invoices;
         _calculator = calculator;
         _pricers = pricers;
+        _margins = margins;
         _numberSeries = numberSeries;
         _distributedLock = distributedLock;
         _session = session;
@@ -128,6 +131,17 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             if (!result.Succeeded)
             {
+                return null;
+            }
+
+            // A margin or discount past a threshold is sent only as it was approved.
+            var margin = await _margins.ComputeAsync(estimate, cancellationToken);
+
+            if (margin.RequiresApproval && !IsApproved(estimate))
+            {
+                result.NeedsApproval = true;
+                result.Fail(S["This estimate needs approval before it is sent. {0} Submit it for approval.", string.Join(" ", margin.Reasons)]);
+
                 return null;
             }
 
@@ -539,6 +553,112 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
         return expired;
     }
+
+/// <inheritdoc/>
+    public Task<EstimateCommandResult> SubmitForApprovalAsync(string estimateId, string submittedBy, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, async (estimate, result) =>
+        {
+            if (estimate.Status == EstimateStatus.PendingApproval)
+            {
+                result.AlreadyDone = true;
+
+                return null;
+            }
+
+            if (estimate.Status != EstimateStatus.Draft)
+            {
+                result.Fail(S["Only a draft estimate can be submitted for approval."]);
+
+                return null;
+            }
+
+            var settings = await GetSettingsAsync();
+
+            estimate.Currency = string.IsNullOrWhiteSpace(estimate.Currency) ? settings.DefaultCurrency : estimate.Currency.Trim().ToUpperInvariant();
+
+            await EstimateCalculation.ApplyAsync(_calculator, _pricers, estimate, settings, estimate.IssueDate ?? await GetTodayAsync(), cancellationToken);
+
+            var margin = await _margins.ComputeAsync(estimate, cancellationToken);
+
+            if (!margin.RequiresApproval)
+            {
+                result.Fail(S["This estimate's margin and discount need no approval: send it."]);
+
+                return null;
+            }
+
+            estimate.Status = EstimateStatus.PendingApproval;
+            estimate.MarginApproval = new EstimateMarginApproval
+            {
+                Status = EstimateApprovalStatus.Pending,
+                OfferHash = EstimateDocumentHash.ComputeOffer(estimate),
+                MarginPercent = margin.MarginPercent,
+                DiscountPercent = margin.DiscountPercent,
+                Reasons = [.. margin.Reasons],
+                SubmittedBy = string.IsNullOrWhiteSpace(submittedBy) ? null : submittedBy.Trim(),
+                SubmittedUtc = _clock.UtcNow,
+            };
+
+            AddHistory(estimate, DocumentEventKinds.Submitted, S["Submitted for approval. {0}", string.Join(" ", margin.Reasons)].Value);
+
+            return observer => observer.ApprovalRequestedAsync(estimate, cancellationToken);
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<EstimateCommandResult> DecideApprovalAsync(string estimateId, bool approve, string decidedBy, string note, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, (estimate, result) =>
+        {
+            var wanted = approve ? EstimateApprovalStatus.Approved : EstimateApprovalStatus.Rejected;
+
+            if (estimate.Status != EstimateStatus.PendingApproval)
+            {
+                if (estimate.MarginApproval?.Status == wanted)
+                {
+                    result.AlreadyDone = true;
+                }
+                else
+                {
+                    result.Fail(S["This estimate is not waiting for approval."]);
+                }
+
+                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            }
+
+            var decider = string.IsNullOrWhiteSpace(decidedBy) ? null : decidedBy.Trim();
+            var reason = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+
+            if (approve && decider is not null && string.Equals(decider, estimate.MarginApproval?.SubmittedBy, StringComparison.OrdinalIgnoreCase))
+            {
+                result.Fail(S["Whoever submitted an estimate for approval can't approve it: someone else must."]);
+
+                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            }
+
+            if (!approve && reason is null)
+            {
+                result.Fail(S["Say why the estimate is rejected."]);
+
+                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            }
+
+            estimate.Status = EstimateStatus.Draft;
+            estimate.MarginApproval ??= new EstimateMarginApproval();
+            estimate.MarginApproval.Status = wanted;
+            estimate.MarginApproval.DecidedBy = decider;
+            estimate.MarginApproval.DecidedUtc = _clock.UtcNow;
+            estimate.MarginApproval.Note = reason;
+
+            AddHistory(estimate, approve ? DocumentEventKinds.Approved : DocumentEventKinds.Rejected, approve
+                ? S["Approved by {0}. It can be sent as it is.", decider ?? S["an approver"].Value].Value
+                : S["Rejected by {0}: {1}", decider ?? S["an approver"].Value, reason].Value);
+
+            return Task.FromResult<Func<IEstimateObserver, Task>>(observer => observer.ApprovalDecidedAsync(estimate, cancellationToken));
+        }, cancellationToken);
+
+    // Approved, and the offer is still the one approved.
+    private static bool IsApproved(Estimate estimate)
+        => estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval &&
+            string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal);
 
     // Makes the draft invoice of an estimate, or returns the one made already.
     private async Task<Invoice> ConvertCoreAsync(Estimate estimate, EstimateConversion conversion, EstimateCommandResult result, CancellationToken cancellationToken)

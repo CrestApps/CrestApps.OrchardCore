@@ -87,6 +87,12 @@ public sealed class Estimate : InvoicingDocument
     /// yearly one by twelve), rounded to the currency. Computed.
     /// </summary>
     public decimal MonthlyRecurringTotal { get; set; }
+
+    /// <summary>
+    /// Gets or sets the approval of the estimate's margin or discount, when it crossed a threshold of
+    /// <see cref="EstimateApprovalSettings"/>.
+    /// </summary>
+    public EstimateMarginApproval MarginApproval { get; set; }
 }
 
 /// <summary>
@@ -128,6 +134,12 @@ public enum EstimateStatus
     /// Turned into the invoice of the work.
     /// </summary>
     Invoiced = 6,
+
+    /// <summary>
+    /// A draft whose margin or discount crossed a threshold, waiting for approval before it is sent. Approved or
+    /// rejected, it is a draft again.
+    /// </summary>
+    PendingApproval = 7,
 }
 
 /// <summary>

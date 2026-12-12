@@ -50,6 +50,7 @@ public sealed class EstimatesStartup : StartupBase
             .AddRecipeExecutionStep<EstimatesStep>()
             .AddDisplayDriver<Estimate, EstimateDisplayDriver>()
             .AddDisplayDriver<EstimateEditViewModel, EstimateEditDisplayDriver>()
+            .AddSiteDisplayDriver<EstimateApprovalSettingsDisplayDriver>()
             .AddNavigationProvider<EstimatesAdminMenu>()
             .AddBusinessDocumentKind(InvoicingConstants.BusinessDocumentKinds.Estimate, _kindTitle)
             .AddCommerceEmailKind(
