@@ -6,7 +6,10 @@ using CrestApps.OrchardCore.Assets.Drivers;
 using CrestApps.OrchardCore.Assets.Fleet;
 using CrestApps.OrchardCore.Assets.Migrations;
 using CrestApps.OrchardCore.Assets.Navigation;
+using CrestApps.OrchardCore.Assets.Models;
 using CrestApps.OrchardCore.Assets.Owners;
+using CrestApps.OrchardCore.Assets.Relationships;
+using CrestApps.OrchardCore.Assets.Services;
 using CrestApps.OrchardCore.Assets.ViewModels;
 using CrestApps.OrchardCore.Inventory.Core;
 using CrestApps.OrchardCore.Omnichannel.Core;
@@ -23,6 +26,7 @@ using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
@@ -41,6 +45,10 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(AssetsConstants.CollectionName));
         services.AddAssetsCore();
         services.AddRecordSource<AssetRecordSource>();
+
+        // An asset other records link to (a relationship, a ticket, a change, an agreement) is retired, not deleted.
+        services.AddAssetUsage<AssetRecordLinkUsage>();
+        services.TryAddScoped<IAssetImpactService, AssetImpactService>();
         services.AddPermissionProvider<AssetsPermissionsProvider>();
         services
             .AddIndexProvider<AssetTypeIndexProvider>()
@@ -131,6 +139,26 @@ public sealed class FleetInventoryStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Asset>, FleetStockLocationHandler>());
+    }
+}
+
+/// <summary>
+/// Registers Asset Relationships: the relationship kinds between configuration items and the Relationships card of an
+/// asset's page with what a failure would impact.
+/// </summary>
+[Feature(AssetsConstants.Features.Relationships)]
+public sealed class RelationshipsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRecordLinkKind(AssetLinkKinds.DependsOn, AssetLinkKinds.DependedOnBy, LocalizationSource.Create<RelationshipsStartup>("Depends on"), LocalizationSource.Create<RelationshipsStartup>("Needed by"));
+        services.AddRecordLinkKind(AssetLinkKinds.RunsOn, AssetLinkKinds.Hosts, LocalizationSource.Create<RelationshipsStartup>("Runs on"), LocalizationSource.Create<RelationshipsStartup>("Hosts"));
+        services.AddRecordLinkKind(AssetLinkKinds.ConnectedTo, AssetLinkKinds.ConnectedTo, LocalizationSource.Create<RelationshipsStartup>("Connected to"));
+        services.AddRecordLinkKind(AssetLinkKinds.InstalledOn, AssetLinkKinds.HasInstalled, LocalizationSource.Create<RelationshipsStartup>("Installed on"), LocalizationSource.Create<RelationshipsStartup>("Has installed"));
+        services.AddRecordLinkKind(AssetLinkKinds.Contains, AssetLinkKinds.ContainedIn, LocalizationSource.Create<RelationshipsStartup>("Contains"), LocalizationSource.Create<RelationshipsStartup>("Contained in"));
+        services.AddRecordLinkKind(AssetLinkKinds.BackedUpBy, AssetLinkKinds.BacksUp, LocalizationSource.Create<RelationshipsStartup>("Backed up by"), LocalizationSource.Create<RelationshipsStartup>("Backs up"));
+        services.AddDisplayDriver<Asset, AssetRelationshipsDisplayDriver>();
     }
 }
 
