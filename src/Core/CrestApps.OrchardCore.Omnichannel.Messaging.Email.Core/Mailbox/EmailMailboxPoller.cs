@@ -86,6 +86,13 @@ public sealed class EmailMailboxPoller : IEmailMailboxPoller
                 continue;
             }
 
+            // A mailbox read with an OAuth sign-in that stopped working stays off until someone signs in again; asking
+            // the provider every minute would only be refused again.
+            if (state?.OAuthDisabledUtc is not null && settings.OAuth is { IsConnected: true, UseForImap: true })
+            {
+                continue;
+            }
+
             var (locker, locked) = await _distributedLock.TryAcquireLockAsync($"EmailMailbox:{address.ItemId}", TimeSpan.Zero, _lockExpiration);
 
             if (!locked)

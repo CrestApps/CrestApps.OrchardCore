@@ -41,6 +41,17 @@ public interface IEmailOAuthTokenService
     /// <returns>The access token.</returns>
     /// <exception cref="EmailOAuthSignInException">The address is not signed in, or its sign-in stopped working.</exception>
     Task<string> GetAccessTokenAsync(OmnichannelChannelEndpoint address, EmailOAuthResource resource, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets an access token for one use of the mailbox an OAuth connection signed in, for a caller that has the address's
+    /// settings but not the address, such as the sending transport.
+    /// </summary>
+    /// <param name="connection">The address's OAuth settings, with the address it was signed in for.</param>
+    /// <param name="resource">What the token is for.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The access token.</returns>
+    /// <exception cref="EmailOAuthSignInException">The address is not signed in, or its sign-in stopped working.</exception>
+    Task<string> GetAccessTokenAsync(EmailOAuthConnection connection, EmailOAuthResource resource, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -140,9 +151,9 @@ public interface IEmailOAuthAlerts
     /// <summary>
     /// The sign-in of an address stopped working and its sources are off.
     /// </summary>
-    /// <param name="address">The address.</param>
+    /// <param name="addressId">The address's identifier.</param>
     /// <param name="reason">What the provider said, without any token.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>A task.</returns>
-    Task SignInDisabledAsync(OmnichannelChannelEndpoint address, string reason, CancellationToken cancellationToken = default);
+    Task SignInDisabledAsync(string addressId, string reason, CancellationToken cancellationToken = default);
 }

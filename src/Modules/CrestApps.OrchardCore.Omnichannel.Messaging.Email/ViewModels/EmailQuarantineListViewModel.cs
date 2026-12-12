@@ -48,6 +48,85 @@ public class EmailQuarantineFiltersViewModel
 }
 
 /// <summary>
+/// The OAuth sign-in of an email address, on its Email tab.
+/// </summary>
+public class EmailOAuthViewModel
+{
+    /// <summary>
+    /// Gets or sets the address's identifier; empty on a new address, which is saved before it signs in.
+    /// </summary>
+    [BindNever]
+    public string AddressId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the provider; empty for passwords.
+    /// </summary>
+    public string Provider { get; set; }
+
+    /// <summary>
+    /// Gets or sets the Data Connection that holds the app registration.
+    /// </summary>
+    public string ConnectionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the Microsoft tenant.
+    /// </summary>
+    public string TenantId { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether IMAP signs in with OAuth.
+    /// </summary>
+    public bool UseForImap { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether SMTP signs in with OAuth.
+    /// </summary>
+    public bool UseForSmtp { get; set; }
+
+    /// <summary>
+    /// Gets or sets the mailbox that consented.
+    /// </summary>
+    [BindNever]
+    public string Account { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether someone signed in.
+    /// </summary>
+    [BindNever]
+    public bool IsConnected { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the mailbox consented.
+    /// </summary>
+    [BindNever]
+    public DateTime? ConnectedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the sign-in stopped working.
+    /// </summary>
+    [BindNever]
+    public DateTime? DisabledUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the sign-in stopped working.
+    /// </summary>
+    [BindNever]
+    public string DisabledReason { get; set; }
+
+    /// <summary>
+    /// Gets or sets the providers to choose from.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> Providers { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the Data Connections to choose from.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> Connections { get; set; } = [];
+}
+
+/// <summary>
 /// The settings of the email channel's workflow tasks; each task uses the ones it has.
 /// </summary>
 public class EmailTaskViewModel

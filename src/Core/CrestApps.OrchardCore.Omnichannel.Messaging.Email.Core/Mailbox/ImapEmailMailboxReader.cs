@@ -6,6 +6,7 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
+using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Services;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Transports;
 using MailKit;
@@ -50,6 +51,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
     private readonly IEmailSecretProtector _secretProtector;
     private readonly IClock _clock;
     private readonly EmailConnectionFailures _connectionFailures;
+    private readonly IEnumerable<IEmailOAuthTokenService> _oauthTokens;
     private readonly ILogger _logger;
     private readonly IStringLocalizer S;
 
@@ -63,6 +65,8 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
     /// <param name="connectionFailures">The words a failed connection is described with.</param>
     /// <param name="logger">The logger.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
+    /// <param name="oauthTokens">The OAuth token service, when the OAuth sign-in feature is on, for mailboxes that sign in
+    /// with OAuth (XOAUTH2).</param>
     public ImapEmailMailboxReader(
         IEmailInboundReceiver receiver,
         ICatalog<EmailMailboxSyncState> syncStates,
@@ -70,8 +74,10 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
         IClock clock,
         EmailConnectionFailures connectionFailures,
         ILogger<ImapEmailMailboxReader> logger,
-        IStringLocalizer<ImapEmailMailboxReader> stringLocalizer)
+        IStringLocalizer<ImapEmailMailboxReader> stringLocalizer,
+        IEnumerable<IEmailOAuthTokenService> oauthTokens)
     {
+        _oauthTokens = oauthTokens;
         _receiver = receiver;
         _syncStates = syncStates;
         _secretProtector = secretProtector;
@@ -123,6 +129,7 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
                 server,
                 EmailServerConnection.ResolvePort(server, EmailServerConnection.ImapPort, EmailServerConnection.ImapImplicitTlsPort),
                 _secretProtector,
+                EmailOAuthServerSignIn.For(settings, server, EmailOAuthResource.Imap, _oauthTokens),
                 cancellationToken);
 
             var folder = await client.GetFolderAsync(folderName, cancellationToken);
@@ -152,9 +159,19 @@ public sealed class ImapEmailMailboxReader : IEmailMailboxReader
 
             // Shown on the address, so it never carries the exception's own words, which would tell whether a host and
             // port answer on the site's network; those are in the log below.
-            state.LastError = ex is AuthenticationException
-                ? S["The mail server refused the sign-in. Check the user name and password (or app password) on the address."]
-                : DescribeFailure(ex);
+            state.LastError = ex switch
+            {
+                AuthenticationException => S["The mail server refused the sign-in. Check the user name and password (or app password) on the address."],
+                EmailOAuthSignInException => S["The OAuth sign-in of the address did not give an access token: {0}", ex.Message],
+                _ => DescribeFailure(ex),
+            };
+
+            // The token service recorded a sign-in that stopped working on this same state, which is written back below.
+            if (ex is EmailOAuthSignInException { IsDisabled: true })
+            {
+                state.OAuthDisabledUtc ??= _clock.UtcNow;
+                state.OAuthDisabledReason ??= ex.Message;
+            }
 
             result.Error = state.LastError;
 

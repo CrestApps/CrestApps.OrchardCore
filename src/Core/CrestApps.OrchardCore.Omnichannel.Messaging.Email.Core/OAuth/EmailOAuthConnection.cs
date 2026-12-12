@@ -41,6 +41,12 @@ public sealed class EmailOAuthConnection
     public string Account { get; set; }
 
     /// <summary>
+    /// Gets or sets the identifier of the address that signed in, recorded with the sign-in so the sending transport,
+    /// which only has the settings, finds the address's mailbox state.
+    /// </summary>
+    public string AddressId { get; set; }
+
+    /// <summary>
     /// Gets or sets the name of the Orchard Core secret that holds the refresh token.
     /// </summary>
     public string SecretName { get; set; }
