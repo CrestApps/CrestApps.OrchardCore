@@ -41,6 +41,17 @@ public static class InventoryConstants
         public const string Api = "CrestApps.OrchardCore.Inventory.Api";
     }
 
+    /// <summary>
+    /// The technical names of the procurement data sets of the Inventory data source.
+    /// </summary>
+    public static class DataSets
+    {
+        /// <summary>
+        /// One row per account that is a supplier.
+        /// </summary>
+        public const string Suppliers = "Suppliers";
+    }
+
     public static class Parts
     {
         public const string InventoryPart = "InventoryPart";

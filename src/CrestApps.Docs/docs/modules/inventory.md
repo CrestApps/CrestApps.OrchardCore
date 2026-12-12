@@ -318,3 +318,9 @@ The **Purchase Orders** feature (`CrestApps.OrchardCore.Inventory.PurchaseOrders
 - `PurchaseOrderReceiver.ReceiveAsync(order, quantities, actor)` receives units of its lines at its location through `IInventoryService.ReceiveAsync`, never more than are still to come, with the order's number as the movement's reason, and marks it received once nothing is.
 
 The supplier isn't emailed.
+
+### Suppliers
+
+A supplier is an account. With the **Accounts** feature on, Purchase Orders adds the `SupplierPart` (`Inventory.Core`: `IsSupplier`, `SupplierCode`, `OrderEmail`, `AccountNumber`, `LeadTimeDays`, `Currency`) to the `Account` type and a **Supplier** tab to the account's editor and page; the page shows the supplier's details and its newest purchase orders to those with `ViewInventory`. `SupplierIndex` (published accounts whose part says they are suppliers: account id, name, code) feeds `ISupplierDirectory` (`ListAsync`, `FindAsync`).
+
+`PurchaseOrder.SupplierAccountId` (indexed, `PurchaseOrderMigrations` step 3) names the supplier's account. The purchase order editor offers **Supplier account** when the directory is registered; choosing one copies the account's name into `Supplier`, its order e-mail into `SupplierEmail` when that is empty, and, on a new purchase order without a date, expects the stock after its lead time. An account that isn't a supplier is refused. Without Accounts, `Supplier` stays a name typed by hand. `IPurchaseOrderStore.ListBySupplierAccountAsync` lists a supplier's newest purchase orders. The **Suppliers** data set (`Suppliers`, needs `ViewInventory`) lists the suppliers, and the **Purchase orders** data set gains `SupplierAccountId`, which joins it. Account workflow events, recipes and deployments cover the supplier part, since it is part of the account content item.

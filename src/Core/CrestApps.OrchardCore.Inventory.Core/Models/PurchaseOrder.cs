@@ -17,6 +17,12 @@ public sealed class PurchaseOrder : CatalogItem
 
     public string Supplier { get; set; }
 
+    /// <summary>
+    /// Gets or sets the account the stock is ordered from, when the supplier is an account with a supplier part, or
+    /// <see langword="null"/> for a supplier named only by <see cref="Supplier"/>.
+    /// </summary>
+    public string SupplierAccountId { get; set; }
+
     public string SupplierEmail { get; set; }
 
     /// <summary>

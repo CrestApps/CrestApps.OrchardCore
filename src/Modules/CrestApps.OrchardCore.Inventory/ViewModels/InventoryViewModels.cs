@@ -216,6 +216,17 @@ public class PurchaseOrderEditViewModel
 
     public string Supplier { get; set; }
 
+    /// <summary>
+    /// Gets or sets the supplier's account, when the supplier is an account with a supplier part.
+    /// </summary>
+    public string SupplierAccountId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the supplier accounts to choose from; empty when the Accounts feature is off.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<SelectListItem> SupplierAccounts { get; set; } = [];
+
     public string SupplierEmail { get; set; }
 
     public string LocationId { get; set; }

@@ -48,6 +48,7 @@ public sealed class PurchaseOrdersAdminController : Controller
     private readonly INotifier _notifier;
     private readonly ISession _session;
     private readonly PagerOptions _pagerOptions;
+    private readonly ISupplierDirectory _suppliers;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -68,7 +69,8 @@ public sealed class PurchaseOrdersAdminController : Controller
         ISession session,
         IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<PurchaseOrdersAdminController> stringLocalizer,
-        IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer)
+        IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer,
+        ISupplierDirectory suppliers = null)
     {
         _orders = orders;
         _items = items;
@@ -84,6 +86,9 @@ public sealed class PurchaseOrdersAdminController : Controller
         _notifier = notifier;
         _session = session;
         _pagerOptions = pagerOptions.Value;
+
+        // Registered when the Accounts feature is on: a supplier can then be an account with a supplier part.
+        _suppliers = suppliers;
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -443,6 +448,8 @@ public sealed class PurchaseOrdersAdminController : Controller
 
     private async Task ApplyDetailsAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
     {
+        var supplierAccountGiven = await ApplySupplierAccountAsync(order, model);
+
         var supplierGiven = PurchaseOrderRules.ApplyDetails(order, new PurchaseOrderDetails
         {
             Supplier = model.Supplier,
@@ -453,10 +460,47 @@ public sealed class PurchaseOrdersAdminController : Controller
             Note = model.Note,
         }, await _locations.GetLocationsAsync());
 
-        if (!supplierGiven)
+        if (!supplierGiven && supplierAccountGiven)
         {
             ModelState.AddModelError(nameof(model.Supplier), S["Enter who the stock is ordered from."]);
         }
+    }
+
+    // A supplier account fills in the supplier's name, and its order e-mail when none is given. Returns false when the
+    // account given is not a supplier, whose error is already added.
+    private async Task<bool> ApplySupplierAccountAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
+    {
+        if (string.IsNullOrWhiteSpace(model.SupplierAccountId))
+        {
+            order.SupplierAccountId = null;
+
+            return true;
+        }
+
+        var supplier = _suppliers is null ? null : await _suppliers.FindAsync(model.SupplierAccountId, HttpContext.RequestAborted);
+
+        if (supplier is null)
+        {
+            ModelState.AddModelError(nameof(model.SupplierAccountId), S["The account chosen is not a supplier."]);
+
+            return false;
+        }
+
+        order.SupplierAccountId = supplier.AccountId;
+        model.Supplier = supplier.Name;
+
+        if (string.IsNullOrWhiteSpace(model.SupplierEmail))
+        {
+            model.SupplierEmail = supplier.OrderEmail;
+        }
+
+        // A new order expects its stock after the supplier's lead time, unless a date is given.
+        if (order.Status == PurchaseOrderStatus.Draft && order.Lines.Count == 0 && model.ExpectedDate is null && supplier.LeadTimeDays is { } days)
+        {
+            model.ExpectedDate = _clock.UtcNow.Date.AddDays(days);
+        }
+
+        return true;
     }
 
     private async Task ApplyLinesAsync(PurchaseOrder order, PurchaseOrderEditViewModel model)
@@ -485,6 +529,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         {
             model.PurchaseOrderId = order.ItemId;
             model.Supplier = order.Supplier;
+            model.SupplierAccountId = order.SupplierAccountId;
             model.SupplierEmail = order.SupplierEmail;
             model.LocationId = order.LocationId;
             model.Currency = order.Currency;
@@ -500,6 +545,9 @@ public sealed class PurchaseOrdersAdminController : Controller
         model.LocationName = locations.FirstOrDefault(location => location.LocationId == (order?.LocationId ?? model.LocationId))?.Name ?? order?.LocationId;
         model.Currencies = currencies.Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, currency.CurrencyCode == model.Currency)).ToArray();
         model.Suppliers = await _orders.ListSuppliersAsync(HttpContext.RequestAborted);
+        model.SupplierAccounts = _suppliers is null
+            ? []
+            : (await _suppliers.ListAsync(HttpContext.RequestAborted)).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId, supplier.AccountId == model.SupplierAccountId)).ToArray();
         model.CanManage = await _authorizationService.AuthorizeAsync(User, InventoryPermissions.ManageInventory);
         model.SearchEndpoint = Url.RouteUrl(StockItemSearchEndpoints.RouteName);
     }

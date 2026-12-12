@@ -103,6 +103,10 @@ When stock arrives, enter what came under **Arrived now**, and click **Receive w
 
 The supplier isn't emailed: send them the order yourself.
 
+### Suppliers as accounts
+
+When your site has **Accounts**, a supplier can be an account. Open the account, go to its **Supplier** tab, tick **This account is a supplier**, and fill in its **Supplier code**, **Order e-mail**, **Our account number**, **Lead time (days)** and **Currency**. On a purchase order, pick it under **Supplier account**: its name and order e-mail fill in when you save, and a new order expects its stock after the lead time. The account's page then shows the **Supplier** tab with its newest purchase orders.
+
 ## Export and import counts
 
 <YouTube video="inventory" title="Video of importing counts from a CSV file" start={169} end={201} />
