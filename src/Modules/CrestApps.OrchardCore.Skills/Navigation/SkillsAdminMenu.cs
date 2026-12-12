@@ -4,7 +4,7 @@ using OrchardCore.Navigation;
 namespace CrestApps.OrchardCore.Skills.Navigation;
 
 /// <summary>
-/// Adds the Skills, Certifications and Certificates items to the Workforce menu.
+/// Adds the Skills, Certification Types, Required Certifications and Certificates items to the Content menu.
 /// </summary>
 public sealed class SkillsAdminMenu : AdminNavigationProvider
 {
@@ -38,10 +38,20 @@ public sealed class SkillsAdminMenu : AdminNavigationProvider
                 .Action("Index", "Certifications", SkillsConstants.Features.Skills)
                 .Permission(SkillsPermissions.ManageSkills)
                 .LocalNav())
+            .Add(S["Required Certifications"], S["Required Certifications"].PrefixPosition(), requirements => requirements
+                .Id("requiredCertifications")
+                .Action("Index", "RequiredCertifications", SkillsConstants.Features.Skills)
+                .Permission(SkillsPermissions.ManageSkills)
+                .LocalNav())
             .Add(S["Certificates"], S["Certificates"].PrefixPosition(), records => records
                 .Id("certificationRecords")
                 .Action("Index", "CertificationRecords", SkillsConstants.Features.Skills)
                 .Permission(SkillsPermissions.ViewSkills)
+                .LocalNav())
+            .Add(S["Certificates to Check"], S["Certificates to Check"].PrefixPosition(), queue => queue
+                .Id("certificationRecordsQueue")
+                .Action("Queue", "CertificationRecords", SkillsConstants.Features.Skills)
+                .Permission(SkillsPermissions.AssignSkills)
                 .LocalNav()));
 
         return ValueTask.CompletedTask;

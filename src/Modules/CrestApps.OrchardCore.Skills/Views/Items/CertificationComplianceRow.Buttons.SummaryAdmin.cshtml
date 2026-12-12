@@ -1,0 +1,17 @@
+@using Microsoft.AspNetCore.Authorization
+@inject IAuthorizationService AuthorizationService
+@model ShapeViewModel<CertificationComplianceRow>
+
+@{
+    var standing = Model.Value.Standing;
+    var record = standing.ValidRecord ?? standing.PendingRecord;
+    var canRecord = await AuthorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills);
+}
+@if (canRecord && record is not null && string.IsNullOrEmpty(record.VerificationCode))
+{
+    <a asp-controller="CertificationRecords" asp-action="Edit" asp-route-id="@record.ItemId" class="btn btn-secondary btn-sm">@T["Certificate"]</a>
+}
+else if (canRecord && record is null)
+{
+    <a asp-controller="CertificationRecords" asp-action="Edit" asp-route-userId="@standing.UserId" asp-route-certificationId="@standing.Requirement.CertificationId" class="btn btn-primary btn-sm">@T["Record Certificate"]</a>
+}

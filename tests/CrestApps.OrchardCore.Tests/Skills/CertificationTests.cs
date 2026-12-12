@@ -55,25 +55,19 @@ public sealed class CertificationTests
     }
 
     [Fact]
-    public async Task VerifyAsync_NeedsTheDocument_WhenTheCertificationAsksForOne()
+    public async Task VerifyAsync_ChecksTheCertificate_WhenItsCertificationNeedsNoCopy()
     {
         // Arrange
         await using var harness = await SkillsTestHarness.CreateAsync();
-        var forklift = await harness.AddCertificationAsync("Forklift", certification => certification.RequiresDocument = true);
+        var forklift = await harness.AddCertificationAsync("Forklift");
         var record = await SkillsTests.SaveRecordAsync(harness, _ben, forklift.ItemId, SkillsTestHarness.Today, CertificationStatus.Pending);
 
         // Act
-        var withoutDocument = await harness.RunAsync(services => services.GetRequiredService<ICertificationRecordService>().VerifyAsync(record.ItemId, "manager"));
-
-        record.DocumentPath = "certificates/ben-forklift.pdf";
-        await SaveAsync(harness, record);
-
-        var withDocument = await harness.RunAsync(services => services.GetRequiredService<ICertificationRecordService>().VerifyAsync(record.ItemId, "manager"));
+        var verified = await harness.RunAsync(services => services.GetRequiredService<ICertificationRecordService>().VerifyAsync(record.ItemId, "manager"));
         var saved = await harness.RunAsync(services => services.GetRequiredService<ICertificationRecordService>().FindByIdAsync(record.ItemId), commit: false);
 
-        // Assert
-        Assert.False(withoutDocument.Succeeded);
-        Assert.True(withDocument.Succeeded, string.Join(" ", withDocument.Errors));
+        // Assert (a certification that needs a copy is covered by CertificateDocumentTests)
+        Assert.True(verified.Succeeded, string.Join(" ", verified.Errors));
         Assert.Equal(CertificationStatus.Valid, saved.Status);
         Assert.Equal("manager", saved.VerifiedBy);
         Assert.Equal(SkillsTestHarness.Now, saved.VerifiedUtc);

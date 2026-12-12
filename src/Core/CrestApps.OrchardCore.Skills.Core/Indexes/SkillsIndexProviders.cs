@@ -19,6 +19,8 @@ public static class SkillsIndexProviders
             new CertificationIndexProvider(),
             new SkillAssignmentIndexProvider(),
             new CertificationRecordIndexProvider(),
+            new RequiredCertificationIndexProvider(),
+            new RequiredCertificationCoverageIndexProvider(),
         ];
     }
 }

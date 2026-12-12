@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Media;
 using OrchardCore.Security.Permissions;
 
 namespace CrestApps.OrchardCore.Skills.AI;
@@ -13,8 +12,8 @@ namespace CrestApps.OrchardCore.Skills.AI;
 /// Records a certificate for a person, or changes one, through <see cref="ICertificationRecordService.SaveAsync"/>, as
 /// the certificate editor and the staff profile's "add certificate" do; the service checks the certification type, the
 /// dates, works out the expiry from the type's validity, and refuses a valid certificate without the copy its type
-/// requires. A new certificate is pending until it is verified with setCertificateStatus. The copy of the certificate is
-/// a path in the media library, never the file itself, and must exist there. The holder of a certificate never changes,
+/// requires. A new certificate is pending until it is verified with setCertificateStatus. The tool can't attach the copy
+/// of the certificate: it is a private file attached on the certificate's page. The holder of a certificate never changes,
 /// and a staff member must be among the people the caller manages. A certificate the site issued (one with a
 /// verification code) is refused, as the certificate editor refuses it: it is withdrawn with setCertificateStatus. It
 /// needs <see cref="SkillsPermissions.AssignSkills"/>.
@@ -26,7 +25,7 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
     /// </summary>
     public const string TheName = "saveCertificate";
 
-    private static readonly string[] _fieldNames = ["certificationId", "number", "issuedOn", "expiresOn", "documentPath", "notes"];
+    private static readonly string[] _fieldNames = ["certificationId", "number", "issuedOn", "expiresOn", "notes"];
 
     private static readonly JsonElement _jsonSchema = Schema(
     """
@@ -54,10 +53,6 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
           "type": "string",
           "description": "The last day it is valid, as yyyy-MM-dd. Leave it out of a new certificate to work it out from the issue date and the type's validity."
         },
-        "documentPath": {
-          "type": "string",
-          "description": "The path of the copy of the certificate in the media library, such as certificates/luis-forklift.pdf. Upload the file to the media library first. An empty text removes it."
-        },
         "notes": {
           "type": "string",
           "description": "Notes about the certificate. An empty text removes them."
@@ -72,7 +67,7 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path (a file already in the media library) and notes. A new certificate is pending until verified with setCertificateStatus. A certificate the site issued can't be changed; withdraw it with setCertificateStatus instead.";
+    public override string Description => "Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates and notes. It can't attach the copy of the certificate, which is a private file attached on the certificate's page. A new certificate is pending until verified with setCertificateStatus. A certificate the site issued can't be changed; withdraw it with setCertificateStatus instead.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -162,25 +157,6 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
             record.CertificationId = certificationId;
         }
 
-        if (Has(arguments, "documentPath"))
-        {
-            var documentPath = ReadString(arguments, "documentPath");
-
-            if (documentPath is not null)
-            {
-                var checkedPath = await CheckMediaPathAsync(services, documentPath);
-
-                if (checkedPath.Error is not null)
-                {
-                    return $"Nothing was saved: {checkedPath.Error}";
-                }
-
-                documentPath = checkedPath.Path;
-            }
-
-            record.DocumentPath = documentPath;
-        }
-
         if (Has(arguments, "number"))
         {
             record.Number = ReadString(arguments, "number");
@@ -219,41 +195,5 @@ internal sealed class SaveCertificateTool : SkillsAIToolBase
                 ? $"The certificate has been recorded for {subjectName}. It is {record.Status.ToString().ToLowerInvariant()}; verify it with setCertificateStatus once it is checked."
                 : "The certificate has been saved.",
         });
-    }
-
-    private static async Task<(string Path, string Error)> CheckMediaPathAsync(IServiceProvider services, string value)
-    {
-        var path = value.Replace('\\', '/').Trim().TrimStart('/');
-
-        if (path.Contains("://", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
-        {
-            return (null, $"'{value}' is an address, not a media library path. Upload the file to the media library and give its path, such as certificates/name.pdf.");
-        }
-
-        if (services.GetService<IMediaFileStore>() is not { } mediaFileStore)
-        {
-            return (null, "the media library is not enabled, so a copy of the certificate can't be attached.");
-        }
-
-        var publicPrefix = mediaFileStore.MapPathToPublicUrl(string.Empty).TrimEnd('/').TrimStart('/') + "/";
-
-        if (publicPrefix.Length > 1 && path.StartsWith(publicPrefix, StringComparison.OrdinalIgnoreCase))
-        {
-            path = path[publicPrefix.Length..];
-        }
-
-        if (path.Length == 0 || path.Split('/').Any(segment => segment is "" or "." or ".."))
-        {
-            return (null, $"'{value}' is not a media library path. Use a path such as certificates/name.pdf.");
-        }
-
-        var file = await mediaFileStore.GetFileInfoAsync(path);
-
-        if (file is null || file.IsDirectory)
-        {
-            return (null, $"there is no file '{path}' in the media library. Upload it first, or give the path of an existing file.");
-        }
-
-        return (file.Path, null);
     }
 }

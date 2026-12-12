@@ -7,6 +7,7 @@
         CertificationStatus.Valid => T["Valid"],
         CertificationStatus.Expired => T["Expired"],
         CertificationStatus.Revoked => T["Withdrawn"],
+        CertificationStatus.Rejected => T["Not accepted"],
         _ => T["Pending check"],
     };
     var statusIcon = record.Status switch
@@ -14,11 +15,23 @@
         CertificationStatus.Valid => "fa-circle-check text-success",
         CertificationStatus.Expired => "fa-clock text-danger",
         CertificationStatus.Revoked => "fa-ban text-danger",
+        CertificationStatus.Rejected => "fa-circle-xmark text-danger",
         _ => "fa-hourglass-half text-warning",
     };
+    var statusTitle = record.Status == CertificationStatus.Rejected && !string.IsNullOrEmpty(record.RejectedReason)
+        ? string.Format(System.Globalization.CultureInfo.CurrentCulture, T["Not accepted: {0}"].Value, record.RejectedReason)
+        : T["Status"].Value;
 }
-<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid @statusIcon me-1" aria-hidden="true"></i>@statusText</span>
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@statusTitle"><i class="fa-solid @statusIcon me-1" aria-hidden="true"></i>@statusText</span>
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Valid until"]"><i class="fa-solid fa-calendar-day text-secondary me-1" aria-hidden="true"></i>@(record.ExpiresOn?.ToString("d") ?? T["Never expires"].Value)</span>
+@if (!string.IsNullOrEmpty(record.DocumentId))
+{
+    <a href="@Url.Content($"~/attachments/{Uri.EscapeDataString(record.DocumentId)}")" target="_blank" rel="noopener" class="badge ta-badge fw-normal text-decoration-none" data-bs-toggle="tooltip" title="@T["Open the copy of the certificate"]"><i class="fa-solid fa-paperclip text-secondary me-1" aria-hidden="true"></i>@T["Copy attached"]</a>
+}
+@if (record.SubmittedByHolder)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Added by the holder from My certificates"]"><i class="fa-solid fa-user-pen text-secondary me-1" aria-hidden="true"></i>@T["Added by holder"]</span>
+}
 @if (record.SubjectKind == SkillSubjectKind.Staff)
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Held by"]"><i class="fa-solid fa-helmet-safety text-secondary me-1" aria-hidden="true"></i>@T["Staff member"]</span>

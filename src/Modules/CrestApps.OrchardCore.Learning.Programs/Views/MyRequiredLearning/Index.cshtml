@@ -29,6 +29,11 @@
                             {
                                 <a href="~/learning/certifications">@item.Name</a>
                             }
+                            else if (item.TargetKind == ProgramsConstants.TargetKinds.CertificationHeld)
+                            {
+                                @* A certification held is met by a valid certificate, which the person adds on their certificates page. *@
+                                <a href="@Url.Content(CrestApps.OrchardCore.Skills.SkillsConstants.MyCertificatesUrl)">@item.Name</a>
+                            }
                             else
                             {
                                 <a href="@Url.RouteUrl(new { area = "OrchardCore.Contents", controller = "Item", action = "Display", contentItemId = item.TargetId })">@item.Name</a>

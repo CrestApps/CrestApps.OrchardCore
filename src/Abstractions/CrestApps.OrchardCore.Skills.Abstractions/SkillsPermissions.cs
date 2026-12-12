@@ -22,4 +22,10 @@ public static class SkillsPermissions
     /// See the skills and certifications people hold.
     /// </summary>
     public static readonly Permission ViewSkills = new("ViewSkills", LocalizationSource.Create("View skills and certifications", typeof(SkillsPermissions)), [AssignSkills]);
+
+    /// <summary>
+    /// Add your own certificates, with a copy, from the My certificates page; each waits for someone who records
+    /// certificates to check it.
+    /// </summary>
+    public static readonly Permission SubmitOwnCertificates = new("SubmitOwnCertificates", LocalizationSource.Create("Add your own certificates for a check", typeof(SkillsPermissions)));
 }

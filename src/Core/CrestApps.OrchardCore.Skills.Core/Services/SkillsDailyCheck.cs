@@ -1,12 +1,14 @@
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace CrestApps.OrchardCore.Skills.Core.Services;
 
 /// <summary>
 /// The once-a-day pass: raises each certificate reminder once per expiry date, marks certificates past their expiry
-/// date as expired, and tells the assignment handlers about assignments that start or end that day.
+/// date as expired, tells the assignment handlers about assignments that start or end that day, and records the day
+/// people came under the required certifications that count their due day from it.
 /// </summary>
 internal sealed class SkillsDailyCheck
 {
@@ -15,6 +17,7 @@ internal sealed class SkillsDailyCheck
     private readonly SkillAssignmentStore _assignmentStore;
     private readonly IEnumerable<ICertificationExpiryObserver> _observers;
     private readonly IEnumerable<ISkillAssignmentHandler> _handlers;
+    private readonly IServiceProvider _services;
     private readonly ILogger _logger;
 
     public SkillsDailyCheck(
@@ -23,6 +26,7 @@ internal sealed class SkillsDailyCheck
         SkillAssignmentStore assignmentStore,
         IEnumerable<ICertificationExpiryObserver> observers,
         IEnumerable<ISkillAssignmentHandler> handlers,
+        IServiceProvider services,
         ILogger<SkillsDailyCheck> logger)
     {
         _recordStore = recordStore;
@@ -30,6 +34,7 @@ internal sealed class SkillsDailyCheck
         _assignmentStore = assignmentStore;
         _observers = observers;
         _handlers = handlers;
+        _services = services;
         _logger = logger;
     }
 
@@ -37,6 +42,36 @@ internal sealed class SkillsDailyCheck
     {
         await CheckCertificatesAsync(today, cancellationToken);
         await CheckAssignmentsAsync(today, cancellationToken);
+        await RecordRequirementCoverageAsync(today, cancellationToken);
+    }
+
+    // The compliance service is resolved only when a requirement counts days, so a site without one needs none of the
+    // user and audience services it reads.
+    private async Task RecordRequirementCoverageAsync(DateOnly today, CancellationToken cancellationToken)
+    {
+        var requirements = _services.GetRequiredService<IRequiredCertificationManager>();
+        var counting = (await requirements.GetEnabledAsync(cancellationToken))
+            .Where(requirement => requirement.DueRule == RequiredCertificationDueRule.DaysAfterCovered)
+            .ToArray();
+
+        if (counting.Length == 0)
+        {
+            return;
+        }
+
+        var compliance = _services.GetRequiredService<DefaultCertificationComplianceService>();
+
+        foreach (var requirement in counting)
+        {
+            try
+            {
+                await compliance.RecordCoverageAsync(requirement, today, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogError(exception, "The people under the required certification '{RequirementId}' could not be recorded.", requirement.ItemId);
+            }
+        }
     }
 
     private async Task CheckCertificatesAsync(DateOnly today, CancellationToken cancellationToken)

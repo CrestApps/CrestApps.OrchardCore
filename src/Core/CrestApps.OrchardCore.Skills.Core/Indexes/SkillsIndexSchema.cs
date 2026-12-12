@@ -86,6 +86,46 @@ public static class SkillsIndexSchema
 
         await AddSubjectKindNameColumnsAsync(schemaBuilder);
         await AddIssuedCertificateColumnsAsync(schemaBuilder);
+        await AddRequiredCertificationTablesAsync(schemaBuilder);
+    }
+
+    /// <summary>
+    /// Creates the index tables of required certifications and of the days people came under them.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task AddRequiredCertificationTablesAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        const string collection = SkillsConstants.CollectionName;
+
+        await schemaBuilder.CreateMapIndexTableAsync<RequiredCertificationIndex>(table => table
+            .Column<string>("ItemId", column => column.WithLength(26))
+            .Column<string>("Name", column => column.Nullable().WithLength(255))
+            .Column<string>("NormalizedName", column => column.Nullable().WithLength(255))
+            .Column<string>("CertificationId", column => column.Nullable().WithLength(26))
+            .Column<bool>("Enabled"),
+            collection: collection);
+
+        await schemaBuilder.AlterIndexTableAsync<RequiredCertificationIndex>(table =>
+        {
+            table.CreateIndex("IDX_RequiredCertificationIndex_ItemId", "ItemId");
+            table.CreateIndex("IDX_RequiredCertificationIndex_Name", "NormalizedName");
+            table.CreateIndex("IDX_RequiredCertificationIndex_Certification", "CertificationId", "Enabled");
+        }, collection: collection);
+
+        await schemaBuilder.CreateMapIndexTableAsync<RequiredCertificationCoverageIndex>(table => table
+            .Column<string>("ItemId", column => column.WithLength(26))
+            .Column<string>("RequirementId", column => column.WithLength(26))
+            .Column<string>("UserId", column => column.WithLength(255)),
+            collection: collection);
+
+        await schemaBuilder.AlterIndexTableAsync<RequiredCertificationCoverageIndex>(table =>
+        {
+            table.CreateIndex("IDX_RequiredCertificationCoverageIndex_ItemId", "ItemId");
+            table.CreateIndex("IDX_RequiredCertificationCoverageIndex_Person", "RequirementId", "UserId");
+        }, collection: collection);
     }
 
     /// <summary>

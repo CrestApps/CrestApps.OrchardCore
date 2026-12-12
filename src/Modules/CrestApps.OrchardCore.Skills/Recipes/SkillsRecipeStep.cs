@@ -15,8 +15,8 @@ using OrchardCore.Recipes.Services;
 namespace CrestApps.OrchardCore.Skills.Recipes;
 
 /// <summary>
-/// Imports the Skills step: certifications and skills (created or updated by id, or by name when the id is new), then
-/// the skills people hold and their certificates. A skill or certification can be named instead of given by id, so a
+/// Imports the Skills step: certifications, required certifications and skills (created or updated by id, or by name
+/// when the id is new), then the skills people hold and their certificates. A skill or certification can be named instead of given by id, so a
 /// recipe written for one site works on another.
 /// </summary>
 internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
@@ -27,18 +27,21 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
     private readonly SkillStore _skillStore;
     private readonly ISkillAssignmentService _assignmentService;
     private readonly ICertificationRecordService _recordService;
+    private readonly IRequiredCertificationManager _requirementManager;
 
     public SkillsRecipeStep(
         CertificationStore certificationStore,
         SkillStore skillStore,
         ISkillAssignmentService assignmentService,
-        ICertificationRecordService recordService)
+        ICertificationRecordService recordService,
+        IRequiredCertificationManager requirementManager)
         : base(SkillsConstants.RecipeStepName)
     {
         _certificationStore = certificationStore;
         _skillStore = skillStore;
         _assignmentService = assignmentService;
         _recordService = recordService;
+        _requirementManager = requirementManager;
     }
 
     protected override async Task HandleAsync(RecipeExecutionContext context)
@@ -56,6 +59,8 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
 
             await SaveAsync(_certificationStore, incoming, existing);
         }
+
+        await ImportRequirementsAsync(context);
 
         foreach (var node in Nodes(context, "Skills"))
         {
@@ -118,6 +123,12 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
                 continue;
             }
 
+            // A copy of a certificate is a private file attached on its page; a recipe can't name one.
+            record.DocumentId = null;
+#pragma warning disable CS0618 // A public media library path is no longer taken as a copy of a certificate.
+            record.DocumentPath = null;
+#pragma warning restore CS0618
+
             if (node["certificationName"]?.GetValue<string>() is { Length: > 0 } certificationName)
             {
                 record.CertificationId = (await _certificationStore.FindByNameAsync(certificationName))?.ItemId;
@@ -128,6 +139,67 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
             foreach (var error in result.Errors)
             {
                 context.Errors.Add($"A certificate in the Skills step was refused: {error}");
+            }
+        }
+    }
+
+    // A requirement goes through its manager, so it is checked like one saved in its editor: a requirement naming a
+    // certification or an audience the site does not have is refused with the reason.
+    private async Task ImportRequirementsAsync(RecipeExecutionContext context)
+    {
+        foreach (var node in Nodes(context, "RequiredCertifications"))
+        {
+            var incoming = Deserialize<RequiredCertification>(context, node, "RequiredCertifications");
+
+            if (incoming is null)
+            {
+                continue;
+            }
+
+            if (node["certificationName"]?.GetValue<string>() is { Length: > 0 } certificationName)
+            {
+                incoming.CertificationId = (await _certificationStore.FindByNameAsync(certificationName))?.ItemId;
+            }
+
+            var existing = (string.IsNullOrEmpty(incoming.ItemId) ? null : await _requirementManager.FindByIdAsync(incoming.ItemId))
+                ?? await _requirementManager.FindByNameAsync(incoming.Name);
+            var requirement = existing ?? await _requirementManager.NewAsync();
+
+            requirement.Name = incoming.Name;
+            requirement.Description = incoming.Description;
+            requirement.CertificationId = incoming.CertificationId;
+            requirement.Roles = incoming.Roles ?? [];
+            requirement.AudienceName = incoming.AudienceName;
+            requirement.DueRule = incoming.DueRule;
+            requirement.DueDate = incoming.DueDate;
+            requirement.DueDays = incoming.DueDays;
+            requirement.ExpiringDays = node.ContainsKey("expiringDays") ? incoming.ExpiringDays : requirement.ExpiringDays;
+            requirement.Enabled = incoming.Enabled;
+
+            if (existing is null && !string.IsNullOrEmpty(incoming.ItemId))
+            {
+                requirement.ItemId = incoming.ItemId;
+            }
+
+            var validation = await _requirementManager.ValidateAsync(requirement);
+
+            if (!validation.Succeeded)
+            {
+                foreach (var error in validation.Errors)
+                {
+                    context.Errors.Add($"The required certification '{incoming.Name}' in the Skills step was refused: {error.ErrorMessage}");
+                }
+
+                continue;
+            }
+
+            if (existing is null)
+            {
+                await _requirementManager.CreateAsync(requirement);
+            }
+            else
+            {
+                await _requirementManager.UpdateAsync(requirement);
             }
         }
     }

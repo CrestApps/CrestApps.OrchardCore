@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Skills.Core.Indexes;
 using CrestApps.OrchardCore.Skills.Models;
+using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.YesSql.Core.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,7 +16,7 @@ internal sealed class SkillsMigrations : DataMigration
     {
         await SkillsIndexSchema.CreateAsync(SchemaBuilder);
 
-        return 4;
+        return 6;
     }
 
     /// <summary>
@@ -90,5 +91,50 @@ internal sealed class SkillsMigrations : DataMigration
         await SkillsIndexSchema.AddIssuedCertificateColumnsAsync(SchemaBuilder);
 
         return 4;
+    }
+
+    /// <summary>
+    /// Copies of certificates became private attachments: the copies older versions kept as public media library files
+    /// are moved into attachments of their certificates, and the public files are deleted, after this step commits.
+    /// </summary>
+    /// <remarks>
+    /// Each certificate is committed on its own before its public file is deleted. A copy that can't be moved (the
+    /// Media feature is off, the file is gone, or the attachment policy refuses it) keeps its path and is logged; the
+    /// certificate's editor shows the path and asks for the file again.
+    /// </remarks>
+    /// <returns>The migration version number.</returns>
+    public static int UpdateFrom4()
+    {
+        ShellScope.AddDeferredTask(async scope =>
+        {
+            var logger = scope.ServiceProvider.GetRequiredService<ILogger<SkillsMigrations>>();
+
+            try
+            {
+                var moved = await scope.ServiceProvider.GetRequiredService<LegacyCertificateDocumentMover>().MoveAsync();
+
+                if (moved > 0 && logger.IsEnabled(LogLevel.Information))
+                {
+                    logger.LogInformation("{Count} copies of certificates were moved from the media library into private attachments.", moved);
+                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "The copies of certificates could not be moved from the media library into private attachments. Attach each copy again on its certificate.");
+            }
+        });
+
+        return 5;
+    }
+
+    /// <summary>
+    /// Adds required certifications: the index tables of the requirements and of the days people came under them.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom5Async()
+    {
+        await SkillsIndexSchema.AddRequiredCertificationTablesAsync(SchemaBuilder);
+
+        return 6;
     }
 }

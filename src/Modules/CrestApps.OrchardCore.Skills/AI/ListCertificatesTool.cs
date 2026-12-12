@@ -37,8 +37,8 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
         },
         "status": {
           "type": "string",
-          "enum": ["Pending", "Valid", "Expired", "Revoked"],
-          "description": "Only certificates in this status. Pending is waiting to be checked; Revoked was withdrawn."
+          "enum": ["Pending", "Valid", "Expired", "Revoked", "Rejected"],
+          "description": "Only certificates in this status. Pending is waiting to be checked; Revoked was withdrawn; Rejected was turned down when it was checked."
         },
         "expiringWithinDays": {
           "type": "integer",
@@ -86,7 +86,7 @@ internal sealed class ListCertificatesTool : SkillsAIToolBase
         {
             if (!Enum.TryParse<CertificationStatus>(statusText, ignoreCase: true, out var status) || !Enum.IsDefined(status))
             {
-                return "status must be Pending, Valid, Expired or Revoked.";
+                return "status must be Pending, Valid, Expired, Revoked or Rejected.";
             }
 
             query.Status = status;

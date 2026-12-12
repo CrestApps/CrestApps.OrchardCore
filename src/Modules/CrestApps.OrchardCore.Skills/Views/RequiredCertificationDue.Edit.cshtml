@@ -1,0 +1,47 @@
+@model RequiredCertificationEditViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="DueRule" class="ocat-label">@T["Must be held"]</label>
+    <div class="ocat-limited">
+        <select asp-for="DueRule" class="form-select" data-certification-due-rule>
+            <option value="@RequiredCertificationDueRule.Immediately">@T["At once"]</option>
+            <option value="@RequiredCertificationDueRule.DaysAfterCovered">@T["Some days after joining"]</option>
+            <option value="@RequiredCertificationDueRule.FixedDate">@T["By a day"]</option>
+        </select>
+        <span class="hint">@T["Until then, a person without the certificate is shown as due rather than missing."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" data-due-rule-field="@RequiredCertificationDueRule.DaysAfterCovered">
+    <label asp-for="DueDays" class="ocat-label">@T["Days after joining"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DueDays" type="number" min="0" class="form-control" />
+        <span class="hint">@T["Counted from the day the person is given the role or joins the audience."]</span>
+        <span asp-validation-for="DueDays"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" data-due-rule-field="@RequiredCertificationDueRule.FixedDate">
+    <label asp-for="DueDate" class="ocat-label">@T["Due by"]</label>
+    <div class="ocat-limited">
+        <input asp-for="DueDate" type="date" class="form-control" />
+        <span asp-validation-for="DueDate"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="ExpiringDays" class="ocat-label">@T["Expiring warning (days)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="ExpiringDays" type="number" min="0" class="form-control" />
+        <span class="hint">@T["A certificate that expires within these days is shown as expiring. 0 never warns."]</span>
+        <span asp-validation-for="ExpiringDays"></span>
+    </div>
+</div>
+<script at="Foot">
+    document.querySelectorAll('[data-certification-due-rule]').forEach(select => {
+        const form = select.closest('form');
+        const show = () => form.querySelectorAll('[data-due-rule-field]').forEach(field => {
+            field.hidden = field.dataset.dueRuleField !== select.value;
+        });
+
+        select.addEventListener('change', show);
+        show();
+    });
+</script>

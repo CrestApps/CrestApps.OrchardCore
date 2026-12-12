@@ -1,0 +1,13 @@
+@{
+    var filters = (CertificationComplianceViewModel)Model.ViewModel;
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<div class="btn-group filter">
+    <select name="state" form="certification-compliance-filter" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Standing"]" data-dropdown-align-right="auto" aria-label="@T["Standing"]" onchange="this.form.submit()">
+        @foreach (var option in filters.StateOptions)
+        {
+            <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+        }
+    </select>
+</div>
