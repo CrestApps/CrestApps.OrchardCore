@@ -44,7 +44,8 @@ internal static class AgreementsRecipeSchemas
                             ("Amount", new JsonSchemaBuilder().Type(SchemaValueType.Number).Minimum(0)),
                             ("ValidMonths", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(1)),
                             ("Price", new JsonSchemaBuilder().Type(SchemaValueType.Number).Minimum(0)))
-                        .Description("The automatic top-up.")))
+                        .Description("The automatic top-up.")),
+                    ("OverageRate", new JsonSchemaBuilder().Type(SchemaValueType.Number | SchemaValueType.Null).Minimum(0).Description("The price of an hour past what an Hours entitlement gives.")))
                 .Required("Kind")
                 .AdditionalProperties(true))
             .Description("What the agreement gives: hours, money, incidents or unlimited work.");

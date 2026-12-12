@@ -50,6 +50,12 @@ public sealed class AgreementEntitlement
     /// Gets or sets the automatic top-up: a purchase made when the period's use passes a share, if any.
     /// </summary>
     public EntitlementTopUp TopUp { get; set; }
+
+    /// <summary>
+    /// Gets or sets the price of an hour past what an Hours entitlement gives, in the agreement's currency; the
+    /// Agreements Billing bridge bills the overage of each closed period at it. Empty bills none.
+    /// </summary>
+    public decimal? OverageRate { get; set; }
 }
 
 /// <summary>
