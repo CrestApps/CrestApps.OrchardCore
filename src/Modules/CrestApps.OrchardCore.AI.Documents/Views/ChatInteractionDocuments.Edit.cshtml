@@ -8,6 +8,7 @@
 @model ChatInteractionDocumentsViewModel
 
 @inject IOptions<ChatDocumentsOptions> ChatInteractionOptions
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var allowImageUploads = Model.AllowImageUploads && Model.VisionEnabled;
     var allowUploads = Model.AllowDocumentUploads || allowImageUploads;
@@ -175,6 +176,8 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
         const dropZoneContent = document.getElementById('dropZoneContent-' + itemId);
         const dropZoneActive = document.getElementById('dropZoneActive-' + itemId);
         const browseBtn = document.getElementById('browseBtn-' + itemId);
+        // The upload and the removal are POSTs: the server rejects them without the antiforgery token.
+        const antiforgeryToken = '@Antiforgery.GetAndStoreTokens(Context).RequestToken';
         const uploadUrl = '@Url.RouteUrl(AIConstants.RouteNames.ChatInteractionUploadDocument)';
         const removeUrl = '@Url.RouteUrl(AIConstants.RouteNames.ChatInteractionRemoveDocument)';
         const downloadBaseUrl = '@Url.Content("~/ai/documents/")';
@@ -296,6 +299,7 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
             try {
                 const formData = new FormData();
                 formData.append('chatInteractionId', itemId);
+                formData.append('__RequestVerificationToken', antiforgeryToken);
 
                 for (let i = 0; i < files.length; i++) {
                     formData.append('files', files[i]);
@@ -303,6 +307,9 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
 
                 const response = await fetch(uploadUrl, {
                     method: 'POST',
+                    headers: {
+                        'RequestVerificationToken': antiforgeryToken
+                    },
                     body: formData
                 });
 
@@ -477,7 +484,8 @@ else if (Model.AllowDocumentUploads && !Model.HasVectorSearchService)
                 const response = await fetch(removeUrl, {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json'
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': antiforgeryToken
                     },
                     body: JSON.stringify({ itemId: itemId, documentId: documentId })
                 });

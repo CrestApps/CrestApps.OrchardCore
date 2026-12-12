@@ -39,6 +39,7 @@ using Fluid;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
@@ -83,7 +84,9 @@ public sealed class Startup : StartupBase
         services.AddScoped<OrderLinksEmailBuilder>();
         services.AddScoped<DraftOrderService>();
 
-        // The Sales Summary dashboard widget.
+        // The Sales Summary dashboard widget. Its driver reads the orders through OrderReportReader, which the Reports and
+        // Payroll features register too, so it is registered here for the widget to work with those features off.
+        services.TryAddScoped<OrderReportReader>();
         services.AddDataMigration<Dashboard.SalesSummaryWidgetMigrations>()
             .AddContentPart<Dashboard.SalesSummaryPart>()
             .UseDisplayDriver<Dashboard.SalesSummaryPartDisplayDriver>();

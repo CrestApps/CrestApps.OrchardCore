@@ -18,7 +18,7 @@ Use webhooks to:
 
 | | |
 | --- | --- |
-| **Menu** | **Configuration** → **Webhooks** |
+| **Menu** | **Settings** → **Webhooks** |
 | **Permission** | **Manage webhooks** |
 | **Feature** | Commerce Webhooks (it turns on Webhooks) |
 
@@ -34,7 +34,7 @@ The system that receives the messages is called the **receiver**. Whoever builds
 
 <YouTube video="webhooks" title="Video of adding a webhook" start={81} end={132} />
 
-1. Open **Configuration** → **Webhooks** and click **Add webhook**.
+1. Open **Settings** → **Webhooks** and click **Add webhook**.
 2. Fill in the fields (below).
 3. Click **Save**.
 
@@ -47,7 +47,7 @@ The system that receives the messages is called the **receiver**. Whoever builds
 | **On** | Turn it off to stop sending without losing the webhook. Messages waiting to be tried again aren't sent either: they're marked **Failed**, with *The webhook was turned off.* |
 | **Events** | The events to send (below). Tick **Every event, those added later too** to send them all, including events added to the store later. Choose at least one. |
 
-**Commerce** → **Webhooks** lists your webhooks, each with whether it's **On** or **Off** and how many events it sends. Click a webhook's name, or **Edit**, to change it. **Delete**, on its page, removes it and its deliveries log: nothing more is sent to it.
+**Settings** → **Webhooks** lists your webhooks, each with whether it's **On** or **Off** and how many events it sends. Click a webhook's name, or **Edit**, to change it. **Delete**, on its page, removes it and its deliveries log: nothing more is sent to it.
 
 ## The events
 

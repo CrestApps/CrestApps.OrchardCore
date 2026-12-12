@@ -64,6 +64,10 @@ The video shows the rules on screen:
 
 ## Resource requirements
 
+The video shows the resource groups and the booking rules on the appointment type screen.
+
+<YouTube video="scheduling-booking-policies-and-resource-groups" title="Video of resource groups, shares of appointments and the booking rules for customers" />
+
 An appointment can need more than one kind of resource, such as one person from the staff and one room. `AppointmentType.ResourceRequirements` lists the groups, each with its own way of picking:
 
 ```json

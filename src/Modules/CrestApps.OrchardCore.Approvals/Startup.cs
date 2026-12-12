@@ -159,7 +159,7 @@ public sealed class DeploymentStartup : StartupBase
     /// <inheritdoc />
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddDeployment<ApprovalPoliciesDeploymentSource, ApprovalPoliciesDeploymentStep>();
+        services.AddDeployment<ApprovalPoliciesDeploymentSource, ApprovalPoliciesDeploymentStep, ApprovalPoliciesDeploymentStepDisplayDriver>();
         services.AddDeployment<ApprovalRequestsDeploymentSource, ApprovalRequestsDeploymentStep, ApprovalRequestsDeploymentStepDisplayDriver>();
     }
 }

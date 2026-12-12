@@ -32,12 +32,12 @@ internal sealed class SetCertificateStatusTool : SkillsAIToolBase
         },
         "action": {
           "type": "string",
-          "enum": ["verify", "revoke"],
-          "description": "verify marks the certificate as checked and valid; revoke withdraws it."
+          "enum": ["verify", "reject", "revoke"],
+          "description": "verify marks the certificate as checked and valid; reject turns down a pending certificate and tells its holder why; revoke withdraws a valid one."
         },
         "reason": {
           "type": "string",
-          "description": "Why the certificate is revoked; it is kept on the certificate as revokedReason."
+          "description": "Why the certificate is rejected (required, and sent to the holder) or revoked (kept on the certificate as revokedReason)."
         }
       },
       "required": ["certificateId", "action"],
@@ -49,7 +49,7 @@ internal sealed class SetCertificateStatusTool : SkillsAIToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Verifies a pending certificate or revokes one with a reason. A revoked certificate no longer satisfies the skills that require it.";
+    public override string Description => "Verifies a pending certificate, rejects a pending one with a reason its holder is told, or revokes one with a reason. A rejected or revoked certificate does not satisfy the skills that require it.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -63,9 +63,9 @@ internal sealed class SetCertificateStatusTool : SkillsAIToolBase
         var certificateId = ReadString(arguments, "certificateId");
         var action = ReadString(arguments, "action")?.ToLowerInvariant();
 
-        if (certificateId is null || action is not ("verify" or "revoke"))
+        if (certificateId is null || action is not ("verify" or "reject" or "revoke"))
         {
-            return "Nothing was changed: give the certificateId and an action, verify or revoke.";
+            return "Nothing was changed: give the certificateId and an action, verify, reject or revoke.";
         }
 
         var recordService = services.GetRequiredService<ICertificationRecordService>();
@@ -81,9 +81,12 @@ internal sealed class SetCertificateStatusTool : SkillsAIToolBase
             return $"Nothing was changed: you are not allowed to change the certificates of {record.SubjectName ?? record.SubjectId}.";
         }
 
-        var result = action == "verify"
-            ? await recordService.VerifyAsync(certificateId, caller.Identity?.Name, cancellationToken)
-            : await recordService.RevokeAsync(certificateId, caller.Identity?.Name, ReadString(arguments, "reason"), cancellationToken);
+        var result = action switch
+        {
+            "verify" => await recordService.VerifyAsync(certificateId, caller.Identity?.Name, cancellationToken),
+            "reject" => await recordService.RejectAsync(certificateId, caller.Identity?.Name, ReadString(arguments, "reason"), cancellationToken),
+            _ => await recordService.RevokeAsync(certificateId, caller.Identity?.Name, ReadString(arguments, "reason"), cancellationToken),
+        };
 
         if (!result.Succeeded)
         {
@@ -97,7 +100,12 @@ internal sealed class SetCertificateStatusTool : SkillsAIToolBase
         return Json(new
         {
             certificate = await SkillsToolResults.CertificateAsync(services, stored, certifications, null, today),
-            message = action == "verify" ? "The certificate is marked as checked." : "The certificate has been withdrawn.",
+            message = action switch
+            {
+                "verify" => "The certificate is marked as checked.",
+                "reject" => "The certificate was not accepted, and its holder is told why.",
+                _ => "The certificate has been withdrawn.",
+            },
         });
     }
 }

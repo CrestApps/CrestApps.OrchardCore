@@ -33,7 +33,7 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
         var session = serviceProvider.GetRequiredService<ISession>();
         var logger = serviceProvider.GetRequiredService<ILogger<AIQACohortBackgroundTask>>();
 
-        foreach (var cohort in await store.ListEnabledAsync(cancellationToken))
+        foreach (var listed in await store.ListEnabledAsync(cancellationToken))
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -42,6 +42,16 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
 
             try
             {
+                // YesSql stops tracking every document once the session commits, and saving an untracked instance adds
+                // a second document with the same identifier. The cohort listed above was loaded before the previous
+                // cohort committed, so it is loaded again here.
+                var cohort = await store.FindByIdAsync(listed.ItemId, cancellationToken);
+
+                if (cohort is null)
+                {
+                    continue;
+                }
+
                 var evaluations = await evaluator.EvaluateNextAsync(cohort, cancellationToken);
 
                 await store.UpdateAsync(cohort, cancellationToken);
@@ -56,7 +66,7 @@ public sealed class AIQACohortBackgroundTask : IBackgroundTask
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                logger.LogError(ex, "QA cohort '{CohortId}' could not be scored.", cohort.ItemId.SanitizeLogValue());
+                logger.LogError(ex, "QA cohort '{CohortId}' could not be scored.", listed.ItemId.SanitizeLogValue());
 
                 run.AddItems(1, "cohort_failed");
                 run.ReportError(ex);

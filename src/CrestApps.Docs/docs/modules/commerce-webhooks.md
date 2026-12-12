@@ -14,7 +14,7 @@ user_manual: user-manual/commerce/webhooks
 
 The **Commerce Webhooks** feature posts commerce events (an order paid, a shipment shipped, stock sold out) as signed JSON to the URLs merchants subscribe. Each event is queued in the same unit of work as the change that raised it, sent once that work is saved, and retried with backoff until the receiver answers with a `2xx` status. Every delivery is logged.
 
-The subscriptions, the signing, the delivery outbox and the admin (**Configuration** → **Webhooks**) belong to the generic [Webhooks](webhooks.md#outbound-webhooks) building block, which this feature turns on. Commerce Webhooks is the switch the commerce modules gate their events on: Orders, Customers, Inventory and Shipping declare and publish their events in startups behind `[RequireFeatures(CommerceConstants.Features.Webhooks)]`.
+The subscriptions, the signing, the delivery outbox and the admin (**Settings** → **Webhooks**) belong to the generic [Webhooks](webhooks.md#outbound-webhooks) building block, which this feature turns on. Commerce Webhooks is the switch the commerce modules gate their events on: Orders, Customers, Inventory and Shipping declare and publish their events in startups behind `[RequireFeatures(CommerceConstants.Features.Webhooks)]`.
 
 <YouTube video="webhooks" title="Narrated video overview of webhooks" />
 

@@ -98,6 +98,10 @@ The rules, in order: `ManageAllCalendars` gives **Manage**; `ViewAllCalendars` g
 
 ## Dashboard widget
 
+The video adds a Calendar widget to the dashboard, uses it, and then shows the follow-up calendar and the report data sets that build on it.
+
+<YouTube video="calendars-dashboard-follow-ups-and-reports" title="Video of the Calendar widget, follow-ups on the calendar and the report data sets" />
+
 With Orchard Core's **Admin Dashboard** enabled next to **Calendars**, a **Calendar** widget can be added to the admin dashboard. There is no feature of its own to turn on: the widget appears when both are enabled. Add it from **Manage Dashboard** → **Add Widget** → **Calendar** and choose:
 
 - **Calendars to show**:

@@ -10,7 +10,11 @@ The **Dispatch** module (`CrestApps.OrchardCore.Dispatch`, with `Dispatch.Abstra
 
 The admin screens are described in the User Manual: [Dispatch](../user-manual/field-service/dispatch.md).
 
+<YouTube video="field-service-dispatch-board" title="Video overview of scheduling visits and running the dispatch board" />
+
 ## Features
+
+<YouTube video="field-service-administration" title="Video of the field service features" start={79} end={140} />
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
@@ -99,7 +103,9 @@ Each has `VisitId`, `Number`, `WorkOrderId`, `WorkOrderNumber`, `Status`, `LeadW
 
 The **Technician Mobile** feature adds a **Field** page to My Work (`~/Admin/my-work/field`) that works offline.
 
-- **The pack.** The page keeps the technician's visits from today through `OfflineDays` on the device (IndexedDB), with each work order's address, contact, access notes, checklists and answers, lines, notes, signatures and photo count, the statuses a technician can move to, and the stock locations with the units each has free of the parts on the pack's lines (`IFieldStockSource.AvailableAsync`, from Inventory). With Assets on, each work order also has its equipment (`IFieldAssetSource`: number, name, make and model, serial number) and its history: the latest five other work orders on the same assets. Visits under way from the day before come too.
+<YouTube video="field-service-technician-field-page" title="Video of the technician's Field page" />
+
+- **The pack.** The page keeps the technician's visits from today through `OfflineDays` on the device (IndexedDB), with each work order's address, contact, access notes, checklists and answers, lines, notes, signatures and photo count, the statuses a technician can move to (the admin's **Incomplete** reads **Couldn't finish** on the page, and its button **Can't finish**), and the stock locations with the units each has free of the parts on the pack's lines (`IFieldStockSource.AvailableAsync`, from Inventory). With Assets on, each work order also has its equipment (`IFieldAssetSource`: number, name, make and model, serial number) and its history: the latest five other work orders on the same assets. Visits under way from the day before come too.
 - **The outbox.** Every change is applied to the pack at once and kept as a command with a key the device makes: a status, an answer, a note, parts used, a signature (a drawn image as a data URL, or a typed name), a photo (made at most 1600 pixels on its long side, as JPEG, on the device) or a follow-up (`FollowUp`, with what it is for: `WorkOrderService.FollowUpAsync` makes a work order of the same type for the same customer, place and assets, and a note on this one names it). Commands are sent in order whenever the device is online: at once, then every 30 seconds, and when it reconnects. After each sync, the server's pack gets the commands still waiting applied on top, so the page never goes back.
 - **Once and in order.** `IFieldSyncService.ApplyAsync` applies each command once: a key it has seen comes back as `Duplicate` with the first result (from a `FieldCommandReceipt`), so sending the outbox again changes nothing.
 - **The server wins.** A command for a visit the technician is no longer on comes back `Rejected` with the code `moved`, and one for a canceled visit with `canceled`; the page shows the reason and the visit leaves the device with the next pack. Answers merge per question: an answer keeps the time it was given on the device, and one given later, on the site or the device, is kept (`stale`). Notes are added, and parts are added movements.
@@ -108,6 +114,8 @@ The **Technician Mobile** feature adds a **Field** page to My Work (`~/Admin/my-
 - **The page offline.** The My Work service worker keeps the last copy of each page listed in `MyWorkOfflineOptions.Pages` (Technician Mobile adds the Field page) with the scripts, styles, fonts and images it loaded, and shows it when there is no connection.
 
 ### Location
+
+<YouTube video="field-service-technician-field-page" title="Video of sharing a location" start={266} end={298} />
 
 A technician shares their position only after agreeing to the notice the page shows (`WorkerLocationConsent`, with the notice's version and a history). The page sends it every `PingIntervalSeconds` while a visit is under way, or one is still to come today; the server keeps it only then, and never off shift. A position on the way to a visit refreshes its ETA. Today's dispatch board shows each technician's position from the last 30 minutes on its map. Withdrawing removes the technician's positions, and an hourly task removes positions after `LocationRetentionDays` and command records after `ReceiptRetentionDays`. Changing `ConsentNoticeVersion` asks everyone again.
 
@@ -151,6 +159,8 @@ The settings are read from the `CrestApps:Dispatch:Mobile` section of the tenant
 With Scheduling on, `DispatchCapacitySlotFilter` (an `IAppointmentSlotFilter`) narrows the open times of every appointment type a work order type lists under **Bookings**. For each slot it asks the candidate finder about the job a booking would make: the type's skills, certifications, crew size and length, arriving in the slot (`IDispatchCandidateFinder.FindAsync` with a work order that isn't saved). The slot stays while enough technicians are on a published shift and free for the whole job, less one for each booking of the type already made whose job would overlap and that no one has been given yet (status *New* or *Ready*); `Remaining` is lowered to what is left. A booking being moved doesn't count against itself. Appointment types no work order type lists keep their slots.
 
 ## Reports and KPIs
+
+<YouTube video="field-service-administration" title="Video of the Field Service data sets of the Report Builder" start={256} end={298} />
 
 **Reports** → **Field Service** → **KPIs** (`FieldServiceKpisController`, View visits and the dispatch board) shows, for a range of days (the last 30 by default, at most a year) in the dispatch time zone, from the visits that started and the work orders made in it:
 
@@ -272,17 +282,23 @@ When Assets is on:
 
 ## Getting started and the sample
 
+<YouTube video="field-service-administration" title="Video of the sample recipe and the Get Started checklist" start={140} end={197} />
+
 **Get started** on the dispatch board (for **Manage dispatch settings**) opens a checklist (`FieldServiceSetupController`, `dispatch/get-started`): maps and geocoding, territories, technicians, their shifts, work order types, checklists and service levels, assets, customer notices, the Field page and the first visits, each with what is there now and a link to it. It isn't in the menu.
 
-The **Field service sample** recipe (`FieldServiceSample`, in the module's `Recipes` folder) turns on Geo, Assets with Fleet, Work Orders, Workforce with Shift Planning and My Work, Dispatch and Technician Mobile, then adds a Field Operations team with a dispatcher and three technicians, a day shift template, two territories (Cambridge inside Boston), boiler and van asset types with a training boiler and a van that carries stock, a boiler safety checklist, a standard service level, a waiting-on-parts sub-status, and boiler service and no-heat work order types. Its records have fixed ids, so running it again changes nothing. Publish a schedule for the team before dispatching.
+The **Field service sample** recipe (`FieldServiceSample`, in the module's `Recipes` folder) turns on Geo, Assets with Fleet, Work Orders, Workforce with Shift Planning and My Work, Dispatch and Technician Mobile, then adds a Field Operations team with a dispatcher and three technicians, a day shift template, two territories (Cambridge inside Boston), boiler and van asset types with a training boiler and a van that carries stock, a boiler safety checklist, a standard service level, a waiting-on-parts sub-status, and boiler service and no-heat work order types. Its records have fixed ids, so running it again changes nothing. The sample's workers don't have the **Technician** capability, so the checklist reads "Technicians: 0" right after it: tick **Technician** on the **Capabilities** card of each, then publish a schedule for the team, before dispatching.
 
 ## Recipes and deployment
+
+<YouTube video="field-service-administration" title="Video of copying the field service setup with a deployment plan" start={298} end={359} />
 
 The **Dispatch settings** deployment step exports `DispatchSettings` through Orchard Core's Settings step. Visits aren't exported: they belong to the work orders of the site they were made on. Neither are the technician app's command records, consent and positions, which are about one site's people and work.
 
 In a hand-written recipe, give records an `ItemId` of 26 lowercase letters and digits, as Orchard Core makes them (such as `4fs7kjkcahkr0q5vh31ktg943y`); any other value is replaced with a new id, so records pointing at it lose the link and running the recipe again adds them twice.
 
 ## Permissions
+
+<YouTube video="field-service-administration" title="Video of the field service permissions" start={197} end={256} />
 
 | Permission | Allows |
 | --- | --- |

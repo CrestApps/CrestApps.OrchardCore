@@ -90,6 +90,31 @@ public sealed class LearningFeatureActivationTests
         Assert.True(pathSold);
     }
 
+    [Fact]
+    public async Task EnablingLearningSurveys_AfterLearning_AddsTheSurveyItemTypesToTheCourseList()
+    {
+        // Arrange: a site that already has Learning, so the Course type exists.
+        await using var host = await Host.StartAsync();
+        await host.SetupAsync("Blank");
+        await host.EnableAsync("CrestApps.OrchardCore.Learning");
+
+        // Act: Learning Surveys defines its item types in its own migration, then adds them to the course list.
+        await host.EnableAsync("CrestApps.OrchardCore.Learning.Surveys");
+
+        // Assert: the new shell's Course list part may contain the new types, next to the ones Learning added.
+        var contained = await host.InTenantAsync(async services =>
+        {
+            var course = await services.GetRequiredService<IContentDefinitionManager>().GetTypeDefinitionAsync("Course");
+            var list = course.Parts.Single(part => part.PartDefinition.Name == nameof(global::OrchardCore.Lists.Models.ListPart));
+
+            return list.GetSettings<global::OrchardCore.Lists.Models.ListPartSettings>().ContainedContentTypes ?? [];
+        });
+
+        Assert.Contains("FeedbackSurvey", contained);
+        Assert.Contains("Choice", contained);
+        Assert.Contains("PageLesson", contained);
+    }
+
     private sealed class Host : IAsyncDisposable
     {
         private WebApplication _application;
@@ -165,6 +190,19 @@ public sealed class LearningFeatureActivationTests
             });
 
             Assert.Empty(errors);
+        }
+
+        public async Task EnableAsync(params string[] featureIds)
+        {
+            await InTenantAsync(async services =>
+            {
+                var features = services.GetRequiredService<IShellFeaturesManager>();
+                var available = await features.GetAvailableFeaturesAsync();
+
+                await features.EnableFeaturesAsync(available.Where(feature => featureIds.Contains(feature.Id)), force: true);
+
+                return true;
+            });
         }
 
         public async Task<T> InTenantAsync<T>(Func<IServiceProvider, Task<T>> operation)

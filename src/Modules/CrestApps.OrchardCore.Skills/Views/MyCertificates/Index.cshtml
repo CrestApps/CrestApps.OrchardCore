@@ -1,0 +1,142 @@
+@model MyCertificatesViewModel
+@using Microsoft.AspNetCore.Html
+
+@{
+    ViewData["Title"] = T["My Certificates"];
+}
+
+@{
+    // Inside the storefront account the page is framed by the account menu; without it, it stands alone.
+    var accountUrl = Url.RouteUrl(CrestApps.OrchardCore.Commerce.CommerceConstants.Account.HomeRouteName);
+    Func<object, IHtmlContent> content = @<text>
+    @if (Model.Entries.Count == 0)
+    {
+        <div class="text-center text-muted border rounded p-4 mb-4">
+            <i class="fa-solid fa-certificate fa-2x mb-2" aria-hidden="true"></i>
+            <p class="mb-1 fw-semibold">@T["You have no certificates yet."]</p>
+            @if (Model.CanSubmit)
+            {
+                <p class="mb-0 small">@T["Add a certificate you hold below. It counts once it is checked."]</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="list-group mb-4" id="my-certificates">
+            @foreach (var entry in Model.Entries)
+            {
+                var record = entry.Record;
+                var (css, text) = record.Status switch
+                {
+                    CertificationStatus.Valid => ("bg-success text-white", T["Valid"]),
+                    CertificationStatus.Expired => ("bg-secondary text-white", T["Expired"]),
+                    CertificationStatus.Revoked => ("bg-danger text-white", T["Withdrawn"]),
+                    CertificationStatus.Rejected => ("bg-danger text-white", T["Not accepted"]),
+                    _ => ("bg-warning text-dark", T["Waiting for a check"]),
+                };
+
+                <div class="list-group-item d-flex justify-content-between flex-wrap gap-2" data-certificate-id="@record.ItemId">
+                    <div>
+                        <div class="fw-semibold">@(entry.CertificationName ?? T["Unknown certification"].Value)</div>
+                        <div class="text-muted small">
+                            @if (!string.IsNullOrEmpty(record.Number))
+                            {
+                                <span>@record.Number ·</span>
+                            }
+                            @if (record.IssuedOn is not null)
+                            {
+                                <span>@T["Issued {0}", record.IssuedOn.Value.ToString("D")] ·</span>
+                            }
+                            <span>@(record.ExpiresOn is null ? T["Never expires"] : T["Valid until {0}", record.ExpiresOn.Value.ToString("D")])</span>
+                            @if (!string.IsNullOrEmpty(entry.DocumentUrl))
+                            {
+                                <span>· <a href="@entry.DocumentUrl" target="_blank" rel="noopener"><i class="fa-solid fa-paperclip" aria-hidden="true"></i> @T["Your copy"]</a></span>
+                            }
+                        </div>
+                        @if (record.Status == CertificationStatus.Rejected && !string.IsNullOrEmpty(record.RejectedReason))
+                        {
+                            <div class="small text-danger mt-1">@T["Why it was not accepted: {0}", record.RejectedReason]</div>
+                        }
+                        @if (record.Status == CertificationStatus.Revoked && !string.IsNullOrEmpty(record.RevokedReason))
+                        {
+                            <div class="small text-danger mt-1">@T["Why it was withdrawn: {0}", record.RevokedReason]</div>
+                        }
+                    </div>
+                    <span class="badge @css align-self-center">@text</span>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.CanSubmit)
+    {
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h5">@T["Add a Certificate"]</h2>
+                <p class="text-muted small">@T["Add a certificate you hold, such as a first-aid or coaching licence, with a scan or photo of it. It counts once someone who records certificates has checked it, and you are told when they have."]</p>
+                @if (Model.CertificationOptions.Count == 0)
+                {
+                    <p class="mb-0">@T["No certification takes new certificates yet."]</p>
+                }
+                else
+                {
+                    <form method="post" action="@Url.Content("~/skills/certificates")" enctype="multipart/form-data" id="add-certificate">
+                        @Html.AntiForgeryToken()
+                        @Html.ValidationSummary(false, string.Empty, new { @class = "text-danger" })
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label" for="Form_CertificationId">@T["Certification"]</label>
+                                <select class="form-select" id="Form_CertificationId" name="Form.CertificationId" asp-items="Model.CertificationOptions" required>
+                                    <option value="">@T["Choose a certification"]</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="Form_Number">@T["Certificate number"]</label>
+                                <input class="form-control" id="Form_Number" name="Form.Number" value="@Model.Form?.Number" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="Form_IssuedOn">@T["Issued on"]</label>
+                                <input class="form-control" type="date" id="Form_IssuedOn" name="Form.IssuedOn" value="@Model.Form?.IssuedOn?.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="Form_ExpiresOn">@T["Valid until"]</label>
+                                <input class="form-control" type="date" id="Form_ExpiresOn" name="Form.ExpiresOn" value="@Model.Form?.ExpiresOn?.ToString("yyyy-MM-dd")" />
+                                <div class="form-text">@T["The last day it is valid. Leave empty to work it out from the issue date."]</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="Form_Document">@T["Copy of the certificate"]</label>
+                                <input class="form-control" type="file" id="Form_Document" name="Form.Document" required />
+                                <div class="form-text">@T["A scan or photo. Only you and people who check certificates can open it."]</div>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary mt-3">@T["Add Certificate"]</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+    </text>;
+}
+
+@if (accountUrl is not null)
+{
+    <zone Name="Title">
+        <breadcrumb name="SkillsMyCertificates" title="@T["My Certificates"]">
+            <breadcrumb-item id="CommerceAccount" url="@accountUrl">@T["Your Account"]</breadcrumb-item>
+        </breadcrumb>
+    </zone>
+
+    @await DisplayAsync(await New.CommerceAccountPage(Title: T["My certificates"], Content: content(null)))
+}
+else
+{
+    <div class="container my-4">
+        <div class="product-breadcrumb">
+            <breadcrumb name="SkillsMyCertificates" title="@T["My Certificates"]">
+                <breadcrumb-item id="Home" url="@Url.Content("~/")">@T["Home"]</breadcrumb-item>
+            </breadcrumb>
+        </div>
+        <h1 class="h3 mb-3">@T["My Certificates"]</h1>
+        @content(null)
+    </div>
+}

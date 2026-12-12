@@ -195,7 +195,13 @@ Choose **Make a key** under **Feed key** so only the channels you give the addre
 
 The feed also tells AI agents, such as ChatGPT, which products they may show buyers and buy for them. Under the feed's settings, **Show products to AI agents** (on at first) and **Let AI agents check out** (off at first) set what the store allows; on a product with the **Product Feed** part, **Show to AI agents** and **Let AI agents check out** say otherwise for that product. Agents can only buy products they may show. Enter a product's **Length**, **Width** and **Height** with its weight on its shipping fields, so feeds show its size.
 
+<YouTube video="agentic-commerce-product-feeds" title="Video of which products agents may show" start={78} end={109} />
+
 ## Feeds for AI agents
+
+This video shows which products agents may show, the OpenAI product feed, the daily push and your own AI assistant:
+
+<YouTube video="agentic-commerce-product-feeds" title="Narrated video of product feeds for AI agents" />
 
 | | |
 | --- | --- |
@@ -214,6 +220,8 @@ AI agents read your products from feeds too. **Settings** → **Commerce** → *
 
 ### Push the feed over SFTP every day
 
+<YouTube video="agentic-commerce-product-feeds" title="Video of pushing the feed over SFTP" start={143} end={202} />
+
 OpenAI reads the feed from an SFTP server it gives the stores it approves. In the **Daily SFTP push** card, tick **Push the full feed over SFTP every day** and enter the **Host**, **Port**, **User name**, and a **Password** or **Private key** (with its **Key passphrase**) OpenAI gave you. Saved passwords and keys aren't shown again: leave a field empty to keep it, or tick **Remove the saved password** or **Remove the saved key**.
 
 | Field | What it does |
@@ -226,6 +234,8 @@ OpenAI reads the feed from an SFTP server it gives the stores it approves. In th
 Each push writes the whole catalog and replaces the files of the last one. The card shows when the last push ran and how it went.
 
 ### Push products to an ACP feed API
+
+<YouTube video="agentic-commerce-product-feeds" title="Video of pushing products to a feed API" start={202} end={252} />
 
 Some agent platforms host a feed of your products that you push to, with the Agentic Commerce Protocol. In the **ACP feed APIs** card, fill in **Add a feed API**: a **Name**, the platform's **Address** (an https address) and **API key**, and optionally its **Feed ID**, **Target country** and **Currency**. Leave **Feed ID** empty to have the store create the feed on the first push. After you save, an empty **Add a feed API** box adds another. Untick **Push products to this platform** to pause it, or tick **Remove this feed API** to remove it.
 

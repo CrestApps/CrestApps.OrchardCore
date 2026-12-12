@@ -14,7 +14,7 @@ namespace CrestApps.OrchardCore.Tests.KnowledgeBase.AI;
 public sealed class GetKnowledgeArticleToolTests
 {
     [Fact]
-    public async Task Get_RefusesACallerWhoIsNotSignedIn()
+    public async Task Get_ReadsAsAVisitor_WhenNobodyIsSignedIn()
     {
         // Arrange
         await using var harness = await SeedAsync();
@@ -23,9 +23,8 @@ public sealed class GetKnowledgeArticleToolTests
         // Act
         var result = await harness.InvokeAsync(new GetKnowledgeArticleTool(), new() { ["articleId"] = "a1" });
 
-        // Assert
-        Assert.Equal(KnowledgeBaseAIToolBase.NotSignedInMessage, result);
-        harness.ContentManager.Verify(manager => manager.GetAsync(It.IsAny<string>(), It.IsAny<VersionOptions>()), Times.Never);
+        // Assert: a visitor reads an article they may view, and nothing is refused for lack of a login.
+        Assert.Equal("Reset your password", ReadJson(result).GetProperty("title").GetString());
     }
 
     [Theory]

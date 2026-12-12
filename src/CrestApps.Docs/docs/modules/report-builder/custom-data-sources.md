@@ -12,7 +12,7 @@ This page covers what matters to reports. The contract itself is described in Or
 
 This video shows a data source added by a module and how its data sets appear in the builder.
 
-<YouTube video="report-builder" title="Narrated video of a module's own data source and its data sets in the Report Builder" start={739} end={772} />
+<YouTube video="report-builder" title="Narrated tour of the data sources that the features of a site add to the Report Builder" start={354} end={386} />
 
 ## Choose an approach
 

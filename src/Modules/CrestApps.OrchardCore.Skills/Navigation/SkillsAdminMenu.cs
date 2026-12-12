@@ -42,6 +42,11 @@ public sealed class SkillsAdminMenu : AdminNavigationProvider
                 .Id("certificationRecords")
                 .Action("Index", "CertificationRecords", SkillsConstants.Features.Skills)
                 .Permission(SkillsPermissions.ViewSkills)
+                .LocalNav())
+            .Add(S["Certificates to Check"], S["Certificates to Check"].PrefixPosition(), queue => queue
+                .Id("certificationRecordsQueue")
+                .Action("Queue", "CertificationRecords", SkillsConstants.Features.Skills)
+                .Permission(SkillsPermissions.AssignSkills)
                 .LocalNav()));
 
         return ValueTask.CompletedTask;

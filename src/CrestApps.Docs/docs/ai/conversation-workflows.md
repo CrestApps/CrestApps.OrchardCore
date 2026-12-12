@@ -10,6 +10,10 @@ user_manual:
 
 Website chats, automated text threads and AI phone calls are all AI conversations. This page describes how code and workflows take part in them. How to build the workflows in the admin is in the User Manual under [Automate AI conversations](../user-manual/ai/conversation-workflows.md).
 
+<YouTube video="ai-conversation-workflows" title="Video overview of AI conversations and workflows" />
+
+<YouTube video="ai-conversation-routing-and-events" title="Video of routing, declining and following conversations with events" />
+
 ## The conversation scope
 
 `AIConversationScope` (in `CrestApps.OrchardCore.AI.Core.Conversations`) holds the `AIConversationContext` of the conversation the current code runs for. It flows with the async call, so a tool the model calls, the system message rendered while the request is built, and a workflow a tool starts all read the same conversation.

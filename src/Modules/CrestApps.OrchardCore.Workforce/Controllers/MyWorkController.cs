@@ -240,6 +240,7 @@ public sealed class MyWorkController : Controller
     /// <param name="check">Whether only to check it.</param>
     /// <returns>The time off page.</returns>
     [HttpPost]
+    [ActionName(nameof(TimeOff))]
     [Admin("my-work/time-off")]
     public async Task<IActionResult> TimeOffPost(MyTimeOffViewModel model, bool check = false)
     {
@@ -615,6 +616,7 @@ public sealed class MyWorkController : Controller
     /// <param name="model">The availability.</param>
     /// <returns>A redirect, or the page with errors.</returns>
     [HttpPost]
+    [ActionName(nameof(Availability))]
     [Admin("my-work/availability")]
     public async Task<IActionResult> AvailabilityPost(MyAvailabilityViewModel model)
     {
@@ -689,6 +691,7 @@ public sealed class MyWorkController : Controller
     /// <param name="kinds">The kinds left on.</param>
     /// <returns>A redirect to the settings page.</returns>
     [HttpPost]
+    [ActionName(nameof(Settings))]
     [Admin("my-work/settings")]
     public async Task<IActionResult> SettingsPost(string[] channels, string[] kinds, int reminderMinutes, string quietStart, string quietEnd)
     {

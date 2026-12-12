@@ -97,10 +97,12 @@ Tick, under **Trained features**, only what the model really supports. The site 
 
 ### Pricing
 
+<YouTube video="ai-deployment-pricing-and-cost" title="Video of setting a model's prices on the Pricing card" start={84} end={185} />
+
 Set what your provider charges for the model, and the **AI Usage Analytics** report shows an estimated cost for its usage. You can skip it: a model without prices is reported without a cost.
 
 1. In **Currency**, type the currency your prices are in, such as `USD`.
-2. Click **Add price** and pick what the price is for, such as **Input tokens**.
+2. Click **Add Price** and pick what the price is for, such as **Input tokens**.
 3. Type the price and pick the quantity it is for in **per**, such as **1M tokens**.
 4. Repeat for each thing the provider charges for, then click **Save**.
 
@@ -130,6 +132,20 @@ The estimate uses your prices, not your bill. Your provider's discounts and cred
 
 - **Azure AI Services** deployments carry their own **Endpoint**, **Authentication type** and **API key** instead of a connection. Use one for Azure speech-to-text.
 - A **Cascaded Realtime** deployment gives you spoken conversations when your provider has no live voice model. It chains three deployments you already have: a **Speech-to-text deployment** that hears the user, a **Chat deployment** that writes the reply, and a **Text-to-speech deployment** that speaks it. The speech-to-text deployment must also have **Realtime (speech-to-speech)** ticked, because it has to transcribe continuously. The three can come from different providers. Expect a little more delay before the assistant starts speaking than with a live voice model.
+
+### ElevenLabs and Cartesia speech deployments
+
+<YouTube video="ai-voice-providers-and-voice-library" title="Video of adding a speech deployment with its API key" start={111} end={168} />
+
+ElevenLabs and Cartesia are providers that specialize in speech. Each is a feature you turn on under **Tools** → **Features** (**ElevenLabs**, **Cartesia**), and each then appears in the **Available Providers** window of **Add Deployment**. They need no separate connection: the key is kept on the deployment itself.
+
+1. Open **Artificial Intelligence** → **Deployments**, click **Add Deployment**, and click **Add** on **ElevenLabs** or **Cartesia**.
+2. On the **General** card, type the **Model name** exactly as the provider names it, and a **Technical name**.
+3. On the **Model Capabilities** card, tick **Text to speech (synthesis)** for a model that speaks, or **Speech to text (transcription)** for a model that transcribes.
+4. On the **Connection** card, paste the account's **API key**. It is stored securely and never shown again; when you edit the deployment later, leave the field blank to keep the stored key. Leave **Endpoint** empty to use the provider's default address, and fill it in only for a regional endpoint.
+5. Click **Save**.
+
+The **Voice Library**, under **Artificial Intelligence**, then searches the voices of a text-to-speech deployment by name and language, and gives you the id to use as the voice of a profile or a persona. It needs the **Manage AI deployments** permission. Where the provider clones voices, the **Clone a voice** card makes a new voice from a recording of one speaker that you have the right to use.
 
 ## Choose the default models
 

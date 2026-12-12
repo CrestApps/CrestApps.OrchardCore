@@ -10,7 +10,7 @@ A report you build is yours until you share it. You can put it in the admin menu
 
 Watch the short video, then follow the steps below.
 
-<YouTube video="report-builder" title="Narrated video of sharing a report with people and roles, creating a share link for recipients, and running and exporting a report" start={691} end={740} />
+<YouTube video="report-builder" title="Narrated video of putting a report in a group and the admin menu, sharing it with people and roles, creating a share link, and running and exporting it" start={434} end={484} />
 
 <YouTube video="report-builder-sharing" title="Video overview of sharing a report with people, roles, everyone and share links" />
 
@@ -127,6 +127,10 @@ The links of every feature of the site, such as report links and the files of da
 ## Run and export a report
 
 <YouTube video="report-builder-links-sorting-and-run-on-request" title="Video overview of links, header sorting and reports that run on request" />
+
+The video below runs a report with **Show** and **Reset Filters**.
+
+<YouTube video="report-builder-filters" title="Video of the report page with Show and Reset Filters" start={239} end={269} />
 
 <YouTube video="report-builder-groups-and-pdf" title="Video of exporting a report to PDF" start={143} end={183} />
 

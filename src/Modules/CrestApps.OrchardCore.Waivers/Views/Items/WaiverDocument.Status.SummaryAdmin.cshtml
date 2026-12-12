@@ -1,0 +1,33 @@
+@model ShapeViewModel<WaiverDocument>
+
+@{
+    var document = Model.Value;
+    var version = document.GetCurrentVersion();
+    var interval = document.ResignInterval ?? new WaiverResignInterval();
+    var months = System.Globalization.CultureInfo.CurrentUICulture.DateTimeFormat;
+    var every = interval.Kind switch
+    {
+        WaiverResignIntervalKind.Days => T["Every {0} days", interval.Value],
+        WaiverResignIntervalKind.Months => T["Every {0} months", interval.Value],
+        WaiverResignIntervalKind.Season => T["Each season, from {0} {1}", months.GetMonthName(Math.Clamp(interval.SeasonStartMonth, 1, 12)), interval.SeasonStartDay],
+        _ => T["Once"],
+    };
+}
+
+@if (document.IsActive)
+{
+    <span class="badge text-bg-success fw-normal">@T["In use"]</span>
+}
+else
+{
+    <span class="badge text-bg-light border fw-normal">@T["Retired"]</span>
+}
+@if (version is not null)
+{
+    <span class="badge ta-badge fw-normal" title="@T["The version people sign"]"><i class="fa-solid fa-code-branch" aria-hidden="true"></i> @T["Version {0}", version.Number]</span>
+}
+<span class="badge ta-badge fw-normal" title="@T["How often it is signed again"]"><i class="fa-solid fa-rotate" aria-hidden="true"></i> @every</span>
+@if (document.AllowSigningOnBehalf)
+{
+    <span class="badge ta-badge fw-normal" title="@T["A parent or guardian may sign it for someone in their care"]"><i class="fa-solid fa-children" aria-hidden="true"></i> @T["Guardians may sign"]</span>
+}
