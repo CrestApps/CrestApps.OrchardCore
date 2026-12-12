@@ -418,6 +418,10 @@ internal sealed class TimeEntryPostingService : ITimeEntryPostingService
         item.Currency = snapshot?.Currency;
         item.SourceType = SourceType;
         item.SourceId = entry.ItemId;
+
+        // What billing review filters and groups by (plan M17): the record the time was logged on and its agreement.
+        item.Subject = RecordRef.TryParse(entry.SourceRef, out var subject) ? subject : default;
+        item.AgreementId = string.Equals(entry.ChargedTo.Kind, AgreementsConstants.RecordKind, StringComparison.Ordinal) ? entry.ChargedTo.Id : null;
     }
 
     private async Task<RecordRef> PartyOfAsync(TimeEntry entry, RecordRef? fallback, CancellationToken cancellationToken)

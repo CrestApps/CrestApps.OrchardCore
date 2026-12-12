@@ -1,5 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using CrestApps.Core.Handlers;
+using CrestApps.Core.Models;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -9,7 +12,9 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Environment.Shell.Scope;
@@ -149,6 +154,9 @@ public sealed class ProjectMilestoneBillingService
             item.Currency = agreement.Currency;
             item.SourceType = SourceType;
             item.SourceId = agreement.ItemId;
+            item.AgreementId = agreement.ItemId;
+            item.ProjectId = project.ItemId;
+            item.Subject = new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, milestone.ItemId);
 
             var validation = await _billableItems.ValidateAsync(item, cancellationToken);
 
@@ -260,5 +268,57 @@ public sealed class BillingStartup : StartupBase
         services.AddScoped<ProjectMilestoneBillingService>();
         services.AddProjectObserver<ProjectMilestoneBillingObserver>();
         services.AddProjectCloseCheck<ProjectUnbilledCloseCheck>();
+        services.AddInvoiceGroupingPolicy<ProjectInvoiceGroupingPolicy>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BillableItem>, ProjectBillableItemHandler>());
+    }
+}
+
+/// <summary>
+/// Groups billable items by their project (plan M17), so each project is invoiced on its own; items of no project are
+/// left to the default grouping.
+/// </summary>
+internal sealed class ProjectInvoiceGroupingPolicy : IInvoiceGroupingPolicy
+{
+    public string Name => ProjectsConstants.RecordKinds.Project;
+
+    public string GroupKeyOf(BillableItem item)
+        => string.IsNullOrEmpty(item?.ProjectId) ? null : ProjectsConstants.RecordKinds.Project + ":" + item.ProjectId;
+}
+
+/// <summary>
+/// Names the project of a billable item made for work on a project or one of its tasks, such as time posting's item of
+/// time logged on a task, so billing review filters and groups it by project.
+/// </summary>
+internal sealed class ProjectBillableItemHandler : CatalogEntryHandlerBase<BillableItem>
+{
+    private readonly ProjectTaskStore _tasks;
+
+    public ProjectBillableItemHandler(ProjectTaskStore tasks)
+    {
+        _tasks = tasks;
+    }
+
+    public override Task CreatingAsync(CreatingContext<BillableItem> context, CancellationToken cancellationToken = default)
+        => NameProjectAsync(context.Model, cancellationToken);
+
+    public override Task UpdatingAsync(UpdatingContext<BillableItem> context, CancellationToken cancellationToken = default)
+        => NameProjectAsync(context.Model, cancellationToken);
+
+    private async Task NameProjectAsync(BillableItem item, CancellationToken cancellationToken)
+    {
+        if (item is null || !string.IsNullOrEmpty(item.ProjectId) || item.Subject.IsEmpty)
+        {
+            return;
+        }
+
+        if (string.Equals(item.Subject.Kind, ProjectsConstants.RecordKinds.Project, StringComparison.Ordinal))
+        {
+            item.ProjectId = item.Subject.Id;
+        }
+        else if (string.Equals(item.Subject.Kind, ProjectsConstants.RecordKinds.ProjectTask, StringComparison.Ordinal)
+            && await _tasks.FindByIdAsync(item.Subject.Id, cancellationToken) is { } task)
+        {
+            item.ProjectId = task.ProjectId;
+        }
     }
 }
