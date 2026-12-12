@@ -8,7 +8,6 @@ using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Modules;
 
@@ -36,7 +35,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     private readonly ICatalog<EmailMailboxSyncState> _syncStates;
     private readonly IEnumerable<IEmailOAuthAlerts> _alerts;
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IMemoryCache _memoryCache;
+    private readonly EmailOAuthAccessTokenCache _accessTokens;
     private readonly IClock _clock;
     private readonly ILogger _logger;
 
@@ -49,7 +48,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     /// <param name="syncStates">The mailbox states, where a sign-in that stopped working is recorded.</param>
     /// <param name="alerts">Who is told when a sign-in stops working.</param>
     /// <param name="httpClientFactory">The HTTP client factory.</param>
-    /// <param name="memoryCache">The cache of access tokens.</param>
+    /// <param name="accessTokens">The tenant's in-memory cache of access tokens.</param>
     /// <param name="clock">The clock.</param>
     /// <param name="logger">The logger.</param>
     public EmailOAuthTokenService(
@@ -59,7 +58,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
         ICatalog<EmailMailboxSyncState> syncStates,
         IEnumerable<IEmailOAuthAlerts> alerts,
         IHttpClientFactory httpClientFactory,
-        IMemoryCache memoryCache,
+        EmailOAuthAccessTokenCache accessTokens,
         IClock clock,
         ILogger<EmailOAuthTokenService> logger)
     {
@@ -69,7 +68,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
         _syncStates = syncStates;
         _alerts = alerts;
         _httpClientFactory = httpClientFactory;
-        _memoryCache = memoryCache;
+        _accessTokens = accessTokens;
         _clock = clock;
         _logger = logger;
     }
@@ -175,7 +174,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
         if (response.AccessToken is not null && response.ExpiresIn > 0)
         {
             // The token of the consent is for the provider's first resource; the others are asked for when needed.
-            _memoryCache.Set(CacheKey(address.ItemId, EmailOAuthResource.MailApi, connection), response.AccessToken, Lifetime(response.ExpiresIn));
+            _accessTokens.Set(CacheKey(address.ItemId, EmailOAuthResource.MailApi, connection), response.AccessToken, _clock.UtcNow.Add(Lifetime(response.ExpiresIn)));
         }
 
         if (_logger.IsEnabled(LogLevel.Information))
@@ -212,7 +211,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
         var addressId = connection.AddressId;
         var key = CacheKey(addressId, resource, connection);
 
-        if (_memoryCache.TryGetValue<string>(key, out var cached) && !string.IsNullOrEmpty(cached))
+        if (_accessTokens.Get(key, _clock.UtcNow) is { Length: > 0 } cached)
         {
             return cached;
         }
@@ -267,7 +266,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
             await _refreshTokens.SaveAsync(connection.SecretName, response.RefreshToken, $"OAuth sign-in of the email address {connection.Account}. Kept by the site; do not edit.");
         }
 
-        _memoryCache.Set(key, response.AccessToken, Lifetime(response.ExpiresIn));
+        _accessTokens.Set(key, response.AccessToken, _clock.UtcNow.Add(Lifetime(response.ExpiresIn)));
 
         return response.AccessToken;
     }
@@ -316,12 +315,7 @@ public sealed class EmailOAuthTokenService : IEmailOAuthTokenService
     }
 
     private void Forget(string addressId)
-    {
-        foreach (var resource in Enum.GetValues<EmailOAuthResource>())
-        {
-            _memoryCache.Remove(CacheKeyPrefix(addressId) + resource);
-        }
-    }
+        => _accessTokens.RemoveByPrefix(CacheKeyPrefix(addressId));
 
     private async Task<TokenResponse> PostTokenAsync(IEmailOAuthProvider provider, EmailOAuthConnection connection, EmailOAuthAppCredentials app, Dictionary<string, string> form, CancellationToken cancellationToken)
     {

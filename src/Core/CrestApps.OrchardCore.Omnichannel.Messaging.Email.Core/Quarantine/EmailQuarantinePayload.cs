@@ -88,16 +88,16 @@ public static class EmailQuarantinePayload
 /// </summary>
 public sealed class ReceiverQuarantineReleaseHandler : IEmailQuarantineReleaseHandler
 {
-    private readonly IServiceProvider _services;
+    private readonly Lazy<IEmailInboundReceiver> _receiver;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ReceiverQuarantineReleaseHandler"/> class.
     /// </summary>
-    /// <param name="services">The services the receiver is resolved from when an email is released; the receiver itself
-    /// quarantines through the quarantine that holds this handler, so it is not taken eagerly.</param>
-    public ReceiverQuarantineReleaseHandler(IServiceProvider services)
+    /// <param name="receiver">The inbound receiver, taken lazily: the receiver itself quarantines through the quarantine
+    /// that holds this handler.</param>
+    public ReceiverQuarantineReleaseHandler(Lazy<IEmailInboundReceiver> receiver)
     {
-        _services = services;
+        _receiver = receiver;
     }
 
     /// <inheritdoc/>
@@ -111,14 +111,7 @@ public sealed class ReceiverQuarantineReleaseHandler : IEmailQuarantineReleaseHa
             return false;
         }
 
-        var receiver = (IEmailInboundReceiver)_services.GetService(typeof(IEmailInboundReceiver));
-
-        if (receiver is null)
-        {
-            return false;
-        }
-
-        var result = await receiver.ReceiveReleasedAsync(email, item.Source, cancellationToken);
+        var result = await _receiver.Value.ReceiveReleasedAsync(email, item.Source, cancellationToken);
 
         return result.Status is EmailInboundStatus.Accepted or EmailInboundStatus.Duplicate;
     }

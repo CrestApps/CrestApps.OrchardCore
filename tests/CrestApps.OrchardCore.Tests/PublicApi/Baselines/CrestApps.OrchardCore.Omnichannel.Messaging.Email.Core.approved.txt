@@ -858,6 +858,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth
         public DataConnectionEmailOAuthAppCredentialsSource(CrestApps.OrchardCore.DataConnectors.IDataConnectionResolver connections) { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthAppCredentials> GetAsync(string connectionId, System.Threading.CancellationToken cancellationToken = default) { }
     }
+    public sealed class EmailOAuthAccessTokenCache
+    {
+        public EmailOAuthAccessTokenCache() { }
+        public string Get(string key, System.DateTime utcNow) { }
+        public void RemoveByPrefix(string prefix) { }
+        public void Set(string key, string token, System.DateTime expiresUtc) { }
+    }
     public sealed class EmailOAuthAppCredentials : System.IEquatable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthAppCredentials>
     {
         public EmailOAuthAppCredentials(string ClientId, string ClientSecret) { }
@@ -914,7 +921,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth
     public sealed class EmailOAuthTokenService : CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService
     {
         public const string HttpClientName = "CrestApps.Email.OAuth";
-        public EmailOAuthTokenService(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthProvider> providers, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthAppCredentialsSource credentials, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthRefreshTokenStore refreshTokens, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthAlerts> alerts, System.Net.Http.IHttpClientFactory httpClientFactory, Microsoft.Extensions.Caching.Memory.IMemoryCache memoryCache, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthTokenService> logger) { }
+        public EmailOAuthTokenService(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthProvider> providers, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthAppCredentialsSource credentials, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthRefreshTokenStore refreshTokens, CrestApps.Core.Services.ICatalog<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState> syncStates, System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthAlerts> alerts, System.Net.Http.IHttpClientFactory httpClientFactory, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthAccessTokenCache accessTokens, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthTokenService> logger) { }
         public System.Threading.Tasks.Task<string> CreateAuthorizationUrlAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthConnection connection, string redirectUri, string state, string codeVerifier, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<string> GetAccessTokenAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<string> GetAccessTokenAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthConnection connection, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.EmailOAuthResource resource, System.Threading.CancellationToken cancellationToken = default) { }
@@ -1125,7 +1132,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine
     }
     public sealed class ReceiverQuarantineReleaseHandler : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantineReleaseHandler
     {
-        public ReceiverQuarantineReleaseHandler(System.IServiceProvider services) { }
+        public ReceiverQuarantineReleaseHandler(System.Lazy<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver> receiver) { }
         public string Holder { get; }
         public System.Threading.Tasks.Task<bool> ReleaseAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem item, System.Threading.CancellationToken cancellationToken = default) { }
     }

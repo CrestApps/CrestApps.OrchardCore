@@ -6,9 +6,7 @@ using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth;
 using CrestApps.OrchardCore.Tests.Doubles;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Moq;
 using OrchardCore.Modules;
 
@@ -203,7 +201,7 @@ public sealed class EmailOAuthTokenServiceTests
                 States,
                 [Alerts],
                 factory.Object,
-                new MemoryCache(Options.Create(new MemoryCacheOptions())),
+                new EmailOAuthAccessTokenCache(),
                 clock.Object,
                 Logs);
         }

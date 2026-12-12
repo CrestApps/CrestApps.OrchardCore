@@ -154,6 +154,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IEmailInboundSenderWindowStore, EmailInboundSenderWindowStore>();
         services.AddScoped<IInboundSenderThrottle, InboundSenderThrottle>();
         services.AddScoped<IEmailQuarantine, EmailQuarantine>();
+        services.AddScoped(sp => new Lazy<IEmailInboundReceiver>(sp.GetRequiredService<IEmailInboundReceiver>));
         services.AddScoped<IEmailQuarantineReleaseHandler, ReceiverQuarantineReleaseHandler>();
         services.AddSingleton<IBackgroundTask, EmailQuarantinePruningBackgroundTask>();
         services.AddDisplayDriver<EmailQuarantineItem, EmailQuarantineItemDisplayDriver>();

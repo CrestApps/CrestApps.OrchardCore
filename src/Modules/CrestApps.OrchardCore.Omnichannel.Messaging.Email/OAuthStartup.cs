@@ -22,7 +22,7 @@ public sealed class OAuthStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
-        services.AddMemoryCache();
+        services.AddSingleton<EmailOAuthAccessTokenCache>();
         services.AddHttpClient(EmailOAuthTokenService.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<IEmailOAuthProvider, MicrosoftEmailOAuthProvider>();
         services.AddScoped<IEmailOAuthProvider, GoogleEmailOAuthProvider>();

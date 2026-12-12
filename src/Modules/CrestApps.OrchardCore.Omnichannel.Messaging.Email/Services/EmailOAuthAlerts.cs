@@ -30,21 +30,30 @@ internal sealed class EmailOAuthAlerts : IEmailOAuthAlerts
 
     private const string AdministratorRole = "Administrator";
 
-    private readonly IServiceProvider _services;
+    private readonly IOmnichannelChannelEndpointManager _endpoints;
+    private readonly IEnumerable<INotificationService> _notifications;
+    private readonly IEnumerable<UserManager<IUser>> _users;
 
     internal readonly IStringLocalizer S;
 
-    public EmailOAuthAlerts(IServiceProvider services, IStringLocalizer<EmailOAuthAlerts> stringLocalizer)
+    public EmailOAuthAlerts(
+        IOmnichannelChannelEndpointManager endpoints,
+        IEnumerable<INotificationService> notifications,
+        IEnumerable<UserManager<IUser>> users,
+        IStringLocalizer<EmailOAuthAlerts> stringLocalizer)
     {
-        _services = services;
+        _endpoints = endpoints;
+        _notifications = notifications;
+        _users = users;
         S = stringLocalizer;
     }
 
     public async Task SignInDisabledAsync(string addressId, string reason, CancellationToken cancellationToken = default)
     {
-        var address = await _services.GetRequiredService<IOmnichannelChannelEndpointManager>().FindByIdAsync(addressId, cancellationToken);
+        var address = await _endpoints.FindByIdAsync(addressId, cancellationToken);
         var value = address?.Value ?? addressId;
 
+        // The workflow starts once the request's work is committed, on a scope of its own.
         ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetService<IWorkflowManager>()?.TriggerEventAsync(
             WorkflowEventName,
             new Dictionary<string, object>
@@ -55,7 +64,7 @@ internal sealed class EmailOAuthAlerts : IEmailOAuthAlerts
             },
             addressId) ?? Task.CompletedTask);
 
-        if (_services.GetService<INotificationService>() is not { } notifications || _services.GetService<UserManager<IUser>>() is not { } users)
+        if (_notifications.FirstOrDefault() is not { } notifications || _users.FirstOrDefault() is not { } users)
         {
             return;
         }
