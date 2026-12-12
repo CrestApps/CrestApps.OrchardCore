@@ -18,3 +18,28 @@
         <span class="hint">@T["1 for a room; the number of desks for an office."]</span>
     </div>
 </div>
+
+@if (Model.IsResource)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="ParentCalendarId">
+        <label asp-for="ParentCalendarId" class="ocat-label">@T["Part of"]</label>
+        <div class="ocat-end">
+            <select asp-for="ParentCalendarId" asp-items="Model.ParentOptions" class="form-select">
+                <option value="">@T["Nothing (it stands alone)"]</option>
+            </select>
+            <span asp-validation-for="ParentCalendarId" class="text-danger"></span>
+            <span class="hint">@T["The room or piece of equipment this one is a part of, such as the ground a field belongs to. Booking the whole blocks every part, and booking a part blocks the whole; parts side by side don't block each other."]</span>
+        </div>
+    </div>
+
+    @if (Model.Parts.Count > 0)
+    {
+        <div class="ocat-wrapper">
+            <span class="ocat-label">@T["Parts"]</span>
+            <div class="ocat-end">
+                <p class="form-control-plaintext mb-0">@string.Join(", ", Model.Parts)</p>
+                <span class="hint">@T["Booking this calendar blocks these, and a booking of any of them counts toward this one."]</span>
+            </div>
+        </div>
+    }
+}

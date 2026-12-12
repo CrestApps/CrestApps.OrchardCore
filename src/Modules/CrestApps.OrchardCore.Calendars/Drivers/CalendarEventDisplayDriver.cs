@@ -90,6 +90,8 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
             model.Description = calendarEvent.Description;
             model.Status = calendarEvent.Status.ToString();
             model.Transparency = calendarEvent.Transparency.ToString();
+            model.CapacityUnits = Math.Max(1, calendarEvent.CapacityUnits);
+            model.ShowCapacityUnits = ShowsCapacityUnits(calendar, type);
             model.ReminderMinutes = calendarEvent.ReminderMinutes.Count > 0 ? calendarEvent.ReminderMinutes[0].ToString(CultureInfo.InvariantCulture) : string.Empty;
             model.RemindersEnabled = remindersEnabled;
             model.CategoryId = calendarEvent.CategoryId;
@@ -152,6 +154,19 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
             calendarEvent.Visibility = visibility;
         }
 
+        var calendar = await _calendarService.FindByIdAsync(calendarEvent.CalendarId);
+
+        // Without the field, the event keeps the places it takes.
+        if (ShowsCapacityUnits(calendar, calendar is null ? null : _typeManager.FindType(calendar.Type)))
+        {
+            if (model.CapacityUnits < 1)
+            {
+                context.Updater.ModelState.AddModelError(Prefix, nameof(model.CapacityUnits), S["An event takes at least 1 place."]);
+            }
+
+            calendarEvent.CapacityUnits = Math.Max(1, model.CapacityUnits);
+        }
+
         if (string.IsNullOrWhiteSpace(calendarEvent.Title))
         {
             context.Updater.ModelState.AddModelError(Prefix, nameof(model.Title), S["The title is required."]);
@@ -187,5 +202,12 @@ internal sealed class CalendarEventDisplayDriver : DisplayDriver<CalendarEvent>
         }
 
         return await EditAsync(calendarEvent, context);
+    }
+
+    // The places an event takes matter on a calendar that limits overlapping events, and when it can book rooms and equipment.
+    private static bool ShowsCapacityUnits(Models.Calendar calendar, CalendarTypeDescriptor type)
+    {
+        return calendar is not null &&
+            (calendar.ConflictPolicy == CalendarConflictPolicy.LimitConcurrent || (type?.Supports(CalendarCapabilities.Attendees) ?? true));
     }
 }

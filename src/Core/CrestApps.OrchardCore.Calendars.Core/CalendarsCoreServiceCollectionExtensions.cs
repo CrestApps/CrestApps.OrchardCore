@@ -29,6 +29,7 @@ public static class CalendarsCoreServiceCollectionExtensions
         services.TryAddScoped<ICalendarQueryService, DefaultCalendarQueryService>();
         services.TryAddScoped<ICalendarAvailabilityService, DefaultCalendarAvailabilityService>();
         services.TryAddScoped<ICalendarEventManager, DefaultCalendarEventManager>();
+        services.TryAddScoped<CalendarHierarchy>();
         services.TryAddScoped<CalendarConflictChecker>();
         services.TryAddScoped<CalendarChangeQueue>();
 
