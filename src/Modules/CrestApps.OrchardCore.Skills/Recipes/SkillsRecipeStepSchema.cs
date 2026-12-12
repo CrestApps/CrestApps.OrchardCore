@@ -115,8 +115,7 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
                 ("number", Text("The certificate number.")),
                 ("issuedOn", Date("The day it was issued.")),
                 ("expiresOn", Date("The last day it is valid.")),
-                ("documentPath", Text("The media library path of a copy of the certificate.")),
-                ("status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Valid", "Expired", "Revoked").Description("Whether the certificate is waiting for a check, valid, expired or revoked.")),
+                ("status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Valid", "Expired", "Revoked", "Rejected").Description("Whether the certificate is waiting for a check, valid, expired, revoked or was not accepted when it was checked.")),
                 ("verifiedBy", Text("Who checked the certificate.")),
                 ("verifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When the certificate was checked.")),
                 ("notes", Text("A note about the record.")),
@@ -128,7 +127,11 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
                 ("renewedByRecordId", Text("The certificate that renews this one.")),
                 ("revokedReason", Text("Why the certificate was revoked.")),
                 ("revokedBy", Text("Who revoked it.")),
-                ("revokedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When it was revoked.")))
+                ("revokedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When it was revoked.")),
+                ("submittedByHolder", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the holder added the certificate from My certificates.")),
+                ("rejectedReason", Text("Why the certificate was not accepted when it was checked.")),
+                ("rejectedBy", Text("Who turned it down.")),
+                ("rejectedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When it was turned down.")))
             .Required("subjectId")
             .AdditionalProperties(true);
     }

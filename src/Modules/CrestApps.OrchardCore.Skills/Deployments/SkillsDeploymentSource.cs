@@ -100,7 +100,8 @@ internal sealed class SkillsDeploymentSource : DeploymentSourceBase<SkillsDeploy
 
                 foreach (var record in page)
                 {
-                    var item = Serialize(record, "remindersRaised", "remindersExpiresOn");
+                    // The copy of a certificate is a private file of this site: it does not travel, and neither does its id.
+                    var item = Serialize(record, "remindersRaised", "remindersExpiresOn", "documentId", "documentPath");
 
                     if (certificationNames.TryGetValue(record.CertificationId ?? string.Empty, out var certificationName))
                     {

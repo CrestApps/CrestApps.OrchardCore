@@ -103,13 +103,11 @@ public sealed class NotificationsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddNotificationType(CertificationsConstants.NotificationTypes.Issued, LocalizationSource.Create<NotificationsStartup>("Certificate issued"), type => type.Description = LocalizationSource.Create<NotificationsStartup>("When a certificate you earned through learning is issued or renewed."));
-        services.AddNotificationType(CertificationsConstants.NotificationTypes.Expiring, LocalizationSource.Create<NotificationsStartup>("Certificate expiring"), type => type.Description = LocalizationSource.Create<NotificationsStartup>("Before a certificate you earned through learning expires."));
         services.AddNotificationType(CertificationsConstants.NotificationTypes.RenewalOpened, LocalizationSource.Create<NotificationsStartup>("Certificate renewal open"), type => type.Description = LocalizationSource.Create<NotificationsStartup>("When you can renew a certificate you earned through learning."));
         services.AddNotificationType(CertificationsConstants.NotificationTypes.Lapsed, LocalizationSource.Create<NotificationsStartup>("Certificate lapsed"), type => type.Description = LocalizationSource.Create<NotificationsStartup>("When a certificate you earned through learning expired without a renewal."));
         services.AddNotificationType(CertificationsConstants.NotificationTypes.Revoked, LocalizationSource.Create<NotificationsStartup>("Certificate revoked"), type => type.Description = LocalizationSource.Create<NotificationsStartup>("When a certificate you earned through learning is revoked."));
         services.AddScoped<CertificationNotificationObserver>();
         services.AddScoped<ICertificationRecordObserver>(provider => provider.GetRequiredService<CertificationNotificationObserver>());
-        services.AddScoped<ICertificationExpiryObserver>(provider => provider.GetRequiredService<CertificationNotificationObserver>());
         services.AddScoped<ICertificationPathObserver>(provider => provider.GetRequiredService<CertificationNotificationObserver>());
     }
 }
