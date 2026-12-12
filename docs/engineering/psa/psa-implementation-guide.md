@@ -777,7 +777,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | WP01 Foundations | P1 | WP00 | Not started | — |
 | WP02 Boards | P1 | WP00 | Not started | — |
 | WP03 Rates and PSA skeleton | P2 | WP01 | Not started | — |
-| WP04 Service operations | P3 | WP03 | Not started | — |
+| WP04 Service operations | P3 | WP03 | Built on `psa/wp04-service-ops`, in review | — |
 | WP05 E-mail | P3 | WP03, #817 | Waiting for #817 | — |
 | WP06 Agreements | P4 | WP03 | Not started | — |
 | WP07 Quotes | P4 | WP06 | Not started | — |

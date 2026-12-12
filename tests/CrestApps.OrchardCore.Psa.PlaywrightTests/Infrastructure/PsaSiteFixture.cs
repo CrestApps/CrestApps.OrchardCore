@@ -1,6 +1,8 @@
 using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Users;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using OrchardCore.Environment.Shell;
 
@@ -47,10 +49,20 @@ public sealed class PsaSiteFixture : IAsyncLifetime
     private static readonly string[] _features =
     [
         TicketsConstants.Features.Tickets,
+
+        // WP04 service operations: templates, recurring tickets, the knowledge base lifecycle and the client portal.
+        TicketsConstants.Features.Templates,
+        TicketsConstants.Features.Recurring,
+        global::CrestApps.OrchardCore.KnowledgeBase.Lifecycle.KnowledgeLifecycleConstants.Feature,
+        global::CrestApps.OrchardCore.Psa.Portal.PsaPortalConstants.Feature,
+
+        // The ticket reports, such as Ticket Service Level Attainment.
+        global::CrestApps.OrchardCore.Reports.ReportsConstants.Feature,
     ];
 
     private IPlaywright _playwright;
     private PsaTestHost _host;
+    private PsaTenant _tenant;
 
     /// <summary>
     /// Gets the shared browser, or <see langword="null"/> when the tests are skipped.
@@ -112,12 +124,37 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         _host = new PsaTestHost();
         await _host.InitializeAsync();
-        await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
+        _tenant = await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
+
+        // The Psa recipe turns on the session policy, which requires a second sign-in factor of administrators; the
+        // browser tests sign in with a password only, so it is turned off for them.
+        await _host.InTenantAsync(_tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IShellFeaturesManager>();
+            var sessionPolicy = (await manager.GetEnabledFeaturesAsync()).Where(feature => feature.Id == UsersConstants.Feature.SessionPolicy);
+
+            await manager.DisableFeaturesAsync(sessionPolicy, force: false);
+        });
 
         SiteUrl = _host.BaseAddress;
         UserName = PsaTestHost.AdminUserName;
         Password = PsaTestHost.AdminPassword;
     }
+
+    /// <summary>
+    /// Gets whether the site is hosted by the run, so a test can run code inside it (<see cref="InSiteAsync{T}"/>).
+    /// </summary>
+    public bool IsHosted => _host is not null;
+
+    /// <summary>
+    /// Runs code inside the hosted site's Default tenant, as a background job of it would, such as moving a timer's
+    /// warning point into the past instead of waiting for it.
+    /// </summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="operation">The operation.</param>
+    /// <returns>The operation's result.</returns>
+    public Task<T> InSiteAsync<T>(Func<IServiceProvider, Task<T>> operation)
+        => _host is null ? throw new InvalidOperationException("The site isn't hosted by the run.") : _host.InTenantAsync(_tenant, operation);
 
     /// <summary>
     /// Skips the calling test when there is no browser.

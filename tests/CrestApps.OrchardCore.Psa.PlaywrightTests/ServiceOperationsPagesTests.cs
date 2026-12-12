@@ -1,0 +1,50 @@
+using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
+using Microsoft.Playwright;
+
+namespace CrestApps.OrchardCore.Psa.PlaywrightTests;
+
+/// <summary>
+/// The pages WP04 adds open for an administrator: the lists and editors of ticket templates, recurring tickets and
+/// escalation chains, New From Template, and the client portal.
+/// </summary>
+public sealed class ServiceOperationsPagesTests
+{
+    private readonly PsaSiteFixture _site;
+
+    public ServiceOperationsPagesTests(PsaSiteFixture site)
+    {
+        _site = site;
+    }
+
+    [Theory]
+    [InlineData("Admin/tickets/templates", "Ticket Templates")]
+    [InlineData("Admin/tickets/templates/create", "New Ticket Template")]
+    [InlineData("Admin/tickets/recurring", "Recurring Tickets")]
+    [InlineData("Admin/tickets/recurring/create", "New Recurring Ticket")]
+    [InlineData("Admin/tickets/escalations", "Escalation Chains")]
+    [InlineData("Admin/tickets/escalations/create", "New Escalation Chain")]
+    [InlineData("Admin/tickets/new-from-template", "New From Template")]
+    [InlineData("Admin/Reports/view/tickets-service-level-attainment", "Ticket Service Level Attainment")]
+    [InlineData("portal", "Client Portal")]
+    public async Task Page_OpensForAnAdministrator(string path, string heading)
+    {
+        _site.SkipWhenUnavailable();
+
+        // Arrange
+        await using var context = await _site.Browser.NewContextAsync(new BrowserNewContextOptions { BaseURL = _site.SiteUrl.ToString() });
+        var page = await context.NewPageAsync();
+        await page.GotoAsync("Login");
+        await page.Locator("input[name='LoginForm.UserName']").FillAsync(_site.UserName);
+        await page.Locator("input[name='LoginForm.Password']").FillAsync(_site.Password);
+        await page.Locator("form:has(input[name='LoginForm.UserName']) button[type='submit']").First.ClickAsync();
+        await page.WaitForURLAsync(url => !url.Contains("/Login", StringComparison.OrdinalIgnoreCase));
+
+        // Act
+        var response = await page.GotoAsync(path);
+        var text = await page.Locator("body").InnerTextAsync();
+
+        // Assert
+        Assert.True(response?.Ok, $"{path} answered {response?.Status}.");
+        Assert.Contains(heading, text, StringComparison.Ordinal);
+    }
+}
