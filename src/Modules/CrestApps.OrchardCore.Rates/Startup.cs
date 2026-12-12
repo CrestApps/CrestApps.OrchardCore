@@ -1,0 +1,159 @@
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Rates.AuditTrail;
+using CrestApps.OrchardCore.Rates.Core.Indexes;
+using CrestApps.OrchardCore.Rates.Deployments;
+using CrestApps.OrchardCore.Rates.Drivers;
+using CrestApps.OrchardCore.Rates.Migrations;
+using CrestApps.OrchardCore.Rates.Models;
+using CrestApps.OrchardCore.Rates.Navigation;
+using CrestApps.OrchardCore.Rates.Recipes;
+using CrestApps.OrchardCore.Rates.Workflows;
+using CrestApps.OrchardCore.Recipes.Core;
+using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+using OrchardCore.AuditTrail.Services.Models;
+using OrchardCore.Data;
+using OrchardCore.Data.Migration;
+using OrchardCore.Deployment;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using OrchardCore.Recipes;
+using OrchardCore.Security.Permissions;
+using OrchardCore.Workflows.Helpers;
+
+namespace CrestApps.OrchardCore.Rates;
+
+/// <summary>
+/// Registers work roles and rate cards, their pages and the rate resolver.
+/// </summary>
+public sealed class Startup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.Configure<StoreCollectionOptions>(options => options.Collections.Add(RatesConstants.CollectionName));
+        services.AddRatesCore();
+        services.AddHttpContextAccessor();
+        services.AddPermissionProvider<RatesPermissionsProvider>();
+        services.AddIndexProvider<WorkRoleIndexProvider>();
+        services.AddDataMigration<RatesMigrations>();
+        services.AddDisplayDriver<WorkRole, WorkRoleDisplayDriver>();
+        services.AddNavigationProvider<RatesAdminMenu>();
+    }
+}
+
+/// <summary>
+/// Imports work roles and rate cards with recipe steps.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]
+public sealed class RecipesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRecipeExecutionStep<WorkRolesRecipeStep>();
+    }
+}
+
+/// <summary>
+/// Exports work roles and rate cards with deployment steps.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Deployment)]
+public sealed class DeploymentStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDeployment<WorkRolesDeploymentSource, WorkRolesDeploymentStep, SummaryDeploymentStepDisplayDriver<WorkRolesDeploymentStep>>();
+    }
+}
+
+/// <summary>
+/// Describes the Rates recipe and deployment steps to CrestApps Recipes.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area)]
+public sealed class RecipesSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<IRecipeStep, WorkRolesRecipeStepSchema>();
+        services.AddDeploymentStepSchema<WorkRolesDeploymentStepSchema>();
+    }
+}
+
+/// <summary>
+/// Starts workflows when work roles and rate cards change, and changes them from tasks.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddActivity<WorkRoleChangedEvent, RatesEventDisplayDriver<WorkRoleChangedEvent>>();
+        services.AddActivity<SetWorkRoleActiveTask, RatesTaskDisplayDriver<SetWorkRoleActiveTask>>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WorkRole>, WorkRoleWorkflowHandler>());
+    }
+}
+
+/// <summary>
+/// Describes the Rates workflow activities to CrestApps Recipes.
+/// </summary>
+[RequireFeatures(CrestAppsRecipesConstants.Feature.Area, OrchardCoreFeatureIds.Workflows)]
+public sealed class WorkflowsRecipeSchemaStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddWorkflowActivitySchema<WorkRoleChangedEventSchema>()
+            .AddWorkflowActivitySchema<SetWorkRoleActiveTaskSchema>();
+    }
+}
+
+/// <summary>
+/// Writes changes to work roles and rate cards to the Audit Trail.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.AuditTrail)]
+public sealed class AuditTrailStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddTransient<IConfigureOptions<AuditTrailOptions>, RatesAuditTrailEvents>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WorkRole>, WorkRoleAuditTrailHandler>());
+    }
+}
+
+/// <summary>
+/// Provides the Rates permissions.
+/// </summary>
+internal sealed class RatesPermissionsProvider : IPermissionProvider
+{
+    private readonly IEnumerable<Permission> _allPermissions =
+    [
+        RatesPermissions.ManageRates,
+        RatesPermissions.ViewBillRates,
+        RatesPermissions.ViewCostRates,
+    ];
+
+    /// <inheritdoc/>
+    public Task<IEnumerable<Permission>> GetPermissionsAsync()
+        => Task.FromResult(_allPermissions);
+
+    /// <inheritdoc/>
+    public IEnumerable<PermissionStereotype> GetDefaultStereotypes()
+        =>
+        [
+            new PermissionStereotype
+            {
+                Name = global::OrchardCore.OrchardCoreConstants.Roles.Administrator,
+                Permissions = _allPermissions,
+            },
+        ];
+}
