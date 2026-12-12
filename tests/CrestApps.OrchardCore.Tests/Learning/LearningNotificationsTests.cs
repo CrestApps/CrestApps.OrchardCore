@@ -49,7 +49,6 @@ public sealed class LearningNotificationsTests
             typeof(global::CrestApps.OrchardCore.Learning.Certifications.NotificationsStartup),
             [
                 CertificationsConstants.NotificationTypes.Issued,
-                CertificationsConstants.NotificationTypes.Expiring,
                 CertificationsConstants.NotificationTypes.RenewalOpened,
                 CertificationsConstants.NotificationTypes.Lapsed,
                 CertificationsConstants.NotificationTypes.Revoked,

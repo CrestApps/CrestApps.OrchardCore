@@ -97,7 +97,7 @@ The frameworks are loaded with the Skills import through ContentTransfer (a Mood
 
 | | |
 | --- | --- |
-| Notifications | Certificate issued (and renewed), Certificate expiring (from the Skills reminder days), Certificate renewal open, Certificate lapsed, Certificate revoked. |
+| Notifications | Certificate issued (and renewed), Certificate renewal open, Certificate lapsed, Certificate revoked. The expiry notice comes from Skills, which tells the holder of every certificate at its reminder days (**Certificate expiring**). |
 | Workflows | Certification Renewal Opened and Certification Lapsed events; Start Certification Path task. Skills adds Certificate Issued, Renewed, Revoked, Expiring and Expired. |
 | Reports | **Certification compliance**: who is valid, renewal open, expiring within 30 days, lapsed and in progress, per certification. |
 | Data source | `LearningCertifications` with the `LearningCertificationProgress` data set. |

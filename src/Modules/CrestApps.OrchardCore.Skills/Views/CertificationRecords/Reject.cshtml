@@ -1,0 +1,45 @@
+@model CertificationRecordRejectViewModel
+
+@{
+    var record = Model.Record;
+}
+
+<zone Name="Title">
+    <breadcrumb name="CertificationRecordsReject" title="@T["Reject Certificate"]">
+        <breadcrumb-item id="CertificationRecords" action="Index" controller="CertificationRecords" area="CrestApps.OrchardCore.Skills">@T["Certificates"]</breadcrumb-item>
+        <breadcrumb-item id="CertificationRecordsQueue" action="Queue" controller="CertificationRecords" area="CrestApps.OrchardCore.Skills">@T["Certificates to Check"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" asp-action="Reject" asp-route-id="@Model.Id" class="no-multisubmit">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ReturnUrl" />
+    @Html.ValidationSummary()
+    <div class="card mb-3">
+        <div class="card-header">@T["Certificate"]</div>
+        <div class="card-body">
+            <div class="ocat-wrapper"><span class="ocat-label">@T["Held by"]</span><div class="ocat-end"><span class="form-control-plaintext">@(record.SubjectName ?? record.SubjectId)</span></div></div>
+            <div class="ocat-wrapper"><span class="ocat-label">@T["Certification type"]</span><div class="ocat-end"><span class="form-control-plaintext">@(Model.CertificationName ?? T["Unknown certification"].Value)</span></div></div>
+            @if (!string.IsNullOrEmpty(record.Number))
+            {
+                <div class="ocat-wrapper"><span class="ocat-label">@T["Certificate number"]</span><div class="ocat-end"><span class="form-control-plaintext">@record.Number</span></div></div>
+            }
+            <div class="ocat-wrapper"><span class="ocat-label">@T["Valid until"]</span><div class="ocat-end"><span class="form-control-plaintext">@(record.ExpiresOn?.ToString("d") ?? T["Never expires"].Value)</span></div></div>
+            <div class="ocat-wrapper"><span class="ocat-label">@T["Copy of the certificate"]</span><div class="ocat-end"><span class="form-control-plaintext">
+                @if (string.IsNullOrEmpty(Model.DocumentUrl))
+                {
+                    @T["None attached"]
+                }
+                else
+                {
+                    <a href="@Model.DocumentUrl" target="_blank" rel="noopener"><i class="fa-solid fa-paperclip me-1" aria-hidden="true"></i>@T["Open the copy"]</a>
+                }
+            </span></div></div>
+        </div>
+    </div>
+    <div class="ocat-wrapper"><label asp-for="Reason" class="ocat-label ocat-label-required">@T["Reason"]</label><div class="ocat-end"><textarea asp-for="Reason" class="form-control" rows="3" required></textarea><span class="hint">@T["Say what is wrong, such as an unreadable copy or the wrong certificate. The holder is told, so they can add it again."]</span></div></div>
+    <div class="action-bar-bottom">
+        <button class="btn btn-danger" type="submit">@T["Reject"]</button>
+        <a class="btn btn-secondary cancel" href="@(string.IsNullOrEmpty(Model.ReturnUrl) || !Url.IsLocalUrl(Model.ReturnUrl) ? Url.Action("Queue", "CertificationRecords", new { area = "CrestApps.OrchardCore.Skills" }) : Model.ReturnUrl)">@T["Cancel"]</a>
+    </div>
+</form>
