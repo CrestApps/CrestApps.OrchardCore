@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Models;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.TimeTracker.Core.Indexes;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.YesSql.Core.Services;
@@ -120,7 +121,8 @@ public sealed class TimeApprovalManager : CatalogManager<TimeApproval>
 }
 
 /// <summary>
-/// Stamps when a time approval is made and changed, and refuses one without a person or a period.
+/// Applies the JSON a recipe or deployment plan gives, stamps when a time approval is made and changed, and refuses one
+/// without a person or a period.
 /// </summary>
 public sealed class TimeApprovalHandler : CatalogEntryHandlerBase<TimeApproval>
 {
@@ -136,6 +138,14 @@ public sealed class TimeApprovalHandler : CatalogEntryHandlerBase<TimeApproval>
     }
 
     /// <inheritdoc/>
+    public override Task InitializingAsync(InitializingContext<TimeApproval> context, CancellationToken cancellationToken = default)
+    {
+        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
     public override Task InitializedAsync(InitializedContext<TimeApproval> context, CancellationToken cancellationToken = default)
     {
         context.Model.CreatedUtc = _clock.UtcNow;
@@ -146,6 +156,7 @@ public sealed class TimeApprovalHandler : CatalogEntryHandlerBase<TimeApproval>
     /// <inheritdoc/>
     public override Task UpdatingAsync(UpdatingContext<TimeApproval> context, CancellationToken cancellationToken = default)
     {
+        CatalogDeploymentSerializer.Populate(context.Model, context.Data);
         context.Model.ModifiedUtc = _clock.UtcNow;
 
         return Task.CompletedTask;

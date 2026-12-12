@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Localization;
@@ -18,11 +19,13 @@ public interface IAgreementKind
     /// <summary>
     /// Gets the name people see.
     /// </summary>
+    [JsonIgnore]
     LocalizationSource DisplayName { get; }
 
     /// <summary>
     /// Gets a description for the people who pick it.
     /// </summary>
+    [JsonIgnore]
     LocalizationSource Description { get; }
 }
 
