@@ -23,6 +23,7 @@ internal static class AssetCmdbHarness
             services =>
             {
                 services.AddAssetsCore();
+                services.AddSoftwareLicensesCore();
                 services.AddRecordLinks();
                 services.AddAssetUsage<AssetRecordLinkUsage>();
 
@@ -37,12 +38,16 @@ internal static class AssetCmdbHarness
             async schemaBuilder =>
             {
                 await AssetsIndexSchema.CreateAsync(schemaBuilder);
+                await AssetsIndexSchema.CreateSoftwareAsync(schemaBuilder);
                 await RecordLinkIndexSchema.CreateAsync(schemaBuilder);
             },
             [
                 new AssetTypeIndexProvider(),
                 new AssetIndexProvider(),
                 new AssetMeterReadingIndexProvider(),
+                new AssetExternalKeyIndexProvider(),
+                new SoftwareLicenseIndexProvider(),
+                new SoftwareLicenseAssetIndexProvider(),
                 new RecordLinkIndexProvider(),
             ],
             [AssetsConstants.CollectionName, RecordLinkConstants.CollectionName]);

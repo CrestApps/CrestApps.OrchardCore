@@ -1,0 +1,7 @@
+@using CrestApps.OrchardCore.Assets.Software
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SoftwareLicenseExpiringEvent>
+
+<h4 class="card-title"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> @T["Software License Expiring"]</h4>
+<p>@T["Starts once for each expiry date of a software license, when it is close."]</p>

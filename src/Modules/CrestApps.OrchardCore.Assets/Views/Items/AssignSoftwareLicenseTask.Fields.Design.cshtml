@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Assets.Software
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AssignSoftwareLicenseTask>
+
+<header><h4><i class="fa-solid fa-key" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Assign Software License"])</h4></header>
+<p class="hint">@(Model.Activity.Remove ? T["Removes a software license from an asset."] : T["Installs a software license on an asset, within its seats."])</p>
