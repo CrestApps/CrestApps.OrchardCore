@@ -8,7 +8,7 @@
         AgreementStatus.PendingSignature => T["Pending signature"],
         AgreementStatus.Renewed => T["Renewed"],
         AgreementStatus.Expired => T["Expired"],
-        AgreementStatus.Canceled => T["Cancelled"],
+        AgreementStatus.Canceled => T["Canceled"],
         _ => T["Draft"],
     };
     var css = Model.Value.Status == AgreementStatus.Active ? "text-bg-success" : "text-bg-light border";

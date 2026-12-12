@@ -9,10 +9,12 @@
     var statuses = new[]
     {
         (AgreementStatus.Draft, T["Draft"].Value),
+        (AgreementStatus.PendingSignature, T["Pending signature"].Value),
         (AgreementStatus.Active, T["Active"].Value),
-        (AgreementStatus.Paused, T["Paused"].Value),
+        (AgreementStatus.Paused, T["Suspended"].Value),
         (AgreementStatus.Expired, T["Expired"].Value),
         (AgreementStatus.Canceled, T["Canceled"].Value),
+        (AgreementStatus.Renewed, T["Renewed"].Value),
     };
 }
 
