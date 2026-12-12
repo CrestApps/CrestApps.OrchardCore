@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@model TicketTemplateViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="FieldValues" class="ocat-label">@T["Field values"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="FieldValues" class="form-control code" rows="6" spellcheck="false"></textarea>
+        <span asp-validation-for="FieldValues" class="text-danger"></span>
+        <span class="hint">@T["The ticket type's field values as JSON, the way the content item holds them, such as {0}.", "{ \"Ticket\": { \"Model\": { \"Text\": \"Dell 7440\" } } }"]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Checklist" class="ocat-label">@T["Checklist"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Checklist" class="form-control" rows="5"></textarea>
+        <span class="hint">@T["One item per line. A ticket opened from the template gets the checklist as an internal note."]</span>
+    </div>
+</div>

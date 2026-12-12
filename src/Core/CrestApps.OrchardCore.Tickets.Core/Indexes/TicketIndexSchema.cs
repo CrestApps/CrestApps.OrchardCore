@@ -98,6 +98,18 @@ public static class TicketIndexSchema
         await CreateBacklogIndexAsync(schemaBuilder);
     }
 
+    /// <summary>
+    /// Creates the index of a settings record added by a feature of its own, such as the ticket templates, in the service
+    /// desk's collection.
+    /// </summary>
+    /// <typeparam name="TIndex">The record's index.</typeparam>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <param name="indexName">The name of the database index on its id.</param>
+    /// <returns>A task that completes when the table exists.</returns>
+    public static Task CreateSettingsRecordIndexTableAsync<TIndex>(ISchemaBuilder schemaBuilder, string indexName)
+        where TIndex : TicketSettingsRecordIndex
+        => CreateSettingsRecordIndexAsync<TIndex>(schemaBuilder, indexName);
+
     private static async Task CreateSettingsRecordIndexAsync<TIndex>(ISchemaBuilder schemaBuilder, string indexName)
         where TIndex : TicketSettingsRecordIndex
     {

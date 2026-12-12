@@ -777,14 +777,14 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | WP01 Foundations | P1 | WP00 | Done | — |
 | WP02 Boards | P1 | WP00 | Done | — |
 | WP03 Rates and PSA skeleton | P2 | WP01 | Done | — |
-| WP04 Service operations | P3 | WP03 | In progress | — |
-| WP05 E-mail | P3 | WP03, #817 | In progress | — |
-| WP06 Agreements | P4 | WP03 | In progress | — |
-| WP07 Quotes | P4 | WP06 | Not started | — |
-| WP08 Time approval | P5 | WP06 | Not started | — |
+| WP04 Service operations | P3 | WP03 | Done | — |
+| WP05 E-mail | P3 | WP03, #817 | Done | — |
+| WP06 Agreements | P4 | WP03 | Done | — |
+| WP07 Quotes | P4 | WP06 | In progress | — |
+| WP08 Time approval | P5 | WP06 | In progress | — |
 | WP09 Projects | P5 | WP08, WP02 | Not started | — |
 | WP10 Resource planning | P5 | WP09 | Not started | — |
-| WP11 CMDB and changes | P6 | WP06, #1379 | Not started | — |
+| WP11 CMDB and changes | P6 | WP06, #1379 | In progress | — |
 | WP12 Procurement | P6 | WP07 | Not started | — |
 | WP13 Billing review and expenses | P7 | WP08, WP09 | Not started | — |
 | WP14 Accounting and portal v2 | P7 | WP13 | Not started | — |

@@ -1,0 +1,32 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+
+@model TicketTemplateChoiceViewModel
+
+<zone Name="Title">
+    <breadcrumb name="TicketTemplatesChoose" title="@T["New From Template"]">
+        <breadcrumb-item id="Tickets" action="Index" controller="Tickets" area="CrestApps.OrchardCore.Tickets">@T["Tickets"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+@if (Model.Templates.Count == 0)
+{
+    <div class="alert alert-info">@T["There are no ticket templates you can open a ticket from yet."]</div>
+}
+else
+{
+    <div class="list-group">
+        @foreach (var template in Model.Templates)
+        {
+            <a class="list-group-item list-group-item-action" asp-action="Create" asp-controller="Tickets" asp-route-contentType="@template.ContentType" asp-route-templateId="@template.Id">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">@template.Name</span>
+                    <span class="badge ta-badge fw-normal">@template.TypeName</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(template.Description))
+                {
+                    <div class="text-muted small">@template.Description</div>
+                }
+            </a>
+        }
+    </div>
+}

@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Escalations
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<TicketEscalationChainDeletedEvent>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-stairs" aria-hidden="true"></i>
+    @T["Escalation Chain Deleted"]
+</h4>
+<p>@T["Starts when an escalation chain is deleted. Input: ChainId, Name, DeskId and Enabled."]</p>

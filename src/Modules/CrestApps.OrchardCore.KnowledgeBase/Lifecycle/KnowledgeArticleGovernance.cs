@@ -1,0 +1,266 @@
+using System.Text.Json.Nodes;
+using CrestApps.OrchardCore.ContentFields.Taxonomies;
+using CrestApps.OrchardCore.KnowledgeBase.Indexes;
+using CrestApps.OrchardCore.KnowledgeBase.Models;
+using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.DisplayManagement.Notify;
+
+namespace CrestApps.OrchardCore.KnowledgeBase.Lifecycle;
+
+/// <summary>
+/// Asks approval to publish an article of a governed category. The Knowledge Base Lifecycle feature implements it with
+/// Approvals when that feature is on; without one, governed articles publish as any other.
+/// </summary>
+public interface IKnowledgeArticleApprovalGateway
+{
+    /// <summary>
+    /// Asks approval to publish an article.
+    /// </summary>
+    /// <param name="article">The article's version to publish.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>Why it couldn't be asked, or none when it was.</returns>
+    Task<IReadOnlyList<string>> RequestAsync(ContentItem article, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Told when an article moves to another state, after the work: workflows react to it.
+/// </summary>
+public interface IKnowledgeArticleLifecycleObserver
+{
+    /// <summary>
+    /// An article moved to another state.
+    /// </summary>
+    /// <param name="article">The article.</param>
+    /// <param name="previous">The state it had.</param>
+    /// <param name="current">The state it has.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    Task StateChangedAsync(ContentItem article, KnowledgeArticleState previous, KnowledgeArticleState current, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
+    /// An article is due for review and its owner was reminded.
+    /// </summary>
+    /// <param name="article">The article.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    Task ReviewDueAsync(ContentItem article, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+}
+
+/// <summary>
+/// The articles of the request that may publish or be retired: one approved to publish (the approval publishes it), one
+/// being retired. Kept for the request.
+/// </summary>
+public sealed class KnowledgeArticlePublishGate
+{
+    private readonly HashSet<string> _approved = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _retiring = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Lets an article publish in this request although its category is governed.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    public void Approve(string contentItemId) => _approved.Add(contentItemId);
+
+    /// <summary>
+    /// Gets whether an article may publish although its category is governed.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <returns>Whether it may.</returns>
+    public bool IsApproved(string contentItemId) => _approved.Contains(contentItemId);
+
+    /// <summary>
+    /// Marks an article as being retired, so its unpublishing retires it.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    public void Retire(string contentItemId) => _retiring.Add(contentItemId);
+
+    /// <summary>
+    /// Gets whether an article is being retired.
+    /// </summary>
+    /// <param name="contentItemId">The article.</param>
+    /// <returns>Whether it is.</returns>
+    public bool IsRetiring(string contentItemId) => _retiring.Contains(contentItemId);
+}
+
+/// <summary>
+/// Reads whether an article's category is governed: the category or one above it carries
+/// <see cref="KnowledgeCategoryGovernancePart.RequiresApproval"/>.
+/// </summary>
+public class KnowledgeArticleGovernance
+{
+    private readonly IServiceProvider _services;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="KnowledgeArticleGovernance"/> class.
+    /// </summary>
+    /// <param name="services">The services; the content manager is resolved when used, as a content handler uses this
+    /// class and the content manager is built from the content handlers.</param>
+    public KnowledgeArticleGovernance(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    /// <summary>
+    /// Returns whether publishing an article needs approval.
+    /// </summary>
+    /// <param name="article">The article.</param>
+    /// <returns>Whether its category, or one above it, is governed.</returns>
+    public virtual async Task<bool> IsGovernedAsync(ContentItem article)
+    {
+        var termId = KnowledgeArticleIndexProvider.CategoryOf(article);
+
+        if (string.IsNullOrEmpty(termId)
+            || ((JsonObject)article.Content)?[article.ContentType]?[KnowledgeBaseConstants.CategoryField]?["TaxonomyContentItemId"]?.GetValue<string>() is not { Length: > 0 } taxonomyId
+            || await _services.GetRequiredService<IContentManager>().GetAsync(taxonomyId, VersionOptions.Published) is not { } taxonomy)
+        {
+            return false;
+        }
+
+        var tree = TaxonomyTermTree.From(taxonomy);
+        var node = tree.Nodes.FirstOrDefault(candidate => candidate.Id == termId);
+
+        if (node is null)
+        {
+            return false;
+        }
+
+        var byId = tree.Nodes.ToDictionary(candidate => candidate.Id, StringComparer.Ordinal);
+
+        foreach (var id in new[] { node.Id }.Concat(node.AncestorIds ?? []))
+        {
+            if (byId.GetValueOrDefault(id)?.Content?[KnowledgeLifecycleConstants.GovernancePartName]?["RequiresApproval"] is JsonValue value
+                && value.TryGetValue<bool>(out var requiresApproval)
+                && requiresApproval)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+/// <summary>
+/// Keeps an article's lifecycle state with its publishing: publishing an article of a governed category is held for
+/// approval (it is in review meanwhile) unless the approval publishes it; a published article is Published; an article
+/// unpublished to retire it is Retired, otherwise a Draft again.
+/// </summary>
+public sealed class KnowledgeArticleLifecycleHandler : ContentHandlerBase
+{
+    private readonly KnowledgeArticleGovernance _governance;
+    private readonly KnowledgeArticlePublishGate _gate;
+    private readonly IServiceProvider _services;
+    private readonly ILogger _logger;
+
+    internal readonly IHtmlLocalizer H;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="KnowledgeArticleLifecycleHandler"/> class.
+    /// </summary>
+    public KnowledgeArticleLifecycleHandler(
+        KnowledgeArticleGovernance governance,
+        KnowledgeArticlePublishGate gate,
+        IServiceProvider services,
+        ILogger<KnowledgeArticleLifecycleHandler> logger,
+        IHtmlLocalizer<KnowledgeArticleLifecycleHandler> htmlLocalizer)
+    {
+        _governance = governance;
+        _gate = gate;
+        _services = services;
+        _logger = logger;
+        H = htmlLocalizer;
+    }
+
+    /// <inheritdoc/>
+    public override async Task PublishingAsync(PublishContentContext context)
+    {
+        var article = context.ContentItem;
+
+        if (!article.Has<KnowledgeArticlePart>() || !article.Has<KnowledgeArticleLifecyclePart>())
+        {
+            return;
+        }
+
+        var part = article.GetOrCreate<KnowledgeArticleLifecyclePart>();
+
+        if (!_gate.IsApproved(article.ContentItemId)
+            && _services.GetService<IKnowledgeArticleApprovalGateway>() is { } gateway
+            && await _governance.IsGovernedAsync(article))
+        {
+            // Held: the approval publishes it. It is in review meanwhile, unless the request was refused.
+            context.Cancel = true;
+
+            var errors = await gateway.RequestAsync(article);
+            var previous = part.State;
+
+            part.State = errors.Count == 0 ? KnowledgeArticleState.InReview : part.State;
+            article.Apply(part);
+            await _services.GetRequiredService<IContentManager>().UpdateAsync(article);
+
+            if (_services.GetService<INotifier>() is { } notifier)
+            {
+                await (errors.Count == 0
+                    ? notifier.WarningAsync(H["The article's category needs approval before it is published. Approval was asked; the article is published once approved."])
+                    : notifier.ErrorAsync(H["The article's category needs approval before it is published, and approval couldn't be asked: {0}", string.Join(" ", errors)]));
+            }
+
+            await TellAsync(article, previous, part.State);
+
+            return;
+        }
+
+        var before = part.State;
+
+        part.State = KnowledgeArticleState.Published;
+        article.Apply(part);
+
+        await TellAsync(article, before, part.State);
+    }
+
+    /// <inheritdoc/>
+    public override async Task UnpublishedAsync(PublishContentContext context)
+    {
+        var article = context.ContentItem;
+
+        if (!article.Has<KnowledgeArticleLifecyclePart>())
+        {
+            return;
+        }
+
+        // The latest version keeps the state.
+        var contentManager = _services.GetRequiredService<IContentManager>();
+        var latest = await contentManager.GetAsync(article.ContentItemId, VersionOptions.Latest) ?? article;
+        var part = latest.GetOrCreate<KnowledgeArticleLifecyclePart>();
+        var before = part.State;
+
+        part.State = _gate.IsRetiring(article.ContentItemId) ? KnowledgeArticleState.Retired : KnowledgeArticleState.Draft;
+        latest.Apply(part);
+        await contentManager.UpdateAsync(latest);
+
+        await TellAsync(latest, before, part.State);
+    }
+
+    private async Task TellAsync(ContentItem article, KnowledgeArticleState previous, KnowledgeArticleState current)
+    {
+        if (previous == current)
+        {
+            return;
+        }
+
+        foreach (var observer in _services.GetServices<IKnowledgeArticleLifecycleObserver>())
+        {
+            try
+            {
+                await observer.StateChangedAsync(article, previous, current);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogError(exception, "A knowledge article lifecycle observer failed.");
+            }
+        }
+    }
+}

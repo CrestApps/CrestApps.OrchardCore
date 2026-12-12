@@ -190,6 +190,7 @@ public sealed class TicketsController : Controller
             if (await _authorizationService.AuthorizeAsync(User, TicketsPermissions.ForDesk(TicketOperation.Reply, desk)))
             {
                 form.CanCreate = true;
+                form.CanCreateFromTemplate = _serviceProvider.GetService<ITicketTemplateService>() is not null;
 
                 break;
             }
@@ -315,9 +316,23 @@ public sealed class TicketsController : Controller
     /// <param name="accountId">The account, when started from an account.</param>
     /// <returns>The page.</returns>
     [Admin("tickets/new/{contentType?}", "TicketsCreate")]
-    public async Task<IActionResult> Create(string contentType = null, string requester = null, string accountId = null, string conversation = null)
+    public async Task<IActionResult> Create(string contentType = null, string requester = null, string accountId = null, string conversation = null, string templateId = null)
     {
         var model = new TicketCreateViewModel { ContentType = contentType, Requester = requester, AccountId = accountId };
+
+        // Opened from a ticket template (Ticket Templates feature): the form is the template's ticket type, filled from it.
+        var templates = _serviceProvider.GetService<ITicketTemplateService>();
+        var template = templates is null ? null : await templates.FindAsync(templateId, HttpContext.RequestAborted);
+
+        if (template is not null && (string.IsNullOrEmpty(contentType) || string.Equals(contentType, template.TicketType, StringComparison.OrdinalIgnoreCase)))
+        {
+            contentType = model.ContentType = template.TicketType;
+            model.TemplateId = template.ItemId;
+            model.Body = template.Body;
+            model.PriorityId = template.PriorityId;
+            model.DeskId = template.DeskId;
+            model.CategoryId = template.CategoryId;
+        }
 
         // The type is chosen once, before the form: the form is that type's, and it can't change there.
         if (string.IsNullOrEmpty(contentType))
@@ -349,6 +364,12 @@ public sealed class TicketsController : Controller
         }
 
         var ticket = await _contentManager.NewAsync(model.ContentType);
+
+        if (template is not null && templates.ApplyFields(template, ticket) && !string.IsNullOrWhiteSpace(template.Subject))
+        {
+            model.Subject = template.Subject;
+            ticket.Alter<global::OrchardCore.Title.Models.TitlePart>(title => title.Title = template.Subject);
+        }
 
         // Started from a messaging conversation: the customer, a subject and the latest messages are filled in.
         if (!string.IsNullOrEmpty(conversation)
@@ -471,7 +492,7 @@ public sealed class TicketsController : Controller
             return View(model);
         }
 
-        var result = await _tickets.CreateAsync(new TicketCreateRequest
+        var request = new TicketCreateRequest
         {
             Ticket = ticket,
             ContentType = model.ContentType,
@@ -489,7 +510,28 @@ public sealed class TicketsController : Controller
             AccountId = model.AccountId,
             Channel = TicketsConstants.Channels.Agent,
             CreatedBy = CurrentParty(),
-        }, cancellationToken);
+        };
+
+        // A ticket opened from a template gets its starting status, checklist and child tickets too.
+        var templates = string.IsNullOrEmpty(model.TemplateId) ? null : _serviceProvider.GetService<ITicketTemplateService>();
+        var template = templates is null ? null : await templates.FindAsync(model.TemplateId, cancellationToken);
+        TicketResult result;
+
+        if (template is not null)
+        {
+            var fromTemplate = await templates.ApplyAsync(template, request, Actor(), cancellationToken);
+
+            result = new TicketResult { Ticket = fromTemplate.Ticket, Errors = fromTemplate.Errors };
+
+            foreach (var warning in fromTemplate.Warnings)
+            {
+                await _notifier.WarningAsync(new LocalizedHtmlString(warning, warning));
+            }
+        }
+        else
+        {
+            result = await _tickets.CreateAsync(request, cancellationToken);
+        }
 
         if (!result.Succeeded)
         {

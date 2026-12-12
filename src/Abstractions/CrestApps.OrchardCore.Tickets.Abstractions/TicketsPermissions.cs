@@ -38,6 +38,30 @@ public static class TicketsPermissions
         [ManageTicketBoards]);
 
     /// <summary>
+    /// Create, change and delete ticket templates.
+    /// </summary>
+    public static readonly Permission ManageTicketTemplates = new(
+        "ManageTicketTemplates",
+        LocalizationSource.Create("Manage ticket templates", typeof(TicketsPermissions)),
+        [ManageTicketSettings]);
+
+    /// <summary>
+    /// Create, change, pause and delete recurring ticket schedules.
+    /// </summary>
+    public static readonly Permission ManageRecurringTickets = new(
+        "ManageRecurringTickets",
+        LocalizationSource.Create("Manage recurring tickets", typeof(TicketsPermissions)),
+        [ManageTicketSettings]);
+
+    /// <summary>
+    /// Create, change and delete the escalation chains of desks.
+    /// </summary>
+    public static readonly Permission ManageEscalations = new(
+        "ManageEscalations",
+        LocalizationSource.Create("Manage ticket escalation chains", typeof(TicketsPermissions)),
+        [ManageTicketSettings]);
+
+    /// <summary>
     /// View every ticket.
     /// </summary>
     public static readonly Permission ViewAllTickets = new(

@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<CreateTicketFromTemplateTask>
+
+<h4 class="card-title">
+    <i class="fa-solid fa-file-import" aria-hidden="true"></i>
+    @T["Create Ticket From Template"]
+</h4>
+<p>@T["Opens a ticket from a ticket template, with its child tickets, checklist and starting status."]</p>

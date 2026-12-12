@@ -53,6 +53,15 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         // WP05: e-mail to tickets (brings the e-mail messaging channel along).
         CrestApps.OrchardCore.Tickets.Email.TicketsEmailConstants.Feature,
         CrestApps.OrchardCore.Agreements.AgreementsConstants.Features.Billing,
+
+        // WP04 service operations: templates, recurring tickets, the knowledge base lifecycle and the client portal.
+        TicketsConstants.Features.Templates,
+        TicketsConstants.Features.Recurring,
+        global::CrestApps.OrchardCore.KnowledgeBase.Lifecycle.KnowledgeLifecycleConstants.Feature,
+        global::CrestApps.OrchardCore.Psa.Portal.PsaPortalConstants.Feature,
+
+        // The ticket reports, such as Ticket Service Level Attainment.
+        global::CrestApps.OrchardCore.Reports.ReportsConstants.Feature,
     ];
 
     private IPlaywright _playwright;
@@ -149,6 +158,21 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         UserName = PsaTestHost.AdminUserName;
         Password = PsaTestHost.AdminPassword;
     }
+
+    /// <summary>
+    /// Gets whether the site is hosted by the run, so a test can run code inside it (<see cref="InSiteAsync{T}"/>).
+    /// </summary>
+    public bool IsHosted => _host is not null;
+
+    /// <summary>
+    /// Runs code inside the hosted site's Default tenant, as a background job of it would, such as moving a timer's
+    /// warning point into the past instead of waiting for it.
+    /// </summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="operation">The operation.</param>
+    /// <returns>The operation's result.</returns>
+    public Task<T> InSiteAsync<T>(Func<IServiceProvider, Task<T>> operation)
+        => _host is null ? throw new InvalidOperationException("The site isn't hosted by the run.") : _host.InTenantAsync(Tenant, operation);
 
     /// <summary>
     /// Skips the calling test when there is no browser.
