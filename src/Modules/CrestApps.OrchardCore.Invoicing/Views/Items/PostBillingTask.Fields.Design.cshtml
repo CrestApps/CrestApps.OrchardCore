@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<PostBillingTask>
+
+<header><h4><i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Post Billing"])</h4></header>
+<p class="hint">@T["Posts the approved billable items up to a cut-off day onto draft invoices."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.CutOffDate))
+{
+    <p class="small mb-0">@T["Cut-off day: {0}", Model.Activity.CutOffDate]</p>
+}

@@ -104,6 +104,10 @@
         "Controller": "PsaPortal",
         "Action": "Index"
       },
+      "BillingReviewSettings": {
+        "DefaultGroupingPolicy": "Agreement",
+        "DefaultCutOffDays": 0
+      },
       "SessionPolicySettings": {
         "IdleMinutes": 30,
         "AbsoluteHours": 12,

@@ -36,7 +36,7 @@ public sealed class BillingReviewMigrations : DataMigration
     }
 
     /// <summary>
-    /// Creates the billing review index table and its indexes.
+    /// Creates the billing review index table, the posting rule index table, and their indexes.
     /// </summary>
     /// <param name="schemaBuilder">The schema builder.</param>
     /// <returns>A task.</returns>
@@ -87,6 +87,21 @@ public sealed class BillingReviewMigrations : DataMigration
 
         await schemaBuilder.AlterIndexTableAsync<BillableItemReviewIndex>(table => table
             .CreateIndex("IDX_BillableItemReviewIndex_Source", "SourceType", "ReviewState", "DocumentId"),
+            collection: InvoicingConstants.CollectionName);
+
+        await schemaBuilder.CreateMapIndexTableAsync<BillingPostingRuleIndex>(table => table
+            .Column<string>("ItemId", column => column.WithLength(InvoiceIndexProvider.IdLength))
+            .Column<string>("Name", column => column.Nullable().WithLength(InvoiceIndexProvider.TextLength))
+            .Column<string>("SourceType", column => column.Nullable().WithLength(BillableItemReviewIndexProvider.KindLength))
+            .Column<bool>("Enabled"),
+            collection: InvoicingConstants.CollectionName);
+
+        await schemaBuilder.AlterIndexTableAsync<BillingPostingRuleIndex>(table => table
+            .CreateIndex("IDX_BillingPostingRuleIndex_ItemId", "ItemId", "DocumentId"),
+            collection: InvoicingConstants.CollectionName);
+
+        await schemaBuilder.AlterIndexTableAsync<BillingPostingRuleIndex>(table => table
+            .CreateIndex("IDX_BillingPostingRuleIndex_Enabled", "Enabled", "Name", "DocumentId"),
             collection: InvoicingConstants.CollectionName);
     }
 }
