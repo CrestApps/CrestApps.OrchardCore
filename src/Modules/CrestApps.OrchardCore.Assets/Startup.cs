@@ -38,7 +38,7 @@ using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
-using OrchardCore.Environment.Shell.Configuration;
+using Microsoft.Extensions.Options;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -52,17 +52,6 @@ namespace CrestApps.OrchardCore.Assets;
 /// </summary>
 public sealed class Startup : StartupBase
 {
-    private readonly IShellConfiguration _shellConfiguration;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="Startup"/> class.
-    /// </summary>
-    /// <param name="shellConfiguration">The tenant's configuration.</param>
-    public Startup(IShellConfiguration shellConfiguration)
-    {
-        _shellConfiguration = shellConfiguration;
-    }
-
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
@@ -89,7 +78,7 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<AssetsAdminMenu>();
 
         // Warranty and license expiry notices, once for each end date; the lead days come from CrestApps:Assets.
-        services.Configure<AssetExpiryOptions>(_shellConfiguration.GetSection("CrestApps:Assets"));
+        services.AddTransient<IConfigureOptions<AssetExpiryOptions>, AssetExpiryOptionsConfiguration>();
         services.AddSingleton<IBackgroundTask, AssetExpiryBackgroundTask>();
     }
 
@@ -307,6 +296,21 @@ public sealed class SoftwareDataSourcesStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
         => services.AddScoped<IAssetsReportDataSet, SoftwareLicensesDataSet>();
+}
+
+/// <summary>
+/// Registers Asset Discovery: the upsert of discovered devices by external key, and the hourly run of the discovery
+/// sources other modules register.
+/// </summary>
+[Feature(AssetsConstants.Features.Discovery)]
+public sealed class DiscoveryStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.TryAddScoped<IAssetDiscoveryService, AssetDiscoveryService>();
+        services.AddSingleton<IBackgroundTask, AssetDiscoveryBackgroundTask>();
+    }
 }
 
 /// <summary>

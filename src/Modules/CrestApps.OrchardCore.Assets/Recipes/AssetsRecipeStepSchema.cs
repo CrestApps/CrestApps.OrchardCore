@@ -44,6 +44,7 @@ internal sealed class AssetsRecipeStepSchema : IRecipeStep
             ("Name", Text("The type name.")),
             ("Category", Enum<AssetCategory>("What kind of asset it is.")),
             ("Description", Text("What the type is.")),
+            ("CountsOnAgreements", Flag("Whether its active assets count toward an agreement's Assets of the account quantity.")),
             ("Attributes", Array(attribute, "The attributes its assets have.")),
             ("Meters", Array(meter, "The meters its assets are read on.")));
     }

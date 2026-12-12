@@ -28,7 +28,7 @@ internal sealed class AssetTypeEditDisplayDriver : DisplayDriver<AssetTypeEditVi
 
     public override async Task<IDisplayResult> UpdateAsync(AssetTypeEditViewModel model, UpdateEditorContext context)
     {
-        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.Name, m => m.Category, m => m.Description, m => m.Attributes, m => m.Meters);
+        await context.Updater.TryUpdateModelAsync(model, Prefix, m => m.Name, m => m.Category, m => m.Description, m => m.CountsOnAgreements, m => m.Attributes, m => m.Meters);
 
         return Edit(model, context);
     }
@@ -45,6 +45,7 @@ internal sealed class AssetTypeEditDisplayDriver : DisplayDriver<AssetTypeEditVi
         model.Name = source.Name;
         model.Category = source.Category;
         model.Description = source.Description;
+        model.CountsOnAgreements = source.CountsOnAgreements;
         model.Attributes = source.Attributes;
         model.Meters = source.Meters;
     }

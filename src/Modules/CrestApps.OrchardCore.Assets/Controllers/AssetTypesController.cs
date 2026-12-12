@@ -125,6 +125,7 @@ public sealed class AssetTypesController : Controller
             Name = item.Name,
             Category = item.Category,
             Description = item.Description,
+            CountsOnAgreements = item.CountsOnAgreements,
             Attributes = [.. item.Attributes.Select(attribute => new AssetAttributeEditModel { Name = attribute.Name, Kind = attribute.Kind })],
             Meters = [.. item.Meters.Select(meter => new MeterEditModel { Name = meter.Name, Unit = meter.Unit, Cumulative = meter.Cumulative })],
         };
@@ -163,6 +164,7 @@ public sealed class AssetTypesController : Controller
         item.Name = form.Name?.Trim();
         item.Category = form.Category;
         item.Description = string.IsNullOrWhiteSpace(form.Description) ? null : form.Description.Trim();
+        item.CountsOnAgreements = form.CountsOnAgreements;
         item.Attributes = [.. (form.Attributes ?? []).Where(row => !string.IsNullOrWhiteSpace(row.Name)).Select(row => new AssetAttributeDefinition { Name = row.Name, Kind = row.Kind })];
         item.Meters = [.. (form.Meters ?? []).Where(row => !string.IsNullOrWhiteSpace(row.Name)).Select(row => new MeterDefinition { Name = row.Name, Unit = row.Unit, Cumulative = row.Cumulative })];
 

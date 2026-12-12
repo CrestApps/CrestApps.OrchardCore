@@ -204,6 +204,29 @@ public sealed class AssetStore : DocumentCatalog<Asset, AssetIndex>
     }
 
     /// <summary>
+    /// Lists an owner's assets, ordered by name, in the database.
+    /// </summary>
+    /// <param name="ownerKind">The kind of owner.</param>
+    /// <param name="ownerId">The owner.</param>
+    /// <param name="take">The most to list.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The assets.</returns>
+    public async Task<IReadOnlyList<Asset>> ListByOwnerAsync(AssetOwnerKind ownerKind, string ownerId, int take, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(ownerId) || take <= 0)
+        {
+            return [];
+        }
+
+        var kind = ownerKind.ToString();
+
+        return await LoadedAsync(await Session.Query<Asset, AssetIndex>(index => index.OwnerKind == kind && index.OwnerId == ownerId, collection: CollectionName)
+            .OrderBy(index => index.Name)
+            .Take(take)
+            .ListAsync(cancellationToken));
+    }
+
+    /// <summary>
     /// Lists the assets whose warranty ends between two days, both included, in the database.
     /// </summary>
     /// <param name="from">The first day.</param>
