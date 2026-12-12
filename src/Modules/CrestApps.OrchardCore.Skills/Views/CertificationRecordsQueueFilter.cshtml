@@ -1,0 +1,14 @@
+@{
+    var filters = (SkillsListViewModel)Model.ViewModel;
+}
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<div class="btn-group filter">
+    <select name="certificationId" form="certificates-queue-filter" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Certification"]" data-dropdown-align-right="auto" aria-label="@T["Certification"]" onchange="this.form.submit()">
+        <option value="">@T["All certifications"]</option>
+        @foreach (var option in filters.CertificationOptions)
+        {
+            <option value="@option.Value" selected="@option.Selected">@option.Text</option>
+        }
+    </select>
+</div>

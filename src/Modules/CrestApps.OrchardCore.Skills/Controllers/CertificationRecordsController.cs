@@ -1,7 +1,5 @@
 using System.Security.Claims;
-using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Attachments.Services;
-using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Skills.ViewModels;
@@ -29,7 +27,8 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Skills.Controllers;
 
 /// <summary>
-/// The certificates people hold: the list with its filters, the editor, checking and withdrawing.
+/// The certificates people hold: the list with its filters, the queue of certificates waiting for a check, the editor,
+/// checking, turning down and withdrawing.
 /// </summary>
 public sealed class CertificationRecordsController : Controller
 {
@@ -45,7 +44,7 @@ public sealed class CertificationRecordsController : Controller
     private readonly IDisplayManager<CertificationRecordEditViewModel> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
     private readonly IAttachmentService _attachmentService;
-    private readonly IOptions<AttachmentOptions> _attachmentOptions;
+    private readonly CertificateDocumentUploader _documentUploader;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -63,7 +62,7 @@ public sealed class CertificationRecordsController : Controller
     /// <param name="displayManager">The display manager of the certificate editor.</param>
     /// <param name="updateModelAccessor">The update model accessor.</param>
     /// <param name="attachmentService">The attachment service, which keeps the copies of certificates.</param>
-    /// <param name="attachmentOptions">The upload policy of attachments.</param>
+    /// <param name="documentUploader">Attaches the copies of certificates.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public CertificationRecordsController(
@@ -77,7 +76,7 @@ public sealed class CertificationRecordsController : Controller
         IDisplayManager<CertificationRecordEditViewModel> displayManager,
         IUpdateModelAccessor updateModelAccessor,
         IAttachmentService attachmentService,
-        IOptions<AttachmentOptions> attachmentOptions,
+        CertificateDocumentUploader documentUploader,
         IHtmlLocalizer<CertificationRecordsController> htmlLocalizer,
         IStringLocalizer<CertificationRecordsController> stringLocalizer)
     {
@@ -91,7 +90,7 @@ public sealed class CertificationRecordsController : Controller
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
         _attachmentService = attachmentService;
-        _attachmentOptions = attachmentOptions;
+        _documentUploader = documentUploader;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -150,6 +149,53 @@ public sealed class CertificationRecordsController : Controller
 
         model.CertificationOptions = await CertificationOptionsAsync(model.CertificationId);
         model.StatusOptions = StatusOptions(model.Status);
+
+        return View(model);
+    }
+
+    /// <summary>
+    /// Lists the certificates waiting for a check, such as the ones people added themselves, so they are checked or
+    /// turned down.
+    /// </summary>
+    /// <param name="model">The filters.</param>
+    /// <param name="pagerParameters">The pager parameters.</param>
+    /// <param name="pagerOptions">The pager options.</param>
+    /// <param name="shapeFactory">The shape factory.</param>
+    /// <returns>The queue.</returns>
+    [Admin("certificates/queue", "CertificationRecordsQueue")]
+    public async Task<IActionResult> Queue(
+        SkillsListViewModel model,
+        PagerParameters pagerParameters,
+        [FromServices] IOptions<PagerOptions> pagerOptions,
+        [FromServices] IShapeFactory shapeFactory)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills))
+        {
+            return Forbid();
+        }
+
+        var pager = new Pager(pagerParameters, pagerOptions.Value);
+        var query = new CertificationRecordQuery
+        {
+            Search = model.Search,
+            CertificationId = string.IsNullOrEmpty(model.CertificationId) ? null : model.CertificationId,
+            Status = CertificationStatus.Pending,
+        };
+
+        var (count, records) = await _recordService.PageAsync(query, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
+
+        model.Status = nameof(CertificationStatus.Pending);
+        model.List = new AdminListContext<CertificationRecord>
+        {
+            Source = records.ToList(),
+            Pager = await shapeFactory.PagerAsync(pager, count, new RouteValueDictionary
+            {
+                { "search", model.Search },
+                { "certificationId", model.CertificationId },
+            }),
+        };
+
+        model.CertificationOptions = await CertificationOptionsAsync(model.CertificationId);
 
         return View(model);
     }
@@ -349,10 +395,11 @@ public sealed class CertificationRecordsController : Controller
     /// Marks a certificate as checked.
     /// </summary>
     /// <param name="id">The record id.</param>
+    /// <param name="returnUrl">The local page to go back to, such as the queue; the list by default.</param>
     /// <returns>A redirect to the list.</returns>
     [HttpPost]
     [Admin("certificates/verify/{id}", "CertificationRecordsVerify")]
-    public async Task<IActionResult> Verify(string id)
+    public async Task<IActionResult> Verify(string id, string returnUrl)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills))
         {
@@ -373,17 +420,69 @@ public sealed class CertificationRecordsController : Controller
             }
         }
 
-        return RedirectToAction(nameof(Index));
+        return BackTo(returnUrl);
+    }
+
+    /// <summary>
+    /// Shows the page that turns down a certificate waiting for a check, with the reason the holder is told.
+    /// </summary>
+    /// <param name="id">The record id.</param>
+    /// <param name="returnUrl">The local page to go back to, such as the queue.</param>
+    /// <returns>The page.</returns>
+    [Admin("certificates/reject/{id}", "CertificationRecordsReject")]
+    public async Task<IActionResult> Reject(string id, string returnUrl)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills))
+        {
+            return Forbid();
+        }
+
+        var model = new CertificationRecordRejectViewModel { Id = id, ReturnUrl = returnUrl };
+
+        return await RejectViewAsync(model);
+    }
+
+    /// <summary>
+    /// Turns down a certificate waiting for a check and tells its holder why.
+    /// </summary>
+    /// <param name="model">The certificate and the reason.</param>
+    /// <returns>A redirect back, or the page with errors.</returns>
+    [HttpPost]
+    [ActionName(nameof(Reject))]
+    [Admin("certificates/reject/{id}", "CertificationRecordsReject")]
+    public async Task<IActionResult> RejectPost(CertificationRecordRejectViewModel model)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills))
+        {
+            return Forbid();
+        }
+
+        var result = await _recordService.RejectAsync(model.Id, User.Identity?.Name, model.Reason, HttpContext.RequestAborted);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(nameof(model.Reason), error);
+            }
+
+            return await RejectViewAsync(model);
+        }
+
+        await _notifier.SuccessAsync(H["The certificate was not accepted. Its holder is told why."]);
+
+        return BackTo(model.ReturnUrl);
     }
 
     /// <summary>
     /// Withdraws a certificate.
     /// </summary>
     /// <param name="id">The record id.</param>
+    /// <param name="returnUrl">The local page to go back to; the list by default.</param>
     /// <returns>A redirect to the list.</returns>
     [HttpPost]
     [Admin("certificates/revoke/{id}", "CertificationRecordsRevoke")]
-    public async Task<IActionResult> Revoke(string id)
+    public async Task<IActionResult> Revoke(string id, string returnUrl)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills))
         {
@@ -397,17 +496,18 @@ public sealed class CertificationRecordsController : Controller
             await _notifier.SuccessAsync(H["The certificate has been withdrawn."]);
         }
 
-        return RedirectToAction(nameof(Index));
+        return BackTo(returnUrl);
     }
 
     /// <summary>
     /// Deletes a certificate.
     /// </summary>
     /// <param name="id">The record id.</param>
+    /// <param name="returnUrl">The local page to go back to; the list by default.</param>
     /// <returns>A redirect to the list.</returns>
     [HttpPost]
     [Admin("certificates/delete/{id}", "CertificationRecordsDelete")]
-    public async Task<IActionResult> Delete(string id)
+    public async Task<IActionResult> Delete(string id, string returnUrl)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills))
         {
@@ -424,7 +524,7 @@ public sealed class CertificationRecordsController : Controller
             await _notifier.SuccessAsync(H["The certificate has been deleted."]);
         }
 
-        return RedirectToAction(nameof(Index));
+        return BackTo(returnUrl);
     }
 
     private async Task FillDocumentAsync(CertificationRecordEditViewModel model, CertificationRecord record)
@@ -445,49 +545,59 @@ public sealed class CertificationRecordsController : Controller
     // attachment's id, or null after adding why the file was refused to the model state.
     private async Task<string> AttachDocumentAsync(IFormFile file, string recordId)
     {
-        var limits = _attachmentOptions.Value;
+        var (attachmentId, errors) = await _documentUploader.AttachAsync(file, recordId, User.FindFirstValue(ClaimTypes.NameIdentifier), HttpContext.RequestAborted);
 
-        // Refused before the file is read into memory.
-        if (file.Length > limits.MaxFileBytes)
+        foreach (var error in errors)
         {
-            ModelState.AddModelError(nameof(CertificationRecordEditViewModel.Document), S["{0} is larger than {1} MB.", file.FileName, limits.MaxFileBytes / (1024 * 1024)]);
-
-            return null;
+            ModelState.AddModelError(nameof(CertificationRecordEditViewModel.Document), error);
         }
 
-        using var buffer = new MemoryStream();
-        await file.CopyToAsync(buffer, HttpContext.RequestAborted);
+        return attachmentId;
+    }
 
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var result = await _attachmentService.AddAsync(
-        [
-            new AttachmentUpload
-            {
-                Owner = CertificateDocuments.OwnerOf(recordId),
-                FileName = Path.GetFileName(file.FileName),
-                DeclaredContentType = file.ContentType,
-                Content = buffer.ToArray(),
-                UploadedBy = string.IsNullOrEmpty(userId) ? default : new PartyRef(PartyKinds.User, userId),
-            },
-        ], HttpContext.RequestAborted);
+    private async Task<IActionResult> RejectViewAsync(CertificationRecordRejectViewModel model)
+    {
+        var record = await _recordService.FindByIdAsync(model.Id, HttpContext.RequestAborted);
 
-        if (!result.Succeeded)
+        if (record is null)
         {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(nameof(CertificationRecordEditViewModel.Document), error);
-            }
-
-            return null;
+            return NotFound();
         }
 
-        return result.Attachments[0].ItemId;
+        if (record.Status != CertificationStatus.Pending)
+        {
+            await _notifier.WarningAsync(H["Only a certificate waiting for a check can be rejected."]);
+
+            return BackTo(model.ReturnUrl);
+        }
+
+        model.Record = record;
+        model.CertificationName = string.IsNullOrEmpty(record.CertificationId)
+            ? null
+            : (await _certificationManager.FindByIdAsync(record.CertificationId))?.Name;
+        model.DocumentUrl = string.IsNullOrEmpty(record.DocumentId)
+            ? null
+            : Url.Content($"~/attachments/{Uri.EscapeDataString(record.DocumentId)}");
+
+        return View(nameof(Reject), model);
+    }
+
+    // Back to the page the action was taken from (the queue, say) when it is a page of this site, else to the list.
+    private IActionResult BackTo(string returnUrl)
+    {
+        return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
+            ? (IActionResult)this.LocalRedirect(returnUrl, true)
+            : RedirectToAction(nameof(Index));
     }
 
     private async Task FillAsync(CertificationRecordEditViewModel model)
     {
         model.CertificationOptions = await CertificationOptionsAsync(model.CertificationId);
-        model.StatusOptions = StatusOptions(model.Status);
+
+        // A certificate is turned down only from the Reject page, which takes the reason its holder is told.
+        model.StatusOptions = StatusOptions(model.Status)
+            .Where(option => option.Value != nameof(CertificationStatus.Rejected) || option.Selected)
+            .ToList();
     }
 
     private async Task<IList<SelectListItem>> CertificationOptionsAsync(string selected)
@@ -505,6 +615,7 @@ public sealed class CertificationRecordsController : Controller
             new SelectListItem(S["Valid"], nameof(CertificationStatus.Valid), selected == nameof(CertificationStatus.Valid)),
             new SelectListItem(S["Expired"], nameof(CertificationStatus.Expired), selected == nameof(CertificationStatus.Expired)),
             new SelectListItem(S["Withdrawn"], nameof(CertificationStatus.Revoked), selected == nameof(CertificationStatus.Revoked)),
+            new SelectListItem(S["Not accepted"], nameof(CertificationStatus.Rejected), selected == nameof(CertificationStatus.Rejected)),
         ];
     }
 

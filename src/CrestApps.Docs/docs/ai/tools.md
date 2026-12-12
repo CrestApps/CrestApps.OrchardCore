@@ -1621,7 +1621,7 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 | `findSkillHolders` | Finds the people who hold a skill at or above a proficiency on a date. |
 | `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. |
 | `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates and notes. It can't attach the copy of the certificate, which is a private file attached on the certificate's page. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
-| `setCertificateStatus` | Verifies a pending certificate or revokes one with a reason. |
+| `setCertificateStatus` | Verifies a pending certificate, rejects a pending one with a reason its holder is told, or revokes one with a reason. |
 | `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with `setCertificateStatus`. Asks for approval. |
 
 Reading needs **View skills and certifications**, the catalog changes need **Manage skills and certifications**, and changing what a person holds needs **Assign skills and record certifications**, as on the Skills pages and the Skills cards of the user and staff editors. A person is named by `subjectKind` (`User` or `Staff`) and `subjectId`: a user id, user name or email, or a staff member id from `getStaffMember`. Changing a staff member's skills or certificates also needs the person to be among the people the caller manages, as on the staff editor.

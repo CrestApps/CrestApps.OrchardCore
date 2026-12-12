@@ -91,14 +91,32 @@ Open **Content** → **Certificates** and choose **Add Certificate**. You can al
 | **Issued on** | The day it was issued. |
 | **Valid until** | The last day it is valid. Leave it empty to work it out from the issue date and the certification's **Valid for (months)**. |
 | **Copy of the certificate** | A scan or photo of the certificate, such as a PDF or a picture. Choose the file and save. The copy is kept private: only the person who holds the certificate and people who can view certificates can open it, from the link above the field or the **Copy attached** badge in the list. Choose another file to replace it, or tick **Remove the copy** to delete it. |
-| **Status** | **Pending check** while it waits to be checked, **Valid** once it has been checked, **Expired** or **Withdrawn**. Only a valid certificate counts. |
+| **Status** | **Pending check** while it waits to be checked, **Valid** once it has been checked, **Expired** or **Withdrawn**. A certificate turned down on its **Reject** page shows **Not accepted**. Only a valid certificate counts. |
 | **Notes** | Anything else to keep with it. |
+
+## People add their own certificates
+
+People can add the certificates they hold themselves, such as a coach's first-aid certificate or coaching licence. Once signed in, they open **My certificates** (`/skills/certificates`, also in the account menu when the store's account pages are on), choose **Add Certificate** with the certification, the number, the dates and a scan or photo of the certificate, and it waits as **Pending check** until someone checks it. The copy is private: only the person and people who can view certificates can open it.
+
+The page lists every certificate the person holds, whoever recorded it, with its status: **Waiting for a check**, **Valid**, **Expired**, **Withdrawn**, or **Not accepted** with the reason they were given. A certificate that was not accepted can be added again.
+
+Signed-in people get **Add your own certificates for a check** by default on a new site. On a site that had Skills before, give it to the roles that should add their own under **Security** → **Roles**.
+
+## Check certificates waiting for a check
+
+Open **Content** → **Certificates to Check**. It lists every certificate waiting for a check, such as the ones people added themselves (marked **Added by holder**). Search by name or number, or show one certification. For each certificate:
+
+- Open the **Copy attached** badge to see the copy.
+- Choose **Mark as Checked** in its menu when it is right. The certificate counts from now on, and its holder is told.
+- Choose **Reject** in its menu when it is not, write the reason (an unreadable copy, the wrong certificate) and choose **Reject**. The certificate shows **Not accepted** and never counts, and its holder is told the reason so they can add it again.
+
+You need **Assign skills and record certifications** to check certificates.
 
 ## Check, withdraw and find certificates
 
 <YouTube video="workforce-skills-and-certifications" title="Video of checking, withdrawing and finding certificates" start={266} end={321} />
 
-In **Content** → **Certificates**, each certificate's menu has **Mark as Checked** (for one waiting to be checked), **Withdraw** (for a valid one that should no longer count) and **Delete**.
+In **Content** → **Certificates**, each certificate's menu has **Mark as Checked** (for one that isn't valid), **Reject** (for one waiting to be checked), **Withdraw** (for a valid one that should no longer count) and **Delete**.
 
 A certificate with a copy shows a **Copy attached** badge, which opens the copy. Deleting a certificate also deletes its copy.
 
@@ -110,6 +128,8 @@ Once a day the site checks every valid certificate:
 
 - When a certificate reaches one of its certification's reminder days, a **Certificate Expiring** workflow event is raised, once for that reminder.
 - The day after its **Valid until** date, the certificate's status changes to **Expired** and a **Certificate Expired** workflow event is raised. From then on, skills that require that certification stop counting for the person.
+
+With Orchard Core's **Notifications** feature on, the person who holds the certificate is told too, whatever recorded it (by hand, by the person themself, or issued by the site): **Certificate expiring** at its reminder day and **Certificate expired** the day after. A certificate held by a staff member reaches the user linked to them. People are also told when a certificate is checked (**Certificate checked**) and when one is not accepted, with the reason (**Certificate not accepted**). Each is a notification type of its own, so people choose how each reaches them in their notification settings.
 
 When the person renews it, edit the certificate with the new dates and the reminders start again for the new expiry date.
 

@@ -151,7 +151,62 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
             record.Status = previousStatus;
             record.VerifiedBy = null;
             record.VerifiedUtc = null;
+
+            return saved;
         }
+
+        // A certificate checked again changes nothing anyone needs to hear about.
+        if (previousStatus != CertificationStatus.Valid)
+        {
+            // Committed before anyone hears of it, so the holder never hears of a check that was rolled back.
+            await _session.SaveChangesAsync(cancellationToken);
+            await NotifyAsync(record, actor, (observer, context) => observer.VerifiedAsync(context, cancellationToken), cancellationToken);
+        }
+
+        return saved;
+    }
+
+    public async Task<SkillsResult> RejectAsync(string id, string actor, string reason, CancellationToken cancellationToken = default)
+    {
+        var result = new SkillsResult();
+        var record = await FindByIdAsync(id, cancellationToken);
+
+        if (record is null)
+        {
+            result.Fail(S["The certificate doesn't exist."]);
+
+            return result;
+        }
+
+        if (record.Status != CertificationStatus.Pending)
+        {
+            result.Fail(S["Only a certificate waiting for a check can be rejected."]);
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            result.Fail(S["Say why the certificate is rejected; the holder is told."]);
+        }
+
+        if (!result.Succeeded)
+        {
+            return result;
+        }
+
+        record.Status = CertificationStatus.Rejected;
+        record.RejectedReason = reason.Trim();
+        record.RejectedBy = actor;
+        record.RejectedUtc = _clock.UtcNow;
+
+        var saved = await SaveAsync(record, actor, cancellationToken);
+
+        if (!saved.Succeeded)
+        {
+            return saved;
+        }
+
+        await _session.SaveChangesAsync(cancellationToken);
+        await NotifyAsync(record, actor, (observer, context) => observer.RejectedAsync(context, cancellationToken), cancellationToken);
 
         return saved;
     }
@@ -275,7 +330,23 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         target.RevokedReason = source.RevokedReason;
         target.RevokedBy = source.RevokedBy;
         target.RevokedUtc = source.RevokedUtc;
+        target.SubmittedByHolder = source.SubmittedByHolder;
+        target.RejectedReason = source.RejectedReason;
+        target.RejectedBy = source.RejectedBy;
+        target.RejectedUtc = source.RejectedUtc;
         target.Properties = source.Properties;
+    }
+
+    private async Task NotifyAsync(CertificationRecord record, string actor, Func<ICertificationRecordObserver, CertificationRecordContext, Task> notify, CancellationToken cancellationToken)
+    {
+        var context = new CertificationRecordContext
+        {
+            Record = record,
+            Certification = await _certificationStore.FindByIdAsync(record.CertificationId, cancellationToken),
+            Actor = actor,
+        };
+
+        await CertificationRecordObservers.NotifyAsync(_observers, observer => notify(observer, context), record, _logger);
     }
 
     // A copy counts only when it is a file attached to this very certificate, so an id taken from another record, or a

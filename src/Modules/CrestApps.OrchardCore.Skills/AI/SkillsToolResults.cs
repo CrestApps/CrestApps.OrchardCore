@@ -97,6 +97,10 @@ internal static class SkillsToolResults
             revokedReason = record.RevokedReason,
             revokedBy = record.RevokedBy,
             revokedAt = await SkillsAIToolBase.LocalAsync(services, record.RevokedUtc),
+            submittedByHolder = record.SubmittedByHolder,
+            rejectedReason = record.RejectedReason,
+            rejectedBy = record.RejectedBy,
+            rejectedAt = await SkillsAIToolBase.LocalAsync(services, record.RejectedUtc),
             notes = record.Notes,
         };
 

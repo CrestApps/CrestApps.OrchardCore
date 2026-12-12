@@ -10,6 +10,7 @@ internal sealed class SkillsPermissionsProvider : IPermissionProvider
         SkillsPermissions.ManageSkills,
         SkillsPermissions.AssignSkills,
         SkillsPermissions.ViewSkills,
+        SkillsPermissions.SubmitOwnCertificates,
     ];
 
     public Task<IEnumerable<Permission>> GetPermissionsAsync()
@@ -23,6 +24,11 @@ internal sealed class SkillsPermissionsProvider : IPermissionProvider
             {
                 Name = OrchardCoreConstants.Roles.Administrator,
                 Permissions = _allPermissions,
+            },
+            new PermissionStereotype
+            {
+                Name = OrchardCoreConstants.Roles.Authenticated,
+                Permissions = [SkillsPermissions.SubmitOwnCertificates],
             },
         ];
     }

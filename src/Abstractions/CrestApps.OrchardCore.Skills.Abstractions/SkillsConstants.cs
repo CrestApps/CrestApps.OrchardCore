@@ -60,4 +60,35 @@ public static class SkillsConstants
     /// The owner kind of the attachment that holds a copy of a certificate; the owner id is the certificate's id.
     /// </summary>
     public const string CertificateDocumentOwnerKind = "Skills.Certificate";
+
+    /// <summary>
+    /// The site-relative address of the signed-in person's own certificates, where they add one for a check.
+    /// </summary>
+    public const string MyCertificatesUrl = "~/skills/certificates";
+
+    /// <summary>
+    /// The notification types that tell holders about their certificates, one per kind of notice.
+    /// </summary>
+    public static class NotificationTypes
+    {
+        /// <summary>
+        /// A certificate was checked and is valid.
+        /// </summary>
+        public const string CertificateVerified = "Skills.CertificateVerified";
+
+        /// <summary>
+        /// A certificate was turned down when it was checked, with the reason.
+        /// </summary>
+        public const string CertificateRejected = "Skills.CertificateRejected";
+
+        /// <summary>
+        /// A certificate reaches one of its certification's reminder days before it expires.
+        /// </summary>
+        public const string CertificateExpiring = "Skills.CertificateExpiring";
+
+        /// <summary>
+        /// A certificate passed its expiry date.
+        /// </summary>
+        public const string CertificateExpired = "Skills.CertificateExpired";
+    }
 }

@@ -61,8 +61,9 @@ public static class CertificationsConstants
         public const string RenewalOpened = "LearningCertificationRenewalOpened";
 
         /// <summary>
-        /// A certificate expires soon.
+        /// A certificate expires soon. No longer sent: Skills tells the holder of every certificate before it expires.
         /// </summary>
+        [Obsolete("Skills sends the expiry notice of every certificate as SkillsConstants.NotificationTypes.CertificateExpiring.")]
         public const string Expiring = "LearningCertificateExpiring";
 
         /// <summary>

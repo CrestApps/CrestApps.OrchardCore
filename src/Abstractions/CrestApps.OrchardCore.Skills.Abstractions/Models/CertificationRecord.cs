@@ -93,6 +93,27 @@ public sealed class CertificationRecord : CatalogItem
     public DateTime? RevokedUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the holder added the certificate themself, from their own certificates page, rather than
+    /// someone who records certificates.
+    /// </summary>
+    public bool SubmittedByHolder { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the certificate was turned down when it was checked. The holder is told.
+    /// </summary>
+    public string RejectedReason { get; set; }
+
+    /// <summary>
+    /// Gets or sets who turned the certificate down.
+    /// </summary>
+    public string RejectedBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the certificate was turned down.
+    /// </summary>
+    public DateTime? RejectedUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets the id of the attachment that holds a copy of the certificate. The file is an attachment owned by
     /// the record (<see cref="SkillsConstants.CertificateDocumentOwnerKind"/>): checked by its bytes, scanned, kept
     /// encrypted and served only to the holder and to people who may view certificates.

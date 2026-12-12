@@ -10,10 +10,10 @@ using Microsoft.Extensions.Localization;
 namespace CrestApps.OrchardCore.Learning.Certifications.Services;
 
 /// <summary>
-/// Tells the holder when a certificate a certification path earned is issued, renewed or revoked, when it expires soon,
-/// when renewal opens and when it lapsed.
+/// Tells the holder when a certificate a certification path earned is issued, renewed or revoked, when renewal opens and
+/// when it lapsed. Skills tells the holder of every certificate, this one included, when it is about to expire.
 /// </summary>
-internal sealed class CertificationNotificationObserver : ICertificationRecordObserver, ICertificationExpiryObserver, ICertificationPathObserver
+internal sealed class CertificationNotificationObserver : ICertificationRecordObserver, ICertificationPathObserver
 {
     private readonly IServiceProvider _services;
     private readonly ILearningNotificationSender _sender;
@@ -41,14 +41,6 @@ internal sealed class CertificationNotificationObserver : ICertificationRecordOb
         => NotifyHolderAsync(context.Record, CertificationsConstants.NotificationTypes.Revoked,
             S["Your {0} certificate was revoked", context.Certification?.Name ?? string.Empty],
             S["Your {0} certificate was revoked. Open My certifications to see your certificates.", context.Certification?.Name ?? string.Empty]);
-
-    public Task ExpiringAsync(CertificationRecord record, Certification certification, int daysBefore, CancellationToken cancellationToken = default)
-        => NotifyHolderAsync(record, CertificationsConstants.NotificationTypes.Expiring,
-            S["Your {0} certificate expires in {1} days", certification?.Name ?? string.Empty, daysBefore],
-            S["Your {0} certificate expires in {1} days. Open My certifications to see how to renew it.", certification?.Name ?? string.Empty, daysBefore]);
-
-    public Task ExpiredAsync(CertificationRecord record, Certification certification, CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
 
     public Task RenewalOpenedAsync(CertificationPathProgress progress, CertificationPath path, CancellationToken cancellationToken = default)
         => NotifyAsync(progress.UserId, progress.ItemId, CertificationsConstants.NotificationTypes.RenewalOpened,
