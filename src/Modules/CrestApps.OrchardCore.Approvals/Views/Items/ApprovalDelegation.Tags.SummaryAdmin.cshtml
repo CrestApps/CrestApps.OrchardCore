@@ -1,0 +1,25 @@
+@using System.Globalization
+@using CrestApps.OrchardCore.Approvals.Services
+@using Microsoft.Extensions.Localization
+@inject IApprovalTypeCatalog Types
+@inject IStringLocalizerFactory LocalizerFactory
+@model ShapeViewModel<ApprovalDelegation>
+
+@{
+    var delegation = Model.Value;
+}
+
+@* The first and last days are calendar days of the site, not moments, so they are shown as they are stored. *@
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Days"]"><i class="fa-solid fa-calendar-days text-secondary me-1" aria-hidden="true"></i>@delegation.StartsOn.ToString("d", CultureInfo.CurrentCulture) – @delegation.EndsOn.ToString("d", CultureInfo.CurrentCulture)</span>
+@if (delegation.Types is not { Count: > 0 })
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-tags text-secondary me-1" aria-hidden="true"></i>@T["Every approval type"]</span>
+}
+else
+{
+    foreach (var typeName in delegation.Types)
+    {
+        var type = Types.Find(typeName);
+        <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Approval type"]"><i class="fa-solid fa-tag text-secondary me-1" aria-hidden="true"></i>@(type?.DisplayName is { } name ? LocalizerFactory.Localize(name).Value : typeName)</span>
+    }
+}

@@ -21,6 +21,21 @@ public static class ApprovalsConstants
     public const string RequestsRecipeStepName = "ApprovalRequests";
 
     /// <summary>
+    /// The name of the recipe step that imports approval delegations.
+    /// </summary>
+    public const string DelegationsRecipeStepName = "ApprovalDelegations";
+
+    /// <summary>
+    /// The site settings group of Approvals (<b>Settings &gt; Approvals</b>).
+    /// </summary>
+    public const string SettingsGroupId = "approvals";
+
+    /// <summary>
+    /// The name of the route of a decision link, <c>approvals/decision/{token}</c>.
+    /// </summary>
+    public const string DecisionLinkRouteName = "ApprovalsDecisionLink";
+
+    /// <summary>
     /// The notification type that asks an approver to decide, kept on notifications; never change it.
     /// </summary>
     public const string ApprovalNotificationType = "Approval";

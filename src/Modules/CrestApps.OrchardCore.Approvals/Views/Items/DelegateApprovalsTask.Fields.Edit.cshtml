@@ -1,0 +1,47 @@
+@using CrestApps.OrchardCore.Approvals.Workflows
+
+@model DelegateApprovalsTaskViewModel
+
+<p class="hint">@T["Hands an approver's approvals to a delegate for some days. Writes the delegation's id to the output ApprovalDelegationId. Fails when the people don't exist or the days aren't valid."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="Approver" class="ocat-label">@T["Approver"]</label>
+    <div class="ocat-end">
+        <input asp-for="Approver" class="form-control code" />
+        <span class="hint">@T["Liquid. The user name or user id whose approvals are handed over. Example: {{ Workflow.Input.UserName }}"]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Delegate" class="ocat-label">@T["Delegate"]</label>
+    <div class="ocat-end">
+        <input asp-for="Delegate" class="form-control code" />
+        <span class="hint">@T["Liquid. The user name or user id who decides in their place."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="StartsOn" class="ocat-label">@T["First day"]</label>
+    <div class="ocat-end">
+        <input asp-for="StartsOn" class="form-control code" />
+        <span class="hint">@T["Liquid. The first day, yyyy-MM-dd, in the site's calendar."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="EndsOn" class="ocat-label">@T["Last day"]</label>
+    <div class="ocat-end">
+        <input asp-for="EndsOn" class="form-control code" />
+        <span class="hint">@T["Liquid. The last day, yyyy-MM-dd; a delegation lasts a year at most."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Types" class="ocat-label">@T["Approval types"]</label>
+    <div class="ocat-end">
+        <input asp-for="Types" class="form-control code" />
+        <span class="hint">@T["Liquid. Approval types separated by commas, such as PayRun; empty for every type."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Note" class="ocat-label">@T["Note"]</label>
+    <div class="ocat-end">
+        <input asp-for="Note" class="form-control code" />
+        <span class="hint">@T["Liquid. Optional."]</span>
+    </div>
+</div>

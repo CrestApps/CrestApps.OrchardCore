@@ -50,4 +50,15 @@ public sealed class ApprovalDecision
     /// Gets or sets when the decision was made.
     /// </summary>
     public DateTime DecidedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user id of the approver the decision was made for, through a delegation; <see langword="null"/>
+    /// for a decision made in the approver's own right.
+    /// </summary>
+    public string OnBehalfOfUserId { get; set; }
+
+    /// <summary>
+    /// Gets or sets that approver's user name.
+    /// </summary>
+    public string OnBehalfOfUserName { get; set; }
 }

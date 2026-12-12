@@ -1,0 +1,18 @@
+@using Microsoft.AspNetCore.Mvc.ViewComponents
+@inject IViewComponentSelector ViewComponentSelector
+@{
+    ApproverRuleValueEditorViewModel editor = Model.Editor;
+}
+
+@if (ViewComponentSelector.SelectComponent("TeamPicker") is not null)
+{
+    @await Component.InvokeAsync("TeamPicker", new
+    {
+        name = editor.FieldName,
+        selectedValues = string.IsNullOrWhiteSpace(editor.Value) ? Array.Empty<string>() : new[] { editor.Value.Trim() },
+    })
+}
+else
+{
+    <input id="@editor.FieldId" name="@editor.FieldName" value="@editor.Value" class="form-control code" placeholder="@T["Team id"]" aria-label="@T["Team"]" />
+}

@@ -1,4 +1,8 @@
 using CrestApps.OrchardCore.Approvals.Core.Handlers;
+using CrestApps.OrchardCore.Approvals.Core.Indexes;
+using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings;
+using OrchardCore.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Approvals.Core;
@@ -40,7 +44,8 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ApprovalsConstants.CollectionName));
         services.AddDataMigration<ApprovalsMigrations>()
-            .AddIndexProvider<ApprovalRequestIndexProvider>();
+            .AddIndexProvider<ApprovalRequestIndexProvider>()
+            .AddIndexProvider<ApprovalDelegationIndexProvider>();
 
         services.AddApprovalsCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ApprovalPolicy>, ApprovalPolicyHandler>());
@@ -51,6 +56,24 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<ApprovalDecideViewModel, ApprovalDecideDisplayDriver>();
         services.AddPermissionProvider<ApprovalsPermissionProvider>();
         services.AddNavigationProvider<ApprovalsAdminMenu>();
+
+        // Delegations, the policy simulation and the Approvals settings, with the e-mailed decision links they govern.
+        services.AddDisplayDriver<ApprovalDelegation, ApprovalDelegationDisplayDriver>();
+        services.AddSiteDisplayDriver<ApprovalsSettingsDisplayDriver>();
+        services.AddSiteSettingsPermission(ApprovalsConstants.SettingsGroupId, ApprovalsPermissions.ManageApprovalPolicies);
+    }
+}
+
+/// <summary>
+/// The approver rule of Teams: the members of a team, with an optional minimum of them.
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Teams.TeamsConstants.Features.Teams)]
+public sealed class TeamsStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddApproverRuleProvider<Services.TeamApproverRuleProvider>();
     }
 }
 
@@ -110,6 +133,10 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<RejectRequestTask, ApprovalTaskDisplayDriver<RejectRequestTask>>();
         services.AddActivity<GetApprovalRequestTask, ApprovalTaskDisplayDriver<GetApprovalRequestTask>>();
         services.AddApprovalObserver<ApprovalsWorkflowObserver>();
+        services.AddActivity<ApprovalDelegationCreatedEvent, ApprovalDelegationEventDisplayDriver<ApprovalDelegationCreatedEvent>>();
+        services.AddActivity<ApprovalDelegationRemovedEvent, ApprovalDelegationEventDisplayDriver<ApprovalDelegationRemovedEvent>>();
+        services.AddActivity<DelegateApprovalsTask, DelegateApprovalsTaskDisplayDriver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ApprovalDelegation>, ApprovalDelegationWorkflowHandler>());
     }
 }
 
@@ -132,7 +159,10 @@ public sealed class WorkflowsRecipeSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<RequestApprovalTaskSchema>()
             .AddWorkflowActivitySchema<ApproveRequestTaskSchema>()
             .AddWorkflowActivitySchema<RejectRequestTaskSchema>()
-            .AddWorkflowActivitySchema<GetApprovalRequestTaskSchema>();
+            .AddWorkflowActivitySchema<GetApprovalRequestTaskSchema>()
+            .AddWorkflowActivitySchema<ApprovalDelegationCreatedEventSchema>()
+            .AddWorkflowActivitySchema<ApprovalDelegationRemovedEventSchema>()
+            .AddWorkflowActivitySchema<DelegateApprovalsTaskSchema>();
     }
 }
 
@@ -147,6 +177,7 @@ public sealed class RecipesStartup : StartupBase
     {
         services.AddRecipeExecutionStep<ApprovalPoliciesRecipeStep>();
         services.AddRecipeExecutionStep<ApprovalRequestsRecipeStep>();
+        services.AddRecipeExecutionStep<ApprovalDelegationsRecipeStep>();
     }
 }
 
@@ -161,6 +192,7 @@ public sealed class DeploymentStartup : StartupBase
     {
         services.AddDeployment<ApprovalPoliciesDeploymentSource, ApprovalPoliciesDeploymentStep, ApprovalPoliciesDeploymentStepDisplayDriver>();
         services.AddDeployment<ApprovalRequestsDeploymentSource, ApprovalRequestsDeploymentStep, ApprovalRequestsDeploymentStepDisplayDriver>();
+        services.AddDeployment<ApprovalDelegationsDeploymentSource, ApprovalDelegationsDeploymentStep, SummaryDeploymentStepDisplayDriver<ApprovalDelegationsDeploymentStep>>();
     }
 }
 
@@ -177,6 +209,9 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, ApprovalRequestsRecipeStepSchema>();
         services.AddDeploymentStepSchema<ApprovalPoliciesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<ApprovalRequestsDeploymentStepSchema>();
+        services.AddScoped<IRecipeStep, ApprovalDelegationsRecipeStepSchema>();
+        services.AddDeploymentStepSchema<ApprovalDelegationsDeploymentStepSchema>();
+        services.AddScoped<ISiteSettingsSchemaDefinition, ApprovalsSettingsSchema>();
     }
 }
 
@@ -191,6 +226,7 @@ public sealed class DataSourcesStartup : StartupBase
     {
         services.AddDataSource<ApprovalsReportDataSource>();
         services.AddScoped<IApprovalsReportDataSet, ApprovalRequestsReportDataSet>();
+        services.AddScoped<IApprovalsReportDataSet, ApprovalDelegationsReportDataSet>();
     }
 }
 
