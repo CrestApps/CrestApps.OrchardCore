@@ -18,6 +18,15 @@
     </div>
 }
 
+@if (Model.ApprovalState == TimeEntryApprovalState.Submitted)
+{
+    <div class="alert alert-info">@T["This time is submitted for approval, so it is locked. Recall its period to change it."]</div>
+}
+else if (Model.ApprovalState is TimeEntryApprovalState.Approved or TimeEntryApprovalState.Posted)
+{
+    <div class="alert alert-info">@T["This time is approved. Saving a change records a reversal: the change is kept with the entry, and its billing follows (an item already on an invoice stays and the difference is billed or credited)."]</div>
+}
+
 <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
     @* Time that another clock keeps is read only here: the disabled fieldset only locks the fields, the cards come from placement. *@
@@ -34,7 +43,7 @@
     </div>
 </form>
 
-@if (!isNew && keeper is null)
+@if (!isNew && keeper is null && Model.ApprovalState == TimeEntryApprovalState.Open)
 {
     <div class="card mb-3 border-danger">
         <div class="card-header">@T["Remove this time"]</div>

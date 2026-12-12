@@ -47,3 +47,17 @@ public sealed class AgreementsStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, AgreementsChecklistStep>());
     }
 }
+
+/// <summary>
+/// The default approval period of Settings > PSA, for people without a pay schedule, when Time Approval is enabled
+/// (PSA lane wp08).
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.TimeTracker.TimeTrackerConstants.Features.Approvals)]
+public sealed class TimeApprovalStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.TimeTracker.Services.ITimeApprovalPeriodProvider, PsaTimeApprovalPeriodProvider>());
+    }
+}

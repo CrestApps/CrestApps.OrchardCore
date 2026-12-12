@@ -220,6 +220,23 @@ public sealed class TimeEntriesController : Controller
                     ? TimeTrackerResult.Fail(H["Choose whose time it is."].Value)
                     : await _tracker.AddAsync(new TimeEntry { UserId = form.UserId, UserName = (HttpContext.RequestServices.GetService<IDisplayNameProvider>() is { } names ? await names.GetAsync(user, HttpContext.RequestAborted) : null) ?? user.UserName, StageId = form.StageId, WorkRoleId = string.IsNullOrWhiteSpace(form.WorkRoleId) ? null : form.WorkRoleId, StartUtc = start, EndUtc = end, Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim(), Source = TimeTrackerConstants.Sources.Manager }, User.Identity?.Name, form.Reason, HttpContext.RequestAborted);
             }
+            else if (form.ApprovalState is TimeEntryApprovalState.Approved or TimeEntryApprovalState.Posted
+                && HttpContext.RequestServices.GetService<ITimeApprovalService>() is { } approvals)
+            {
+                // Approved time is corrected by a reversal: the change is kept with the entry and its billing follows.
+                result = await _authorizationService.AuthorizeAsync(User, TimeTrackerPermissions.ApproveTime)
+                    ? await approvals.ReverseAsync(new TimeEntryReversal
+                    {
+                        EntryId = form.Id,
+                        StageId = form.StageId,
+                        StartUtc = start,
+                        EndUtc = end,
+                        Note = form.Note,
+                        WorkRoleId = string.IsNullOrWhiteSpace(form.WorkRoleId) ? null : form.WorkRoleId,
+                        Reason = form.Reason,
+                    }, User, HttpContext.RequestAborted)
+                    : TimeTrackerResult.Fail(H["Only people who approve time correct approved time."].Value);
+            }
             else
             {
                 result = await _tracker.UpdateAsync(form.Id, form.StageId, start, end, form.Note, User.Identity?.Name, form.Reason, HttpContext.RequestAborted);
