@@ -82,7 +82,8 @@
         "CrestApps.OrchardCore.Calendars",
         "CrestApps.OrchardCore.Reports",
         "CrestApps.OrchardCore.Reports.Builder",
-        "CrestApps.OrchardCore.Psa.Portal"
+        "CrestApps.OrchardCore.Psa.Portal",
+        "CrestApps.OrchardCore.Projects"
       ]
     },
     {

@@ -265,6 +265,8 @@
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa\CrestApps.OrchardCore.Psa.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Psa.Portal\CrestApps.OrchardCore.Psa.Portal.csproj" PrivateAssets="none" />
     <ProjectReference Include="../../src/Core/CrestApps.OrchardCore.Rates.Core/CrestApps.OrchardCore.Rates.Core.csproj" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Projects\CrestApps.OrchardCore.Projects.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.Projects.Core\CrestApps.OrchardCore.Projects.Core.csproj" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.BusinessHours\CrestApps.OrchardCore.BusinessHours.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Scheduling\CrestApps.OrchardCore.Scheduling.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Skills\CrestApps.OrchardCore.Skills.csproj" PrivateAssets="none" />

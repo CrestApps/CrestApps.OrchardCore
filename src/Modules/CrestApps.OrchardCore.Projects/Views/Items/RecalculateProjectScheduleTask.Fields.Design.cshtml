@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RecalculateProjectScheduleTask>
+
+<header><h4><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Recalculate Project Schedule"])</h4></header>
+<p class="hint">@T["Works out a project's schedule again: dates, slack, the critical path and phase rollups."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Project))
+{
+    <p class="small mb-0">@T["Project: {0}", Model.Activity.Project]</p>
+}

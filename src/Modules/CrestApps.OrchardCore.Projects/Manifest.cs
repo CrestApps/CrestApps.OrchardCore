@@ -1,0 +1,47 @@
+using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.BusinessHours;
+using CrestApps.OrchardCore.Projects;
+using CrestApps.OrchardCore.Rates;
+using CrestApps.OrchardCore.Resources;
+using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Users;
+using OrchardCore.Modules.Manifest;
+
+[assembly: Module(
+    Name = "Projects",
+    Author = CrestAppsManifestConstants.Author,
+    Website = CrestAppsManifestConstants.Website,
+    Version = CrestAppsManifestConstants.Version
+)]
+
+[assembly: Feature(
+    Id = ProjectsConstants.Features.Projects,
+    Name = "Projects",
+    Description = "Fixed-scope work for customers: projects with phases, tasks, dependencies and milestones, a critical path schedule on a Business Hours calendar with a Gantt chart, budgets with actuals, baselines and change orders, under a Projects menu of their own.",
+    Category = "Projects",
+    Dependencies =
+    [
+        AccountsConstants.Feature,
+        BusinessHoursConstants.Features.BusinessHours,
+        RatesConstants.Features.Rates,
+        ResourcesConstants.Feature.Area,
+
+        // The people pickers of the project editor.
+        UsersConstants.Feature.Area,
+
+        // A project's notes, history and documents are its timeline.
+        TimelineConstants.Features.Timeline,
+    ]
+)]
+
+[assembly: Feature(
+    Id = ProjectsConstants.Features.Templates,
+    Name = "Project Templates",
+    Description = "Project templates made of phases, tasks with the work roles they need, dependencies and a budget; new projects made from them, and accepted estimates turned into projects.",
+    Category = "Projects",
+    Dependencies =
+    [
+        ProjectsConstants.Features.Projects,
+    ]
+)]

@@ -1,0 +1,11 @@
+@model ProjectHealth
+
+@{
+    var (css, text) = Model switch
+    {
+        ProjectHealth.Amber => ("text-warning", T["At risk"]),
+        ProjectHealth.Red => ("text-danger", T["In trouble"]),
+        _ => ("text-success", T["On track"]),
+    };
+}
+<span class="badge ta-badge fw-normal" title="@T["Health"]"><i class="fa-solid fa-circle @css me-1" aria-hidden="true"></i>@text</span>

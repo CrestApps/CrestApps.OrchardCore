@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AddProjectTaskTask>
+
+<header><h4><i class="fa-solid fa-list-check" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Add Project Task"])</h4></header>
+<p class="hint">@T["Adds a task to a project and works out its schedule again."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Project))
+{
+    <p class="small mb-0">@T["Project: {0}", Model.Activity.Project]</p>
+}

@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ChangeProjectStatusTask>
+
+<header><h4><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Change Project Status"])</h4></header>
+<p class="hint">@T["Moves a project to a status its life cycle allows; closing is refused while something keeps the project from closing."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Project))
+{
+    <p class="small mb-0">@T["Project: {0}", Model.Activity.Project]</p>
+}

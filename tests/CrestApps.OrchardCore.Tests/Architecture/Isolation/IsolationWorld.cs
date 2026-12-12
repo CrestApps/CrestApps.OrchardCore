@@ -7,6 +7,9 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Projects;
+using CrestApps.OrchardCore.Projects.Core.Indexes;
+using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ServiceLevels;
 using CrestApps.OrchardCore.ServiceLevels.Core.Indexes;
@@ -49,8 +52,8 @@ internal sealed class IsolationWorld : IAsyncDisposable
         Harness = harness;
         Users =
         [
-            new("staff-a", SideA, IsolationUserKind.Staff, CalendarTestHarness.User("staff-a", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskA).Name, AgreementsPermissions.ViewAgreements.Name)),
-            new("staff-b", SideB, IsolationUserKind.Staff, CalendarTestHarness.User("staff-b", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskB).Name, AgreementsPermissions.ViewAgreements.Name)),
+            new("staff-a", SideA, IsolationUserKind.Staff, CalendarTestHarness.User("staff-a", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskA).Name, AgreementsPermissions.ViewAgreements.Name, ProjectsPermissions.ViewOwnProjects.Name)),
+            new("staff-b", SideB, IsolationUserKind.Staff, CalendarTestHarness.User("staff-b", TicketsPermissions.ForDesk(TicketOperation.ViewAll, DeskB).Name, AgreementsPermissions.ViewAgreements.Name, ProjectsPermissions.ViewOwnProjects.Name)),
             new("portal-a", SideA, IsolationUserKind.Portal, CalendarTestHarness.User("portal-a")),
             new("portal-b", SideB, IsolationUserKind.Portal, CalendarTestHarness.User("portal-b")),
         ];
@@ -91,9 +94,10 @@ internal sealed class IsolationWorld : IAsyncDisposable
                 await AgreementsIndexSchema.CreateAsync(schema);
                 await new InvoicingMigrations { SchemaBuilder = schema }.CreateAsync();
                 await ServiceLevelsIndexSchema.CreateAsync(schema);
+                await ProjectsIndexSchema.CreateAsync(schema);
             },
-            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider(), new ServiceLevelTimerIndexProvider()],
-            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName, ServiceLevelsConstants.CollectionName]);
+            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider(), new ServiceLevelTimerIndexProvider(), new ProjectIndexProvider(), new ProjectMemberIndexProvider(), new ProjectTaskIndexProvider()],
+            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName, ServiceLevelsConstants.CollectionName, ProjectsConstants.CollectionName]);
 
         var world = new IsolationWorld(harness);
 
@@ -165,6 +169,13 @@ internal sealed class IsolationWorld : IAsyncDisposable
                 // Agreements of the account.
                 await session.SaveAsync(Agreement($"agreement-{letter}1", side, AgreementStatus.Active), false, AgreementsConstants.CollectionName, TestContext.Current.CancellationToken);
                 await session.SaveAsync(Agreement($"agreement-{letter}2", side, AgreementStatus.Draft), false, AgreementsConstants.CollectionName, TestContext.Current.CancellationToken);
+
+                // Projects of the account (WP09): one the side's staff user manages, one they are on the team of, each
+                // with a task.
+                await session.SaveAsync(Project($"project-{letter}1", side, manager: "staff-" + letter, member: null), false, ProjectsConstants.CollectionName, TestContext.Current.CancellationToken);
+                await session.SaveAsync(Project($"project-{letter}2", side, manager: "manager-" + letter, member: "staff-" + letter), false, ProjectsConstants.CollectionName, TestContext.Current.CancellationToken);
+                await session.SaveAsync(ProjectTask($"task-{letter}1", $"project-{letter}1", side), false, ProjectsConstants.CollectionName, TestContext.Current.CancellationToken);
+                await session.SaveAsync(ProjectTask($"task-{letter}2", $"project-{letter}2", side), false, ProjectsConstants.CollectionName, TestContext.Current.CancellationToken);
             }
         });
 
@@ -222,6 +233,37 @@ internal sealed class IsolationWorld : IAsyncDisposable
             CreatedUtc = CalendarTestHarness.Now,
             Currency = "USD",
             BillTo = new DocumentParty { Party = new PartyRef(PartyKinds.Account, AccountOf(side)) },
+        };
+    }
+
+    private Project Project(string id, string side, string manager, string member)
+    {
+        _owners[id] = side;
+
+        return new Project
+        {
+            ItemId = id,
+            Number = id,
+            Name = id,
+            AccountId = AccountOf(side),
+            ManagerUserId = manager,
+            Team = member is null ? [] : [new ProjectMember { UserId = member }],
+            StartDate = new DateOnly(2026, 11, 16),
+            CreatedUtc = CalendarTestHarness.Now,
+        };
+    }
+
+    private ProjectTask ProjectTask(string id, string projectId, string side)
+    {
+        _owners[id] = side;
+
+        return new ProjectTask
+        {
+            ItemId = id,
+            ProjectId = projectId,
+            Number = id,
+            Title = id,
+            DurationMinutes = 480,
         };
     }
 
