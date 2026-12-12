@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Boards;
 using CrestApps.OrchardCore.ContentFields;
 using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.ServiceLevels;
@@ -25,6 +26,9 @@ using OrchardCore.Modules.Manifest;
         TimelineConstants.Features.Timeline,
         ServiceLevelsConstants.Features.ServiceLevels,
         TeamsConstants.Features.Teams,
+
+        // The ticket boards are boards of the Boards building block.
+        BoardsConstants.Features.Boards,
         ResourcesConstants.Feature.Area,
         UsersConstants.Feature.Area,
         OrchardCoreFeatureIds.Contents,

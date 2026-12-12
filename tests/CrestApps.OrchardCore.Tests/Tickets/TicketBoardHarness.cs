@@ -283,18 +283,21 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
 
     // ------------------------------------------------------------------------------------------------------------
     // The adapter: how today's ticket boards are reached. This is the only part that changes when the boards move.
+    // The ticket boards are boards of the Boards building block, whose source is tickets (TicketBoardSource).
     // ------------------------------------------------------------------------------------------------------------
 
     private static void AddBoards(IServiceCollection services)
     {
-        services.AddSingleton<InMemoryCatalog<TicketBoard>>();
-        services.AddSingleton<ICatalog<TicketBoard>>(provider => provider.GetRequiredService<InMemoryCatalog<TicketBoard>>());
-        services.AddScoped<ICatalogEntryHandler<TicketBoard>, TicketSettingsRecordHandler<TicketBoard>>();
-        services.AddScoped<ICatalogEntryHandler<TicketBoard>, TicketBoardHandler>();
-        services.AddSingleton(RecipeRoundTrip.Localizer<DefaultTicketBoardService>());
-        services.AddSingleton(RecipeRoundTrip.Localizer<TicketBoardHandler>());
-        services.AddSingleton(RecipeRoundTrip.Localizer<TicketSettingsRecordHandler<TicketBoard>>());
-        services.AddScoped<ITicketBoardService, DefaultTicketBoardService>();
+        services.AddSingleton<InMemoryCatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>();
+        services.AddSingleton<ICatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>(provider => provider.GetRequiredService<InMemoryCatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>());
+        services.AddScoped<ICatalogEntryHandler<global::CrestApps.OrchardCore.Boards.Models.Board>, global::CrestApps.OrchardCore.Boards.Core.Handlers.BoardHandler>();
+        services.AddScoped<global::CrestApps.OrchardCore.Boards.Services.IBoardService, global::CrestApps.OrchardCore.Boards.Core.Services.DefaultBoardService>();
+        services.AddBoardSource<global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource>(global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource.SourceKind);
+
+        // What the cards show around the ticket (local times, links) is not what these tests pin.
+        services.AddSingleton(Mock.Of<global::OrchardCore.Modules.ILocalClock>());
+        services.AddSingleton(Mock.Of<Microsoft.AspNetCore.Routing.LinkGenerator>());
+        services.AddSingleton<Microsoft.AspNetCore.Http.IHttpContextAccessor>(new Microsoft.AspNetCore.Http.HttpContextAccessor());
     }
 
     /// <summary>
@@ -305,15 +308,16 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     public Task AddBoardAsync(BoardSpec spec)
         => _kit.RunAsync(async services =>
         {
-            await services.GetRequiredService<InMemoryCatalog<TicketBoard>>().CreateAsync(new TicketBoard
+            await services.GetRequiredService<InMemoryCatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>().CreateAsync(new global::CrestApps.OrchardCore.Boards.Models.Board
             {
                 ItemId = spec.Id,
                 Name = spec.Name,
+                Source = global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource.SourceKind,
                 OwnerId = spec.OwnerId,
                 SharedWithTeamId = spec.TeamId,
                 Order = spec.Order,
-                Query = new TicketQuery { DeskIds = [.. spec.DeskIds] },
-                Columns = [.. spec.Columns.Select(column => new TicketBoardColumn
+                Filter = global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource.FilterOf(new TicketQuery { DeskIds = [.. spec.DeskIds] }),
+                Columns = [.. spec.Columns.Select(column => new global::CrestApps.OrchardCore.Boards.Models.BoardColumn
                 {
                     Id = column.Id,
                     Name = column.Name,
@@ -332,7 +336,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     /// <param name="boardId">The board.</param>
     /// <returns>The board, or <see langword="null"/>.</returns>
     public Task<BoardSpec> FindBoardAsync(string boardId)
-        => _kit.ReadAsync(async services => await services.GetRequiredService<ICatalog<TicketBoard>>().FindByIdAsync(boardId, TestContext.Current.CancellationToken) is { } board
+        => _kit.ReadAsync(async services => await services.GetRequiredService<ICatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>().FindByIdAsync(boardId, TestContext.Current.CancellationToken) is { } board
             ? new BoardSpec
             {
                 Id = board.ItemId,
@@ -340,7 +344,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
                 OwnerId = board.OwnerId,
                 TeamId = board.SharedWithTeamId,
                 Order = board.Order,
-                DeskIds = [.. board.Query?.DeskIds ?? []],
+                DeskIds = [.. global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource.TicketQueryOf(board).DeskIds ?? []],
                 Columns = [.. board.Columns.Select(column => new ColumnSpec(column.Id, column.Name, [.. column.StatusIds], column.DefaultStatusId, column.Limit))],
             }
             : null);
@@ -351,7 +355,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     /// <param name="user">The user.</param>
     /// <returns>The boards' ids.</returns>
     public Task<IReadOnlyList<string>> VisibleBoardsAsync(ClaimsPrincipal user)
-        => _kit.ReadAsync<IReadOnlyList<string>>(async services => [.. (await services.GetRequiredService<ITicketBoardService>().ListVisibleAsync(user, TestContext.Current.CancellationToken)).Select(board => board.ItemId)]);
+        => _kit.ReadAsync<IReadOnlyList<string>>(async services => [.. (await Boards(services).ListVisibleAsync(user, cancellationToken: TestContext.Current.CancellationToken)).Select(board => board.ItemId)]);
 
     /// <summary>
     /// Returns whether a user may open a board.
@@ -360,7 +364,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     /// <param name="boardId">The board.</param>
     /// <returns>Whether they may.</returns>
     public Task<bool> CanOpenAsync(ClaimsPrincipal user, string boardId)
-        => _kit.ReadAsync(async services => await services.GetRequiredService<ITicketBoardService>().FindVisibleAsync(user, boardId, TestContext.Current.CancellationToken) is not null);
+        => _kit.ReadAsync(async services => await Boards(services).FindVisibleAsync(user, boardId, TestContext.Current.CancellationToken) is not null);
 
     /// <summary>
     /// Returns whether a user may arrange or delete a board.
@@ -369,8 +373,8 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     /// <param name="boardId">The board.</param>
     /// <returns>Whether they may.</returns>
     public Task<bool> CanManageAsync(ClaimsPrincipal user, string boardId)
-        => _kit.ReadAsync(async services => await services.GetRequiredService<ICatalog<TicketBoard>>().FindByIdAsync(boardId, TestContext.Current.CancellationToken) is { } board
-            && await services.GetRequiredService<ITicketBoardService>().CanManageAsync(user, board));
+        => _kit.ReadAsync(async services => await services.GetRequiredService<ICatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>().FindByIdAsync(boardId, TestContext.Current.CancellationToken) is { } board
+            && await Boards(services).CanManageAsync(user, board));
 
     /// <summary>
     /// Returns whether a user may create boards, and whether they may share them.
@@ -380,9 +384,10 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     public Task<(bool Create, bool Share)> CanCreateAsync(ClaimsPrincipal user)
         => _kit.ReadAsync(async services =>
         {
-            var boards = services.GetRequiredService<ITicketBoardService>();
+            var boards = Boards(services);
+            var kind = global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource.SourceKind;
 
-            return (await boards.CanCreateAsync(user), await boards.CanShareAsync(user));
+            return (await boards.CanCreateAsync(user, kind), await boards.CanShareAsync(user, kind));
         });
 
     /// <summary>
@@ -396,7 +401,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     public Task<IReadOnlyList<ColumnView>> LoadAsync(ClaimsPrincipal user, string boardId, string search = null, string assignee = null)
         => _kit.ReadAsync<IReadOnlyList<ColumnView>>(async services =>
         {
-            var boards = services.GetRequiredService<ITicketBoardService>();
+            var boards = Boards(services);
             var board = await boards.FindVisibleAsync(user, boardId, TestContext.Current.CancellationToken);
 
             if (board is null)
@@ -404,12 +409,12 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
                 return [];
             }
 
-            var columns = await boards.LoadAsync(user, board, new TicketBoardFilter { Search = search, Assignee = assignee }, TestContext.Current.CancellationToken);
+            var columns = await boards.LoadAsync(user, board, new global::CrestApps.OrchardCore.Boards.Models.BoardFilter { Search = search, Assignee = assignee }, TestContext.Current.CancellationToken);
 
             return [.. columns.Select(column => new ColumnView(
                 column.Column.Id,
-                [.. column.Statuses.Select(status => status.ItemId)],
-                [.. column.Tickets.Select(ticket => ticket.DisplayText)],
+                [.. column.Statuses.Select(status => status.Id)],
+                [.. column.Cards.Select(card => card.Title)],
                 column.Total,
                 column.Column.Limit))];
         });
@@ -427,11 +432,11 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     public Task<MoveView> MoveAsync(ClaimsPrincipal user, string boardId, string ticketId, string columnId, string statusId = null, string shownStatusId = null)
         => _kit.RunAsync(async services =>
         {
-            var boards = services.GetRequiredService<ITicketBoardService>();
+            var boards = Boards(services);
             var board = await boards.FindVisibleAsync(user, boardId, TestContext.Current.CancellationToken);
-            var result = await boards.MoveAsync(user, board, new TicketBoardMove { TicketId = ticketId, ColumnId = columnId, StatusId = statusId, ShownStatusId = shownStatusId }, TestContext.Current.CancellationToken);
+            var result = await boards.MoveAsync(user, board, new global::CrestApps.OrchardCore.Boards.Models.BoardMove { CardId = ticketId, ColumnId = columnId, StatusId = statusId, ShownStatusId = shownStatusId }, TestContext.Current.CancellationToken);
 
-            return new MoveView(result.Succeeded, result.Changed, result.Stale, [.. result.Choices.Select(status => status.ItemId)], result.Errors);
+            return new MoveView(result.Succeeded, result.Changed, result.Stale, [.. result.Choices.Select(status => status.Id)], result.Errors);
         });
 
     /// <summary>
@@ -440,5 +445,8 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     /// <param name="step">The step.</param>
     /// <returns>The errors it reported.</returns>
     public Task<IList<string>> ImportAsync(JsonObject step)
-        => _kit.RunAsync(services => RecipeRoundTrip.RunAsync(new TicketBoardsRecipeStep(services.GetRequiredService<ICatalogManager<TicketBoard>>()), step));
+        => _kit.RunAsync(services => RecipeRoundTrip.RunAsync(new TicketBoardsRecipeStep(services.GetRequiredService<ICatalogManager<global::CrestApps.OrchardCore.Boards.Models.Board>>()), step));
+
+    private static global::CrestApps.OrchardCore.Boards.Services.IBoardService Boards(IServiceProvider services)
+        => services.GetRequiredService<global::CrestApps.OrchardCore.Boards.Services.IBoardService>();
 }

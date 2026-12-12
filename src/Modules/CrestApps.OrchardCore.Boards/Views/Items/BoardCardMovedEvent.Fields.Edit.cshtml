@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Boards.Workflows
+
+@model BoardEventViewModel
+
+<p class="hint">@T["Starts when a card is moved to another column of a board. Input: BoardId, BoardName, Source, OwnerId and SharedWithTeamId. Also CardId, CardNumber, CardTitle, ColumnId, ColumnName, PreviousStatusId, StatusId and UserName."]</p>
+<div class="ocat-wrapper">
+    <label asp-for="Source" class="ocat-label">@T["Source"]</label>
+    <div class="ocat-end">
+        <input asp-for="Source" class="form-control code" />
+        <span class="hint">@T["Only boards of this source, such as Ticket; empty for every source."]</span>
+    </div>
+</div>

@@ -209,6 +209,7 @@ const sidebars = {
                 'user-manual/service-desk/reports',
                 'user-manual/administration/timeline',
                 'user-manual/administration/attachments',
+                'user-manual/boards',
             ],
         },
         {
@@ -652,6 +653,7 @@ const sidebars = {
                 'modules/agreements',
                 'modules/timeline',
                 'modules/attachments',
+                'modules/boards',
                 { type: 'link', label: 'Business Hours', href: '/docs/modules/business-hours' },
             ],
         },

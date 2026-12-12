@@ -1,12 +1,16 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Agreements.Navigation;
+using CrestApps.OrchardCore.Boards.Models;
+using CrestApps.OrchardCore.Boards.Services;
 using CrestApps.OrchardCore.BusinessHours.Navigation;
 using CrestApps.OrchardCore.ServiceLevels.Navigation;
 using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.Boards;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Navigation;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.Navigation;
@@ -34,7 +38,7 @@ public sealed class TicketsAdminMenuTests
                 : new Dictionary<string, TicketViewScope>());
         var httpContext = new Mock<IHttpContextAccessor>();
         httpContext.SetupGet(value => value.HttpContext).Returns(new DefaultHttpContext());
-        var menu = new TicketsAdminMenu(access.Object, Mock.Of<ITicketBoardPins>(), Mock.Of<ITicketBoardService>(), httpContext.Object, new PassThroughLocalizer<TicketsAdminMenu>());
+        var menu = new TicketsAdminMenu(access.Object, new ServiceCollection().BuildServiceProvider(), httpContext.Object, new PassThroughLocalizer<TicketsAdminMenu>());
         var builder = new NavigationBuilder();
 
         // Act
@@ -73,14 +77,15 @@ public sealed class TicketsAdminMenuTests
         var access = new Mock<ITicketAccessService>();
         access.Setup(value => value.GetViewScopesAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<string, TicketViewScope> { ["support"] = TicketViewScope.All });
-        var pins = new Mock<ITicketBoardPins>();
+        var pins = new Mock<IBoardPins>();
         pins.Setup(value => value.GetAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>())).ReturnsAsync(["b2", "b1", "gone"]);
-        var boards = new Mock<ITicketBoardService>();
-        boards.Setup(value => value.ListVisibleAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new TicketBoard { ItemId = "b1", Name = "Triage" }, new TicketBoard { ItemId = "b2", Name = "Escalations" }, new TicketBoard { ItemId = "b3", Name = "Unpinned" }]);
+        var boards = new Mock<IBoardService>();
+        boards.Setup(value => value.ListVisibleAsync(It.IsAny<ClaimsPrincipal>(), TicketBoardSource.SourceKind, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new Board { ItemId = "b1", Name = "Triage" }, new Board { ItemId = "b2", Name = "Escalations" }, new Board { ItemId = "b3", Name = "Unpinned" }]);
+        var services = new ServiceCollection().AddSingleton(pins.Object).AddSingleton(boards.Object).BuildServiceProvider();
         var httpContext = new Mock<IHttpContextAccessor>();
         httpContext.SetupGet(value => value.HttpContext).Returns(new DefaultHttpContext());
-        var menu = new TicketsAdminMenu(access.Object, pins.Object, boards.Object, httpContext.Object, new PassThroughLocalizer<TicketsAdminMenu>());
+        var menu = new TicketsAdminMenu(access.Object, services, httpContext.Object, new PassThroughLocalizer<TicketsAdminMenu>());
         var builder = new NavigationBuilder();
 
         // Act
@@ -91,7 +96,7 @@ public sealed class TicketsAdminMenuTests
         var items = Assert.Single(builder.Build()).Items.OrderBy(item => item.Position, global::OrchardCore.DisplayManagement.Zones.FlatPositionComparer.Instance).ToList();
         Assert.Equal(["Tickets", "Boards", "Escalations", "Triage", "Desks"], items.Take(5).Select(item => item.Text.Value));
         var pinned = items.Skip(2).Take(2).ToList();
-        Assert.Equal(("ticketBoard-b2", "Display", "TicketBoards", "b2"), (pinned[0].Id, (string)pinned[0].RouteValues["action"], (string)pinned[0].RouteValues["controller"], (string)pinned[0].RouteValues["id"]));
+        Assert.Equal(("ticketBoard-b2", "Display", "Boards", "b2"), (pinned[0].Id, (string)pinned[0].RouteValues["action"], (string)pinned[0].RouteValues["controller"], (string)pinned[0].RouteValues["id"]));
     }
 
     [Fact]
