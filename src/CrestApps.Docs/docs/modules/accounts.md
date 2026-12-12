@@ -258,6 +258,21 @@ address. It reads the published account, or its latest version while it was neve
 about an account add a source of their own after it: [Accounts B2B](accounts-b2b.md#billing-profile) adds the tax
 number, the billing e-mail and the terms.
 
+## Account health
+
+The account page's Overview tab shows the account's **health**: a score from 0 to 100 with the signals it comes from, each with its own score and reason. Modules add signals through `IAccountHealthSignalProvider`; each reads only what the person looking at the page may see, so two people can see different scores.
+
+| Signal | From | Score |
+| --- | --- | --- |
+| Open tickets | [Tickets](./tickets.md) | 100, less 10 for each open ticket of the account. |
+| Service level targets | Tickets | The share of targets met in the last 30 days. |
+| Satisfaction | Tickets | The average satisfaction rating of the last 90 days, from 1 to 5, as 0 to 100. |
+| Overdue invoices | [Invoicing](../invoicing-and-billing.md) | The share of open invoices that are not yet due. Needs `ViewInvoices`. |
+
+The score is the weighted average of the signals an account has; an account without any shows no health. Every signal weighs 1 until you change it under **Settings > Accounts**, from 0 (left out) to 10, with the `ManageAccountSettings` permission.
+
+An account with accounts under it also shows them, each with its score and reasons, so a parent account sees its open tickets and receivables at a glance. Only the accounts the viewer may view are listed.
+
 ## Account e-mail domains
 
 The **Account E-mail Domains** feature keeps the domains an account's people write from. Its migration defines `AccountEmailDomainsPart` (`Domains`, lower case, without the `@`) and gives it to the `Account` type; the editor takes one domain per line. Published accounts' domains are indexed in `AccountEmailDomainIndex`, and `IAccountEmailDomains.FindAccountIdAsync(email)` answers the one account that lists the address's domain, or nothing when none or several do. [Tickets](./tickets) files a request without an account under the account of its requester's e-mail this way. An account can't list a public mail provider's domain (gmail.com, outlook.com and some forty others in `AccountEmailDomainsOptions.BuiltInPublicDomains`; a tenant adds its own under `CrestApps:Accounts:EmailDomains:PublicDomains` in its configuration) or one another account already lists (`IAccountEmailDomains.FindClaimsAsync`); `AccountEmailDomainsPartHandler` refuses both when the account is saved in the editor or imported.
@@ -371,8 +386,8 @@ An account's members and locations are parts of the account, so they travel with
 <YouTube video="accounts-b2b-administration" title="Video of the permissions of the Account type on a role" start={136} end={186} />
 
 Accounts use Orchard Core's content permissions. The `Account` type is securable, so a role can be given rights to
-accounts alone. Choosing an account's members also needs `ManageAccountMembers`.
+accounts alone. Choosing an account's members also needs `ManageAccountMembers`. Changing the weights of account health needs `ManageAccountSettings`.
 
 ## Account Team
 
-The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`).
+The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`). Other modules notify the account manager or the team through `IAccountTeamResolver`, which turns the owner or the team into the user ids of those staff members.

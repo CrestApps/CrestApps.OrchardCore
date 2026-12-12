@@ -29,6 +29,7 @@ using CrestApps.OrchardCore.WorkOrders.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.Data;
@@ -297,6 +298,9 @@ public sealed class AccountsStartup : StartupBase
     {
         services.AddPageSection(AccountPageTabs.PageName, AccountPageTabs.Invoices, _sectionTitle, "fa-solid fa-file-invoice-dollar", AccountPageTabs.GetPosition(AccountPageTabs.Invoices));
         services.AddScoped<IContentDisplayDriver, AccountInvoicesDisplayDriver>();
+
+        // The account's overdue invoices count toward its health.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<Accounts.Services.IAccountHealthSignalProvider, InvoiceAccountHealthSignalProvider>());
     }
 }
 

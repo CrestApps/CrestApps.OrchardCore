@@ -102,6 +102,12 @@ namespace CrestApps.OrchardCore.Accounts.Services
         public System.Threading.Tasks.Task<string> FindAccountIdAsync(string email, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string, string>> FindClaimsAsync(System.Collections.Generic.IEnumerable<string> domains, string exceptAccountId, System.Threading.CancellationToken cancellationToken = default) { }
     }
+    public sealed class AccountHealthService : CrestApps.OrchardCore.Accounts.Services.IAccountHealthService
+    {
+        public AccountHealthService(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Accounts.Services.IAccountHealthSignalProvider> providers, OrchardCore.Settings.ISiteService siteService, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Accounts.Services.AccountHealthService> logger) { }
+        public System.Collections.Generic.IReadOnlyList<CrestApps.OrchardCore.Accounts.Models.AccountHealthSignalDescriptor> Describe() { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Accounts.Models.AccountHealth> GetHealthAsync(string accountId, System.Security.Claims.ClaimsPrincipal viewer, System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public sealed class AccountListSynchronizer
     {
         public AccountListSynchronizer(OrchardCore.ContentManagement.Metadata.IContentDefinitionManager contentDefinitionManager, CrestApps.OrchardCore.Accounts.Services.IAccountContentTypeProvider accountContentTypeProvider, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Accounts.Services.AccountListSynchronizer> logger) { }
