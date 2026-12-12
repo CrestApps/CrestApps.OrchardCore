@@ -1,7 +1,7 @@
 {
   "name": "Psa",
   "displayName": "PSA",
-  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, the PSA role templates, and the session and sign-in policy (30 minutes idle, 12 hours at most, two-factor sign-in for finance, security and cross-account permissions). After setup, open Settings > PSA and follow the Get Started checklist.",
+  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, approvals, agreements, invoicing and billing, the knowledge base, ticket templates and recurring tickets, reports, workflows, the client portal as the home page, the PSA role templates, and the session and sign-in policy (30 minutes idle, 12 hours at most, two-factor sign-in for finance, security and cross-account permissions). After setup, open Settings > PSA and follow the Get Started checklist.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -38,6 +38,11 @@
         "OrchardCore.Users",
         "OrchardCore.Users.2FA",
         "OrchardCore.Users.2FA.AuthenticatorApp",
+        "OrchardCore.Workflows",
+        "OrchardCore.Workflows.Timers",
+        "OrchardCore.Deployment",
+        "OrchardCore.DataPipelines",
+        "OrchardCore.Notifications",
         "TheAdmin",
         "TheTheme",
         "CrestApps.OrchardCore.Accounts",
@@ -50,7 +55,26 @@
         "CrestApps.OrchardCore.Tickets",
         "CrestApps.OrchardCore.TimeTracker",
         "CrestApps.OrchardCore.Rates",
-        "CrestApps.OrchardCore.Psa"
+        "CrestApps.OrchardCore.Psa",
+        "CrestApps.OrchardCore.Approvals",
+        "CrestApps.OrchardCore.Attachments",
+        "CrestApps.OrchardCore.Timeline",
+        "CrestApps.OrchardCore.ExchangeRates",
+        "CrestApps.OrchardCore.Invoicing",
+        "CrestApps.OrchardCore.Invoicing.Estimates",
+        "CrestApps.OrchardCore.Invoicing.Billing",
+        "CrestApps.OrchardCore.Invoicing.Recurring",
+        "CrestApps.OrchardCore.Agreements",
+        "CrestApps.OrchardCore.Agreements.Billing",
+        "CrestApps.OrchardCore.KnowledgeBase",
+        "CrestApps.OrchardCore.KnowledgeBase.Lifecycle",
+        "CrestApps.OrchardCore.Tickets.Portal",
+        "CrestApps.OrchardCore.Tickets.Approvals",
+        "CrestApps.OrchardCore.Tickets.Templates",
+        "CrestApps.OrchardCore.Tickets.Recurring",
+        "CrestApps.OrchardCore.Reports",
+        "CrestApps.OrchardCore.Reports.Builder",
+        "CrestApps.OrchardCore.Psa.Portal"
       ]
     },
     {
@@ -60,6 +84,11 @@
     },
     {
       "name": "Settings",
+      "HomeRoute": {
+        "Area": "CrestApps.OrchardCore.Psa.Portal",
+        "Controller": "PsaPortal",
+        "Action": "Index"
+      },
       "SessionPolicySettings": {
         "IdleMinutes": 30,
         "AbsoluteHours": 12,
