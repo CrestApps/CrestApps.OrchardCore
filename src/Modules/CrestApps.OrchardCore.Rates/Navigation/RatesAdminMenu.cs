@@ -36,6 +36,11 @@ public sealed class RatesAdminMenu : AdminNavigationProvider
                     .Action("Index", "RateCards", RatesConstants.Features.Rates)
                     .Permission(RatesPermissions.ManageRates)
                     .LocalNav())
+                .Add(S["Rate Preview"], S["Rate Preview"].PrefixPosition(), preview => preview
+                    .Id("ratePreview")
+                    .Action("Index", "RatePreview", RatesConstants.Features.Rates)
+                    .Permission(RatesPermissions.ViewBillRates)
+                    .LocalNav())
                 .Add(S["Work Roles"], S["Work Roles"].PrefixPosition(), roles => roles
                     .Id("workRoles")
                     .Action("Index", "WorkRoles", RatesConstants.Features.Rates)

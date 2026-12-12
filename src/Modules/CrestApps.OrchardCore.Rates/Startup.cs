@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Parties;
+using CrestApps.OrchardCore.Rates.Api;
 using CrestApps.OrchardCore.Rates.AuditTrail;
 using CrestApps.OrchardCore.Rates.Core.Indexes;
 using CrestApps.OrchardCore.Rates.Deployments;
@@ -14,6 +15,8 @@ using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Rates.Workflows;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -191,4 +194,15 @@ internal sealed class RatesPermissionsProvider : IPermissionProvider
                 Permissions = _allPermissions,
             },
         ];
+}
+
+/// <summary>
+/// Maps the rates JSON API, <c>api/rates/v1</c>.
+/// </summary>
+[Feature(RatesConstants.Features.Api)]
+public sealed class ApiStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
+        => routes.MapRatesApi();
 }

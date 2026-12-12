@@ -11,6 +11,14 @@ What an hour of work is charged and what it costs.
   multiplier of the role's rate (a multiplier needs a stage), and the default rate prices the rest. A card is a draft,
   then active, then retired; active cards of one scope and currency never overlap in dates. Copy a card to start the
   next one.
+- **`IRateResolver`** finds the bill rate of an hour of work: the entry's own rate, else the first card in force on the
+  work's local date in the walk project, agreement, party, default that prices it (role and stage line, stage
+  multiplier, role line, stage line, default rate), converted at Exchange Rates' rate of that date and rounded once. A
+  stage outside Time Tracker's Billable category bills zero. The cost of the person's hour comes from Staff
+  (`StaffPayRates.CostOn`); strip it with `RateResolution.WithoutCost()` for callers without `ViewCostRates`.
+- **Rate Preview** (Content > Rates > Rate Preview, `ViewBillRates`) shows the rate of a role, stage, account and day
+  and the card that decided; the cost only with `ViewCostRates`. The **Rates API** feature adds
+  `GET api/rates/v1/resolve` with the same rules.
 - Permissions: **Manage work roles and rate cards** (`ManageRates`), **View bill rates** (`ViewBillRates`, implied by
   `ManageRates`) and **View cost rates** (`ViewCostRates`, implied by nothing: cost comes from people's pay).
 - The **WorkRoles** and **RateCards** recipe steps and deployment steps import and export them (a card's line may name

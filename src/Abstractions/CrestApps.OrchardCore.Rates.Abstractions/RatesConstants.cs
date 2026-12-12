@@ -11,6 +11,12 @@ public static class RatesConstants
     public const string CollectionName = "Rates";
 
     /// <summary>
+    /// The code (or name) of the Time Tracker category a billed stage counts toward. A stage outside it bills zero; with
+    /// no such category, every stage is billed.
+    /// </summary>
+    public const string BillableCategory = "Billable";
+
+    /// <summary>
     /// The record kinds of Rates, for references to its records (such as the usages that keep one from being deleted).
     /// </summary>
     public static class RecordKinds
@@ -93,5 +99,10 @@ public static class RatesConstants
         /// Rates: work roles, rate cards and the rate resolver.
         /// </summary>
         public const string Rates = "CrestApps.OrchardCore.Rates";
+
+        /// <summary>
+        /// The rates JSON API, <c>api/rates/v1</c>.
+        /// </summary>
+        public const string Api = "CrestApps.OrchardCore.Rates.Api";
     }
 }

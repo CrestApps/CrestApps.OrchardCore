@@ -26,3 +26,14 @@ using OrchardCore.Modules.Manifest;
         TimeTrackerConstants.Features.TimeTracker,
     ]
 )]
+
+[assembly: Feature(
+    Id = RatesConstants.Features.Api,
+    Name = "Rates API",
+    Description = "Lets other systems ask the rate of a piece of work over a JSON API, api/rates/v1, with the caller's rate permissions: the cost of the person's hour only for callers who may see costs. Enable OpenAPI to document it.",
+    Category = "Organization",
+    Dependencies =
+    [
+        RatesConstants.Features.Rates,
+    ]
+)]

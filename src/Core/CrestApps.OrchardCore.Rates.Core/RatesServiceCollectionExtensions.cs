@@ -37,6 +37,8 @@ public static class RatesCoreServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<RateCard>>(provider => provider.GetRequiredService<RateCardManager>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RateCard>, RateCardHandler>());
         services.AddRateUsage<RateCardWorkRoleUsage>();
+        services.TryAddScoped<IRateResolver, RateResolver>();
+
         // The party scope is built in: every card for an account has it, whatever provider names the accounts.
         services.Configure<RateScopeOptions>(options => options.Scopes.TryAdd(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<RateCardHandler>("Account")));
 
