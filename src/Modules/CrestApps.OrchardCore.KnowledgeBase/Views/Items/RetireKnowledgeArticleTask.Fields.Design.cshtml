@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RetireKnowledgeArticleTask>
+
+<header>
+    <h4>
+        <i class="fa-solid fa-box-archive" aria-hidden="true"></i>
+        @Model.Activity.GetTitleOrDefault(() => T["Retire Knowledge Article"])
+    </h4>
+</header>

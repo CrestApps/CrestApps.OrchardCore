@@ -1,0 +1,10 @@
+@using CrestApps.OrchardCore.KnowledgeBase.Lifecycle
+@model RetireKnowledgeArticleTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="ArticleIdExpression" class="ocat-label">@T["Article"]</label>
+    <div class="ocat-end">
+        <input asp-for="ArticleIdExpression" class="form-control code" />
+        <span class="hint">@T["Liquid giving the article's content item id. The default is the article of the event that started the workflow."]</span>
+    </div>
+</div>
