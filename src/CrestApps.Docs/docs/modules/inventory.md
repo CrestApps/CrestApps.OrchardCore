@@ -9,7 +9,7 @@ user_manual:
 
 | | |
 | --- | --- |
-| **Features** | `CrestApps.OrchardCore.Inventory`, `CrestApps.OrchardCore.Inventory.StockAlerts` (Back-in-Stock Alerts), `CrestApps.OrchardCore.Inventory.PurchaseOrders` (Purchase Orders), `CrestApps.OrchardCore.Inventory.Api` (Inventory API) |
+| **Features** | `CrestApps.OrchardCore.Inventory`, `CrestApps.OrchardCore.Inventory.StockAlerts` (Back-in-Stock Alerts), `CrestApps.OrchardCore.Inventory.PurchaseOrders` (Purchase Orders), `CrestApps.OrchardCore.Inventory.Api` (Inventory API), `CrestApps.OrchardCore.Inventory.Requisitions` (Purchase Requisitions), `CrestApps.OrchardCore.Inventory.Tracking` (Serial and Lot Tracking) |
 | **Core** | `CrestApps.OrchardCore.Inventory.Core` |
 | **Category** | Commerce |
 | **Depends on** | Commerce Foundation (not the storefront Commerce feature), Products, `OrchardCore.Contents` |
@@ -348,3 +348,30 @@ Access follows `IPurchaseRequisitionAccessService` and `PurchaseRequisitionScope
 With **Invoicing Estimates** on, `RequisitionEstimateConversionTarget` (name `PurchaseRequisition`) turns a section of an accepted estimate into a submitted requisition: each chosen item line found in stock (by SKU, else by product) becomes a line at the line's unit cost, from the item's preferred supplier; the estimate is the demand and its bill-to account the customer. A section with nothing counted in stock converts to nothing.
 
 Workflow events: **Purchase Requisition Created**, **Updated**, **Deleted** and **Status Changed** (input `RequisitionId`, `Number`, `Title`, `Status`, `PreviousStatus`, `Demand`, `AccountId`, `Currency`, `Total`, `PurchaseOrderIds`). Tasks: **Submit Purchase Requisition**, **Create Purchase Orders From Requisitions** (no ids: every submitted one) and **Deliver Purchase Requisition**. The `PurchaseRequisitions` recipe step (`Requisitions` list) and deployment step import and export them; the **Purchase requisitions** data set (`RequestPurchases`, scoped, no costs) and **Purchase requisition lines** data set (`ManageRequisitions`, with costs) read them.
+
+### Holds for a demand and delivery
+
+A `StockReservation` can hold units for a demand instead of an order: `Demand` (`Kind:Id`, indexed, `InventoryMigrations` step 4) with an expiry that never comes, so the expired-holds sweep leaves it alone. `IInventoryService.ReserveForDemandAsync`, `ReleaseForDemandAsync` (oldest holds first, partly when asked for fewer units) and `ListForDemandAsync` manage them; `IStockReservationObserver` hears about each. A requisition's holds name the requisition (`PurchaseRequisition:…`):
+
+- `ReserveFromStockAsync` (**Take From Stock**) holds what the lines still need from what is available at the requisition's location (`FromStock`); the rest is ordered.
+- Units received for a requisition line are held for it as they arrive.
+- `CancelAsync` lets every hold of the requisition go.
+
+`IPurchaseRequisitionDelivery.DeliverAsync(requisitionId, serialNumbers, actor)` (**Deliver What's Ready**) checks every line with units ready first, then issues each through `IStockIssueService`: the units held for the requisition are let go and consumed with a `Consumed` movement naming the requisition, for its customer. A serialized line delivers the units whose serial numbers are given. The requisition is **Delivered** once every unit is.
+
+`IStockIssueService` (`ValidateAsync`, `IssueAsync`) checks availability (counting the holds of the record served) and every registered `IStockUnitTracker` before it changes anything, then tells the `IStockIssueObserver`s.
+
+## Serial and lot tracking
+
+The **Serial and Lot Tracking** feature (`CrestApps.OrchardCore.Inventory.Tracking`) adds **Commerce** → **Serial Numbers**. A product's inventory settings gain a **Purchasing** card: **Track units by** (`InventoryPart.Tracking`: none, `Serial`, `Lot`), the **Usual supplier** (`PreferredSupplierAccountId`, with suppliers as accounts) and, with Assets, **Delivered units become** (`AssetTypeId`); the stock items copy them.
+
+A `TrackedUnit` (`Inventory` collection, concurrency-checked, `TrackedUnitIndex` on stock item, kind, upper-cased number, status, location, purchase order and receipt date) is one serial number or one lot: `Number`, `Quantity` (1 for a serial number), `Issued`, `Status` (`InStock`, `Issued`), `ExpiresOn` for a lot, the purchase order it came on, the `AssetId` it became, a note and its `Issues` (what for, which customer, how many, when, by whom).
+
+`TrackedUnitTracker` is both the `IStockUnitTracker` and an `IPurchaseOrderReceiptHandler`:
+
+- **Receipt.** A serialized line needs one serial number per unit, none repeated or already received; a lot-tracked line needs its lot (and optionally its use-by date). Otherwise the whole receipt is refused and nothing is received. Received units are recorded: one unit per serial number, or units added to the lot at the location.
+- **Issue.** A serialized item is issued by serial number: each must have been received, be in stock and be at the location, so a serial number is never issued twice. A lot-tracked item is issued from the lot named, or from the oldest lots first.
+
+The serial number page shows its details, its history and, to those with `ManageInventory`, **Issue** (to a customer). Workflow events: **Serial Number Received**, **Updated** and **Issued**, **Stock Held** and **Stock Hold Released**; task **Issue Stock**. The `TrackedUnits` (`Units` list) and `StockHolds` (`Holds` list, held through the inventory service so only what isn't held yet is held) recipe and deployment steps import and export them; the **Serial numbers and lots** data set reads them, and **Stock reservations** gains `Demand`.
+
+With **Assets** on, `AssetDeliveryObserver` makes each serialized unit issued to a customer into an asset of the product's asset type: `OwnerKind` `Account`, the serial number, the product, `Active`, `Deployed`, installed on the day (in the site's time zone), with the external key `Inventory` and the unit's id, so delivering again never makes a second asset. The asset is linked to the requisition with the record link kind `ProcuredBy` (inverse `Procured`). A product without an asset type makes no asset.

@@ -87,6 +87,15 @@ else
                                 @if (line.Outstanding > 0)
                                 {
                                     <input type="number" name="Lines[@i].Receive" min="0" max="@line.Outstanding" placeholder="@line.Outstanding" class="form-control form-control-sm text-end" aria-label="@T["Arrived of {0}", line.Title]" />
+                                    @if (Model.LineTracking.TryGetValue(line.LineId, out var tracking) && tracking == StockTracking.Serial)
+                                    {
+                                        <textarea name="Lines[@i].SerialNumbers" rows="2" class="form-control form-control-sm mt-1" placeholder="@T["Serial numbers, one per line"]" aria-label="@T["Serial numbers of {0} that arrived", line.Title]"></textarea>
+                                    }
+                                    else if (tracking == StockTracking.Lot)
+                                    {
+                                        <input type="text" name="Lines[@i].LotNumber" maxlength="100" class="form-control form-control-sm mt-1" placeholder="@T["Lot"]" aria-label="@T["Lot of {0} that arrived", line.Title]" />
+                                        <input type="date" name="Lines[@i].LotExpiresOn" class="form-control form-control-sm mt-1" aria-label="@T["Last day the lot of {0} may be used", line.Title]" />
+                                    }
                                 }
                                 else
                                 {

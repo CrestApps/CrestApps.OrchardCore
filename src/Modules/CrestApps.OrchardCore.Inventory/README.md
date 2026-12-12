@@ -10,6 +10,8 @@ Counts how many units of each product and variant are on hand, with a history of
 | Back-in-Stock Alerts | `CrestApps.OrchardCore.Inventory.StockAlerts` | Lets shoppers ask to be emailed when a product that's sold out is back in stock, and emails them, once, when it is. |
 | Purchase Orders | `CrestApps.OrchardCore.Inventory.PurchaseOrders` | Orders stock from suppliers and receives it at a location, under Commerce > Purchase Orders. |
 | Inventory API | `CrestApps.OrchardCore.Inventory.Api` | Gives stock at each location over the commerce JSON API, and lets staff receive, adjust and move it. Enable OpenAPI to document it. |
+| Purchase Requisitions | `CrestApps.OrchardCore.Inventory.Requisitions` | Asks for stock to be bought for a quote, a ticket or a customer, turns the requests into purchase orders by supplier, and delivers what arrives, under Commerce > Requisitions. |
+| Serial and Lot Tracking | `CrestApps.OrchardCore.Inventory.Tracking` | Records the serial numbers and lots of stock as it is received and issued, under Commerce > Serial Numbers, and makes serialized units delivered to a customer into assets when Assets is on. |
 
 Enable a feature under **Configuration > Features**, or with the `Feature` step of a recipe.
 
@@ -32,6 +34,7 @@ The order integration (holds and sales of stock for orders, the expired-holds sw
 - `IStockLevelHandler` (CrestApps.OrchardCore.Inventory.Core): Reacts once a change to a stock item is committed.
 - `IStockLevelObserver` (CrestApps.OrchardCore.Inventory.Core): Hears about every change to a stock item's available units while the change is being made, before it is committed.
 - `IPurchaseOrderStore` (CrestApps.OrchardCore.Inventory.Core)
+- `ISupplierDirectory`, `IPurchaseOrderHandler`, `IPurchaseOrderReceiptHandler`, `IPurchaseRequisitionService`, `IPurchaseRequisitionAccessService`, `IPurchaseRequisitionDelivery`, `IStockIssueService`, `IStockUnitTracker`, `IStockIssueObserver`, `IStockReservationObserver` (CrestApps.OrchardCore.Inventory.Core): suppliers, purchase approval, requisitions, holds for a demand, issue of stock and serial and lot tracking.
 - and 2 more contracts in the same projects.
 
 ## Documentation

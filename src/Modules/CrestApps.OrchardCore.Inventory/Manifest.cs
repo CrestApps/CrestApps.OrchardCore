@@ -70,3 +70,14 @@ using OrchardCore.Modules.Manifest;
         InventoryConstants.Features.PurchaseOrders,
     ]
 )]
+
+[assembly: Feature(
+    Id = InventoryConstants.Features.Tracking,
+    Name = "Serial and Lot Tracking",
+    Description = "Records the serial numbers and lots of stock as it is received and issued, under Commerce > Serial Numbers, and makes serialized units delivered to a customer into assets when Assets is on.",
+    Category = "Commerce",
+    Dependencies =
+    [
+        InventoryConstants.Features.Inventory,
+    ]
+)]

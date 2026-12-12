@@ -125,6 +125,21 @@ An accepted quote can make the requisition for you: on the quote, convert its ha
 
 You see the requisitions you asked for; people who manage requisitions see them all. A draft can be deleted; after that, **Cancel Requisition** stops it.
 
+### Take from stock, then deliver
+
+Before ordering, **Take From Stock** holds what is already in stock for the requisition, so only the rest is bought. What arrives on its purchase orders is held for it too, so nobody else uses it.
+
+When everything (or part of it) is in, enter the **Serial numbers to deliver** of serialized items and click **Deliver What's Ready**. The units leave stock for the requisition's customer, and the requisition shows **Delivered** once every unit is. Canceling a requisition lets go of what was held for it.
+
+## Serial numbers and lots
+
+With the **Serial and Lot Tracking** feature on, open a product and, in its **Purchasing** card, set **Track units by** to **Serial number** or **Lot**. With Assets on, **Delivered units become** picks the asset type a delivered unit becomes.
+
+- When a purchase order arrives, enter the serial numbers of a serialized item (one per line) under **Arrived now**, or the lot and its use-by date. A receipt without them is refused, and a serial number can't be received twice.
+- **Commerce** → **Serial Numbers** lists them; search by number and **Show** those in stock or issued. A serial number's page shows where it came from, where it is, and who it went to. **Issue** gives it to a customer.
+- A serial number can be issued once. Lots are used oldest first.
+- A serialized unit delivered to a customer becomes the customer's asset, linked to the requisition it was bought through.
+
 ## Export and import counts
 
 <YouTube video="inventory" title="Video of importing counts from a CSV file" start={169} end={201} />

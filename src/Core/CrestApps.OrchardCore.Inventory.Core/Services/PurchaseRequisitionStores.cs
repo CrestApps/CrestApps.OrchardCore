@@ -177,6 +177,12 @@ internal sealed class PurchaseRequisitionHandler : CatalogEntryHandlerBase<Purch
             context.Model.CreatedUtc = _clock.UtcNow;
         }
 
+        // Every line has an id, even one created without being checked first, so purchase order lines can name it.
+        foreach (var line in context.Model.Lines ?? [])
+        {
+            line.LineId = string.IsNullOrWhiteSpace(line.LineId) ? UniqueId.GenerateId() : line.LineId;
+        }
+
         if (string.IsNullOrWhiteSpace(context.Model.Number))
         {
             context.Model.Number = (await _numberSeries.NextAsync(InventoryConstants.RequisitionNumberSeries, null, cancellationToken)).Text;

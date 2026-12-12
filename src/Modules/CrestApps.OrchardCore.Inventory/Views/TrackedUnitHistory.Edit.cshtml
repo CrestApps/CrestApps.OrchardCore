@@ -1,0 +1,46 @@
+@model CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitEditViewModel
+@inject OrchardCore.Modules.ILocalClock LocalClock
+
+@if (Model.Unit.Issues.Count == 0)
+{
+    <p class="text-muted mb-0">@T["Not issued yet."]</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@T["When"]</th>
+                    <th scope="col" class="text-end">@T["Units"]</th>
+                    <th scope="col">@T["Customer"]</th>
+                    <th scope="col">@T["For"]</th>
+                    <th scope="col">@T["By"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var issue in Model.Unit.Issues)
+                {
+                    var when = (await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(issue.Utc, DateTimeKind.Utc))).DateTime;
+
+                    <tr>
+                        <td>@when.ToString("g")</td>
+                        <td class="text-end">@issue.Quantity</td>
+                        <td>@(issue.AccountId is null ? string.Empty : Model.AccountNames.GetValueOrDefault(issue.AccountId) ?? issue.AccountId)</td>
+                        <td>
+                            @if (issue.IssuedFor.Kind == CrestApps.OrchardCore.Inventory.Core.InventoryConstants.RecordKinds.PurchaseRequisition)
+                            {
+                                <a asp-route="PurchaseRequisitionsEdit" asp-route-requisitionId="@issue.IssuedFor.Id">@T["Requisition"]</a>
+                            }
+                            else
+                            {
+                                @issue.Reason
+                            }
+                        </td>
+                        <td>@issue.ActorName</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

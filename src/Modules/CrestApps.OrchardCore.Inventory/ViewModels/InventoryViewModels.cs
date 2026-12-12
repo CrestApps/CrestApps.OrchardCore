@@ -268,6 +268,12 @@ public class PurchaseOrderEditViewModel
     public string SearchEndpoint { get; set; }
 
     /// <summary>
+    /// Gets or sets how each line's stock item is tracked, by line id, for the serial and lot fields of a receipt.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyDictionary<string, StockTracking> LineTracking { get; set; } = new Dictionary<string, StockTracking>();
+
+    /// <summary>
     /// Gets or sets the editor of the purchase order, built by the display drivers of <see cref="PurchaseOrderEditViewModel"/>.
     /// </summary>
     [BindNever]
@@ -288,6 +294,21 @@ public class PurchaseOrderLineViewModel
     /// Gets or sets how many of the line arrived, when receiving.
     /// </summary>
     public int? Receive { get; set; }
+
+    /// <summary>
+    /// Gets or sets the serial numbers of the units that arrived, one per line of text, for a serialized item.
+    /// </summary>
+    public string SerialNumbers { get; set; }
+
+    /// <summary>
+    /// Gets or sets the lot the units arrived in, for a lot-tracked item.
+    /// </summary>
+    public string LotNumber { get; set; }
+
+    /// <summary>
+    /// Gets or sets the last day the lot may be used.
+    /// </summary>
+    public DateTime? LotExpiresOn { get; set; }
 }
 
 public class PurchaseOrderRowViewModel

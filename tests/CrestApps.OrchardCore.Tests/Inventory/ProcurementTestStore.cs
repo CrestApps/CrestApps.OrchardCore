@@ -47,6 +47,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
                 new StockReservationIndexProvider(),
                 new PurchaseOrderIndexProvider(),
                 new PurchaseRequisitionIndexProvider(),
+                new TrackedUnitIndexProvider(),
                 .. more,
             ],
             InventoryConstants.CollectionName);
@@ -58,6 +59,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
         await new InventoryMigrations(Mock.Of<IContentDefinitionManager>()) { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await new PurchaseOrderMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await new PurchaseRequisitionMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
+        await new CrestApps.OrchardCore.Inventory.Tracking.TrackedUnitMigrations { SchemaBuilder = new SchemaBuilder(store.Store.Configuration, transaction) }.CreateAsync();
         await transaction.CommitAsync(TestContext.Current.CancellationToken);
 
         return store;
@@ -81,7 +83,7 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
     /// <summary>
     /// Gets the services of one unit of work.
     /// </summary>
-    public Services Open(ISession session, IEnumerable<IPurchaseRequisitionObserver> observers = null)
+    public Services Open(ISession session, IEnumerable<IPurchaseRequisitionObserver> observers = null, IEnumerable<IStockIssueObserver> issueObservers = null)
     {
         var items = new StockItemStore(session);
         var numberSeries = new Mock<INumberSeries>();
@@ -101,7 +103,14 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
         var inventory = new DefaultInventoryService(session, items, new StockMovementStore(session), Clock());
         var service = new PurchaseRequisitionService(requisitions, orders, inventory, items, new InMemoryNumberSequence(), Locks, Clock(), observers ?? [], new PassThroughStringLocalizer<PurchaseRequisitionService>());
 
-        return new Services(session, items, orders, inventory, requisitions, service);
+        var unitStore = new TrackedUnitStore(session);
+        var units = new TrackedUnitManager(unitStore, [new TrackedUnitHandler(unitStore, Clock(), new PassThroughStringLocalizer<TrackedUnitHandler>())], NullLogger<CatalogManager<TrackedUnit>>.Instance);
+        var tracker = new TrackedUnitTracker(unitStore, units, items, Clock(), new PassThroughStringLocalizer<TrackedUnitTracker>());
+        var issues = new StockIssueService(inventory, items, [tracker], issueObservers ?? [], new PassThroughStringLocalizer<StockIssueService>());
+        var delivery = new PurchaseRequisitionDelivery(requisitions, service, issues, items, Locks, new PassThroughStringLocalizer<PurchaseRequisitionDelivery>());
+        var receiver = new PurchaseOrderReceiver(inventory, orders, Clock(), [tracker, new CrestApps.OrchardCore.Inventory.Procurement.RequisitionReceiptHandler(service)]);
+
+        return new Services(session, items, orders, inventory, requisitions, service, unitStore, tracker, issues, delivery, receiver);
     }
 
     /// <summary>
@@ -144,5 +153,10 @@ internal sealed class ProcurementTestStore : IAsyncDisposable
         PurchaseOrderStore Orders,
         DefaultInventoryService Inventory,
         PurchaseRequisitionManager Requisitions,
-        PurchaseRequisitionService Service);
+        PurchaseRequisitionService Service,
+        TrackedUnitStore Units,
+        TrackedUnitTracker Tracker,
+        StockIssueService Issues,
+        PurchaseRequisitionDelivery Delivery,
+        PurchaseOrderReceiver Receiver);
 }

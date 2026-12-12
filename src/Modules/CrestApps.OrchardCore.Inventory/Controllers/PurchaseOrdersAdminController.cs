@@ -369,13 +369,27 @@ public sealed class PurchaseOrdersAdminController : Controller
             return NotFound();
         }
 
-        var quantities = all
-            ? order.Lines.ToDictionary(line => line.LineId, line => line.Outstanding)
-            : (model?.Lines ?? []).Where(line => !string.IsNullOrEmpty(line?.LineId) && line.Receive > 0)
-                .GroupBy(line => line.LineId)
-                .ToDictionary(group => group.Key, group => Math.Min(PurchaseOrderRules.MaxQuantity, group.Sum(line => line.Receive.Value)));
+        var posted = (model?.Lines ?? []).Where(line => !string.IsNullOrEmpty(line?.LineId)).GroupBy(line => line.LineId).ToDictionary(group => group.Key, group => group.First());
+        var receipt = all
+            ? order.Lines.Select(line => Receipt(line.LineId, line.Outstanding, posted.GetValueOrDefault(line.LineId))).ToArray()
+            : posted.Values.Where(line => line.Receive > 0).Select(line => Receipt(line.LineId, Math.Min(PurchaseOrderRules.MaxQuantity, line.Receive.Value), line)).ToArray();
 
-        var received = await _receiver.ReceiveAsync(order, quantities, StockActor.ForUser(User), HttpContext.RequestAborted);
+        // Serialized and lot-tracked items arrive with their serial numbers or lot; a receipt missing them is refused whole.
+        var result = await _receiver.ReceiveAsync(order, receipt, StockActor.ForUser(User), HttpContext.RequestAborted);
+
+        if (result.Refused)
+        {
+            await _session.CancelAsync();
+
+            foreach (var error in result.Errors)
+            {
+                await _notifier.WarningAsync(new LocalizedHtmlString(error, error));
+            }
+
+            return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+        }
+
+        var received = result.Received;
 
         if (received == 0)
         {
@@ -465,6 +479,16 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    private static PurchaseOrderReceiptLine Receipt(string lineId, int quantity, PurchaseOrderLineViewModel posted)
+        => new()
+        {
+            LineId = lineId,
+            Quantity = quantity,
+            SerialNumbers = SerialNumberText.Split(posted?.SerialNumbers),
+            LotNumber = posted?.LotNumber,
+            LotExpiresOn = posted?.LotExpiresOn is { } expires ? DateOnly.FromDateTime(expires) : null,
+        };
 
     private async Task<PurchaseOrder> FindAsync(string purchaseOrderId)
         => string.IsNullOrEmpty(purchaseOrderId) ? null : await _orders.FindByIdAsync(purchaseOrderId, HttpContext.RequestAborted);
@@ -573,6 +597,21 @@ public sealed class PurchaseOrdersAdminController : Controller
             : (await _suppliers.ListAsync(HttpContext.RequestAborted)).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId, supplier.AccountId == model.SupplierAccountId)).ToArray();
         model.CanManage = await _authorizationService.AuthorizeAsync(User, InventoryPermissions.ManageInventory);
         model.SearchEndpoint = Url.RouteUrl(StockItemSearchEndpoints.RouteName);
+
+        if (order?.CanReceive == true)
+        {
+            var tracking = new Dictionary<string, StockTracking>(StringComparer.Ordinal);
+
+            foreach (var line in order.Lines.Where(line => line.Outstanding > 0))
+            {
+                if (await _items.FindByIdAsync(line.StockItemId, HttpContext.RequestAborted) is { Tracking: not StockTracking.None } item)
+                {
+                    tracking[line.LineId] = item.Tracking;
+                }
+            }
+
+            model.LineTracking = tracking;
+        }
     }
 
     private static RouteValueDictionary FilterRouteValues(PurchaseOrderIndexOptions options, PagerParameters pagerParameters)

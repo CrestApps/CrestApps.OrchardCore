@@ -45,6 +45,43 @@ public static class InventoryConstants
         /// purchase orders by supplier.
         /// </summary>
         public const string Requisitions = "CrestApps.OrchardCore.Inventory.Requisitions";
+
+        /// <summary>
+        /// Serial and lot tracking: serial numbers and lots recorded when stock is received and issued, and serialized
+        /// units delivered to a customer made into assets.
+        /// </summary>
+        public const string Tracking = "CrestApps.OrchardCore.Inventory.Tracking";
+    }
+
+    /// <summary>
+    /// The name of the recipe and deployment step of serial numbers and lots.
+    /// </summary>
+    public const string TrackedUnitsRecipeStep = "TrackedUnits";
+
+    /// <summary>
+    /// The name of the recipe and deployment step of stock held for a demand.
+    /// </summary>
+    public const string StockHoldsRecipeStep = "StockHolds";
+
+    /// <summary>
+    /// The source an asset made from a delivered serialized unit names in its external key, with the unit's id.
+    /// </summary>
+    public const string AssetKeySource = "Inventory";
+
+    /// <summary>
+    /// The record link kinds of procurement.
+    /// </summary>
+    public static class LinkKinds
+    {
+        /// <summary>
+        /// An asset was bought through a purchase requisition.
+        /// </summary>
+        public const string ProcuredBy = "ProcuredBy";
+
+        /// <summary>
+        /// The inverse of <see cref="ProcuredBy"/>.
+        /// </summary>
+        public const string Procured = "Procured";
     }
 
     /// <summary>
@@ -61,6 +98,11 @@ public static class InventoryConstants
         /// A purchase order.
         /// </summary>
         public const string PurchaseOrder = "PurchaseOrder";
+
+        /// <summary>
+        /// A serial number or lot.
+        /// </summary>
+        public const string TrackedUnit = "TrackedUnit";
     }
 
     /// <summary>
@@ -91,6 +133,16 @@ public static class InventoryConstants
         public const string PurchaseRequisitionDeleted = "PurchaseRequisitionDeleted";
 
         public const string PurchaseRequisitionStatusChanged = "PurchaseRequisitionStatusChanged";
+
+        public const string TrackedUnitReceived = "TrackedUnitReceived";
+
+        public const string TrackedUnitUpdated = "TrackedUnitUpdated";
+
+        public const string TrackedUnitIssued = "TrackedUnitIssued";
+
+        public const string StockHeld = "StockHeld";
+
+        public const string StockHoldReleased = "StockHoldReleased";
     }
 
     /// <summary>
@@ -112,6 +164,11 @@ public static class InventoryConstants
         /// One row per line of a purchase requisition, with its cost.
         /// </summary>
         public const string PurchaseRequisitionLines = "PurchaseRequisitionLines";
+
+        /// <summary>
+        /// One row per serial number or lot.
+        /// </summary>
+        public const string TrackedUnits = "TrackedUnits";
     }
 
     public static class Parts

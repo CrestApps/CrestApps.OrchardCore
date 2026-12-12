@@ -83,5 +83,6 @@ internal sealed class PurchaseOrderEditDisplayDriver : DisplayDriver<PurchaseOrd
         model.Suppliers = source.Suppliers;
         model.CanManage = source.CanManage;
         model.SearchEndpoint = source.SearchEndpoint;
+        model.LineTracking = source.LineTracking;
     }
 }
