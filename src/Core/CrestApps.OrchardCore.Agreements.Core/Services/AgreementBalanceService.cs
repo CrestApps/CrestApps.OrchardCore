@@ -68,7 +68,7 @@ public sealed class AgreementBalanceService : IAgreementBalanceService
 
             foreach (var entry in usage ?? [])
             {
-                if (entry.StartUtc >= fromUtc && entry.StartUtc < toUtc && entry.Minutes > 0)
+                if (entry.Unit == AgreementUsageUnit.Minutes && entry.StartUtc >= fromUtc && entry.StartUtc < toUtc && entry.Minutes > 0)
                 {
                     entry.Source ??= provider.Name;
                     entries.Add((entry, AgreementPeriods.Round(entry.Minutes, hours.RoundingMinutes)));
