@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Agreements.Recipes;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Reports;
 using CrestApps.OrchardCore.Agreements.Services;
+using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
@@ -45,6 +46,9 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
         services.AddIndexProvider<AgreementIndexProvider>();
         services.AddIndexProvider<AgreementTypeIndexProvider>();
+        services.AddIndexProvider<AgreementCoverageIndexProvider>();
+        services.AddScoped<AgreementCoverageFilterNames>();
+        services.AddDisplayDriver<Agreement, AgreementCoverageDisplayDriver>();
         services.AddDisplayDriver<AgreementType, AgreementTypeDisplayDriver>();
         services.AddDataMigration<AgreementsMigrations>();
         services.TryAddScoped<IAgreementShapeState, AgreementShapeState>();
@@ -153,4 +157,30 @@ public sealed class AgreementsBackgroundTask : IBackgroundTask
     /// <inheritdoc/>
     public Task DoWorkAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
         => serviceProvider.GetRequiredService<CrestApps.OrchardCore.Agreements.Core.Services.AgreementLifecycle>().RunAsync(cancellationToken);
+}
+
+/// <summary>
+/// Registers agreements as a rate card scope, and keeps the work roles and rate cards coverage rules name from being
+/// deleted.
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Rates.RatesConstants.Features.Rates)]
+public sealed class RatesStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddRateScope<AgreementRateScopeProvider>(CrestApps.OrchardCore.Rates.RatesConstants.ScopeKinds.Agreement, LocalizationSource.Create<RatesStartup>("Agreement"));
+        services.AddRateUsage<AgreementCoverageRateUsage>();
+    }
+}
+
+/// <summary>
+/// Lets coverage rules name a time window: inside or outside a Business Hours schedule's open hours.
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.BusinessHours.BusinessHoursConstants.Features.BusinessHours)]
+public sealed class BusinessHoursStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<IAgreementTimeWindow, BusinessHoursTimeWindow>();
 }

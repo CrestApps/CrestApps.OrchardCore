@@ -214,5 +214,6 @@ public sealed class AgreementTypeService : IAgreementTypeService
 
             return copy;
         })];
+        agreement.CoverageRules = JsonSerializer.Deserialize<List<CoverageRule>>(JsonSerializer.Serialize(type.CoverageRules ?? [], _copyOptions), _copyOptions);
     }
 }

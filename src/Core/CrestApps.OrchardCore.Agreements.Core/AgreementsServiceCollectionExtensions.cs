@@ -36,6 +36,7 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<IAgreementTypeManager>(provider => provider.GetRequiredService<AgreementTypeManager>());
         services.TryAddScoped<ICatalogManager<AgreementType>>(provider => provider.GetRequiredService<AgreementTypeManager>());
         services.TryAddScoped<IAgreementTypeService, AgreementTypeService>();
+        services.TryAddScoped<IAgreementCoverageService, AgreementCoverageService>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>());
 
         if (!services.Any(descriptor => descriptor.ServiceType == typeof(IAgreementKind) && descriptor.ImplementationInstance is AgreementKindDefinition { Name: AgreementKinds.RecurringService }))

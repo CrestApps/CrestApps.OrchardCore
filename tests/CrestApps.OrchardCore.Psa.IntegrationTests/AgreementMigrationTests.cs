@@ -56,6 +56,43 @@ public sealed class AgreementMigrationTests
         Assert.True(verified);
     }
 
+    [Fact]
+    public async Task TermsMigration_SameAgreementAsBefore()
+    {
+        // Arrange (Tickets brings the ticket terms and the step that writes them as coverage rules)
+        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Agreements, CrestApps.OrchardCore.Tickets.TicketsConstants.Features.Tickets);
+        await StoreFixtureAgreementsAsync(tenant);
+        var expected = AgreementFixtureData.MigrationReport;
+        var probes = AgreementFixtureData.MigrationInput["coverageProbes"].AsArray()
+            .Select(probe => new CrestApps.OrchardCore.Tickets.Agreements.TicketCoverageProbe(probe["id"].GetValue<string>(), probe["account"].GetValue<string>(), probe["desk"].GetValue<string>(), probe["ticketType"].GetValue<string>()))
+            .ToList();
+        var workDate = new DateOnly(2026, 12, 3);
+
+        // Act
+        var first = await RunCoverageStepAsync(tenant, workDate, probes);
+        var second = await RunCoverageStepAsync(tenant, workDate, probes);
+
+        // Assert: every lookup takes the agreement it took before, except the one the most specific rule changes by
+        // design (fixture interpretation M5); a second run writes nothing.
+        var report = expected["coverage"];
+        Assert.Equal(report["writtenIds"].AsArray().Select(id => id.GetValue<string>()), first.WrittenIds);
+        Assert.Equal(report["skippedNoTermsIds"].AsArray().Select(id => id.GetValue<string>()), first.SkippedNoTermsIds);
+        Assert.Equal(report["skippedAlreadyMigratedIds"].AsArray().Select(id => id.GetValue<string>()), first.SkippedAlreadyMigratedIds);
+        Assert.Equal(
+            report["probes"].AsArray().Select(probe => $"{probe["probe"]} {probe["before"]} {probe["after"]} {probe["afterReason"]}"),
+            first.Probes.Select(probe => $"{probe.Probe} {probe.Before} {probe.After} {probe.AfterReason}"));
+        Assert.Equal(report["coverageChanges"].GetValue<int>(), first.CoverageChanges);
+        Assert.All(first.Probes.Where(probe => probe.Probe != "acme-hw-incident"), probe => Assert.False(probe.Changed));
+        Assert.True(first.Verified);
+        Assert.Empty(second.WrittenIds);
+        Assert.Equal(expected["coverageRerun"]["skippedAlreadyMigrated"].GetValue<int>(), second.SkippedAlreadyMigratedIds.Count);
+    }
+
+    private Task<AgreementCoverageReport> RunCoverageStepAsync(PsaTenant tenant, DateOnly workDate, IReadOnlyList<CrestApps.OrchardCore.Tickets.Agreements.TicketCoverageProbe> probes)
+        => _host.InTenantAsync(tenant, services => ((CrestApps.OrchardCore.Tickets.Agreements.TicketAgreementCoverageStep)services.GetServices<IResumableStep>()
+            .Single(step => step.Name == CrestApps.OrchardCore.Tickets.Agreements.TicketAgreementCoverageStep.StepName))
+            .RunAsync(workDate, probes, TestContext.Current.CancellationToken));
+
     private async Task StoreFixtureAgreementsAsync(PsaTenant tenant)
         => await _host.InTenantAsync(tenant, async services =>
         {

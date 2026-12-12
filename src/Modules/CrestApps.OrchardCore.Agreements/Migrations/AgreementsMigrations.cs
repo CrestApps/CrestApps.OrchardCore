@@ -24,7 +24,7 @@ internal sealed class AgreementsMigrations : DataMigration
         // A new tenant has no earlier hours; the step finds nothing and records that entitlements can be read.
         await _steps.RequestAsync(AgreementEntitlementsStep.StepName);
 
-        return 3;
+        return 4;
     }
 
     // PSA lane wp06
@@ -42,5 +42,13 @@ internal sealed class AgreementsMigrations : DataMigration
         await AgreementsIndexSchema.AddKindAndTypeAsync(SchemaBuilder);
 
         return 3;
+    }
+
+    // PSA lane wp06
+    public async Task<int> UpdateFrom3Async()
+    {
+        await AgreementCoverageIndexSchema.CreateAsync(SchemaBuilder);
+
+        return 4;
     }
 }

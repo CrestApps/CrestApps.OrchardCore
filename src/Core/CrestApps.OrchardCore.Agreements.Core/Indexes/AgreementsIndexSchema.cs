@@ -19,6 +19,7 @@ public static class AgreementsIndexSchema
 
         await CreateAgreementIndexAsync(schemaBuilder);
         await AddKindAndTypeAsync(schemaBuilder);
+        await AgreementCoverageIndexSchema.CreateAsync(schemaBuilder);
     }
 
     /// <summary>

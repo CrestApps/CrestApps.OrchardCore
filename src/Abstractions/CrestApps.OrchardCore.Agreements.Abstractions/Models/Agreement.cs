@@ -91,6 +91,18 @@ public sealed class Agreement : CatalogItem
     /// Gets or sets the currency of its money entitlements and recurring lines, such as USD.
     /// </summary>
     public string Currency { get; set; }
+
+    /// <summary>
+    /// Gets or sets the rules of the work the agreement covers or leaves out (plan M09 C). When it is empty, the terms
+    /// other modules keep on the agreement (such as Tickets' ticket terms) are read as rules.
+    /// </summary>
+    public List<CoverageRule> CoverageRules { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether it is the account's default agreement: it wins ties of specificity and start date, and never
+    /// covers work its rules don't.
+    /// </summary>
+    public bool IsAccountDefault { get; set; }
     /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>

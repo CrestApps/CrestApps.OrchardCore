@@ -56,6 +56,23 @@ public static class AgreementsRegistrationExtensions
     }
 
     /// <summary>
+    /// Adds a coverage subject filter: a kind of value of the work's subject coverage rules can name, such as a ticket's
+    /// desk.
+    /// </summary>
+    /// <typeparam name="TFilter">The filter.</typeparam>
+    /// <param name="services">The services.</param>
+    /// <returns>The services.</returns>
+    public static IServiceCollection AddCoverageSubjectFilter<TFilter>(this IServiceCollection services)
+        where TFilter : class, ICoverageSubjectFilter
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICoverageSubjectFilter, TFilter>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Adds an agreement kind by its name and texts.
     /// </summary>
     /// <param name="services">The services.</param>

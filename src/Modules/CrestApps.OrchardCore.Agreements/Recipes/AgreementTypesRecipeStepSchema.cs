@@ -27,6 +27,7 @@ internal sealed class AgreementTypesRecipeStepSchema : RecipeStepSchemaBase
                             ("RoundingMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Enum(0, 6, 15, 30).Description("What each entry of time is rounded up to, in minutes.")),
                             ("Currency", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The currency of its amounts.")),
                             ("Entitlements", AgreementsRecipeSchemas.Entitlements()),
+                            ("CoverageRules", AgreementsRecipeSchemas.CoverageRules()),
                             ("Enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether it is offered.")))
                         .Required("Name", "Kind")
                         .AdditionalProperties(true))

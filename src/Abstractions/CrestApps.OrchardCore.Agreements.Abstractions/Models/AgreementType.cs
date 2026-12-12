@@ -45,6 +45,11 @@ public sealed class AgreementType : CatalogItem
     public List<AgreementEntitlement> Entitlements { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets the coverage rules a new agreement starts with.
+    /// </summary>
+    public List<CoverageRule> CoverageRules { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets whether it is offered when making an agreement.
     /// </summary>
     public bool Enabled { get; set; } = true;

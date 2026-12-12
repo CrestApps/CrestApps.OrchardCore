@@ -48,4 +48,32 @@ internal static class AgreementsRecipeSchemas
                 .Required("Kind")
                 .AdditionalProperties(true))
             .Description("What the agreement gives: hours, money, incidents or unlimited work.");
+
+    public static JsonSchemaBuilder CoverageRules()
+        => new JsonSchemaBuilder()
+            .Type(SchemaValueType.Array | SchemaValueType.Null)
+            .Items(new JsonSchemaBuilder()
+                .Type(SchemaValueType.Object)
+                .Properties(
+                    ("Include", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the rule covers (true) or leaves out (false) the work it matches.")),
+                    ("WorkRoleIds", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The work roles it matches.")),
+                    ("TimeStageIds", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The Time Tracker stages it matches.")),
+                    ("SubjectFilters", new JsonSchemaBuilder()
+                        .Type(SchemaValueType.Array | SchemaValueType.Null)
+                        .Items(new JsonSchemaBuilder()
+                            .Type(SchemaValueType.Object)
+                            .Properties(
+                                ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The filter kind, such as RecordKind, Desk, TicketType or Category.")),
+                                ("Values", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The values it matches."))))
+                        .Description("Filters on the work's subject.")),
+                    ("TimeWindow", new JsonSchemaBuilder()
+                        .Type(SchemaValueType.Object | SchemaValueType.Null)
+                        .Properties(
+                            ("HoursScheduleId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The Business Hours schedule.")),
+                            ("Inside", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Inside (true) or outside (false) its open hours.")))
+                        .Description("The time window the work starts in.")),
+                    ("SiteIds", new JsonSchemaBuilder().Type(SchemaValueType.Array | SchemaValueType.Null).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The sites it matches.")),
+                    ("RateCardId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The rate card covered work is priced with.")))
+                .AdditionalProperties(true))
+            .Description("The rules of the work covered or left out; the most specific matching include rule wins.");
 }
