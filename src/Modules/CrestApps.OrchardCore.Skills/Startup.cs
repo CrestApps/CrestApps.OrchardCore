@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Reports;
@@ -60,6 +61,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<CertificationRecord, CertificationRecordRowDisplayDriver>();
         services.AddDisplayDriver<CertificationRecordEditViewModel, CertificationRecordEditDisplayDriver>();
         services.AddDisplayDriver<User, UserSkillsDisplayDriver>();
+        services.AddAttachmentAccessProvider<CertificateDocumentAccessProvider>();
+        services.AddScoped<LegacyCertificateDocumentMover>();
         services.AddPermissionProvider<SkillsPermissionsProvider>();
         services.AddPersonalDataContributor<SkillsPersonalDataContributor>();
         services.AddNavigationProvider<SkillsAdminMenu>();

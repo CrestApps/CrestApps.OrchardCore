@@ -19,6 +19,10 @@
 }
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid @statusIcon me-1" aria-hidden="true"></i>@statusText</span>
 <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Valid until"]"><i class="fa-solid fa-calendar-day text-secondary me-1" aria-hidden="true"></i>@(record.ExpiresOn?.ToString("d") ?? T["Never expires"].Value)</span>
+@if (!string.IsNullOrEmpty(record.DocumentId))
+{
+    <a href="@Url.Content($"~/attachments/{Uri.EscapeDataString(record.DocumentId)}")" target="_blank" rel="noopener" class="badge ta-badge fw-normal text-decoration-none" data-bs-toggle="tooltip" title="@T["Open the copy of the certificate"]"><i class="fa-solid fa-paperclip text-secondary me-1" aria-hidden="true"></i>@T["Copy attached"]</a>
+}
 @if (record.SubjectKind == SkillSubjectKind.Staff)
 {
     <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Held by"]"><i class="fa-solid fa-helmet-safety text-secondary me-1" aria-hidden="true"></i>@T["Staff member"]</span>

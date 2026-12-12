@@ -115,7 +115,6 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
                 ("number", Text("The certificate number.")),
                 ("issuedOn", Date("The day it was issued.")),
                 ("expiresOn", Date("The last day it is valid.")),
-                ("documentPath", Text("The media library path of a copy of the certificate.")),
                 ("status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Valid", "Expired", "Revoked").Description("Whether the certificate is waiting for a check, valid, expired or revoked.")),
                 ("verifiedBy", Text("Who checked the certificate.")),
                 ("verifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When the certificate was checked.")),

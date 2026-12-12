@@ -290,7 +290,7 @@ public sealed class SkillToolTests
     }
 
     [Fact]
-    public async Task SaveCertificate_TakesAMediaLibraryPath_AndRefusesAMissingFileOrAnAddress()
+    public async Task SaveCertificate_CannotAttachACopy_SoACertificateThatNeedsOneStaysPending()
     {
         // Arrange
         await using var harness = await CreateAsync();
@@ -300,21 +300,16 @@ public sealed class SkillToolTests
 
         // Act
         var noCopy = await InvokeAsync(harness, new SetCertificateStatusTool(), new() { ["certificateId"] = id, ["action"] = "verify" });
-        var missing = await InvokeAsync(harness, new SaveCertificateTool(), new() { ["certificateId"] = id, ["documentPath"] = "certificates/other.pdf" });
-        var address = await InvokeAsync(harness, new SaveCertificateTool(), new() { ["certificateId"] = id, ["documentPath"] = "https://example.com/luis.pdf" });
-        var climb = await InvokeAsync(harness, new SaveCertificateTool(), new() { ["certificateId"] = id, ["documentPath"] = "certificates/../secrets.txt" });
+        var mediaPath = await InvokeAsync(harness, new SaveCertificateTool(), new() { ["certificateId"] = id, ["documentPath"] = "certificates/luis.pdf" });
         var holder = await InvokeAsync(harness, new SaveCertificateTool(), new() { ["certificateId"] = id, ["subjectId"] = "someone" });
-        var attached = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new SaveCertificateTool(), new() { ["certificateId"] = id, ["documentPath"] = "/media/certificates/luis.pdf" }));
-        var verified = AgentToolTestContext.ReadJson(await InvokeAsync(harness, new SetCertificateStatusTool(), new() { ["certificateId"] = id, ["action"] = "verify" }));
+        var stillNoCopy = await InvokeAsync(harness, new SetCertificateStatusTool(), new() { ["certificateId"] = id, ["action"] = "verify" });
 
         // Assert
         Assert.Equal("Nothing was changed: Add a copy of the certificate before marking it valid.", noCopy);
-        Assert.StartsWith("Nothing was saved: there is no file 'certificates/other.pdf'", missing, StringComparison.Ordinal);
-        Assert.StartsWith("Nothing was saved: 'https://example.com/luis.pdf' is an address", address, StringComparison.Ordinal);
-        Assert.StartsWith("Nothing was saved: 'certificates/../secrets.txt' is not a media library path", climb, StringComparison.Ordinal);
+        Assert.StartsWith("Nothing was done: 'documentPath' is not an argument", mediaPath, StringComparison.Ordinal);
         Assert.StartsWith("Nothing was saved: the holder of a certificate can't change.", holder, StringComparison.Ordinal);
-        Assert.Equal("certificates/luis.pdf", attached.GetProperty("certificate").GetProperty("documentPath").GetString());
-        Assert.Equal("Valid", verified.GetProperty("certificate").GetProperty("status").GetString());
+        Assert.Equal("Nothing was changed: Add a copy of the certificate before marking it valid.", stillNoCopy);
+        Assert.False(recorded.GetProperty("certificate").GetProperty("hasDocument").GetBoolean());
     }
 
     [Fact]

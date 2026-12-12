@@ -1,8 +1,13 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Attachments.Models;
+using CrestApps.OrchardCore.Attachments.Services;
+using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Skills.ViewModels;
 using CrestApps.OrchardCore.Users;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -10,6 +15,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
+using OrchardCore;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Handlers;
@@ -38,6 +44,8 @@ public sealed class CertificationRecordsController : Controller
     private readonly INotifier _notifier;
     private readonly IDisplayManager<CertificationRecordEditViewModel> _displayManager;
     private readonly IUpdateModelAccessor _updateModelAccessor;
+    private readonly IAttachmentService _attachmentService;
+    private readonly IOptions<AttachmentOptions> _attachmentOptions;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -54,6 +62,8 @@ public sealed class CertificationRecordsController : Controller
     /// <param name="notifier">The notifier.</param>
     /// <param name="displayManager">The display manager of the certificate editor.</param>
     /// <param name="updateModelAccessor">The update model accessor.</param>
+    /// <param name="attachmentService">The attachment service, which keeps the copies of certificates.</param>
+    /// <param name="attachmentOptions">The upload policy of attachments.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public CertificationRecordsController(
@@ -66,6 +76,8 @@ public sealed class CertificationRecordsController : Controller
         INotifier notifier,
         IDisplayManager<CertificationRecordEditViewModel> displayManager,
         IUpdateModelAccessor updateModelAccessor,
+        IAttachmentService attachmentService,
+        IOptions<AttachmentOptions> attachmentOptions,
         IHtmlLocalizer<CertificationRecordsController> htmlLocalizer,
         IStringLocalizer<CertificationRecordsController> stringLocalizer)
     {
@@ -78,6 +90,8 @@ public sealed class CertificationRecordsController : Controller
         _notifier = notifier;
         _displayManager = displayManager;
         _updateModelAccessor = updateModelAccessor;
+        _attachmentService = attachmentService;
+        _attachmentOptions = attachmentOptions;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -178,12 +192,12 @@ public sealed class CertificationRecordsController : Controller
             Number = record.Number,
             IssuedOn = record.IssuedOn,
             ExpiresOn = record.ExpiresOn,
-            DocumentPath = record.DocumentPath,
             Status = record.Status.ToString(),
             Notes = record.Notes,
         };
 
         await FillAsync(model);
+        await FillDocumentAsync(model, record);
         model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
 
         return View(model);
@@ -221,6 +235,7 @@ public sealed class CertificationRecordsController : Controller
         model.HeldByWorker = record.SubjectKind == SkillSubjectKind.Staff;
         model.SubjectName = record.SubjectName;
         await FillAsync(model);
+        await FillDocumentAsync(model, record);
         model.Editor = await _displayManager.UpdateEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(model.Id));
 
         if (record.SubjectKind == SkillSubjectKind.User)
@@ -250,9 +265,41 @@ public sealed class CertificationRecordsController : Controller
         record.Number = model.Number;
         record.IssuedOn = model.IssuedOn;
         record.ExpiresOn = model.ExpiresOn;
-        record.DocumentPath = string.IsNullOrWhiteSpace(model.DocumentPath) ? null : model.DocumentPath.Trim();
         record.Status = newStatus;
         record.Notes = model.Notes;
+
+        var previousDocumentId = record.DocumentId;
+#pragma warning disable CS0618 // The media library path of an older copy is cleared once a private copy replaces it.
+        var previousDocumentPath = record.DocumentPath;
+#pragma warning restore CS0618
+        string addedDocumentId = null;
+
+        if (ModelState.IsValid)
+        {
+            // A new certificate gets its id now, so the copy is attached to it before it is saved and counts toward
+            // the copy its certification may require.
+            if (string.IsNullOrEmpty(record.ItemId))
+            {
+                record.ItemId = IdGenerator.GenerateId();
+            }
+
+            if (model.Document is { Length: > 0 } document)
+            {
+                addedDocumentId = await AttachDocumentAsync(document, record.ItemId);
+
+                if (addedDocumentId is not null)
+                {
+                    record.DocumentId = addedDocumentId;
+#pragma warning disable CS0618 // A private copy replaces the public one an older version kept.
+                    record.DocumentPath = null;
+#pragma warning restore CS0618
+                }
+            }
+            else if (model.RemoveDocument)
+            {
+                record.DocumentId = null;
+            }
+        }
 
         if (ModelState.IsValid)
         {
@@ -266,7 +313,31 @@ public sealed class CertificationRecordsController : Controller
 
         if (!ModelState.IsValid)
         {
+            // The certificate wasn't saved: the new file goes, and the page shows the copy the certificate still has.
+            if (addedDocumentId is not null)
+            {
+                await _attachmentService.DiscardUncommittedAsync(addedDocumentId, CancellationToken.None);
+            }
+
+            record.DocumentId = previousDocumentId;
+#pragma warning disable CS0618 // The page keeps showing the older copy the certificate still names.
+            record.DocumentPath = previousDocumentPath;
+#pragma warning restore CS0618
+
+            if (string.IsNullOrEmpty(model.Id))
+            {
+                record.ItemId = null;
+            }
+
+            await FillDocumentAsync(model, record);
+
             return View(model);
+        }
+
+        // The copy that was replaced or removed belongs to nothing any more.
+        if (!string.IsNullOrEmpty(previousDocumentId) && previousDocumentId != record.DocumentId)
+        {
+            await _attachmentService.DeleteAsync(previousDocumentId, HttpContext.RequestAborted);
         }
 
         await _notifier.SuccessAsync(H["The certificate has been saved."]);
@@ -354,6 +425,63 @@ public sealed class CertificationRecordsController : Controller
         }
 
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task FillDocumentAsync(CertificationRecordEditViewModel model, CertificationRecord record)
+    {
+        var document = string.IsNullOrEmpty(record.DocumentId)
+            ? null
+            : await _attachmentService.FindAsync(record.DocumentId, HttpContext.RequestAborted);
+
+        model.DocumentId = document?.ItemId;
+        model.DocumentFileName = document?.FileName;
+        model.DocumentUrl = document is null ? null : Url.Content($"~/attachments/{Uri.EscapeDataString(document.ItemId)}");
+#pragma warning disable CS0618 // The media library path is only shown so the file can be attached again.
+        model.LegacyDocumentPath = record.DocumentPath;
+#pragma warning restore CS0618
+    }
+
+    // Stores a copy as a private attachment of the certificate, under the site's attachment policy. Returns the new
+    // attachment's id, or null after adding why the file was refused to the model state.
+    private async Task<string> AttachDocumentAsync(IFormFile file, string recordId)
+    {
+        var limits = _attachmentOptions.Value;
+
+        // Refused before the file is read into memory.
+        if (file.Length > limits.MaxFileBytes)
+        {
+            ModelState.AddModelError(nameof(CertificationRecordEditViewModel.Document), S["{0} is larger than {1} MB.", file.FileName, limits.MaxFileBytes / (1024 * 1024)]);
+
+            return null;
+        }
+
+        using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, HttpContext.RequestAborted);
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var result = await _attachmentService.AddAsync(
+        [
+            new AttachmentUpload
+            {
+                Owner = CertificateDocuments.OwnerOf(recordId),
+                FileName = Path.GetFileName(file.FileName),
+                DeclaredContentType = file.ContentType,
+                Content = buffer.ToArray(),
+                UploadedBy = string.IsNullOrEmpty(userId) ? default : new PartyRef(PartyKinds.User, userId),
+            },
+        ], HttpContext.RequestAborted);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(nameof(CertificationRecordEditViewModel.Document), error);
+            }
+
+            return null;
+        }
+
+        return result.Attachments[0].ItemId;
     }
 
     private async Task FillAsync(CertificationRecordEditViewModel model)

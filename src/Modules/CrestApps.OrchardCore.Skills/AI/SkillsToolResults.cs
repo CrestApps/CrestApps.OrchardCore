@@ -89,7 +89,7 @@ internal static class SkillsToolResults
             number = record.Number,
             issuedOn = Date(record.IssuedOn),
             expiresOn = Date(record.ExpiresOn),
-            documentPath = record.DocumentPath,
+            hasDocument = !string.IsNullOrEmpty(record.DocumentId),
             status = record.Status.ToString(),
             validToday = record.IsValidOn(today),
             verifiedBy = record.VerifiedBy,
