@@ -8,6 +8,8 @@ user_manual: user-manual/commerce/bookings
 | | |
 | --- | --- |
 | **Features** | `CrestApps.OrchardCore.Bookings` (Bookings) |
+| **Abstractions** | `CrestApps.OrchardCore.Bookings.Abstractions` (the `Booking`, `BookingSlot` and `BookingBalance` records, `BookingPart`, the store interfaces, `IBookingHandler`, `IBookingSlotFilter`, `IBookingPaymentHandler`, `IBookingReservationHandler`, `IBookingPriceProvider` and their contexts, `BookingsConstants`, `BookingsPermissions`) |
+| **Core** | `CrestApps.OrchardCore.Bookings.Core` (the stores and indexes, `BookingSchedule`, `BookingCapacityService`, `BookingPricing`) |
 | **Category** | Commerce |
 | **Depends on** | Commerce, Orders, Customers, Transactions; with Calendars (`CrestApps.OrchardCore.Calendars`) also on, bookings go on the calendar |
 | **Seams it fills** | `ICartLineHandler` (Carts), `IOrderEventHandler` (Orders), `ICheckoutTenderProvider` and two `CheckoutFlowDisplayDriver`s (Checkout), `ICartActionProvider` (Carts); with Calendars on, a calendar type and `ICalendarAvailabilityService` (Calendars) |
@@ -140,6 +142,8 @@ The balance's transaction carries its charge from the start (`DeferredBalanceDeb
 Each result links to the product with its date. **Commerce** → **Bookings** → **Calendar** shows each day's dates with what's taken.
 
 ## Booking hooks
+
+Another module integrates with Bookings through `CrestApps.OrchardCore.Bookings.Abstractions`: a handler, a slot filter, a payment or reservation handler, a price provider, and reading bookings and dates through `IBookingStore`, `IBookingSlotStore` and `IBookingBalanceStore`. Reference `CrestApps.OrchardCore.Bookings.Core` only for an implementation, such as `BookingSchedule` to read slot keys or `BookingCapacityService` for places left. Declare `BookingsConstants.Feature` as a dependency of your feature (or gate the integration with `[RequireFeatures(BookingsConstants.Feature)]`); a module project may still reference the Bookings module so its package comes along, but its code never uses a type from the module assembly. The types keep their namespaces (`CrestApps.OrchardCore.Bookings`, `.Models`, `.Services` and `.Indexes`). The data layer stores a document's type with its assembly, so on upgrade a Bookings migration step points the bookings, dates and balances saved before the move at `CrestApps.OrchardCore.Bookings.Abstractions` (`DocumentTypeAssemblyMove` in `YesSql.Core`).
 
 `IBookingHandler` lets other features follow bookings. `BookingStore` runs every handler when a `Booking` is about to be saved (`SavingAsync(BookingSavingContext)`) or deleted (`DeletingAsync(Booking)`). A handler runs inside the save, so what it writes is committed with the booking; for work that must only happen after the commit, add a `ShellScope` deferred task, as the workflow handler does.
 

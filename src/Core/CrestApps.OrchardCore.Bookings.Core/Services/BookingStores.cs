@@ -9,18 +9,6 @@ using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Bookings.Services;
 
-public interface IBookingSlotStore : ICatalog<BookingSlot>
-{
-    Task<BookingSlot> FindAsync(string contentItemId, string slotKey, CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyList<BookingSlot>> ListAsync(string contentItemId, IEnumerable<string> slotKeys, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lists a product's dates that start in a range, the earliest first. Without a product, every product's.
-    /// </summary>
-    Task<IReadOnlyList<BookingSlot>> ListAsync(string contentItemId, DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
-}
-
 public sealed class BookingSlotStore : DocumentCatalog<BookingSlot, BookingSlotIndex>, IBookingSlotStore
 {
     // Two checkouts holding the last seats must not overwrite each other's counts.
@@ -57,58 +45,6 @@ public sealed class BookingSlotStore : DocumentCatalog<BookingSlot, BookingSlotI
 
         return [.. await query.OrderBy(index => index.StartsUtc).Take(2000).ListAsync(cancellationToken)];
     }
-}
-
-public sealed class BookingQuery
-{
-    /// <summary>
-    /// Gets or sets the start of a buyer's name or a product's title to find.
-    /// </summary>
-    public string Search { get; set; }
-
-    public BookingStatus? Status { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether only bookings from today on are listed, the soonest first.
-    /// </summary>
-    public bool Upcoming { get; set; }
-
-    public DateTime? FromUtc { get; set; }
-
-    public DateTime? ToUtc { get; set; }
-
-    public string ContentItemId { get; set; }
-}
-
-public interface IBookingStore : ICatalog<Booking>
-{
-    Task<IReadOnlyList<Booking>> ListByOrderAsync(string orderId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lists the held and requested bookings of a cart's unpaid orders for a product, which count as available to that cart.
-    /// </summary>
-    Task<IReadOnlyList<Booking>> ListHeldByCartAsync(string cartId, string contentItemId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lists unpaid bookings whose hold ended before <paramref name="utcNow"/>.
-    /// </summary>
-    Task<IReadOnlyList<Booking>> ListExpiredHoldsAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lists requests the store hasn't answered yet.
-    /// </summary>
-    Task<IReadOnlyList<Booking>> ListRequestedAsync(int take, CancellationToken cancellationToken = default);
-
-    Task<(int Count, IReadOnlyList<Booking> Bookings)> PageAsync(BookingQuery query, DateTime utcNow, int skip, int take, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lists every booking a person made, with their account or as a guest with their email, for a privacy request.
-    /// </summary>
-    /// <param name="userIds">The person's user IDs.</param>
-    /// <param name="emails">The person's emails.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The person's bookings.</returns>
-    Task<IReadOnlyList<Booking>> ListForPersonAsync(IEnumerable<string> userIds, IEnumerable<string> emails, CancellationToken cancellationToken = default);
 }
 
 public sealed class BookingStore : DocumentCatalog<Booking, BookingIndex>, IBookingStore
@@ -272,16 +208,6 @@ public sealed class BookingStore : DocumentCatalog<Booking, BookingIndex>, IBook
 
         return (count, [.. page]);
     }
-}
-
-public interface IBookingBalanceStore : ICatalog<BookingBalance>
-{
-    Task<BookingBalance> FindByOrderAsync(string orderId, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lists balances to charge now: scheduled, and due, or due to be tried again.
-    /// </summary>
-    Task<IReadOnlyList<BookingBalance>> ListDueAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default);
 }
 
 public sealed class BookingBalanceStore : DocumentCatalog<BookingBalance, BookingBalanceIndex>, IBookingBalanceStore

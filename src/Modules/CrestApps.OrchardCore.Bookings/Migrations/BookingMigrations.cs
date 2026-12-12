@@ -17,11 +17,18 @@ namespace CrestApps.OrchardCore.Bookings.Migrations;
 /// </summary>
 internal sealed class BookingMigrations : DataMigration
 {
-    private readonly IContentDefinitionManager _contentDefinitionManager;
+    /// <summary>
+    /// The assembly bookings, dates and balances were stored from before they moved to Bookings.Abstractions.
+    /// </summary>
+    internal const string LegacyAssemblyName = "CrestApps.OrchardCore.Bookings";
 
-    public BookingMigrations(IContentDefinitionManager contentDefinitionManager)
+    private readonly IContentDefinitionManager _contentDefinitionManager;
+    private readonly IStore _store;
+
+    public BookingMigrations(IContentDefinitionManager contentDefinitionManager, IStore store)
     {
         _contentDefinitionManager = contentDefinitionManager;
+        _store = store;
     }
 
     public async Task<int> CreateAsync()
@@ -107,7 +114,7 @@ internal sealed class BookingMigrations : DataMigration
         await CreateReportIndexesAsync();
         await AddPersonColumnsAsync();
 
-        return 3;
+        return 4;
     }
 
     /// <summary>
@@ -136,6 +143,26 @@ internal sealed class BookingMigrations : DataMigration
             BookingsConstants.CollectionName));
 
         return 3;
+    }
+
+    /// <summary>
+    /// Points the bookings, dates and balances saved before their types moved from the Bookings module to
+    /// Bookings.Abstractions at the new assembly, so a query on their type still finds them and their stored type still
+    /// resolves. The types kept their namespaces; only the assembly in their stored type changes.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom3Async()
+    {
+        await DocumentTypeAssemblyMove.MoveAsync(
+            SchemaBuilder,
+            _store,
+            BookingsConstants.CollectionName,
+            LegacyAssemblyName,
+            typeof(Booking),
+            typeof(BookingSlot),
+            typeof(BookingBalance));
+
+        return 4;
     }
 
     private async Task AddPersonColumnsAsync()
