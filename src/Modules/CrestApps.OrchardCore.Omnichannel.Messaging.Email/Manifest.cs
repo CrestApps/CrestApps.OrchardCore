@@ -52,3 +52,14 @@ using OrchardCore.Modules.Manifest;
         EmailChannelConstants.Features.OAuth,
     ]
 )]
+
+[assembly: Feature(
+    Id = EmailChannelConstants.Features.Gmail,
+    Name = "Email from Gmail",
+    Description = "Receives the mail of a Google mailbox signed in with OAuth through the Gmail API: the mailbox's watch publishes to a Pub/Sub topic whose push subscription posts to the site with its webhook key, which asks for a read of the mailbox's history; each new message goes through the inbound receiver, and the history id moves only once the mail is committed.",
+    Category = "Contact Center",
+    Dependencies =
+    [
+        EmailChannelConstants.Features.OAuth,
+    ]
+)]

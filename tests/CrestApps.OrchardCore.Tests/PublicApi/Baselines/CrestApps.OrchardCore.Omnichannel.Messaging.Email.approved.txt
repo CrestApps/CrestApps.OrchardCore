@@ -10,6 +10,8 @@
         "CrestApps.OrchardCore.DataConnectors.Http",
         "OrchardCore.Secrets"}, Description=@"Signs an email address in to its Microsoft 365 or Google mailbox with OAuth 2.0 instead of a password: the app registration is a Data Connection, the refresh token is kept in Orchard Core Secrets, IMAP and SMTP sign in with XOAUTH2, and a sign-in that stops working turns the mailbox off and tells the administrators.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth", Name="Email Mailbox Sign-In (OAuth)")]
 [assembly: OrchardCore.Modules.Manifest.Feature(Category="Contact Center", Dependencies=new string[] {
+        "CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth"}, Description=@"Receives the mail of a Google mailbox signed in with OAuth through the Gmail API: the mailbox's watch publishes to a Pub/Sub topic whose push subscription posts to the site with its webhook key, which asks for a read of the mailbox's history; each new message goes through the inbound receiver, and the history id moves only once the mail is committed.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email.Gmail", Name="Email from Gmail")]
+[assembly: OrchardCore.Modules.Manifest.Feature(Category="Contact Center", Dependencies=new string[] {
         "CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth"}, Description=@"Receives the mail of a Microsoft 365 mailbox signed in with OAuth through Microsoft Graph: a change notification, its client state checked, asks for a delta query of the Inbox, and each new message goes through the inbound receiver; the cursor moves only once the mail is committed.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph", Name="Email from Microsoft Graph")]
 [assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Contact Center", Description="Sends and receives email in the Omnichannel Messaging workspace.", Name="Email Messaging Channel", Version="3.0.0", Website="https://crestapps.com")]
 [assembly: OrchardCore.Modules.Manifest.ModuleMarker("CrestApps.OrchardCore.Omnichannel.Messaging.Email", "Module")]
@@ -100,6 +102,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
     public sealed class DataSourcesStartup : OrchardCore.Modules.StartupBase
     {
         public DataSourcesStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging.Email.Gmail")]
+    public sealed class GmailStartup : OrchardCore.Modules.StartupBase
+    {
+        public GmailStartup() { }
+        public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph")]

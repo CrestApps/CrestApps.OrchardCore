@@ -1016,6 +1016,25 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push
         public string Code { get; }
         public int Status { get; }
     }
+    public sealed class GmailInboundSource : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.EmailPushSourceBase, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.IEmailInboundSource
+    {
+        public const string GmailHttpClientName = "CrestApps.Email.Gmail";
+        public const string GmailRoot = "https://gmail.googleapis.com/gmail/v1/users/me";
+        public const string PushRoute = "api/omnichannel/email/gmail/push";
+        public GmailInboundSource(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundReceiver receiver, CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth.IEmailOAuthTokenService tokens, System.Net.Http.IHttpClientFactory httpClientFactory, OrchardCore.Modules.IClock clock, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.GmailInboundSource> logger) { }
+        protected override string HttpClientName { get; }
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode Mode { get; }
+        public string Name { get; }
+        protected override string SourceName { get; }
+        public System.Threading.Tasks.Task<string> EnsureSubscriptionAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Mailbox.EmailMailboxReadResult> ReadAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelChannelEndpoint address, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailAddressSettings settings, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailMailboxSyncState state, System.Threading.CancellationToken cancellationToken = default) { }
+        public static System.Collections.Generic.IEnumerable<string> AddedMessageIds(System.Text.Json.JsonElement page) { }
+    }
+    public sealed class GmailPushNotifications
+    {
+        public GmailPushNotifications(CrestApps.OrchardCore.Omnichannel.Core.Services.IOmnichannelChannelEndpointManager endpointManager, Microsoft.Extensions.Logging.ILogger<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Push.GmailPushNotifications> logger) { }
+        public System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string>> ValidateAsync(string body, System.Threading.CancellationToken cancellationToken = default) { }
+    }
     public interface IEmailInboundSource
     {
         CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode Mode { get; }

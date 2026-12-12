@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using CrestApps.Core;
+using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
@@ -24,7 +25,7 @@ internal sealed class EmailPushSourceKit
 
     public EmailPushSourceKit(EmailInboundMode mode, string account)
     {
-        Address = new OmnichannelChannelEndpoint { ItemId = "address-push", Value = account };
+        Address = new OmnichannelChannelEndpoint { ItemId = "address-push", Value = account, Capabilities = [OmnichannelConstants.Channels.Email] };
         Settings = new EmailAddressSettings
         {
             InboundMode = mode,
