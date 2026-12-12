@@ -309,6 +309,11 @@ public sealed class ChangeManagementTests
         public Task<ContentItem> GetAsync(string ticketId)
             => Task.FromResult(Items.GetValueOrDefault(ticketId));
 
+        public HashSet<string> OnceKeys { get; } = new(StringComparer.Ordinal);
+
+        public Task<bool> TryMarkOnceAsync(string ticketId, string key, CancellationToken cancellationToken = default)
+            => Task.FromResult(OnceKeys.Add(ticketId + "|" + key));
+
         public async Task<TicketResult> EditAsync(string ticketId, Func<ContentItem, Task<bool>> edit, TicketActor actor = null, CancellationToken cancellationToken = default)
         {
             if (!Items.TryGetValue(ticketId, out var item))
