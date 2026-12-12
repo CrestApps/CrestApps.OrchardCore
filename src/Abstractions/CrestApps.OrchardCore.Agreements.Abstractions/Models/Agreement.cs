@@ -71,6 +71,11 @@ public sealed class Agreement : CatalogItem
     public string Notes { get; set; }
 
     /// <summary>
+    /// Gets or sets what the agreement gives: hours, money, incidents or unlimited work, each with its period, rollover
+    /// and purchases. When it is empty, the agreement's earlier <see cref="Hours"/> are read as one Hours entitlement.
+    /// </summary>
+    public List<AgreementEntitlement> Entitlements { get; set; } = [];
+    /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>
     public DateTime CreatedUtc { get; set; }

@@ -25,7 +25,7 @@ internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(Agreement agreement, BuildEditorContext context)
-        => Initialize<AgreementHoursViewModel>("AgreementHours_Edit", async model =>
+        => !AgreementEntitlementsDisplayDriver.IsLegacy(agreement) ? null : Initialize<AgreementHoursViewModel>("AgreementHours_Edit", async model =>
         {
             var hours = agreement.Hours ?? new AgreementHours();
 
@@ -42,6 +42,12 @@ internal sealed class AgreementHoursDisplayDriver : DisplayDriver<Agreement>
     /// <inheritdoc/>
     public override async Task<IDisplayResult> UpdateAsync(Agreement agreement, UpdateEditorContext context)
     {
+        // Only an agreement still counting its earlier hours shows them; the others have the Entitlements card.
+        if (!AgreementEntitlementsDisplayDriver.IsLegacy(agreement))
+        {
+            return null;
+        }
+
         var model = new AgreementHoursViewModel();
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);

@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.BackgroundTasks;
@@ -44,8 +45,11 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
         services.AddIndexProvider<AgreementIndexProvider>();
         services.AddDataMigration<AgreementsMigrations>();
+        services.TryAddScoped<IAgreementShapeState, AgreementShapeState>();
+        services.AddResumableStep<AgreementEntitlementsStep>();
         services.AddDisplayDriver<Agreement, AgreementDisplayDriver>();
         services.AddDisplayDriver<Agreement, AgreementHoursDisplayDriver>();
+        services.AddDisplayDriver<Agreement, AgreementEntitlementsDisplayDriver>();
         services.AddNavigationProvider<AgreementsAdminMenu>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackgroundTask, AgreementsBackgroundTask>());
         services.AddScoped<IContentDisplayDriver, AccountAgreementsDisplayDriver>();
@@ -68,6 +72,7 @@ public sealed class AgreementNotificationsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IAgreementObserver, AgreementAccountManagerNotifier>();
+        services.AddScoped<IAgreementShapeReportObserver, AgreementShapeReportNotifier>();
         services.AddNotificationType(
             AgreementsConstants.NotificationTypes.Hours,
             LocalizationSource.Create<AgreementNotificationsStartup>("Agreement hours"),

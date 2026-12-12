@@ -132,12 +132,62 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
             context.Result.Fail(new ValidationResult(S["Round time to none, 6, 15 or 30 minutes."], [nameof(Agreement.Hours)]));
         }
 
+        ValidateEntitlements(agreement, hours.RoundingMinutes, context);
+
         foreach (var validator in _termsValidators)
         {
             foreach (var error in await validator.ValidateAsync(agreement, cancellationToken) ?? [])
             {
                 context.Result.Fail(error);
             }
+        }
+    }
+
+    // Gives each entitlement and purchase an id, then checks them as the balance computes them.
+    private void ValidateEntitlements(Agreement agreement, int roundingMinutes, ValidatingContext<Agreement> context)
+    {
+        agreement.Entitlements ??= [];
+
+        foreach (var entitlement in agreement.Entitlements)
+        {
+            if (string.IsNullOrWhiteSpace(entitlement.Id))
+            {
+                entitlement.Id = Guid.NewGuid().ToString("n")[..12];
+            }
+
+            entitlement.Rollover ??= new EntitlementRollover();
+            entitlement.Purchases ??= [];
+
+            foreach (var purchase in entitlement.Purchases.Where(purchase => string.IsNullOrWhiteSpace(purchase.Id)))
+            {
+                purchase.Id = Guid.NewGuid().ToString("n")[..12];
+            }
+
+            var error = EntitlementCalculator.Validate(entitlement, roundingMinutes) switch
+            {
+                "negative-amount" => S["An entitlement's amount and its purchases can't be negative."],
+                "invalid-rounding" => S["Round time to none, 6, 15 or 30 minutes."],
+                "cap-percent-required" => S["Enter the most a period carries over, in percent of its allowance."],
+                "invalid-cap-percent" => S["The most a period carries over is between 1% and 100% of its allowance."],
+                "invalid-expires-after-periods" => S["Carried amounts expire after at least one period, or never."],
+                "invalid-purchase-range" => S["A purchase can't end before it starts."],
+                _ => null,
+            };
+
+            if (error is not null)
+            {
+                context.Result.Fail(new ValidationResult(error, [nameof(Agreement.Entitlements)]));
+            }
+
+            if (entitlement.TopUp is { } topUp && (topUp.ThresholdPercent is < 1 or > 100 || topUp.Amount <= 0 || topUp.ValidMonths < 1 || topUp.Price < 0))
+            {
+                context.Result.Fail(new ValidationResult(S["An automatic top-up needs a threshold between 1% and 100%, an amount, at least one month of validity and a price that isn't negative."], [nameof(Agreement.Entitlements)]));
+            }
+        }
+
+        if (agreement.Entitlements.GroupBy(entitlement => entitlement.Id, StringComparer.Ordinal).Any(group => group.Count() > 1))
+        {
+            context.Result.Fail(new ValidationResult(S["Each entitlement needs its own id."], [nameof(Agreement.Entitlements)]));
         }
     }
 }
