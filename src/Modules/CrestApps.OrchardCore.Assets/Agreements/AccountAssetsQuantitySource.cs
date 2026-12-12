@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -45,6 +46,7 @@ internal sealed class AccountAssetsQuantitySource : IAdditionQuantitySource
 
     public string Kind => SourceKind;
 
+    [JsonIgnore]
     public LocalizationSource DisplayName => _displayName;
 
     public async Task<decimal?> GetQuantityAsync(Agreement agreement, DateOnly date, CancellationToken cancellationToken = default)

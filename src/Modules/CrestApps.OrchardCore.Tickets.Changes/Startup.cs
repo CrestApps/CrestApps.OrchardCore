@@ -61,6 +61,7 @@ public sealed class Startup : StartupBase
 
         services.AddDisplayDriver<ChangeRow, ChangeRowDisplayDriver>();
         services.AddSiteDisplayDriver<ChangeRiskSettingsDisplayDriver>();
+        services.AddSiteSettingsPermission(ChangeRiskSettingsDisplayDriver.GroupId, TicketsPermissions.ManageTicketSettings);
         services.AddNavigationProvider<ChangesAdminMenu>();
     }
 }
