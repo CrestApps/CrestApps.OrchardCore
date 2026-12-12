@@ -1,0 +1,13 @@
+@model ShapeViewModel<ChangeOrder>
+
+@{
+    var (css, text) = Model.Value.Status switch
+    {
+        ChangeOrderStatus.Submitted => ("text-bg-warning", T["Waiting for approval"]),
+        ChangeOrderStatus.Approved => ("text-bg-success", T["Approved"]),
+        ChangeOrderStatus.Applied => ("text-bg-success", T["Approved and applied"]),
+        ChangeOrderStatus.Rejected => ("text-bg-secondary", T["Rejected"]),
+        _ => ("text-bg-light", T["Draft"]),
+    };
+}
+<span class="badge @css fw-normal">@text</span>

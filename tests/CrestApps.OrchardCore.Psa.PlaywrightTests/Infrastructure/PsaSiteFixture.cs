@@ -73,6 +73,11 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         // WP07: quotes (Invoicing Estimates), turned into agreements through Agreements Billing.
         CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Estimates,
+
+        // WP09: projects, their templates and milestone billing.
+        CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Projects,
+        CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Templates,
+        CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Billing,
     ];
 
     private IPlaywright _playwright;

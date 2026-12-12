@@ -82,7 +82,10 @@
         "CrestApps.OrchardCore.Calendars",
         "CrestApps.OrchardCore.Reports",
         "CrestApps.OrchardCore.Reports.Builder",
-        "CrestApps.OrchardCore.Psa.Portal"
+        "CrestApps.OrchardCore.Psa.Portal",
+        "CrestApps.OrchardCore.Projects",
+        "CrestApps.OrchardCore.Projects.Templates",
+        "CrestApps.OrchardCore.Projects.Billing"
       ]
     },
     {
@@ -358,6 +361,68 @@
       ]
     },
     {
+      "name": "ProjectTypes",
+      "ProjectTypes": [
+        { "ItemId": "dsdf0jrtzfxv4re89240q83hc7", "Name": "Customer onboarding", "Description": "Bringing a new customer under management.", "DefaultTemplateId": "hhgv1zzn0c9637trmemydk2xe8", "BillingMethod": "FixedPrice", "Active": true },
+        { "ItemId": "d82jygr1ec98800ncgts1hjs0h", "Name": "Migration", "Description": "Moving a customer's systems or data.", "DefaultTemplateId": "9h4yp7wvftw86841jy9jt3q7xz", "BillingMethod": "FixedPrice", "Active": true }
+      ]
+    },
+    {
+      "name": "ProjectTemplates",
+      "ProjectTemplates": [
+        {
+          "ItemId": "hhgv1zzn0c9637trmemydk2xe8",
+          "Name": "Customer onboarding",
+          "Description": "Discovery, documentation, agent rollout and handover of a new managed services customer.",
+          "TypeId": "dsdf0jrtzfxv4re89240q83hc7",
+          "BillingMethod": "FixedPrice",
+          "Active": true,
+          "Phases": [
+            { "Id": "discover", "Name": "Discovery", "Order": 1 },
+            { "Id": "rollout", "Name": "Rollout", "Order": 2 },
+            { "Id": "handover", "Name": "Handover", "Order": 3 }
+          ],
+          "Tasks": [
+            { "Id": "kickoff", "PhaseId": "discover", "Title": "Kickoff", "DurationMinutes": 0 },
+            { "Id": "audit", "PhaseId": "discover", "Title": "Site and asset audit", "WorkRoleId": "hgdhnbzd7bneb42921rktyzb3q", "DurationMinutes": 960, "EstimateMinutes": 960, "Dependencies": [ { "PredecessorTaskId": "kickoff" } ] },
+            { "Id": "document", "PhaseId": "discover", "Title": "Document the environment", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 480, "EstimateMinutes": 480, "Dependencies": [ { "PredecessorTaskId": "audit", "Type": "StartToStart", "LagMinutes": 480 } ] },
+            { "Id": "agents", "PhaseId": "rollout", "Title": "Roll out monitoring agents", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 960, "EstimateMinutes": 960, "Dependencies": [ { "PredecessorTaskId": "audit" } ] },
+            { "Id": "review", "PhaseId": "handover", "Title": "Handover review", "WorkRoleId": "vt1fdr6m8j63ea0amvpy6tgmsy", "DurationMinutes": 240, "EstimateMinutes": 240, "Dependencies": [ { "PredecessorTaskId": "agents" }, { "PredecessorTaskId": "document" } ] },
+            { "Id": "live", "PhaseId": "handover", "Title": "Customer live", "DurationMinutes": 0, "BillingTrigger": true, "Dependencies": [ { "PredecessorTaskId": "review" } ] }
+          ],
+          "BudgetLines": [
+            { "PhaseId": "discover", "Category": "Labor", "Description": "Discovery", "Hours": 24 },
+            { "PhaseId": "rollout", "Category": "Labor", "Description": "Rollout", "Hours": 16 },
+            { "PhaseId": "handover", "Category": "Labor", "Description": "Handover", "Hours": 4 }
+          ]
+        },
+        {
+          "ItemId": "9h4yp7wvftw86841jy9jt3q7xz",
+          "Name": "Migration",
+          "Description": "Plan, pilot, migrate and decommission.",
+          "TypeId": "d82jygr1ec98800ncgts1hjs0h",
+          "BillingMethod": "FixedPrice",
+          "Active": true,
+          "Phases": [
+            { "Id": "plan", "Name": "Plan", "Order": 1 },
+            { "Id": "migrate", "Name": "Migrate", "Order": 2 }
+          ],
+          "Tasks": [
+            { "Id": "design", "PhaseId": "plan", "Title": "Design the target", "WorkRoleId": "hgdhnbzd7bneb42921rktyzb3q", "DurationMinutes": 960, "EstimateMinutes": 960 },
+            { "Id": "pilot", "PhaseId": "migrate", "Title": "Pilot group", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 960, "EstimateMinutes": 960, "Dependencies": [ { "PredecessorTaskId": "design" } ] },
+            { "Id": "signoff", "PhaseId": "migrate", "Title": "Pilot sign-off", "DurationMinutes": 0, "BillingTrigger": true, "Dependencies": [ { "PredecessorTaskId": "pilot" } ] },
+            { "Id": "bulk", "PhaseId": "migrate", "Title": "Migrate everyone", "WorkRoleId": "wmkhemnw5239y5r6p8nbw6bb25", "DurationMinutes": 2400, "EstimateMinutes": 2400, "Dependencies": [ { "PredecessorTaskId": "signoff" } ] },
+            { "Id": "decommission", "PhaseId": "migrate", "Title": "Decommission the old systems", "WorkRoleId": "hgdhnbzd7bneb42921rktyzb3q", "DurationMinutes": 480, "EstimateMinutes": 480, "Dependencies": [ { "PredecessorTaskId": "bulk", "Type": "FinishToFinish", "LagMinutes": 480 } ] },
+            { "Id": "done", "PhaseId": "migrate", "Title": "Migration complete", "DurationMinutes": 0, "BillingTrigger": true, "Dependencies": [ { "PredecessorTaskId": "decommission" } ] }
+          ],
+          "BudgetLines": [
+            { "PhaseId": "plan", "Category": "Labor", "Description": "Design", "Hours": 16 },
+            { "PhaseId": "migrate", "Category": "Labor", "Description": "Migration", "Hours": 64 }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Roles",
       "Roles": [
         {
@@ -383,7 +448,7 @@
         {
           "Name": "Project Manager",
           "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders" ]
         },
         {
           "Name": "Resource Manager",
@@ -408,12 +473,12 @@
         {
           "Name": "Executive",
           "Description": "Sees how the business is doing.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials" ]
         },
         {
           "Name": "PSA Administrator",
           "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates and staff.",
-          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers" ]
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ManageProjectTemplates" ]
         },
         {
           "Name": "Portal User",

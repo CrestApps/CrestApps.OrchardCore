@@ -1,0 +1,13 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SetProjectTemplateActiveTask>
+
+<header><h4><i class="fa-solid fa-toggle-on" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Set Project Template Active"])</h4></header>
+<p class="hint">@T["Turns a project template on or off."]</p>
+
+@if (!string.IsNullOrEmpty(Model.Activity.Template))
+{
+    <p class="small mb-0">@T["Template: {0}", Model.Activity.Template]</p>
+}

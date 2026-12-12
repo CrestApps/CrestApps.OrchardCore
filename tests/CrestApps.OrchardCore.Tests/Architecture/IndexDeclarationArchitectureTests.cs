@@ -49,6 +49,7 @@ public sealed partial class IndexDeclarationArchitectureTests
         "ProductAttributeIndex",
         "ProductBundleIndex",
         "ProductSkuIndex",
+        "ProjectMemberIndex",
         "StaffCapabilityIndex",
         "StaffTeamMembershipIndex",
         "SoftwareLicenseAssetIndex",

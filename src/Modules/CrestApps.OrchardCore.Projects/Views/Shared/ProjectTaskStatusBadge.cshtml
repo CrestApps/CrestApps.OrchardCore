@@ -1,0 +1,13 @@
+@model ProjectTaskStatus
+
+@{
+    var (css, text) = Model switch
+    {
+        ProjectTaskStatus.InProgress => ("text-bg-primary", T["In progress"]),
+        ProjectTaskStatus.Blocked => ("text-bg-warning", T["Blocked"]),
+        ProjectTaskStatus.Completed => ("text-bg-success", T["Completed"]),
+        ProjectTaskStatus.Cancelled => ("text-bg-secondary", T["Cancelled"]),
+        _ => ("text-bg-light", T["Not started"]),
+    };
+}
+<span class="badge @css fw-normal">@text</span>

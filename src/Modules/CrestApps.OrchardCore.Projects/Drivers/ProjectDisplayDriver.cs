@@ -1,0 +1,205 @@
+using CrestApps.Core.Services;
+using CrestApps.OrchardCore.BusinessHours.Services;
+using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Services;
+using CrestApps.OrchardCore.Projects.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Localization;
+using OrchardCore;
+using OrchardCore.ContentManagement;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.DisplayManagement.Shapes;
+using OrchardCore.DisplayManagement.Views;
+
+namespace CrestApps.OrchardCore.Projects.Drivers;
+
+/// <summary>
+/// Shows a project in the list (List and Grid layouts), and its editor in cards: General, Schedule and Team, Phases.
+/// </summary>
+internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
+{
+    // A new project's phases card shows this many empty rows to add phases in.
+    private const int EmptyPhaseRows = 3;
+
+    private readonly ICatalog<ProjectType> _types;
+    private readonly IOpenHoursService _hours;
+    private readonly IContentManager _contentManager;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    internal readonly IStringLocalizer S;
+
+    public ProjectDisplayDriver(
+        ICatalog<ProjectType> types,
+        IOpenHoursService hours,
+        IContentManager contentManager,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
+        IStringLocalizer<ProjectDisplayDriver> stringLocalizer)
+    {
+        _types = types;
+        _hours = hours;
+        _contentManager = contentManager;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
+        S = stringLocalizer;
+    }
+
+    public override Task<IDisplayResult> DisplayAsync(Project project, BuildDisplayContext context)
+    {
+        if (context.DisplayType is not (OrchardCoreConstants.DisplayType.SummaryAdmin or OrchardCoreConstants.DisplayType.SummaryAdminGrid))
+        {
+            return Task.FromResult<IDisplayResult>(null);
+        }
+
+        if (context.Shape is Shape rowShape)
+        {
+            rowShape.Classes.Add("item");
+        }
+
+        return CombineAsync(
+            View("Project_Fields_SummaryAdmin", project)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Content:1")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Name:1"),
+            View("Project_Status_SummaryAdmin", project)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Tags:5")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Status:5"),
+            View("Project_Dates_SummaryAdmin", project)
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdmin, "Meta:5")
+                .Location(OrchardCoreConstants.DisplayType.SummaryAdminGrid, "Dates:5"),
+            View("Project_Buttons_SummaryAdmin", project).Location("Actions:5"),
+            View("Project_ActionsMenu_SummaryAdmin", project).Location("ActionsMenu:10"));
+    }
+
+    public override async Task<IDisplayResult> EditAsync(Project project, BuildEditorContext context)
+        => Combine(
+            Editor(project),
+            await CanEditBudgetAsync()
+                ? Initialize<ProjectBudgetLinesViewModel>("ProjectBudgetLines_Edit", model =>
+                {
+                    model.ShowThreshold = true;
+                    model.BudgetThresholdPercent = project.BudgetThresholdPercent;
+                    model.Currency = project.Currency;
+                    model.Phases = [.. (project.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
+                    model.Lines = ProjectBudgetRows.From(project.BudgetLines, 3);
+                }).Location(l => l.Zone("Content", "4").Card(S["Budget"], "40"))
+                : null);
+
+    private CombinedResult Editor(Project project)
+        => Combine(
+            Initialize<ProjectViewModel>("ProjectFields_Edit", async model =>
+            {
+                model.Number = project.Number;
+                model.Name = project.Name;
+                model.Description = project.Description;
+                model.TypeId = project.TypeId;
+                model.AccountId = project.AccountId;
+                model.BillingMethod = project.BillingMethod;
+                model.Currency = project.Currency;
+                model.AgreementId = project.AgreementId;
+                model.Health = project.Health;
+                model.HealthComment = project.HealthComment;
+                model.Types = [.. (await _types.GetAllAsync())
+                    .Where(type => type.Active || type.ItemId == project.TypeId)
+                    .OrderBy(type => type.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(type => new SelectListItem(type.Name, type.ItemId, type.ItemId == project.TypeId))];
+
+                if (!string.IsNullOrEmpty(project.AccountId) && await _contentManager.GetAsync(project.AccountId, VersionOptions.Latest) is { } account)
+                {
+                    model.AccountName = account.DisplayText;
+                }
+            }).Location(l => l.Zone("Content", "1").Card(S["General"], "10")),
+            Initialize<ProjectScheduleTeamViewModel>("ProjectScheduleTeam_Edit", async model =>
+            {
+                model.StartDate = project.StartDate;
+                model.TargetEndDate = project.TargetEndDate;
+                model.HoursScheduleId = project.HoursScheduleId;
+                model.ManagerUserId = project.ManagerUserId;
+                model.TeamUserIds = [.. (project.Team ?? []).Select(member => member.UserId)];
+                model.Schedules = [.. (await _hours.ListSchedulesAsync()).Select(schedule => new SelectListItem(schedule.Name, schedule.Id, schedule.Id == project.HoursScheduleId))];
+            }).Location(l => l.Zone("Content", "2").Card(S["Schedule and Team"], "20")),
+            Initialize<ProjectPhasesViewModel>("ProjectPhases_Edit", model =>
+            {
+                model.Phases = [.. (project.Phases ?? [])
+                    .OrderBy(phase => phase.Order)
+                    .Select(phase => new ProjectPhaseRow
+                    {
+                        Id = phase.Id,
+                        Name = phase.Name,
+                        ParentPhaseId = phase.ParentPhaseId,
+                        Order = phase.Order,
+                        Completed = phase.Completed,
+                    })];
+
+                for (var row = 0; row < EmptyPhaseRows && model.Phases.Count < ProjectsConstants.MaxPhases; row++)
+                {
+                    model.Phases.Add(new ProjectPhaseRow { Order = model.Phases.Count + 1 });
+                }
+            }).Location(l => l.Zone("Content", "3").Card(S["Phases"], "30")));
+
+    public override async Task<IDisplayResult> UpdateAsync(Project project, UpdateEditorContext context)
+    {
+        var general = new ProjectViewModel();
+        var schedule = new ProjectScheduleTeamViewModel();
+        var phases = new ProjectPhasesViewModel();
+
+        await context.Updater.TryUpdateModelAsync(general, Prefix);
+        await context.Updater.TryUpdateModelAsync(schedule, Prefix);
+        await context.Updater.TryUpdateModelAsync(phases, Prefix);
+
+        project.Name = general.Name;
+        project.Description = string.IsNullOrWhiteSpace(general.Description) ? null : general.Description.Trim();
+        project.TypeId = string.IsNullOrEmpty(general.TypeId) ? null : general.TypeId;
+        project.AccountId = string.IsNullOrEmpty(general.AccountId) ? null : general.AccountId;
+        project.BillingMethod = general.BillingMethod;
+        project.Currency = general.Currency;
+        project.AgreementId = string.IsNullOrWhiteSpace(general.AgreementId) ? null : general.AgreementId.Trim();
+        project.Health = general.Health;
+        project.HealthComment = string.IsNullOrWhiteSpace(general.HealthComment) ? null : general.HealthComment.Trim();
+
+        project.StartDate = schedule.StartDate == default ? project.StartDate : schedule.StartDate;
+        project.TargetEndDate = schedule.TargetEndDate;
+        project.HoursScheduleId = string.IsNullOrEmpty(schedule.HoursScheduleId) ? null : schedule.HoursScheduleId;
+        project.ManagerUserId = string.IsNullOrEmpty(schedule.ManagerUserId) ? null : schedule.ManagerUserId;
+
+        var roles = (project.Team ?? []).Where(member => member.UserId is not null).GroupBy(member => member.UserId, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().WorkRoleId, StringComparer.Ordinal);
+
+        project.Team = [.. (schedule.TeamUserIds ?? [])
+            .Where(userId => !string.IsNullOrWhiteSpace(userId))
+            .Distinct(StringComparer.Ordinal)
+            .Select(userId => new ProjectMember { UserId = userId, WorkRoleId = roles.GetValueOrDefault(userId) })];
+
+        var existing = (project.Phases ?? []).ToDictionary(phase => phase.Id, StringComparer.Ordinal);
+
+        if (await CanEditBudgetAsync())
+        {
+            var budget = new ProjectBudgetLinesViewModel();
+
+            await context.Updater.TryUpdateModelAsync(budget, Prefix);
+            project.BudgetLines = ProjectBudgetRows.To(budget.Lines);
+            project.BudgetThresholdPercent = budget.BudgetThresholdPercent;
+        }
+
+        project.Phases = [.. (phases.Phases ?? [])
+            .Where(row => !string.IsNullOrWhiteSpace(row.Name))
+            .Select(row =>
+            {
+                var phase = !string.IsNullOrEmpty(row.Id) && existing.TryGetValue(row.Id, out var found) ? found : new ProjectPhase { Id = IdGenerator.GenerateId() };
+
+                phase.Name = row.Name.Trim();
+                phase.ParentPhaseId = string.IsNullOrEmpty(row.ParentPhaseId) || row.ParentPhaseId == phase.Id ? null : row.ParentPhaseId;
+                phase.Order = row.Order;
+                phase.Completed = row.Completed;
+
+                return phase;
+            })];
+
+        return await EditAsync(project, context);
+    }
+
+    // The budget is money: only people who may see projects' money edit it.
+    private async Task<bool> CanEditBudgetAsync()
+        => _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, ProjectsPermissions.ViewProjectFinancials);
+}

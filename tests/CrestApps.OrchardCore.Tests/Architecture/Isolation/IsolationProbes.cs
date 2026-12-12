@@ -32,6 +32,9 @@ internal static class IsolationProbes
         yield return new AccountAgreementsTabProbe();
         yield return new TicketAttainmentDataSetProbe();
         yield return new PortalSharedAccountTicketsProbe();
+        yield return new ProjectListProbe();
+        yield return new ProjectsDataSetProbe(tasks: false);
+        yield return new ProjectsDataSetProbe(tasks: true);
     }
 
     /// <summary>
@@ -197,6 +200,65 @@ internal static class IsolationProbes
             }
 
             return [.. table.Rows.Select(row => row[ticketField]?.ToString()).Distinct(StringComparer.Ordinal)];
+        }
+    }
+
+    /// <summary>
+    /// The project list (WP09): the user's project scope from the access service, then the store's SQL list.
+    /// </summary>
+    internal sealed class ProjectListProbe : IIsolationProbe
+    {
+        public string Name => "Projects: admin list";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            var store = new global::CrestApps.OrchardCore.Projects.Core.Services.ProjectStore(services.GetRequiredService<ISession>());
+            var access = new global::CrestApps.OrchardCore.Projects.Core.Services.DefaultProjectAccessService(services.GetRequiredService<IAuthorizationService>(), store);
+
+            if (await access.GetScopeAsync(user.Principal, TestContext.Current.CancellationToken) is not { } scope)
+            {
+                return [];
+            }
+
+            var (projects, _) = await store.ListAsync(scope, new global::CrestApps.OrchardCore.Projects.Models.ProjectListQuery { Take = 100 }, TestContext.Current.CancellationToken);
+
+            return [.. projects.Select(project => project.ItemId)];
+        }
+    }
+
+    /// <summary>
+    /// The Projects data source's project and task data sets (WP09): the reader's project scope, then the rows.
+    /// </summary>
+    internal sealed class ProjectsDataSetProbe : IIsolationProbe
+    {
+        private readonly bool _tasks;
+
+        public ProjectsDataSetProbe(bool tasks)
+        {
+            _tasks = tasks;
+        }
+
+        public string Name => _tasks ? "Projects: tasks data set" : "Projects: projects data set";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            var session = services.GetRequiredService<ISession>();
+            var authorization = services.GetRequiredService<IAuthorizationService>();
+            var access = new global::CrestApps.OrchardCore.Projects.Core.Services.DefaultProjectAccessService(authorization, new global::CrestApps.OrchardCore.Projects.Core.Services.ProjectStore(session));
+            global::OrchardCore.DataSources.IRecordDataSet dataSet = _tasks
+                ? new global::CrestApps.OrchardCore.Projects.Reports.ProjectTasksDataSet(session, authorization, access, global::CrestApps.OrchardCore.Tests.Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Projects.Reports.ProjectTasksDataSet>())
+                : new global::CrestApps.OrchardCore.Projects.Reports.ProjectsDataSet(session, authorization, access, global::CrestApps.OrchardCore.Tests.Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Projects.Reports.ProjectsDataSet>());
+            var idField = _tasks ? global::CrestApps.OrchardCore.Projects.Reports.ProjectTasksDataSet.TaskIdField : global::CrestApps.OrchardCore.Projects.Reports.ProjectsDataSet.ProjectIdField;
+            var table = await new ProbeDataSource(dataSet).ReadRowsAsync(new global::OrchardCore.DataSources.DataSourceQuery
+            {
+                DataSet = _tasks ? global::CrestApps.OrchardCore.Projects.Reports.ProjectTasksDataSet.DataSetName : global::CrestApps.OrchardCore.Projects.Reports.ProjectsDataSet.DataSetName,
+                Fields = new HashSet<string>(StringComparer.Ordinal),
+                MaxRows = 100,
+                Context = new global::OrchardCore.DataSources.DataSourceContext { User = user.Principal },
+            }, 100, TestContext.Current.CancellationToken);
+            var index = table.Fields.Select((field, position) => (field.Name, position)).FirstOrDefault(field => field.Name == idField, (null, -1)).position;
+
+            return index < 0 ? [] : [.. table.Rows.Select(row => row[index]?.ToString()).Distinct(StringComparer.Ordinal)];
         }
     }
 

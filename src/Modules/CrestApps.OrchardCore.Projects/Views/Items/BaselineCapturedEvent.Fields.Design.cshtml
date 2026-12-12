@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BaselineCapturedEvent>
+
+<header><h4><i class="fa-solid fa-camera" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Baseline Captured"])</h4></header>
+<p class="hint">@T["Starts when a baseline of a project is captured. Input: ProjectId, Number, Name, BaselineId and BaselineName."]</p>

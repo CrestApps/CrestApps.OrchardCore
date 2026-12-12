@@ -11,4 +11,8 @@
     <PackageReference Include="ZString" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.Projects.Core\CrestApps.OrchardCore.Projects.Core.csproj" />
+  </ItemGroup>
+
 </Project>

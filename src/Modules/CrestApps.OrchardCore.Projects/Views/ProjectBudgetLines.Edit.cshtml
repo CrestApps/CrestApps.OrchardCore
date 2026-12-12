@@ -1,0 +1,61 @@
+@model ProjectBudgetLinesViewModel
+
+<p class="hint">@T["The budget, at cost, by phase and category. Actuals come from approved time at cost and the other cost sources. Leave a row empty to remove it."]</p>
+@if (Model.ShowThreshold)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="BudgetThresholdPercent" class="ocat-label">@T["Budget alert (%)"]</label>
+        <div class="ocat-limited">
+            <input asp-for="BudgetThresholdPercent" type="number" min="0" max="1000" class="form-control" />
+            <span class="hint">@T["When the actuals reach this share of the budget, the project's manager is told and workflows can start; 0 turns it off."]</span>
+        </div>
+    </div>
+}
+<div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead>
+            <tr>
+                <th scope="col">@T["Phase"]</th>
+                <th scope="col">@T["Category"]</th>
+                <th scope="col" class="w-25">@T["Description"]</th>
+                <th scope="col" style="width: 7rem;">@T["Hours"]</th>
+                <th scope="col" style="width: 9rem;">@T["Amount"] @Model.Currency</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Model.Lines.Count; i++)
+            {
+                <tr>
+                    <td>
+                        <input type="hidden" asp-for="Lines[i].Id" />
+                        <input type="hidden" asp-for="Lines[i].ChangeOrderId" />
+                        <select asp-for="Lines[i].PhaseId" class="form-select form-select-sm" aria-label="@T["Phase"]">
+                            <option value="">@T["Whole project"]</option>
+                            @foreach (var phase in Model.Phases)
+                            {
+                                <option value="@phase.Value" selected="@(phase.Value == Model.Lines[i].PhaseId)">@phase.Text</option>
+                            }
+                        </select>
+                    </td>
+                    <td>
+                        <select asp-for="Lines[i].Category" class="form-select form-select-sm" aria-label="@T["Category"]">
+                            <option value="@ProjectCostCategory.Labor">@T["Labor"]</option>
+                            <option value="@ProjectCostCategory.Expense">@T["Expenses"]</option>
+                            <option value="@ProjectCostCategory.Material">@T["Materials"]</option>
+                            <option value="@ProjectCostCategory.Other">@T["Other"]</option>
+                        </select>
+                    </td>
+                    <td>
+                        <input asp-for="Lines[i].Description" class="form-control form-control-sm" aria-label="@T["Description"]" />
+                        @if (!string.IsNullOrEmpty(Model.Lines[i].ChangeOrderId))
+                        {
+                            <span class="hint">@T["Added by a change order."]</span>
+                        }
+                    </td>
+                    <td><input asp-for="Lines[i].Hours" type="number" step="0.25" class="form-control form-control-sm" aria-label="@T["Hours"]" /></td>
+                    <td><input asp-for="Lines[i].Amount" type="number" step="0.01" class="form-control form-control-sm" aria-label="@T["Amount"]" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

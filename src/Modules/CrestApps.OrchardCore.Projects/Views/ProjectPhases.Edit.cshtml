@@ -1,0 +1,37 @@
+@model ProjectPhasesViewModel
+
+<p class="hint">@T["Phases group the tasks; their dates and effort roll up from the tasks under them. A project has at most 50 phases, nested at most 5 deep. Leave a name empty to remove a phase."]</p>
+<div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+        <thead>
+            <tr>
+                <th scope="col" class="w-50">@T["Name"]</th>
+                <th scope="col">@T["Inside"]</th>
+                <th scope="col" style="width: 6rem;">@T["Order"]</th>
+                <th scope="col" style="width: 7rem;">@T["Completed"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Model.Phases.Count; i++)
+            {
+                <tr>
+                    <td>
+                        <input type="hidden" asp-for="Phases[i].Id" />
+                        <input asp-for="Phases[i].Name" class="form-control form-control-sm" aria-label="@T["Name"]" />
+                    </td>
+                    <td>
+                        <select asp-for="Phases[i].ParentPhaseId" class="form-select form-select-sm" aria-label="@T["Inside"]">
+                            <option value="">@T["At the top"]</option>
+                            @foreach (var other in Model.Phases.Where(other => !string.IsNullOrEmpty(other.Id) && other.Id != Model.Phases[i].Id))
+                            {
+                                <option value="@other.Id" selected="@(other.Id == Model.Phases[i].ParentPhaseId)">@other.Name</option>
+                            }
+                        </select>
+                    </td>
+                    <td><input asp-for="Phases[i].Order" type="number" class="form-control form-control-sm" aria-label="@T["Order"]" /></td>
+                    <td><input asp-for="Phases[i].Completed" type="checkbox" class="form-check-input" aria-label="@T["Completed"]" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,23 @@
+@model ProjectStatus
+
+@{
+    var css = Model switch
+    {
+        ProjectStatus.Active => "text-bg-primary",
+        ProjectStatus.OnHold => "text-bg-warning",
+        ProjectStatus.Completed => "text-bg-success",
+        ProjectStatus.Closed => "text-bg-secondary",
+        ProjectStatus.Cancelled => "text-bg-dark",
+        _ => "text-bg-info",
+    };
+    var text = Model switch
+    {
+        ProjectStatus.Active => T["Active"],
+        ProjectStatus.OnHold => T["On hold"],
+        ProjectStatus.Completed => T["Completed"],
+        ProjectStatus.Closed => T["Closed"],
+        ProjectStatus.Cancelled => T["Cancelled"],
+        _ => T["Planning"],
+    };
+}
+<span class="badge @css fw-normal">@text</span>

@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+
+@model ProjectsTaskViewModel
+
+<p class="hint">@T["Moves a project to a status its life cycle allows; closing is refused while something keeps the project from closing."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Project" class="ocat-label">@T["Project"]</label>
+    <div class="ocat-end">
+        <input asp-for="Project" class="form-control code" />
+        <span class="hint">@T["Its id or number, such as PRJ-00042. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Status" class="ocat-label">@T["Status"]</label>
+    <div class="ocat-end">
+        <input asp-for="Status" class="form-control code" />
+        <span class="hint">@T["Planning, Active, OnHold, Completed, Closed or Cancelled. Liquid."]</span>
+    </div>
+</div>

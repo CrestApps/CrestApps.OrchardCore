@@ -1,0 +1,6 @@
+@model ShapeViewModel<ChangeOrder>
+
+@if (Model.Value.Status == ChangeOrderStatus.Draft)
+{
+    <a asp-action="Edit" asp-controller="ChangeOrders" asp-route-id="@Model.Value.ItemId" class="btn btn-primary btn-sm">@T["Edit"]</a>
+}
