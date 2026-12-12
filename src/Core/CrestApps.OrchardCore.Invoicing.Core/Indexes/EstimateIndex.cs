@@ -30,6 +30,11 @@ public sealed class EstimateIndex : CatalogItemIndex
     /// </summary>
     public decimal? MonthlyRecurringTotal { get; set; }
 
+    /// <summary>
+    /// Gets or sets the content item id of the opportunity the estimate quotes.
+    /// </summary>
+    public string OpportunityId { get; set; }
+
     public DateTime? ExpiryDate { get; set; }
 
     public DateTime? SentUtc { get; set; }
@@ -66,6 +71,7 @@ public sealed class EstimateIndexProvider : IndexProvider<Estimate>
                 Currency = estimate.Currency,
                 Total = estimate.Totals?.Total ?? 0m,
                 MonthlyRecurringTotal = estimate.MonthlyRecurringTotal,
+                OpportunityId = Truncate(estimate.OpportunityId, InvoiceIndexProvider.IdLength),
                 ExpiryDate = estimate.ExpiryDate?.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
                 SentUtc = estimate.SentUtc,
                 CreatedUtc = estimate.CreatedUtc,

@@ -63,6 +63,11 @@
             <div class="card-body d-grid gap-2">
                 <a class="btn btn-outline-secondary" asp-action="Pdf" asp-route-itemId="@estimate.ItemId">@T["Download PDF"]</a>
 
+                @if (!string.IsNullOrEmpty(estimate.OpportunityId))
+                {
+                    <a class="btn btn-outline-secondary" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@estimate.OpportunityId">@T["Open the Opportunity"]</a>
+                }
+
                 @if (Model.CanManage && estimate.Status == EstimateStatus.Draft)
                 {
                     <a class="btn btn-primary" asp-action="Edit" asp-route-itemId="@estimate.ItemId">@T["Edit"]</a>

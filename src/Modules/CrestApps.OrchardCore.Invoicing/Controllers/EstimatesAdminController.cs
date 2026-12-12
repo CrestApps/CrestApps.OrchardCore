@@ -160,9 +160,10 @@ public sealed class EstimatesAdminController : Controller
     }
 
     /// <summary>
-    /// Opens a new draft, with the defaults of the invoicing settings.
+    /// Opens a new draft, with the defaults of the invoicing settings, for a customer and the opportunity it quotes when
+    /// they are given.
     /// </summary>
-    public async Task<IActionResult> Create(string billTo)
+    public async Task<IActionResult> Create(string billTo, string opportunityId)
     {
         if (!await _authorizationService.AuthorizeAsync(User, InvoicingPermissions.ManageEstimates))
         {
@@ -179,6 +180,8 @@ public sealed class EstimatesAdminController : Controller
         {
             estimate.BillTo.Party = party;
         }
+
+        estimate.OpportunityId = string.IsNullOrWhiteSpace(opportunityId) ? null : opportunityId.Trim();
 
         var model = new EstimateEditViewModel();
         EstimateDraftEditor.Build(estimate, model);

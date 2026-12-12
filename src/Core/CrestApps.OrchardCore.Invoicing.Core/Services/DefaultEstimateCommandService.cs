@@ -409,6 +409,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             revision.DepositPercent = estimate.DepositPercent;
             revision.DepositAmount = estimate.DepositAmount;
             revision.OnAcceptance = estimate.OnAcceptance;
+            revision.OpportunityId = estimate.OpportunityId;
 
             AddHistory(revision, DocumentEventKinds.Created, S["Revision {0} of {1}.", revision.Revision, revision.BaseNumber].Value);
 

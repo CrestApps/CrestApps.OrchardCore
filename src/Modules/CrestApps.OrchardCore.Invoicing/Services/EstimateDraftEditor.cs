@@ -35,6 +35,7 @@ internal static class EstimateDraftEditor
         model.Terms = estimate.Terms;
         model.Footer = estimate.Footer;
         model.InternalNote = estimate.InternalNote;
+        model.OpportunityId = estimate.OpportunityId;
         model.Totals = estimate.Totals;
         model.Taxes = estimate.Taxes ?? [];
 
@@ -94,6 +95,7 @@ internal static class EstimateDraftEditor
         estimate.Terms = Clean(model.Terms);
         estimate.Footer = Clean(model.Footer);
         estimate.InternalNote = Clean(model.InternalNote);
+        estimate.OpportunityId = Clean(model.OpportunityId);
 
         InvoiceDraftEditor.ApplyLines(model.Lines, estimate, keepText: false, (row, line) => ApplyOptions(row, line, canSeeCost));
     }

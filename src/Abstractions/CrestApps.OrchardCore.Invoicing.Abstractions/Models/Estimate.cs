@@ -105,6 +105,11 @@ public sealed class Estimate : InvoicingDocument
     /// section, made once.
     /// </summary>
     public IList<EstimateConversionRecord> Conversions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the content item id of the sales opportunity the estimate quotes, when it quotes one (plan M04).
+    /// </summary>
+    public string OpportunityId { get; set; }
 }
 
 /// <summary>

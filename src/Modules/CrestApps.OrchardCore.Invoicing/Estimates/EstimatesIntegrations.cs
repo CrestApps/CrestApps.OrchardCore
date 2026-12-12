@@ -63,6 +63,7 @@ internal static class EstimateWorkflowInput
             ["DeclineReason"] = estimate.DeclineReason,
             ["InvoiceIds"] = estimate.InvoiceIds.ToArray(),
             ["MonthlyRecurringTotal"] = estimate.MonthlyRecurringTotal,
+            ["OpportunityId"] = estimate.OpportunityId,
             ["ApprovalStatus"] = estimate.MarginApproval?.Status.ToString(),
             ["ApprovalNote"] = estimate.MarginApproval?.Note,
             ["SignedBy"] = estimate.Signature?.Name,
@@ -694,6 +695,7 @@ public sealed class EstimatesReportDataSet : IndexedReportDataSet<Estimate, Esti
         AddField("BillToId", S["Customer ID"], DataFieldType.Text, record => record.BillTo?.Party is { IsEmpty: false } party ? party.Id : null, estimate).Identifier();
         AddField("BillToName", S["Customer"], DataFieldType.Text, record => record.BillTo?.Contact?.Name, estimate);
         AddField("AcceptedBy", S["Accepted by"], DataFieldType.Text, record => record.Acceptance?.Name, estimate);
+        AddField(nameof(Estimate.OpportunityId), S["Opportunity ID"], DataFieldType.Text, record => record.OpportunityId, estimate).Identifier();
         AddField("Invoiced", S["Invoiced"], DataFieldType.Boolean, record => record.Status == EstimateStatus.Invoiced, estimate);
 
         AddField(nameof(Estimate.Currency), S["Currency"], DataFieldType.Text, record => record.Currency, money);

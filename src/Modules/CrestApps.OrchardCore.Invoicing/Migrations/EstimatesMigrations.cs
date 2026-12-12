@@ -66,4 +66,22 @@ public sealed class EstimatesMigrations : DataMigration
 
         return 2;
     }
+
+    // PSA lane wp07
+    /// <summary>
+    /// Adds the opportunity an estimate quotes, so an opportunity lists its quotes (plan M04).
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom2Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<EstimateIndex>(table => table
+            .AddColumn<string>("OpportunityId", column => column.Nullable().WithLength(InvoiceIndexProvider.IdLength)),
+            collection: InvoicingConstants.CollectionName);
+
+        await SchemaBuilder.AlterIndexTableAsync<EstimateIndex>(table => table
+            .CreateIndex("IDX_EstimateIndex_Opportunity", "OpportunityId", "DocumentId"),
+            collection: InvoicingConstants.CollectionName);
+
+        return 3;
+    }
 }

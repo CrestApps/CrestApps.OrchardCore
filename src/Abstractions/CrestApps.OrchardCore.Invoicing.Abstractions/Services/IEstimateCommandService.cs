@@ -36,6 +36,11 @@ public sealed class EstimateQuery
     /// Gets or sets the parties billed, when only theirs are shown.
     /// </summary>
     public IList<PartyRef> BillTo { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the opportunity whose quotes are shown, when only its are.
+    /// </summary>
+    public string OpportunityId { get; set; }
 }
 
 /// <summary>
