@@ -30,6 +30,15 @@
 {
     <span class="badge ta-badge fw-normal" title="@T["Corrected in {0}", keptBy]"><i class="fa-solid fa-lock" aria-hidden="true"></i> @T["From {0}", keptBy]</span>
 }
+@if (entry.ApprovalState != TimeEntryApprovalState.Open)
+{
+    <span class="badge ta-badge fw-normal" title="@T["Where the time is in its period's approval"]"><i class="fa-solid fa-lock" aria-hidden="true"></i> @(entry.ApprovalState switch
+    {
+        TimeEntryApprovalState.Submitted => T["Submitted"],
+        TimeEntryApprovalState.Approved => T["Approved"],
+        _ => T["Posted"],
+    })</span>
+}
 @if (entry.Changes.Count > 0)
 {
     <span class="badge text-bg-warning fw-normal" title="@string.Join(" · ", entry.Changes.Select(change => $"{change.By}: {change.Reason}"))"><i class="fa-solid fa-pen" aria-hidden="true"></i> @T["Changed"]</span>
