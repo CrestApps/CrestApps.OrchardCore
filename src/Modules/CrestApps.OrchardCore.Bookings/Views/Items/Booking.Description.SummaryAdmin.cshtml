@@ -15,4 +15,8 @@
 <div class="admin-list-secondary">
     <span>@when</span>
     <span>@(string.IsNullOrEmpty(booking.OccupancyLabel) ? T.Plural(booking.People, "1 person", "{0} people") : T["{0} × {1}", booking.Units, booking.OccupancyLabel])</span>
+    @if (booking.SeriesCount > 1)
+    {
+        <span>@T["Time {0} of {1} of a series", booking.SeriesIndex, booking.SeriesCount]</span>
+    }
 </div>

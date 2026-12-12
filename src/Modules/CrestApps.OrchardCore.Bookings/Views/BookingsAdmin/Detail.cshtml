@@ -14,6 +14,18 @@
         _ => start.ToString("D", culture),
     };
     var canFinish = booking.Status == BookingStatus.Confirmed;
+    var inSeries = Model.Series.Count > 1;
+    var everyWeeks = inSeries && BookingSchedule.TryParseRepeat(booking.SeriesRule, out var seriesRule) ? seriesRule.Interval : 1;
+    string StatusLabel(BookingStatus status) => status switch
+    {
+        BookingStatus.Requested => T["Requested"].Value,
+        BookingStatus.Confirmed => T["Confirmed"].Value,
+        BookingStatus.Completed => T["Completed"].Value,
+        BookingStatus.NoShow => T["No-show"].Value,
+        BookingStatus.Canceled => T["Canceled"].Value,
+        BookingStatus.Expired => T["Expired"].Value,
+        _ => T["Unpaid"].Value,
+    };
     var (statusCss, statusLabel) = booking.Status switch
     {
         BookingStatus.Requested => ("text-bg-warning", T["Requested"]),
@@ -48,6 +60,11 @@
                     <dd class="col-sm-8">@ProductPriceFormatter.Format(booking.Total, booking.Currency)</dd>
                     <dt class="col-sm-4">@T["Order"]</dt>
                     <dd class="col-sm-8"><a href="@Model.OrderUrl">@booking.OrderNumber</a></dd>
+                    @if (inSeries)
+                    {
+                        <dt class="col-sm-4">@T["Repeats"]</dt>
+                        <dd class="col-sm-8">@(everyWeeks == 1 ? T["Every week, time {0} of {1}", booking.SeriesIndex, booking.SeriesCount] : T["Every {0} weeks, time {1} of {2}", everyWeeks, booking.SeriesIndex, booking.SeriesCount])</dd>
+                    }
                     @if (booking.Status == BookingStatus.Canceled)
                     {
                         <dt class="col-sm-4">@T["Canceled"]</dt>
@@ -56,6 +73,33 @@
                 </dl>
             </div>
         </div>
+
+        @if (inSeries)
+        {
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">@T["Series"]</h5>
+                    <ul class="list-unstyled mb-0" data-booking-series>
+                        @foreach (var time in Model.Series)
+                        {
+                            var timeStart = BookingEmailSender.ToLocal(time.StartsUtc, Model.TimeZone).ToString("f", culture);
+
+                            <li class="d-flex justify-content-between border-top py-1">
+                                @if (time.ItemId == booking.ItemId)
+                                {
+                                    <strong>@timeStart</strong>
+                                }
+                                else
+                                {
+                                    <a asp-action="Detail" asp-route-itemId="@time.ItemId">@timeStart</a>
+                                }
+                                <span class="small text-body-secondary">@StatusLabel(time.Status)</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
 
         @if (Model.Travelers.Count > 0)
         {
@@ -133,7 +177,7 @@
         {
             <div class="card mb-4">
                 <div class="card-body">
-                    <h5 class="card-title">@T["Cancel"]</h5>
+                    <h5 class="card-title">@(inSeries ? T["Cancel This Time"] : T["Cancel"])</h5>
                     <p class="small">
                         @T["{0} days before the date, the policy keeps {1}%. Of {2} paid toward it, {3} is refunded.", cancellation.DaysBefore, cancellation.FeePercent.ToString("0.##", culture), ProductPriceFormatter.Format(cancellation.Paid, booking.Currency), ProductPriceFormatter.Format(cancellation.Refund, booking.Currency)]
                     </p>
@@ -147,7 +191,31 @@
                             <label for="reason" class="form-label small">@T["Reason"]</label>
                             <input id="reason" name="reason" class="form-control form-control-sm" maxlength="200" />
                         </div>
-                        <button type="submit" class="btn btn-danger btn-sm">@T["Cancel the Booking"]</button>
+                        <button type="submit" class="btn btn-danger btn-sm">@(inSeries ? T["Cancel This Time"] : T["Cancel the Booking"])</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (Model.SeriesCancellation is { } seriesCancellation)
+        {
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">@T["Cancel the Rest of the Series"]</h5>
+                    <p class="small">
+                        @T["Cancels this time and the {0} after it that are still booked. Under the policy, {1} of {2} paid toward them is refunded.", Model.RestOfSeries.Count - 1, ProductPriceFormatter.Format(seriesCancellation.Refund, booking.Currency), ProductPriceFormatter.Format(seriesCancellation.Paid, booking.Currency)]
+                    </p>
+                    <form asp-action="CancelSeries" asp-route-itemId="@booking.ItemId" method="post">
+                        <div class="mb-2">
+                            <label for="series-refund" class="form-label small">@T["Refund"]</label>
+                            <input id="series-refund" name="refund" class="form-control form-control-sm" inputmode="decimal" value="@seriesCancellation.Refund.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <span class="hint">@T["What the policy gives back for all of them. Change it to refund more or less."]</span>
+                        </div>
+                        <div class="mb-2">
+                            <label for="series-reason" class="form-label small">@T["Reason"]</label>
+                            <input id="series-reason" name="reason" class="form-control form-control-sm" maxlength="200" />
+                        </div>
+                        <button type="submit" class="btn btn-danger btn-sm">@T["Cancel the Rest of the Series"]</button>
                     </form>
                 </div>
             </div>
