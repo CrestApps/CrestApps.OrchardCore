@@ -31,5 +31,23 @@ public static class RatesIndexSchema
             table.CreateIndex("IDX_WorkRoleIndex_Code", "Code");
             table.CreateIndex("IDX_WorkRoleIndex_Name", "Active", "Name");
         }, collection: collection);
+
+        await schemaBuilder.CreateMapIndexTableAsync<RateCardIndex>(table => table
+            .Column<string>("ItemId", column => column.WithLength(26))
+            .Column<string>("Name", column => column.Nullable().WithLength(255))
+            .Column<string>("ScopeKind", column => column.Nullable().WithLength(50))
+            .Column<string>("ScopeKey", column => column.Nullable().WithLength(255))
+            .Column<string>("Currency", column => column.Nullable().WithLength(3))
+            .Column<DateTime>("EffectiveFrom")
+            .Column<DateTime?>("EffectiveTo", column => column.Nullable())
+            .Column<string>("Status", column => column.Nullable().WithLength(20)),
+            collection: collection);
+
+        await schemaBuilder.AlterIndexTableAsync<RateCardIndex>(table =>
+        {
+            table.CreateIndex("IDX_RateCardIndex_ItemId", "ItemId");
+            table.CreateIndex("IDX_RateCardIndex_Scope", "Status", "ScopeKey", "EffectiveFrom");
+            table.CreateIndex("IDX_RateCardIndex_Name", "Name");
+        }, collection: collection);
     }
 }

@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Rates.AuditTrail;
 using CrestApps.OrchardCore.Rates.Core.Indexes;
 using CrestApps.OrchardCore.Rates.Deployments;
@@ -8,6 +9,8 @@ using CrestApps.OrchardCore.Rates.Migrations;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Navigation;
 using CrestApps.OrchardCore.Rates.Recipes;
+using CrestApps.OrchardCore.Rates.Reports;
+using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Rates.Workflows;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
@@ -17,8 +20,10 @@ using Microsoft.Extensions.Options;
 using OrchardCore.AuditTrail.Services.Models;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
+using OrchardCore.DataSources;
 using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Recipes;
@@ -40,8 +45,12 @@ public sealed class Startup : StartupBase
         services.AddHttpContextAccessor();
         services.AddPermissionProvider<RatesPermissionsProvider>();
         services.AddIndexProvider<WorkRoleIndexProvider>();
+        services.AddIndexProvider<RateCardIndexProvider>();
         services.AddDataMigration<RatesMigrations>();
         services.AddDisplayDriver<WorkRole, WorkRoleDisplayDriver>();
+        services.AddDisplayDriver<RateCard, RateCardDisplayDriver>();
+        services.AddPartyDirectory();
+        services.AddRateScope<PartyRateScopeProvider>(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<Startup>("Account"));
         services.AddNavigationProvider<RatesAdminMenu>();
     }
 }
@@ -56,6 +65,7 @@ public sealed class RecipesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddRecipeExecutionStep<WorkRolesRecipeStep>();
+        services.AddRecipeExecutionStep<RateCardsRecipeStep>();
     }
 }
 
@@ -69,6 +79,7 @@ public sealed class DeploymentStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddDeployment<WorkRolesDeploymentSource, WorkRolesDeploymentStep, SummaryDeploymentStepDisplayDriver<WorkRolesDeploymentStep>>();
+        services.AddDeployment<RateCardsDeploymentSource, RateCardsDeploymentStep, SummaryDeploymentStepDisplayDriver<RateCardsDeploymentStep>>();
     }
 }
 
@@ -82,7 +93,9 @@ public sealed class RecipesSchemaStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<IRecipeStep, WorkRolesRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, RateCardsRecipeStepSchema>();
         services.AddDeploymentStepSchema<WorkRolesDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<RateCardsDeploymentStepSchema>();
     }
 }
 
@@ -98,6 +111,9 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<WorkRoleChangedEvent, RatesEventDisplayDriver<WorkRoleChangedEvent>>();
         services.AddActivity<SetWorkRoleActiveTask, RatesTaskDisplayDriver<SetWorkRoleActiveTask>>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WorkRole>, WorkRoleWorkflowHandler>());
+        services.AddActivity<RateCardChangedEvent, RatesEventDisplayDriver<RateCardChangedEvent>>();
+        services.AddActivity<SetRateCardStatusTask, RatesTaskDisplayDriver<SetRateCardStatusTask>>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RateCard>, RateCardWorkflowHandler>());
     }
 }
 
@@ -112,7 +128,9 @@ public sealed class WorkflowsRecipeSchemaStartup : StartupBase
     {
         services
             .AddWorkflowActivitySchema<WorkRoleChangedEventSchema>()
-            .AddWorkflowActivitySchema<SetWorkRoleActiveTaskSchema>();
+            .AddWorkflowActivitySchema<SetWorkRoleActiveTaskSchema>()
+            .AddWorkflowActivitySchema<RateCardChangedEventSchema>()
+            .AddWorkflowActivitySchema<SetRateCardStatusTaskSchema>();
     }
 }
 
@@ -127,6 +145,23 @@ public sealed class AuditTrailStartup : StartupBase
     {
         services.AddTransient<IConfigureOptions<AuditTrailOptions>, RatesAuditTrailEvents>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WorkRole>, WorkRoleAuditTrailHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RateCard>, RateCardAuditTrailHandler>());
+    }
+}
+
+/// <summary>
+/// Exposes rate cards and work roles as the Rates data source, for reports and data pipelines. It holds bill rates only.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.DataPipelinesCore)]
+public sealed class DataSourcesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services
+            .AddDataSource<RatesReportDataSource>()
+            .AddScoped<IRatesReportDataSet, RateCardRegisterDataSet>()
+            .AddScoped<IRatesReportDataSet, WorkRolesDataSet>();
     }
 }
 

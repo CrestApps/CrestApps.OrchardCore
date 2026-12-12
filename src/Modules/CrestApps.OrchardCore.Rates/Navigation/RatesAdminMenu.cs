@@ -31,6 +31,11 @@ public sealed class RatesAdminMenu : AdminNavigationProvider
             .Id("content")
             .Add(S["Rates"], S["Rates"].PrefixPosition(), rates => rates
                 .Id("rates")
+                .Add(S["Rate Cards"], S["Rate Cards"].PrefixPosition(), cards => cards
+                    .Id("rateCards")
+                    .Action("Index", "RateCards", RatesConstants.Features.Rates)
+                    .Permission(RatesPermissions.ManageRates)
+                    .LocalNav())
                 .Add(S["Work Roles"], S["Work Roles"].PrefixPosition(), roles => roles
                     .Id("workRoles")
                     .Action("Index", "WorkRoles", RatesConstants.Features.Rates)

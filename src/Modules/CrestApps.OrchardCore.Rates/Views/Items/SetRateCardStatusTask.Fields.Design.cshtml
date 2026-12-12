@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Rates.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<SetRateCardStatusTask>
+
+<header><h4><i class="fa-solid fa-table-cells" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Set Rate Card Status"])</h4></header>
+<p class="hint">@T["Activates a draft rate card or retires an active one."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.RateCard))
+{
+    <p class="small mb-0">@T["Rate card: {0}", Model.Activity.RateCard]</p>
+}
