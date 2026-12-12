@@ -140,6 +140,14 @@ namespace CrestApps.OrchardCore.Accounts
         public MembersStartup() { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Accounts.Members")]
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.Users.2FA"})]
+    public sealed class MembersTwoFactorStartup : OrchardCore.Modules.StartupBase
+    {
+        public MembersTwoFactorStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
     [OrchardCore.Modules.RequireFeatures(new string[] {
             "CrestApps.OrchardCore.Recipes"})]
     public sealed class RecipesSchemaStartup : OrchardCore.Modules.StartupBase
@@ -298,6 +306,7 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels
     {
         public AccountMembersPartViewModel() { }
         public System.Collections.Generic.List<CrestApps.OrchardCore.Accounts.ViewModels.AccountMemberRowViewModel> Members { get; set; }
+        public bool RequireTwoFactor { get; set; }
     }
     public class AccountMembersViewModel
     {

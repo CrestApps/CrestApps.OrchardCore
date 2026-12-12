@@ -15,6 +15,12 @@ public sealed class AccountMembersPart : ContentPart
     public List<AccountMember> Members { get; set; } = [];
 
     /// <summary>
+    /// Gets or sets whether the account's members must sign in with two factors. A member without a second factor is
+    /// sent to set one up when two-factor sign-in is enabled on the site.
+    /// </summary>
+    public bool RequireTwoFactor { get; set; }
+
+    /// <summary>
     /// Returns the member a user is, or <see langword="null"/>.
     /// </summary>
     /// <param name="userId">The user id.</param>

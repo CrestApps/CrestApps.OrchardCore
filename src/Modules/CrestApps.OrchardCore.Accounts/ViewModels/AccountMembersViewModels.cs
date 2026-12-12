@@ -11,6 +11,11 @@ namespace CrestApps.OrchardCore.Accounts.ViewModels;
 public class AccountMembersPartViewModel
 {
     public List<AccountMemberRowViewModel> Members { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets whether the account's members must sign in with two factors.
+    /// </summary>
+    public bool RequireTwoFactor { get; set; }
 }
 
 /// <summary>

@@ -1,7 +1,7 @@
 {
   "name": "Psa",
   "displayName": "PSA",
-  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card and the PSA role templates. After setup, open Settings > PSA.",
+  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, the PSA role templates, and the session and sign-in policy (30 minutes idle, 12 hours at most, two-factor sign-in for finance, security and cross-account permissions). After setup, open Settings > PSA and follow the Get Started checklist.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -36,10 +36,14 @@
         "OrchardCore.Themes",
         "OrchardCore.Title",
         "OrchardCore.Users",
+        "OrchardCore.Users.2FA",
+        "OrchardCore.Users.2FA.AuthenticatorApp",
         "TheAdmin",
         "TheTheme",
         "CrestApps.OrchardCore.Accounts",
         "CrestApps.OrchardCore.Accounts.Team",
+        "CrestApps.OrchardCore.Accounts.Members",
+        "CrestApps.OrchardCore.Users.SessionPolicy",
         "CrestApps.OrchardCore.BusinessHours",
         "CrestApps.OrchardCore.ServiceLevels",
         "CrestApps.OrchardCore.Staff",
@@ -53,6 +57,29 @@
       "name": "themes",
       "admin": "TheAdmin",
       "site": "TheTheme"
+    },
+    {
+      "name": "Settings",
+      "SessionPolicySettings": {
+        "IdleMinutes": 30,
+        "AbsoluteHours": 12,
+        "TwoFactorPermissions": [
+          "ManageRates",
+          "ViewCostRates",
+          "ManageExchangeRates",
+          "ManageStaffPay",
+          "ViewSensitiveStaffData",
+          "ManageUsers",
+          "ManageRoles",
+          "ManageSessionPolicy",
+          "ManagePsaSettings",
+          "ManageAccountMembers",
+          "ViewAllTickets"
+        ],
+        "TwoFactorRoles": [
+          "Portal Administrator"
+        ]
+      }
     },
     {
       "name": "BusinessHoursSchedules",

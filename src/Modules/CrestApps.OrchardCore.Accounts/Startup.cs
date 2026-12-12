@@ -41,6 +41,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Users.Events;
 using OrchardCore.Workflows.Helpers;
 
 namespace CrestApps.OrchardCore.Accounts;
@@ -138,6 +139,20 @@ public sealed class MembersStartup : StartupBase
         services.AddNavigationProvider<AccountMembersAccountMenu>();
         services.AddPersonalDataContributor<AccountInvitationsPersonalDataContributor>();
         services.AddSingleton<IBackgroundTask, AccountInvitationExpiryBackgroundTask>();
+    }
+}
+
+/// <summary>
+/// Requires two-factor sign-in of the members of an account that asks for it.
+/// </summary>
+[Feature(AccountsConstants.MembersFeature)]
+[RequireFeatures(OrchardCoreFeatureIds.Users2FA)]
+public sealed class MembersTwoFactorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ITwoFactorAuthenticationHandler, AccountTwoFactorAuthenticationHandler>();
     }
 }
 

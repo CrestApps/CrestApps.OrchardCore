@@ -35,6 +35,12 @@ public static class UsersConstants
         /// their pages to (orders, tickets, subscriptions...).
         /// </summary>
         public const string Account = "CrestApps.OrchardCore.Users.Account";
+
+        /// <summary>
+        /// The session and sign-in policy: idle and absolute session limits, and the permissions and roles whose
+        /// holders must sign in with two factors.
+        /// </summary>
+        public const string SessionPolicy = "CrestApps.OrchardCore.Users.SessionPolicy";
     }
 
     /// <summary>

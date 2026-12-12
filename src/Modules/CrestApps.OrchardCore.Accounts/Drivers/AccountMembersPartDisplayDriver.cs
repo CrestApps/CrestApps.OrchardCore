@@ -85,7 +85,7 @@ internal sealed class AccountMembersPartDisplayDriver : ContentPartDisplayDriver
             })
             .ToList();
 
-        return BuildEditor(rows, context);
+        return BuildEditor(rows, part.RequireTwoFactor, context);
     }
 
     public override async Task<IDisplayResult> UpdateAsync(AccountMembersPart part, UpdatePartEditorContext context)
@@ -115,18 +115,20 @@ internal sealed class AccountMembersPartDisplayDriver : ContentPartDisplayDriver
 
         if (resolution.Problems.Count > 0)
         {
-            return BuildEditor(model.Members ?? [], context);
+            return BuildEditor(model.Members ?? [], model.RequireTwoFactor, context);
         }
 
         part.Members = resolution.Members;
+        part.RequireTwoFactor = model.RequireTwoFactor;
 
         return await EditAsync(part, context);
     }
 
-    private ShapeResult BuildEditor(List<AccountMemberRowViewModel> rows, BuildPartEditorContext context)
+    private ShapeResult BuildEditor(List<AccountMemberRowViewModel> rows, bool requireTwoFactor, BuildPartEditorContext context)
         => Initialize<AccountMembersPartViewModel>(GetEditorShapeType(context), model =>
         {
             model.Members = [.. rows.Where(row => !string.IsNullOrWhiteSpace(row?.User))];
+            model.RequireTwoFactor = requireTwoFactor;
 
             for (var i = 0; i < SpareRows; i++)
             {

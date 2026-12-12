@@ -29,5 +29,10 @@
             </div>
         }
         <span class="hint">@T["The users who sign in for the account, by the user name or email they sign in with. A user is a member of one account only. An admin also manages the account for the others, such as approving their orders. A member whose email is one of the account's contacts is linked to that contact. Save to add more rows; clear a row to remove a member."]</span>
+        <div class="form-check mt-3">
+            <input type="checkbox" class="form-check-input" asp-for="RequireTwoFactor" />
+            <label class="form-check-label" asp-for="RequireTwoFactor">@T["Require two-factor sign-in for this account's portal users"]</label>
+            <span class="hint dashed">@T["A member who has not set up a second factor, such as an authenticator app, is asked to set one up before going on. Needs two-factor sign-in to be enabled on the site."]</span>
+        </div>
     </div>
 </div>

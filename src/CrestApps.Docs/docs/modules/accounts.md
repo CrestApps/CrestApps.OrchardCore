@@ -209,6 +209,8 @@ var account = await accountMemberService.FindAccountAsync(userId);
 var member = account?.Get<AccountMembersPart>()?.FindMember(userId);
 ```
 
+An account can **Require two-factor sign-in for this account's portal users** (on the Members tab of its editor, `AccountMembersPart.RequireTwoFactor`). When Orchard Core's two-factor sign-in is enabled, a member without a second factor is then sent to set one up before going on.
+
 ### Invitations
 
 An account admin invites people by e-mail instead of asking an administrator to add them. `IAccountInvitationService`
