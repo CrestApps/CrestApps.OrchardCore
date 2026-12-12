@@ -99,7 +99,10 @@ internal sealed class TicketsMigrations : DataMigration
         await DefineCategoriesAsync();
         await SeedAsync();
 
-        return 19;
+        // Nothing to copy yet; the run marks the record links as the tickets' links from the start.
+        await TicketRecordLinksStep.RequestAsync(_steps);
+
+        return 20;
     }
 
     /// <summary>
@@ -367,6 +370,18 @@ internal sealed class TicketsMigrations : DataMigration
         await _steps.RequestAsync(TicketEmailHandOverStep.StepName);
 
         return 19;
+    }
+
+    /// <summary>
+    /// Copies the tickets' links into the shared record links, a batch at a time, by a resumable step that then checks the
+    /// copy; the tickets read the record links once it is verified.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom19Async()
+    {
+        await TicketRecordLinksStep.RequestAsync(_steps);
+
+        return 20;
     }
 
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.

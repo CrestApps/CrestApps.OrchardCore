@@ -228,11 +228,8 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         })];
 
         // The tickets that name this one as their problem: solving it solves them.
-        var session = _serviceProvider.GetRequiredService<global::YesSql.ISession>();
-        var ticketId = ticket.ContentItemId;
-        var incidents = (await session.QueryIndex<Core.Indexes.TicketLinkIndex>(index => index.LinkedTicketId == ticketId && index.Kind == TicketLinkKinds.Problem).ListAsync(CancellationToken))
-            .Select(index => new RecordRef(TicketsConstants.RecordKind, index.TicketId))
-            .Distinct()
+        var incidents = (await new Core.Services.TicketLinkReader(_serviceProvider).LinkingTicketIdsAsync(ticket.ContentItemId, TicketLinkKinds.Problem, CancellationToken))
+            .Select(id => new RecordRef(TicketsConstants.RecordKind, id))
             .ToList();
         // Only the incidents the user may see are named; the others are counted.
         var visible = new List<RecordRef>();
