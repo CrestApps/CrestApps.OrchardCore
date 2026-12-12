@@ -1,0 +1,58 @@
+@using CrestApps.OrchardCore.Tickets.Changes.Drivers
+@model ChangeRiskSettingsViewModel
+
+<p class="hint">@T["Every change answers these questions when it is written. Each answer below adds its points; the total sets the change's risk when it is submitted, and approval policies of the Change type are chosen by the type and the risk."]</p>
+
+<h3 class="h6">@T["Questions"]</h3>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">@T["Key"]</th><th scope="col">@T["Question"]</th><th scope="col">@T["Answers, separated by commas"]</th></tr></thead>
+        <tbody>
+            @for (var i = 0; i < Model.Questions.Count; i++)
+            {
+                <tr>
+                    <td><input asp-for="Questions[i].Key" class="form-control form-control-sm" aria-label="@T["Key"]" /></td>
+                    <td><input asp-for="Questions[i].Text" class="form-control form-control-sm" aria-label="@T["Question"]" /></td>
+                    <td><input asp-for="Questions[i].Choices" class="form-control form-control-sm" aria-label="@T["Answers"]" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<h3 class="h6">@T["Points"]</h3>
+<div class="table-responsive">
+    <table class="table table-sm align-middle">
+        <thead><tr><th scope="col">@T["Question key"]</th><th scope="col">@T["Answer"]</th><th scope="col">@T["Points"]</th></tr></thead>
+        <tbody>
+            @for (var i = 0; i < Model.Weights.Count; i++)
+            {
+                <tr>
+                    <td><input asp-for="Weights[i].Question" class="form-control form-control-sm" aria-label="@T["Question key"]" /></td>
+                    <td><input asp-for="Weights[i].Answer" class="form-control form-control-sm" aria-label="@T["Answer"]" /></td>
+                    <td><input asp-for="Weights[i].Points" type="number" class="form-control form-control-sm" aria-label="@T["Points"]" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (Model.KeptWeights > 0)
+{
+    <p class="hint">@T.Plural(Model.KeptWeights, "1 rule of several answers, set by a recipe, is kept as it is.", "{0} rules of several answers, set by a recipe, are kept as they are.")</p>
+}
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="MediumFrom" class="ocat-label">@T["Medium risk from"]</label>
+    <div class="ocat-limited"><input asp-for="MediumFrom" type="number" min="0" class="form-control" /></div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="HighFrom">
+    <label asp-for="HighFrom" class="ocat-label">@T["High risk from"]</label>
+    <div class="ocat-limited">
+        <input asp-for="HighFrom" type="number" min="0" class="form-control" />
+        <span asp-validation-for="HighFrom" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="CriticalFrom" class="ocat-label">@T["Critical risk from"]</label>
+    <div class="ocat-limited"><input asp-for="CriticalFrom" type="number" min="0" class="form-control" /></div>
+</div>

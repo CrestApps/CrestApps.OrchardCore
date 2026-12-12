@@ -1,0 +1,15 @@
+@model ShapeViewModel<ChangeRow>
+
+@{
+    var change = Model.Value.Change;
+}
+<span class="badge ta-badge fw-normal">@change.Type</span>
+@if (!Model.Value.IsTemplateList)
+{
+    <span class="badge ta-badge fw-normal">@change.State</span>
+    <span class="badge @(change.Risk >= ChangeRisk.High ? "text-bg-warning" : "ta-badge") fw-normal">@T["{0} risk", change.Risk]</span>
+    @if (change.PlannedStartUtc is { } start)
+    {
+        <span class="badge ta-badge fw-normal">@T["Planned"] @await DisplayAsync(await New.DateTime(Utc: start, Format: "g"))</span>
+    }
+}

@@ -1,0 +1,4 @@
+@model ShapeViewModel<ChangeRow>
+
+<a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@Model.Value.Ticket.ContentItemId">@Model.Value.Ticket.DisplayText</a>
+<span class="text-muted small ms-1">@Model.Value.Part.Number</span>

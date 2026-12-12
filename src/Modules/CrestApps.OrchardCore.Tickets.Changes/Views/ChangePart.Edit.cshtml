@@ -1,0 +1,85 @@
+@model ChangePartEditViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<fieldset class="mb-3 change-editor">
+    <legend class="h6">@T["Change"]</legend>
+    <div class="ocat-limited-wrapper">
+        <label asp-for="Type" class="ocat-label">@T["Change type"]</label>
+        <div class="ocat-limited">
+            @if (Model.TypeLocked)
+            {
+                <input type="hidden" asp-for="Type" />
+                <p class="form-control-plaintext mb-0">@Model.Type</p>
+            }
+            else
+            {
+                <select asp-for="Type" asp-items="Html.GetEnumSelectList<ChangeType>()" class="form-select"></select>
+            }
+            <span class="hint">@T["A normal change waits for its CAB; an emergency change is approved after it is implemented; a standard change comes from a template and is pre-approved."]</span>
+        </div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+        <div class="ocat-end"><textarea asp-for="Reason" rows="2" class="form-control"></textarea></div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="Impact" class="ocat-label">@T["Impact"]</label>
+        <div class="ocat-end"><textarea asp-for="Impact" rows="2" class="form-control"></textarea></div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="ImplementationPlan" class="ocat-label">@T["Implementation plan"]</label>
+        <div class="ocat-end"><textarea asp-for="ImplementationPlan" rows="3" class="form-control"></textarea></div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="BackoutPlan" class="ocat-label">@T["Back-out plan"]</label>
+        <div class="ocat-end"><textarea asp-for="BackoutPlan" rows="2" class="form-control"></textarea></div>
+    </div>
+    <div class="ocat-wrapper">
+        <label asp-for="TestPlan" class="ocat-label">@T["Test plan"]</label>
+        <div class="ocat-end"><textarea asp-for="TestPlan" rows="2" class="form-control"></textarea></div>
+    </div>
+    <div class="ocat-limited-wrapper">
+        <label asp-for="PlannedStart" class="ocat-label">@T["Planned start"]</label>
+        <div class="ocat-limited"><input asp-for="PlannedStart" type="datetime-local" class="form-control" value="@(Model.PlannedStart?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture))" /></div>
+    </div>
+    <div class="ocat-limited-wrapper" asp-validation-class-for="PlannedEnd">
+        <label asp-for="PlannedEnd" class="ocat-label">@T["Planned end"]</label>
+        <div class="ocat-limited">
+            <input asp-for="PlannedEnd" type="datetime-local" class="form-control" value="@(Model.PlannedEnd?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture))" />
+            <span asp-validation-for="PlannedEnd" class="text-danger"></span>
+            <span class="hint">@T["In the site's time zone. The change calendar shows the window and warns about other changes on the same assets."]</span>
+        </div>
+    </div>
+    @foreach (var question in Model.Questions)
+    {
+        var id = "change-risk-" + question.Key;
+        var answerName = Html.NameFor(m => m.Answers) + "[" + question.Key + "]";
+        <div class="ocat-limited-wrapper">
+            <label for="@id" class="ocat-label">@question.Text</label>
+            <div class="ocat-limited">
+                <select id="@id" name="@answerName" class="form-select change-risk-answer" data-question="@question.Key">
+                    <option value="">@T["Not answered"]</option>
+                    @foreach (var choice in question.Choices)
+                    {
+                        <option value="@choice" selected="@(Model.Answers.GetValueOrDefault(question.Key) == choice)">@choice</option>
+                    }
+                </select>
+            </div>
+        </div>
+    }
+    @if (Model.CanManage)
+    {
+        <div class="ocat-wrapper" asp-validation-class-for="IsTemplate">
+            <div class="ocat-end-offset">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" asp-for="IsTemplate" />
+                    <label class="form-check-label" asp-for="IsTemplate">@T["Standard change template"]</label>
+                    <span asp-validation-for="IsTemplate" class="text-danger"></span>
+                    <span class="hint dashed">@T["A standard change kept as a template: standard changes are made from it under Service Desk > Changes > Standard Changes, and skip approval."]</span>
+                </div>
+            </div>
+        </div>
+    }
+</fieldset>
