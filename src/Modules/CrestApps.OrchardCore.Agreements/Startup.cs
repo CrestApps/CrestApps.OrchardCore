@@ -47,6 +47,12 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<AgreementIndexProvider>();
         services.AddIndexProvider<AgreementTypeIndexProvider>();
         services.AddIndexProvider<AgreementCoverageIndexProvider>();
+        services.AddIndexProvider<AgreementAmendmentIndexProvider>();
+        services.AddDisplayDriver<Agreement, AgreementLifecycleDisplayDriver>();
+        services.AddRecipeExecutionStep<AgreementAmendmentsRecipeStep>();
+        services.AddScoped<IRecipeStep, AgreementAmendmentsRecipeStepSchema>();
+        services.AddDeployment<AgreementAmendmentsDeploymentSource, AgreementAmendmentsDeploymentStep, AgreementAmendmentsDeploymentStepDisplayDriver>();
+        services.AddDeploymentStepSchema<AgreementAmendmentsDeploymentStepSchema>();
         services.AddScoped<AgreementCoverageFilterNames>();
         services.AddDisplayDriver<Agreement, AgreementCoverageDisplayDriver>();
         services.AddDisplayDriver<Agreement, AgreementAdditionsDisplayDriver>();
@@ -84,6 +90,7 @@ public sealed class AgreementNotificationsStartup : StartupBase
     {
         services.AddScoped<IAgreementObserver, AgreementAccountManagerNotifier>();
         services.AddScoped<IAgreementShapeReportObserver, AgreementShapeReportNotifier>();
+        services.AddScoped<IAgreementObserver, AgreementTopUpFailureRecorder>();
         services.AddNotificationType(
             AgreementsConstants.NotificationTypes.Hours,
             LocalizationSource.Create<AgreementNotificationsStartup>("Agreement hours"),

@@ -20,6 +20,29 @@ public static class AgreementsIndexSchema
         await CreateAgreementIndexAsync(schemaBuilder);
         await AddKindAndTypeAsync(schemaBuilder);
         await AgreementCoverageIndexSchema.CreateAsync(schemaBuilder);
+        await AddVersionsAndAmendmentsAsync(schemaBuilder);
+    }
+
+    /// <summary>
+    /// Adds the version and earlier version to the agreement index, and the amendment index (WP06-T08).
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task AddVersionsAndAmendmentsAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        const string collection = AgreementsConstants.CollectionName;
+
+        await schemaBuilder.AlterIndexTableAsync<AgreementIndex>(table =>
+        {
+            table.AddColumn<int>("Version", column => column.Nullable());
+            table.AddColumn<string>("ParentAgreementId", column => column.Nullable().WithLength(26));
+        }, collection: collection);
+
+        await schemaBuilder.AlterIndexTableAsync<AgreementIndex>(table => table.CreateIndex("IDX_AgreementIndex_Parent", "ParentAgreementId"), collection: collection);
+
+        await AgreementAmendmentIndexSchema.CreateAsync(schemaBuilder);
     }
 
     /// <summary>

@@ -1,0 +1,16 @@
+@model CrestApps.OrchardCore.Agreements.Workflows.AgreementTaskViewModel
+
+<div class="ocat-limited-wrapper">
+    <label asp-for="AgreementId" class="ocat-label">@T["Agreement ID"]</label>
+    <div class="ocat-limited">
+        <input asp-for="AgreementId" class="form-control" />
+        <span class="hint">@T["A plain string that supports Liquid."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Action" class="ocat-label">@T["Action (Activate, SendForSignature, Sign, Suspend, Resume or Cancel)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="Action" class="form-control" />
+        <span class="hint">@T["A plain string that supports Liquid."]</span>
+    </div>
+</div>

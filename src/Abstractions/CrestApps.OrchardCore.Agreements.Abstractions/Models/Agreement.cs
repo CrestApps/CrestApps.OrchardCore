@@ -108,6 +108,41 @@ public sealed class Agreement : CatalogItem
     /// Gets or sets the recurring lines billed each period (plan M09 C).
     /// </summary>
     public List<AgreementAddition> Additions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the agreement's version: 1, then one more for each renewal.
+    /// </summary>
+    public int Version { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the earlier version this one renewed, if any.
+    /// </summary>
+    public string ParentAgreementId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the version that renewed this one, if any.
+    /// </summary>
+    public string RenewedById { get; set; }
+
+    /// <summary>
+    /// Gets or sets when it was signed, in UTC.
+    /// </summary>
+    public DateTime? SignedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets how it renews.
+    /// </summary>
+    public AgreementRenewalPolicy RenewalPolicy { get; set; } = new();
+
+    /// <summary>
+    /// Gets or sets the milestones of a fixed-price agreement.
+    /// </summary>
+    public List<AgreementMilestone> Milestones { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the 80% and 100% notices sent for each entitlement's current period, by entitlement.
+    /// </summary>
+    public Dictionary<string, AgreementHoursWarnings> EntitlementWarnings { get; set; } = new(StringComparer.Ordinal);
     /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>

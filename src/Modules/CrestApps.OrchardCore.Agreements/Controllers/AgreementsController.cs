@@ -199,4 +199,50 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     [Admin("agreements/delete/{id}", "AgreementsDelete")]
     public Task<IActionResult> Delete(string id)
         => DeleteAsync(id);
+
+    [HttpPost]
+    [Admin("agreements/lifecycle/{id}", "AgreementsLifecycle")]
+    public async Task<IActionResult> Lifecycle(string id, AgreementAction move, [FromServices] IAgreementLifecycleService lifecycle)
+    {
+        if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
+        {
+            return Forbid();
+        }
+
+        var result = await lifecycle.ApplyAsync(id, move);
+
+        if (result.Succeeded)
+        {
+            await Notifier.SuccessAsync(H["The agreement is now {0}.", result.Agreement.Status]);
+        }
+        else
+        {
+            await Notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+        }
+
+        return RedirectToAction(nameof(Edit), new { id });
+    }
+
+    [HttpPost]
+    [Admin("agreements/renew/{id}", "AgreementsRenew")]
+    public async Task<IActionResult> Renew(string id, [FromServices] IAgreementRenewalService renewals)
+    {
+        if (!await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.RenewAgreements))
+        {
+            return Forbid();
+        }
+
+        var result = await renewals.RenewAsync(id);
+
+        if (!result.Succeeded)
+        {
+            await Notifier.ErrorAsync(H["{0}", string.Join(" ", result.Errors)]);
+
+            return RedirectToAction(nameof(Edit), new { id });
+        }
+
+        await Notifier.SuccessAsync(H["The agreement has been renewed as {0}.", result.Created.Number]);
+
+        return RedirectToAction(nameof(Edit), new { id = result.Created.ItemId });
+    }
 }

@@ -4,9 +4,11 @@
     var status = Model.Value.Status switch
     {
         AgreementStatus.Active => T["Active"],
-        AgreementStatus.Paused => T["Paused"],
+        AgreementStatus.Paused => T["Suspended"],
+        AgreementStatus.PendingSignature => T["Pending signature"],
+        AgreementStatus.Renewed => T["Renewed"],
         AgreementStatus.Expired => T["Expired"],
-        AgreementStatus.Canceled => T["Canceled"],
+        AgreementStatus.Canceled => T["Cancelled"],
         _ => T["Draft"],
     };
     var css = Model.Value.Status == AgreementStatus.Active ? "text-bg-success" : "text-bg-light border";

@@ -30,5 +30,7 @@ public sealed class AgreementIndexProvider : IndexProvider<Agreement>
                 AccountId = item.AccountId,
                 Kind = item.Kind?.Length > 64 ? item.Kind[..64] : item.Kind,
                 TypeId = item.TypeId,
+                Version = item.Version,
+                ParentAgreementId = item.ParentAgreementId,
             });
 }

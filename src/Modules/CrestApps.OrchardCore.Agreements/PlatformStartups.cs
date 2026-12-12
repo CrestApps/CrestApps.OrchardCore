@@ -26,6 +26,25 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<AgreementTypeUpdatedEvent, AgreementTypeEventDisplayDriver<AgreementTypeUpdatedEvent>>();
         services.AddActivity<AgreementTypeDeletedEvent, AgreementTypeEventDisplayDriver<AgreementTypeDeletedEvent>>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeWorkflowHandler>());
+        services.AddActivity<AgreementCreatedEvent, AgreementEventDisplayDriver<AgreementCreatedEvent>>();
+        services.AddActivity<AgreementUpdatedEvent, AgreementEventDisplayDriver<AgreementUpdatedEvent>>();
+        services.AddActivity<AgreementDeletedEvent, AgreementEventDisplayDriver<AgreementDeletedEvent>>();
+        services.AddActivity<AgreementStatusChangedEvent, AgreementEventDisplayDriver<AgreementStatusChangedEvent>>();
+        services.AddActivity<AgreementActivatedEvent, AgreementEventDisplayDriver<AgreementActivatedEvent>>();
+        services.AddActivity<AgreementSuspendedEvent, AgreementEventDisplayDriver<AgreementSuspendedEvent>>();
+        services.AddActivity<AgreementExpiringEvent, AgreementEventDisplayDriver<AgreementExpiringEvent>>();
+        services.AddActivity<AgreementExpiredEvent, AgreementEventDisplayDriver<AgreementExpiredEvent>>();
+        services.AddActivity<AgreementRenewedEvent, AgreementEventDisplayDriver<AgreementRenewedEvent>>();
+        services.AddActivity<AgreementAmendedEvent, AgreementEventDisplayDriver<AgreementAmendedEvent>>();
+        services.AddActivity<AgreementThresholdReachedEvent, AgreementEventDisplayDriver<AgreementThresholdReachedEvent>>();
+        services.AddActivity<AgreementExhaustedEvent, AgreementEventDisplayDriver<AgreementExhaustedEvent>>();
+        services.AddActivity<AgreementToppedUpEvent, AgreementEventDisplayDriver<AgreementToppedUpEvent>>();
+        services.AddActivity<AgreementMilestoneBillableEvent, AgreementEventDisplayDriver<AgreementMilestoneBillableEvent>>();
+        services.AddActivity<ChangeAgreementStatusTask, AgreementTaskDisplayDriver<ChangeAgreementStatusTask>>();
+        services.AddActivity<RenewAgreementTask, AgreementTaskDisplayDriver<RenewAgreementTask>>();
+        services.AddActivity<TopUpAgreementTask, AgreementTaskDisplayDriver<TopUpAgreementTask>>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementWorkflowHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.Agreements.Services.IAgreementObserver, AgreementWorkflowObserver>());
     }
 }
 
@@ -41,7 +60,24 @@ public sealed class WorkflowsRecipeSchemaStartup : StartupBase
         services
             .AddWorkflowActivitySchema<AgreementTypeCreatedEventSchema>()
             .AddWorkflowActivitySchema<AgreementTypeUpdatedEventSchema>()
-            .AddWorkflowActivitySchema<AgreementTypeDeletedEventSchema>();
+            .AddWorkflowActivitySchema<AgreementTypeDeletedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementCreatedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementUpdatedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementDeletedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementStatusChangedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementActivatedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementSuspendedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementExpiringEventSchema>()
+            .AddWorkflowActivitySchema<AgreementExpiredEventSchema>()
+            .AddWorkflowActivitySchema<AgreementRenewedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementAmendedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementThresholdReachedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementExhaustedEventSchema>()
+            .AddWorkflowActivitySchema<AgreementToppedUpEventSchema>()
+            .AddWorkflowActivitySchema<AgreementMilestoneBillableEventSchema>()
+            .AddWorkflowActivitySchema<ChangeAgreementStatusTaskSchema>()
+            .AddWorkflowActivitySchema<RenewAgreementTaskSchema>()
+            .AddWorkflowActivitySchema<TopUpAgreementTaskSchema>();
     }
 }
 
@@ -58,5 +94,6 @@ public sealed class DataSourcesStartup : StartupBase
         services.AddScoped<IAgreementsReportDataSet, AgreementRegisterDataSet>();
         services.AddScoped<IAgreementsReportDataSet, AgreementTypesDataSet>();
         services.AddScoped<IAgreementsReportDataSet, AgreementRecurringLinesDataSet>();
+        services.AddScoped<IAgreementsReportDataSet, AgreementAmendmentsDataSet>();
     }
 }

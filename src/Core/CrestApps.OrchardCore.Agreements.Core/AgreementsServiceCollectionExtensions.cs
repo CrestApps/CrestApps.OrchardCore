@@ -1,5 +1,6 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
@@ -37,6 +38,18 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<AgreementType>>(provider => provider.GetRequiredService<AgreementTypeManager>());
         services.TryAddScoped<IAgreementTypeService, AgreementTypeService>();
         services.TryAddScoped<IAgreementCoverageService, AgreementCoverageService>();
+        services.TryAddScoped<AgreementAmendmentStore>();
+        services.TryAddScoped<ICatalog<AgreementAmendment>>(provider => provider.GetRequiredService<AgreementAmendmentStore>());
+        services.TryAddScoped<ICatalogManager<AgreementAmendment>>(provider => new CatalogManager<AgreementAmendment>(
+            provider.GetRequiredService<AgreementAmendmentStore>(),
+            provider.GetServices<ICatalogEntryHandler<AgreementAmendment>>(),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<CatalogManager<AgreementAmendment>>>()));
+        services.TryAddScoped<AgreementCommandService>();
+        services.TryAddScoped<IAgreementLifecycleService>(provider => provider.GetRequiredService<AgreementCommandService>());
+        services.TryAddScoped<IAgreementRenewalService>(provider => provider.GetRequiredService<AgreementCommandService>());
+        services.TryAddScoped<IAgreementAmendmentService>(provider => provider.GetRequiredService<AgreementCommandService>());
+        services.TryAddScoped<IAgreementTopUpService>(provider => provider.GetRequiredService<AgreementCommandService>());
+        services.AddHttpContextAccessor();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>());
 
         if (!services.Any(descriptor => descriptor.ServiceType == typeof(IAgreementKind) && descriptor.ImplementationInstance is AgreementKindDefinition { Name: AgreementKinds.RecurringService }))
