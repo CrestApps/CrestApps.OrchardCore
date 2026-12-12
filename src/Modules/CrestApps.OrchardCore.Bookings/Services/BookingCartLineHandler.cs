@@ -14,12 +14,14 @@ namespace CrestApps.OrchardCore.Bookings.Services;
 internal sealed class BookingCartLineHandler : ICartLineHandler
 {
     private readonly BookingCapacityService _capacity;
+    private readonly BookingPricing _pricing;
 
     internal readonly IStringLocalizer S;
 
-    public BookingCartLineHandler(BookingCapacityService capacity, IStringLocalizer<BookingCartLineHandler> stringLocalizer)
+    public BookingCartLineHandler(BookingCapacityService capacity, BookingPricing pricing, IStringLocalizer<BookingCartLineHandler> stringLocalizer)
     {
         _capacity = capacity;
+        _pricing = pricing;
         S = stringLocalizer;
     }
 
@@ -69,6 +71,53 @@ internal sealed class BookingCartLineHandler : ICartLineHandler
                 return;
         }
 
+        // A time slot booked to repeat: every one of its times must be bookable by the product's rules.
+        var (repeat, repeatProblem) = ReadRepeat(context.PostedDetails, context.Title);
+
+        if (repeatProblem is not null)
+        {
+            context.Refuse(repeatProblem);
+
+            return;
+        }
+
+        if (repeat is not null)
+        {
+            if (part.Kind != BookingKind.TimeSlot || part.MaxOccurrences < 2)
+            {
+                context.Refuse(S["{0} can't be booked to repeat.", context.Title]);
+
+                return;
+            }
+
+            switch (BookingSchedule.GetSeries(date, repeat, part.MaxOccurrences, out var times))
+            {
+                case "rule":
+                    context.Refuse(S["Choose how often {0} repeats, and how many times or until when.", context.Title]);
+                    return;
+                case "once":
+                    context.Refuse(S["A booking of {0} that repeats takes place at least twice. Choose more times or a later last date.", context.Title]);
+                    return;
+                case "many":
+                    context.Refuse(S["{0} can repeat up to {1} times. Choose fewer times or an earlier last date.", context.Title, part.MaxOccurrences]);
+                    return;
+            }
+
+            var (problem, key) = BookingSchedule.CheckSeries(part, times, await _capacity.GetLocalNowAsync());
+
+            switch (problem)
+            {
+                case "far":
+                    context.Refuse(S["{0} can be booked up to {1} days ahead, so it can't take place on {2}. Choose fewer times or an earlier last date.", context.Title, part.DaysAhead, DescribeTime(key)]);
+                    return;
+                case not null:
+                    context.Refuse(S["{0} can't be booked on {1}. Choose another time.", context.Title, DescribeTime(key)]);
+                    return;
+            }
+
+            context.Details[BookingsConstants.Details.Repeat] = repeat;
+        }
+
         var occupancies = GetOccupancies(part);
 
         if (occupancies.Count > 0)
@@ -110,48 +159,135 @@ internal sealed class BookingCartLineHandler : ICartLineHandler
             return;
         }
 
+        // A time slot booked to repeat takes every one of its times, and is priced for all of them.
+        var repeat = context.GetDetail(BookingsConstants.Details.Repeat);
+        var series = !string.IsNullOrEmpty(repeat);
+
+        if (series)
+        {
+            if (part.Kind != BookingKind.TimeSlot ||
+                part.MaxOccurrences < 2 ||
+                BookingSchedule.GetSeries(keys[0], repeat, part.MaxOccurrences, out var times) is not null)
+            {
+                context.Problem ??= S["{0} can't be booked to repeat like that any more. Choose the time again.", context.Title];
+
+                return;
+            }
+
+            keys = times;
+        }
+
         var occupancy = Find(part, context.GetDetail(BookingsConstants.Details.Occupancy));
         var people = Math.Max(1, occupancy?.People ?? 1);
 
         context.PeoplePerUnit = people;
 
-        // Each date at its own price, a weekend night at the weekend price, or else the product's.
+        // Each date at its own price, a weekend night at the weekend price, or else the product's, as the price providers
+        // leave it for the buyer.
         var slots = await _capacity.ListSlotsAsync(context.ContentItem.ContentItemId, keys, cancellationToken);
-        var weekendPrice = part.Kind == BookingKind.Nightly && part.WeekendPrice is { } weekend ? await context.ConvertAsync(weekend, cancellationToken) : (decimal?)null;
-        var prices = new List<decimal>();
-
-        foreach (var key in keys)
+        var prices = await _pricing.GetPricesAsync(new BookingPriceRequest
         {
-            var slot = slots.FirstOrDefault(candidate => string.Equals(candidate.SlotKey, key, StringComparison.Ordinal));
+            ContentItem = context.ContentItem,
+            Part = part,
+            SlotKeys = keys,
+            Slots = slots,
+            Occupancy = occupancy,
+            People = people,
+            Currency = context.Price?.Currency ?? context.ProductPart?.Currency,
+            ProductPrice = context.UnitPrice,
+            Convert = context.ConvertAsync,
+        }, cancellationToken);
 
-            prices.Add(slot?.Price is { } own
-                ? await context.ConvertAsync(own, cancellationToken)
-                : weekendPrice is { } price && BookingSchedule.IsWeekendNight(key) ? price : context.UnitPrice);
-        }
-
-        var adjustment = occupancy is null ? 0m : await context.ConvertAsync(occupancy.PriceAdjustment, cancellationToken);
+        // An option's price change is once a booking, so once for each time of a series.
+        var adjustment = occupancy is null ? 0m : await context.ConvertAsync(occupancy.PriceAdjustment, cancellationToken) * (series ? keys.Count : 1);
 
         context.UnitPrice = BookingSchedule.GetUnitPrice(part, people, prices, adjustment, context.Price?.Currency);
 
         // Only what's left on the fullest of its dates can be bought.
         var seats = BookingSchedule.GetSeatsPerUnit(part.Kind, people);
-        var remaining = await _capacity.GetRemainingAsync(context.ContentItem.ContentItemId, part, keys, context.CartId, cancellationToken);
+        var byKey = await _capacity.GetRemainingByKeyAsync(context.ContentItem.ContentItemId, part, keys, context.CartId, cancellationToken);
+        var remaining = byKey.Count == 0 ? 0 : byKey.Values.Min();
 
         context.MaxQuantity = Math.Min(context.MaxQuantity, remaining / seats);
 
         if (remaining < seats)
         {
-            context.Problem ??= remaining == 0
-                ? S["{0} is fully booked then. Choose another date.", context.Title]
-                : S["Only {0} places are left on {1} then.", remaining, context.Title];
+            // A series names the times that are taken, so the buyer can move it or end it before them.
+            var full = series ? keys.Where(key => byKey.GetValueOrDefault(key) < seats).ToList() : [];
+
+            context.Problem ??= full.Count > 0
+                ? S["{0} is fully booked on {1}. Choose another time, or end the series before then.", context.Title, string.Join(", ", full.Take(3).Select(DescribeTime)) + (full.Count > 3 ? "…" : string.Empty)]
+                : remaining == 0
+                    ? S["{0} is fully booked then. Choose another date.", context.Title]
+                    : S["Only {0} places are left on {1} then.", remaining, context.Title];
         }
 
         context.Details.Add(new CartLineDetail(BookingsConstants.Details.Date, GetDateLabel(part.Kind), Describe(part.Kind, keys)));
+
+        if (series)
+        {
+            context.Details.Add(new CartLineDetail(BookingsConstants.Details.Repeat, S["Repeats"], DescribeSeries(repeat, keys)));
+        }
 
         if (occupancy is not null)
         {
             context.Details.Add(new CartLineDetail(BookingsConstants.Details.Occupancy, null, people > 1 ? S["{0} ({1} people)", occupancy.Label, people].Value : occupancy.Label));
         }
+    }
+
+    // The rule a buyer asked a time slot to repeat by: the rule itself, or every how many weeks with how many times or the
+    // last date. Nothing when it doesn't repeat.
+    private (string Rule, LocalizedString Problem) ReadRepeat(IReadOnlyDictionary<string, string> posted, string title)
+    {
+        if (posted.TryGetValue(BookingsConstants.Details.Repeat, out var rule) && !string.IsNullOrWhiteSpace(rule))
+        {
+            return (rule.Trim(), null);
+        }
+
+        if (!posted.TryGetValue(BookingsConstants.Details.RepeatEvery, out var every) || string.IsNullOrWhiteSpace(every) || every.Trim() == "0")
+        {
+            return (null, null);
+        }
+
+        if (!int.TryParse(every.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var weeks) || weeks < 1 || weeks > BookingSchedule.MaxRepeatWeeks)
+        {
+            return (null, S["Choose how often {0} repeats.", title]);
+        }
+
+        posted.TryGetValue(BookingsConstants.Details.RepeatUntil, out var until);
+        posted.TryGetValue(BookingsConstants.Details.RepeatTimes, out var times);
+
+        if (!string.IsNullOrWhiteSpace(until))
+        {
+            return BookingSchedule.TryParseDate(until, out var last)
+                ? (BookingSchedule.GetRepeatRule(weeks, null, last), null)
+                : (null, S["Enter the last date {0} takes place on as a date.", title]);
+        }
+
+        return int.TryParse(times?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var count) && count > 0
+            ? (BookingSchedule.GetRepeatRule(weeks, count, null), null)
+            : (null, S["Say how many times {0} takes place, or the last date it takes place on.", title]);
+    }
+
+    // "Every week, 10 times, until Tue 6 Apr 2027" or "Every 2 weeks, 5 times, until …", in the shopper's language.
+    private string DescribeSeries(string repeat, IReadOnlyList<string> keys)
+    {
+        var weeks = BookingSchedule.TryParseRepeat(repeat, out var rule) ? rule.Interval : 1;
+        var last = BookingSchedule.GetLocalStart(keys[^1]).Value.ToString("ddd d MMM yyyy", CultureInfo.CurrentCulture);
+
+        return weeks == 1
+            ? S["Every week, {0} times, until {1}", keys.Count, last].Value
+            : S["Every {0} weeks, {1} times, until {2}", weeks, keys.Count, last].Value;
+    }
+
+    // "Tue 6 Apr 2027, 18:00", in the shopper's language.
+    private static string DescribeTime(string key)
+    {
+        var culture = CultureInfo.CurrentCulture;
+
+        return BookingSchedule.GetLocalStart(key) is { } start
+            ? start.ToString("ddd d MMM yyyy", culture) + ", " + start.ToString("t", culture)
+            : key;
     }
 
     internal static IReadOnlyList<BookingOccupancy> GetOccupancies(BookingPart part)

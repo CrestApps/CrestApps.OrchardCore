@@ -19,6 +19,12 @@ Enabling a feature of this module enables the features it depends on:
 - [`CrestApps.OrchardCore.Customers`](../CrestApps.OrchardCore.Customers/README.md)
 - [`CrestApps.OrchardCore.Transactions`](../CrestApps.OrchardCore.Transactions/README.md)
 
+## Projects
+
+- `CrestApps.OrchardCore.Bookings.Abstractions`: the records, `BookingPart`, the store interfaces, the extension points (`IBookingHandler`, `IBookingSlotFilter`, `IBookingPaymentHandler`, `IBookingReservationHandler`, `IBookingPriceProvider`), constants and permissions. Reference it to integrate with Bookings.
+- `CrestApps.OrchardCore.Bookings.Core`: the stores and indexes, `BookingSchedule`, `BookingCapacityService` and `BookingPricing`.
+- `CrestApps.OrchardCore.Bookings`: the module (startups, drivers, controllers, views, migrations, recipes, workflows, AI tools).
+
 ## Documentation
 
 See [Bookings](../../CrestApps.Docs/docs/modules/bookings.md) in the technical manual.

@@ -11,6 +11,9 @@
     var dateName = "details[" + BookingsConstants.Details.Date + "]";
     var endName = "details[" + BookingsConstants.Details.End + "]";
     var occupancyName = "details[" + BookingsConstants.Details.Occupancy + "]";
+    var everyName = "details[" + BookingsConstants.Details.RepeatEvery + "]";
+    var timesName = "details[" + BookingsConstants.Details.RepeatTimes + "]";
+    var untilName = "details[" + BookingsConstants.Details.RepeatUntil + "]";
     var id = Model.FormId + "-booking";
 }
 
@@ -68,11 +71,35 @@
                         <optgroup label="@day">
                             @foreach (var time in times)
                             {
-                                <option value="@time.Key" selected="@(time.Key == Model.SelectedDate)">@time.Label</option>
+                                <option value="@time.Key" selected="@(time.Key == Model.SelectedDate)">@(time.Price is null ? time.Label : T.GetString("{0} ({1})", time.Label, time.Price).Value)</option>
                             }
                         </optgroup>
                     }
                 </select>
+
+                @if (Model.MaxOccurrences >= 2)
+                {
+                    <label class="form-label small mt-2" for="@(id)-every">@T["Repeats"]</label>
+                    <select class="form-select form-select-sm" id="@(id)-every" name="@everyName" form="@Model.FormId" data-booking-repeat>
+                        <option value="">@T["Doesn't repeat"]</option>
+                        <option value="1">@T["Every week"]</option>
+                        @for (var weeks = 2; weeks <= 4; weeks++)
+                        {
+                            <option value="@weeks">@T["Every {0} weeks", weeks]</option>
+                        }
+                    </select>
+                    <div class="row g-2 mt-0" data-booking-repeat-ends hidden>
+                        <div class="col-6">
+                            <label class="form-label small" for="@(id)-times">@T["Times"]</label>
+                            <input type="number" class="form-control form-control-sm" id="@(id)-times" name="@timesName" form="@Model.FormId" min="2" max="@Model.MaxOccurrences" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" for="@(id)-until">@T["Or until"]</label>
+                            <input type="date" class="form-control form-control-sm" id="@(id)-until" name="@untilName" form="@Model.FormId" min="@Model.MinDate" max="@Model.MaxDate" />
+                        </div>
+                    </div>
+                    <span class="hint" data-booking-repeat-ends hidden>@T["Give how many times it takes place, up to {0}, or the last date. Every time is checked before it's booked, and the price is for all of them.", Model.MaxOccurrences]</span>
+                }
             }
             break;
     }
@@ -118,3 +145,22 @@
         }
     </ul>
 </div>
+
+@if (Model.Kind == BookingKind.TimeSlot && Model.MaxOccurrences >= 2 && Model.Days.Count > 0)
+{
+    <script at="Foot">
+        (() => {
+            const picker = document.getElementById('@id');
+            const repeat = picker?.querySelector('[data-booking-repeat]');
+
+            if (!repeat) {
+                return;
+            }
+
+            const show = () => picker.querySelectorAll('[data-booking-repeat-ends]').forEach(element => element.hidden = !repeat.value);
+
+            repeat.addEventListener('change', show);
+            show();
+        })();
+    </script>
+}

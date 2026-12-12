@@ -50,6 +50,10 @@ internal sealed class CancelBookingTool : BookingsAIToolBase
           "type": "boolean",
           "description": "Set to true to give back everything paid toward the booking; refundAmount must then be exactly that. An amount equal to everything paid needs it."
         },
+        "restOfSeries": {
+          "type": "boolean",
+          "description": "For a booking that is one time of a series (seriesCount in getBooking): set to true to cancel it and every later time still booked, with one refund for all of them. The amounts are then for all of them. Leave it out to cancel this time only."
+        },
         "reason": {
           "type": "string",
           "description": "Why the booking is canceled, kept with the booking and the refund."
@@ -116,7 +120,9 @@ internal sealed class CancelBookingTool : BookingsAIToolBase
         }
 
         var service = services.GetRequiredService<BookingService>();
-        var quote = await service.QuoteCancellationAsync(booking, cancellationToken);
+        var restOfSeries = ReadBool(arguments, "restOfSeries") == true;
+        var canceling = restOfSeries ? await service.ListRestOfSeriesAsync(booking, cancellationToken) : [booking];
+        var quote = await service.QuoteCancellationAsync(canceling, cancellationToken);
         var refundAll = ReadBool(arguments, "refundAll") == true;
 
         if (amount.Value > quote.Paid)
@@ -135,7 +141,7 @@ internal sealed class CancelBookingTool : BookingsAIToolBase
         }
 
         var reason = ReadString(arguments, "reason");
-        var fingerprint = string.Join('|', booking.ItemId, amount.Value.ToString(CultureInfo.InvariantCulture), booking.Currency, refundAll);
+        var fingerprint = string.Join('|', booking.ItemId, amount.Value.ToString(CultureInfo.InvariantCulture), booking.Currency, refundAll, restOfSeries);
 
         var outcome = await RunOnceAsync(services, caller, key, fingerprint, async token =>
         {
@@ -144,7 +150,9 @@ internal sealed class CancelBookingTool : BookingsAIToolBase
 
             try
             {
-                (succeeded, errors) = await service.CancelAsync(booking, amount.Value, reason, GetActor(caller), token);
+                (succeeded, errors) = restOfSeries
+                    ? await service.CancelRestOfSeriesAsync(booking, amount.Value, reason, GetActor(caller), token)
+                    : await service.CancelAsync(booking, amount.Value, reason, GetActor(caller), token);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -171,7 +179,12 @@ internal sealed class CancelBookingTool : BookingsAIToolBase
 
             // The refund commits what it changed and the booking is read again; read it once more for what was refunded.
             var canceled = await store.FindByIdAsync(booking.ItemId, token) ?? booking;
-            var refunded = canceled.Refunded ?? 0m;
+            var refunded = 0m;
+
+            foreach (var time in canceling)
+            {
+                refunded += (await store.FindByIdAsync(time.ItemId, token) ?? time).Refunded ?? 0m;
+            }
 
             return Json(new
             {
@@ -180,6 +193,7 @@ internal sealed class CancelBookingTool : BookingsAIToolBase
                 canceled = true,
                 status = ToCamel(canceled.Status.ToString()),
                 asked = amount.Value,
+                timesCanceled = canceling.Count,
                 refunded,
                 currency = booking.Currency,
                 recordSaved = saveError is null,
