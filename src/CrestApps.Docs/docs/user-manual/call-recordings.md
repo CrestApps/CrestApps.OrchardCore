@@ -26,14 +26,14 @@ Recordings, and the master copy of every voice media clip, are kept in an encryp
 
 ## Who sees which calls
 
-<YouTube video="contact-center-call-recordings" title="Video of who sees which calls" start={60} end={86} />
+<YouTube video="contact-center-call-recordings" title="Video of who sees which calls" start={59} end={88} />
 
 - With **Listen to own call recordings**, the page lists only the calls you were the agent on. You cannot search for, list or open anyone else's.
 - With **Listen to anyone's call recordings**, the page lists every recorded call and you can search by agent too.
 
 ## Which calls are recorded
 
-<YouTube video="contact-center-call-recordings" title="Video of which calls are recorded" start={86} end={128} />
+<YouTube video="contact-center-call-recordings" title="Video of which calls are recorded" start={88} end={130} />
 
 Calls are recorded while the **Contact Center Call Recording** feature is enabled and **Record every call automatically** is checked in [Contact Center settings](contact-center-settings.md#recording-governance), which it is by default:
 
@@ -48,30 +48,32 @@ A call shows up on the page once its recording has been saved, which can take a 
 
 ## Search the calls
 
-<YouTube video="contact-center-call-recordings" title="Video of searching the calls" start={128} end={187} />
+<YouTube video="contact-center-call-recordings" title="Video of searching the calls" start={130} end={196} />
 
 Use the bar at the top of the page:
 
-- **Started**: the date range to search, such as *Today*, *Last 7 days* or a custom range, in your own time zone.
-- **Phone number**: all or part of the customer's number.
-- **Direction**: inbound or outbound.
+- The search box, **Search by phone number**, matches all or part of the customer's number. Press Enter or click the magnifying glass.
+- The date picker reads **Any date**. Open it to choose a range, such as *Today*, *Last 7 Days* or a *Custom Range*, then click **Filter**.
+- **Direction**: inbound or outbound. The list updates as soon as you pick one.
 - **Call type**: *Contact Center call*, *AI voice agent* or *Soft phone keypad*.
 - **Agent**: whose calls to list, picked from the Contact Center agents. Only shown to users who may hear everyone's calls.
 
-Click **Search**, or **Clear** to start again. Each row shows the customer's number, the direction, the call type, when the call started, the agent and the length.
+Click **Clear** to start again. Each row shows the customer's number, the direction, the call type, when the call started, the agent and the length.
 
 - **Play** plays the recording right in the list. Click it again to close the player. One recording plays at a time.
 - **View** opens the call page.
 
 ## View a call
 
-<YouTube video="contact-center-call-recordings" title="Video of the call page and its transcript" start={187} end={246} />
+<YouTube video="contact-center-call-recordings" title="Video of the call page: the player, the contact activities and the Share Link" start={196} end={242} />
 
 The call page shows who was on the call and when, a player for the recording and, below it, the transcript.
 
 You can link through to the contact's activities with **Contact activities** when the call belongs to a contact.
 
 ## Read the transcript
+
+<YouTube video="contact-center-call-recordings" title="Video of the transcript of a call" start={242} end={279} />
 
 Calls an AI voice agent talked on have a transcript. Calls between people are not transcribed.
 
@@ -92,13 +94,15 @@ A transcript keeps one time for each line. The silence between lines is worked o
 
 ## Share a recording
 
-On a call's page, **Share link** makes a link that plays the recording without signing in, for 24 hours, and shows it in a message to copy. Use it to send a recording to someone outside the admin, such as a customer or an auditor. Making a link needs **Listen to anyone's call recordings**, and each one is kept on the audit trail. The link is signed with the site's keys and stops working when it expires or the recording is erased; anyone holding it can play the recording until then.
+<YouTube video="contact-center-call-recordings" title="Video of sharing a recording with a link" start={222} end={242} />
+
+On a call's page, **Share Link** makes a link that plays the recording without signing in, for 24 hours, and shows it in a message to copy. Use it to send a recording to someone outside the admin, such as a customer or an auditor. Making a link needs **Listen to anyone's call recordings**, and each one is kept on the audit trail. The link is signed with the site's keys and stops working when it expires or the recording is erased; anyone holding it can play the recording until then.
 
 Programs make links through the [AI API](../ai/conversations-api.md): `POST /api/ai/v1/recordings/{id}/links`, with `minutes` up to 7 days, and `GET /api/ai/v1/recordings?activityId=` to find a call's recordings.
 
 ## Erase a recording
 
-<YouTube video="contact-center-call-recordings" title="Video of erasing a recording" start={246} end={276} />
+<YouTube video="contact-center-call-recordings" title="Video of erasing a recording" start={279} end={311} />
 
 Only users with the *Delete call recordings* permission see **Erase recording** at the bottom of the call page. No role has it by default except *Administrator*; managing the contact center does not include it.
 

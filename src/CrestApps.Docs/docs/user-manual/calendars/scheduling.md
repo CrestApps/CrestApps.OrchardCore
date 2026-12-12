@@ -66,12 +66,16 @@ Open **Calendars** → **Appointment Types** and choose **Add appointment type**
 
 | Field | What it does |
 | --- | --- |
-| **Group 1**, **Group 2**, ... | The staff, rooms and equipment that take this appointment, in groups. Most appointment types need one group. When an appointment needs one of each kind, such as a person and a room, put the staff in one group and the rooms in another: a time is only offered when every group has someone or something free. Choose **Add a group** for another. |
+| **Group 1**, **Group 2**, ... | The staff, rooms and equipment that take this appointment, in groups. Most appointment types need one group. When an appointment needs one of each kind, such as a person and a room, put the staff in one group and the rooms in another: a time is only offered when every group has someone or something free. Choose **Add a Group** for another; it is offered up to three more times than the groups the type already has. |
 | **Name** | What the group is, such as *Staff* or *Room*. |
 | **Resources** | The staff, rooms or equipment in the group. |
 | **Pick** | **Any free resource** (the first one free in the list), **Share out (round robin)** (the free one with the fewest recent appointments, so work is shared out), or **All resources together** (every resource of the group at once, such as a doctor and a nurse). |
 | **Share of appointments** | With round robin: how much work each resource takes. A resource with 2 gets about twice as many appointments as one with 1. |
 | **Places per appointment** | More than 1 makes it a class or group session that several customers book. The time stays open until it is full. |
+
+This video adds a Staff group and a Room group, and shows how each way of picking and the share of appointments work.
+
+<YouTube video="scheduling-booking-policies-and-resource-groups" title="Video of resource groups, shares of appointments and booking an appointment that needs every group" start={89} end={210} />
 
 **Booking rules**
 
@@ -80,7 +84,7 @@ Open **Calendars** → **Appointment Types** and choose **Add appointment type**
 | **Minimum notice (minutes)** | How soon before the start an appointment can still be booked (60 by default). |
 | **Book up to (days ahead)** | How far ahead appointments can be booked (60 by default). |
 | **Most per resource per day** | The most appointments of this type one resource takes in a day. 0 for no limit. |
-| **Most per resource per week** | The most appointments of this type one resource takes in a week, Monday to Sunday. 0 for no limit. |
+| **Most per resource per week** | The most appointments of this type one resource takes in a week, Monday to Sunday in the resource's time zone. 0 for no limit. |
 | **Hold a time for (minutes)** | How long a time stays held for someone who is still booking (10 by default). |
 | **Bookings wait for someone to confirm them** | New bookings are *Requested* until someone confirms them. |
 | **Customers can book it themselves** | Offer it on the public booking page and through the scheduling AI tools. |
@@ -89,7 +93,11 @@ Open **Calendars** → **Appointment Types** and choose **Add appointment type**
 | **Customers can move up to (minutes before)** | The same for moving the appointment to another time. |
 | **Booking page address** | The end of the public booking page's address, after */book/*. |
 
-The last three rules hold customers who book on the booking page or through the AI assistant. You and other staff who manage appointments can still book more, cancel or move appointments at any time.
+**Most upcoming per customer** and the two cancel and move rules hold customers who book on the booking page or through the AI assistant. You and other staff who manage appointments can still book more, cancel or move appointments at any time.
+
+This video sets the weekly limit, the limit per customer and the notice to cancel or move, then shows what a customer sees when a rule stops them.
+
+<YouTube video="scheduling-booking-policies-and-resource-groups" title="Video of the limits per week and per customer and the notice to cancel or move an appointment" start={210} end={310} />
 
 Deleting an appointment type keeps its appointments.
 

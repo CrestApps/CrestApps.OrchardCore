@@ -1,0 +1,17 @@
+@model WaiverSignaturesFiltersViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="btn-group filter">
+    <select name="Options.DocumentId" asp-items="Model.DocumentOptions" class="selectpicker show-tick me-2" data-style="btn-sm" data-width="fit" data-header="@T["Filter by waiver"]" data-dropdown-align-right="auto" data-waiver-signatures-filter aria-label="@T["Waiver"]"></select>
+</div>
+<div class="btn-group filter">
+    <select name="show" asp-items="Model.ShowOptions" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Show"]" data-dropdown-align-right="auto" data-waiver-signatures-filter aria-label="@T["Show"]"></select>
+</div>
+
+<script at="Foot">
+    document.querySelectorAll('[data-waiver-signatures-filter]').forEach(select => {
+        select.addEventListener('change', () => document.getElementById('submitFilter').click());
+    });
+</script>

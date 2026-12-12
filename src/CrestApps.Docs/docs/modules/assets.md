@@ -10,6 +10,8 @@ The **Assets** module (`CrestApps.OrchardCore.Assets`, with `Assets.Abstractions
 
 The admin screens are described in the User Manual: [Assets](../user-manual/field-service/assets.md).
 
+<YouTube video="field-service-assets" title="Narrated video of adding an asset type, an asset, its owner and a meter reading" />
+
 ## Features
 
 | Feature | Id | Depends on |

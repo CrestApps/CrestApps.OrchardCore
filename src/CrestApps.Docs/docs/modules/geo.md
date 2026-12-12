@@ -10,6 +10,8 @@ The **Geo** module (`CrestApps.OrchardCore.Geo`) gives modules a shared way to w
 
 The admin screens are described in the User Manual: [Territories and Maps](../user-manual/geo/territories.md).
 
+<YouTube video="geo-territories" title="Narrated video of drawing a territory, finding the territory of a place and setting up maps and providers" />
+
 ## Features
 
 | Feature | Id | Depends on |

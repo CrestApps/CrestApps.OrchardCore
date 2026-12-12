@@ -59,7 +59,7 @@ The **Advanced — browser WebRTC (optional)** section holds settings you rarely
 
 <YouTube video="telephony-telnyx-settings" title="Video of the advanced Telnyx settings" start={166} end={203} />
 
-**Soft phone region** picks the Telnyx region the browser connects to: **Automatic (chosen by Telnyx)**, or one of the regions in the list. Telnyx can also send texts; its SMS settings are under **Settings** → **Communication** → **SMS** when Telnyx SMS is on.
+**Soft phone region** picks the Telnyx region the browser connects to: **Automatic (chosen by Telnyx)**, or one of the regions in the list. Telnyx can also send texts; its SMS settings are under **Settings** → **Communication** → **SMS** when Telnyx SMS is on, and the numbers on the account are under **Settings** → **Communication** → **Telnyx Numbers** (see [Buy a Telnyx number](channel-endpoints.md#buy-a-telnyx-number)).
 
 **Disconnect** deletes the resources Connect created on Telnyx, after you confirm. To start over, click **Disconnect** and then **Connect Telnyx** again.
 
@@ -122,12 +122,17 @@ On the **Costs** tab of the same page, set what your phone carrier charges, so t
 
 ### Telnyx
 
+The **Telnyx** tab appears once **Telnyx SMS** is on. It has three cards: **Provider**, **Webhook** and **Advanced**. The video turns the feature on, fills in the tab, makes Telnyx the default provider and copies the settings to another site.
+
+<YouTube video="messaging-telnyx-sms" title="Video of the Telnyx tab of the SMS settings, and of choosing Telnyx as the SMS provider" />
+
 | Field | What it does |
 | --- | --- |
 | **Enable the Telnyx SMS provider** | Makes Telnyx selectable as the SMS provider. |
 | **API key** | The Telnyx V2 API key. |
 | **Messaging profile id** | Optional. Sends through one Telnyx messaging profile; leave it empty to send using only the From number. |
 | **Public Key** | The Telnyx public key that proves incoming texts and delivery receipts really come from Telnyx. |
+| **API base URL** | In the **Advanced** card. Optional; leave it empty unless Telnyx support asks you to change the address the site calls. |
 | **Webhook URL** | Read-only. In the Telnyx portal, create a messaging profile under **Messaging Suite** → **Programmable Messaging**, and set both its **Webhook URL** and **Webhook Failover URL** to this address. |
 
 The tab has buttons that open the right Telnyx portal pages. If your site sits behind a proxy and the **Webhook URL** shows the wrong address, ask your IT team to fix the site's base URL.

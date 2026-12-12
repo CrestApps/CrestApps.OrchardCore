@@ -1,3 +1,4 @@
+using CrestApps.Core.Support;
 using CrestApps.OrchardCore.Bookings.Models;
 using Microsoft.Extensions.Logging;
 using OrchardCore.Locking.Distributed;
@@ -25,6 +26,7 @@ public sealed class BookingCapacityService
     private readonly IClock _clock;
     private readonly ILogger _logger;
     private readonly IBookingSlotFilter[] _slotFilters;
+    private readonly IBookingReservationHandler[] _reservationHandlers;
 
     private TimeZoneInfo _timeZone;
 
@@ -36,7 +38,8 @@ public sealed class BookingCapacityService
         ISiteService siteService,
         IClock clock,
         ILogger<BookingCapacityService> logger,
-        IEnumerable<IBookingSlotFilter> slotFilters = null)
+        IEnumerable<IBookingSlotFilter> slotFilters = null,
+        IEnumerable<IBookingReservationHandler> reservationHandlers = null)
     {
         _slots = slots;
         _bookings = bookings;
@@ -46,6 +49,7 @@ public sealed class BookingCapacityService
         _clock = clock;
         _logger = logger;
         _slotFilters = slotFilters?.ToArray() ?? [];
+        _reservationHandlers = reservationHandlers?.ToArray() ?? [];
     }
 
     /// <summary>
@@ -84,27 +88,43 @@ public sealed class BookingCapacityService
     /// </summary>
     public async Task<int> GetRemainingAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, string cartId, CancellationToken cancellationToken = default)
     {
+        var remaining = await GetRemainingByKeyAsync(contentItemId, part, slotKeys, cartId, cancellationToken);
+
+        return remaining.Count == 0 ? 0 : remaining.Values.Min();
+    }
+
+    /// <summary>
+    /// Returns how much is left on each of the dates or times, counting what the cart's own unpaid orders hold as its own, so
+    /// a page can say which times of a series are full.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, int>> GetRemainingByKeyAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, string cartId, CancellationToken cancellationToken = default)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+
         if (slotKeys is not { Count: > 0 })
         {
-            return 0;
+            return result;
         }
 
         var slots = await _slots.ListAsync(contentItemId, slotKeys, cancellationToken);
         var own = await _bookings.ListHeldByCartAsync(cartId, contentItemId, cancellationToken);
         var closed = await GetClosedKeysAsync(contentItemId, part, slotKeys, cancellationToken);
-        var remaining = int.MaxValue;
 
         foreach (var key in slotKeys)
         {
             var slot = slots.FirstOrDefault(candidate => string.Equals(candidate.SlotKey, key, StringComparison.Ordinal));
-            var left = closed.Contains(key) ? 0 : slot is null
-                ? part.Kind == BookingKind.Departure ? 0 : Math.Max(0, part.Capacity)
-                : slot.Closed ? 0 : slot.Remaining + own.Where(booking => booking.SlotKeys.Contains(key)).Sum(booking => booking.Seats);
+            var ownSeats = own.Where(booking => booking.SlotKeys.Contains(key)).Sum(booking => booking.Seats);
 
-            remaining = Math.Min(remaining, left);
+            // A time the cart already holds stays its own, even when what it reserved, such as a resource calendar, now
+            // shows that time as taken.
+            var left = closed.Contains(key) && ownSeats == 0 ? 0 : slot is null
+                ? part.Kind == BookingKind.Departure ? 0 : Math.Max(0, part.Capacity)
+                : slot.Closed ? 0 : slot.Remaining + ownSeats;
+
+            result[key] = result.TryGetValue(key, out var known) ? Math.Min(known, left) : left;
         }
 
-        return remaining == int.MaxValue ? 0 : remaining;
+        return result;
     }
 
     /// <summary>
@@ -164,6 +184,13 @@ public sealed class BookingCapacityService
                 }
             }
 
+            // What the booking takes elsewhere, such as a resource calendar, is reserved last, still under this lock, so a
+            // booking refused there holds nothing here.
+            if (!await ReserveAsync(booking, part, cancellationToken))
+            {
+                return false;
+            }
+
             var now = _clock.UtcNow;
 
             foreach (var key in booking.SlotKeys)
@@ -189,6 +216,61 @@ public sealed class BookingCapacityService
 
         return true;
     }
+
+    /// <summary>
+    /// Gives back what a booking that was never saved held: its dates and what it reserved elsewhere, such as a resource
+    /// calendar. Used when an order's other line can't be booked.
+    /// </summary>
+    public async Task CancelHoldAsync(Booking booking, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(booking);
+
+        await ReleaseAsync(booking, sold: false, cancellationToken);
+
+        foreach (var handler in _reservationHandlers)
+        {
+            await handler.CancelAsync(booking, cancellationToken);
+        }
+    }
+
+    private async Task<bool> ReserveAsync(Booking booking, BookingPart part, CancellationToken cancellationToken)
+    {
+        var reserved = new List<IBookingReservationHandler>();
+
+        foreach (var handler in _reservationHandlers)
+        {
+            var problem = await handler.ReserveAsync(booking, part, cancellationToken);
+
+            if (problem is null)
+            {
+                reserved.Add(handler);
+
+                continue;
+            }
+
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Booking '{BookingId}' of '{ContentItemId}' couldn't be reserved: {Problem}", booking.ItemId, booking.ContentItemId, problem.SanitizeLogValue());
+            }
+
+            // All or none: what the handlers before it reserved is let go.
+            foreach (var done in reserved)
+            {
+                await done.CancelAsync(booking, cancellationToken);
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Returns which of the dates or times another feature closes, such as the Bookings Calendar feature closing what's busy
+    /// on a calendar or what a full resource calendar can't take, so a page can show them as full.
+    /// </summary>
+    public Task<HashSet<string>> GetClosedSlotKeysAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, CancellationToken cancellationToken = default)
+        => GetClosedKeysAsync(contentItemId, part, slotKeys, cancellationToken);
 
     // The dates and times another feature closes, such as the Bookings Calendar feature closing what's busy on a calendar.
     private async Task<HashSet<string>> GetClosedKeysAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, CancellationToken cancellationToken)

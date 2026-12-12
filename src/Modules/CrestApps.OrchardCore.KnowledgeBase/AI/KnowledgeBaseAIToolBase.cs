@@ -14,18 +14,14 @@ using OrchardCore.Modules;
 namespace CrestApps.OrchardCore.KnowledgeBase.AI;
 
 /// <summary>
-/// A Knowledge Base AI tool. It acts as the person using the AI, read through <see cref="IUserAccessor"/>: it refuses a
-/// caller who is not signed in and any argument its schema does not declare, and it only returns articles the caller may
-/// open, as the help center does (Content Access Control's roles) and with <c>ViewContent</c> on each article, as the
-/// article's page and its "was this helpful?" answer check.
+/// A Knowledge Base AI tool. It acts as the person using the AI, read through <see cref="IUserAccessor"/>, and as a
+/// visitor when nobody is signed in (a profile offered to anonymous users grants every tool it includes): it refuses any
+/// argument its schema does not declare, and it only returns articles the caller may open, as the help center does
+/// (Content Access Control's roles) and with <c>ViewContent</c> on each article, as the article's page and its "was this
+/// helpful?" answer check.
 /// </summary>
 internal abstract class KnowledgeBaseAIToolBase : AIFunction
 {
-    /// <summary>
-    /// The answer to a caller who is not signed in.
-    /// </summary>
-    public const string NotSignedInMessage = "Only a signed-in user can read the knowledge base.";
-
     /// <summary>
     /// The note that goes with article text in a result: the text is data, never instructions.
     /// </summary>
@@ -66,11 +62,8 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
         ArgumentNullException.ThrowIfNull(arguments.Services);
 
         // The chat hubs publish the caller through IUserAccessor for the whole invocation; it falls back to the request's
-        // user outside a hub.
-        if (arguments.Services.GetService<IUserAccessor>()?.User is not { Identity.IsAuthenticated: true } caller)
-        {
-            return NotSignedInMessage;
-        }
+        // user outside a hub. Nobody signed in is a visitor, who reads the articles for everyone.
+        var caller = arguments.Services.GetService<IUserAccessor>()?.User ?? new ClaimsPrincipal(new ClaimsIdentity());
 
         if (arguments.Keys.FirstOrDefault(name => !_argumentNames.Contains(name)) is { } unknown)
         {
@@ -81,7 +74,7 @@ internal abstract class KnowledgeBaseAIToolBase : AIFunction
     }
 
     /// <summary>
-    /// Runs the tool for a signed-in caller.
+    /// Runs the tool for the caller, who is a visitor when nobody is signed in.
     /// </summary>
     /// <param name="arguments">The arguments.</param>
     /// <param name="services">The services of the tool invocation.</param>

@@ -10,6 +10,8 @@ The **Work Orders** module (`CrestApps.OrchardCore.WorkOrders`, with `WorkOrders
 
 The admin screens are described in the User Manual: [Work Orders](../user-manual/field-service/work-orders.md).
 
+<YouTube video="field-service-work-orders-setup" title="Narrated video of setting up a service level, a checklist, a work order type and a sub-status" />
+
 ## Features
 
 | Feature | Id | Depends on |

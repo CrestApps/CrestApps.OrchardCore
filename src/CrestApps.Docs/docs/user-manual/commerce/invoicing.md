@@ -115,7 +115,7 @@ With **Workflows** enabled, a workflow can start when an invoice is created, iss
 
 For example, to thank customers when they pay, start a workflow with **Invoice Paid** and send an e-mail to `{{ Workflow.Input.BillToEmail }}`.
 
-With **Commerce Webhooks** enabled, the same moments can be sent to another system: tick the events under **Invoicing** when you add a webhook under **Configuration** → **Webhooks** (see [Webhooks](webhooks.md)).
+With **Commerce Webhooks** enabled, the same moments can be sent to another system: tick the events under **Invoicing** when you add a webhook under **Settings** → **Webhooks** (see [Webhooks](webhooks.md)).
 
 ## Ask for a deposit first
 
