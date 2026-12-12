@@ -173,12 +173,22 @@ public sealed class ApprovalDecisionLinks
             return result;
         }
 
-        // The decision is committed; the link is spent on the request as it is now.
+        // The decision is committed; the link is spent on the request as it is now. A second click can't decide again
+        // anyway (the request's saves are concurrency-checked and an approver decides a stage once), so a conflict here,
+        // from another approver saving the request in between, only leaves the link unmarked: never an error for a
+        // decision that was made.
         if (await _requests.FindCommittedAsync(request, cancellationToken) is { } current)
         {
             current.UsedDecisionLinks.Add(link.LinkId);
             await _requests.UpdateAsync(current, cancellationToken: cancellationToken);
-            await _committer.CommitAsync(cancellationToken);
+
+            try
+            {
+                await _committer.CommitAsync(cancellationToken);
+            }
+            catch (global::YesSql.ConcurrencyException)
+            {
+            }
         }
 
         return result;
