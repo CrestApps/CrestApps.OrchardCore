@@ -58,9 +58,21 @@ Lessons are contained in their course through Orchard's List part, so **New** on
 
 ### Course part
 
-`Code`, `Summary`, `Level`, `EstimatedMinutes`, `NeverCompletes` (a course without completion criteria: it never completes, while the progress is kept), `EnrollmentMode` (`Closed`, `Open`, `Key`, `Approval`), the enrollment key (stored as a salted hash outside the content item, in `LearningSecretStore`, never shown again; five wrong keys for one course within 15 minutes lock that person out of it for 15 minutes), `AccessDays` (how long a self enrollment gives access, counted from the day the learner enrolls; empty for no end; other enrollments, such as those made by staff or by an order, keep the access end their source gives, if any), `PassMark`, `GradeCategories` (gradebook categories with a weight and a number of lowest scores to drop; see [Learning Assessments](./learning-assessments#gradebook)), `Prerequisites` (other courses to complete first), `CompletionCriteria` and `Staff` (a user and a role: `Instructor`, `Assistant`, `Grader` or `Observer`).
+`Code`, `Summary`, `Level`, `EstimatedMinutes`, `NeverCompletes` (a course without completion criteria: it never completes, while the progress is kept), `EnrollmentMode` (`Closed`, `Open`, `Key`, `Approval`), the enrollment key (stored as a salted hash outside the content item, in `LearningSecretStore`, never shown again; five wrong keys for one course within 15 minutes lock that person out of it for 15 minutes), `AccessDays` (how long a self enrollment gives access, counted from the day the learner enrolls; empty for no end; other enrollments, such as those made by staff or by an order, keep the access end their source gives, if any), `PassMark`, `GradeCategories` (gradebook categories with a weight and a number of lowest scores to drop; see [Learning Assessments](./learning-assessments#gradebook)), `Prerequisites` (see [Course prerequisites](#course-prerequisites)), `CompletionCriteria` and `Staff` (a user and a role: `Instructor`, `Assistant`, `Grader` or `Observer`).
 
 The admin's course pickers (the prerequisites, the courses of a learning path set, the courses of a Learning workflow event and the course of a learning product's grant row) use the `ItemSelector` component with the course search `/Admin/learning/course-picker/search?query=&exceptId=` (route `LearningCourseSearch`, `CoursePickerController`, backed by `CourseLookup.SearchCoursesAsync`): the latest version of each course whose title contains the text, 50 at most, titles only. It needs **Manage the courses you teach**, **View enrollments** or **View learning reports**. The editors render only the chosen courses, so a site with hundreds of courses never lists them all.
+
+### Course prerequisites
+
+A `CoursePrerequisite` has a `Kind` and an `Id`. An enrollment (`IEnrollmentService`, unless the request sets `IgnorePrerequisites`) and the cart of [Learning Commerce](./learning-commerce) check every prerequisite through `CoursePrerequisites.MeetsAsync` with the registered `ICoursePrerequisiteEvaluator`s. A prerequisite whose kind no evaluator answers is not met, so a course never opens to someone it should not. The kinds are constants in `CoursePrerequisiteKinds`:
+
+| Kind | Id | Met when | Answered by |
+| --- | --- | --- | --- |
+| `Course` | the course's content item id | the learner completed the course at least once | `CompletedCoursePrerequisiteEvaluator`, always |
+| `Certification` | a [Skills](./skills) certification id | the learner holds a valid certificate of it today, in the site's time zone (not pending, expired, revoked or starting later) | `CertificationCoursePrerequisiteEvaluator`, while the Skills feature is on |
+| `Skill` | a [Skills](./skills) skill id | the learner holds the skill today, at any level, under any subject that names them (such as their staff profile) | `SkillCoursePrerequisiteEvaluator`, while the Skills feature is on |
+
+The course editor chooses course prerequisites on the **Course** card. While the Skills feature is on, a **Certification and Skill Prerequisites** card chooses the certifications and skills (`CourseSkillPrerequisitesDisplayDriver`); each editor keeps the kinds it does not edit, so a prerequisite imported by a recipe survives a save. With Skills off, a `Certification` or `Skill` prerequisite stays on the course and is not met. Another module answers a kind of its own by registering an `ICoursePrerequisiteEvaluator` with `TryAddEnumerable`.
 
 ### Course item part
 

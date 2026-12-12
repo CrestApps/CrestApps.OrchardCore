@@ -6,7 +6,8 @@ namespace CrestApps.OrchardCore.Learning.Models;
 public sealed class CoursePrerequisite
 {
     /// <summary>
-    /// Gets or sets the kind, an open string such as <c>Course</c>, <c>Certification</c> or <c>Skill</c>.
+    /// Gets or sets the kind, an open string such as <see cref="CoursePrerequisiteKinds.Course"/>,
+    /// <see cref="CoursePrerequisiteKinds.Certification"/> or <see cref="CoursePrerequisiteKinds.Skill"/>.
     /// </summary>
     public string Kind { get; set; }
 

@@ -119,7 +119,7 @@ internal sealed class LearningCartLineHandler : ICartLineHandler
             if (grant.Kind == LearningProductGrantKind.Course &&
                 !await CoursePrerequisites.MeetsAsync(_prerequisiteEvaluators, userId, course.Get<CoursePart>(nameof(CoursePart)), cancellationToken))
             {
-                return S["Finish the courses {0} needs first.", title];
+                return S["Meet the prerequisites of {0} first: the courses, certifications or skills it requires.", title];
             }
         }
 
