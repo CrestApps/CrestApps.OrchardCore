@@ -23,6 +23,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.BackgroundTasks
         public EmailMailboxBackgroundTask() { }
         public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
     }
+    [OrchardCore.BackgroundTasks.BackgroundTask(Description="Deletes quarantined emails older than 30 days and idle sender throttle windows.", LockExpiration=600000, LockTimeout=3000, Schedule="17 * * * *", Title="Email Quarantine Pruning")]
+    public sealed class EmailQuarantinePruningBackgroundTask : OrchardCore.BackgroundTasks.IBackgroundTask
+    {
+        public static readonly System.TimeSpan Retention;
+        public EmailQuarantinePruningBackgroundTask() { }
+        public System.Threading.Tasks.Task DoWorkAsync(System.IServiceProvider serviceProvider, System.Threading.CancellationToken cancellationToken) { }
+    }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
 {
@@ -33,6 +40,18 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
         [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
         [OrchardCore.Admin.Admin("omnichannel/email/test-connection", "EmailAddressTestConnection")]
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> TestConnection(string kind, string addressId, string host, int port, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailConnectionSecurity security, string userName, string password, string folder) { }
+    }
+    [OrchardCore.Admin.Admin("omnichannel/email/quarantine/{action}", "EmailQuarantine{action}")]
+    public sealed class QuarantineController : Microsoft.AspNetCore.Mvc.Controller
+    {
+        public QuarantineController(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantine quarantine, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, OrchardCore.DisplayManagement.Notify.INotifier notifier, Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.QuarantineController> htmlLocalizer, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers.QuarantineController> stringLocalizer) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Dismiss(string id, string returnUrl) { }
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Index(string q, string status, string cause, OrchardCore.Navigation.PagerParameters pagerParameters, [Microsoft.AspNetCore.Mvc.FromServices] Microsoft.Extensions.Options.IOptions<OrchardCore.Navigation.PagerOptions> pagerOptions, [Microsoft.AspNetCore.Mvc.FromServices] OrchardCore.DisplayManagement.IShapeFactory shapeFactory) { }
+        [Microsoft.AspNetCore.Mvc.HttpPost]
+        [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+        public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Release(string id, string returnUrl) { }
     }
     [OrchardCore.Admin.Admin("omnichannel/email/suppressions/{action}", "EmailSuppressions{action}")]
     public sealed class SuppressionsController : Microsoft.AspNetCore.Mvc.Controller
@@ -55,6 +74,37 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Controllers
         public System.Threading.Tasks.Task<Microsoft.AspNetCore.Mvc.IActionResult> Remove(string address, string returnUrl) { }
     }
 }
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
+{
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.DataPipelines.Core"})]
+    public sealed class DataSourcesStartup : OrchardCore.Modules.StartupBase
+    {
+        public DataSourcesStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    public sealed class Startup : OrchardCore.Modules.StartupBase
+    {
+        public Startup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Startup> stringLocalizer) { }
+        public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "CrestApps.OrchardCore.Recipes",
+            "OrchardCore.Workflows"})]
+    public sealed class WorkflowsRecipeSchemaStartup : OrchardCore.Modules.StartupBase
+    {
+        public WorkflowsRecipeSchemaStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.RequireFeatures(new string[] {
+            "OrchardCore.Workflows"})]
+    public sealed class WorkflowsStartup : OrchardCore.Modules.StartupBase
+    {
+        public WorkflowsStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+}
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments
 {
     public sealed class EmailSuppressionsDeploymentStep : OrchardCore.Deployment.DeploymentStep
@@ -67,14 +117,25 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Deployments
         public override OrchardCore.Localization.LocalizationSource Title { get; }
     }
 }
-namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Reports
 {
-    public sealed class Startup : OrchardCore.Modules.StartupBase
+    public sealed class EmailQuarantineDataSet : CrestApps.OrchardCore.Reports.Designer.DataSources.IndexedReportDataSet<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailQuarantineItem, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Indexes.EmailQuarantineIndex>, CrestApps.OrchardCore.Omnichannel.Messaging.Email.Reports.IEmailReportDataSet, OrchardCore.DataSources.IRecordDataSet
     {
-        public Startup(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Startup> stringLocalizer) { }
-        public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
-        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+        public const string DataSetName = "EmailQuarantine";
+        public const string QuarantineItemIdField = "QuarantineItemId";
+        public EmailQuarantineDataSet(YesSql.ISession session, Microsoft.AspNetCore.Authorization.IAuthorizationService authorizationService, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Reports.EmailQuarantineDataSet> stringLocalizer) { }
+        protected override System.Collections.Generic.IReadOnlyDictionary<string, System.Linq.Expressions.Expression<System.Func<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Indexes.EmailQuarantineIndex, string>>> KeyColumns { get; }
+        protected override void DescribeColumns(CrestApps.OrchardCore.Reports.Designer.DataSources.ReportIndexConditions<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Indexes.EmailQuarantineIndex> columns) { }
     }
+    public sealed class EmailReportDataSource : OrchardCore.DataSources.RecordDataSource, OrchardCore.DataSources.IDataSource
+    {
+        public EmailReportDataSource(System.Collections.Generic.IEnumerable<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Reports.IEmailReportDataSet> dataSets) { }
+        protected override System.Collections.Generic.IEnumerable<OrchardCore.DataSources.IRecordDataSet> DataSets { get; }
+        public static OrchardCore.Localization.LocalizationSource Description { get; }
+        public static OrchardCore.Localization.LocalizationSource DisplayName { get; }
+        public static string Name { get; }
+    }
+    public interface IEmailReportDataSet : OrchardCore.DataSources.IRecordDataSet { }
 }
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
 {
@@ -146,6 +207,27 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string, string>> WebhookUrls { get; set; }
     }
+    public class EmailInboundThrottleViewModel
+    {
+        public EmailInboundThrottleViewModel() { }
+        public int MaxMessages { get; set; }
+        public int WindowMinutes { get; set; }
+    }
+    public class EmailQuarantineFiltersViewModel
+    {
+        public EmailQuarantineFiltersViewModel() { }
+        public System.Collections.Generic.IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Causes { get; set; }
+        public string FormId { get; set; }
+        public System.Collections.Generic.IList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Statuses { get; set; }
+    }
+    public class EmailQuarantineListViewModel
+    {
+        public EmailQuarantineListViewModel() { }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public OrchardCore.Admin.AdminListContext List { get; set; }
+        public string Search { get; set; }
+        public int TotalCount { get; set; }
+    }
     public enum EmailSuppressionBulkAction
     {
         None = 0,
@@ -158,5 +240,70 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         public OrchardCore.Admin.AdminListContext List { get; set; }
         public CrestApps.OrchardCore.Core.Models.CatalogEntryOptions<CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailSuppressionBulkAction> Options { get; set; }
         public int TotalCount { get; set; }
+    }
+    public class EmailTaskViewModel
+    {
+        public EmailTaskViewModel() { }
+        public string QuarantineItemId { get; set; }
+    }
+}
+namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows
+{
+    public sealed class DismissQuarantinedEmailTask : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.EmailTaskActivity<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.DismissQuarantinedEmailTask>
+    {
+        public DismissQuarantinedEmailTask(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantine quarantine, OrchardCore.Workflows.Services.IWorkflowExpressionEvaluator expressionEvaluator, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.DismissQuarantinedEmailTask> stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString DisplayText { get; }
+        public string QuarantineItemId { get; set; }
+        public override System.Threading.Tasks.Task<OrchardCore.Workflows.Activities.ActivityExecutionResult> ExecuteAsync(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override System.Collections.Generic.IEnumerable<OrchardCore.Workflows.Abstractions.Models.Outcome> GetPossibleOutcomes(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+    }
+    public abstract class EmailEventActivity : OrchardCore.Workflows.Activities.EventActivity
+    {
+        protected EmailEventActivity(Microsoft.Extensions.Localization.IStringLocalizer stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString Category { get; }
+        protected Microsoft.Extensions.Localization.IStringLocalizer S { get; }
+        public override System.Collections.Generic.IEnumerable<OrchardCore.Workflows.Abstractions.Models.Outcome> GetPossibleOutcomes(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override OrchardCore.Workflows.Activities.ActivityExecutionResult Resume(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+    }
+    public sealed class EmailEventDisplayDriver<TActivity> : OrchardCore.Workflows.Display.ActivityDisplayDriver<TActivity>
+        where TActivity : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.EmailEventActivity
+    {
+        public EmailEventDisplayDriver() { }
+    }
+    public sealed class EmailQuarantinedEvent : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.EmailEventActivity
+    {
+        public EmailQuarantinedEvent(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.EmailQuarantinedEvent> stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString DisplayText { get; }
+        public override string Name { get; }
+    }
+    public abstract class EmailTaskActivity<TActivity> : OrchardCore.Workflows.Activities.TaskActivity<TActivity>
+        where TActivity : OrchardCore.Workflows.Activities.ITask
+    {
+        protected EmailTaskActivity(OrchardCore.Workflows.Services.IWorkflowExpressionEvaluator expressionEvaluator, Microsoft.Extensions.Localization.IStringLocalizer stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString Category { get; }
+        protected Microsoft.Extensions.Localization.IStringLocalizer S { get; }
+        protected System.Threading.Tasks.Task<string> EvaluateAsync(string expression, OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext) { }
+    }
+    public sealed class EmailTaskDisplayDriver<TActivity> : OrchardCore.Workflows.Display.ActivityDisplayDriver<TActivity, CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailTaskViewModel>
+        where TActivity : OrchardCore.Workflows.Activities.TaskActivity
+    {
+        public EmailTaskDisplayDriver(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.EmailTaskDisplayDriver<TActivity>> stringLocalizer) { }
+        public override OrchardCore.DisplayManagement.Views.IDisplayResult Edit(TActivity activity, OrchardCore.DisplayManagement.Handlers.BuildEditorContext context) { }
+        protected override void EditActivity(TActivity activity, CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailTaskViewModel model) { }
+        protected override void UpdateActivity(CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels.EmailTaskViewModel model, TActivity activity) { }
+    }
+    public sealed class QuarantinedEmailDecidedEvent : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.EmailEventActivity
+    {
+        public QuarantinedEmailDecidedEvent(Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.QuarantinedEmailDecidedEvent> stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString DisplayText { get; }
+        public override string Name { get; }
+    }
+    public sealed class ReleaseQuarantinedEmailTask : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.EmailTaskActivity<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.ReleaseQuarantinedEmailTask>
+    {
+        public ReleaseQuarantinedEmailTask(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Quarantine.IEmailQuarantine quarantine, OrchardCore.Workflows.Services.IWorkflowExpressionEvaluator expressionEvaluator, Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Workflows.ReleaseQuarantinedEmailTask> stringLocalizer) { }
+        public override Microsoft.Extensions.Localization.LocalizedString DisplayText { get; }
+        public string QuarantineItemId { get; set; }
+        public override System.Threading.Tasks.Task<OrchardCore.Workflows.Activities.ActivityExecutionResult> ExecuteAsync(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
+        public override System.Collections.Generic.IEnumerable<OrchardCore.Workflows.Abstractions.Models.Outcome> GetPossibleOutcomes(OrchardCore.Workflows.Models.WorkflowExecutionContext workflowContext, OrchardCore.Workflows.Models.ActivityContext activityContext) { }
     }
 }

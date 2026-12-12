@@ -30,4 +30,10 @@ public enum EmailInboundStatus
     /// The same email is being received right now by another call; this one should be retried.
     /// </summary>
     Busy,
+
+    /// <summary>
+    /// The email was held back in the quarantine with its cause, such as a sender over the address's throttle, until a
+    /// person releases or dismisses it.
+    /// </summary>
+    Quarantined,
 }
