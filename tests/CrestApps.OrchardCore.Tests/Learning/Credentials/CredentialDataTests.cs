@@ -150,6 +150,7 @@ public sealed class CredentialDataTests
         var values = table.Fields.Select((field, index) => (field.Name, Value: row[index])).ToDictionary(pair => pair.Name, pair => pair.Value, StringComparer.Ordinal);
 
         Assert.Equal("ana", values["UserId"]);
+        Assert.Equal(CredentialIdentityHash.EmailAddress, values["RecipientIdentityType"]);
         Assert.Equal(award.ItemId, values["AwardId"]);
         Assert.Equal("Forklift operator", values["Credential"]);
         Assert.DoesNotContain(values.Values, value => value?.ToString() is { } text && (text.Contains('@') || text.Contains("sha256$", StringComparison.Ordinal)));

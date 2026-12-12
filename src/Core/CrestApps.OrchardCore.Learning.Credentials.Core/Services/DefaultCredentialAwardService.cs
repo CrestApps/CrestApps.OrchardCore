@@ -100,9 +100,17 @@ public sealed class DefaultCredentialAwardService : ICredentialAwardService
             return CredentialAwardResult.Fail(CredentialAwardErrors.RecipientNotFound);
         }
 
-        if (string.IsNullOrWhiteSpace(recipient.Email))
+        // A person without an e-mail address is named by their user id, unless the resolver names them otherwise.
+        var (identityType, identifier, identityDescription) = recipient.GetIdentity();
+
+        if (string.IsNullOrEmpty(identifier))
         {
             return CredentialAwardResult.Fail(CredentialAwardErrors.RecipientHasNoAddress);
+        }
+
+        if (!CredentialIdentityHash.IsValidIdentityType(identityType))
+        {
+            return CredentialAwardResult.Fail(CredentialAwardErrors.InvalidRecipientIdentity);
         }
 
         var issuer = await _issuerContext.GetAsync();
@@ -151,9 +159,10 @@ public sealed class DefaultCredentialAwardService : ICredentialAwardService
                 RecipientUserId = request.UserId,
                 Recipient = new CredentialRecipientIdentity
                 {
-                    IdentityType = CredentialIdentityHash.EmailAddress,
-                    IdentityHash = CredentialIdentityHash.Hash(recipient.Email, salt),
+                    IdentityType = identityType,
+                    IdentityHash = CredentialIdentityHash.Hash(identityType, identifier, salt),
                     Salt = salt,
+                    Description = identityDescription,
                 },
                 RuleKind = request.RuleKind,
                 SourceId = string.IsNullOrEmpty(request.SourceId) ? IdGenerator.GenerateId() : request.SourceId,

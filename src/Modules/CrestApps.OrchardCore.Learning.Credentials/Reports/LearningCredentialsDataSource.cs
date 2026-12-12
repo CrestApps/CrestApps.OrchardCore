@@ -78,6 +78,7 @@ public sealed class CredentialAwardsReportDataSet : IndexedReportDataSet<Credent
         AddField("Credential", S["Credential"], DataFieldType.Text, award => award.Achievement?.Name, group);
         AddField("AchievementType", S["Achievement type"], DataFieldType.Text, award => award.Achievement?.AchievementType, group);
         AddField("UserId", S["Recipient"], DataFieldType.Text, award => award.RecipientUserId, group).Identifier(ReportDataReferences.User());
+        AddField("RecipientIdentityType", S["Recipient named by"], DataFieldType.Text, award => award.Recipient?.IdentityType, group);
         AddField("RuleKind", S["Awarded by rule"], DataFieldType.Text, award => award.RuleKind, group);
         AddField("SourceId", S["Source ID"], DataFieldType.Text, award => award.SourceId, group);
         AddField("AwardedBy", S["Awarded by"], DataFieldType.Text, award => award.AwardedBy, group).Identifier(ReportDataReferences.User());

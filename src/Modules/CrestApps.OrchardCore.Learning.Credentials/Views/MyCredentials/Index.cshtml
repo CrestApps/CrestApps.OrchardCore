@@ -1,5 +1,6 @@
 @model MyCredentialsViewModel
 @using Microsoft.AspNetCore.Html
+@using CrestApps.OrchardCore.Learning.Credentials.Core.OpenBadges
 
 @{
     ViewData["Title"] = T["My Credentials"];
@@ -49,6 +50,23 @@
                         @if (award.ExpiresUtc is { } expires)
                         {
                             <p class="mb-1 small">@T["Valid until"] @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(expires, DateTimeKind.Utc), Format: "D"))</p>
+                        }
+                        @switch (award.Recipient?.IdentityType)
+                        {
+                            case null or "":
+                                break;
+                            case var _ when !string.IsNullOrEmpty(award.Recipient.Description):
+                                <p class="mb-1 small text-muted" data-recipient-identity-type="@award.Recipient.IdentityType">@T["The credential names you by a protected code made from: {0}.", award.Recipient.Description]</p>
+                                break;
+                            case CredentialIdentityHash.EmailAddress:
+                                <p class="mb-1 small text-muted" data-recipient-identity-type="@award.Recipient.IdentityType">@T["The credential names you by a protected code made from your e-mail address."]</p>
+                                break;
+                            case CredentialIdentityHash.SystemId:
+                                <p class="mb-1 small text-muted" data-recipient-identity-type="@award.Recipient.IdentityType">@T["The credential names you by a protected code made from your user ID on this site."]</p>
+                                break;
+                            default:
+                                <p class="mb-1 small text-muted" data-recipient-identity-type="@award.Recipient.IdentityType">@T["The credential names you by a protected code made from an identifier of type {0}.", award.Recipient.IdentityType]</p>
+                                break;
                         }
                         @if (!string.IsNullOrEmpty(award.Credential))
                         {
