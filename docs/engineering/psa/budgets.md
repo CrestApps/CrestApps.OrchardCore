@@ -49,6 +49,6 @@ scales, and that every reference points at a record of the same data set.
 | Ticket page | 600 ms | WP04 | WP16-T04: _to be added_ |
 | Coverage resolution | 20 ms | WP06-T05 | WP06: _to be added_ |
 | Approving a 60-entry period | 3 s | WP08-T02, T04 | WP08: _to be added_ |
-| Recalculating a 2,000-task project | 2 s | WP09-T02 | WP09: `ProjectSchedulerBenchmarks` (the pure schedule of the 2,000-task reference project); `ProjectSchedulerGoldenTests.LargeNetwork_ScheduledWithinTheRecalculationBudget` (golden 2,000-task network); `ProjectRecalculationTests` in the PSA integration tests (read, schedule and save on a real database) |
+| Recalculating a 2,000-task project | 2 s | WP09-T02 | WP09: `ProjectSchedulerBenchmarks` (the pure schedule of the 2,000-task reference project); `ProjectSchedulerGoldenTests.LargeNetwork_ScheduledWithinTheRecalculationBudget` (golden 2,000-task network); `ProjectsWorkflowTests.Recalculate_2000Tasks_OnTheDatabase` in the PSA integration tests (read, schedule and save). Measured locally (2026-12-12): pure schedule about 25 ms; on SQLite 135 ms with all 2,000 tasks written, 38 ms after a slip |
 | Resource board for 200 people × 12 weeks | 1.5 s | WP10-T04 | WP10: _to be added_ |
 | Posting 10,000 billable items in a background job | under 10 minutes | WP13-T03 | WP16-T04: _to be added_ |

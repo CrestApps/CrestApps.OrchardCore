@@ -40,7 +40,9 @@ public static class ProjectsCoreServiceCollectionExtensions
         services.TryAddScoped<IProjectScheduleService, ProjectScheduleService>();
         services.TryAddScoped<IProjectService, ProjectService>();
         services.TryAddScoped<IProjectTaskService, ProjectTaskService>();
-        services.TryAddScoped<IProjectTemplateService, ProjectTemplateService>();
+        services.TryAddScoped<ProjectDrafts>();
+        services.TryAddScoped<ProjectTemplateService>();
+        services.TryAddScoped<IProjectTemplateService>(provider => provider.GetRequiredService<ProjectTemplateService>());
         services.TryAddScoped<IProjectBudgetService, ProjectBudgetService>();
         services.TryAddScoped<IChangeOrderService, ChangeOrderService>();
 

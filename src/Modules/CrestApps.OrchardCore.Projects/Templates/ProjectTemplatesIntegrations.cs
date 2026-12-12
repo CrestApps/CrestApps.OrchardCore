@@ -17,9 +17,11 @@ using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Steps;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Json.Schema;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.Deployment;
+using OrchardCore.Environment.Shell.Scope;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
@@ -68,30 +70,24 @@ public sealed class ProjectTemplatesAdminMenu : AdminNavigationProvider
 internal sealed class ProjectEstimateConversionTarget : IEstimateConversionTarget
 {
     private readonly ICatalogManager<Project> _projects;
-    private readonly ICatalogManager<ProjectTask> _tasks;
     private readonly ProjectTemplateStore _templates;
-    private readonly IProjectService _projectService;
-    private readonly IProjectTaskService _taskService;
-    private readonly IProjectTemplateService _templateService;
+    private readonly ProjectTemplateService _templateService;
+    private readonly ProjectDrafts _drafts;
     private readonly ProjectStore _store;
     private readonly ILocalClock _localClock;
 
     public ProjectEstimateConversionTarget(
         ICatalogManager<Project> projects,
-        ICatalogManager<ProjectTask> tasks,
         ProjectTemplateStore templates,
-        IProjectService projectService,
-        IProjectTaskService taskService,
-        IProjectTemplateService templateService,
+        ProjectTemplateService templateService,
+        ProjectDrafts drafts,
         ProjectStore store,
         ILocalClock localClock)
     {
         _projects = projects;
-        _tasks = tasks;
         _templates = templates;
-        _projectService = projectService;
-        _taskService = taskService;
         _templateService = templateService;
+        _drafts = drafts;
         _store = store;
         _localClock = localClock;
     }
@@ -137,36 +133,29 @@ internal sealed class ProjectEstimateConversionTarget : IEstimateConversionTarge
             Amount = Math.Round(line.Quantity * (line.EstimateOptions?.UnitCost ?? 0m), 2, MidpointRounding.AwayFromZero),
         })];
 
+        // The conversion runs in Invoicing's unit of work: nothing here commits (a commit would detach the estimate it
+        // saves after), and the schedule is worked out once the conversion is saved.
         var template = (await _templates.ListActiveAsync(cancellationToken))
             .FirstOrDefault(candidate => string.Equals(candidate.Name, section.Title, StringComparison.OrdinalIgnoreCase));
-
-        if (template is not null)
-        {
-            var fromTemplate = await _templateService.CreateProjectAsync(template.ItemId, project, cancellationToken);
-
-            return fromTemplate.Succeeded ? ProjectsConstants.RecordKinds.Project + ":" + fromTemplate.Value.ItemId : null;
-        }
-
-        var created = await _projectService.CreateAsync(project, cancellationToken);
+        var created = template is not null
+            ? await _templateService.CreateUncommittedAsync(template.ItemId, project, cancellationToken)
+            : await _drafts.CreateAsync(project, [.. lines.Select(line => new ProjectTask
+            {
+                Title = line.Name,
+                WorkRoleId = line.EstimateOptions?.WorkRoleId,
+                DurationMinutes = Math.Max(1, (int)Math.Round(line.Quantity * 60m, MidpointRounding.AwayFromZero)),
+                EstimateMinutes = (int)Math.Round(line.Quantity * 60m, MidpointRounding.AwayFromZero),
+                RemainingMinutes = (int)Math.Round(line.Quantity * 60m, MidpointRounding.AwayFromZero),
+            })], cancellationToken);
 
         if (!created.Succeeded)
         {
             return null;
         }
 
-        foreach (var line in lines)
-        {
-            var task = await _tasks.NewAsync(cancellationToken: cancellationToken);
-            var minutes = (int)Math.Round(line.Quantity * 60m, MidpointRounding.AwayFromZero);
+        var projectId = project.ItemId;
 
-            task.ProjectId = project.ItemId;
-            task.Title = line.Name;
-            task.WorkRoleId = line.EstimateOptions?.WorkRoleId;
-            task.DurationMinutes = Math.Max(1, minutes);
-            task.EstimateMinutes = minutes;
-
-            await _taskService.CreateAsync(task, cancellationToken);
-        }
+        ShellScope.AddDeferredTask(scope => scope.ServiceProvider.GetRequiredService<IProjectScheduleService>().RecalculateAsync(projectId));
 
         return ProjectsConstants.RecordKinds.Project + ":" + project.ItemId;
     }

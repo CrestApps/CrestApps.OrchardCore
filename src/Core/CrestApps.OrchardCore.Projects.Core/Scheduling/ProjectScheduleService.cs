@@ -93,6 +93,7 @@ public sealed class ProjectScheduleService : IProjectScheduleService
                 var result = schedule.Tasks[i];
                 var startUtc = ProjectCalendarResolver.ToUtc(calendar, result.StartLocal);
                 var finishUtc = ProjectCalendarResolver.ToUtc(calendar, result.FinishLocal);
+                var scheduledBefore = task.StartUtc is not null;
                 var moved = task.StartUtc != startUtc || task.FinishUtc != finishUtc;
 
                 if (!moved && task.TotalSlackMinutes == result.TotalSlackMinutes && task.Critical == result.Critical && task.PinConflict == result.PinConflict)
@@ -109,7 +110,8 @@ public sealed class ProjectScheduleService : IProjectScheduleService
                 await _tasks.UpdateAsync(task, cancellationToken);
                 changed++;
 
-                if (moved)
+                // A task scheduled for the first time isn't rescheduled; only a move of known dates is told.
+                if (moved && scheduledBefore)
                 {
                     rescheduled.Add(task);
                 }
