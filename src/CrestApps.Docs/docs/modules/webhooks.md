@@ -23,6 +23,10 @@ The **Webhooks** feature is the one outbound webhooks system of the solution. Co
 shipments) and AI (conversations, alerts) both publish through it; neither keeps subscriptions, signing or retries of
 its own.
 
+This video shows the AI side of it: adding a webhook, the AI events, the deliveries, and changing, moving and removing webhooks.
+
+<YouTube video="ai-webhooks" title="Video of AI Webhooks: adding a webhook, the AI events, the deliveries and managing them" />
+
 | Piece | Contract | Implementation |
 | --- | --- | --- |
 | Declare events | `IWebhookEventProvider`, or `services.AddWebhookEvent(name, displayName, group, samplePayload)` | Gathered by `IWebhookEventCatalog` |
