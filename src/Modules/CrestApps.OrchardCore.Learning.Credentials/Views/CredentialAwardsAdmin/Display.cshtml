@@ -1,3 +1,4 @@
+@using CrestApps.OrchardCore.Learning.Credentials.Core.OpenBadges
 @using CrestApps.OrchardCore.Learning.Credentials.Core.Services
 @model CredentialAwardDetailViewModel
 
@@ -19,6 +20,17 @@
         CredentialsConstants.RuleKinds.Workflow => T["Workflow"].Value,
         _ => award.RuleKind,
     };
+    var identityType = award.Recipient?.IdentityType;
+    var identity = string.IsNullOrEmpty(identityType)
+        ? null
+        : !string.IsNullOrEmpty(award.Recipient.Description)
+            ? award.Recipient.Description
+            : identityType switch
+            {
+                CredentialIdentityHash.EmailAddress => T["E-mail address"].Value,
+                CredentialIdentityHash.SystemId => T["User ID on this site"].Value,
+                _ => identityType,
+            };
 }
 
 <zone Name="Title">
@@ -33,6 +45,11 @@
         <dl class="row mb-0">
             <dt class="col-sm-3">@T["Recipient"]</dt>
             <dd class="col-sm-9">@(Model.RecipientName ?? (award.ErasedUtc is null ? T["Unknown person"].Value : T["Personal data erased"].Value))</dd>
+            @if (identity is not null)
+            {
+                <dt class="col-sm-3">@T["Named by"]</dt>
+                <dd class="col-sm-9"><span data-recipient-identity-type="@identityType">@identity</span> <span class="text-muted">@T["(a salted hash; the credential never holds the value itself)"]</span></dd>
+            }
             <dt class="col-sm-3">@T["Issued"]</dt>
             <dd class="col-sm-9">@await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(award.IssuedUtc, DateTimeKind.Utc), Format: "g"))</dd>
             <dt class="col-sm-3">@T["Valid until"]</dt>

@@ -36,7 +36,7 @@ A person gets a credential once while their award is valid. A course completion 
 2. Choose the **Credential** and the **Person**, and write a **Reason** if you want one (only staff see it).
 3. Click **Award**.
 
-The person needs an e-mail address: the credential names them by a protected code made from it, never by the address itself.
+The credential names the person by a protected code made from their e-mail address, never by the address itself. A person without an e-mail address still gets the credential: it names them by a protected code made from their user ID on the site instead. The award's page shows which one the credential uses, under **Named by**, and learners see it on My credentials.
 
 ## See and revoke awards
 

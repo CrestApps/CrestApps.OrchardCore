@@ -21,10 +21,16 @@ public static class CredentialAwardErrors
     public const string RecipientNotFound = "RecipientNotFound";
 
     /// <summary>
-    /// The recipient has no address the credential can name: a credential names its recipient by a hash of their e-mail
-    /// address.
+    /// The recipient has no identity the credential can name: no identifier from the recipient resolver, no e-mail
+    /// address and no user id. A credential names its recipient by a salted hash of one of them.
     /// </summary>
     public const string RecipientHasNoAddress = "RecipientHasNoAddress";
+
+    /// <summary>
+    /// The recipient resolver named the recipient by an identity type Open Badges 3.0 does not know: use one of the
+    /// specification's identifier types, or a type that starts with <c>ext:</c>.
+    /// </summary>
+    public const string InvalidRecipientIdentity = "InvalidRecipientIdentity";
 
     /// <summary>
     /// The site address is unknown, so the credential's addresses cannot be made. Set the site's base URL.

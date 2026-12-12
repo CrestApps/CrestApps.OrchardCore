@@ -22,7 +22,9 @@ public class CredentialRecipientResolver
     }
 
     /// <summary>
-    /// Finds a recipient.
+    /// Finds a recipient. The credential names them by a salted hash of their e-mail address, or of their user id when they
+    /// have none. Override it to name a person by another identity, such as a guardian's e-mail address: return a
+    /// recipient with <see cref="CredentialRecipient.Identifier"/> and <see cref="CredentialRecipient.IdentityType"/> set.
     /// </summary>
     /// <param name="userId">The user id.</param>
     /// <returns>The recipient, or <see langword="null"/> when there is no such user.</returns>
