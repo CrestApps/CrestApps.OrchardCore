@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Calendars.Models;
+using CrestApps.OrchardCore.YesSql.Core.Migrations;
 using YesSql.Sql;
 
 namespace CrestApps.OrchardCore.Calendars.Core.Indexes;
@@ -29,7 +30,8 @@ public static class CalendarIndexSchema
             .Column<string>("Source", column => column.Nullable().WithLength(100))
             .Column<string>("SourceId", column => column.Nullable().WithLength(255))
             .Column<string>("FeedToken", column => column.Nullable().WithLength(64))
-            .Column<bool>("Enabled"),
+            .Column<bool>("Enabled")
+            .Column<string>("ParentCalendarId", column => column.Nullable().WithLength(26)),
             collection: collection);
 
         await schemaBuilder.AlterIndexTableAsync<CalendarIndex>(table =>
@@ -38,6 +40,7 @@ public static class CalendarIndexSchema
             table.CreateIndex("IDX_CalendarIndex_Owner", "OwnerId", "Type");
             table.CreateIndex("IDX_CalendarIndex_Source", "Source", "SourceId");
             table.CreateIndex("IDX_CalendarIndex_FeedToken", "FeedToken");
+            table.CreateIndex("IDX_CalendarIndex_Parent", "ParentCalendarId");
         }, collection: collection);
 
         await schemaBuilder.CreateMapIndexTableAsync<CalendarShareIndex>(table => table
@@ -99,6 +102,29 @@ public static class CalendarIndexSchema
         }, collection: collection);
 
         await CreateCategoriesAsync(schemaBuilder);
+    }
+
+    /// <summary>
+    /// Adds the column and SQL index that find the parts of a resource calendar, to a site made before calendars had parents.
+    /// Does nothing when they are already there.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task AddParentAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        await IndexTableColumnCreation.AddIfMissingAsync<CalendarIndex>(
+            schemaBuilder,
+            CalendarsConstants.CollectionName,
+            "ParentCalendarId",
+            table => table.AddColumn<string>("ParentCalendarId", column => column.Nullable().WithLength(26)));
+
+        await IndexTableIndexCreation.CreateIfMissingAsync<CalendarIndex>(
+            schemaBuilder,
+            "IDX_CalendarIndex_Parent",
+            CalendarsConstants.CollectionName,
+            "ParentCalendarId");
     }
 
     /// <summary>

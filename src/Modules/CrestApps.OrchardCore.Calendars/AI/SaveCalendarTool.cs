@@ -40,6 +40,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
         "ownerId": { "type": "string", "description": "For a Team calendar, the role whose members it belongs to. For a Personal calendar, the user ID of its owner, which only a calendar administrator may set. Other types have no owner." },
         "limitOverlaps": { "type": "boolean", "description": "Whether to limit how many events may overlap." },
         "capacity": { "type": "integer", "minimum": 1, "description": "How many events may overlap when overlaps are limited." },
+        "parentCalendarId": { "type": "string", "description": "Room and Equipment calendars only: the ID of the room or equipment calendar this one is a part of, such as the ground a field belongs to. Booking the parent blocks every part, and booking a part blocks the parent. An empty text makes it stand alone." },
         "location": { "type": "string", "description": "Room and Equipment calendars only: where it is." },
         "seats": { "type": "integer", "minimum": 0, "description": "Room and Equipment calendars only: how many people it seats." },
         "amenities": { "type": "string", "description": "Room and Equipment calendars only: what it has, such as a projector." },
@@ -54,7 +55,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
     public override string Name => ToolName;
 
     /// <inheritdoc />
-    public override string Description => "Creates a calendar of a given type or updates one: name, description, color, time zone, visibility, enabled, owner (user or role), overlap limit and capacity, and room, equipment or office details. Fields left out keep their value. It does not change sharing, the feed or the subscription.";
+    public override string Description => "Creates a calendar of a given type or updates one: name, description, color, time zone, visibility, enabled, owner (user or role), overlap limit and capacity, the room or equipment a room or equipment calendar is a part of, and room, equipment or office details. Fields left out keep their value. It does not change sharing, the feed or the subscription.";
 
     /// <inheritdoc />
     public override JsonElement JsonSchema => _schema;
@@ -314,6 +315,11 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
             calendar.Capacity = Math.Max(1, capacity);
         }
 
+        if (CalendarToolSupport.ReadRaw(arguments, "parentCalendarId") is { } parentCalendarId)
+        {
+            calendar.ParentCalendarId = parentCalendarId.Length == 0 ? null : parentCalendarId;
+        }
+
         if (_resourceFields.Any(field => CalendarToolSupport.Has(arguments, field)))
         {
             var current = calendar.GetOrCreate<ResourceCalendarSettings>();
@@ -357,6 +363,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
         private string _ownerId;
         private CalendarConflictPolicy _conflictPolicy;
         private int _capacity;
+        private string _parentCalendarId;
         private List<CalendarShare> _shares;
         private ResourceCalendarSettings _resource;
         private OfficeCalendarSettings _office;
@@ -373,6 +380,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
                 _ownerId = calendar.OwnerId,
                 _conflictPolicy = calendar.ConflictPolicy,
                 _capacity = calendar.Capacity,
+                _parentCalendarId = calendar.ParentCalendarId,
                 _shares = calendar.Shares.ToList(),
                 _resource = calendar.TryGet<ResourceCalendarSettings>(out var resource) ? resource : null,
                 _office = calendar.TryGet<OfficeCalendarSettings>(out var office) ? office : null,
@@ -389,6 +397,7 @@ internal sealed class SaveCalendarTool : CalendarAIToolBase
             calendar.OwnerId = _ownerId;
             calendar.ConflictPolicy = _conflictPolicy;
             calendar.Capacity = _capacity;
+            calendar.ParentCalendarId = _parentCalendarId;
             calendar.Shares = _shares;
 
             if (_resource is not null)

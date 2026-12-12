@@ -305,6 +305,12 @@ await authorizationService.AuthorizeAsync(User, CalendarPermissions.ViewCalendar
   `CALENDAR_{id}` and saved with a `BookingVersion` concurrency bump. If your module books under its own lock (like
   Scheduling's `SCHEDULING_RESOURCE_{id}`), check availability there and write with `SkipConflictCheck = true`; don't
   take both locks in different orders.
+- **Resource calendars can have parts.** `Calendar.ParentCalendarId` makes a resource calendar part of another one (a
+  field of a ground). A booking above a calendar takes all of it, a booking below counts toward it, and calendars beside
+  it don't limit it. A module that books with `CalendarLocksHeld = true` must lock every id
+  `ICalendarService.GetLinkedCalendarIdsAsync` returns, not only the calendars it books.
+- **Bookings can take several places.** `CalendarEvent.CapacityUnits` (default 1) is what an event takes of its own
+  limited calendar and of each resource it books; `CalendarAttendee.CapacityUnits` overrides it for one resource.
 - **A disabled feature removes the type.** While the registering feature is off, `ICalendarService.NewAsync(type)`
   returns `null` and `ICalendarTypeManager.FindType(type)` finds nothing, though calendars of the type stay stored.
   Guard for it.

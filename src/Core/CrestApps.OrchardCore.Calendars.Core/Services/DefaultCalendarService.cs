@@ -19,6 +19,7 @@ public sealed partial class DefaultCalendarService : ICalendarService
     private readonly ICalendarStore _calendarStore;
     private readonly ICalendarEventStore _eventStore;
     private readonly ICalendarTypeManager _typeManager;
+    private readonly CalendarHierarchy _hierarchy;
     private readonly IEnumerable<ICalendarHandler> _handlers;
     private readonly ISiteService _siteService;
     private readonly IClock _clock;
@@ -32,6 +33,7 @@ public sealed partial class DefaultCalendarService : ICalendarService
     /// <param name="calendarStore">The calendar store.</param>
     /// <param name="eventStore">The event store.</param>
     /// <param name="typeManager">The calendar type manager.</param>
+    /// <param name="hierarchy">The links between resource calendars and their parts.</param>
     /// <param name="handlers">The calendar handlers.</param>
     /// <param name="siteService">The site service, for the site's time zone.</param>
     /// <param name="clock">The clock.</param>
@@ -41,6 +43,7 @@ public sealed partial class DefaultCalendarService : ICalendarService
         ICalendarStore calendarStore,
         ICalendarEventStore eventStore,
         ICalendarTypeManager typeManager,
+        CalendarHierarchy hierarchy,
         IEnumerable<ICalendarHandler> handlers,
         ISiteService siteService,
         IClock clock,
@@ -50,6 +53,7 @@ public sealed partial class DefaultCalendarService : ICalendarService
         _calendarStore = calendarStore;
         _eventStore = eventStore;
         _typeManager = typeManager;
+        _hierarchy = hierarchy;
         _handlers = handlers;
         _siteService = siteService;
         _clock = clock;
@@ -223,6 +227,15 @@ public sealed partial class DefaultCalendarService : ICalendarService
             await _eventStore.DeleteAsync(calendarEvent, cancellationToken);
         }
 
+        // The parts of a deleted calendar move up to its parent, so a field stays part of the venue when the ground goes.
+        foreach (var child in await _calendarStore.ListChildrenAsync([calendar.ItemId], cancellationToken))
+        {
+            child.ParentCalendarId = calendar.ParentCalendarId;
+            child.ModifiedUtc = _clock.UtcNow;
+
+            await _calendarStore.UpdateAsync(child, cancellationToken);
+        }
+
         await _calendarStore.DeleteAsync(calendar, cancellationToken);
     }
 
@@ -261,6 +274,24 @@ public sealed partial class DefaultCalendarService : ICalendarService
         return result.Succeeded ? result.Value : null;
     }
 
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Calendar>> GetAncestorsAsync(Calendar calendar, CancellationToken cancellationToken = default)
+    {
+        return _hierarchy.GetAncestorsAsync(calendar, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<Calendar>> GetDescendantsAsync(Calendar calendar, CancellationToken cancellationToken = default)
+    {
+        return _hierarchy.GetDescendantsAsync(calendar, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> GetLinkedCalendarIdsAsync(IEnumerable<string> calendarIds, CancellationToken cancellationToken = default)
+    {
+        return _hierarchy.GetLinkedCalendarIdsAsync(calendarIds, cancellationToken);
+    }
+
     private static void Normalize(Calendar calendar, CalendarTypeDescriptor type)
     {
         calendar.Name = calendar.Name?.Trim();
@@ -281,6 +312,8 @@ public sealed partial class DefaultCalendarService : ICalendarService
         {
             calendar.Capacity = 1;
         }
+
+        calendar.ParentCalendarId = string.IsNullOrWhiteSpace(calendar.ParentCalendarId) ? null : calendar.ParentCalendarId.Trim();
 
         var shares = calendar.Shares
             .Where(share => !string.IsNullOrWhiteSpace(share.PrincipalId) && share.Access > CalendarAccessLevel.None)
@@ -340,6 +373,11 @@ public sealed partial class DefaultCalendarService : ICalendarService
             errors.Add(new CalendarError(nameof(Calendar.Color), S["The color must be a hex color such as #1971c2."]));
         }
 
+        if (!string.IsNullOrEmpty(calendar.ParentCalendarId))
+        {
+            await ValidateParentAsync(calendar, errors);
+        }
+
         var context = new CalendarValidatingContext(calendar, type, options, isNew);
 
         await _handlers.InvokeAsync((handler, context) => handler.ValidatingAsync(context), context, _logger);
@@ -347,6 +385,50 @@ public sealed partial class DefaultCalendarService : ICalendarService
         errors.AddRange(context.Errors);
 
         return errors;
+    }
+
+    // A part and its parent are both resource calendars, and following the parents up never comes back to the calendar.
+    private async Task ValidateParentAsync(Calendar calendar, List<CalendarError> errors)
+    {
+        if (calendar.OwnerKind != CalendarOwnerKind.Resource)
+        {
+            errors.Add(new CalendarError(nameof(Calendar.ParentCalendarId), S["Only a room or a piece of equipment can be part of another one."]));
+
+            return;
+        }
+
+        if (string.Equals(calendar.ParentCalendarId, calendar.ItemId, StringComparison.Ordinal))
+        {
+            errors.Add(new CalendarError(nameof(Calendar.ParentCalendarId), S["A calendar can't be part of itself."]));
+
+            return;
+        }
+
+        var parent = await _calendarStore.FindByIdAsync(calendar.ParentCalendarId);
+
+        if (parent is null || parent.OwnerKind != CalendarOwnerKind.Resource)
+        {
+            errors.Add(new CalendarError(nameof(Calendar.ParentCalendarId), S["The calendar '{0}' it is part of doesn't exist or isn't a room or a piece of equipment.", calendar.ParentCalendarId]));
+
+            return;
+        }
+
+        var ancestors = await _hierarchy.GetAncestorsAsync(parent);
+
+        if (ancestors.Any(ancestor => string.Equals(ancestor.ItemId, calendar.ItemId, StringComparison.Ordinal)))
+        {
+            errors.Add(new CalendarError(nameof(Calendar.ParentCalendarId), S["{0} is already part of {1}, so {1} can't be part of it.", parent.Name, calendar.Name]));
+
+            return;
+        }
+
+        // The parent's levels, the calendar's own and the levels of parts under it.
+        var levels = ancestors.Count + 2 + await _hierarchy.CountLevelsBelowAsync(calendar);
+
+        if (levels > CalendarHierarchy.MaxDepth)
+        {
+            errors.Add(new CalendarError(nameof(Calendar.ParentCalendarId), S["Rooms and equipment can be nested at most {0} levels deep.", CalendarHierarchy.MaxDepth]));
+        }
     }
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]

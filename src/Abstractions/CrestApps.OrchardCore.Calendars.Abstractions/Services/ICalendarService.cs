@@ -93,4 +93,30 @@ public interface ICalendarService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The personal calendar, or <see langword="null"/> when the Personal type isn't registered.</returns>
     Task<Calendar> GetOrCreatePersonalCalendarAsync(string userId, string userName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the resource calendars a calendar is a part of (<see cref="Calendar.ParentCalendarId"/>), nearest first.
+    /// </summary>
+    /// <param name="calendar">The calendar.</param>
+    /// <param name="cancellationToken">A token to cancel the query.</param>
+    /// <returns>The parent, its parent and so on up to the top; empty when the calendar has no parent.</returns>
+    Task<IReadOnlyList<Calendar>> GetAncestorsAsync(Calendar calendar, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the resource calendars that are parts of a calendar, at every level below it.
+    /// </summary>
+    /// <param name="calendar">The calendar.</param>
+    /// <param name="cancellationToken">A token to cancel the query.</param>
+    /// <returns>The children, their children and so on; empty when nothing is part of the calendar.</returns>
+    Task<IReadOnlyList<Calendar>> GetDescendantsAsync(Calendar calendar, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the ids of calendars together with every calendar above or below them, the calendars whose bookings limit each
+    /// other. A module that books calendars from its own availability takes the lock (<see cref="CalendarLockKeys.Calendar"/>)
+    /// of each of these.
+    /// </summary>
+    /// <param name="calendarIds">The calendar ids.</param>
+    /// <param name="cancellationToken">A token to cancel the query.</param>
+    /// <returns>The ids, the ids of their ancestors and descendants, each once, in ordinal order.</returns>
+    Task<IReadOnlyList<string>> GetLinkedCalendarIdsAsync(IEnumerable<string> calendarIds, CancellationToken cancellationToken = default);
 }
