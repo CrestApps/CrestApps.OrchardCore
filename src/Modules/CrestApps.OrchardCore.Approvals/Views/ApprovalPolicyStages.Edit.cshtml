@@ -48,6 +48,9 @@
             builder.AppendHtml("</div>");
         }
 
+        builder.AppendHtml($"<div class=\"mt-2\"><label class=\"form-label small\" for=\"{ruleId}_MinimumApprovals\">").Append(T["At least this many of them"].Value).AppendHtml("</label>");
+        builder.AppendHtml($"<input id=\"{ruleId}_MinimumApprovals\" name=\"{ruleName}.MinimumApprovals\" type=\"number\" min=\"1\" max=\"10\" class=\"form-control form-control-sm w-auto\" value=\"").Append(rule.MinimumApprovals?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty).AppendHtml("\" />");
+        builder.AppendHtml("<span class=\"hint\">").Append(T["Optional: how many of the people this rule names must approve, such as two members of the team, whatever the stage needs."].Value).AppendHtml("</span></div>");
         builder.AppendHtml("</div><div class=\"col-md-1 text-end\">");
         builder.AppendHtml("<button type=\"button\" class=\"btn btn-sm btn-outline-danger\" data-approver-rule-remove title=\"").Append(T["Remove this rule"].Value).AppendHtml("\" aria-label=\"").Append(T["Remove this rule"].Value).AppendHtml("\"><i class=\"fa-solid fa-trash\" aria-hidden=\"true\"></i></button>");
         builder.AppendHtml("</div></div></div></div>");

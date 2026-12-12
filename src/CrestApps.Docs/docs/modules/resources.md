@@ -166,3 +166,41 @@ The `EmailHtmlEditor` shape edits an HTML e-mail body with Liquid, such as a new
 | `Rows`, `Disabled` | The textarea's rows (14 by default) and a disabled textarea. |
 
 Only the owning module knows its e-mail's Liquid values, so it renders the preview. The script posts the body as `body`, the fields named in `PostFields` and the form's antiforgery token to `PreviewUrl`, 400 ms after the last change, and shows the answer to the latest change only. The endpoint answers JSON `{ "subject": "…", "html": "…" }`, or a `400` with `{ "errors": ["…"] }`, which shows above the preview. Render it the way the e-mails are rendered, for a made-up recipient rather than a real one, and check the caller's permission: see `CampaignsAdminController.Preview` in [Marketing](marketing.md#editing-and-previewing-the-e-mail).
+
+## Record links
+
+A record link is a typed link between two records of any modules: an incident and its problem, a ticket and an asset, a work order and the invoice it produced. The contracts are in `CrestApps.OrchardCore.Abstractions` (`CrestApps.OrchardCore.Records`), the store and the service in `CrestApps.OrchardCore.YesSql.Core` (`AddRecordLinks()`), and this feature owns the table (its own `RecordLinks` collection), so every module that links records shares one set of links.
+
+A module registers the kinds it links with, with the inverse kind the other record reads:
+
+```csharp
+services.AddRecordLinkKind("Problem", "Incident", LocalizationSource.Create("Problem", typeof(Startup)), LocalizationSource.Create("Incident", typeof(Startup)));
+services.AddRecordLinkKind("Related", "Related", LocalizationSource.Create("Related", typeof(Startup)));
+```
+
+`IRecordLinkService` keeps these rules:
+
+| Rule | What it means |
+| --- | --- |
+| One link per pair and kind | Linking A to B as `Problem` twice stores one link; linking B to A as `Incident` is the same link. |
+| The other end reads the inverse kind | `ListAsync(B)` returns A with the kind `Incident` and `IsInverse` set. |
+| The user must see both records | `LinkAsync`, `UnlinkAsync` and `ListAsync` ask each record's `IRecordSource.CanViewAsync`; a link to a record the user may not see is not listed. Record sources that can tell more cheaply than reading summaries override `CanViewAsync` (tickets ask the ticket access service, content items `ViewContent`). |
+| Registered kinds only | A kind nobody registered is refused, as is a link from a record to itself or to a kind without a source. |
+
+`IRecordLinkStore` reads and writes links without permission checks, for migrations, recipes and a module's own copy of its links; `IRecordLinkObserver` (`AddRecordLinkObserver<T>()`) hears about links made and removed through the service.
+
+The `RecordLinks` view component lists a record's links, with their kinds and the other records' titles and pages, for the user:
+
+```cshtml
+@await Component.InvokeAsync("RecordLinks", new { kind = "Ticket", id = Model.TicketId })
+```
+
+| Piece | Name | Requires |
+| --- | --- | --- |
+| Recipe step | `RecordLinks` with a `Links` array of `{ "From": "Kind:Id", "To": "Kind:Id", "Kind": "Problem" }`; unregistered kinds are refused | Recipes |
+| Deployment step | **Record links** (all links) | Deployment; Manage every record link |
+| Data source | **Record links** (`RecordLinks`): from, to, kind, who and when | Data Pipelines; Manage every record link |
+| Workflow events | **Record Link Created**, **Record Link Removed**, filtered by link kind and record kind | Workflows |
+| Workflow tasks | **Link Records**, **Unlink Records** (Liquid `Kind:Id` values, as the person the workflow runs for) | Workflows |
+
+The **Manage every record link** permission (`ManageRecordLinks`) guards the export and the data source, which list links across every module.

@@ -103,7 +103,10 @@ internal sealed class TicketsMigrations : DataMigration
         // The board seeded above is moved to Boards, as an earlier board is.
         await _steps.RequestAsync(TicketBoardsToBoardsStep.StepName);
 
-        return 20;
+        // Nothing to copy yet; the run marks the record links as the tickets' links from the start.
+        await TicketRecordLinksStep.RequestAsync(_steps);
+
+        return 21;
     }
 
     /// <summary>
@@ -383,6 +386,18 @@ internal sealed class TicketsMigrations : DataMigration
         await _steps.RequestAsync(TicketBoardsToBoardsStep.StepName);
 
         return 20;
+    }
+
+    /// <summary>
+    /// Copies the tickets' links into the shared record links, a batch at a time, by a resumable step that then checks the
+    /// copy; the tickets read the record links once it is verified.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom20Async()
+    {
+        await TicketRecordLinksStep.RequestAsync(_steps);
+
+        return 21;
     }
 
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.

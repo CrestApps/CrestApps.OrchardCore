@@ -109,6 +109,7 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
                 {
                     Kind = rule.Kind,
                     Values = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase) { [rule.Kind ?? string.Empty] = [rule.Value] },
+                    MinimumApprovals = rule.MinimumApprovals,
                 })],
             })];
 
@@ -158,6 +159,7 @@ internal sealed class ApprovalPolicyDisplayDriver : DisplayDriver<ApprovalPolicy
                     {
                         Kind = rule.Kind.Trim(),
                         Value = Clean(string.Join(",", (rule.Values?.GetValueOrDefault(rule.Kind.Trim()) ?? []).Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()))),
+                        MinimumApprovals = rule.MinimumApprovals is > 0 ? Math.Min(rule.MinimumApprovals.Value, 10) : null,
                     })],
             })
             .Where(stage => stage.Approvers.Count > 0)];

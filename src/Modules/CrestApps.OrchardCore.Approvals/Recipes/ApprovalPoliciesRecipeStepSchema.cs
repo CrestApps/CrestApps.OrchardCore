@@ -17,8 +17,9 @@ internal sealed class ApprovalPoliciesRecipeStepSchema : IRecipeStep
         var rule = new JsonSchemaBuilder()
             .Type(SchemaValueType.Object)
             .Properties(
-                ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("The approver rule provider: Permission, Role, Users, Manager or Staff (with Staff on), or one a module adds. The numbers older recipes hold are read too: 0 Permission, 1 Role, 2 Manager, 3 Staff.")),
-                ("Value", Text("The permission's name, the role's name, or user or staff member ids separated by commas. Empty for Manager.")))
+                ("Kind", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Integer).Description("The approver rule provider: Permission, Role, Users, Manager or Staff (with Staff on), Team (with Teams on), or one a module adds. The numbers older recipes hold are read too: 0 Permission, 1 Role, 2 Manager, 3 Staff.")),
+                ("Value", Text("The permission's name, the role's name, a team's id, or user or staff member ids separated by commas. Empty for Manager.")),
+                ("MinimumApprovals", new JsonSchemaBuilder().Type(SchemaValueType.Integer | SchemaValueType.Null).Minimum(1).Maximum(10).Description("How many of the people the rule names must approve the stage, such as two members of the team; null for no minimum of its own.")))
             .Required("Kind")
             .AdditionalProperties(false);
 
