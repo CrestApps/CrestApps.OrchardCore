@@ -1,7 +1,7 @@
 {
   "name": "Psa",
   "displayName": "PSA",
-  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, approvals, agreements, invoicing and billing, the knowledge base, ticket templates and recurring tickets, reports, workflows, the client portal as the home page, the PSA role templates, and the session and sign-in policy (30 minutes idle, 12 hours at most, two-factor sign-in for finance, security and cross-account permissions). After setup, open Settings > PSA and follow the Get Started checklist.",
+  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, approvals, agreements, invoicing and billing, the knowledge base, ticket templates and recurring tickets, assets as configuration items with change management, reports, workflows, the client portal as the home page, the PSA role templates, and the session and sign-in policy (30 minutes idle, 12 hours at most, two-factor sign-in for finance, security and cross-account permissions). After setup, open Settings > PSA and follow the Get Started checklist.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -73,6 +73,13 @@
         "CrestApps.OrchardCore.Tickets.Approvals",
         "CrestApps.OrchardCore.Tickets.Templates",
         "CrestApps.OrchardCore.Tickets.Recurring",
+        "CrestApps.OrchardCore.Assets",
+        "CrestApps.OrchardCore.Assets.Relationships",
+        "CrestApps.OrchardCore.Assets.Software",
+        "CrestApps.OrchardCore.Assets.Discovery",
+        "CrestApps.OrchardCore.Tickets.Assets",
+        "CrestApps.OrchardCore.Tickets.Changes",
+        "CrestApps.OrchardCore.Calendars",
         "CrestApps.OrchardCore.Reports",
         "CrestApps.OrchardCore.Reports.Builder",
         "CrestApps.OrchardCore.Psa.Portal"
