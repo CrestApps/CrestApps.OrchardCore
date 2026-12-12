@@ -15,6 +15,7 @@
     @Html.ValidationSummary()
     <input type="hidden" asp-for="AccountId" />
     <input type="hidden" asp-for="ConversationId" />
+    <input type="hidden" asp-for="TemplateId" />
 
     @await DisplayAsync(Model.RequestEditor)
 

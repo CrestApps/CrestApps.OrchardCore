@@ -19,6 +19,12 @@ public sealed class TicketsListViewModel
     public bool CanCreate { get; set; }
 
     /// <summary>
+    /// Gets or sets whether the user may open a ticket from a ticket template.
+    /// </summary>
+    [BindNever]
+    public bool CanCreateFromTemplate { get; set; }
+
+    /// <summary>
     /// Gets or sets the search text: a ticket number or words of the subject.
     /// </summary>
     public string Q { get; set; }
@@ -271,6 +277,12 @@ public class TicketCreateViewModel
     /// Gets or sets the messaging conversation the ticket follows up, if any; the ticket links to it.
     /// </summary>
     public string ConversationId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the ticket template the ticket is opened from, if any: its starting status, checklist and child tickets
+    /// come with it.
+    /// </summary>
+    public string TemplateId { get; set; }
 
     /// <summary>
     /// Gets or sets the ticket type.

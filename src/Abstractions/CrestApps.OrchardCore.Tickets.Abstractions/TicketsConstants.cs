@@ -112,6 +112,21 @@ public static class TicketsConstants
         /// The boards.
         /// </summary>
         public const string Boards = "TicketBoards";
+
+        /// <summary>
+        /// The ticket templates.
+        /// </summary>
+        public const string Templates = "TicketTemplates";
+
+        /// <summary>
+        /// The recurring ticket schedules.
+        /// </summary>
+        public const string RecurringSchedules = "RecurringTicketSchedules";
+
+        /// <summary>
+        /// The escalation chains.
+        /// </summary>
+        public const string EscalationChains = "TicketEscalationChains";
     }
 
     /// <summary>
@@ -334,5 +349,15 @@ public static class TicketsConstants
         /// Approval steps on ticket types.
         /// </summary>
         public const string Approvals = "CrestApps.OrchardCore.Tickets.Approvals";
+
+        /// <summary>
+        /// Ticket templates: a ticket's values, fields, checklist and child tickets, ready to open again.
+        /// </summary>
+        public const string Templates = "CrestApps.OrchardCore.Tickets.Templates";
+
+        /// <summary>
+        /// Recurring tickets: a template opened on a schedule.
+        /// </summary>
+        public const string Recurring = "CrestApps.OrchardCore.Tickets.Recurring";
     }
 }

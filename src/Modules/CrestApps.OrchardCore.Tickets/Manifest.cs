@@ -84,6 +84,17 @@ using OrchardCore.Modules.Manifest;
 )]
 
 [assembly: Feature(
+    Id = TicketsConstants.Features.Templates,
+    Name = "Ticket Templates",
+    Description = "Ticket templates under Service Desk > Templates: a ticket type with its category, routing, field values, checklist, child tickets, starting status and estimate, opened again with New from Template, by recurring schedules and by a category's fulfilment.",
+    Category = "Service Desk",
+    Dependencies =
+    [
+        TicketsConstants.Features.Tickets,
+    ]
+)]
+
+[assembly: Feature(
     Id = TicketsConstants.Features.Api,
     Name = "Tickets API",
     Description = "Lets other systems list, read, open, change, reply to and add notes to tickets over a JSON API, api/tickets/v1, with the caller's ticket permissions. Enable OpenAPI to document it.",

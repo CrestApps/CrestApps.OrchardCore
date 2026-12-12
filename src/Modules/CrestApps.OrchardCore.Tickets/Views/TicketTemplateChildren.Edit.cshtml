@@ -1,0 +1,61 @@
+@using CrestApps.OrchardCore.Tickets.Templates
+@model TicketTemplateViewModel
+
+<p class="hint">@T["Each child ticket opens with the ticket, on its desk, for its requester, linked to it as its parent. Leave a subject empty to remove a row; save to get more empty rows."]</p>
+
+@for (var i = 0; i < Model.Children.Count; i++)
+{
+    <div class="border rounded p-2 mb-3">
+        <h3 class="fs-6">@T["Child ticket {0}", i + 1]</h3>
+        <div class="ocat-wrapper">
+            <label asp-for="Children[i].Subject" class="ocat-label">@T["Subject"]</label>
+            <div class="ocat-end">
+                <input asp-for="Children[i].Subject" class="form-control" />
+            </div>
+        </div>
+        <div class="ocat-wrapper">
+            <label asp-for="Children[i].Body" class="ocat-label">@T["First message"]</label>
+            <div class="ocat-end">
+                <textarea asp-for="Children[i].Body" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="ocat-wrapper">
+            <label asp-for="Children[i].TicketType" class="ocat-label">@T["Ticket type"]</label>
+            <div class="ocat-end">
+                <select asp-for="Children[i].TicketType" class="form-select">
+                    <option value="">@T["The parent's"]</option>
+                    @foreach (var type in Model.TicketTypes)
+                    {
+                        <option value="@type.Value" selected="@(type.Value == Model.Children[i].TicketType)">@type.Text</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="ocat-wrapper">
+            <label class="ocat-label">@T["Team"]</label>
+            <div class="ocat-end">
+                @await Component.InvokeAsync("TeamPicker", new { name = Html.NameFor(m => m.Children[i].TeamId).ToString(), selectedValues = string.IsNullOrEmpty(Model.Children[i].TeamId) ? Array.Empty<string>() : new[] { Model.Children[i].TeamId } })
+                <span class="hint">@T["Empty uses the parent's team."]</span>
+            </div>
+        </div>
+        <div class="ocat-wrapper">
+            <label asp-for="Children[i].PriorityId" class="ocat-label">@T["Priority"]</label>
+            <div class="ocat-end">
+                <select asp-for="Children[i].PriorityId" class="form-select">
+                    <option value="">@T["The parent's"]</option>
+                    @foreach (var priority in Model.Priorities)
+                    {
+                        <option value="@priority.Value" selected="@(priority.Value == Model.Children[i].PriorityId)">@priority.Text</option>
+                    }
+                </select>
+            </div>
+        </div>
+        <div class="ocat-wrapper">
+            <label asp-for="Children[i].EstimatedMinutes" class="ocat-label">@T["Estimate (minutes)"]</label>
+            <div class="ocat-end">
+                <input asp-for="Children[i].EstimatedMinutes" class="form-control" type="number" min="0" />
+            </div>
+        </div>
+        <input type="hidden" asp-for="Children[i].AssigneeId" />
+    </div>
+}
