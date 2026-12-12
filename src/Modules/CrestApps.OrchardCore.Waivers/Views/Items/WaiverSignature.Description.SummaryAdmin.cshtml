@@ -1,0 +1,22 @@
+@model ShapeViewModel<WaiverSignatureRow>
+
+@{
+    var signature = Model.Value.Signature;
+    var documentName = Model.Value.Document?.Name ?? T["A deleted document"].Value;
+}
+
+<div class="admin-list-secondary">
+    @if (signature.IsOnBehalf())
+    {
+        @T["{0}, version {1}, signed by {2} ({3})", documentName, signature.VersionNumber, signature.SignerName, signature.Relationship switch
+        {
+            WaiverSignerRelationship.Parent => T["parent"],
+            WaiverSignerRelationship.LegalGuardian => T["legal guardian"],
+            _ => T["on their behalf"],
+        }]
+    }
+    else
+    {
+        @T["{0}, version {1}", documentName, signature.VersionNumber]
+    }
+</div>
