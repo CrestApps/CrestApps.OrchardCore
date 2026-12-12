@@ -105,12 +105,15 @@ public sealed class AgreementUsageUnitsTests
     }
 
     internal static Task<Agreement> CreateAgreementAsync(PsaTestHost host, PsaTenant tenant, string kind, params AgreementEntitlement[] entitlements)
+        => CreateAgreementForAsync(host, tenant, null, kind, entitlements);
+
+    internal static Task<Agreement> CreateAgreementForAsync(PsaTestHost host, PsaTenant tenant, string accountId, string kind, params AgreementEntitlement[] entitlements)
         => host.InTenantAsync(tenant, async services =>
         {
             var manager = services.GetRequiredService<IAgreementManager>();
             var agreement = await manager.NewAsync(cancellationToken: TestContext.Current.CancellationToken);
             agreement.Name = kind + " agreement";
-            agreement.AccountId = "acc-" + UniqueId.GenerateId()[..8];
+            agreement.AccountId = accountId ?? "acc-" + UniqueId.GenerateId()[..8];
             agreement.Kind = kind;
             agreement.Currency = "USD";
             agreement.Status = AgreementStatus.Active;

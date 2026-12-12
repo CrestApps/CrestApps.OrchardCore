@@ -12,7 +12,7 @@ An agreement is what you agreed with an account: a support contract with ten hou
 | --- | --- |
 | **Feature** | Agreements (it turns on Accounts); Tickets for support agreements, Work Orders' Service Agreements for visits, Time Tracker for counting ticket time, Notifications for the warnings |
 | **Permission** | **Manage agreements with accounts** to add and change them; **View agreements with accounts and their hours** to see them |
-| **Menu** | **Content** → **Agreements** |
+| **Menu** | **Content** → **Agreements** → **Agreements**, and **Types** (with **Manage agreement types**) |
 
 <AskYourAdmin />
 
@@ -20,7 +20,7 @@ An agreement is what you agreed with an account: a support contract with ten hou
 
 1. Go to **Content** → **Agreements** and select **Add agreement**, or select **New agreement** on the account's page.
 2. Enter a name, choose the account, the days it starts and ends (leave the end empty when it runs until canceled), the notice you want before the end and the time zone its days and months are counted in.
-3. Under **Covered hours**, choose **A block of hours** (used until it runs out) or **An allowance each month** (it starts again each month and what's left doesn't carry over), the hours, and what each entry of time is rounded up to (none, 6, 15 or 30 minutes).
+3. Under **Entitlements**, add what the agreement gives (see [What an agreement gives](#what-an-agreement-gives)) and what each entry of time is rounded up to (none, 6, 15 or 30 minutes). An agreement made before entitlements shows **Covered hours** instead: a block of hours or an allowance each month.
 4. Under **Tickets**, check **Covers the account's tickets**, and choose the desks and ticket types it covers (none for all of them) and the service level of its tickets.
 5. Under **Visits**, add the recurring visits it covers, if any (see [Work Orders](../field-service/work-orders.md#recurring-visits-with-a-service-agreement)).
 6. Set the status to **Active** and select **Save**.
@@ -56,3 +56,44 @@ Both show where each agreement stands on the last day you choose (today at the l
 ## Warnings
 
 The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, and when it is about to end. Agreements past their end date become expired.
+
+## Agreement types
+
+An agreement type is a template, such as "Managed services, per device". Open **Content > Agreements > Types** and choose **Add Agreement Type**. Give it a name and a kind, how many months an agreement made from it runs, its currency, how time is rounded, and what it gives (its entitlements). To start an agreement from a type, choose **New Agreement** on the type's row. The new agreement copies the type; changing the type later doesn't change it.
+
+The kinds are recurring service, block of hours, retainer, per incident, time and materials, fixed price and umbrella. An umbrella agreement covers only work no other agreement of the account covers.
+
+## What an agreement gives
+
+The **Entitlements** card lists what the agreement gives:
+
+- **Hours**: hours of work, for the whole agreement (a block) or each month, quarter or year.
+- **Money**: an amount drawn by what is billed under the agreement, such as a retainer.
+- **Incidents**: a number of tickets solved under the agreement.
+- **Unlimited**: any amount of work, with nothing to count down.
+
+For each one, choose what happens to an unused amount at the end of a period: it expires, it carries into the next period, or it carries up to a share of the allowance. Carried amounts can expire after a number of periods. Carried amounts are used first, oldest first, then the period's allowance, then purchases; what is left over is billable overage.
+
+To buy more, fill in **Add a purchase** with an amount and the days it can be used. To top up automatically, tick **Top up automatically** and set the share used that triggers it, the amount, how many months it stays valid and its price. A top-up is bought at most once per period.
+
+An agreement made before entitlements keeps its **Covered Hours** card until you set its hours to **None**; then the Entitlements card appears.
+
+## What an agreement covers
+
+The **Coverage** card lists rules. A rule covers (or leaves out) work that matches every list it fills in: desks, ticket types, categories, record kinds, work roles, time stages, sites, or work started inside or outside a business hours schedule. A rule with nothing filled in covers all work; tick **Add this rule even with nothing filled in** to add one.
+
+When several agreements cover the same work, the one whose matching rule names the most kinds of criteria wins. Umbrella agreements always come last. Then the earliest start wins, then the account's default agreement (tick **The account's default agreement**), then the lowest number. Work a matching leave-out rule excludes goes to the next agreement, or to none, and is billed at standard rates.
+
+Agreements made before coverage rules keep covering tickets by their ticket terms until rules are written for them.
+
+## Recurring lines
+
+People who may see agreement money see the **Recurring Lines** card: what is billed each month, quarter or year, its quantity (fixed, or the number of contacts of the account on the billing day), its unit price and cost, whether it is billed at the start or the end of the period, and whether a part period is billed whole or by its share of days.
+
+## Life cycle and renewals
+
+The **Lifecycle** card shows where the agreement stands and the moves it allows: **Activate**, **Send for Signature**, **Mark as Signed**, **Suspend**, **Resume** and **Cancel Agreement**. **Renew** (with the permission to renew agreements) makes a new version that starts the day after this one ends, with the recurring lines' prices raised by the uplift; this one becomes Renewed. Tick **Renew on its own at its end** to renew it automatically. Milestones of a fixed-price agreement become billable on their day. Amendments made to the agreement are listed with their reason and changes.
+
+## Agreements Billing
+
+With the **Agreements Billing** feature on, an active agreement with recurring lines gets one recurring invoice plan, and its overage, due milestones and top-ups become billable items, each made once.

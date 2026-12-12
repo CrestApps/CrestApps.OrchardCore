@@ -1,15 +1,24 @@
 # Agreements
 
-Agreements with accounts, such as support or maintenance contracts: their period, their status and the hours they
-cover (a block of hours or an allowance each month, each entry of time rounded up to none, 6, 15 or 30 minutes).
+Agreements with accounts, such as support, managed-services, retainer, block-of-hours, per-incident, time and
+materials, fixed-price or umbrella contracts: their kind, period, status and versions, what they give, what they cover,
+what they bill each period, and how they renew.
 
-- Other modules keep their own terms on an agreement (in its `Properties`) and add their editors through display
-  drivers on `Agreement`.
-- Modules that work under an agreement register an `IAgreementUsageProvider`; `IAgreementBalanceService` adds up the
-  time of every provider in the period (the whole agreement for a block, the calendar month for an allowance).
-- The **Agreements** background task expires agreements past their end and tells every `IAgreementObserver` when an
-  agreement is about to end or passes 80% and 100% of its hours, once a period.
-- The **Agreements** recipe step and deployment step import and export agreements; an account's page lists its
-  agreements with their hours.
+- **Kinds and types**: seven kinds registered with `AddAgreementKind`; agreement types (**Content > Agreements >
+  Types**) are templates new agreements are made from.
+- **Entitlements**: hours, money, incidents or unlimited work per term, month, quarter or year, with rollover (carry,
+  capped carry, carried-amount expiry), purchases and automatic top-ups. Balances are computed from the usage every
+  `IAgreementUsageProvider` reports, in minutes, money or incidents. Agreements made before entitlements read their
+  hours as one Hours entitlement until a resumable step has written and verified it.
+- **Coverage**: include and exclude rules (work roles, stages, subject filters registered with
+  `AddCoverageSubjectFilter`, business-hours windows, sites, rate cards); `IAgreementCoverageService` picks the covering
+  agreement (most specific first, umbrellas last). Agreements are a Rates scope.
+- **Recurring lines** with quantity sources (`AddAdditionQuantitySource`), pro-rata and advance or arrears billing.
+- **Life cycle**: draft, pending signature, active, suspended, expired, cancelled and renewed; renewals with uplift,
+  amendments, top-ups, milestones; observers, workflow events and tasks.
+- **Agreements Billing** (feature `CrestApps.OrchardCore.Agreements.Billing`): one Invoicing recurring plan per agreement
+  with recurring lines, and overage, milestones and top-ups as billable items, each once.
+- Account health signals, a profitability read model, the **Agreements** Data Pipelines source, and the `Agreements`,
+  `AgreementTypes` and `AgreementAmendments` recipe and deployment steps.
 
 See the [documentation](https://orchardcore.crestapps.com/docs/modules/agreements).

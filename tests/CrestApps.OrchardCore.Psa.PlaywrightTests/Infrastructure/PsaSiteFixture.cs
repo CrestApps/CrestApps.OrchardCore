@@ -47,6 +47,7 @@ public sealed class PsaSiteFixture : IAsyncLifetime
     private static readonly string[] _features =
     [
         TicketsConstants.Features.Tickets,
+        CrestApps.OrchardCore.Agreements.AgreementsConstants.Features.Billing,
     ];
 
     private IPlaywright _playwright;
@@ -112,7 +113,16 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         _host = new PsaTestHost();
         await _host.InitializeAsync();
-        await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
+        var tenant = await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
+
+        // The Psa recipe turns on the session policy, which sends administrators to enrol in two-factor sign-in before
+        // they reach the admin. The browser tests sign in with a password only, so the hosted site turns it off.
+        await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::OrchardCore.Environment.Shell.IShellFeaturesManager>(services);
+            var enabled = await manager.GetEnabledFeaturesAsync();
+            await manager.DisableFeaturesAsync(enabled.Where(feature => feature.Id == CrestApps.OrchardCore.Users.UsersConstants.Feature.SessionPolicy), force: true);
+        });
 
         SiteUrl = _host.BaseAddress;
         UserName = PsaTestHost.AdminUserName;

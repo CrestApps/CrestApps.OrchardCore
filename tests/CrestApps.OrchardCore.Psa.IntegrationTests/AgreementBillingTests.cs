@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Billing;
@@ -130,8 +131,14 @@ public sealed class AgreementBillingTests
     private Task<Agreement> CreateDraftAsync(PsaTenant tenant)
         => CreateDraftAsync(_host, tenant);
 
+    // The agreement's plan, through the id the bridge keeps on it: one plan per agreement.
     private Task<List<RecurringPlan>> PlansOfAsync(PsaTenant tenant, string agreementId)
-        => _host.InTenantAsync(tenant, async services => (await services.GetRequiredService<ICatalogManager<RecurringPlan>>().GetAllAsync(TestContext.Current.CancellationToken))
-            .Where(plan => plan.SourceType == AgreementBillingService.SourceType && plan.SourceId == agreementId)
-            .ToList());
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var agreement = await services.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId, TestContext.Current.CancellationToken);
+
+            return agreement.TryGet<AgreementBillingState>(out var state) && await services.GetRequiredService<IRecurringPlanManager>().FindByIdAsync(state.RecurringPlanId, TestContext.Current.CancellationToken) is { } plan
+                ? [plan]
+                : new List<RecurringPlan>();
+        });
 }
