@@ -75,6 +75,22 @@ public sealed class Agreement : CatalogItem
     /// and purchases. When it is empty, the agreement's earlier <see cref="Hours"/> are read as one Hours entitlement.
     /// </summary>
     public List<AgreementEntitlement> Entitlements { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the agreement kind, one registered with <c>AddAgreementKind</c> (such as
+    /// <see cref="AgreementKinds.Retainer"/>); empty for an agreement made before kinds.
+    /// </summary>
+    public string Kind { get; set; }
+
+    /// <summary>
+    /// Gets or sets the agreement type it was made from, if any.
+    /// </summary>
+    public string TypeId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the currency of its money entitlements and recurring lines, such as USD.
+    /// </summary>
+    public string Currency { get; set; }
     /// <summary>
     /// Gets or sets when it was made, in UTC.
     /// </summary>

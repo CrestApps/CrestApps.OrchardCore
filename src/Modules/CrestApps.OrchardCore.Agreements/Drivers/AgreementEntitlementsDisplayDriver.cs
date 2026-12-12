@@ -28,7 +28,7 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
 
     public override IDisplayResult Edit(Agreement agreement, BuildEditorContext context)
     {
-        // An agreement that still counts its earlier hours keeps the Covered Hours card until entitlements are added.
+        // An agreement that still counts its earlier hours keeps the Covered Hours card until they are set to none.
         if (IsLegacy(agreement))
         {
             return null;
@@ -37,7 +37,7 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         return Initialize<AgreementEntitlementsViewModel>("AgreementEntitlements_Edit", async model =>
         {
             model.RoundingMinutes = agreement.Hours?.RoundingMinutes ?? 0;
-            model.Rows = [.. (agreement.Entitlements ?? []).Select(ToRow), new EntitlementRowViewModel()];
+            model.Rows = [.. (agreement.Entitlements ?? []).Select(AgreementEntitlementRows.ToRow), new EntitlementRowViewModel()];
 
             if (!context.IsNew && agreement.Entitlements is { Count: > 0 })
             {
@@ -56,55 +56,7 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
         var model = new AgreementEntitlementsViewModel();
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        var existing = (agreement.Entitlements ?? []).ToDictionary(entitlement => entitlement.Id ?? string.Empty, StringComparer.Ordinal);
-        var entitlements = new List<AgreementEntitlement>();
-
-        foreach (var row in model.Rows ?? [])
-        {
-            if (row.Remove || row.Kind is not { } kind)
-            {
-                continue;
-            }
-
-            var entitlement = !string.IsNullOrEmpty(row.Id) && existing.TryGetValue(row.Id, out var found) ? found : new AgreementEntitlement();
-            var scale = kind == EntitlementKind.Hours ? 60m : 1m;
-
-            entitlement.Name = row.Name?.Trim();
-            entitlement.Kind = kind;
-            entitlement.Amount = kind == EntitlementKind.Unlimited ? 0 : row.Amount * scale;
-            entitlement.Period = row.Period;
-            entitlement.Rollover = new EntitlementRollover
-            {
-                Mode = row.RolloverMode,
-                CapPercent = row.RolloverMode == RolloverMode.CarryCapped ? row.CapPercent : null,
-                ExpiresAfterPeriods = row.RolloverMode == RolloverMode.None ? null : row.ExpiresAfterPeriods,
-            };
-            entitlement.TopUp = row.TopUpEnabled && kind != EntitlementKind.Unlimited
-                ? new EntitlementTopUp
-                {
-                    ThresholdPercent = row.TopUpThresholdPercent,
-                    Amount = row.TopUpAmount * scale,
-                    ValidMonths = row.TopUpValidMonths,
-                    Price = row.TopUpPrice,
-                }
-                : null;
-            entitlement.Purchases ??= [];
-
-            if (row.PurchaseAmount is { } amount && amount != 0 && row.PurchaseFrom is { } from && row.PurchaseTo is { } to)
-            {
-                entitlement.Purchases.Add(new EntitlementPurchase
-                {
-                    Amount = amount * scale,
-                    From = from,
-                    To = to,
-                    CreatedUtc = _clock.UtcNow,
-                });
-            }
-
-            entitlements.Add(entitlement);
-        }
-
-        agreement.Entitlements = entitlements;
+        agreement.Entitlements = AgreementEntitlementRows.Apply(agreement.Entitlements, model.Rows, _clock.UtcNow);
         agreement.Hours ??= new AgreementHours();
         agreement.Hours.RoundingMinutes = model.RoundingMinutes;
 
@@ -114,27 +66,4 @@ internal sealed class AgreementEntitlementsDisplayDriver : DisplayDriver<Agreeme
     // An agreement made before entitlements, still counting its earlier hours.
     internal static bool IsLegacy(Agreement agreement)
         => agreement.Hours is { Kind: not AgreementHoursKind.None } && agreement.Entitlements is not { Count: > 0 };
-
-    private static EntitlementRowViewModel ToRow(AgreementEntitlement entitlement)
-    {
-        var scale = entitlement.Kind == EntitlementKind.Hours ? 60m : 1m;
-
-        return new EntitlementRowViewModel
-        {
-            Id = entitlement.Id,
-            Name = entitlement.Name,
-            Kind = entitlement.Kind,
-            Amount = entitlement.Amount / scale,
-            Period = entitlement.Period,
-            RolloverMode = entitlement.Rollover?.Mode ?? RolloverMode.None,
-            CapPercent = entitlement.Rollover?.CapPercent,
-            ExpiresAfterPeriods = entitlement.Rollover?.ExpiresAfterPeriods,
-            TopUpEnabled = entitlement.TopUp is not null,
-            TopUpThresholdPercent = entitlement.TopUp?.ThresholdPercent ?? 90,
-            TopUpAmount = (entitlement.TopUp?.Amount ?? 0) / scale,
-            TopUpValidMonths = entitlement.TopUp?.ValidMonths ?? 1,
-            TopUpPrice = entitlement.TopUp?.Price ?? 0,
-            Purchases = entitlement.Purchases ?? [],
-        };
-    }
 }

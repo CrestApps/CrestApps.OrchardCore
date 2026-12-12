@@ -24,6 +24,7 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
     private readonly INumberSequence _numberSequence;
     private readonly IClock _clock;
     private readonly IEnumerable<IAgreementTermsValidator> _termsValidators;
+    private readonly IEnumerable<IAgreementKind> _kinds;
 
     internal readonly IStringLocalizer S;
 
@@ -32,12 +33,14 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         INumberSequence numberSequence,
         IClock clock,
         IEnumerable<IAgreementTermsValidator> termsValidators,
+        IEnumerable<IAgreementKind> kinds,
         IStringLocalizer<AgreementHandler> stringLocalizer)
     {
         _session = session;
         _numberSequence = numberSequence;
         _clock = clock;
         _termsValidators = termsValidators;
+        _kinds = kinds;
         S = stringLocalizer;
     }
 
@@ -131,6 +134,17 @@ internal sealed class AgreementHandler : CatalogEntryHandlerBase<Agreement>
         {
             context.Result.Fail(new ValidationResult(S["Round time to none, 6, 15 or 30 minutes."], [nameof(Agreement.Hours)]));
         }
+
+        // An agreement made before kinds has none; a kind it names must be registered.
+
+        if (!string.IsNullOrEmpty(agreement.Kind) && !AgreementKindRules.IsKnown(_kinds, agreement.Kind))
+
+        {
+
+            context.Result.Fail(new ValidationResult(S["Choose a kind of agreement."], [nameof(Agreement.Kind)]));
+
+        }
+
 
         ValidateEntitlements(agreement, hours.RoundingMinutes, context);
 

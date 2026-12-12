@@ -44,6 +44,8 @@ public sealed class Startup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementHandler>());
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
         services.AddIndexProvider<AgreementIndexProvider>();
+        services.AddIndexProvider<AgreementTypeIndexProvider>();
+        services.AddDisplayDriver<AgreementType, AgreementTypeDisplayDriver>();
         services.AddDataMigration<AgreementsMigrations>();
         services.TryAddScoped<IAgreementShapeState, AgreementShapeState>();
         services.AddResumableStep<AgreementEntitlementsStep>();
@@ -58,6 +60,10 @@ public sealed class Startup : StartupBase
         services.AddScoped<IRecipeStep, AgreementsRecipeStepSchema>();
         services.AddDeployment<AgreementsDeploymentSource, AgreementsDeploymentStep, AgreementsDeploymentStepDisplayDriver>();
         services.AddDeploymentStepSchema<AgreementsDeploymentStepSchema>();
+        services.AddRecipeExecutionStep<AgreementTypesRecipeStep>();
+        services.AddScoped<IRecipeStep, AgreementTypesRecipeStepSchema>();
+        services.AddDeployment<AgreementTypesDeploymentSource, AgreementTypesDeploymentStep, AgreementTypesDeploymentStepDisplayDriver>();
+        services.AddDeploymentStepSchema<AgreementTypesDeploymentStepSchema>();
     }
 }
 
@@ -111,6 +117,9 @@ internal sealed class AgreementsPermissionsProvider : IPermissionProvider
     [
         AgreementsPermissions.ManageAgreements,
         AgreementsPermissions.ViewAgreements,
+        AgreementsPermissions.ManageAgreementTypes,
+        AgreementsPermissions.RenewAgreements,
+        AgreementsPermissions.ViewAgreementFinancials,
     ];
 
     /// <inheritdoc/>

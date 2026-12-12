@@ -1,8 +1,10 @@
+using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.Localization;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -28,6 +30,26 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<ICatalogManager<Agreement>>(provider => provider.GetRequiredService<AgreementManager>());
         services.TryAddScoped<IAgreementBalanceService, AgreementBalanceService>();
         services.TryAddScoped<AgreementLifecycle>();
+        services.TryAddScoped<AgreementTypeStore>();
+        services.TryAddScoped<ICatalog<AgreementType>>(provider => provider.GetRequiredService<AgreementTypeStore>());
+        services.TryAddScoped<AgreementTypeManager>();
+        services.TryAddScoped<IAgreementTypeManager>(provider => provider.GetRequiredService<AgreementTypeManager>());
+        services.TryAddScoped<ICatalogManager<AgreementType>>(provider => provider.GetRequiredService<AgreementTypeManager>());
+        services.TryAddScoped<IAgreementTypeService, AgreementTypeService>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>());
+
+        if (!services.Any(descriptor => descriptor.ServiceType == typeof(IAgreementKind) && descriptor.ImplementationInstance is AgreementKindDefinition { Name: AgreementKinds.RecurringService }))
+        {
+            services
+                .AddAgreementKind(AgreementKinds.RecurringService, LocalizationSource.Create("Recurring service", typeof(AgreementsServiceCollectionExtensions)), LocalizationSource.Create("Services billed each period, such as managed services per device.", typeof(AgreementsServiceCollectionExtensions)))
+                .AddAgreementKind(AgreementKinds.BlockHours, LocalizationSource.Create("Block of hours", typeof(AgreementsServiceCollectionExtensions)), LocalizationSource.Create("A block of prepaid hours used until it runs out.", typeof(AgreementsServiceCollectionExtensions)))
+                .AddAgreementKind(AgreementKinds.Retainer, LocalizationSource.Create("Retainer", typeof(AgreementsServiceCollectionExtensions)), LocalizationSource.Create("An amount of money each period, drawn by the work billed under it.", typeof(AgreementsServiceCollectionExtensions)))
+                .AddAgreementKind(AgreementKinds.PerIncident, LocalizationSource.Create("Per incident", typeof(AgreementsServiceCollectionExtensions)), LocalizationSource.Create("A number of incidents, each ticket solved under it counting one.", typeof(AgreementsServiceCollectionExtensions)))
+                .AddAgreementKind(AgreementKinds.TimeAndMaterials, LocalizationSource.Create("Time and materials", typeof(AgreementsServiceCollectionExtensions)), LocalizationSource.Create("Work and materials billed as they are used.", typeof(AgreementsServiceCollectionExtensions)))
+                .AddAgreementKind(AgreementKinds.FixedPrice, LocalizationSource.Create("Fixed price", typeof(AgreementsServiceCollectionExtensions)), LocalizationSource.Create("A fixed price billed by milestones.", typeof(AgreementsServiceCollectionExtensions)))
+                .AddAgreementKind(AgreementKinds.Umbrella, LocalizationSource.Create("Umbrella", typeof(AgreementsServiceCollectionExtensions)), LocalizationSource.Create("Covers what no other agreement of the account covers; it always ranks last.", typeof(AgreementsServiceCollectionExtensions)));
+        }
+
         services.AddNumberSequence();
 
         return services;

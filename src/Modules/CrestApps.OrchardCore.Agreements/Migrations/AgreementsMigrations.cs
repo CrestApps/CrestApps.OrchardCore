@@ -21,16 +21,26 @@ internal sealed class AgreementsMigrations : DataMigration
     {
         await AgreementsIndexSchema.CreateAsync(SchemaBuilder);
 
-        return 1;
+        // A new tenant has no earlier hours; the step finds nothing and records that entitlements can be read.
+        await _steps.RequestAsync(AgreementEntitlementsStep.StepName);
+
+        return 3;
     }
 
     // PSA lane wp06
     public async Task<int> UpdateFrom1Async()
     {
-        // Writes each agreement's earlier hours as an entitlement beside them, with a verification report (D-19). On a
-        // new tenant it finds nothing and verifies at once.
+        // Writes each agreement's earlier hours as an entitlement beside them, with a verification report (D-19).
         await _steps.RequestAsync(AgreementEntitlementsStep.StepName);
 
         return 2;
+    }
+
+    // PSA lane wp06
+    public async Task<int> UpdateFrom2Async()
+    {
+        await AgreementsIndexSchema.AddKindAndTypeAsync(SchemaBuilder);
+
+        return 3;
     }
 }

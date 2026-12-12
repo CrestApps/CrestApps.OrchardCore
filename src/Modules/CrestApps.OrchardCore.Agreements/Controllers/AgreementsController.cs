@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.Core.Services;
@@ -29,6 +30,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     private const string IndexRouteName = "AgreementsIndex";
 
     private readonly ILocalClock _localClock;
+    private readonly IAgreementTypeManager _types;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementsController"/> class.
@@ -40,11 +42,13 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         IDisplayManager<Agreement> displayManager,
         INotifier notifier,
         ILocalClock localClock,
+        IAgreementTypeManager types,
         IHtmlLocalizer<AgreementsController> htmlLocalizer,
         IStringLocalizer<AgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
         _localClock = localClock;
+        _types = types;
     }
 
     /// <inheritdoc/>
@@ -84,6 +88,18 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
     {
         // The time zone the user sees times in: theirs, the site's, or the server's when neither is set.
         model.TimeZoneId ??= (await _localClock.GetLocalTimeZoneAsync())?.TimeZoneId;
+
+        // "New Agreement" from a type starts from its template.
+
+        if (Request.Query.TryGetValue("typeId", out var typeId) && !string.IsNullOrWhiteSpace(typeId) && await _types.FindByIdAsync(typeId.ToString().Trim()) is { } type)
+
+        {
+
+            AgreementTypeService.Apply(type, model);
+
+        }
+
+        
 
         if (Request.Query.TryGetValue("accountId", out var accountId) && !string.IsNullOrWhiteSpace(accountId))
         {

@@ -1,5 +1,8 @@
 using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using OrchardCore.Localization;
 using CrestApps.OrchardCore.Agreements.ViewModels;
 using CrestApps.OrchardCore.Core.Services;
 using Microsoft.AspNetCore.Http;
@@ -23,6 +26,8 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
     private readonly ITimeZoneSelectListProvider _timeZones;
     private readonly IContentManager _contentManager;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IEnumerable<IAgreementKind> _kinds;
+    private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IStringLocalizer S;
 
@@ -30,11 +35,15 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
         ITimeZoneSelectListProvider timeZones,
         IContentManager contentManager,
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IAgreementKind> kinds,
+        IStringLocalizerFactory localizerFactory,
         IStringLocalizer<AgreementDisplayDriver> stringLocalizer)
     {
         _timeZones = timeZones;
         _contentManager = contentManager;
         _httpContextAccessor = httpContextAccessor;
+        _kinds = kinds;
+        _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
 
@@ -76,6 +85,9 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             model.TimeZoneId = agreement.TimeZoneId;
             model.ExpiringNoticeDays = agreement.ExpiringNoticeDays;
             model.Notes = agreement.Notes;
+            model.Kind = agreement.Kind;
+            model.Currency = agreement.Currency;
+            model.Kinds = [.. _kinds.Select(kind => new SelectListItem(_localizerFactory.Localize(kind.DisplayName).Value, kind.Name, string.Equals(kind.Name, agreement.Kind, StringComparison.Ordinal)))];
             model.TimeZones = await _timeZones.GetTimeZoneOptionsAsync(agreement.TimeZoneId, _httpContextAccessor.HttpContext?.RequestAborted ?? default);
 
             if (!string.IsNullOrEmpty(agreement.AccountId) && await _contentManager.GetAsync(agreement.AccountId, VersionOptions.Latest) is { } account)
@@ -103,6 +115,11 @@ internal sealed class AgreementDisplayDriver : DisplayDriver<Agreement>
             ExpiringNoticeDays = model.ExpiringNoticeDays,
             Notes = model.Notes,
         });
+
+        agreement.Kind = string.IsNullOrWhiteSpace(model.Kind) ? null : model.Kind;
+
+        agreement.Currency = string.IsNullOrWhiteSpace(model.Currency) ? null : model.Currency.Trim().ToUpperInvariant();
+
 
         return Edit(agreement, context);
     }
