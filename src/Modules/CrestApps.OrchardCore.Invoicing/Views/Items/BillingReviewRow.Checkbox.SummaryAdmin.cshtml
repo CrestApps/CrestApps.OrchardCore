@@ -1,0 +1,6 @@
+@model ShapeViewModel<BillingReviewRow>
+
+<div class="form-check">
+    <input type="checkbox" class="form-check-input" value="@Model.Value.Item.ItemId" name="itemIds" id="itemIds-@Model.Value.Item.ItemId">
+    <label class="form-check-label" for="itemIds-@Model.Value.Item.ItemId">&nbsp;</label>
+</div>
