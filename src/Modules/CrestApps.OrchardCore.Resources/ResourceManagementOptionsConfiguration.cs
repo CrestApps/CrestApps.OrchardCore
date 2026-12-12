@@ -19,6 +19,24 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 )
             .SetVersion("1.0.0");
 
+        // A board of cards in columns (the Boards module's board page); the board's source decides each move.
+        _manifest
+            .DefineScript("crestapps-board")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/board.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/board.js"
+                )
+            .SetDependencies("Sortable", "bootstrap")
+            .SetVersion("1.0.0");
+
+        _manifest
+            .DefineStyle("crestapps-board")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/styles/board.min.css",
+                "~/CrestApps.OrchardCore.Resources/styles/board.css"
+                )
+            .SetVersion("1.0.0");
+
         _manifest
             .DefineScript("crestapps-conditions")
             .SetUrl(

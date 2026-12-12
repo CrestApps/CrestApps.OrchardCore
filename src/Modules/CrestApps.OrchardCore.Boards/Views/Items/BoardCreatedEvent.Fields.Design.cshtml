@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.Boards.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BoardCreatedEvent>
+
+<header><h4><i class="fa-solid fa-table-columns" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Board Created"])</h4></header>
+<p class="hint">@T["Starts when a board is created. Input: BoardId, BoardName, Source, OwnerId and SharedWithTeamId."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.Source))
+{
+    <p class="small mb-0">@T["Source: {0}", Model.Activity.Source]</p>
+}
