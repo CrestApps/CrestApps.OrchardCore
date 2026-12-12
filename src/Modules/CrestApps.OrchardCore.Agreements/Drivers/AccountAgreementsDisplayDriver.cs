@@ -1,6 +1,6 @@
 using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
-using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Agreements.ViewModels;
@@ -11,7 +11,6 @@ using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Display.ContentDisplay;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using YesSql;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Agreements.Drivers;
@@ -61,12 +60,7 @@ internal sealed class AccountAgreementsDisplayDriver : ContentDisplayDriver
         {
             var cancellationToken = _httpContextAccessor.HttpContext?.RequestAborted ?? default;
             var accountId = contentItem.ContentItemId;
-            var ids = (await _session.QueryIndex<AgreementIndex>(index => index.AccountId == accountId, collection: AgreementsConstants.CollectionName)
-                .OrderByDescending(index => index.Number)
-                .Take(MaxRows)
-                .ListAsync(cancellationToken))
-                .Select(index => index.ItemId)
-                .ToList();
+            var ids = await AccountAgreementQuery.ListIdsAsync(_session, accountId, MaxRows, cancellationToken);
             var rows = new List<(Agreement, AgreementBalance)>();
 
             foreach (var id in ids)
