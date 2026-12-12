@@ -1,0 +1,23 @@
+# PSA
+
+Professional services automation for a managed service provider, composed from the CrestApps building blocks. The
+module holds no logic another product could need; it adds no admin menu group.
+
+- The **Psa** setup recipe (`Recipes/psa.recipe.json`): a Service Desk desk with an impact and urgency priority matrix,
+  Incident, Service Request and Problem ticket types, business hours, Gold, Silver and Bronze service levels, Time
+  Tracker stages with Billable and Payable categories, work roles, a default rate card, 13 role templates and the
+  session policy.
+- **Settings > PSA** (`ManagePsaSettings`): the default Time Tracker stage per desk and the default time approval
+  period (`PsaSettings`).
+- **Get Started** (`/Admin/psa/get-started`, not in the menu): a checklist of what to set up, each step an
+  `IPsaChecklistStep` that links to its page and says whether its record exists.
+
+## Features
+
+| Feature | Id | Description |
+| --- | --- | --- |
+| PSA | `CrestApps.OrchardCore.Psa` | PSA settings and the Get Started checklist. Set up a site with the PSA recipe to get the defaults. |
+
+## Documentation
+
+See [PSA](../../CrestApps.Docs/docs/modules/psa.md) in the technical manual.

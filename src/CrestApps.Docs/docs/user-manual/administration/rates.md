@@ -1,0 +1,42 @@
+---
+sidebar_label: Rates
+title: Work roles and rate cards
+description: "Set what an hour of work is billed: work roles, rate cards for everyone or for one account, after-hours multipliers, and a preview of the rate of any piece of work."
+technical_manual:
+  - modules/rates
+---
+
+Rates decide what an hour of work is billed. Time Tracker, tickets and invoices all ask the same rates, so you set them in one place.
+
+| You need | |
+| --- | --- |
+| **Feature** | Rates |
+| **Permission** | **Manage work roles and rate cards** to add and change them; **View bill rates** to see them; **View cost rates** to see what a person's hour costs |
+| **Menu** | **Content** → **Rates** |
+
+<AskYourAdmin />
+
+## Add work roles
+
+1. Go to **Content** → **Rates** → **Work Roles** and select **Add Work Role**.
+2. Enter a short **Code**, such as `TECH`, and a **Name**, such as **Technician**.
+3. Select **Save**.
+
+To give a person a default role, open them under **Staff**, and choose it on the **Rates** card. Their time is billed at that role's rate when the work names no other role.
+
+## Add a rate card
+
+1. Go to **Content** → **Rates** → **Rate Cards** and select **Add Rate Card**.
+2. Choose who it is for: everyone (**Default**) or one account, the currency and the dates it is in force.
+3. Add a line per work role with its hourly rate. To bill a stage differently, such as after-hours work at one and a half times the rate, add a **Multiplier** line for that stage.
+4. Select **Save**. The card is a draft until you make it active.
+
+An account's own cards are on the **Service** tab of its page, where **Add Rate Card** starts a card for that account. An account's card wins over the default card.
+
+## Check a rate
+
+**Content** → **Rates** → **Rate Preview** shows what an hour of work is billed on a day, for a role, a stage and an account, and which card decided it. With **View cost rates** it also shows what the person's hour costs.
+
+## Import rate cards
+
+To load many cards at once, import a CSV or Excel file under **Content** → **Import**, choosing **Rate cards**. Each row is one line of a card. Only draft cards are created or changed, and a row that can't be used is listed with its reason.

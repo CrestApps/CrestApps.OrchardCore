@@ -11,7 +11,6 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -193,15 +192,12 @@ public sealed class PsaModuleTests
         stages.Setup(manager => manager.GetAllAsync(It.IsAny<CancellationToken>()))
             .Returns(() => ValueTask.FromResult<IEnumerable<TimeStage>>([new TimeStage { ItemId = "stage-1", Name = "Remote support", Enabled = true }]));
 
-        var localizer = new Mock<IStringLocalizer<PsaSettingsDisplayDriver>>();
-        localizer.Setup(l => l[It.IsAny<string>()]).Returns((string name) => new LocalizedString(name, name));
-
         return new PsaSettingsDisplayDriver(
             desks.Object,
             stages.Object,
             new HttpContextAccessor { HttpContext = new DefaultHttpContext { User = TestSecurity.User("pat") } },
             authorization,
-            localizer.Object);
+            RecipeRoundTrip.Localizer<PsaSettingsDisplayDriver>());
     }
 
     private static HashSet<string> KnownPermissionNames()

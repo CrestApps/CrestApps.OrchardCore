@@ -2,6 +2,8 @@
 @using CrestApps.OrchardCore.Psa.Models
 @using CrestApps.OrchardCore.Psa.ViewModels
 
+<p class="hint">@T["New to the PSA? The <a href=\"{0}\">Get Started</a> checklist lists what to set up first and what is done.", Url.RouteUrl("PsaGetStarted")]</p>
+
 <div class="mb-3">
     <label asp-for="TimeApprovalPeriod" class="form-label">@T["Time approval period"]</label>
     <select asp-for="TimeApprovalPeriod" class="form-select">
@@ -18,7 +20,7 @@
 
 @if (Model.Desks.Count == 0)
 {
-    <p class="text-muted">@T["No desk yet."]</p>
+    <p class="text-muted">@T["No desk yet. See <a href=\"{0}\">Get Started</a> for what to set up first.", Url.RouteUrl("PsaGetStarted")]</p>
 }
 
 @for (var i = 0; i < Model.Desks.Count; i++)
