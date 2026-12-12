@@ -40,6 +40,12 @@ public static class EmailChannelConstants
     public const string DeliveryEventsRoute = "api/omnichannel/email/events/{provider}";
 
     /// <summary>
+    /// The route the Gmail push subscription (Google Cloud Pub/Sub) posts to, relative to the tenant. Every call carries
+    /// the site's inbound webhook key.
+    /// </summary>
+    public const string GmailPushRoute = "api/omnichannel/email/gmail/push";
+
+    /// <summary>
     /// The stable technical name of the provider inbox handler that processes delivery events.
     /// </summary>
     public const string DeliveryEventsInboxHandlerName = "email-delivery-events";

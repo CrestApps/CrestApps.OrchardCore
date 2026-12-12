@@ -41,3 +41,14 @@ using OrchardCore.Modules.Manifest;
         OrchardCoreFeatureIds.Secrets,
     ]
 )]
+
+[assembly: Feature(
+    Id = EmailChannelConstants.Features.MicrosoftGraph,
+    Name = "Email from Microsoft Graph",
+    Description = "Receives the mail of a Microsoft 365 mailbox signed in with OAuth through Microsoft Graph: a change notification, its client state checked, asks for a delta query of the Inbox, and each new message goes through the inbound receiver; the cursor moves only once the mail is committed.",
+    Category = "Contact Center",
+    Dependencies =
+    [
+        EmailChannelConstants.Features.OAuth,
+    ]
+)]

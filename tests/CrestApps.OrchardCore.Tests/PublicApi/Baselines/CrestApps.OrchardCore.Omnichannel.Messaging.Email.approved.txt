@@ -9,6 +9,8 @@
         "CrestApps.OrchardCore.Omnichannel.Messaging.Email",
         "CrestApps.OrchardCore.DataConnectors.Http",
         "OrchardCore.Secrets"}, Description=@"Signs an email address in to its Microsoft 365 or Google mailbox with OAuth 2.0 instead of a password: the app registration is a Data Connection, the refresh token is kept in Orchard Core Secrets, IMAP and SMTP sign in with XOAUTH2, and a sign-in that stops working turns the mailbox off and tells the administrators.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth", Name="Email Mailbox Sign-In (OAuth)")]
+[assembly: OrchardCore.Modules.Manifest.Feature(Category="Contact Center", Dependencies=new string[] {
+        "CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth"}, Description=@"Receives the mail of a Microsoft 365 mailbox signed in with OAuth through Microsoft Graph: a change notification, its client state checked, asks for a delta query of the Inbox, and each new message goes through the inbound receiver; the cursor moves only once the mail is committed.", Id="CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph", Name="Email from Microsoft Graph")]
 [assembly: OrchardCore.Modules.Manifest.Module(Author="The CrestApps Team", Category="Contact Center", Description="Sends and receives email in the Omnichannel Messaging workspace.", Name="Email Messaging Channel", Version="3.0.0", Website="https://crestapps.com")]
 [assembly: OrchardCore.Modules.Manifest.ModuleMarker("CrestApps.OrchardCore.Omnichannel.Messaging.Email", "Module")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("CrestApps.OrchardCore.Tests")]
@@ -98,6 +100,13 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email
     public sealed class DataSourcesStartup : OrchardCore.Modules.StartupBase
     {
         public DataSourcesStartup() { }
+        public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
+    }
+    [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging.Email.MicrosoftGraph")]
+    public sealed class MicrosoftGraphStartup : OrchardCore.Modules.StartupBase
+    {
+        public MicrosoftGraphStartup() { }
+        public override void Configure(Microsoft.AspNetCore.Builder.IApplicationBuilder app, Microsoft.AspNetCore.Routing.IEndpointRouteBuilder routes, System.IServiceProvider serviceProvider) { }
         public override void ConfigureServices(Microsoft.Extensions.DependencyInjection.IServiceCollection services) { }
     }
     [OrchardCore.Modules.Feature("CrestApps.OrchardCore.Omnichannel.Messaging.Email.OAuth")]
@@ -214,6 +223,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         public string ProviderName { get; set; }
         [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
         public System.Collections.Generic.IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Providers { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.Collections.Generic.IList<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode> PushInboundModes { get; set; }
         public bool ResumeBulkSending { get; set; }
         public string SenderName { get; set; }
         public string Signature { get; set; }
@@ -277,6 +288,29 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels
         public string TenantId { get; set; }
         public bool UseForImap { get; set; }
         public bool UseForSmtp { get; set; }
+    }
+    public class EmailPushSourceViewModel
+    {
+        public EmailPushSourceViewModel() { }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string GmailPushUrl { get; set; }
+        public string GmailTopicName { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string GraphNotificationUrl { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public bool HasGmail { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public bool HasGraph { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundMode InboundMode { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public string LastError { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.DateTime? LastSucceededUtc { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public bool OAuthConnected { get; set; }
+        [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+        public System.DateTime? SubscriptionExpiresUtc { get; set; }
     }
     public class EmailQuarantineFiltersViewModel
     {
