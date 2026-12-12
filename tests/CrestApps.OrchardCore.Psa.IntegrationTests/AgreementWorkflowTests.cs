@@ -1,3 +1,4 @@
+using CrestApps.Core;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Billing;
 using CrestApps.OrchardCore.Agreements.Models;
@@ -128,6 +129,30 @@ public sealed class AgreementWorkflowTests
         // Assert
         Assert.Equal(created.Select(agreement => agreement.ItemId), decisions.Select(decision => decision.AgreementId));
         Assert.Equal(["e", "e", "e", "e", null, null, "e"], decisions.Select(decision => decision.EntitlementId));
+    }
+
+    [Fact]
+    public async Task Activate_WithBilling_StoresTheAgreementOnceWithItsPlan()
+    {
+        // Arrange: Billing syncs the recurring plan when an agreement turns active. Syncing inside the lifecycle's own
+        // unit of work once detached the agreement it saved next, which then stored a second copy of it.
+        var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing);
+        var agreement = await AgreementBillingTests.CreateDraftAsync(_host, tenant);
+
+        // Act
+        var activated = await _host.InTenantAsync(tenant, services => services.GetRequiredService<IAgreementLifecycleService>().ApplyAsync(agreement.ItemId, AgreementAction.Activate, TestContext.Current.CancellationToken));
+        var (copies, stored) = await _host.InTenantAsync(tenant, async services =>
+        {
+            var manager = services.GetRequiredService<IAgreementManager>();
+
+            return ((await manager.GetAllAsync(TestContext.Current.CancellationToken)).Count(item => item.ItemId == agreement.ItemId), await manager.FindByIdAsync(agreement.ItemId, TestContext.Current.CancellationToken));
+        });
+
+        // Assert
+        Assert.True(activated.Succeeded, string.Join(" ", activated.Errors));
+        Assert.Equal(1, copies);
+        Assert.Equal(AgreementStatus.Active, stored.Status);
+        Assert.True(stored.TryGet<AgreementBillingState>(out var state) && !string.IsNullOrEmpty(state.RecurringPlanId));
     }
 
     [Fact]

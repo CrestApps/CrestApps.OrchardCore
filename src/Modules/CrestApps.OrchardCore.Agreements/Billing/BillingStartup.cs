@@ -36,17 +36,12 @@ public sealed class BillingStartup : StartupBase
 }
 
 /// <summary>
-/// Keeps an agreement's recurring plan in step when its state changes or it is renewed.
+/// Keeps an agreement's recurring plan in step when its state changes or it is renewed. The sync runs after the
+/// request's work is saved, on the agreement read again: it saves the agreement and commits, and doing that inside the
+/// lifecycle's own unit of work would detach the agreement the lifecycle saves next, which then stores it twice.
 /// </summary>
 internal sealed class AgreementBillingObserver : IAgreementObserver
 {
-    private readonly IServiceProvider _services;
-
-    public AgreementBillingObserver(IServiceProvider services)
-    {
-        _services = services;
-    }
-
     public Task OnExpiringAsync(Agreement agreement, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
@@ -54,10 +49,37 @@ internal sealed class AgreementBillingObserver : IAgreementObserver
         => Task.CompletedTask;
 
     public Task OnStatusChangedAsync(Agreement agreement, AgreementStatus from, CancellationToken cancellationToken = default)
-        => _services.GetRequiredService<AgreementBillingService>().SyncAsync(agreement, cancellationToken);
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        AgreementBillingSync.Defer(agreement.ItemId);
+
+        return Task.CompletedTask;
+    }
 
     public Task OnRenewedAsync(Agreement agreement, Agreement renewal, CancellationToken cancellationToken = default)
-        => _services.GetRequiredService<AgreementBillingService>().SyncAsync(renewal, cancellationToken);
+    {
+        ArgumentNullException.ThrowIfNull(renewal);
+
+        AgreementBillingSync.Defer(renewal.ItemId);
+
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>
+/// Syncs an agreement's recurring plan once the current request's work is saved, in a scope of its own.
+/// </summary>
+internal static class AgreementBillingSync
+{
+    public static void Defer(string agreementId)
+        => ShellScope.AddDeferredTask(async scope =>
+        {
+            if (await scope.ServiceProvider.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId) is { } agreement)
+            {
+                await scope.ServiceProvider.GetRequiredService<AgreementBillingService>().SyncAsync(agreement);
+            }
+        });
 }
 
 /// <summary>
@@ -69,14 +91,7 @@ internal sealed class AgreementBillingHandler : CatalogEntryHandlerBase<Agreemen
     {
         if (context.Model.Status == AgreementStatus.Active && context.Model.Additions is { Count: > 0 })
         {
-            var agreementId = context.Model.ItemId;
-            ShellScope.AddDeferredTask(async scope =>
-            {
-                if (await scope.ServiceProvider.GetRequiredService<IAgreementManager>().FindByIdAsync(agreementId) is { } agreement)
-                {
-                    await scope.ServiceProvider.GetRequiredService<AgreementBillingService>().SyncAsync(agreement);
-                }
-            });
+            AgreementBillingSync.Defer(context.Model.ItemId);
         }
 
         return Task.CompletedTask;
