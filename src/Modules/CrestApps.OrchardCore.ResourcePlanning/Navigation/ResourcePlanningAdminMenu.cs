@@ -1,0 +1,38 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Localization;
+using OrchardCore.Navigation;
+
+namespace CrestApps.OrchardCore.ResourcePlanning.Navigation;
+
+/// <summary>
+/// Adds Capacity Profiles to the Workforce menu (decision D-16: resource planning is a work queue of Workforce), and
+/// the resource planning defaults under Settings.
+/// </summary>
+internal sealed class ResourcePlanningAdminMenu : AdminNavigationProvider
+{
+    internal readonly IStringLocalizer S;
+
+    public ResourcePlanningAdminMenu(IStringLocalizer<ResourcePlanningAdminMenu> stringLocalizer)
+    {
+        S = stringLocalizer;
+    }
+
+    protected override ValueTask BuildAsync(NavigationBuilder builder)
+    {
+        builder.Add(S["Workforce"], workforce => workforce
+            .Add(S["Capacity Profiles"], S["Capacity Profiles"].PrefixPosition("41"), profiles => profiles
+                .Id("resourcePlanningCapacityProfiles")
+                .Action("Index", "CapacityProfiles", ResourcePlanningConstants.Features.ResourcePlanning)
+                .Permission(ResourcePlanningPermissions.ManageCapacityProfiles)
+                .LocalNav()));
+
+        builder.Add(S["Settings"], settings => settings
+            .Add(S["Resource Planning"], S["Resource Planning"].PrefixPosition(), planning => planning
+                .Id("resourcePlanningSettings")
+                .Action("Index", "Admin", new RouteValueDictionary { { "area", "OrchardCore.Settings" }, { "groupId", ResourcePlanningConstants.SettingsGroupId } })
+                .Permission(ResourcePlanningPermissions.ManageCapacityProfiles)
+                .LocalNav()));
+
+        return ValueTask.CompletedTask;
+    }
+}

@@ -16,6 +16,32 @@ public static class ResourcePlanningConstants
     public const int MaxWorkItems = 5000;
 
     /// <summary>
+    /// The group of the site settings of Resource Planning.
+    /// </summary>
+    public const string SettingsGroupId = "resource-planning";
+
+    /// <summary>
+    /// The most days a capacity request covers.
+    /// </summary>
+    public const int MaxDays = 400;
+
+    /// <summary>
+    /// The names of the recipe and deployment steps.
+    /// </summary>
+    public static class RecipeSteps
+    {
+        /// <summary>
+        /// Capacity profiles.
+        /// </summary>
+        public const string CapacityProfiles = "CapacityProfiles";
+
+        /// <summary>
+        /// Allocations.
+        /// </summary>
+        public const string Allocations = "Allocations";
+    }
+
+    /// <summary>
     /// The local time a contract day starts at, when a timed absence is set against it.
     /// </summary>
     public static readonly TimeOnly ContractDayStart = new(9, 0);

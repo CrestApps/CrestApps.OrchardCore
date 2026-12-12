@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+
+@model ResourcePlanningTaskViewModel
+
+<p class="hint">@T["Sets a person's contracted hours on their capacity profile, a day's or a week's, making the profile when they have none."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="StaffMember" class="ocat-label">@T["Staff member"]</label>
+    <div class="ocat-end">
+        <input asp-for="StaffMember" class="form-control code" />
+        <span class="hint">@T["The staff member's id. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Hours" class="ocat-label">@T["Hours"]</label>
+    <div class="ocat-end">
+        <input asp-for="Hours" class="form-control code" />
+        <span class="hint">@T["The contracted hours, such as 7.5. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Per" class="ocat-label">@T["Per"]</label>
+    <div class="ocat-end">
+        <input asp-for="Per" class="form-control code" />
+        <span class="hint">@T["Day or Week. Liquid."]</span>
+    </div>
+</div>

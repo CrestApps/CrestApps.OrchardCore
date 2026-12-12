@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.ResourcePlanning;
 using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Staff;
@@ -21,6 +22,9 @@ using OrchardCore.Modules.Manifest;
     [
         StaffConstants.Features.Staff,
         WorkforceConstants.Features.Workforce,
+
+        // The holidays people keep are the closed dates of a Business Hours schedule.
+        BusinessHoursConstants.Features.BusinessHours,
         ResourcesConstants.Feature.Area,
     ]
 )]

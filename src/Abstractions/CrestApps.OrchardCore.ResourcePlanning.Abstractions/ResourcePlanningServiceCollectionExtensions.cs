@@ -29,4 +29,21 @@ public static class ResourcePlanningServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers a capacity input source: what a building block knows of people's working time or of what takes it
+    /// away (shifts, time off, holidays, absences).
+    /// </summary>
+    /// <typeparam name="TSource">The source.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddCapacityInputSource<TSource>(this IServiceCollection services)
+        where TSource : class, ICapacityInputSource
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICapacityInputSource, TSource>());
+
+        return services;
+    }
 }
