@@ -99,6 +99,17 @@ public interface ITimeTrackerService
     Task<TimeTrackerResult> SetBilledAsync(string entryId, string invoiceId, string lineId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Changes the work role an entry is done as; the change and the reason are kept with it.
+    /// </summary>
+    /// <param name="entryId">The entry.</param>
+    /// <param name="workRoleId">The work role, or <see langword="null"/> for the person's default.</param>
+    /// <param name="actor">Who changes it.</param>
+    /// <param name="reason">Why; required.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The outcome.</returns>
+    Task<TimeTrackerResult> SetWorkRoleAsync(string entryId, string workRoleId, string actor, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Finds an entry.
     /// </summary>
     /// <param name="entryId">The entry.</param>
@@ -175,6 +186,101 @@ public interface ITimeEntryChargeResolver
     /// <returns>The record, or an empty reference when this resolver doesn't know the entry's source or it counts
     /// against nothing.</returns>
     Task<RecordRef> ResolveAsync(TimeEntry entry, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// What a new time entry gets when it doesn't say: the work role and the stage.
+/// </summary>
+public sealed class TimeEntryDefaults
+{
+    /// <summary>
+    /// Gets or sets the work role, or <see langword="null"/> when this provider has none.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the stage, or <see langword="null"/> when this provider has none.
+    /// </summary>
+    public string StageId { get; set; }
+}
+
+/// <summary>
+/// Supplies what a new time entry gets when it doesn't say, such as the stage a ticket's desk records work in, or the
+/// work role the person bills as. The time tracker asks every provider, lowest <see cref="Order"/> first, while it
+/// creates an entry, and each value is taken from the first provider that has one: the module the time is logged on
+/// (a ticket, a project task) comes before the person's own default. Register one with
+/// <c>services.AddTimeEntryDefaultsProvider&lt;T&gt;()</c>.
+/// </summary>
+public interface ITimeEntryDefaultsProvider
+{
+    /// <summary>
+    /// Gets the order the provider is asked in; lower first. Providers of the record the time is logged on use
+    /// <see cref="TimeEntryDefaultsOrder.Subject"/>, providers of the person <see cref="TimeEntryDefaultsOrder.Person"/>.
+    /// </summary>
+    int Order { get; }
+
+    /// <summary>
+    /// Finds the defaults of an entry being created.
+    /// </summary>
+    /// <param name="entry">The entry, with its person, source and source ref.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The defaults this provider knows, or <see langword="null"/>.</returns>
+    Task<TimeEntryDefaults> GetDefaultsAsync(TimeEntry entry, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// The orders of <see cref="ITimeEntryDefaultsProvider"/>.
+/// </summary>
+public static class TimeEntryDefaultsOrder
+{
+    /// <summary>
+    /// A provider of the record the time is logged on, such as a ticket or a project task.
+    /// </summary>
+    public const int Subject = 0;
+
+    /// <summary>
+    /// A provider of the person, such as their default work role.
+    /// </summary>
+    public const int Person = 100;
+}
+
+/// <summary>
+/// A work role people can pick on a time entry.
+/// </summary>
+/// <param name="Id">The work role's id.</param>
+/// <param name="Name">The name people see.</param>
+/// <param name="Active">Whether it can be chosen for new time.</param>
+public sealed record TimeEntryWorkRole(string Id, string Name, bool Active);
+
+/// <summary>
+/// Lists the work roles a time entry can be done as, for the entry editor; the module that owns work roles registers
+/// it. Without one, entries have no work role field.
+/// </summary>
+public interface ITimeEntryWorkRoles
+{
+    /// <summary>
+    /// Lists the work roles.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The work roles, by name.</returns>
+    Task<IReadOnlyList<TimeEntryWorkRole>> ListAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Says when a person's time in a span may not change, such as when its period is submitted or approved. The time
+/// tracker asks every lock before it adds, inserts, changes or removes time kept here.
+/// </summary>
+public interface ITimeEntryLock
+{
+    /// <summary>
+    /// Finds why a person's time in a span may not change.
+    /// </summary>
+    /// <param name="userId">The person.</param>
+    /// <param name="startUtc">The start of the span, in UTC.</param>
+    /// <param name="endUtc">The end of the span, in UTC.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>Why, for the person who tried, or <see langword="null"/> when it may change.</returns>
+    Task<string> FindLockAsync(string userId, DateTime startUtc, DateTime endUtc, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

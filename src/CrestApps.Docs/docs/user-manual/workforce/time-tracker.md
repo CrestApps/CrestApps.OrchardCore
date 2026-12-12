@@ -32,6 +32,8 @@ Go to **Time Tracker** → **My Time**. Choose a stage in the list and select **
 
 Go to **Time Tracker** → **Time Entries**, find the entry by user name, stage or day, and select **Edit**. Change the stage, the start or the end, and enter the **Reason**. The entry keeps what it was, who changed it and why, and the Audit Trail records it when it is on. To add time that wasn't recorded, select **Add time**; to remove an entry, enter a reason under **Remove this time**. Time can't overlap other time of the same person.
 
+With Rates on, an entry has a **Work role**, the kind of work it is billed as. New time gets the person's default work role from their staff record; choose another on the entry, or **The person's default**. Filter the list by work role, and with Time Approval on, by approval (Open, Submitted, Approved or Posted). Submitted time can't be changed until its period is recalled, and a change to approved time is recorded as a reversal: see [Time Approval](./time-approval.md).
+
 ## Time from the time clock
 
 With the Workforce time clock on, the punches of a worker whose team uses a time clock policy keep their day here: their **Time Entries** say **From the Time Clock**, open read-only, and are corrected with punches on the worker's timesheet. Their **My Time** says their time is kept by the time clock and shows its buttons, **Clock in**, **Start break**, **Start meal**, the matching **End** buttons and **Clock out**, the same as in My Work. A worker whose team has no time clock policy has no clock to punch, so they clock in and switch stages on My Time as anyone else does. See [Time Clock](./time-clock.md).

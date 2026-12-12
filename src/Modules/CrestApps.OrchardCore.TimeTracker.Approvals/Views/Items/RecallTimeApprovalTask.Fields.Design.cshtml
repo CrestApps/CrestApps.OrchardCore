@@ -1,0 +1,12 @@
+@using CrestApps.OrchardCore.TimeTracker.Approvals.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RecallTimeApprovalTask>
+
+<header><h4><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Recall Time Approval"])</h4></header>
+<p class="hint">@T["Recalls a submitted or approved time approval; refused once one of its billable items is on an invoice."]</p>
+@if (!string.IsNullOrEmpty(Model.Activity.ApprovalId))
+{
+    <p class="small mb-0">@T["Time approval: {0}", Model.Activity.ApprovalId]</p>
+}

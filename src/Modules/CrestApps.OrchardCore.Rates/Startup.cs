@@ -19,6 +19,8 @@ using CrestApps.OrchardCore.Rates.Workflows;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Staff.Models;
+using CrestApps.OrchardCore.TimeTracker;
+using CrestApps.OrchardCore.TimeTracker.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +62,8 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<StaffMember, StaffWorkRoleDisplayDriver>();
         services.AddPartyDirectory();
         services.AddRateScope<PartyRateScopeProvider>(RatesConstants.ScopeKinds.Party, LocalizationSource.Create<Startup>("Account"));
+        services.AddTimeEntryDefaultsProvider<StaffWorkRoleTimeEntryDefaults>();
+        services.AddScoped<ITimeEntryWorkRoles, TimeEntryWorkRoles>();
         services.AddNavigationProvider<RatesAdminMenu>();
     }
 }

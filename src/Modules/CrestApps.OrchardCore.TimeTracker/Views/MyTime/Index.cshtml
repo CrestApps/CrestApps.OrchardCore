@@ -181,4 +181,10 @@
             </div>
         }
     </div>
+    @if (Context.RequestServices.GetService(typeof(ITimeApprovalService)) is not null)
+    {
+        <div class="card-footer">
+            <a href="@Url.Content("~/Admin/time/my/week")" class="btn btn-primary btn-sm">@T["Review and Submit My Week"]</a>
+        </div>
+    }
 </div>

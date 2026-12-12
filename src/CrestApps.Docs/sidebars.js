@@ -255,6 +255,7 @@ const sidebars = {
                 'user-manual/workforce/shift-planning',
                 'user-manual/workforce/time-off',
                 'user-manual/workforce/time-tracker',
+                'user-manual/workforce/time-approval',
                 'user-manual/workforce/labor-rules',
                 'user-manual/workforce/time-clock',
                 'user-manual/workforce/reports-and-automation',
@@ -782,6 +783,7 @@ const sidebars = {
                 'modules/dispatch',
                 'modules/or-tools',
                 'modules/time-tracker',
+                'modules/time-approval',
             ],
         },
         {

@@ -283,6 +283,7 @@
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.OrTools\CrestApps.OrchardCore.OrTools.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.WorkOrders\CrestApps.OrchardCore.WorkOrders.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.TimeTracker\CrestApps.OrchardCore.TimeTracker.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.TimeTracker.Approvals\CrestApps.OrchardCore.TimeTracker.Approvals.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Geo\CrestApps.OrchardCore.Geo.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Geo.AzureMaps\CrestApps.OrchardCore.Geo.AzureMaps.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\..\src\Modules\CrestApps.OrchardCore.Geo.GoogleMaps\CrestApps.OrchardCore.Geo.GoogleMaps.csproj" PrivateAssets="none" />

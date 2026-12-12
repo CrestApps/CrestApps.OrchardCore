@@ -78,7 +78,8 @@ public sealed class TimeEntriesController : Controller
             to = TimeTrackerTimeZone.ToUtc(day.AddDays(1), zone);
         }
 
-        var query = TimeEntryListQuery.Build(_session, form.Q, form.StageId, from, to);
+        TimeEntryApprovalState? approvalState = Enum.TryParse<TimeEntryApprovalState>(form.ApprovalState, out var state) ? state : null;
+        var query = TimeEntryListQuery.Build(_session, form.Q, form.StageId, from, to, workRoleId: form.WorkRoleId, approvalState: approvalState);
         var pager = new Pager(pagerParameters, pagerOptions.Value);
         var count = await query.CountAsync(HttpContext.RequestAborted);
         var page = await query.OrderByDescending(index => index.StartUtc).Skip(pager.GetStartIndex()).Take(pager.PageSize).ListAsync(HttpContext.RequestAborted);
@@ -86,6 +87,19 @@ public sealed class TimeEntriesController : Controller
 
         form.CanManage = canManage;
         form.StageOptions = [.. stages.Values.OrderBy(stage => stage.Position).ThenBy(stage => stage.Name, StringComparer.CurrentCultureIgnoreCase).Select(stage => new SelectListItem(stage.Name, stage.ItemId, stage.ItemId == form.StageId))];
+        form.WorkRoleOptions = [.. (await WorkRolesAsync()).Select(role => new SelectListItem(role.Name, role.Id, role.Id == form.WorkRoleId))];
+
+        // Periods are approved only with Time Approval on, which locks entries.
+        if (HttpContext.RequestServices.GetServices<ITimeEntryLock>().Any())
+        {
+            form.ApprovalStateOptions =
+            [
+                new SelectListItem(H["Open"].Value, nameof(TimeEntryApprovalState.Open), approvalState == TimeEntryApprovalState.Open),
+                new SelectListItem(H["Submitted"].Value, nameof(TimeEntryApprovalState.Submitted), approvalState == TimeEntryApprovalState.Submitted),
+                new SelectListItem(H["Approved"].Value, nameof(TimeEntryApprovalState.Approved), approvalState == TimeEntryApprovalState.Approved),
+                new SelectListItem(H["Posted"].Value, nameof(TimeEntryApprovalState.Posted), approvalState == TimeEntryApprovalState.Posted),
+            ];
+        }
         var rows = new List<TimeEntryRow>();
 
         foreach (var entry in page)
@@ -139,6 +153,8 @@ public sealed class TimeEntriesController : Controller
             model.Start = TimeTrackerTimeZone.ToLocal(entry.StartUtc, zone);
             model.End = entry.EndUtc is { } end ? TimeTrackerTimeZone.ToLocal(end, zone) : null;
             model.Note = entry.Note;
+            model.WorkRoleId = entry.WorkRoleId;
+            model.ApprovalState = entry.ApprovalState;
             model.IsOpen = entry.IsOpen;
             model.Changes = [.. entry.Changes];
             model.ExternalClock = await KeptByAsync(entry);
@@ -171,6 +187,7 @@ public sealed class TimeEntriesController : Controller
         if (!string.IsNullOrEmpty(form.Id) && await _tracker.FindAsync(form.Id, HttpContext.RequestAborted) is { } existing)
         {
             form.UserName = existing.UserName;
+            form.ApprovalState = existing.ApprovalState;
             form.IsOpen = existing.IsOpen;
             form.Changes = [.. existing.Changes];
         }
@@ -201,11 +218,33 @@ public sealed class TimeEntriesController : Controller
 
                 result = user is null
                     ? TimeTrackerResult.Fail(H["Choose whose time it is."].Value)
-                    : await _tracker.AddAsync(new TimeEntry { UserId = form.UserId, UserName = (HttpContext.RequestServices.GetService<IDisplayNameProvider>() is { } names ? await names.GetAsync(user, HttpContext.RequestAborted) : null) ?? user.UserName, StageId = form.StageId, StartUtc = start, EndUtc = end, Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim(), Source = TimeTrackerConstants.Sources.Manager }, User.Identity?.Name, form.Reason, HttpContext.RequestAborted);
+                    : await _tracker.AddAsync(new TimeEntry { UserId = form.UserId, UserName = (HttpContext.RequestServices.GetService<IDisplayNameProvider>() is { } names ? await names.GetAsync(user, HttpContext.RequestAborted) : null) ?? user.UserName, StageId = form.StageId, WorkRoleId = string.IsNullOrWhiteSpace(form.WorkRoleId) ? null : form.WorkRoleId, StartUtc = start, EndUtc = end, Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim(), Source = TimeTrackerConstants.Sources.Manager }, User.Identity?.Name, form.Reason, HttpContext.RequestAborted);
+            }
+            else if (form.ApprovalState is TimeEntryApprovalState.Approved or TimeEntryApprovalState.Posted
+                && HttpContext.RequestServices.GetService<ITimeApprovalService>() is { } approvals)
+            {
+                // Approved time is corrected by a reversal: the change is kept with the entry and its billing follows.
+                result = await _authorizationService.AuthorizeAsync(User, TimeTrackerPermissions.ApproveTime)
+                    ? await approvals.ReverseAsync(new TimeEntryReversal
+                    {
+                        EntryId = form.Id,
+                        StageId = form.StageId,
+                        StartUtc = start,
+                        EndUtc = end,
+                        Note = form.Note,
+                        WorkRoleId = string.IsNullOrWhiteSpace(form.WorkRoleId) ? null : form.WorkRoleId,
+                        Reason = form.Reason,
+                    }, User, HttpContext.RequestAborted)
+                    : TimeTrackerResult.Fail(H["Only people who approve time correct approved time."].Value);
             }
             else
             {
                 result = await _tracker.UpdateAsync(form.Id, form.StageId, start, end, form.Note, User.Identity?.Name, form.Reason, HttpContext.RequestAborted);
+
+                if (result.Succeeded && form.WorkRoleOptions.Count > 0)
+                {
+                    result = await _tracker.SetWorkRoleAsync(form.Id, form.WorkRoleId, User.Identity?.Name, form.Reason, HttpContext.RequestAborted);
+                }
             }
 
             foreach (var error in result.Errors)
@@ -260,7 +299,16 @@ public sealed class TimeEntriesController : Controller
             .OrderBy(stage => stage.Position)
             .ThenBy(stage => stage.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(stage => new SelectListItem(stage.Name, stage.ItemId, stage.ItemId == model.StageId))];
+        model.WorkRoleOptions = [.. (await WorkRolesAsync())
+            .Where(role => role.Active || role.Id == model.WorkRoleId)
+            .Select(role => new SelectListItem(role.Name, role.Id, role.Id == model.WorkRoleId))];
     }
+
+    // The work roles time can be done as, when a module has them.
+    private async Task<IReadOnlyList<TimeEntryWorkRole>> WorkRolesAsync()
+        => HttpContext.RequestServices.GetService<ITimeEntryWorkRoles>() is { } workRoles
+            ? await workRoles.ListAsync(HttpContext.RequestAborted)
+            : [];
 
     // The clock that keeps an entry, when it is kept by another one.
     private async Task<ExternalTimeClockInfo> KeptByAsync(TimeEntry entry)

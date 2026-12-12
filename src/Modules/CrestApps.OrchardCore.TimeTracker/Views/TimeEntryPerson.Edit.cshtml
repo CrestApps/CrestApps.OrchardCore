@@ -38,3 +38,16 @@
         <span asp-validation-for="StageId" class="text-danger"></span>
     </div>
 </div>
+@if (Model.WorkRoleOptions.Count > 0)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="WorkRoleId">
+        <label asp-for="WorkRoleId" class="ocat-label">@T["Work role"]</label>
+        <div class="ocat-end">
+            <select asp-for="WorkRoleId" asp-items="Model.WorkRoleOptions" class="form-select">
+                <option value="">@T["The person's default"]</option>
+            </select>
+            <span class="hint">@T["What the time is done as; it decides the rate the time is billed at."]</span>
+            <span asp-validation-for="WorkRoleId" class="text-danger"></span>
+        </div>
+    </div>
+}

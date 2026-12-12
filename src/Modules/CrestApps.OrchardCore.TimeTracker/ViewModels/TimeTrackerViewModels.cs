@@ -114,10 +114,32 @@ public class TimeEntriesListViewModel
     public string Day { get; set; }
 
     /// <summary>
+    /// Gets or sets the work role filter.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the approval state filter, the name of a <see cref="TimeEntryApprovalState"/>.
+    /// </summary>
+    public string ApprovalState { get; set; }
+
+    /// <summary>
     /// Gets or sets the stages to filter by.
     /// </summary>
     [BindNever]
     public IList<SelectListItem> StageOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the work roles to filter by; empty when there are none.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> WorkRoleOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the approval states to filter by; empty when periods aren't approved.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> ApprovalStateOptions { get; set; } = [];
 
     /// <summary>
     /// Gets or sets whether the user can add time.
@@ -207,6 +229,23 @@ public class TimeEntryEditViewModel
     /// </summary>
     [BindNever]
     public IList<SelectListItem> StageOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the work role the time is done as; empty for the person's default.
+    /// </summary>
+    public string WorkRoleId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the work roles to choose from; empty when there are none, which hides the field.
+    /// </summary>
+    [BindNever]
+    public IList<SelectListItem> WorkRoleOptions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets where the entry is in its period's approval.
+    /// </summary>
+    [BindNever]
+    public TimeEntryApprovalState ApprovalState { get; set; }
 
     /// <summary>
     /// Gets or sets the time zone.

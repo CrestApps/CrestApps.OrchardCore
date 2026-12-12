@@ -1,0 +1,3 @@
+@model ShapeViewModel<TimeApprovalDetailViewModel>
+
+@await DisplayAsync(await New.TimeApprovalDays(Days: Model.Value.Days, TimeZoneId: Model.Value.Approval.TimeZoneId))
