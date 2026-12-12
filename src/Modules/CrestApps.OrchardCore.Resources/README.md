@@ -22,3 +22,7 @@ Limit how often a visitor may post with an Orchard Core Rate Limits group on the
 ## Documentation
 
 See [Resources](../../CrestApps.Docs/docs/modules/resources.md) in the technical manual.
+
+## Record links
+
+Typed links between records of any modules (`IRecordLinkService`, kinds registered with `AddRecordLinkKind`), stored in this feature's `RecordLinks` collection, with the `RecordLinks` view component, a `RecordLinks` recipe step, a **Record links** deployment step and data source, and the **Record Link Created**/**Record Link Removed** workflow events and **Link Records**/**Unlink Records** tasks. See [Record links](../../CrestApps.Docs/docs/modules/resources.md#record-links).
