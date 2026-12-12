@@ -41,6 +41,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Security.Permissions;
+using OrchardCore.Users.Events;
 using OrchardCore.Workflows.Helpers;
 
 namespace CrestApps.OrchardCore.Accounts;
@@ -71,6 +72,17 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<AccountsAdminMenu>();
         services.AddShapeTableProvider<AccountPageShapeTableProvider>();
         AddAccountPageSections(services);
+
+        // Account health: the modules that own the data give signals; the score and the child accounts' roll-up show
+        // in the Overview tab, and the weights live under Settings > Accounts.
+        services.TryAddScoped<IAccountHealthService, AccountHealthService>();
+        services.TryAddScoped<IAccountChildAccounts, ContainedChildAccounts>();
+        services.TryAddScoped<AccountRollUpService>();
+        services.AddScoped<IContentDisplayDriver, AccountHealthDisplayDriver>();
+        services.AddSiteDisplayDriver<AccountHealthSettingsDisplayDriver>();
+        services.AddNavigationProvider<AccountSettingsAdminMenu>();
+        services.AddPermissionProvider<AccountsPermissionProvider>();
+        services.AddSiteSettingsPermission(AccountSettingsAdminMenu.GroupId, AccountsPermissions.ManageAccountSettings);
     }
 
     // The sections of the account page. The modules that fill a section use its name; the titles and icons live here
@@ -127,6 +139,20 @@ public sealed class MembersStartup : StartupBase
         services.AddNavigationProvider<AccountMembersAccountMenu>();
         services.AddPersonalDataContributor<AccountInvitationsPersonalDataContributor>();
         services.AddSingleton<IBackgroundTask, AccountInvitationExpiryBackgroundTask>();
+    }
+}
+
+/// <summary>
+/// Requires two-factor sign-in of the members of an account that asks for it.
+/// </summary>
+[Feature(AccountsConstants.MembersFeature)]
+[RequireFeatures(OrchardCoreFeatureIds.Users2FA)]
+public sealed class MembersTwoFactorStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ITwoFactorAuthenticationHandler, AccountTwoFactorAuthenticationHandler>();
     }
 }
 
@@ -189,6 +215,9 @@ public sealed class TeamStartup : StartupBase
     {
         services.AddContentPart<AccountTeamPart>()
             .UseDisplayDriver<AccountTeamPartDisplayDriver>();
+
+        // Notices addressed to "the account manager" or "the account team" go to the users of these staff members.
+        services.TryAddScoped<IAccountTeamResolver, AccountTeamResolver>();
 
         services.AddDataMigration<AccountTeamMigrations>();
     }

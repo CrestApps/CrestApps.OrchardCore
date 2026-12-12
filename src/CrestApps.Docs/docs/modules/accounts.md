@@ -209,6 +209,8 @@ var account = await accountMemberService.FindAccountAsync(userId);
 var member = account?.Get<AccountMembersPart>()?.FindMember(userId);
 ```
 
+An account can **Require two-factor sign-in for this account's portal users** (on the Members tab of its editor, `AccountMembersPart.RequireTwoFactor`). When Orchard Core's two-factor sign-in is enabled, a member without a second factor is then sent to set one up before going on.
+
 ### Invitations
 
 An account admin invites people by e-mail instead of asking an administrator to add them. `IAccountInvitationService`
@@ -257,6 +259,21 @@ The Accounts feature registers `AccountBillingProfileSource`, the first source o
 address. It reads the published account, or its latest version while it was never published. Modules that keep more
 about an account add a source of their own after it: [Accounts B2B](accounts-b2b.md#billing-profile) adds the tax
 number, the billing e-mail and the terms.
+
+## Account health
+
+The account page's Overview tab shows the account's **health**: a score from 0 to 100 with the signals it comes from, each with its own score and reason. Modules add signals through `IAccountHealthSignalProvider`; each reads only what the person looking at the page may see, so two people can see different scores.
+
+| Signal | From | Score |
+| --- | --- | --- |
+| Open tickets | [Tickets](./tickets.md) | 100, less 10 for each open ticket of the account. |
+| Service level targets | Tickets | The share of targets met in the last 30 days. |
+| Satisfaction | Tickets | The average satisfaction rating of the last 90 days, from 1 to 5, as 0 to 100. |
+| Overdue invoices | [Invoicing](../invoicing-and-billing.md) | The share of open invoices that are not yet due. Needs `ViewInvoices`. |
+
+The score is the weighted average of the signals an account has; an account without any shows no health. Every signal weighs 1 until you change it under **Settings > Accounts**, from 0 (left out) to 10, with the `ManageAccountSettings` permission.
+
+An account with accounts under it also shows them, each with its score and reasons, so a parent account sees its open tickets and receivables at a glance. Only the accounts the viewer may view are listed.
 
 ## Account e-mail domains
 
@@ -371,8 +388,8 @@ An account's members and locations are parts of the account, so they travel with
 <YouTube video="accounts-b2b-administration" title="Video of the permissions of the Account type on a role" start={136} end={186} />
 
 Accounts use Orchard Core's content permissions. The `Account` type is securable, so a role can be given rights to
-accounts alone. Choosing an account's members also needs `ManageAccountMembers`.
+accounts alone. Choosing an account's members also needs `ManageAccountMembers`. Changing the weights of account health needs `ManageAccountSettings`.
 
 ## Account Team
 
-The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`).
+The **Account Team** feature (`CrestApps.OrchardCore.Accounts.Team`, needs [Staff](./staff.md)) adds the `AccountTeamPart` to the Account type: an **owner** (the account manager or sales rep who answers for the account) and the rest of the **account team**, both picked from staff with the `StaffPicker`. The account page shows them in its Overview tab, with links to their staff pages. The part's values are staff member ids (`OwnerStaffId`, `TeamStaffIds`). Other modules notify the account manager or the team through `IAccountTeamResolver`, which turns the owner or the team into the user ids of those staff members.

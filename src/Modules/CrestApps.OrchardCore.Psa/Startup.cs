@@ -1,0 +1,49 @@
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Psa.Drivers;
+using CrestApps.OrchardCore.Psa.Navigation;
+using CrestApps.OrchardCore.Psa.Services;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using OrchardCore.DisplayManagement.Handlers;
+using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using OrchardCore.Security.Permissions;
+
+namespace CrestApps.OrchardCore.Psa;
+
+/// <summary>
+/// The PSA feature: Settings > PSA, its permission, and the Get Started checklist.
+/// </summary>
+public sealed class Startup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddPermissionProvider<PsaPermissionProvider>();
+        services.AddSiteDisplayDriver<PsaSettingsDisplayDriver>();
+        services.AddSiteSettingsPermission(PsaConstants.SettingsGroupId, PsaPermissions.ManagePsaSettings);
+        services.AddNavigationProvider<PsaSettingsAdminMenu>();
+
+        services.AddScoped<PsaChecklist>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, CompanyProfileChecklistStep>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, EmailChecklistStep>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, BusinessHoursChecklistStep>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, ServiceLevelsChecklistStep>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, StagesAndRatesChecklistStep>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, AccountsChecklistStep>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, StaffChecklistStep>());
+    }
+}
+
+/// <summary>
+/// The agreements step of the Get Started checklist, when Agreements is enabled.
+/// </summary>
+[RequireFeatures(AgreementsConstants.Features.Agreements)]
+public sealed class AgreementsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IPsaChecklistStep, AgreementsChecklistStep>());
+    }
+}

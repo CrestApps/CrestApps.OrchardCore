@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Rates.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<WorkRoleChangedEvent>
+
+<header><h4><i class="fa-solid fa-id-badge" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Work Role Changed"])</h4></header>
+<p class="hint">@T["Starts when a work role is added, changed or removed. Input: WorkRoleId, Code, Name, Active and Change (Created, Updated or Deleted)."]</p>

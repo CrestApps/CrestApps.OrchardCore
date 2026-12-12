@@ -1,0 +1,394 @@
+{
+  "name": "Psa",
+  "displayName": "PSA",
+  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, the PSA role templates, and the session and sign-in policy (30 minutes idle, 12 hours at most, two-factor sign-in for finance, security and cross-account permissions). After setup, open Settings > PSA and follow the Get Started checklist.",
+  "author": "CrestApps",
+  "website": "https://crestapps.com",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [
+    "default",
+    "psa"
+  ],
+  "tags": [
+    "psa",
+    "msp",
+    "service desk"
+  ],
+  "steps": [
+    {
+      "name": "feature",
+      "enable": [
+        "OrchardCore.Admin",
+        "OrchardCore.ContentFields",
+        "OrchardCore.ContentTypes",
+        "OrchardCore.Contents",
+        "OrchardCore.Features",
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Liquid",
+        "OrchardCore.Lists",
+        "OrchardCore.Navigation",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Settings",
+        "OrchardCore.Taxonomies",
+        "OrchardCore.Themes",
+        "OrchardCore.Title",
+        "OrchardCore.Users",
+        "OrchardCore.Users.2FA",
+        "OrchardCore.Users.2FA.AuthenticatorApp",
+        "TheAdmin",
+        "TheTheme",
+        "CrestApps.OrchardCore.Accounts",
+        "CrestApps.OrchardCore.Accounts.Team",
+        "CrestApps.OrchardCore.Accounts.Members",
+        "CrestApps.OrchardCore.Users.SessionPolicy",
+        "CrestApps.OrchardCore.BusinessHours",
+        "CrestApps.OrchardCore.ServiceLevels",
+        "CrestApps.OrchardCore.Staff",
+        "CrestApps.OrchardCore.Tickets",
+        "CrestApps.OrchardCore.TimeTracker",
+        "CrestApps.OrchardCore.Rates",
+        "CrestApps.OrchardCore.Psa"
+      ]
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": "TheTheme"
+    },
+    {
+      "name": "Settings",
+      "SessionPolicySettings": {
+        "IdleMinutes": 30,
+        "AbsoluteHours": 12,
+        "TwoFactorPermissions": [
+          "ManageRates",
+          "ViewCostRates",
+          "ManageExchangeRates",
+          "ManageStaffPay",
+          "ViewSensitiveStaffData",
+          "ManageUsers",
+          "ManageRoles",
+          "ManageSessionPolicy",
+          "ManagePsaSettings",
+          "ManageAccountMembers",
+          "ViewAllTickets"
+        ],
+        "TwoFactorRoles": [
+          "Portal Administrator"
+        ]
+      }
+    },
+    {
+      "name": "BusinessHoursSchedules",
+      "Schedules": [
+        {
+          "ItemId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "Name": "Business hours",
+          "Enabled": true,
+          "Hours": {
+            "TimeZoneId": "America/New_York",
+            "Windows": [
+              { "Day": 1, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 2, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 3, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 4, "OpenMinute": 480, "CloseMinute": 1080 },
+              { "Day": 5, "OpenMinute": 480, "CloseMinute": 1080 }
+            ],
+            "DateExceptions": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "ServiceLevelPolicies",
+      "Policies": [
+        {
+          "ItemId": "jb9dajzyqvrydsn4kyffynh5jp",
+          "Name": "Gold",
+          "Scope": "Tickets",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "WarningPercent": 75,
+          "Targets": [
+            { "Metric": "FirstResponse", "Priority": "Urgent", "Minutes": 15 },
+            { "Metric": "Resolution", "Priority": "Urgent", "Minutes": 240 },
+            { "Metric": "FirstResponse", "Priority": "High", "Minutes": 30 },
+            { "Metric": "Resolution", "Priority": "High", "Minutes": 480 },
+            { "Metric": "FirstResponse", "Priority": "Normal", "Minutes": 60 },
+            { "Metric": "Resolution", "Priority": "Normal", "Minutes": 960 },
+            { "Metric": "FirstResponse", "Priority": "Low", "Minutes": 240 },
+            { "Metric": "Resolution", "Priority": "Low", "Minutes": 2400 }
+          ]
+        },
+        {
+          "ItemId": "d0exksntcw9v4a5hkhxegf31et",
+          "Name": "Silver",
+          "Scope": "Tickets",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "WarningPercent": 75,
+          "Targets": [
+            { "Metric": "FirstResponse", "Priority": "Urgent", "Minutes": 30 },
+            { "Metric": "Resolution", "Priority": "Urgent", "Minutes": 480 },
+            { "Metric": "FirstResponse", "Priority": "High", "Minutes": 60 },
+            { "Metric": "Resolution", "Priority": "High", "Minutes": 960 },
+            { "Metric": "FirstResponse", "Priority": "Normal", "Minutes": 240 },
+            { "Metric": "Resolution", "Priority": "Normal", "Minutes": 1920 },
+            { "Metric": "FirstResponse", "Priority": "Low", "Minutes": 480 },
+            { "Metric": "Resolution", "Priority": "Low", "Minutes": 4800 }
+          ]
+        },
+        {
+          "ItemId": "scdm0ehe4qwgptpkj52sks48sq",
+          "Name": "Bronze",
+          "Scope": "Tickets",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "WarningPercent": 75,
+          "Targets": [
+            { "Metric": "FirstResponse", "Priority": "Urgent", "Minutes": 60 },
+            { "Metric": "Resolution", "Priority": "Urgent", "Minutes": 960 },
+            { "Metric": "FirstResponse", "Priority": "High", "Minutes": 240 },
+            { "Metric": "Resolution", "Priority": "High", "Minutes": 1920 },
+            { "Metric": "FirstResponse", "Priority": "Normal", "Minutes": 480 },
+            { "Metric": "Resolution", "Priority": "Normal", "Minutes": 4800 },
+            { "Metric": "FirstResponse", "Priority": "Low", "Minutes": 960 },
+            { "Metric": "Resolution", "Priority": "Low", "Minutes": 9600 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TicketDesks",
+      "Desks": [
+        {
+          "ItemId": "z6de2c730mg13bfyxff0p8n68v",
+          "Name": "Service Desk",
+          "Description": "Incidents, service requests and problems from the accounts we look after.",
+          "Audience": "Customers",
+          "HoursScheduleId": "y96jjst8dvdydn9zp94kgpj3pg",
+          "ServiceLevelPolicyId": "d0exksntcw9v4a5hkhxegf31et",
+          "ReopenWindowDays": 7,
+          "AutoCloseDays": 4,
+          "AssignmentStrategy": "LeastLoaded",
+          "NotifyRequester": true,
+          "NotifyAssignee": true,
+          "PriorityMatrix": [
+            { "Impact": "High", "Urgency": "High", "PriorityName": "Urgent" },
+            { "Impact": "High", "Urgency": "Medium", "PriorityName": "High" },
+            { "Impact": "High", "Urgency": "Low", "PriorityName": "Normal" },
+            { "Impact": "Medium", "Urgency": "High", "PriorityName": "High" },
+            { "Impact": "Medium", "Urgency": "Medium", "PriorityName": "Normal" },
+            { "Impact": "Medium", "Urgency": "Low", "PriorityName": "Low" },
+            { "Impact": "Low", "Urgency": "High", "PriorityName": "Normal" },
+            { "Impact": "Low", "Urgency": "Medium", "PriorityName": "Low" },
+            { "Impact": "Low", "Urgency": "Low", "PriorityName": "Low" }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ContentDefinition",
+      "ContentTypes": [
+        {
+          "Name": "Incident",
+          "DisplayName": "Incident",
+          "Settings": {
+            "ContentTypeSettings": { "Stereotype": "Ticket", "Listable": false, "Creatable": false }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": { "DisplayName": "Subject", "Position": "1" },
+                "TitlePartSettings": { "Options": "EditableRequired" }
+              }
+            },
+            {
+              "PartName": "TicketPart",
+              "Name": "TicketPart",
+              "Settings": {
+                "ContentTypePartSettings": { "Position": "2" },
+                "TicketPartSettings": {
+                  "DefaultDeskId": "z6de2c730mg13bfyxff0p8n68v",
+                  "CustomerSubmittable": true,
+                  "PortalDescription": "Something stopped working or works worse than it should."
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "ServiceRequest",
+          "DisplayName": "Service request",
+          "Settings": {
+            "ContentTypeSettings": { "Stereotype": "Ticket", "Listable": false, "Creatable": false }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": { "DisplayName": "Subject", "Position": "1" },
+                "TitlePartSettings": { "Options": "EditableRequired" }
+              }
+            },
+            {
+              "PartName": "TicketPart",
+              "Name": "TicketPart",
+              "Settings": {
+                "ContentTypePartSettings": { "Position": "2" },
+                "TicketPartSettings": {
+                  "DefaultDeskId": "z6de2c730mg13bfyxff0p8n68v",
+                  "CustomerSubmittable": true,
+                  "PortalDescription": "Ask for something new: access, a device, software or a change to a setting."
+                }
+              }
+            }
+          ]
+        },
+        {
+          "Name": "Problem",
+          "DisplayName": "Problem",
+          "Settings": {
+            "ContentTypeSettings": { "Stereotype": "Ticket", "Listable": false, "Creatable": false }
+          },
+          "ContentTypePartDefinitionRecords": [
+            {
+              "PartName": "TitlePart",
+              "Name": "TitlePart",
+              "Settings": {
+                "ContentTypePartSettings": { "DisplayName": "Subject", "Position": "1" },
+                "TitlePartSettings": { "Options": "EditableRequired" }
+              }
+            },
+            {
+              "PartName": "TicketPart",
+              "Name": "TicketPart",
+              "Settings": {
+                "ContentTypePartSettings": { "Position": "2" },
+                "TicketPartSettings": {
+                  "DefaultDeskId": "z6de2c730mg13bfyxff0p8n68v",
+                  "CustomerSubmittable": false
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TimeTracker",
+      "Categories": [
+        { "ItemId": "zj01ejzfgpaj99tzy6m886k493", "name": "Billable", "code": "BILLABLE", "color": "#2b8a3e", "position": 10, "factor": 1, "enabled": true },
+        { "ItemId": "xrrfmjd5fyq5hpr219cqhn500a", "name": "Payable", "code": "PAYABLE", "color": "#1971c2", "position": 20, "factor": 1, "enabled": true }
+      ],
+      "Stages": [
+        { "ItemId": "y9n478s3xgs0wf68van69ecj8q", "name": "Remote support", "code": "REMOTE", "color": "#1971c2", "position": 10, "selfService": true, "enabled": true, "categories": [ "Billable", "Payable" ] },
+        { "ItemId": "z6xvkemxjfdj7eagx2a14a2psv", "name": "Onsite", "code": "ONSITE", "color": "#2b8a3e", "position": 20, "selfService": true, "enabled": true, "categories": [ "Billable", "Payable" ] },
+        { "ItemId": "hqgbrgjv6d8by13c40nrax393a", "name": "After hours", "code": "AFTERHOURS", "color": "#e8590c", "position": 30, "selfService": true, "enabled": true, "categories": [ "Billable", "Payable" ] },
+        { "ItemId": "0v5yq8skq0nt990r35qj918reb", "name": "Internal", "code": "INTERNAL", "color": "#868e96", "position": 40, "selfService": true, "enabled": true, "categories": [ "Payable" ] }
+      ]
+    },
+    {
+      "name": "WorkRoles",
+      "WorkRoles": [
+        { "ItemId": "wmkhemnw5239y5r6p8nbw6bb25", "Code": "TECH", "Name": "Technician", "Description": "First and second line support.", "Active": true },
+        { "ItemId": "hgdhnbzd7bneb42921rktyzb3q", "Code": "SENG", "Name": "Senior Engineer", "Description": "Escalations, projects and infrastructure.", "Active": true },
+        { "ItemId": "vt1fdr6m8j63ea0amvpy6tgmsy", "Code": "PM", "Name": "Project Manager", "Description": "Plans and runs projects.", "Active": true }
+      ]
+    },
+    {
+      "name": "RateCards",
+      "RateCards": [
+        {
+          "ItemId": "mn0gwxz6ntsyqbaxed1gb1v618",
+          "Name": "Standard rates",
+          "Description": "The rates for every account without a card of its own. After-hours work is billed at one and a half times the role's rate.",
+          "Currency": "USD",
+          "ScopeKind": "Default",
+          "EffectiveFrom": "2026-01-01",
+          "DefaultRate": 125,
+          "Status": "Active",
+          "Lines": [
+            { "WorkRoleCode": "TECH", "Kind": "Fixed", "Value": 125 },
+            { "WorkRoleCode": "SENG", "Kind": "Fixed", "Value": 175 },
+            { "WorkRoleCode": "PM", "Kind": "Fixed", "Value": 150 },
+            { "TimeStageCode": "AFTERHOURS", "Kind": "Multiplier", "Value": 1.5 }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "Service Desk Agent",
+          "Description": "Works the tickets of their teams: replies, notes and time.",
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "ListContent", "ViewContent" ]
+        },
+        {
+          "Name": "Service Manager",
+          "Description": "Runs the service desk: every ticket, assignment, boards, service levels and business hours.",
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent" ]
+        },
+        {
+          "Name": "Dispatcher",
+          "Description": "Assigns tickets to the right people.",
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime" ]
+        },
+        {
+          "Name": "Field Technician",
+          "Description": "Works the tickets assigned to them, on site or remotely.",
+          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime" ]
+        },
+        {
+          "Name": "Project Manager",
+          "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent" ]
+        },
+        {
+          "Name": "Resource Manager",
+          "Description": "Keeps staff, their time and their availability.",
+          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates" ]
+        },
+        {
+          "Name": "Account Manager",
+          "Description": "Looks after accounts: their records, tickets and rates.",
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates" ]
+        },
+        {
+          "Name": "Sales",
+          "Description": "Wins and grows accounts.",
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewBillRates" ]
+        },
+        {
+          "Name": "Finance",
+          "Description": "Bills, pays and reports: rates, costs, exchange rates and time.",
+          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports" ]
+        },
+        {
+          "Name": "Executive",
+          "Description": "Sees how the business is doing.",
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent" ]
+        },
+        {
+          "Name": "PSA Administrator",
+          "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates and staff.",
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers" ]
+        },
+        {
+          "Name": "Portal User",
+          "Description": "A person at an account who signs in to the portal. The portal's permissions come with the portal.",
+          "Permissions": []
+        },
+        {
+          "Name": "Portal Administrator",
+          "Description": "A person at an account who manages its portal users. The portal's permissions come with the portal.",
+          "Permissions": []
+        }
+      ]
+    }
+  ]
+}

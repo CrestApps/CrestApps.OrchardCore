@@ -1,0 +1,4 @@
+@model ShapeViewModel<RateCard>
+
+<a asp-action="Edit" asp-controller="RateCards" asp-route-id="@Model.Value.ItemId">@Model.Value.Name</a>
+<span class="text-muted small ms-1">@Model.Value.Currency</span>

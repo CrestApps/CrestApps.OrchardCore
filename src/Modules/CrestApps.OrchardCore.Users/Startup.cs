@@ -10,9 +10,11 @@ using CrestApps.OrchardCore.Users.Filters;
 using CrestApps.OrchardCore.Users.Indexes;
 using CrestApps.OrchardCore.Users.Migrations;
 using CrestApps.OrchardCore.Users.Models;
+using CrestApps.OrchardCore.Users.Navigation;
 using CrestApps.OrchardCore.Users.Recipes;
 using CrestApps.OrchardCore.Users.Schemas;
 using CrestApps.OrchardCore.Users.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
@@ -35,6 +37,7 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Users;
+using OrchardCore.Users.Events;
 using OrchardCore.Users.Handlers;
 using OrchardCore.Users.Models;
 using OrchardCore.Users.Services;
@@ -255,5 +258,23 @@ public sealed class EmailCodeSignInStartup : StartupBase
     {
         services.AddScoped<EmailSignInCodes>();
         services.AddDisplayDriver<LoginForm, EmailCodeLoginFormDisplayDriver>();
+    }
+}
+
+/// <summary>
+/// The session and sign-in policy: idle and absolute session limits on the sign-in cookie, and two-factor sign-in for
+/// the holders of chosen permissions and roles.
+/// </summary>
+[Feature(UsersConstants.Feature.SessionPolicy)]
+public sealed class SessionPolicyStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddPermissionProvider<SessionPolicyPermissionProvider>();
+        services.AddSiteDisplayDriver<SessionPolicySettingsDisplayDriver>();
+        services.AddSiteSettingsPermission(SessionPolicySettingsDisplayDriver.GroupId, UserPermissions.ManageSessionPolicy);
+        services.AddNavigationProvider<SessionPolicyAdminMenu>();
+        services.AddScoped<ITwoFactorAuthenticationHandler, SessionPolicyTwoFactorHandler>();
+        services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, SessionPolicyCookieOptions>();
     }
 }

@@ -249,6 +249,38 @@ only to users who hold the Orchard Core `ManageMedia` permission. See the
 
 Adds **Email me a sign-in code** to the login form (`EmailCodeLoginFormDisplayDriver`) and the pages `sign-in/email` (`EmailSignIn`) and `sign-in/email/code`. `EmailSignInCodes` keeps a SHA-256 hash of each six-digit code in `IDistributedCache`, per tenant, for ten minutes and five tries, and limits sends to three per email and ten per client address every fifteen minutes. The request page answers the same way for any email, and the code page is rendered from the post, so the email is never in a URL. Users who are disabled, locked out or have two-factor authentication on are not signed in by a code. A successful code confirms the user's email. It depends on Orchard Core Users and Email.
 
+## Session Policy
+
+| | |
+| --- | --- |
+| **Feature Name** | Session Policy |
+| **Feature ID** | `CrestApps.OrchardCore.Users.SessionPolicy` |
+
+Ends sessions that sit idle or last too long, and has the holders of chosen permissions and roles sign in with two factors. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission. It depends on Orchard Core Users, Roles and Two-Factor Authentication.
+
+| Setting | What it does |
+| --- | --- |
+| **Idle minutes** | After this many minutes without a request, people sign in again. 0 for no limit. |
+| **Absolute hours** | After this many hours since signing in, people sign in again, however active they were. 0 for no limit. |
+| **Permissions** | People who hold one of these permissions, through any of their roles, must sign in with two factors. An administrator holds them all. |
+| **Roles** | Members of these roles must sign in with two factors. |
+
+The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued. Two-factor sign-in goes through Orchard Core's own feature: the policy is an `ITwoFactorAuthenticationHandler`, so a person it names who has no second factor yet is sent to the security page to set one up before going on. Other modules add handlers of their own; [Account Members](./accounts.md#account-members) adds **Require two-factor sign-in for this account's portal users** on the account.
+
+The `Settings` recipe step sets the policy:
+
+```json
+{
+  "name": "Settings",
+  "SessionPolicySettings": {
+    "IdleMinutes": 30,
+    "AbsoluteHours": 12,
+    "TwoFactorPermissions": [ "ManageRates", "ViewCostRates" ],
+    "TwoFactorRoles": [ "Portal Administrator" ]
+  }
+}
+```
+
 ## User pictures for other modules
 
 `IUserAvatarProvider` gives the address of a user's picture. The User Avatars feature registers one, and the user search (`IUserSearchService`) fills `UserSearchResult.AvatarUrl` from it, so modules show faces (for example the staff organization chart) without knowing where pictures are kept.

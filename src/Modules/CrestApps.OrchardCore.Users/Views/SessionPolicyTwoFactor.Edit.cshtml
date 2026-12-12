@@ -1,0 +1,13 @@
+@model CrestApps.OrchardCore.Users.ViewModels.SessionPolicySettingsViewModel
+
+<p class="hint">@T["People who hold one of these permissions, or are in one of these roles, set up a second factor, such as an authenticator app, before they can go on. An administrator holds every permission. Two-factor sign-in must be enabled on the site."]</p>
+
+<div class="mb-3">
+    <label asp-for="TwoFactorPermissions" class="form-label">@T["Permissions"]</label>
+    <select asp-for="TwoFactorPermissions" asp-items="Model.Permissions" class="form-select" multiple size="12"></select>
+</div>
+
+<div class="mb-3">
+    <label asp-for="TwoFactorRoles" class="form-label">@T["Roles"]</label>
+    <select asp-for="TwoFactorRoles" asp-items="Model.Roles" class="form-select" multiple size="8"></select>
+</div>

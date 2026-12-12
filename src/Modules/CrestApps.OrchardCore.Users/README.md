@@ -10,6 +10,7 @@ Provides user components core services
 | User Display Name | `CrestApps.OrchardCore.Users.DisplayName` | Provides a way to change how the user name is displayed. |
 | Sign in with an email code | `CrestApps.OrchardCore.Users.EmailCodeSignIn` | Lets people sign in with a code emailed to them instead of a password. Accounts with two-factor sign-in keep using their password. |
 | User Avatar | `CrestApps.OrchardCore.Users.Avatars` | Provides a way to display an avatar for each user. |
+| Session Policy | `CrestApps.OrchardCore.Users.SessionPolicy` | Ends sessions that sit idle or last too long, and has the holders of chosen permissions and roles sign in with two factors. Set it under Settings > Security > Session Policy. |
 
 Enable a feature under **Configuration > Features**, or with the `Feature` step of a recipe.
 
@@ -21,6 +22,8 @@ Enabling a feature of this module enables the features it depends on:
 - `OrchardCore.Users`
 - `OrchardCore.Email`
 - `OrchardCore.Media`
+- `OrchardCore.Users.2FA`
+- `OrchardCore.Roles`
 
 ## Extension points
 
