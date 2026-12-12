@@ -7,6 +7,10 @@ using CrestApps.OrchardCore.Invoicing.Core.Indexes;
 using CrestApps.OrchardCore.Invoicing.Migrations;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.ServiceLevels;
+using CrestApps.OrchardCore.ServiceLevels.Core.Indexes;
+using CrestApps.OrchardCore.ServiceLevels.Models;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tickets;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
@@ -86,9 +90,10 @@ internal sealed class IsolationWorld : IAsyncDisposable
                 await TicketIndexSchema.CreateAsync(schema);
                 await AgreementsIndexSchema.CreateAsync(schema);
                 await new InvoicingMigrations { SchemaBuilder = schema }.CreateAsync();
+                await ServiceLevelsIndexSchema.CreateAsync(schema);
             },
-            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider()],
-            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName]);
+            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider(), new ServiceLevelTimerIndexProvider()],
+            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName, ServiceLevelsConstants.CollectionName]);
 
         var world = new IsolationWorld(harness);
 
@@ -147,6 +152,12 @@ internal sealed class IsolationWorld : IAsyncDisposable
                 await session.SaveAsync(Ticket($"ticket-{letter}2", side, portalUser));
                 await session.SaveAsync(Ticket($"ticket-{letter}3", side, "member-" + letter));
 
+                // A completed service-level target of each ticket, for the attainment data set.
+                foreach (var number in new[] { 1, 2, 3 })
+                {
+                    await session.SaveAsync(Timer($"ticket-{letter}{number}"), false, ServiceLevelsConstants.CollectionName, TestContext.Current.CancellationToken);
+                }
+
                 // Invoices: one issued to the account, and a draft the customer must not see yet (still the account's).
                 await session.SaveAsync(Invoice($"invoice-{letter}1", side, issued: true), false, InvoicingConstants.CollectionName, TestContext.Current.CancellationToken);
                 await session.SaveAsync(Invoice($"invoice-{letter}2", side, issued: false), false, InvoicingConstants.CollectionName, TestContext.Current.CancellationToken);
@@ -184,6 +195,19 @@ internal sealed class IsolationWorld : IAsyncDisposable
 
         return item;
     }
+
+    private static ServiceLevelTimer Timer(string ticketId)
+        => new()
+        {
+            ItemId = "timer-" + ticketId,
+            Subject = new RecordRef(TicketsConstants.RecordKind, ticketId),
+            Metric = ServiceLevelMetrics.Resolution,
+            State = ServiceLevelTimerState.Completed,
+            StartedUtc = CalendarTestHarness.Now.AddHours(-2),
+            EndedUtc = CalendarTestHarness.Now,
+            TargetSeconds = 3600,
+            ElapsedSeconds = 1800,
+        };
 
     private Invoice Invoice(string id, string side, bool issued)
     {

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using OrchardCore.DataSources;
 using OrchardCore.Modules;
 using YesSql;
 
@@ -29,6 +30,7 @@ internal static class IsolationProbes
         yield return new PortalTicketListProbe(organization: true);
         yield return new MyInvoicesProbe();
         yield return new AccountAgreementsTabProbe();
+        yield return new TicketAttainmentDataSetProbe();
     }
 
     /// <summary>
@@ -127,6 +129,75 @@ internal static class IsolationProbes
 
             return await AccountAgreementQuery.ListIdsAsync(services.GetRequiredService<ISession>(), IsolationWorld.AccountOf(user.Side), 25, TestContext.Current.CancellationToken);
         }
+    }
+
+    /// <summary>
+    /// The ticket service level attainment data set (WP04-T05): the reader's ticket scope, then the rows of the tickets in
+    /// it.
+    /// </summary>
+    internal sealed class TicketAttainmentDataSetProbe : IIsolationProbe
+    {
+        public string Name => "Tickets: service level attainment data set";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            var session = services.GetRequiredService<ISession>();
+            var authorization = services.GetRequiredService<IAuthorizationService>();
+            var definitions = new Mock<global::OrchardCore.ContentManagement.Metadata.IContentDefinitionManager>();
+            definitions.Setup(value => value.ListTypeDefinitionsAsync()).ReturnsAsync([]);
+            var access = new global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketReportAccess(
+                new DefaultTicketAccessService(authorization, Desks(), services),
+                session,
+                Desks(),
+                Empty<TicketStatus>(),
+                Empty<TicketPriority>(),
+                Mock.Of<global::CrestApps.OrchardCore.Tickets.Services.ITicketCategoryService>(),
+                definitions.Object);
+            var dataSet = new global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketServiceLevelAttainmentReportDataSet(session, authorization, access, services, global::CrestApps.OrchardCore.Tests.Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketServiceLevelAttainmentReportDataSet>());
+            var table = await new ProbeDataSource(dataSet).ReadRowsAsync(new global::OrchardCore.DataSources.DataSourceQuery
+            {
+                DataSet = global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketServiceLevelAttainmentReportDataSet.DataSetName,
+                Fields = new HashSet<string>(StringComparer.Ordinal),
+                MaxRows = 100,
+                Context = new global::OrchardCore.DataSources.DataSourceContext { User = user.Principal },
+            }, 100, TestContext.Current.CancellationToken);
+            var ticketField = table.Fields.Select((field, index) => (field.Name, index)).FirstOrDefault(field => field.Name == global::CrestApps.OrchardCore.Tickets.Reports.DataSources.TicketReportDataSets.TicketIdField, (null, -1)).index;
+
+            if (ticketField < 0)
+            {
+                return [];
+            }
+
+            return [.. table.Rows.Select(row => row[ticketField]?.ToString()).Distinct(StringComparer.Ordinal)];
+        }
+    }
+
+    // Reads one data set as a data source does.
+    private sealed class ProbeDataSource : global::OrchardCore.DataSources.RecordDataSource, global::OrchardCore.DataSources.IDataSource
+    {
+        private readonly global::OrchardCore.DataSources.IRecordDataSet[] _dataSets;
+
+        public ProbeDataSource(params global::OrchardCore.DataSources.IRecordDataSet[] dataSets)
+        {
+            _dataSets = dataSets;
+        }
+
+        public static string Name => "IsolationProbe";
+
+        public static global::OrchardCore.Localization.LocalizationSource DisplayName { get; } = global::OrchardCore.Localization.LocalizationSource.Create<ProbeDataSource>("Isolation probe");
+
+        public static global::OrchardCore.Localization.LocalizationSource Description { get; } = global::OrchardCore.Localization.LocalizationSource.Create<ProbeDataSource>("Isolation probe");
+
+        protected override IEnumerable<global::OrchardCore.DataSources.IRecordDataSet> DataSets => _dataSets;
+    }
+
+    private static ICatalog<T> Empty<T>()
+        where T : global::CrestApps.Core.Models.CatalogItem
+    {
+        var catalog = new Mock<ICatalog<T>>();
+        catalog.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        return catalog.Object;
     }
 
     private static ICatalog<TicketDesk> Desks()
