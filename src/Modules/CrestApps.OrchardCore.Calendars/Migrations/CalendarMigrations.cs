@@ -11,7 +11,7 @@ internal sealed class CalendarMigrations : DataMigration
         await CalendarIndexSchema.CreateAsync(SchemaBuilder);
         await CreateReportIndexAsync();
 
-        return 3;
+        return 4;
     }
 
     // The categories events are put in.
@@ -28,6 +28,14 @@ internal sealed class CalendarMigrations : DataMigration
         await CreateReportIndexAsync();
 
         return 3;
+    }
+
+    // The column that finds the parts of a resource calendar, such as the fields of a ground.
+    public async Task<int> UpdateFrom3Async()
+    {
+        await CalendarIndexSchema.AddParentAsync(SchemaBuilder);
+
+        return 4;
     }
 
     private Task<bool> CreateReportIndexAsync()

@@ -124,7 +124,9 @@ The calendar's owner and calendar administrators always manage it.
 
 Tick **Limit overlapping events** for a calendar that can only hold so much at once, and set **Events that may overlap**: 1 for a room, the number of desks for an office. A busy event is then refused when the calendar is already full at that time. Room and equipment calendars start with a limit of 1, and office calendars with 20.
 
-Free events, and kinds of events that don't count (such as a team's **Out of office**), never fill the calendar.
+Free events, and kinds of events that don't count (such as a team's **Out of office**), never fill the calendar. An event takes one place unless its **Places it takes** says more.
+
+For a room or a piece of equipment, **Part of** chooses the room or piece of equipment it belongs to, such as the ground a field is part of. Booking the whole then blocks every part, and booking a part blocks the whole; parts side by side don't block each other. A calendar that has parts lists them under **Parts**. Deleting a calendar keeps its parts and moves them up to the calendar it was part of.
 
 ## Add and change events
 
@@ -155,6 +157,7 @@ The event editor has three sections: **General**, **Repeat** and **Attendees**.
 | **Location**, **Description** | Where and what. |
 | **Status** | **Confirmed**, **Tentative** or **Cancelled**. |
 | **Show as** | **Busy**, or **Free** for an event that is shown but leaves the time free for other plans. |
+| **Places it takes** | How many places the event takes of a calendar that limits overlapping events, and of each room or piece of equipment it books, such as 3 desks of an office. Usually 1. |
 | **Visibility** | **Same as the calendar**, **Public**, or **Private: others see only that the time is busy**. |
 | **Color** | Tick **Use its own color** to pick a color for this event only. |
 
@@ -202,6 +205,8 @@ A kind of event that needs approval, such as time off on a calendar of employees
 <YouTube video="calendars-rooms-and-equipment" title="Video of booking or closing a room on its own calendar" start={147} end={176} />
 
 With Resource Calendars on, add a **Room** or **Equipment** calendar for each room or item. To book one, invite it under **Rooms and equipment** on any event, or add a **Booking** directly on the room's calendar. A room takes one booking at a time, so a second booking for the same time is refused, and the editor stays open with a message that names the room and the time that is taken, such as "Boardroom is already booked at 11/10/2026 10:30 AM." A booking that the room has declined doesn't count.
+
+A space that splits into smaller ones, such as a ground with several fields or a hall with courts, is a calendar for the whole and one for each part with **Part of** set to the whole (see [Overlaps](#overlaps)). A booking of the whole ground is refused while any field is booked, and a field can't be booked while the whole ground is, with a message such as "Field 1 isn't free at 11/10/2026 10:30 AM: Ground is booked then." Two fields can be booked at the same time.
 
 Office calendars work the same way with their desk count: once that many people are in the office or have booked a desk at the same time, the next one is refused.
 

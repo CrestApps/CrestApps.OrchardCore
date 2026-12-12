@@ -27,7 +27,8 @@ public sealed class CreateCalendarEventTool : CalendarAIToolBase
         "calendarId": { "type": "string", "description": "The calendar to add to. Leave out for the user's personal calendar." },
         "location": { "type": "string" },
         "description": { "type": "string" },
-        "attendees": { "type": "array", "items": { "type": "string" }, "description": "Emails, or user:{userId} for users of the site." }
+        "attendees": { "type": "array", "items": { "type": "string" }, "description": "Emails, or user:{userId} for users of the site." },
+        "capacityUnits": { "type": "integer", "minimum": 1, "description": "How many places the event takes of a calendar that limits overlapping events, such as 3 desks of an office. Leave out for 1." }
       },
       "required": ["title", "start"],
       "additionalProperties": false
@@ -70,6 +71,7 @@ public sealed class CreateCalendarEventTool : CalendarAIToolBase
             Location = Read(arguments, "location"),
             Description = Read(arguments, "description"),
             Attendees = ReadList(arguments, "attendees"),
+            CapacityUnits = CalendarToolSupport.ReadInt(arguments, "capacityUnits"),
         }, calendarEvent, errors);
 
         if (errors.Count > 0)

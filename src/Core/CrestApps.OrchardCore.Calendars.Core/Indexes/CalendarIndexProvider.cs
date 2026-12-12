@@ -34,6 +34,7 @@ public sealed class CalendarIndexProvider : IndexProvider<Calendar>
                 SourceId = calendar.SourceId,
                 FeedToken = calendar.FeedToken,
                 Enabled = calendar.Enabled,
+                ParentCalendarId = calendar.ParentCalendarId,
             });
 
         context.For<CalendarShareIndex>()
