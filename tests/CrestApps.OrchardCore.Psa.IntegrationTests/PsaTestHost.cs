@@ -21,7 +21,9 @@ namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 /// <see cref="PsaDatabase"/>).
 /// </summary>
 /// <remarks>
-/// The Psa setup recipe comes with WP03; until then a tenant is set up blank and given the features a test names.
+/// A tenant is set up from the Psa setup recipe (<see cref="PsaConstants.RecipeName"/>), as a new PSA site would be, so it
+/// has the service desk, service levels, stages, work roles, rate card and role templates; a test that needs a bare
+/// tenant asks for the Blank recipe with <see cref="CreateTenantFromRecipeAsync"/>.
 /// </remarks>
 public sealed class PsaTestHost : IAsyncLifetime
 {
@@ -95,13 +97,28 @@ public sealed class PsaTestHost : IAsyncLifetime
         => ShellHost.TryGetSettings(name, out var settings) ? settings : null;
 
     /// <summary>
-    /// Creates a tenant with a new name, sets it up blank with an administrator (<see cref="AdminUserName"/>,
-    /// <see cref="AdminPassword"/>) and enables the features.
+    /// The name of Orchard Core's Blank setup recipe.
+    /// </summary>
+    public const string BlankRecipeName = "Blank";
+
+    /// <summary>
+    /// Creates a tenant with a new name, sets it up from the Psa recipe with an administrator
+    /// (<see cref="AdminUserName"/>, <see cref="AdminPassword"/>) and enables the features.
     /// </summary>
     /// <param name="features">The ids of the features to enable; their dependencies come along.</param>
     /// <returns>The tenant.</returns>
-    public async Task<PsaTenant> CreateTenantAsync(params string[] features)
+    public Task<PsaTenant> CreateTenantAsync(params string[] features)
+        => CreateTenantFromRecipeAsync(PsaConstants.RecipeName, features);
+
+    /// <summary>
+    /// Creates a tenant with a new name, sets it up from a setup recipe with an administrator and enables the features.
+    /// </summary>
+    /// <param name="recipeName">The name of the setup recipe, such as <see cref="BlankRecipeName"/>.</param>
+    /// <param name="features">The ids of the features to enable; their dependencies come along.</param>
+    /// <returns>The tenant.</returns>
+    public async Task<PsaTenant> CreateTenantFromRecipeAsync(string recipeName, params string[] features)
     {
+        ArgumentException.ThrowIfNullOrEmpty(recipeName);
         ArgumentNullException.ThrowIfNull(features);
 
         var name = $"Psa{Guid.NewGuid():N}"[..15];
@@ -116,19 +133,30 @@ public sealed class PsaTestHost : IAsyncLifetime
             await ShellHost.UpdateShellSettingsAsync(settings);
         }
 
-        return await SetupTenantAsync(name, features);
+        return await SetupTenantFromRecipeAsync(name, recipeName, features);
     }
 
     /// <summary>
-    /// Sets up an existing, uninitialized tenant blank with an administrator and enables the features. Use it for the
-    /// Default tenant when a test drives the site at <see cref="BaseAddress"/>.
+    /// Sets up an existing, uninitialized tenant from the Psa recipe with an administrator and enables the features.
+    /// Use it for the Default tenant when a test drives the site at <see cref="BaseAddress"/>.
     /// </summary>
     /// <param name="name">The tenant name.</param>
     /// <param name="features">The ids of the features to enable; their dependencies come along.</param>
     /// <returns>The tenant.</returns>
-    public async Task<PsaTenant> SetupTenantAsync(string name, params string[] features)
+    public Task<PsaTenant> SetupTenantAsync(string name, params string[] features)
+        => SetupTenantFromRecipeAsync(name, PsaConstants.RecipeName, features);
+
+    /// <summary>
+    /// Sets up an existing, uninitialized tenant from a setup recipe with an administrator and enables the features.
+    /// </summary>
+    /// <param name="name">The tenant name.</param>
+    /// <param name="recipeName">The name of the setup recipe, such as <see cref="BlankRecipeName"/>.</param>
+    /// <param name="features">The ids of the features to enable; their dependencies come along.</param>
+    /// <returns>The tenant.</returns>
+    public async Task<PsaTenant> SetupTenantFromRecipeAsync(string name, string recipeName, params string[] features)
     {
         ArgumentException.ThrowIfNullOrEmpty(name);
+        ArgumentException.ThrowIfNullOrEmpty(recipeName);
         ArgumentNullException.ThrowIfNull(features);
 
         var settings = GetSettings(name) ?? throw new InvalidOperationException($"No tenant '{name}'.");
@@ -145,7 +173,8 @@ public sealed class PsaTestHost : IAsyncLifetime
                 try
                 {
                     var setup = services.GetRequiredService<ISetupService>();
-                    var recipe = (await setup.GetSetupRecipesAsync()).First(candidate => candidate.Name == "Blank");
+                    var recipe = (await setup.GetSetupRecipesAsync()).FirstOrDefault(candidate => candidate.Name == recipeName)
+                        ?? throw new InvalidOperationException($"No setup recipe '{recipeName}'.");
                     var context = new SetupContext
                     {
                         ShellSettings = settings,

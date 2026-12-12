@@ -1,0 +1,36 @@
+@model PsaSettingsViewModel
+@using CrestApps.OrchardCore.Psa.Models
+@using CrestApps.OrchardCore.Psa.ViewModels
+
+<div class="mb-3">
+    <label asp-for="TimeApprovalPeriod" class="form-label">@T["Time approval period"]</label>
+    <select asp-for="TimeApprovalPeriod" class="form-select">
+        <option value="@TimeApprovalPeriod.Weekly">@T["Weekly"]</option>
+        <option value="@TimeApprovalPeriod.Biweekly">@T["Every two weeks"]</option>
+        <option value="@TimeApprovalPeriod.SemiMonthly">@T["Twice a month"]</option>
+        <option value="@TimeApprovalPeriod.Monthly">@T["Monthly"]</option>
+    </select>
+    <span class="hint">@T["The period people's time is approved for, unless their team says otherwise."]</span>
+</div>
+
+<h3 class="h6 mt-4">@T["Default Stage per Desk"]</h3>
+<p class="hint">@T["The Time Tracker stage that time logged on a ticket of the desk starts in. The stage decides the rate the time is billed at."]</p>
+
+@if (Model.Desks.Count == 0)
+{
+    <p class="text-muted">@T["No desk yet."]</p>
+}
+
+@for (var i = 0; i < Model.Desks.Count; i++)
+{
+    <div class="mb-2 row">
+        <input type="hidden" asp-for="Desks[i].DeskId" />
+        <label asp-for="Desks[i].StageId" class="col-sm-3 col-form-label">@Model.Desks[i].DeskName</label>
+        <div class="col-sm-4">
+            <select asp-for="Desks[i].StageId" asp-items="Model.Stages" class="form-select">
+                <option value="">@T["None"]</option>
+            </select>
+        </div>
+    </div>
+}
+<span asp-validation-for="Desks"></span>
