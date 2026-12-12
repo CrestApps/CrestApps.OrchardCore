@@ -7,6 +7,7 @@
     {
         ("overview", T["Overview"].Value),
         ("tasks", T["Tasks"].Value),
+        ("schedule", T["Schedule"].Value),
         ("timeline", T["Timeline"].Value),
     };
 }
@@ -65,6 +66,9 @@
 {
     case "tasks":
         <partial name="_ProjectTasks" model="Model" />
+        break;
+    case "schedule":
+        <partial name="_ProjectSchedule" model="Model" />
         break;
     case "timeline":
         @await Component.InvokeAsync("Timeline", new { subject = $"{ProjectsConstants.RecordKinds.Project}:{project.ItemId}", title = T["Notes and History"].Value })
