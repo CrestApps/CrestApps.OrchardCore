@@ -53,7 +53,9 @@ public static class TicketIndexSchema
             .Column<string>("CategoryId", column => column.Nullable().WithLength(26))
             .Column<string>("CategoryPath", column => column.Nullable().WithLength(TicketIndexProvider.CategoryPathLength))
             .Column<string>("SolvedById", column => column.Nullable().WithLength(26))
-            .Column<string>("AgreementId", column => column.Nullable().WithLength(26)));
+            .Column<string>("AgreementId", column => column.Nullable().WithLength(26))
+            .Column<DateTime>("EstimatedStartUtc", column => column.Nullable())
+            .Column<DateTime>("EstimatedEndUtc", column => column.Nullable()));
 
         await schemaBuilder.AlterIndexTableAsync<TicketIndex>(table =>
         {
@@ -215,6 +217,15 @@ public static class TicketIndexSchema
             table.CreateIndex("IDX_TicketTimeElapsedMark_Fired", "FiredUtc", "DocumentId");
         }, collection: collection);
     }
+
+    /// <summary>
+    /// Creates the index resource planning reads a person's planned tickets through.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static Task CreatePlannedIndexAsync(ISchemaBuilder schemaBuilder)
+        => schemaBuilder.AlterIndexTableAsync<TicketIndex>(table => table
+            .CreateIndex("IDX_TicketIndex_Planned", "AssigneeId", "EstimatedStartUtc", "EstimatedEndUtc", "DocumentId"));
 
     /// <summary>
     /// Creates the index the list sorts by due time on.

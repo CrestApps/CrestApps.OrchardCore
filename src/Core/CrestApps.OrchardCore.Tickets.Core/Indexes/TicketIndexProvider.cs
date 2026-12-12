@@ -62,6 +62,8 @@ public sealed class TicketIndexProvider : IndexProvider<ContentItem>
                     SolvedUtc = part.SolvedUtc,
                     SolvedById = part.SolvedById,
                     AgreementId = part.AgreementId,
+                    EstimatedStartUtc = part.EstimatedStartUtc,
+                    EstimatedEndUtc = part.EstimatedStartUtc?.AddMinutes(Math.Max(part.EstimatedMinutes ?? 0, 1)),
                     AssignedUtc = part.AssignedUtc,
                     ClosedUtc = part.ClosedUtc,
                     FirstResponseUtc = part.FirstResponseUtc,
