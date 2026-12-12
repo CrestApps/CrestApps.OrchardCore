@@ -297,3 +297,63 @@ internal sealed class ProjectTypesRecipeStepSchema : RecipeStepSchemaBase
             ],
             [ProjectTypesRecipeStep.EntriesName]);
 }
+
+/// <summary>
+/// Creates or updates change orders, matched by <c>ItemId</c>. A change order without a number gets the next one. An
+/// imported change order keeps its status; its budget line is part of the project it changed.
+/// </summary>
+internal sealed class ChangeOrdersRecipeStep : CatalogRecipeStep<ChangeOrder>
+{
+    public const string EntriesName = "ChangeOrders";
+
+    private readonly INumberSeries _numbers;
+
+    public ChangeOrdersRecipeStep(ICatalogManager<ChangeOrder> manager, INumberSeries numbers)
+        : base(ProjectsConstants.RecipeSteps.ChangeOrders, EntriesName, manager)
+    {
+        _numbers = numbers;
+    }
+
+    protected override async ValueTask CreateAsync(ChangeOrder entry)
+    {
+        if (string.IsNullOrEmpty(entry.Number))
+        {
+            entry.Number = (await _numbers.NextAsync(ProjectsConstants.NumberSeries.ChangeOrder)).Text;
+        }
+
+        await base.CreateAsync(entry);
+    }
+}
+
+/// <summary>
+/// The schema of the <c>ChangeOrders</c> recipe step.
+/// </summary>
+internal sealed class ChangeOrdersRecipeStepSchema : RecipeStepSchemaBase
+{
+    public override string Name => ProjectsConstants.RecipeSteps.ChangeOrders;
+
+    protected override JsonSchema CreateSchema()
+        => RecipeStepSchemaBuilders.BuildNamedStep(
+            Name,
+            [
+                (ChangeOrdersRecipeStep.EntriesName, new JsonSchemaBuilder()
+                    .Type(SchemaValueType.Array)
+                    .Items(new JsonSchemaBuilder()
+                        .Type(SchemaValueType.Object)
+                        .Properties(
+                            ("ItemId", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The change order id.")),
+                            ("ProjectId", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The project.")),
+                            ("Number", new JsonSchemaBuilder().Type(SchemaValueType.String).Description("The number, such as CO-00042; omit it to take the next one.")),
+                            ("Title", new JsonSchemaBuilder().Type(SchemaValueType.String).MinLength(1).Description("The title.")),
+                            ("Description", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("What changes and why.")),
+                            ("PhaseId", new JsonSchemaBuilder().Type(SchemaValueType.String | SchemaValueType.Null).Description("The phase the change is for.")),
+                            ("Category", ProjectsRecipeSchemas.Status("The budget category.", "Labor", "Expense", "Material", "Other")),
+                            ("EffortDeltaMinutes", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Description("The effort the change adds, in minutes.")),
+                            ("AmountDelta", new JsonSchemaBuilder().Type(SchemaValueType.Number).Description("The amount the change adds to the budget.")),
+                            ("Status", ProjectsRecipeSchemas.Status("Where the change order stands.", "Draft", "Submitted", "Approved", "Rejected", "Applied")))
+                        .Required("ProjectId", "Title")
+                        .AdditionalProperties(true))
+                    .Description("The change orders to create or update by id.")),
+            ],
+            [ChangeOrdersRecipeStep.EntriesName]);
+}

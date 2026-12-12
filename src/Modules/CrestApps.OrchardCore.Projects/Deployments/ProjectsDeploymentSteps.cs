@@ -150,3 +150,49 @@ internal sealed class ProjectTypesDeploymentStepSchema : DeploymentStepSchemaDef
     protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(DeploymentStepSchemaContext context)
         => [];
 }
+
+/// <summary>
+/// Exports every change order.
+/// </summary>
+public sealed class ChangeOrdersDeploymentStep : DeploymentStep
+{
+    private static readonly LocalizationSource _category = LocalizationSource.Create<ChangeOrdersDeploymentStep>("Projects");
+    private static readonly LocalizationSource _title = LocalizationSource.Create<ChangeOrdersDeploymentStep>("Change orders");
+
+    /// <inheritdoc/>
+    public override string Name => ProjectsConstants.RecipeSteps.ChangeOrders;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public override LocalizationSource Category => _category;
+
+    /// <inheritdoc/>
+    [JsonIgnore]
+    public override LocalizationSource Title => _title;
+}
+
+/// <summary>
+/// Writes every change order into a deployment plan's recipe.
+/// </summary>
+internal sealed class ChangeOrdersDeploymentSource : CatalogDeploymentSource<ChangeOrdersDeploymentStep, ChangeOrder>
+{
+    public ChangeOrdersDeploymentSource(ICatalogManager<ChangeOrder> manager)
+        : base(ChangeOrdersRecipeStep.EntriesName, manager)
+    {
+    }
+}
+
+/// <summary>
+/// Describes the change orders deployment step.
+/// </summary>
+internal sealed class ChangeOrdersDeploymentStepSchema : DeploymentStepSchemaDefinitionBase
+{
+    public override string StepType => nameof(ChangeOrdersDeploymentStep);
+
+    protected override string DisplayText => "Change orders";
+
+    protected override string Description => "Exports every change order.";
+
+    protected override IEnumerable<(string Name, JsonSchemaBuilder Schema)> GetPropertyDefinitions(DeploymentStepSchemaContext context)
+        => [];
+}

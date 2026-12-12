@@ -41,6 +41,8 @@ public static class ProjectsCoreServiceCollectionExtensions
         services.TryAddScoped<IProjectService, ProjectService>();
         services.TryAddScoped<IProjectTaskService, ProjectTaskService>();
         services.TryAddScoped<IProjectTemplateService, ProjectTemplateService>();
+        services.TryAddScoped<IProjectBudgetService, ProjectBudgetService>();
+        services.TryAddScoped<IChangeOrderService, ChangeOrderService>();
 
         services.AddNumberSequence();
         services.AddNumberSeries(ProjectsConstants.NumberSeries.Project, LocalizationSource.Create("Projects", typeof(ProjectsCoreServiceCollectionExtensions)), new NumberSeriesFormat("PRJ-{seq:00000}", 1));

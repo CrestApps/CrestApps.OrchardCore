@@ -8,8 +8,15 @@
         ("overview", T["Overview"].Value),
         ("tasks", T["Tasks"].Value),
         ("schedule", T["Schedule"].Value),
+        ("baselines", T["Baselines"].Value),
+        ("changes", T["Change Orders"].Value),
         ("timeline", T["Timeline"].Value),
     };
+
+    if (Model.CanViewFinancials)
+    {
+        tabs.Insert(4, ("budget", T["Budget"].Value));
+    }
 }
 
 <zone Name="Title">
@@ -69,6 +76,15 @@
         break;
     case "schedule":
         <partial name="_ProjectSchedule" model="Model" />
+        break;
+    case "budget":
+        <partial name="_ProjectBudget" model="Model" />
+        break;
+    case "baselines":
+        <partial name="_ProjectBaselines" model="Model" />
+        break;
+    case "changes":
+        <partial name="_ProjectChangeOrders" model="Model" />
         break;
     case "timeline":
         @await Component.InvokeAsync("Timeline", new { subject = $"{ProjectsConstants.RecordKinds.Project}:{project.ItemId}", title = T["Notes and History"].Value })

@@ -1,0 +1,61 @@
+@using CrestApps.OrchardCore.Projects.Drivers
+@model ChangeOrderViewModel
+
+@if (!string.IsNullOrEmpty(Model.Number))
+{
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <p class="text-body-secondary mb-0">@T["Change order {0}", Model.Number]</p>
+        </div>
+    </div>
+}
+<div class="ocat-wrapper" asp-validation-class-for="Title">
+    <label asp-for="Title" class="ocat-label ocat-label-required">@T["Title"]</label>
+    <div class="ocat-end">
+        <input asp-for="Title" class="form-control" required />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="Description" class="ocat-label">@T["Description"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+        <span class="hint">@T["What changes and why, for the approvers."]</span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="PhaseId" class="ocat-label">@T["Phase"]</label>
+    <div class="ocat-limited">
+        <select asp-for="PhaseId" asp-items="Model.Phases" class="form-select">
+            <option value="">@T["Whole project"]</option>
+        </select>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="Category" class="ocat-label">@T["Category"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Category" class="form-select">
+            <option value="@ProjectCostCategory.Labor">@T["Labor"]</option>
+            <option value="@ProjectCostCategory.Expense">@T["Expenses"]</option>
+            <option value="@ProjectCostCategory.Material">@T["Materials"]</option>
+            <option value="@ProjectCostCategory.Other">@T["Other"]</option>
+        </select>
+    </div>
+</div>
+<div class="ocat-limited-wrapper">
+    <label asp-for="EffortHours" class="ocat-label">@T["Effort (hours)"]</label>
+    <div class="ocat-limited">
+        <input asp-for="EffortHours" type="number" step="0.25" class="form-control" />
+        <span class="hint">@T["The hours the change adds; negative removes hours."]</span>
+    </div>
+</div>
+@if (Model.ShowAmount)
+{
+    <div class="ocat-limited-wrapper">
+        <label asp-for="AmountDelta" class="ocat-label">@T["Amount"] @Model.Currency</label>
+        <div class="ocat-limited">
+            <input asp-for="AmountDelta" type="number" step="0.01" class="form-control" />
+            <span class="hint">@T["The amount the change adds to the budget, at cost; negative removes it."]</span>
+        </div>
+    </div>
+}

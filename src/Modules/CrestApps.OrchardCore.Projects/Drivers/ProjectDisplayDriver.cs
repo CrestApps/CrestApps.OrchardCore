@@ -1,7 +1,10 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Projects.Models;
+using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -23,6 +26,8 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
     private readonly ICatalog<ProjectType> _types;
     private readonly IOpenHoursService _hours;
     private readonly IContentManager _contentManager;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
     internal readonly IStringLocalizer S;
 
@@ -30,11 +35,15 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
         ICatalog<ProjectType> types,
         IOpenHoursService hours,
         IContentManager contentManager,
+        IAuthorizationService authorizationService,
+        IHttpContextAccessor httpContextAccessor,
         IStringLocalizer<ProjectDisplayDriver> stringLocalizer)
     {
         _types = types;
         _hours = hours;
         _contentManager = contentManager;
+        _authorizationService = authorizationService;
+        _httpContextAccessor = httpContextAccessor;
         S = stringLocalizer;
     }
 
@@ -64,7 +73,21 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
             View("Project_ActionsMenu_SummaryAdmin", project).Location("ActionsMenu:10"));
     }
 
-    public override IDisplayResult Edit(Project project, BuildEditorContext context)
+    public override async Task<IDisplayResult> EditAsync(Project project, BuildEditorContext context)
+        => Combine(
+            Editor(project),
+            await CanEditBudgetAsync()
+                ? Initialize<ProjectBudgetLinesViewModel>("ProjectBudgetLines_Edit", model =>
+                {
+                    model.ShowThreshold = true;
+                    model.BudgetThresholdPercent = project.BudgetThresholdPercent;
+                    model.Currency = project.Currency;
+                    model.Phases = [.. (project.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
+                    model.Lines = ProjectBudgetRows.From(project.BudgetLines, 3);
+                }).Location(l => l.Zone("Content", "4").Card(S["Budget"], "40"))
+                : null);
+
+    private CombinedResult Editor(Project project)
         => Combine(
             Initialize<ProjectViewModel>("ProjectFields_Edit", async model =>
             {
@@ -150,6 +173,15 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
 
         var existing = (project.Phases ?? []).ToDictionary(phase => phase.Id, StringComparer.Ordinal);
 
+        if (await CanEditBudgetAsync())
+        {
+            var budget = new ProjectBudgetLinesViewModel();
+
+            await context.Updater.TryUpdateModelAsync(budget, Prefix);
+            project.BudgetLines = ProjectBudgetRows.To(budget.Lines);
+            project.BudgetThresholdPercent = budget.BudgetThresholdPercent;
+        }
+
         project.Phases = [.. (phases.Phases ?? [])
             .Where(row => !string.IsNullOrWhiteSpace(row.Name))
             .Select(row =>
@@ -164,6 +196,10 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                 return phase;
             })];
 
-        return Edit(project, context);
+        return await EditAsync(project, context);
     }
+
+    // The budget is money: only people who may see projects' money edit it.
+    private async Task<bool> CanEditBudgetAsync()
+        => _httpContextAccessor.HttpContext?.User is { } user && await _authorizationService.AuthorizeAsync(user, ProjectsPermissions.ViewProjectFinancials);
 }

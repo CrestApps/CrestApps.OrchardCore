@@ -56,6 +56,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Project, ProjectDisplayDriver>();
         services.AddDisplayDriver<ProjectTask, ProjectTaskDisplayDriver>();
         services.AddDisplayDriver<ProjectType, ProjectTypeDisplayDriver>();
+        services.AddDisplayDriver<ChangeOrder, ChangeOrderDisplayDriver>();
         services.AddNavigationProvider<ProjectsAdminMenu>();
         services.AddRecordSource<ProjectRecordSource>();
         services.AddRecordSource<ProjectTaskRecordSource>();
@@ -89,6 +90,7 @@ public sealed class RecipesStartup : StartupBase
         services.AddRecipeExecutionStep<ProjectTypesRecipeStep>();
         services.AddRecipeExecutionStep<ProjectsRecipeStep>();
         services.AddRecipeExecutionStep<ProjectTasksRecipeStep>();
+        services.AddRecipeExecutionStep<ChangeOrdersRecipeStep>();
     }
 }
 
@@ -104,6 +106,7 @@ public sealed class DeploymentStartup : StartupBase
         services.AddDeployment<ProjectTypesDeploymentSource, ProjectTypesDeploymentStep, SummaryDeploymentStepDisplayDriver<ProjectTypesDeploymentStep>>();
         services.AddDeployment<ProjectsDeploymentSource, ProjectsDeploymentStep, SummaryDeploymentStepDisplayDriver<ProjectsDeploymentStep>>();
         services.AddDeployment<ProjectTasksDeploymentSource, ProjectTasksDeploymentStep, SummaryDeploymentStepDisplayDriver<ProjectTasksDeploymentStep>>();
+        services.AddDeployment<ChangeOrdersDeploymentSource, ChangeOrdersDeploymentStep, SummaryDeploymentStepDisplayDriver<ChangeOrdersDeploymentStep>>();
     }
 }
 
@@ -119,9 +122,11 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, ProjectTypesRecipeStepSchema>();
         services.AddScoped<IRecipeStep, ProjectsRecipeStepSchema>();
         services.AddScoped<IRecipeStep, ProjectTasksRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, ChangeOrdersRecipeStepSchema>();
         services.AddDeploymentStepSchema<ProjectTypesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<ProjectsDeploymentStepSchema>();
         services.AddDeploymentStepSchema<ProjectTasksDeploymentStepSchema>();
+        services.AddDeploymentStepSchema<ChangeOrdersDeploymentStepSchema>();
     }
 }
 
@@ -152,6 +157,15 @@ public sealed class WorkflowsStartup : StartupBase
         services.AddActivity<SetProjectTaskStatusTask, ProjectsTaskDisplayDriver<SetProjectTaskStatusTask>>();
         services.AddActivity<AchieveMilestoneTask, ProjectsTaskDisplayDriver<AchieveMilestoneTask>>();
         services.AddActivity<SetProjectTypeActiveTask, ProjectsTaskDisplayDriver<SetProjectTypeActiveTask>>();
+        services.AddActivity<BudgetThresholdReachedEvent, ProjectsEventDisplayDriver<BudgetThresholdReachedEvent>>();
+        services.AddActivity<BaselineCapturedEvent, ProjectsEventDisplayDriver<BaselineCapturedEvent>>();
+        services.AddActivity<ChangeOrderChangedEvent, ProjectsEventDisplayDriver<ChangeOrderChangedEvent>>();
+        services.AddActivity<ChangeOrderApprovedEvent, ProjectsEventDisplayDriver<ChangeOrderApprovedEvent>>();
+        services.AddActivity<CaptureBaselineTask, ProjectsTaskDisplayDriver<CaptureBaselineTask>>();
+        services.AddActivity<SubmitChangeOrderTask, ProjectsTaskDisplayDriver<SubmitChangeOrderTask>>();
+        services.AddActivity<DecideChangeOrderTask, ProjectsTaskDisplayDriver<DecideChangeOrderTask>>();
+        services.AddProjectObserver<ProjectBudgetWorkflowObserver>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ChangeOrder>, ChangeOrderWorkflowHandler>());
         services.AddProjectObserver<ProjectWorkflowObserver>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Project>, ProjectWorkflowHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ProjectTask>, ProjectTaskWorkflowHandler>());
@@ -186,7 +200,14 @@ public sealed class WorkflowsRecipeSchemaStartup : StartupBase
             .AddWorkflowActivitySchema<AddProjectTaskTaskSchema>()
             .AddWorkflowActivitySchema<SetProjectTaskStatusTaskSchema>()
             .AddWorkflowActivitySchema<AchieveMilestoneTaskSchema>()
-            .AddWorkflowActivitySchema<SetProjectTypeActiveTaskSchema>();
+            .AddWorkflowActivitySchema<SetProjectTypeActiveTaskSchema>()
+            .AddWorkflowActivitySchema<BudgetThresholdReachedEventSchema>()
+            .AddWorkflowActivitySchema<BaselineCapturedEventSchema>()
+            .AddWorkflowActivitySchema<ChangeOrderChangedEventSchema>()
+            .AddWorkflowActivitySchema<ChangeOrderApprovedEventSchema>()
+            .AddWorkflowActivitySchema<CaptureBaselineTaskSchema>()
+            .AddWorkflowActivitySchema<SubmitChangeOrderTaskSchema>()
+            .AddWorkflowActivitySchema<DecideChangeOrderTaskSchema>();
     }
 }
 
@@ -202,7 +223,9 @@ public sealed class DataSourcesStartup : StartupBase
         services
             .AddDataSource<ProjectsReportDataSource>()
             .AddScoped<IProjectsReportDataSet, ProjectsDataSet>()
-            .AddScoped<IProjectsReportDataSet, ProjectTasksDataSet>();
+            .AddScoped<IProjectsReportDataSet, ProjectTasksDataSet>()
+            .AddScoped<IProjectsReportDataSet, ProjectBudgetLinesDataSet>()
+            .AddScoped<IProjectsReportDataSet, ChangeOrdersDataSet>();
     }
 }
 

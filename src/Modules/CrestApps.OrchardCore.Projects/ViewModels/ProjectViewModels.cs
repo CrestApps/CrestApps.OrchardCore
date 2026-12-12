@@ -270,6 +270,15 @@ public class ProjectPageViewModel
 
     /// <summary>Gets or sets the sections other features add to the page, by tab.</summary>
     public IReadOnlyList<ProjectPageSection> Sections { get; set; } = [];
+
+    /// <summary>Gets or sets the budget against the actuals, for those who may see the money.</summary>
+    public ProjectBudgetSummary Budget { get; set; }
+
+    /// <summary>Gets or sets the rows of the change order list.</summary>
+    public AdminListContext ChangeOrderList { get; set; }
+
+    /// <summary>Gets or sets whether the viewer may approve change orders.</summary>
+    public bool CanApproveChangeOrders { get; set; }
 }
 
 /// <summary>

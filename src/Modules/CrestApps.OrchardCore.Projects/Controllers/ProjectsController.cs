@@ -35,6 +35,8 @@ public sealed class ProjectsController : Controller
     private readonly IProjectService _projects;
     private readonly IProjectTaskService _tasks;
     private readonly IProjectScheduleService _schedule;
+    private readonly IProjectBudgetService _budgets;
+    private readonly IChangeOrderService _changeOrders;
     private readonly IProjectAccessService _access;
     private readonly ICatalogManager<Project> _manager;
     private readonly ICatalog<ProjectType> _types;
@@ -60,6 +62,8 @@ public sealed class ProjectsController : Controller
         IProjectService projects,
         IProjectTaskService tasks,
         IProjectScheduleService schedule,
+        IProjectBudgetService budgets,
+        IChangeOrderService changeOrders,
         IProjectAccessService access,
         ICatalogManager<Project> manager,
         ICatalog<ProjectType> types,
@@ -80,6 +84,8 @@ public sealed class ProjectsController : Controller
         _projects = projects;
         _tasks = tasks;
         _schedule = schedule;
+        _budgets = budgets;
+        _changeOrders = changeOrders;
         _access = access;
         _manager = manager;
         _types = types;
@@ -263,6 +269,17 @@ public sealed class ProjectsController : Controller
             model.CloseBlockers = await _projects.GetCloseBlockersAsync(project.ItemId, HttpContext.RequestAborted);
         }
 
+        if (model.Tab == "budget" && model.CanViewFinancials)
+        {
+            model.Budget = await _budgets.GetSummaryAsync(project, HttpContext.RequestAborted);
+        }
+
+        if (model.Tab == "changes")
+        {
+            model.ChangeOrderList = new AdminListContext<ChangeOrder> { Source = await _changeOrders.ListAsync(project.ItemId, HttpContext.RequestAborted) };
+            model.CanApproveChangeOrders = await _authorizationService.AuthorizeAsync(User, ProjectsPermissions.ApproveChangeOrders);
+        }
+
         return View(model);
     }
 
@@ -392,6 +409,27 @@ public sealed class ProjectsController : Controller
         }
 
         return RedirectToAction(nameof(Display), new { id, tab = "tasks" });
+    }
+
+    /// <summary>
+    /// Captures a baseline of a project's schedule, effort and budget.
+    /// </summary>
+    /// <param name="id">The project.</param>
+    /// <param name="name">The baseline's name, or empty to number it.</param>
+    [HttpPost]
+    [Admin("projects/detail/{id}/baseline", "ProjectsBaseline")]
+    public async Task<IActionResult> CaptureBaseline(string id, string name)
+    {
+        if (await EditableAsync(id) is null)
+        {
+            return Forbid();
+        }
+
+        var result = await _projects.CaptureBaselineAsync(id, name, User.Identity?.Name, HttpContext.RequestAborted);
+
+        await NotifyAsync(result.Errors, H["The baseline has been captured."]);
+
+        return RedirectToAction(nameof(Display), new { id, tab = "baselines" });
     }
 
     /// <summary>

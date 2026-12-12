@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Projects.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<BudgetThresholdReachedEvent>
+
+<header><h4><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Budget Threshold Reached"])</h4></header>
+<p class="hint">@T["Starts once when a project's actuals reach a share of its budget. Input: ProjectId, Number, Name, ManagerUserId and Percent."]</p>
