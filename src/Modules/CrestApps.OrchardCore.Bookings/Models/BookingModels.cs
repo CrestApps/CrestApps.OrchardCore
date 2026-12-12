@@ -74,6 +74,11 @@ public sealed class Booking : CatalogItem
     /// </summary>
     public List<string> SlotKeys { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the resource calendar the booking reserves, such as a field's, taken from the product when it was booked.
+    /// </summary>
+    public string ResourceCalendarId { get; set; }
+
     public DateTime StartsUtc { get; set; }
 
     public DateTime? EndsUtc { get; set; }

@@ -221,7 +221,10 @@ internal sealed class BookingPartDisplayDriver : ContentPartDisplayDriver<Bookin
             var slots = await _slots.ListAsync(item.ContentItemId, _clock.UtcNow, _clock.UtcNow.AddDays(800));
             var departures = new List<BookingPickerOption>();
 
-            foreach (var slot in slots.Where(slot => !slot.Closed && DateOnly.FromDateTime(BookingEmailSender.ToLocal(slot.StartsUtc, timeZone)) >= today))
+            // A date another feature closes, such as one busy on the calendar the product is blocked with, isn't offered.
+            var closed = await _capacity.GetClosedSlotKeysAsync(item.ContentItemId, part, [.. slots.Select(slot => slot.SlotKey)]);
+
+            foreach (var slot in slots.Where(slot => !slot.Closed && !closed.Contains(slot.SlotKey) && DateOnly.FromDateTime(BookingEmailSender.ToLocal(slot.StartsUtc, timeZone)) >= today))
             {
                 // A date's own price is shown in the shopper's currency, as the product's is.
                 var price = slot.Price is { } own
@@ -245,8 +248,12 @@ internal sealed class BookingPartDisplayDriver : ContentPartDisplayDriver<Bookin
 
             var taken = (await _slots.ListAsync(item.ContentItemId, keys)).ToDictionary(slot => slot.SlotKey, StringComparer.Ordinal);
 
+            // A time another feature closes, such as one busy on the blocking calendar or one the reserved resource is full
+            // at, isn't offered.
+            var closed = await _capacity.GetClosedSlotKeysAsync(item.ContentItemId, part, keys);
+
             model.Days = [.. keys
-                .Select(key => (Key: key, Start: BookingSchedule.GetLocalStart(key).Value, Remaining: taken.TryGetValue(key, out var slot) ? (slot.Closed ? 0 : slot.Remaining) : part.Capacity))
+                .Select(key => (Key: key, Start: BookingSchedule.GetLocalStart(key).Value, Remaining: closed.Contains(key) ? 0 : taken.TryGetValue(key, out var slot) ? (slot.Closed ? 0 : slot.Remaining) : part.Capacity))
                 .Where(entry => entry.Remaining > 0)
                 .GroupBy(entry => DateOnly.FromDateTime(entry.Start))
                 .Select(group => (group.Key.ToDateTime(TimeOnly.MinValue).ToString("D", culture), (IList<BookingPickerOption>)[.. group.Select(entry => new BookingPickerOption(entry.Key, entry.Start.ToString("t", culture), entry.Remaining, null))]))];
