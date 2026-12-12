@@ -136,6 +136,36 @@ public sealed class BookingResourceReservationTests
     }
 
     [Fact]
+    public async Task ASeries_ShowsOnlyTheTimeTheResourceIsTakenAt_AsFull_AndThatTimeIsRefused()
+    {
+        // Arrange: the field is taken on the second Tuesday of a weekly series at 10:00, by an event added in the calendar.
+        await using var harness = await CreateAsync();
+        var field = await harness.CreateCalendarAsync(CalendarTestHarness.Room, "Field 1");
+        var rental = Part(field.ItemId);
+        var maintenance = await harness.CreateEventAsync(field.ItemId, new DateTime(2026, 11, 10, 10, 0, 0), new DateTime(2026, 11, 10, 11, 0, 0));
+
+        Assert.True(maintenance.Succeeded);
+        Assert.Null(BookingSchedule.GetSeries("2026-11-03T10:00", "FREQ=WEEKLY;COUNT=3", 26, out var times));
+
+        // Act
+        var remaining = await harness.RunAsync(
+            services => services.GetRequiredService<BookingCapacityService>().GetRemainingByKeyAsync("rental", rental, times, "cart1", TestContext.Current.CancellationToken),
+            commit: false);
+        var held = new List<bool>();
+
+        foreach (var time in times)
+        {
+            held.Add(await HoldAsync(harness, NewBooking("rental", field.ItemId, time, "cart1"), rental));
+        }
+
+        // Assert
+        Assert.Equal(1, remaining["2026-11-03T10:00"]);
+        Assert.Equal(0, remaining[TenOClock]);
+        Assert.Equal(1, remaining["2026-11-17T10:00"]);
+        Assert.Equal(new[] { true, false, true }, held);
+    }
+
+    [Fact]
     public async Task CancelingTheBooking_FreesTheResource()
     {
         // Arrange

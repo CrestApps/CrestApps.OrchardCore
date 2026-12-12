@@ -84,6 +84,29 @@ public sealed class Booking : CatalogItem
     public DateTime? EndsUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets the series the booking is one time of, when it was booked to repeat, such as every Tuesday at 18:00 for a
+    /// season: every time of the series is its own booking with the same series, order and order line. <see langword="null"/>
+    /// for a booking that doesn't repeat.
+    /// </summary>
+    public string SeriesId { get; set; }
+
+    /// <summary>
+    /// Gets or sets how the series repeats, as an RFC 5545 recurrence rule without the <c>RRULE:</c> prefix, such as
+    /// <c>FREQ=WEEKLY;INTERVAL=2;COUNT=10</c>.
+    /// </summary>
+    public string SeriesRule { get; set; }
+
+    /// <summary>
+    /// Gets or sets which time of its series the booking is, from 1.
+    /// </summary>
+    public int SeriesIndex { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many times the series was booked for.
+    /// </summary>
+    public int SeriesCount { get; set; }
+
+    /// <summary>
     /// Gets or sets how many units were booked, such as rooms.
     /// </summary>
     public int Units { get; set; }

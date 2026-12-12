@@ -1,7 +1,9 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Calendars;
+using CrestApps.OrchardCore.Calendars.Recurrence;
 using CrestApps.OrchardCore.Payments;
+using NodaTime;
 
 namespace CrestApps.OrchardCore.Bookings.Services;
 
@@ -14,6 +16,11 @@ public static class BookingSchedule
     public const string DateFormat = "yyyy-MM-dd";
 
     public const string TimeFormat = "yyyy-MM-dd'T'HH:mm";
+
+    /// <summary>
+    /// The most weeks apart the times of a series can be.
+    /// </summary>
+    public const int MaxRepeatWeeks = 52;
 
     public static bool TryParseDate(string value, out DateOnly date)
         => DateOnly.TryParseExact(value?.Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
@@ -56,6 +63,118 @@ public static class BookingSchedule
             default:
                 return TryParseDate(date, out var departure) ? [ToKey(departure)] : [];
         }
+    }
+
+    /// <summary>
+    /// Returns the weekly recurrence rule of a time slot that repeats every <paramref name="everyWeeks"/> weeks, until
+    /// <paramref name="until"/> or for <paramref name="times"/> times, the first included, such as
+    /// <c>FREQ=WEEKLY;INTERVAL=2;COUNT=10</c>.
+    /// </summary>
+    /// <param name="everyWeeks">Every how many weeks it repeats, from 1 to <see cref="MaxRepeatWeeks"/>.</param>
+    /// <param name="times">How many times it takes place, or <see langword="null"/> with <paramref name="until"/>.</param>
+    /// <param name="until">The last date it can take place on, or <see langword="null"/> with <paramref name="times"/>.</param>
+    public static string GetRepeatRule(int everyWeeks, int? times, DateOnly? until)
+    {
+        var rule = new RecurrenceRule
+        {
+            Frequency = RecurrenceFrequency.Weekly,
+            Interval = Math.Clamp(everyWeeks, 1, MaxRepeatWeeks),
+        };
+
+        if (until is { } last)
+        {
+            rule.Until = last.ToDateTime(TimeOnly.MinValue);
+            rule.UntilIsDate = true;
+        }
+        else
+        {
+            rule.Count = Math.Max(1, times ?? 1);
+        }
+
+        return rule.ToString();
+    }
+
+    /// <summary>
+    /// Returns the times of a time slot booked to repeat, the first one first, as wall-clock keys in the site's time zone:
+    /// a time that repeats keeps its time of day across a daylight-saving change. Returns why it can't, as a code, or
+    /// <see langword="null"/>: <c>rule</c> when the rule isn't a weekly rule with a number of times or a last date,
+    /// <c>once</c> when it takes place only once, and <c>many</c> when it takes place more than
+    /// <paramref name="maxOccurrences"/> times.
+    /// </summary>
+    /// <param name="date">The first time, as <c>yyyy-MM-ddTHH:mm</c>.</param>
+    /// <param name="repeat">The recurrence rule, as <see cref="GetRepeatRule"/> makes it.</param>
+    /// <param name="maxOccurrences">The most times the series can take place.</param>
+    /// <param name="keys">The times, or nothing.</param>
+    public static string GetSeries(string date, string repeat, int maxOccurrences, out IReadOnlyList<string> keys)
+    {
+        keys = [];
+
+        if (!TryParseTime(date, out var first) || !TryParseRepeat(repeat, out var rule))
+        {
+            return "rule";
+        }
+
+        // One more than the most is read, to tell a series that's too long from one that fits.
+        var limit = Math.Max(1, maxOccurrences);
+        var times = RecurrenceExpander.GetOccurrences(rule, LocalDateTime.FromDateTime(first), DateTimeZone.Utc)
+            .Take(limit + 1)
+            .Select(occurrence => ToKey(occurrence.ToDateTimeUnspecified()))
+            .ToList();
+
+        if (times.Count < 2)
+        {
+            return "once";
+        }
+
+        if (times.Count > limit)
+        {
+            return "many";
+        }
+
+        keys = times;
+
+        return null;
+    }
+
+    /// <summary>
+    /// Returns whether a value is a recurrence rule a time slot can repeat by: weekly, every 1 to <see cref="MaxRepeatWeeks"/>
+    /// weeks on the first time's day, for a number of times or until a date.
+    /// </summary>
+    public static bool TryParseRepeat(string repeat, out RecurrenceRule rule)
+    {
+        if (!RecurrenceRule.TryParse(repeat, out rule, out _) ||
+            rule.Frequency != RecurrenceFrequency.Weekly ||
+            rule.Interval > MaxRepeatWeeks ||
+            !rule.IsFinite ||
+            rule.UntilIsUtc ||
+            rule.ByDay.Count > 0 ||
+            rule.ByMonth.Count > 0 ||
+            rule.ByMonthDay.Count > 0 ||
+            rule.BySetPosition.Count > 0)
+        {
+            rule = null;
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Returns why one of a series' times can't be booked by the product's rules, as <see cref="Check"/>'s code, with the
+    /// first time that can't, or <see langword="null"/> when every time can.
+    /// </summary>
+    public static (string Problem, string Key) CheckSeries(BookingPart part, IReadOnlyList<string> keys, DateTime localNow)
+    {
+        foreach (var key in keys ?? [])
+        {
+            if (Check(part, key, null, localNow) is { } problem)
+            {
+                return (problem, key);
+            }
+        }
+
+        return (null, null);
     }
 
     /// <summary>

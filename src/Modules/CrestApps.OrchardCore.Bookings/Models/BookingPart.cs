@@ -54,6 +54,13 @@ public sealed class BookingPart : ContentPart
     public int SlotMinutes { get; set; } = 60;
 
     /// <summary>
+    /// Gets or sets the most times a time slot booking can take place when the buyer books it to repeat every week or every
+    /// few weeks, such as 26 for a season, or zero when a time can't be booked to repeat. Every time is checked, and the whole
+    /// series is one order line priced for all of them.
+    /// </summary>
+    public int MaxOccurrences { get; set; }
+
+    /// <summary>
     /// Gets or sets how many days ahead stays and time slots can be booked.
     /// </summary>
     public int DaysAhead { get; set; } = 180;

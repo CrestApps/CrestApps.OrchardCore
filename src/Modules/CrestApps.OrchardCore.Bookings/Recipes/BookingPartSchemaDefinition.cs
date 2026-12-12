@@ -54,6 +54,7 @@ public sealed class BookingPartSchemaDefinition : PartSchemaDefinitionBase
                             (nameof(BookingOpeningHours.Closes), Text("When the last slot ends, as HH:mm.")))
                         .AdditionalProperties(true))),
                 (nameof(BookingPart.SlotMinutes), Integer("For time slots: how long a slot is, in minutes. Defaults to 60.")),
+                (nameof(BookingPart.MaxOccurrences), Integer("For time slots: the most times a buyer can book a time to repeat, every week or every few weeks, such as 26 for a season. 0, the default, means a time can't be booked to repeat.")),
                 (nameof(BookingPart.DaysAhead), Integer("How many days ahead stays and time slots can be booked. Defaults to 180.")),
                 (nameof(BookingPart.DepositPercent), Number("The percent of the price a buyer can pay now as a deposit, below 100, or 0 to pay in full.")),
                 (nameof(BookingPart.BalanceDueDaysBefore), Integer("How many days before the date the rest is due and charged. A booking closer than that is paid in full. Defaults to 30.")),

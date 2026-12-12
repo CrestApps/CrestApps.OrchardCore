@@ -42,5 +42,28 @@ public static class BookingsConstants
         /// The occupancy chosen, such as a double room.
         /// </summary>
         public const string Occupancy = "booking.occupancy";
+
+        /// <summary>
+        /// How a time slot repeats, as an RFC 5545 weekly recurrence rule with a count or a last date, such as
+        /// <c>FREQ=WEEKLY;INTERVAL=2;COUNT=10</c>. Made from <see cref="RepeatEvery"/>, <see cref="RepeatTimes"/> and
+        /// <see cref="RepeatUntil"/> when the line is added.
+        /// </summary>
+        public const string Repeat = "booking.repeat";
+
+        /// <summary>
+        /// Posted with a time slot: every how many weeks it repeats, or empty when it doesn't.
+        /// </summary>
+        public const string RepeatEvery = "booking.repeat.every";
+
+        /// <summary>
+        /// Posted with a time slot that repeats: how many times it takes place, the first included.
+        /// </summary>
+        public const string RepeatTimes = "booking.repeat.times";
+
+        /// <summary>
+        /// Posted with a time slot that repeats: the last date it can take place on (<c>yyyy-MM-dd</c>), in place of a number
+        /// of times.
+        /// </summary>
+        public const string RepeatUntil = "booking.repeat.until";
     }
 }

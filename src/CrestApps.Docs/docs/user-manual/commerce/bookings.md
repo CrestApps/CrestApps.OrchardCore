@@ -49,6 +49,14 @@ Under **Options**, add what a unit can be, such as a **Double room** for 2 peopl
 
 An add-on can be priced **per person**, such as meals for each traveler, or as a **percent of the price**, such as travel insurance. Choose it under the product's **Add-ons**.
 
+## Times that repeat
+
+A time can be booked to repeat, such as a field every Tuesday at 18:00 for a season. On a product that offers **A time**, enter **Repeats up to**, such as 26. On the product's page, the buyer then chooses **Repeats** (every week, or every 2, 3 or 4 weeks) and either how many **Times** or the last date (**Or until**).
+
+Every time is checked before the series goes in the cart: each one must be open, within **Days ahead**, and free, the resource included when the product reserves one. When a time is taken, the cart says which, so the buyer can choose another time or end the series before then. The series is one cart line priced for all of its times, and one order. Its times are in your site's time zone, so 18:00 stays 18:00 when the clocks change.
+
+Each time is a booking of its own under **Commerce** → **Bookings**. Its page shows the whole series. **Cancel This Time** cancels that one time and refunds its share. **Cancel the Rest of the Series** cancels that time and every later one, with one refund and one email. Times already past stay as they are. With a deposit, canceling some times lets go of only their part of what's still owed.
+
 ## Deposits
 
 <YouTube video="bookings" title="Video of deposits, cancellation policies and requests" start={213} end={263} />

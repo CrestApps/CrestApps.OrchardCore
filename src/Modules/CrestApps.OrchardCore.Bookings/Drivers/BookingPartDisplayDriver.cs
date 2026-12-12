@@ -25,6 +25,7 @@ internal sealed class BookingPartDisplayDriver : ContentPartDisplayDriver<Bookin
     private const string ProductActionDisplayType = "ProductAction";
     private const int OccupancyRows = 4;
     private const int TierRows = 4;
+    private const int MaxSeriesLength = 104;
 
     private readonly BookingCapacityService _capacity;
     private readonly IBookingSlotStore _slots;
@@ -89,6 +90,7 @@ internal sealed class BookingPartDisplayDriver : ContentPartDisplayDriver<Bookin
                 ? new BookingHoursViewModel { Day = day, Open = true, Opens = hours.Opens, Closes = hours.Closes }
                 : new BookingHoursViewModel { Day = day, Opens = "09:00", Closes = "17:00" })];
             model.SlotMinutes = part.SlotMinutes;
+            model.MaxOccurrences = part.MaxOccurrences;
             model.DaysAhead = part.DaysAhead;
             model.DepositPercent = part.DepositPercent == 0m ? null : part.DepositPercent.ToString(CultureInfo.InvariantCulture);
             model.BalanceDueDaysBefore = part.BalanceDueDaysBefore;
@@ -121,6 +123,9 @@ internal sealed class BookingPartDisplayDriver : ContentPartDisplayDriver<Bookin
         part.MinNights = Math.Max(1, model.MinNights);
         part.MaxNights = Math.Max(part.MinNights, model.MaxNights);
         part.SlotMinutes = Math.Clamp(model.SlotMinutes, 5, 24 * 60);
+
+        // A series takes place at least twice; fewer means a time can't be booked to repeat.
+        part.MaxOccurrences = model.MaxOccurrences < 2 ? 0 : Math.Min(model.MaxOccurrences, MaxSeriesLength);
         part.DaysAhead = Math.Clamp(model.DaysAhead, 1, 730);
         part.BalanceDueDaysBefore = Math.Max(0, model.BalanceDueDaysBefore);
         part.RequestToBook = model.RequestToBook;
@@ -213,6 +218,7 @@ internal sealed class BookingPartDisplayDriver : ContentPartDisplayDriver<Bookin
         model.DepositPercent = part.DepositPercent;
         model.BalanceDueDaysBefore = part.BalanceDueDaysBefore;
         model.CancellationTiers = [.. part.CancellationTiers ?? []];
+        model.MaxOccurrences = part.Kind == BookingKind.TimeSlot && part.MaxOccurrences >= 2 ? part.MaxOccurrences : 0;
 
         var culture = CultureInfo.CurrentCulture;
 

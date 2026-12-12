@@ -88,15 +88,27 @@ public sealed class BookingCapacityService
     /// </summary>
     public async Task<int> GetRemainingAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, string cartId, CancellationToken cancellationToken = default)
     {
+        var remaining = await GetRemainingByKeyAsync(contentItemId, part, slotKeys, cartId, cancellationToken);
+
+        return remaining.Count == 0 ? 0 : remaining.Values.Min();
+    }
+
+    /// <summary>
+    /// Returns how much is left on each of the dates or times, counting what the cart's own unpaid orders hold as its own, so
+    /// a page can say which times of a series are full.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<string, int>> GetRemainingByKeyAsync(string contentItemId, BookingPart part, IReadOnlyList<string> slotKeys, string cartId, CancellationToken cancellationToken = default)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+
         if (slotKeys is not { Count: > 0 })
         {
-            return 0;
+            return result;
         }
 
         var slots = await _slots.ListAsync(contentItemId, slotKeys, cancellationToken);
         var own = await _bookings.ListHeldByCartAsync(cartId, contentItemId, cancellationToken);
         var closed = await GetClosedKeysAsync(contentItemId, part, slotKeys, cancellationToken);
-        var remaining = int.MaxValue;
 
         foreach (var key in slotKeys)
         {
@@ -109,10 +121,10 @@ public sealed class BookingCapacityService
                 ? part.Kind == BookingKind.Departure ? 0 : Math.Max(0, part.Capacity)
                 : slot.Closed ? 0 : slot.Remaining + ownSeats;
 
-            remaining = Math.Min(remaining, left);
+            result[key] = result.TryGetValue(key, out var known) ? Math.Min(known, left) : left;
         }
 
-        return remaining == int.MaxValue ? 0 : remaining;
+        return result;
     }
 
     /// <summary>
