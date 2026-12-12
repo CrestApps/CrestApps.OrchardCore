@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Accounts;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.BusinessHours;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Rates;
@@ -43,5 +44,17 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ProjectsConstants.Features.Projects,
+    ]
+)]
+
+[assembly: Feature(
+    Id = ProjectsConstants.Features.Billing,
+    Name = "Project Billing",
+    Description = "Bills a fixed-price project's milestones through its agreement once they are achieved, and keeps a project whose billed milestones are not invoiced yet from closing without a reason.",
+    Category = "Projects",
+    Dependencies =
+    [
+        ProjectsConstants.Features.Projects,
+        AgreementsConstants.Features.Billing,
     ]
 )]

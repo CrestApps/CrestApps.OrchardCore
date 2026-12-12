@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Projects.Core.Services;
+using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
@@ -107,6 +108,60 @@ internal static class ProjectTimeEntries
             .Select(entry => ProjectTime.TaskIdOf(entry.SourceRef))
             .Where(taskId => taskId is not null)
             .Distinct(StringComparer.Ordinal)];
+}
+
+/// <summary>
+/// Keeps a project with time not approved yet from closing (plan M11 D rule 6): time logged on its tasks that is open or
+/// submitted, or still running.
+/// </summary>
+internal sealed class ProjectUnapprovedTimeCloseCheck : IProjectCloseCheck
+{
+    private readonly ITimeTrackerService _time;
+    private readonly IServiceProvider _services;
+
+    internal readonly Microsoft.Extensions.Localization.IStringLocalizer S;
+
+    public ProjectUnapprovedTimeCloseCheck(ITimeTrackerService time, IServiceProvider services, Microsoft.Extensions.Localization.IStringLocalizer<ProjectUnapprovedTimeCloseCheck> stringLocalizer)
+    {
+        _time = time;
+        _services = services;
+        S = stringLocalizer;
+    }
+
+    public async Task<IReadOnlyList<ProjectCloseBlocker>> GetBlockersAsync(Project project, IReadOnlyList<ProjectTask> tasks, CancellationToken cancellationToken = default)
+    {
+        if (tasks is not { Count: > 0 })
+        {
+            return [];
+        }
+
+        var entries = await _time.ListAsync(new TimeEntryQuery
+        {
+            Source = ProjectsConstants.TimeSource,
+            SourceRefs = [.. tasks.Select(task => ProjectTime.SourceRefOf(task.ItemId))],
+        }, cancellationToken);
+
+        // Without Time Approval, nothing is ever approved, so only running time keeps a project open.
+        var approving = _services.GetService<ITimeApprovalService>() is not null;
+        var unapproved = entries.Count(entry => entry.EndUtc is null || (approving && entry.ApprovalState is TimeEntryApprovalState.Open or TimeEntryApprovalState.Submitted));
+
+        return unapproved == 0
+            ? []
+            : [new ProjectCloseBlocker(ProjectsConstants.CloseBlockers.UnapprovedTime, S["{0} time entries on the project's tasks are not approved yet.", unapproved], unapproved)];
+    }
+}
+
+/// <summary>
+/// With Time Tracker on, time not approved yet keeps a project from closing.
+/// </summary>
+[RequireFeatures(TimeTrackerConstants.Features.TimeTracker)]
+public sealed class TimeTrackerStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddProjectCloseCheck<ProjectUnapprovedTimeCloseCheck>();
+    }
 }
 
 /// <summary>
