@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.Localization;
@@ -17,6 +18,7 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
     private readonly IClock _clock;
     private readonly ISession _session;
     private readonly IEnumerable<ICertificationRecordObserver> _observers;
+    private readonly IEnumerable<IAttachmentService> _attachments;
     private readonly ILogger _logger;
 
     internal readonly IStringLocalizer S;
@@ -27,6 +29,7 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         IClock clock,
         ISession session,
         IEnumerable<ICertificationRecordObserver> observers,
+        IEnumerable<IAttachmentService> attachments,
         ILogger<DefaultCertificationRecordService> logger,
         IStringLocalizer<DefaultCertificationRecordService> stringLocalizer)
     {
@@ -35,6 +38,7 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         _clock = clock;
         _session = session;
         _observers = observers;
+        _attachments = attachments;
         _logger = logger;
         S = stringLocalizer;
     }
@@ -79,7 +83,11 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
             result.Fail(S["The certificate expires before it was issued."]);
         }
 
-        if (certification is not null && record.Status == CertificationStatus.Valid && certification.RequiresDocument && string.IsNullOrWhiteSpace(record.DocumentPath) && string.IsNullOrEmpty(record.VerificationCode))
+        if (certification is not null
+            && record.Status == CertificationStatus.Valid
+            && certification.RequiresDocument
+            && string.IsNullOrEmpty(record.VerificationCode)
+            && !await HasDocumentAsync(record, cancellationToken))
         {
             result.Fail(S["Add a copy of the certificate before marking it valid."]);
         }
@@ -204,7 +212,21 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
             return false;
         }
 
-        return await _store.DeleteAsync(record, cancellationToken);
+        if (!await _store.DeleteAsync(record, cancellationToken))
+        {
+            return false;
+        }
+
+        // The copies of the certificate belong to it and go with it.
+        if (_attachments.FirstOrDefault() is { } attachments)
+        {
+            foreach (var attachment in await attachments.ListAsync(CertificateDocuments.OwnerOf(record.ItemId), cancellationToken))
+            {
+                await attachments.DeleteAsync(attachment.ItemId, cancellationToken);
+            }
+        }
+
+        return true;
     }
 
     public Task<IReadOnlyList<CertificationRecord>> GetForSubjectAsync(SkillSubject subject, CancellationToken cancellationToken = default)
@@ -229,6 +251,8 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         return _store.PageAsync(query, skip, take, cancellationToken);
     }
 
+    // The copy of the certificate (DocumentId) is not copied: it is a private file attached to this certificate through
+    // its editor, which a record built elsewhere (an API body, a recipe) can neither name nor replace.
     private static void CopyTo(CertificationRecord source, CertificationRecord target)
     {
         target.SubjectKind = source.SubjectKind;
@@ -238,7 +262,6 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         target.Number = source.Number;
         target.IssuedOn = source.IssuedOn;
         target.ExpiresOn = source.ExpiresOn;
-        target.DocumentPath = source.DocumentPath;
         target.Status = source.Status;
         target.VerifiedBy = source.VerifiedBy;
         target.VerifiedUtc = source.VerifiedUtc;
@@ -253,5 +276,19 @@ internal sealed class DefaultCertificationRecordService : ICertificationRecordSe
         target.RevokedBy = source.RevokedBy;
         target.RevokedUtc = source.RevokedUtc;
         target.Properties = source.Properties;
+    }
+
+    // A copy counts only when it is a file attached to this very certificate, so an id taken from another record, or a
+    // file that is gone, never makes a certificate valid.
+    private async Task<bool> HasDocumentAsync(CertificationRecord record, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrEmpty(record.DocumentId) || string.IsNullOrEmpty(record.ItemId) || _attachments.FirstOrDefault() is not { } attachments)
+        {
+            return false;
+        }
+
+        var attachment = await attachments.FindAsync(record.DocumentId, cancellationToken);
+
+        return attachment is not null && attachment.Owner == CertificateDocuments.OwnerOf(record.ItemId);
     }
 }

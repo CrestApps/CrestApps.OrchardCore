@@ -118,6 +118,12 @@ internal sealed class SkillsRecipeStep : NamedRecipeStepHandler
                 continue;
             }
 
+            // A copy of a certificate is a private file attached on its page; a recipe can't name one.
+            record.DocumentId = null;
+#pragma warning disable CS0618 // A public media library path is no longer taken as a copy of a certificate.
+            record.DocumentPath = null;
+#pragma warning restore CS0618
+
             if (node["certificationName"]?.GetValue<string>() is { Length: > 0 } certificationName)
             {
                 record.CertificationId = (await _certificationStore.FindByNameAsync(certificationName))?.ItemId;

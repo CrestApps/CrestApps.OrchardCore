@@ -74,14 +74,14 @@ Open **Content** → **Certification Types** and choose **Add Certification Type
 | **Description** | What it covers. |
 | **Valid for (months)** | How long a certificate lasts after it is issued. A certificate entered with only an issue date gets its expiry date from this. Leave it empty when the certification never expires. |
 | **Reminders (days before expiry)** | The days before expiry that a reminder is raised, such as *60, 30, 7*. Each reminder is raised once for each certificate. Workflows can listen for it to email the person or their manager. |
-| **Needs a copy of the certificate** | When ticked, a certificate can't be marked valid until a copy of it is attached. |
+| **Needs a copy of the certificate** | When ticked, a certificate recorded by hand can't be marked valid until a copy of it is attached under **Copy of the certificate**. |
 | **Enabled** | Untick to stop using a certification without deleting it. |
 
 ## Record a certificate
 
 <YouTube video="workforce-skills-and-certifications" title="Video of recording a certificate" start={221} end={266} />
 
-Open **Content** → **Certificates** and choose **Add Certificate**. You can also record one from a person's profile: open them under **Staff** → **All Staff**, choose the **Skills** section, and choose **Add** next to their certificates. The form there has the same fields, with the person already chosen.
+Open **Content** → **Certificates** and choose **Add Certificate**. You can also record one from a person's profile: open them under **Staff** → **All Staff**, choose the **Skills** section, and choose **Add** next to their certificates. The form there has the same fields, with the person already chosen, except the copy of the certificate: attach the copy afterwards on the certificate in **Content** → **Certificates**.
 
 | Field | What it does |
 | --- | --- |
@@ -90,7 +90,7 @@ Open **Content** → **Certificates** and choose **Add Certificate**. You can al
 | **Certificate number** | The number printed on it. |
 | **Issued on** | The day it was issued. |
 | **Valid until** | The last day it is valid. Leave it empty to work it out from the issue date and the certification's **Valid for (months)**. |
-| **Copy of the certificate** | The path of a copy in the media library, such as *certificates/john-smith-gas.pdf*. |
+| **Copy of the certificate** | A scan or photo of the certificate, such as a PDF or a picture. Choose the file and save. The copy is kept private: only the person who holds the certificate and people who can view certificates can open it, from the link above the field or the **Copy attached** badge in the list. Choose another file to replace it, or tick **Remove the copy** to delete it. |
 | **Status** | **Pending check** while it waits to be checked, **Valid** once it has been checked, **Expired** or **Withdrawn**. Only a valid certificate counts. |
 | **Notes** | Anything else to keep with it. |
 
@@ -99,6 +99,8 @@ Open **Content** → **Certificates** and choose **Add Certificate**. You can al
 <YouTube video="workforce-skills-and-certifications" title="Video of checking, withdrawing and finding certificates" start={266} end={321} />
 
 In **Content** → **Certificates**, each certificate's menu has **Mark as Checked** (for one waiting to be checked), **Withdraw** (for a valid one that should no longer count) and **Delete**.
+
+A certificate with a copy shows a **Copy attached** badge, which opens the copy. Deleting a certificate also deletes its copy.
 
 Use the filters above the list to show one certification, one status, or **Expiring in 60 days**, which lists the valid certificates that run out in the next 60 days, soonest first. Search finds a person's name or a certificate number.
 

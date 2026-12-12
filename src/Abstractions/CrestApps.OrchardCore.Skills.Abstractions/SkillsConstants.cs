@@ -55,4 +55,9 @@ public static class SkillsConstants
     /// The rate limit group of the public verification page.
     /// </summary>
     public const string VerificationRateLimitGroup = "Skills.CertificateVerification";
+
+    /// <summary>
+    /// The owner kind of the attachment that holds a copy of a certificate; the owner id is the certificate's id.
+    /// </summary>
+    public const string CertificateDocumentOwnerKind = "Skills.Certificate";
 }

@@ -13,7 +13,7 @@ The **Skills** module keeps one skill catalog for the site. Contact Center routi
 - **Skills**: a name, a category, a description and an optional required certification.
 - **Skill assignments**: a person holds a skill at a proficiency from 1 to 5, optionally between two dates. A person is an Orchard Core user, or a staff member who may have no user account.
 - **Certifications** (shown as **Certification Types**): a licence that expires after a number of months, with reminder days before expiry.
-- **Certification records** (certificates): one person's certificate, with its number, issue and expiry dates, a copy in the media library, and a status (`Pending`, `Valid`, `Expired`, `Revoked`).
+- **Certification records** (certificates): one person's certificate, with its number, issue and expiry dates, a private copy of the certificate, and a status (`Pending`, `Valid`, `Expired`, `Revoked`).
 - A **daily check** that raises reminders, marks certificates expired, and tells other modules about assignments that start or end that day.
 
 The admin screens are described in the User Manual: [Skills and Certifications](../user-manual/workforce/skills-and-certifications.md).
@@ -22,9 +22,22 @@ The admin screens are described in the User Manual: [Skills and Certifications](
 
 | Feature ID | Name | Depends on |
 | --- | --- | --- |
-| `CrestApps.OrchardCore.Skills` | Skills | `CrestApps.OrchardCore.Users`, `CrestApps.OrchardCore.Resources` |
+| `CrestApps.OrchardCore.Skills` | Skills | `CrestApps.OrchardCore.Users`, `CrestApps.OrchardCore.Resources`, `CrestApps.OrchardCore.Attachments` |
 
 Projects: `CrestApps.OrchardCore.Skills.Abstractions` (models and contracts), `CrestApps.OrchardCore.Skills.Core` (stores, indexes, services), `CrestApps.OrchardCore.Skills` (the module).
+
+## Copies of certificates
+
+A copy of a certificate (a background check, a licence, a first-aid certificate) holds personal data, so it is never a public file. It is an [Attachments](./attachments.md) file owned by its certificate: the record `Skills.Certificate:{certificateId}` (`SkillsConstants.CertificateDocumentOwnerKind`, `CertificateDocuments.OwnerOf(id)`), named by `CertificationRecord.DocumentId`. So the copy is checked by its own bytes against the site's upload policy, passes the site's file scanners, is kept encrypted at rest and is served at `/attachments/{id}` only to:
+
+- the person who holds the certificate: the user it belongs to, or the user an `ISkillSubjectLinkProvider` links to the staff member it belongs to;
+- people with **View skills and certifications** (`ViewSkills`), which **Assign skills** and **Manage skills** imply.
+
+Anyone else signed in gets *not found* and a guest is asked to sign in. Only people with `AssignSkills` attach or remove a copy, on the certificate's editor; a replaced or removed copy is deleted, and deleting a certificate (also when a person's data is anonymized) deletes its copy. The Skills feature depends on Attachments for this.
+
+**Needs a copy of the certificate** (`Certification.RequiresDocument`) counts only a copy that is a file of that very certificate: `ICertificationRecordService.SaveAsync` refuses a valid hand-recorded certificate whose `DocumentId` is empty, names a file that no longer exists, or names a file attached to another record. A record built outside the editor (an API body, a recipe, the AI tools) can neither name nor clear the copy: `SaveAsync` keeps the stored `DocumentId`. The copy does not travel in a deployment or recipe, so a certificate imported on another site is valid there only when its certification needs no copy.
+
+`CertificationRecord.DocumentPath`, the media library path older versions kept, is obsolete. Migration 5 moves each such copy into a private attachment of its certificate after the migration commits, one certificate at a time, then deletes the public media file once every certificate that named it has its copy. A copy that can't be moved (the Media feature is off, the file is gone, or the upload policy refuses it) keeps its path, is logged, and no longer counts as the required copy; the certificate's editor shows the path and asks for the file again.
 
 ## Issued certificates
 
@@ -63,7 +76,7 @@ Names are unique without regard to case or surrounding spaces (`NormalizedName`)
 | `ISkillManager` | The skill catalog (`ICatalogManager<Skill>`): validate, create, update, delete, `FindByNameAsync`, `GetEnabledAsync`, `SearchAsync`. |
 | `ICertificationManager` | The certification catalog, with the same members. |
 | `ISkillAssignmentService` | `GetAssignmentsAsync` (every assignment of a person), `GetEffectiveAsync` (the ones that count on a day: inside their dates, the skill enabled, and the required certification valid that day, including skills held under another subject that names the same person), `SetAsync` (replace a person's set), `AssignAsync`, `RemoveAsync`, `FindHoldersAsync` (who holds a skill at a proficiency on a day) and `HoldsAsync`. |
-| `ICertificationRecordService` | `SaveAsync` (works out the expiry date from the certification's validity when a record has an issue date and no expiry date, and refuses a valid record without its copy when the certification requires one), `VerifyAsync`, `RevokeAsync`, `DeleteAsync`, `GetForSubjectAsync`, `IsValidOnAsync` and `PageAsync`. |
+| `ICertificationRecordService` | `SaveAsync` (works out the expiry date from the certification's validity when a record has an issue date and no expiry date, and refuses a valid record without its private copy when the certification requires one), `VerifyAsync`, `RevokeAsync`, `DeleteAsync` (deletes the certificate's copy too), `GetForSubjectAsync`, `IsValidOnAsync` and `PageAsync`. |
 
 A person is a `SkillSubject`: `SkillSubject.User(userId)` or `SkillSubject.Worker(workerId)`. The kind is an open string: `SkillSubjectKind.User` and `SkillSubjectKind.Worker` are the well-known kinds, and a module adds its own with `new SkillSubject("MyKind", id)` (and an `ISkillSubjectLinkProvider` that links it to the user or worker it names) without changing Skills. Records saved while the kind was a number are still read (`SkillSubjectKindJsonConverter` reads `0` as `User` and `1` as `Worker`), and the Skills migration adds the `SubjectKindName` index column and fills it in from the number, so nothing is dropped. Until that re-index has reached a row, the queries match it by the number column (`SubjectKind`: 0 for a user, 1 for a worker), so an older assignment or certification is never hidden and assigning the same skill again updates it rather than adding a second one.
 
@@ -134,7 +147,7 @@ The `Skills` step imports certifications and skills (by id, or by name when the 
 }
 ```
 
-The **Skills and certifications** deployment step exports every skill and certification, and optionally the assignments and certificates.
+The **Skills and certifications** deployment step exports every skill and certification, and optionally the assignments and certificates. The private copies of certificates stay on the site: neither the file nor `documentId` is exported, and the step ignores a `documentId` or `documentPath` in a recipe.
 
 ## Import skills from a file
 
@@ -159,7 +172,7 @@ With Reports on, the **Skill holders** report (`skills-skill-holders`, View skil
 | --- | --- |
 | `ManageSkills` (Manage skills and certifications) | The skill and certification lists. Implies the two below. |
 | `AssignSkills` (Assign skills and record certifications) | The Skills section of the user editor, and adding, checking and withdrawing certificates. |
-| `ViewSkills` (View skills and certifications) | The certificate list. |
+| `ViewSkills` (View skills and certifications) | The certificate list, and opening the copies of certificates. A person always opens the copies of their own certificates. |
 
 ## Contact Center
 

@@ -93,8 +93,18 @@ public sealed class CertificationRecord : CatalogItem
     public DateTime? RevokedUtc { get; set; }
 
     /// <summary>
-    /// Gets or sets the media library path of a copy of the certificate.
+    /// Gets or sets the id of the attachment that holds a copy of the certificate. The file is an attachment owned by
+    /// the record (<see cref="SkillsConstants.CertificateDocumentOwnerKind"/>): checked by its bytes, scanned, kept
+    /// encrypted and served only to the holder and to people who may view certificates.
     /// </summary>
+    public string DocumentId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the media library path of a copy of the certificate, from before copies were kept private. An
+    /// upgrade moves the file into <see cref="DocumentId"/> and clears it; a path stays only when the file could not be
+    /// moved, and it no longer counts as the copy a certification requires.
+    /// </summary>
+    [Obsolete("A copy of the certificate is a private attachment named by DocumentId. This path is only read to move older copies.")]
     public string DocumentPath { get; set; }
 
     /// <summary>

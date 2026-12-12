@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Users;
@@ -14,12 +15,13 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = SkillsConstants.Features.Skills,
     Name = "Skills",
-    Description = "One skill catalog for the site: skills held at a proficiency from 1 to 5, certifications that expire, the certificates people hold and reminders before they run out. Contact Center routing and workforce scheduling read the same skills.",
+    Description = "One skill catalog for the site: skills held at a proficiency from 1 to 5, certifications that expire, the certificates people hold and reminders before they run out. Contact Center routing and workforce scheduling read the same skills. Copies of certificates are kept as private attachments.",
     Category = "Workforce",
     Dependencies =
     [
         UsersConstants.Feature.Area,
         ResourcesConstants.Feature.Area,
+        AttachmentsConstants.Features.Attachments,
     ]
 )]
 
