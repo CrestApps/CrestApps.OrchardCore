@@ -59,3 +59,14 @@ using OrchardCore.Modules.Manifest;
         InventoryConstants.Features.Inventory,
     ]
 )]
+
+[assembly: Feature(
+    Id = InventoryConstants.Features.Requisitions,
+    Name = "Purchase Requisitions",
+    Description = "Asks for stock to be bought for a quote, a ticket or a customer, turns the requests into purchase orders by supplier, and delivers what arrives, under Commerce > Requisitions.",
+    Category = "Commerce",
+    Dependencies =
+    [
+        InventoryConstants.Features.PurchaseOrders,
+    ]
+)]

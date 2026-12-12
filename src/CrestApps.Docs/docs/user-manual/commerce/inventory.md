@@ -107,6 +107,24 @@ The supplier isn't emailed: send them the order yourself.
 
 When your site has **Accounts**, a supplier can be an account. Open the account, go to its **Supplier** tab, tick **This account is a supplier**, and fill in its **Supplier code**, **Order e-mail**, **Our account number**, **Lead time (days)** and **Currency**. On a purchase order, pick it under **Supplier account**: its name and order e-mail fill in when you save, and a new order expects its stock after the lead time. The account's page then shows the **Supplier** tab with its newest purchase orders.
 
+### Approval of large purchase orders
+
+With **Approvals** on, add a policy for the **Purchase order** approval type under **Approvals** → **Policies**, with the amount from which an approval is needed. **Mark as Ordered** on a purchase order of that total or more shows **Waiting for approval** and asks the approvers; once approved it is ordered, and if rejected it goes back to a draft.
+
+## Ask for stock to be bought
+
+With the **Purchase Requisitions** feature on, **Commerce** → **Requisitions** keeps requests to buy stock for a job, a ticket or a customer.
+
+1. Click **Add Requisition**, say what it's **For**, and optionally the **Ticket** and the **Customer** it is for, where to **Receive at**, the currency, and when it's **Needed by**. Click **Start the Requisition**.
+2. Under **Add items**, click **Find items to buy**, pick them and click **Save**. Set the **Quantity** and **Unit cost** of each.
+3. Click **Submit to Purchasing**.
+
+Purchasing picks the **Supplier** of each line, then clicks **Create Purchase Orders** on a requisition, or **Order Submitted** on the list for all of them. Each supplier gets one draft purchase order with the lines for it; the requisition shows the purchase order of each line. As the purchase orders are received, the requisition's **In** column fills up, and it shows **Ready to deliver** once everything is in.
+
+An accepted quote can make the requisition for you: on the quote, convert its hardware section to **Purchase requisition**. Each item of the section that is counted in stock becomes a line, from the product's usual supplier.
+
+You see the requisitions you asked for; people who manage requisitions see them all. A draft can be deleted; after that, **Cancel Requisition** stops it.
+
 ## Export and import counts
 
 <YouTube video="inventory" title="Video of importing counts from a CSV file" start={169} end={201} />

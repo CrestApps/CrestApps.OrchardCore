@@ -49,6 +49,7 @@ public sealed class PurchaseOrdersAdminController : Controller
     private readonly ISession _session;
     private readonly PagerOptions _pagerOptions;
     private readonly ISupplierDirectory _suppliers;
+    private readonly IPurchaseOrderHandler[] _handlers;
 
     internal readonly IStringLocalizer S;
     internal readonly IHtmlLocalizer H;
@@ -70,7 +71,8 @@ public sealed class PurchaseOrdersAdminController : Controller
         IOptions<PagerOptions> pagerOptions,
         IStringLocalizer<PurchaseOrdersAdminController> stringLocalizer,
         IHtmlLocalizer<PurchaseOrdersAdminController> htmlLocalizer,
-        ISupplierDirectory suppliers = null)
+        ISupplierDirectory suppliers = null,
+        IEnumerable<IPurchaseOrderHandler> handlers = null)
     {
         _orders = orders;
         _items = items;
@@ -89,6 +91,7 @@ public sealed class PurchaseOrdersAdminController : Controller
 
         // Registered when the Accounts feature is on: a supplier can then be an account with a supplier part.
         _suppliers = suppliers;
+        _handlers = handlers?.ToArray() ?? [];
         S = stringLocalizer;
         H = htmlLocalizer;
     }
@@ -121,6 +124,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         [
             new SelectListItem(S["Open"], string.Empty, string.IsNullOrEmpty(options.Show)),
             new SelectListItem(S["Drafts"], nameof(PurchaseOrderStatus.Draft), options.Show == nameof(PurchaseOrderStatus.Draft)),
+            new SelectListItem(S["Waiting for approval"], nameof(PurchaseOrderStatus.PendingApproval), options.Show == nameof(PurchaseOrderStatus.PendingApproval)),
             new SelectListItem(S["Ordered"], nameof(PurchaseOrderStatus.Ordered), options.Show == nameof(PurchaseOrderStatus.Ordered)),
             new SelectListItem(S["Partly received"], nameof(PurchaseOrderStatus.PartiallyReceived), options.Show == nameof(PurchaseOrderStatus.PartiallyReceived)),
             new SelectListItem(S["Received"], nameof(PurchaseOrderStatus.Received), options.Show == nameof(PurchaseOrderStatus.Received)),
@@ -317,6 +321,25 @@ public sealed class PurchaseOrdersAdminController : Controller
         if (!order.IsDraft || order.Lines.Count == 0)
         {
             await _notifier.WarningAsync(order.Lines.Count == 0 ? H["Add the items to order first."] : H["This purchase order was already ordered."]);
+
+            return RedirectToAction(nameof(Edit), new { purchaseOrderId });
+        }
+
+        // A handler, such as the PurchaseOrder approval type, can hold the order for an approval first.
+        var ordering = new PurchaseOrderOrderingContext(order, User);
+
+        foreach (var handler in _handlers)
+        {
+            await handler.OrderingAsync(ordering, HttpContext.RequestAborted);
+        }
+
+        if (ordering.NeedsApproval)
+        {
+            order.Status = PurchaseOrderStatus.PendingApproval;
+            order.ModifiedUtc = _clock.UtcNow;
+            await _orders.UpdateAsync(order, HttpContext.RequestAborted);
+
+            await _notifier.InformationAsync(H["Purchase order {0} needs approval before it's ordered. It's ordered once approved.", order.Number]);
 
             return RedirectToAction(nameof(Edit), new { purchaseOrderId });
         }

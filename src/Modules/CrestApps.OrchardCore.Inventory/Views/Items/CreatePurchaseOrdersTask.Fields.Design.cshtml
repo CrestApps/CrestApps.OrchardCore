@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Inventory.Procurement
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<CreatePurchaseOrdersTask>
+
+<header><h4><i class="fa-solid fa-cart-flatbed" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Create Purchase Orders From Requisitions"])</h4></header>
+<p class="hint">@T["Turns submitted purchase requisitions into draft purchase orders, one per supplier."]</p>
