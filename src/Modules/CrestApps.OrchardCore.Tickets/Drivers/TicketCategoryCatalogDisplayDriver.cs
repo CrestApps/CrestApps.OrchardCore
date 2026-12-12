@@ -40,6 +40,7 @@ internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDri
                 Name = step.Name,
                 ApproverIds = [.. step.ApproverIds ?? []],
                 RequesterManager = step.RequesterManager,
+                AccountAdministrators = step.AccountAdministrators,
             })];
 
             while (model.ApprovalSteps.Count < MaxSteps)
@@ -76,8 +77,9 @@ internal sealed class TicketCategoryCatalogDisplayDriver : ContentPartDisplayDri
                 Name = string.IsNullOrWhiteSpace(step.Name) ? null : step.Name.Trim(),
                 ApproverIds = [.. (step.ApproverIds ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.Ordinal)],
                 RequesterManager = step.RequesterManager,
+                AccountAdministrators = step.AccountAdministrators,
             })
-            .Where(step => step.ApproverIds.Count > 0 || step.RequesterManager)];
+            .Where(step => step.ApproverIds.Count > 0 || step.RequesterManager || step.AccountAdministrators)];
         part.ApprovalWaitingStatusId = part.ApprovalSteps.Count > 0 ? Blank(model.ApprovalWaitingStatusId) : null;
         part.AccountIds = [.. (model.Accounts ?? [])
             .Select(value => PartyRef.TryParse(value, out var party) && party.Kind == PartyKinds.Account ? party.Id : null)

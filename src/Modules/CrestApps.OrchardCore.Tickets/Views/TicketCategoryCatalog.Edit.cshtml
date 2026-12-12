@@ -1,8 +1,8 @@
 @using CrestApps.OrchardCore.Tickets.Drivers
 @model TicketCategoryCatalogViewModel
 
-<fieldset class="mt-3">
-    <legend class="fs-5">@T["Service catalog"]</legend>
+<div class="mt-3">
+    <h3 class="fs-5">@T["Service Catalog"]</h3>
     <p class="text-body-secondary">@T["What makes the category an item of the portal's catalog. Leave a value empty to take it from the category above."]</p>
 
     <div class="ocat-wrapper">
@@ -35,6 +35,11 @@
                 <div class="form-check mt-md-4">
                     <input type="checkbox" class="form-check-input" asp-for="ApprovalSteps[i].RequesterManager" />
                     <label class="form-check-label small" asp-for="ApprovalSteps[i].RequesterManager">@T["The requester's manager"]</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" asp-for="ApprovalSteps[i].AccountAdministrators" />
+                    <label class="form-check-label small" asp-for="ApprovalSteps[i].AccountAdministrators">@T["The account's administrators"]</label>
+                    <span class="hint dashed">@T["The requester's account's portal administrators, with Accounts on."]</span>
                 </div>
             </div>
         </div>
@@ -77,4 +82,4 @@
             <span class="hint">@T["Shown with the category, such as $120 per laptop. Nothing is charged."]</span>
         </div>
     </div>
-</fieldset>
+</div>

@@ -208,6 +208,7 @@ const sidebars = {
                     label: 'Customers and Self-Service',
                     items: [
                         'user-manual/service-desk/portal',
+                        'user-manual/service-desk/client-portal',
                         'user-manual/service-desk/web-form',
                         { type: 'link', label: 'Knowledge Base', href: '/docs/user-manual/knowledge-base' },
                     ],
@@ -871,6 +872,7 @@ const sidebars = {
                 'modules/signalr',
                 'modules/accounts',
                 'modules/psa',
+                'modules/psa-portal',
                 'modules/addresses',
                 'modules/parties',
                 'modules/pdf',

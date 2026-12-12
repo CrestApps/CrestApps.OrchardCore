@@ -41,4 +41,9 @@ public class TicketApprovalStepViewModel
     /// Gets or sets whether the requester's manager may decide it.
     /// </summary>
     public bool RequesterManager { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether the administrators of the ticket's account may decide it.
+    /// </summary>
+    public bool AccountAdministrators { get; set; }
 }

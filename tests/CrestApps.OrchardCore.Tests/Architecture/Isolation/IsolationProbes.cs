@@ -31,6 +31,7 @@ internal static class IsolationProbes
         yield return new MyInvoicesProbe();
         yield return new AccountAgreementsTabProbe();
         yield return new TicketAttainmentDataSetProbe();
+        yield return new PortalSharedAccountTicketsProbe();
     }
 
     /// <summary>
@@ -128,6 +129,33 @@ internal static class IsolationProbes
             }
 
             return await AccountAgreementQuery.ListIdsAsync(services.GetRequiredService<ISession>(), IsolationWorld.AccountOf(user.Side), 25, TestContext.Current.CancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// The PSA portal's shared account requests (WP04-T07): a plain member of an account that shares its requests with
+    /// its members, through the Tickets Portal's list of the account's requests.
+    /// </summary>
+    internal sealed class PortalSharedAccountTicketsProbe : IIsolationProbe
+    {
+        public string Name => "PSA portal: an account's requests shared with a member";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            if (user.Kind != IsolationUserKind.Portal)
+            {
+                return [];
+            }
+
+            var viewer = new TicketPortalViewer(user.UserId, user.UserId, new PartyRef(PartyKinds.User, user.UserId), null, null)
+            {
+                MemberAccountId = IsolationWorld.AccountOf(user.Side),
+                SharedAccountId = IsolationWorld.AccountOf(user.Side),
+            };
+            var portal = new TicketPortalAccess(services.GetRequiredService<ISession>(), [], null, Desks(), services);
+            var (tickets, _) = await portal.ListAsync(viewer, organization: true, 0, 100, TestContext.Current.CancellationToken);
+
+            return [.. tickets.Select(ticket => ticket.ContentItemId)];
         }
     }
 

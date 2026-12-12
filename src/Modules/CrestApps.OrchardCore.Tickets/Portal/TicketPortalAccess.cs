@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Parties.Models;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using YesSql;
@@ -88,9 +89,27 @@ public sealed class TicketPortalAccess
         // A member of staff (with Staff on) also asks the internal desks, such as IT and HR.
         var isStaff = _services.GetService<IStaffDirectory>() is { } staff && await staff.IsStaffAsync(userId, cancellationToken);
 
+        // A plain member follows the account's requests too when the account shares them with its members.
+        string sharedAccountId = null;
+
+        if (memberOf is not null && adminOf is null)
+        {
+            foreach (var sharing in _services.GetServices<ITicketPortalAccountSharing>())
+            {
+                if (await sharing.SharesTicketsWithMembersAsync(memberOf.ContentItemId, cancellationToken))
+                {
+                    sharedAccountId = memberOf.ContentItemId;
+
+                    break;
+                }
+            }
+        }
+
         return new TicketPortalViewer(userId, user.Identity?.Name, new PartyRef(PartyKinds.User, userId), adminOf?.ContentItemId, adminOf?.DisplayText)
         {
             MemberAccountId = memberOf?.ContentItemId,
+            SharedAccountId = sharedAccountId,
+            SharedAccountName = sharedAccountId is null ? null : memberOf.DisplayText,
             IsStaff = isStaff,
         };
     }
@@ -134,7 +153,7 @@ public sealed class TicketPortalAccess
 
         return audience switch
         {
-            TicketDeskAudience.Customers => own || (!string.IsNullOrEmpty(viewer.AdminAccountId) && string.Equals(part.AccountId, viewer.AdminAccountId, StringComparison.Ordinal)),
+            TicketDeskAudience.Customers => own || (!string.IsNullOrEmpty(viewer.OrganizationAccountId) && string.Equals(part.AccountId, viewer.OrganizationAccountId, StringComparison.Ordinal)),
             TicketDeskAudience.Internal => own && viewer.IsStaff,
             _ => own,
         };
@@ -156,7 +175,7 @@ public sealed class TicketPortalAccess
 
         var desks = await _desks.GetAllAsync(cancellationToken);
         var requester = viewer.Party.ToString();
-        var accountId = viewer.AdminAccountId;
+        var accountId = viewer.OrganizationAccountId;
         var byAccount = organization && !string.IsNullOrEmpty(accountId);
 
         // The account's tickets on desks that serve customers; one's own also on internal desks when one is staff.
@@ -260,6 +279,28 @@ public sealed record TicketPortalViewer(string UserId, string UserName, PartyRef
     /// Gets the account the user is a member of, in any role, which their requests are filed under.
     /// </summary>
     public string MemberAccountId { get; init; }
+
+    /// <summary>
+    /// Gets the account whose requests the viewer follows as a member because the account shares them with its members
+    /// (<see cref="ITicketPortalAccountSharing"/>), or <see langword="null"/>.
+    /// </summary>
+    public string SharedAccountId { get; init; }
+
+    /// <summary>
+    /// Gets the name of <see cref="SharedAccountId"/>.
+    /// </summary>
+    public string SharedAccountName { get; init; }
+
+    /// <summary>
+    /// Gets the account whose requests the viewer follows: the one they administer, or the one that shares its requests
+    /// with them.
+    /// </summary>
+    public string OrganizationAccountId => AdminAccountId ?? SharedAccountId;
+
+    /// <summary>
+    /// Gets the name of <see cref="OrganizationAccountId"/>.
+    /// </summary>
+    public string OrganizationAccountName => AdminAccountId is null ? SharedAccountName : AdminAccountName;
 
     /// <summary>
     /// Gets whether the user is a member of staff.

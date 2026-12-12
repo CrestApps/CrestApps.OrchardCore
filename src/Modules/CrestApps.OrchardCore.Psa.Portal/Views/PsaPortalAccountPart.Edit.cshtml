@@ -1,0 +1,11 @@
+@model PsaPortalAccountPartViewModel
+
+<div class="ocat-wrapper">
+    <div class="ocat-end-offset">
+        <div class="form-check">
+            <input asp-for="ShareTicketsWithMembers" class="form-check-input" type="checkbox" />
+            <label asp-for="ShareTicketsWithMembers" class="form-check-label">@T["Members see all the account's requests in the portal"]</label>
+            <span class="hint dashed">@T["Otherwise each member sees only their own requests; the account's administrators always see all of them."]</span>
+        </div>
+    </div>
+</div>

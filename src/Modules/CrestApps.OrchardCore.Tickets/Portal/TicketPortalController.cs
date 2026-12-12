@@ -149,7 +149,7 @@ public sealed class TicketPortalController : Controller
             return Forbid();
         }
 
-        organization &= !string.IsNullOrEmpty(viewer.AdminAccountId);
+        organization &= !string.IsNullOrEmpty(viewer.OrganizationAccountId);
         page = Math.Max(1, page);
 
         var (tickets, total) = await _access.ListAsync(viewer, organization, (page - 1) * PageSize, PageSize, HttpContext.RequestAborted);
@@ -157,7 +157,7 @@ public sealed class TicketPortalController : Controller
         var model = new TicketPortalListViewModel
         {
             Organization = organization,
-            AccountName = viewer.AdminAccountName,
+            AccountName = viewer.OrganizationAccountName,
             CanCreate = (await SubmittableTypesAsync()).Count > 0 && (await CustomerDesksAsync(viewer)).Count > 0,
             Page = page,
             Total = total,
