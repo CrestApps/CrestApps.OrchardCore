@@ -32,7 +32,10 @@ public interface IAgreementKind
 /// <param name="Name">The kind's name.</param>
 /// <param name="DisplayName">The name people see.</param>
 /// <param name="Description">A description.</param>
-public sealed record AgreementKindDefinition(string Name, LocalizationSource DisplayName, LocalizationSource Description) : IAgreementKind;
+public sealed record AgreementKindDefinition(
+    string Name,
+    [property: System.Text.Json.Serialization.JsonIgnore] LocalizationSource DisplayName,
+    [property: System.Text.Json.Serialization.JsonIgnore] LocalizationSource Description) : IAgreementKind;
 
 /// <summary>
 /// Registration helpers for modules that build on Agreements.

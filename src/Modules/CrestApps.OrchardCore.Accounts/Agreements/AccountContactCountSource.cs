@@ -40,6 +40,7 @@ internal sealed class AccountContactCountSource : IAdditionQuantitySource
 
     public string Kind => SourceKind;
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public LocalizationSource DisplayName => _displayName;
 
     public async Task<decimal?> GetQuantityAsync(Agreement agreement, DateOnly date, CancellationToken cancellationToken = default)

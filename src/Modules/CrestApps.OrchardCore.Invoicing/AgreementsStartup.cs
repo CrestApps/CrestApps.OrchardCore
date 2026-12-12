@@ -90,8 +90,8 @@ internal sealed class BillingAgreementUsageProvider : IAgreementUsageProvider
     {
         var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
 
-        return !string.IsNullOrEmpty(timeZoneId) && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone)
-            ? TimeZoneInfo.ConvertTimeToUtc(local, zone)
+        return !string.IsNullOrEmpty(timeZoneId) && CrestApps.OrchardCore.Calendars.CalendarTime.IsValidZone(timeZoneId)
+            ? CrestApps.OrchardCore.Calendars.CalendarTime.ToUtc(local, timeZoneId)
             : DateTime.SpecifyKind(local, DateTimeKind.Utc);
     }
 }
