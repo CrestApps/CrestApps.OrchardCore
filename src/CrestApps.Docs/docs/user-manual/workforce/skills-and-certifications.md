@@ -14,7 +14,7 @@ The same skills are used across the site. When Contact Center is on, the agents'
 
 | | |
 | --- | --- |
-| **Menu** | **Content** → **Skills**, **Content** → **Certification Types**, **Content** → **Certificates** |
+| **Menu** | **Content** → **Skills**, **Content** → **Certification Types**, **Content** → **Required Certifications**, **Content** → **Certificates** |
 | **Permission** | Manage skills and certifications (the lists of skills and certifications), Assign skills and record certifications (giving people skills and recording their certificates), View skills and certifications |
 | **Feature** | Skills |
 
@@ -93,6 +93,29 @@ Open **Content** → **Certificates** and choose **Add Certificate**. You can al
 | **Copy of the certificate** | A scan or photo of the certificate, such as a PDF or a picture. Choose the file and save. The copy is kept private: only the person who holds the certificate and people who can view certificates can open it, from the link above the field or the **Copy attached** badge in the list. Choose another file to replace it, or tick **Remove the copy** to delete it. |
 | **Status** | **Pending check** while it waits to be checked, **Valid** once it has been checked, **Expired** or **Withdrawn**. A certificate turned down on its **Reject** page shows **Not accepted**. Only a valid certificate counts. |
 | **Notes** | Anything else to keep with it. |
+
+## Require a certification of a role or an audience
+
+Some certificates are a must for some people, such as "every coach holds a valid safeguarding certificate". Open **Content** → **Required Certifications** and choose **Add Required Certification**:
+
+- **Name**, and the **Certification** people must hold. A description says why.
+- **Who Must Hold It**: the **Roles** whose users must hold it, and an **Audience** (when User Audiences is on) whose members must hold it too, such as the people in a team or with a job title.
+- **When It Is Due**: **At once**, **Some days after joining** (counted from the day the person is given the role or joins the audience) or **By a day**. Until then, a person without the certificate is shown as **Due** rather than **Missing**. **Expiring warning (days)** is how many days before its expiry a certificate is shown as **Expiring** (30 by default).
+
+Untick **Enabled** to stop the requirement without deleting it. A user audience a requirement uses can't be deleted.
+
+Choose **Who Holds It** on a requirement to see everyone it applies to and where they stand:
+
+| Standing | Meaning |
+| --- | --- |
+| **Held** | They hold a valid certificate. |
+| **Expiring** | Their valid certificate expires within the warning days. |
+| **Due** | They hold no valid certificate yet, but the due day has not passed. |
+| **Missing** | They hold no valid certificate and the due day has passed (or it is due at once). |
+
+The counts at the top tell how many are in each standing, and the **Standing** filter shows one. A certificate waiting for a check is shown, but counts only once it is checked. Choose **Record Certificate** to record the certificate of someone who has none, or **Certificate** to open the one they have. You need **Manage skills and certifications** to add and change requirements, and **View skills and certifications** to see who holds them.
+
+Each person sees the certifications required of them on **My certificates**, under **Required of You**, with their standing and the day they need it by. Other features of the site can use the same answer to close tools to someone who misses a required certification. To also remind people and tell their manager, require the certification with [Required Learning](../learning/required-learning.md) (**Certification held**).
 
 ## People add their own certificates
 

@@ -19,6 +19,7 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
             .Properties(
                 ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const(SkillsConstants.RecipeStepName).Description("Recipe step discriminator. Must be 'Skills'.")),
                 ("Certifications", Array(Certification(), "The certifications to create, or update by id or name.")),
+                ("RequiredCertifications", Array(Requirement(), "The certifications required of roles or a user audience, created or updated by id or name.")),
                 ("Skills", Array(Skill(), "The skills to create, or update by id or name.")),
                 ("Assignments", Array(Assignment(), "The skills people hold. Each one is added, or its proficiency and dates changed.")),
                 ("CertificationRecords", Array(Record(), "The certificates people hold, created or updated by id.")))
@@ -65,6 +66,27 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
                 ("generateNumbers", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the site numbers the certificates it issues.")),
                 ("numberPrefix", Text("The prefix of a generated number, such as CPR-.")),
                 ("certificateTemplateId", Text("The content item id of the certificate template issued certificates are printed with.")))
+            .Required("name")
+            .AdditionalProperties(true);
+    }
+
+    private static JsonSchemaBuilder Requirement()
+    {
+        return new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Properties(
+                ("itemId", Text("The requirement id; omit to match by name.")),
+                ("name", Text("The unique requirement name.")),
+                ("description", Text("Why the certification is required.")),
+                ("certificationId", Text("The certification that must be held, by id.")),
+                ("certificationName", Text("The certification that must be held, by name; wins over the id.")),
+                ("roles", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The roles whose users must hold it.")),
+                ("audienceName", Text("The user audience whose members must hold it.")),
+                ("dueRule", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Immediately", "DaysAfterCovered", "FixedDate").Description("When the certification must be held: at once, some days after the person comes under the requirement, or by a day.")),
+                ("dueDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The days after the person comes under the requirement, for DaysAfterCovered.")),
+                ("dueDate", Date("The day by which it must be held, for FixedDate.")),
+                ("expiringDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("How many days before a certificate expires it is shown as expiring; 30 when omitted, 0 never.")),
+                ("enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the requirement applies.")))
             .Required("name")
             .AdditionalProperties(true);
     }

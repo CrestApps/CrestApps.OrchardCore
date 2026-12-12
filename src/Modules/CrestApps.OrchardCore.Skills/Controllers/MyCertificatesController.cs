@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.OrchardCore.Attachments.Services;
+using CrestApps.OrchardCore.Skills.Core.Services;
 using CrestApps.OrchardCore.Skills.Models;
 using CrestApps.OrchardCore.Skills.Services;
 using CrestApps.OrchardCore.Skills.ViewModels;
@@ -17,8 +18,9 @@ using OrchardCore.Users;
 namespace CrestApps.OrchardCore.Skills.Controllers;
 
 /// <summary>
-/// The signed-in person's own certificates: where each stands (waiting for a check, valid, not accepted and why,
-/// expired), and the form that adds one, with a private copy, for someone who records certificates to check.
+/// The signed-in person's own certificates: the certifications required of them and where they stand, where each
+/// certificate stands (waiting for a check, valid, not accepted and why, expired), and the form that adds one, with a
+/// private copy, for someone who records certificates to check.
 /// </summary>
 [Authorize]
 public sealed class MyCertificatesController : Controller
@@ -32,6 +34,7 @@ public sealed class MyCertificatesController : Controller
     private readonly UserManager<IUser> _userManager;
     private readonly IDisplayNameProvider _displayNameProvider;
     private readonly INotifier _notifier;
+    private readonly ICertificationComplianceService _compliance;
 
     internal readonly IHtmlLocalizer H;
     internal readonly IStringLocalizer S;
@@ -48,6 +51,7 @@ public sealed class MyCertificatesController : Controller
     /// <param name="userManager">The user manager.</param>
     /// <param name="displayNameProvider">The display name provider.</param>
     /// <param name="notifier">The notifier.</param>
+    /// <param name="compliance">The compliance service, for the certifications required of the person.</param>
     /// <param name="htmlLocalizer">The HTML localizer.</param>
     /// <param name="stringLocalizer">The string localizer.</param>
     public MyCertificatesController(
@@ -60,6 +64,7 @@ public sealed class MyCertificatesController : Controller
         UserManager<IUser> userManager,
         IDisplayNameProvider displayNameProvider,
         INotifier notifier,
+        ICertificationComplianceService compliance,
         IHtmlLocalizer<MyCertificatesController> htmlLocalizer,
         IStringLocalizer<MyCertificatesController> stringLocalizer)
     {
@@ -72,6 +77,7 @@ public sealed class MyCertificatesController : Controller
         _userManager = userManager;
         _displayNameProvider = displayNameProvider;
         _notifier = notifier;
+        _compliance = compliance;
         H = htmlLocalizer;
         S = stringLocalizer;
     }
@@ -217,6 +223,10 @@ public sealed class MyCertificatesController : Controller
             });
         }
 
+        model.Requirements = (await _compliance.CheckAsync(userId, HttpContext.RequestAborted)).Standings
+            .OrderByDescending(standing => standing.State)
+            .ThenBy(standing => standing.Requirement.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
         model.CanSubmit = await _authorizationService.AuthorizeAsync(User, SkillsPermissions.SubmitOwnCertificates);
 
         if (model.CanSubmit)

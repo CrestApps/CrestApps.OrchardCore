@@ -1,0 +1,38 @@
+@model CertificationComplianceViewModel
+
+<zone Name="Title">
+    <breadcrumb name="RequiredCertificationsCompliance" title="@T["Who Holds '{0}'", Model.Requirement.Name]">
+        <breadcrumb-item id="RequiredCertifications" action="Index" controller="RequiredCertifications" area="CrestApps.OrchardCore.Skills">@T["Required Certifications"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form asp-action="Compliance" asp-route-id="@Model.Requirement.ItemId" method="get" id="certification-compliance-filter">
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="me-2">@T["Certification: {0}", Model.CertificationName ?? T["Unknown certification"].Value]</span>
+                @if (!Model.Requirement.Enabled)
+                {
+                    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-ban text-warning me-1" aria-hidden="true"></i>@T["Disabled: it applies to nobody."]</span>
+                }
+                <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["They hold no valid certificate and the due day has passed."]"><i class="fa-solid fa-circle-xmark text-danger me-1" aria-hidden="true"></i>@T["{0} missing", Model.Counts[CertificationComplianceState.Missing]]</span>
+                <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["They hold no valid certificate yet but still have time."]"><i class="fa-solid fa-hourglass-half text-warning me-1" aria-hidden="true"></i>@T["{0} due", Model.Counts[CertificationComplianceState.Due]]</span>
+                <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Their certificate expires soon."]"><i class="fa-solid fa-clock text-warning me-1" aria-hidden="true"></i>@T["{0} expiring", Model.Counts[CertificationComplianceState.Expiring]]</span>
+                <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["They hold a valid certificate."]"><i class="fa-solid fa-circle-check text-success me-1" aria-hidden="true"></i>@T["{0} held", Model.Counts[CertificationComplianceState.Met]]</span>
+            </div>
+        </div>
+    </div>
+</form>
+
+@{
+    Model.List.ToolbarActions = await New.CertificationComplianceFilter(ViewModel: Model);
+}
+
+<admin-list name="CertificationCompliance" context="Model.List" show-select-all="false" empty-message="@T["<strong>Nobody here!</strong> The requirement applies to nobody in this state."]">
+    <admin-list-list item-css-class="list-group-item" />
+    <admin-list-grid>
+        <admin-list-column name="Name" position="20" title="@T["Person"]" />
+        <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+        <admin-list-column type="Actions" title="@T["Actions"]" />
+    </admin-list-grid>
+</admin-list>

@@ -1,0 +1,32 @@
+@model RequiredCertificationEditViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+<div class="ocat-wrapper" asp-validation-class-for="Roles">
+    <label asp-for="Roles" class="ocat-label">@T["Roles"]</label>
+    <div class="ocat-end">
+        <select asp-for="Roles" asp-items="Model.RoleOptions" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-none-selected-text="@T["No role"]"></select>
+        <span class="hint">@T["Every user in one of these roles must hold the certification."]</span>
+        <span asp-validation-for="Roles"></span>
+    </div>
+</div>
+@if (Model.AudiencesEnabled)
+{
+    <div class="ocat-wrapper" asp-validation-class-for="AudienceName">
+        <label asp-for="AudienceName" class="ocat-label">@T["Audience"]</label>
+        <div class="ocat-end">
+            <select asp-for="AudienceName" asp-items="Model.AudienceOptions" class="form-select"><option value="">@T["No audience"]</option></select>
+            <span class="hint">@T["The members of this user audience must hold it too, such as the people in a team or with a job title."]</span>
+            <span asp-validation-for="AudienceName"></span>
+        </div>
+    </div>
+}
+else
+{
+    <input type="hidden" asp-for="AudienceName" />
+    <div class="ocat-wrapper">
+        <div class="ocat-end-offset">
+            <span class="hint">@T["Turn on the User Audiences feature to require the certification of an audience."]</span>
+        </div>
+    </div>
+}

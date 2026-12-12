@@ -9,9 +9,9 @@ using OrchardCore.Deployment;
 namespace CrestApps.OrchardCore.Skills.Deployments;
 
 /// <summary>
-/// Writes the Skills step: certifications and skills, and the assignments and certificates when asked. Skills carry
-/// the name of the certification they require, and assignments carry the skill name, so the step imports on a site
-/// whose ids differ.
+/// Writes the Skills step: certifications, required certifications and skills, and the assignments and certificates
+/// when asked. Skills and requirements carry the name of the certification they require, and assignments carry the
+/// skill name, so the step imports on a site whose ids differ.
 /// </summary>
 internal sealed class SkillsDeploymentSource : DeploymentSourceBase<SkillsDeploymentStep>
 {
@@ -22,17 +22,20 @@ internal sealed class SkillsDeploymentSource : DeploymentSourceBase<SkillsDeploy
     private readonly SkillStore _skillStore;
     private readonly SkillAssignmentStore _assignmentStore;
     private readonly ICertificationRecordService _recordService;
+    private readonly RequiredCertificationStore _requirementStore;
 
     public SkillsDeploymentSource(
         CertificationStore certificationStore,
         SkillStore skillStore,
         SkillAssignmentStore assignmentStore,
-        ICertificationRecordService recordService)
+        ICertificationRecordService recordService,
+        RequiredCertificationStore requirementStore)
     {
         _certificationStore = certificationStore;
         _skillStore = skillStore;
         _assignmentStore = assignmentStore;
         _recordService = recordService;
+        _requirementStore = requirementStore;
     }
 
     protected override async Task ProcessAsync(SkillsDeploymentStep step, DeploymentPlanResult result)
@@ -53,6 +56,17 @@ internal sealed class SkillsDeploymentSource : DeploymentSourceBase<SkillsDeploy
                 if (skill.RequiredCertificationId is { } certificationId && certificationNames.TryGetValue(certificationId, out var certificationName))
                 {
                     item["RequiredCertificationName"] = certificationName;
+                }
+
+                return item;
+            })]),
+            ["RequiredCertifications"] = new JsonArray([.. (await _requirementStore.GetAllAsync()).Select(requirement =>
+            {
+                var item = Serialize(requirement);
+
+                if (requirement.CertificationId is { } certificationId && certificationNames.TryGetValue(certificationId, out var certificationName))
+                {
+                    item["certificationName"] = certificationName;
                 }
 
                 return item;

@@ -44,6 +44,7 @@
     <PackageReference Include="OrchardCore.Liquid.Abstractions" />
     <PackageReference Include="OrchardCore.Media.Abstractions" />
     <PackageReference Include="OrchardCore.RateLimits.Core" />
+    <PackageReference Include="OrchardCore.Roles.Abstractions" />
   </ItemGroup>
 
   <ItemGroup>

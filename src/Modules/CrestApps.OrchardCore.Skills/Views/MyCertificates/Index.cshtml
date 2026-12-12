@@ -9,6 +9,53 @@
     // Inside the storefront account the page is framed by the account menu; without it, it stands alone.
     var accountUrl = Url.RouteUrl(CrestApps.OrchardCore.Commerce.CommerceConstants.Account.HomeRouteName);
     Func<object, IHtmlContent> content = @<text>
+    @if (Model.Requirements.Count > 0)
+    {
+        <h2 class="h5">@T["Required of You"]</h2>
+        <div class="list-group mb-4" id="my-required-certifications">
+            @foreach (var standing in Model.Requirements)
+            {
+                var (css, text) = standing.State switch
+                {
+                    CertificationComplianceState.Met => ("bg-success text-white", T["Held"]),
+                    CertificationComplianceState.Expiring => ("bg-warning text-dark", T["Expiring"]),
+                    CertificationComplianceState.Due => ("bg-warning text-dark", T["Due"]),
+                    _ => ("bg-danger text-white", T["Missing"]),
+                };
+
+                <div class="list-group-item d-flex justify-content-between flex-wrap gap-2" data-requirement-id="@standing.Requirement.ItemId">
+                    <div>
+                        <div class="fw-semibold">@(standing.Certification?.Name ?? T["Unknown certification"].Value)</div>
+                        <div class="text-muted small">
+                            @standing.Requirement.Name
+                            @if (standing.State == CertificationComplianceState.Expiring && standing.ExpiresOn is { } expiresOn)
+                            {
+                                <span>· @T["Valid until {0}. Renew it before then.", expiresOn.ToString("D")]</span>
+                            }
+                            else if (standing.ValidRecord is null && standing.PendingRecord is not null)
+                            {
+                                <span>· @T["Your certificate waits for a check."]</span>
+                            }
+                            else if (standing.ValidRecord is null && standing.DueOn is { } dueOn)
+                            {
+                                <span>· @T["Needed by {0}.", dueOn.ToString("D")]</span>
+                            }
+                            else if (standing.ValidRecord is null)
+                            {
+                                <span>· @T["Needed now."]</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrEmpty(standing.Requirement.Description))
+                        {
+                            <div class="small mt-1">@standing.Requirement.Description</div>
+                        }
+                    </div>
+                    <span class="badge @css align-self-center">@text</span>
+                </div>
+            }
+        </div>
+        <h2 class="h5">@T["Your Certificates"]</h2>
+    }
     @if (Model.Entries.Count == 0)
     {
         <div class="text-center text-muted border rounded p-4 mb-4">

@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Skills.Models;
+using CrestApps.OrchardCore.Skills.Services;
 
-namespace CrestApps.OrchardCore.Skills.Services;
+namespace CrestApps.OrchardCore.Skills.Core.Services;
 
 /// <summary>
 /// Names the site users who hold a certificate: the user it belongs to, or the users an

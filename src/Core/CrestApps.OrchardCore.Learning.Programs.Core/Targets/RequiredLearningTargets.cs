@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Learning.Services;
+using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
@@ -202,9 +203,76 @@ public sealed class CertificationPathRequiredLearningTarget : IRequiredLearningT
 
     private async Task<string> NameAsync(CertificationPath path, CancellationToken cancellationToken)
     {
-        var certifications = _services.GetService<CrestApps.OrchardCore.Skills.Services.ICertificationManager>();
+        var certifications = _services.GetService<ICertificationManager>();
         var certification = certifications is null ? null : await certifications.FindByIdAsync(path.CertificationId, cancellationToken);
 
         return certification?.Name ?? path.CertificationId;
+    }
+}
+
+/// <summary>
+/// Requires a certification of Skills to be held: nothing is started, the person gets the certificate the way the site
+/// allows (it is issued, recorded by an administrator, or added by the person and checked), and the requirement is
+/// completed once they hold a valid certificate. A certificate waiting for a check counts as started.
+/// </summary>
+public sealed class CertificationHeldRequiredLearningTarget : IRequiredLearningTarget
+{
+    private readonly IServiceProvider _services;
+
+    internal readonly IStringLocalizer S;
+
+    public CertificationHeldRequiredLearningTarget(IServiceProvider services, IStringLocalizer<CertificationHeldRequiredLearningTarget> stringLocalizer)
+    {
+        _services = services;
+        S = stringLocalizer;
+    }
+
+    public string Kind => ProgramsConstants.TargetKinds.CertificationHeld;
+
+    public string DisplayName => S["Certification held"];
+
+    public async Task<IReadOnlyList<RequiredLearningTargetOption>> GetOptionsAsync(CancellationToken cancellationToken = default)
+        => _services.GetService<ICertificationManager>() is { } certifications
+            ? (await certifications.GetEnabledAsync(cancellationToken))
+                .Select(certification => new RequiredLearningTargetOption(certification.ItemId, certification.Name))
+                .OrderBy(option => option.DisplayText, StringComparer.CurrentCultureIgnoreCase)
+                .ToArray()
+            : [];
+
+    public async Task<string> GetDisplayTextAsync(string targetId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(targetId) || _services.GetService<ICertificationManager>() is not { } certifications)
+        {
+            return null;
+        }
+
+        var certification = await certifications.FindByIdAsync(targetId, cancellationToken);
+
+        return certification?.Name;
+    }
+
+    // There is nothing to enroll in: the person is told the certification is required, and the status follows their
+    // certificates.
+    public Task<RequiredLearningStartResult> StartAsync(string targetId, string userId, DateTime? dueUtc, string sourceId, string actor, CancellationToken cancellationToken = default)
+        => Task.FromResult(RequiredLearningStartResult.Success);
+
+    public async Task<RequiredLearningTargetStatus> GetStatusAsync(string targetId, string userId, CancellationToken cancellationToken = default)
+    {
+        if (_services.GetService<ICertificationComplianceService>() is not { } compliance)
+        {
+            return new RequiredLearningTargetStatus(false, null);
+        }
+
+        var holding = await compliance.GetHoldingAsync(userId, targetId, cancellationToken);
+
+        if (holding.ValidRecord is { } valid)
+        {
+            var completed = valid.VerifiedUtc
+                ?? (valid.IssuedOn is { } issuedOn ? issuedOn.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc) : valid.CreatedUtc);
+
+            return new RequiredLearningTargetStatus(true, completed);
+        }
+
+        return new RequiredLearningTargetStatus(holding.PendingRecord is not null, null);
     }
 }

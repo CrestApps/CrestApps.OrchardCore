@@ -33,7 +33,7 @@ First define who it is for: an [audience](../administration/users#audiences) suc
 | Field | What it does |
 | --- | --- |
 | **Name** | The name people see. |
-| **What is required** | A course, a learning path or a certification path, then which one. |
+| **What is required** | A course, a learning path, a certification path or a **Certification held**, then which one. A certification held is completed while the person holds a valid certificate of it, however they got it: issued by the site, recorded by an administrator, or added on **My certificates** and checked. A certificate waiting for a check shows the learning as started. |
 | **Audience** | Everyone in the audience must complete it, including people who join it later. |
 | **People** | User names required besides the audience. |
 | **Due** | No due date, a date, some days after it is required, or some days after the hire date. |

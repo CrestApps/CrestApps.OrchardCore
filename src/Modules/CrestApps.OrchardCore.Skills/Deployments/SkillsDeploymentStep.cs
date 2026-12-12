@@ -5,7 +5,8 @@ using OrchardCore.Localization;
 namespace CrestApps.OrchardCore.Skills.Deployments;
 
 /// <summary>
-/// Exports the skill and certification catalog, and optionally the skills people hold and their certificates.
+/// Exports the skill and certification catalog with the required certifications, and optionally the skills people
+/// hold and their certificates.
 /// </summary>
 public sealed class SkillsDeploymentStep : DeploymentStep
 {

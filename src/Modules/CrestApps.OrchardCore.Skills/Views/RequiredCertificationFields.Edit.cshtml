@@ -1,0 +1,6 @@
+@model RequiredCertificationEditViewModel
+
+<div class="ocat-wrapper"><label asp-for="Name" class="ocat-label ocat-label-required">@T["Name"]</label><div class="ocat-end"><input asp-for="Name" class="form-control" /><span asp-validation-for="Name"></span></div></div>
+<div class="ocat-wrapper"><label asp-for="CertificationId" class="ocat-label ocat-label-required">@T["Certification"]</label><div class="ocat-end"><select asp-for="CertificationId" asp-items="Model.CertificationOptions" class="form-select"><option value="">@T["Choose a certification"]</option></select><span class="hint">@T["A person meets the requirement while they hold a valid certificate of it, issued by the site, recorded by an administrator, or added by them and checked."]</span><span asp-validation-for="CertificationId"></span></div></div>
+<div class="ocat-wrapper"><label asp-for="Description" class="ocat-label">@T["Description"]</label><div class="ocat-end"><textarea asp-for="Description" class="form-control" rows="3"></textarea></div></div>
+<div class="ocat-wrapper"><div class="ocat-end-offset"><div class="form-check"><input asp-for="Enabled" class="form-check-input" /><label asp-for="Enabled" class="form-check-label">@T["Enabled"]</label><span class="hint dashed">@T["A disabled requirement applies to nobody."]</span></div></div></div>
