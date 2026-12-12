@@ -31,6 +31,7 @@ public sealed class TicketAgreementsStartup : StartupBase
         // Coverage (WP06-T05): the ticket subject filters, the ticket terms read as rules until their migration is
         // verified, and the step that writes them as rules.
         services.AddScoped<TicketCoverageSubjects>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementUsageProvider, TicketIncidentUsageProvider>());
         services.AddCoverageSubjectFilter<TicketDeskCoverageFilter>();
         services.AddCoverageSubjectFilter<TicketTypeCoverageFilter>();
         services.AddCoverageSubjectFilter<TicketCategoryCoverageFilter>();
