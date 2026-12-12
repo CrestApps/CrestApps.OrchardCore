@@ -32,7 +32,7 @@ public sealed class GmailInboundSource : EmailPushSourceBase, IEmailInboundSourc
     /// <summary>
     /// The root of the Gmail API for the signed-in mailbox.
     /// </summary>
-    public const string GmailRoot = "https://gmail.googleapis.com/gmail/v1/users/me";
+    internal const string GmailRoot = "https://gmail.googleapis.com/gmail/v1/users/me";
 
     /// <summary>
     /// The route the Pub/Sub push subscription posts to.
