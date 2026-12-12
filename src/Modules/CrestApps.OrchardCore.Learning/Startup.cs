@@ -26,6 +26,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Reports;
 using CrestApps.OrchardCore.Reports.Models;
+using CrestApps.OrchardCore.Skills;
 using CrestApps.OrchardCore.Staff;
 using CrestApps.OrchardCore.Staff.Models;
 using CrestApps.OrchardCore.Webhooks;
@@ -375,6 +376,22 @@ public sealed class StaffLearnerPagesStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddStaffHomeLinkProvider<LearningStaffHomeLinks>();
+    }
+}
+
+/// <summary>
+/// Answers the Certification and Skill course prerequisites from the Skills certificates and skill assignments, and adds
+/// the card that chooses them to the course editor.
+/// </summary>
+[RequireFeatures(SkillsConstants.Features.Skills)]
+public sealed class SkillsStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddLearningSkillsPrerequisites();
+        services.AddContentPart<CoursePart>()
+            .UseDisplayDriver<CourseSkillPrerequisitesDisplayDriver>();
     }
 }
 

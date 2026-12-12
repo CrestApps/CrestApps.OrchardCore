@@ -222,7 +222,7 @@ public sealed class EnrollLearnersStep : DataPipelineStepType<EnrollLearnersStep
         return result.Succeeded ? null : result.ErrorCode switch
         {
             EnrollmentErrors.CourseNotFound => "The course does not exist or is not published.",
-            EnrollmentErrors.PrerequisitesNotMet => "The learner has not completed the prerequisite courses.",
+            EnrollmentErrors.PrerequisitesNotMet => "The learner does not meet the course's prerequisites.",
             _ => "The learner could not be enrolled: " + result.ErrorCode,
         };
     }

@@ -16,6 +16,23 @@ namespace CrestApps.OrchardCore.Learning.Core;
 public static class LearningCoreServiceCollectionExtensions
 {
     /// <summary>
+    /// Registers the evaluators of the <see cref="CoursePrerequisiteKinds.Certification"/> and
+    /// <see cref="CoursePrerequisiteKinds.Skill"/> course prerequisites, answered by the Skills certificates and skill
+    /// assignments. Call it only while the Skills feature is on: without it these prerequisites are never met.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddLearningSkillsPrerequisites(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICoursePrerequisiteEvaluator, CertificationCoursePrerequisiteEvaluator>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICoursePrerequisiteEvaluator, SkillCoursePrerequisiteEvaluator>());
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers the stores, the enrollment and progress services, the course structure reader, the access decision and
     /// its authorization handler, and the built-in kinds, sources, release rules and completion criteria.
     /// </summary>
