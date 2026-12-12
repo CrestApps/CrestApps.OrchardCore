@@ -1,0 +1,151 @@
+using CrestApps.OrchardCore.Psa.IntegrationTests;
+using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
+using CrestApps.OrchardCore.Tickets;
+using Microsoft.Playwright;
+using OrchardCore.Environment.Shell;
+
+[assembly: AssemblyFixture(typeof(PsaSiteFixture))]
+
+namespace CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
+
+/// <summary>
+/// The browser and the site the PSA end-to-end tests drive, shared by the whole run.
+/// </summary>
+/// <remarks>
+/// <para>The browser is Playwright's Chromium, installed on first use as the Telephony browser tests install it. When it
+/// can't be installed or started (no network, no browser dependencies), every test is skipped with the reason, so the
+/// project passes on a machine without a browser. Set <see cref="RequiredVariable"/> to <c>true</c> (CI does) to fail
+/// instead.</para>
+/// <para>The site is a running one when <see cref="SiteUrlVariable"/> names it, signed in to with
+/// <see cref="UserNameVariable"/> and <see cref="PasswordVariable"/> (by default the local test login, admin and
+/// Password1!). Otherwise the fixture hosts one itself, as the Telephony browser tests host their harness: an Orchard
+/// Core host on a loopback port whose Default tenant is set up blank with the features the tests need.</para>
+/// </remarks>
+public sealed class PsaSiteFixture : IAsyncLifetime
+{
+    /// <summary>
+    /// The environment variable that names a running site to test instead of the hosted one.
+    /// </summary>
+    public const string SiteUrlVariable = "PSA_SITE_URL";
+
+    /// <summary>
+    /// The environment variable that holds the administrator user name of the site <see cref="SiteUrlVariable"/> names.
+    /// </summary>
+    public const string UserNameVariable = "PSA_ADMIN_USERNAME";
+
+    /// <summary>
+    /// The environment variable that holds the administrator password of the site <see cref="SiteUrlVariable"/> names.
+    /// </summary>
+    public const string PasswordVariable = "PSA_ADMIN_PASSWORD";
+
+    /// <summary>
+    /// The environment variable that turns a missing browser into a failure instead of a skip.
+    /// </summary>
+    public const string RequiredVariable = "PSA_PLAYWRIGHT_REQUIRED";
+
+    // The features the hosted site's Default tenant gets; later work packages add theirs (the Psa recipe from WP03).
+    private static readonly string[] _features =
+    [
+        TicketsConstants.Features.Tickets,
+    ];
+
+    private IPlaywright _playwright;
+    private PsaTestHost _host;
+
+    /// <summary>
+    /// Gets the shared browser, or <see langword="null"/> when the tests are skipped.
+    /// </summary>
+    public IBrowser Browser { get; private set; }
+
+    /// <summary>
+    /// Gets the address of the site.
+    /// </summary>
+    public Uri SiteUrl { get; private set; }
+
+    /// <summary>
+    /// Gets the administrator user name of the site.
+    /// </summary>
+    public string UserName { get; private set; }
+
+    /// <summary>
+    /// Gets the administrator password of the site.
+    /// </summary>
+    public string Password { get; private set; }
+
+    /// <summary>
+    /// Gets why the tests are skipped, or <see langword="null"/> when they run.
+    /// </summary>
+    public string SkipReason { get; private set; }
+
+    /// <inheritdoc/>
+    public async ValueTask InitializeAsync()
+    {
+        try
+        {
+            var exitCode = Microsoft.Playwright.Program.Main(["install", "chromium"]);
+
+            if (exitCode != 0)
+            {
+                throw new InvalidOperationException($"Playwright could not install Chromium (exit code {exitCode}).");
+            }
+
+            _playwright = await Playwright.CreateAsync();
+            Browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+        }
+        catch (Exception exception) when (!IsRequired())
+        {
+            SkipReason = $"No browser: {exception.Message} Set {RequiredVariable}=true to fail instead of skipping.";
+
+            return;
+        }
+
+        var siteUrl = Environment.GetEnvironmentVariable(SiteUrlVariable);
+
+        if (!string.IsNullOrWhiteSpace(siteUrl))
+        {
+            SiteUrl = new Uri(siteUrl.EndsWith('/') ? siteUrl : siteUrl + "/");
+            UserName = Environment.GetEnvironmentVariable(UserNameVariable) is { Length: > 0 } userName ? userName : PsaTestHost.AdminUserName;
+            Password = Environment.GetEnvironmentVariable(PasswordVariable) is { Length: > 0 } password ? password : PsaTestHost.AdminPassword;
+
+            return;
+        }
+
+        _host = new PsaTestHost();
+        await _host.InitializeAsync();
+        await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
+
+        SiteUrl = _host.BaseAddress;
+        UserName = PsaTestHost.AdminUserName;
+        Password = PsaTestHost.AdminPassword;
+    }
+
+    /// <summary>
+    /// Skips the calling test when there is no browser.
+    /// </summary>
+    public void SkipWhenUnavailable()
+    {
+        if (SkipReason is not null)
+        {
+            Assert.Skip(SkipReason);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        if (Browser is not null)
+        {
+            await Browser.DisposeAsync();
+        }
+
+        _playwright?.Dispose();
+
+        if (_host is not null)
+        {
+            await _host.DisposeAsync();
+        }
+    }
+
+    private static bool IsRequired()
+        => bool.TryParse(Environment.GetEnvironmentVariable(RequiredVariable), out var required) && required;
+}
