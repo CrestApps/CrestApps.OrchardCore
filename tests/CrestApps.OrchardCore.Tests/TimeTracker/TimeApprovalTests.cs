@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.TimeTracker.Services;
 using CrestApps.OrchardCore.Workforce.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 
 namespace CrestApps.OrchardCore.Tests.TimeTracker;
 
@@ -223,7 +224,7 @@ public sealed class TimeApprovalTests
 
             return (
                 leeRows.Select(row => row.ItemId).Order().ToList(),
-                adminRows.Count(),
+                adminRows.Count,
                 await access.CanManageAsync(lee, leeRows.Single(row => row.ItemId == "ap-ana")),
                 await access.CanManageAsync(lee, adminRows.Single(row => row.ItemId == "ap-ben")));
         }, commit: false);
