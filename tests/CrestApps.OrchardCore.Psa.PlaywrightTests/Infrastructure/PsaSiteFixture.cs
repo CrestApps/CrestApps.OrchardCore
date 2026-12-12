@@ -70,6 +70,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Assets.AssetsConstants.Features.Relationships,
         CrestApps.OrchardCore.Assets.AssetsConstants.Features.Software,
         TicketsCmdbConstants.Features.Changes,
+
+        // WP07: quotes (Invoicing Estimates), turned into agreements through Agreements Billing.
+        CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Estimates,
     ];
 
     private IPlaywright _playwright;

@@ -75,6 +75,41 @@ public sealed class Estimate : InvoicingDocument
     /// Gets the invoices made from the estimate: a deposit invoice, then the invoice of the work.
     /// </summary>
     public IList<string> InvoiceIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the totals of the recurring lines in the offer, one per frequency. <see cref="InvoicingDocument.Totals"/>
+    /// holds the one-time totals. Computed.
+    /// </summary>
+    public IList<EstimateRecurringTotal> RecurringTotals { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets what the recurring lines in the offer come to each month (a quarterly total divided by three, a
+    /// yearly one by twelve), rounded to the currency. Computed.
+    /// </summary>
+    public decimal MonthlyRecurringTotal { get; set; }
+
+    /// <summary>
+    /// Gets or sets the approval of the estimate's margin or discount, when it crossed a threshold of
+    /// <see cref="EstimateApprovalSettings"/>.
+    /// </summary>
+    public EstimateMarginApproval MarginApproval { get; set; }
+
+    /// <summary>
+    /// Gets or sets the customer's signature of the estimate they accepted: the name they typed, when, a hash of the
+    /// address they signed from, and the fingerprint of the document they signed.
+    /// </summary>
+    public EstimateSignature Signature { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the sections of the accepted estimate were turned into, such as an agreement: one record per
+    /// section, made once.
+    /// </summary>
+    public IList<EstimateConversionRecord> Conversions { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the content item id of the sales opportunity the estimate quotes, when it quotes one (plan M04).
+    /// </summary>
+    public string OpportunityId { get; set; }
 }
 
 /// <summary>
@@ -116,6 +151,12 @@ public enum EstimateStatus
     /// Turned into the invoice of the work.
     /// </summary>
     Invoiced = 6,
+
+    /// <summary>
+    /// A draft whose margin or discount crossed a threshold, waiting for approval before it is sent. Approved or
+    /// rejected, it is a draft again.
+    /// </summary>
+    PendingApproval = 7,
 }
 
 /// <summary>
@@ -137,6 +178,95 @@ public enum EstimateConversion
     /// The deposit only, as a prepayment invoice.
     /// </summary>
     Deposit = 2,
+}
+
+/// <summary>
+/// What a section of an accepted estimate was turned into by a conversion target (plan M10), or why it could not be.
+/// </summary>
+public sealed class EstimateConversionRecord
+{
+    /// <summary>
+    /// Gets or sets the section's id (<see cref="EstimateSection.Id"/>); one record per section.
+    /// </summary>
+    public string SectionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the name of the conversion target, such as <c>Agreement</c>.
+    /// </summary>
+    public string Target { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record made, as <c>Kind:Id</c>, once it is made.
+    /// </summary>
+    public string TargetRef { get; set; }
+
+    /// <summary>
+    /// Gets or sets where the conversion stands.
+    /// </summary>
+    public EstimateConversionStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets or sets why the last attempt made nothing.
+    /// </summary>
+    public string Error { get; set; }
+
+    /// <summary>
+    /// Gets or sets how many times it was tried.
+    /// </summary>
+    public int Attempts { get; set; }
+
+    /// <summary>
+    /// Gets or sets when the record was made, or the last attempt failed, in UTC.
+    /// </summary>
+    public DateTime CreatedUtc { get; set; }
+}
+
+/// <summary>
+/// Where the conversion of a section stands.
+/// </summary>
+public enum EstimateConversionStatus
+{
+    /// <summary>
+    /// The record was made.
+    /// </summary>
+    Done = 0,
+
+    /// <summary>
+    /// The target made nothing; it can be tried again.
+    /// </summary>
+    Failed = 1,
+}
+
+/// <summary>
+/// The electronic signature of an accepted estimate (plan M10): enough to show later who accepted which document.
+/// </summary>
+public sealed class EstimateSignature
+{
+    /// <summary>
+    /// Gets or sets the name the customer typed to sign.
+    /// </summary>
+    public string Name { get; set; }
+
+    /// <summary>
+    /// Gets or sets when they signed, in UTC.
+    /// </summary>
+    public DateTime SignedUtc { get; set; }
+
+    /// <summary>
+    /// Gets or sets the SHA-256 of the estimate's id and the address they signed from, so the address can be checked
+    /// against a known one without being kept.
+    /// </summary>
+    public string IpHash { get; set; }
+
+    /// <summary>
+    /// Gets or sets the SHA-256 of the document they signed, with the options they chose, as lowercase hexadecimal.
+    /// </summary>
+    public string DocumentSha256 { get; set; }
+
+    /// <summary>
+    /// Gets or sets the user who signed, when they were signed in.
+    /// </summary>
+    public string UserId { get; set; }
 }
 
 /// <summary>

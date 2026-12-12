@@ -71,6 +71,8 @@ Holds the lead's qualification state:
 
 Holds stage, open/closed/won flags, probability, amount, close date, owner, source, campaign, primary contact and the lead it came from. The account is the item's `ContainedPart`.
 
+It also holds the **forecast category** (`OpportunityForecastCategory`: `Pipeline`, `BestCase`, `Commit`, `Closed`; a closed stage makes it `Closed`, and reopening puts it back in `Pipeline`) and, with **Invoicing Estimates** on, the quote it shows: `PrimaryQuoteId`, `OneTimeAmount`, `RecurringAmount` (a month) and `QuoteCurrency`, from its accepted quote, else its newest quote still open. `OpportunityIndex` has `ForecastCategory`, `OneTimeAmount` and `RecurringAmount`. `OpportunityQuotesStartup` (CRM with Invoicing Estimates) adds the **Quotes** card to the opportunity editor (its estimates, the primary quote's amounts, and **Create Quote**, which needs **Manage estimates** and edit access to the opportunity), `OpportunityQuoteService` (`CreateQuoteAsync` makes a draft estimate for the opportunity's account with `OpportunityId` set; `SyncAsync` copies the primary quote's amounts), and keeps the amounts in step after a quote is created, changed, sent, answered, expired or invoiced.
+
 | Setting | Purpose |
 | --- | --- |
 | **Stages** (`StageIds`) | The stages this opportunity type uses, from the Opportunity Stage catalog. Empty means every stage. |

@@ -88,6 +88,21 @@ public sealed class OpportunityIndex : MapIndex
     public string ConvertedFromLeadItemId { get; set; }
 
     /// <summary>
+    /// Gets or sets the forecast category.
+    /// </summary>
+    public int ForecastCategory { get; set; }
+
+    /// <summary>
+    /// Gets or sets the one-time total of the primary quote.
+    /// </summary>
+    public decimal? OneTimeAmount { get; set; }
+
+    /// <summary>
+    /// Gets or sets what the recurring lines of the primary quote come to each month.
+    /// </summary>
+    public decimal? RecurringAmount { get; set; }
+
+    /// <summary>
     /// Gets or sets when the opportunity was created.
     /// </summary>
     public DateTime? CreatedUtc { get; set; }

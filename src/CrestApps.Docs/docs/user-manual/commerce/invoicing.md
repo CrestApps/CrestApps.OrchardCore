@@ -149,6 +149,24 @@ To bill a large job as it goes, use **Invoice in part** on the estimate's page: 
 
 To change a sent estimate, click **Revise**: you get a copy to change, sent as **EST-1001-2**, and the old one is canceled. An estimate nobody answered expires the day after **Valid until**. How long estimates are valid by default is set under **Settings** → **Commerce** → **Invoicing**.
 
+### Quotes with options, recurring services and labor
+
+An estimate can be a full quote. On each line, **Quote Options** (the sliders button) lets you:
+
+- tick **Optional** so the customer chooses whether they want it, and **Included** to offer it already chosen; on a **Section heading** line it makes the whole section optional;
+- make a **Recurring** line billed **Monthly**, **Quarterly** or **Yearly**, for a number of months. Recurring lines are shown under the one-time total, as **Recurring each month** and so on, and are never on the invoice of the work;
+- make a **Labor** line for a **Work role** (and a **Stage**): with Rates on, its hourly price comes from the rate cards for the customer. Type another price to override it; clear it to take the card's price again;
+- type the **Unit cost**, if you may see costs. The customer never sees it;
+- on a section heading, choose what accepting makes of the section, such as **Agreement**.
+
+When the margin or discount of a quote crosses what **Settings** → **Commerce** → **Invoicing** → **Estimate Approval** allows, it can't be sent yet: click **Submit for Approval**. An approver (with Approvals on, the people its policy names; or anyone with **Approve estimate margins** on the estimate's page) approves or rejects it. Once approved, send it as it is; changing its lines or prices asks for approval again. People who may see costs see a **Margin** card on its page.
+
+The customer opens the link, ticks the options they want, clicks **Update Totals** to see the new totals, types their name, ticks the box and clicks **Accept and Sign**. The estimate keeps their signature: the name, the time and a fingerprint of the document they signed. Its page shows it, and warns if the estimate no longer matches what was signed.
+
+When the quote is accepted, each section that names what it becomes is made into it once, such as a draft agreement with the section's recurring services. The **Sections** card of the estimate's page shows what each section became, and lets you **Convert** a section or **Try Again** if it failed.
+
+To quote a sales opportunity, open it and click **Create Quote** in its **Quotes** card. The quote is made for the opportunity's account and linked to it; the opportunity shows the one-time and monthly amounts of its accepted quote, or else of its newest open one. Its **Forecast category** (Pipeline, Best case, Commit or Closed) is set on the opportunity.
+
 ## Draft orders and quotes
 
 With **Orders** on, **Send invoice** on a draft order issues a numbered invoice from the order instead of the order's own e-mail. The buyer pays it from the invoice's **Pay this invoice** button, which opens the order's own checkout, so there is one amount to pay and one way to pay it; when they pay, the invoice is marked paid (anything the checkout adds, such as shipping, goes on a small debit note paid at the same time). A coupon the buyer uses at the order's checkout is credited on the invoice with its tax, and a gift card or store credit is recorded as a payment, so the invoice is settled. Canceling the order voids the invoice, and refunding it adds credit notes for what was given back (on the invoice, and on the shipping's debit note), with the tax the payment had for a part refund, so the invoice still shows as settled and isn't chased. On **My invoices**, an order's invoice has its own **Pay** button that opens the order's checkout; it can't be ticked and paid with other invoices. The order page says whether the invoice was e-mailed, or only made because e-mail isn't set up, so you know to share its link. With **Invoicing Estimates** on, **Send quote** sends an estimate instead: the buyer accepts it on the estimate's page and goes straight to the order's checkout, and once they pay, the estimate shows **Invoiced**. The order's **Invoice** links open the invoice.

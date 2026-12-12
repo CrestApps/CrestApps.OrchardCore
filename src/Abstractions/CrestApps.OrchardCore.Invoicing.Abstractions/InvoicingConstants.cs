@@ -26,6 +26,23 @@ public static class InvoicingConstants
     public const string EstimateReferenceType = "Estimate";
 
     /// <summary>
+    /// The rate-limit group of the public estimate page and its accept, decline and option endpoints: each visitor gets a
+    /// number of calls a minute when Orchard Core's Rate Limits feature is on.
+    /// </summary>
+    public const string EstimatePublicRateLimitGroup = "estimate-public";
+
+    /// <summary>
+    /// The approval types Invoicing registers with Approvals.
+    /// </summary>
+    public static class ApprovalTypes
+    {
+        /// <summary>
+        /// An estimate whose margin or discount crosses a threshold, before it is sent (plan M10).
+        /// </summary>
+        public const string Estimate = "Estimate";
+    }
+
+    /// <summary>
     /// The source type of an invoice a recurring plan made.
     /// </summary>
     public const string RecurringPlanReferenceType = "RecurringPlan";
@@ -281,6 +298,11 @@ public static class InvoicingConstants
         /// An estimate was turned into an invoice.
         /// </summary>
         public const string EstimateConverted = "estimate.converted";
+
+        /// <summary>
+        /// A section of an accepted estimate was turned into another record, such as an agreement.
+        /// </summary>
+        public const string EstimateSectionConverted = "estimate.section_converted";
 
         /// <summary>
         /// A recurring plan made an invoice.

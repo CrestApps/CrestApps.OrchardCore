@@ -169,4 +169,10 @@
     display: none;
   }
 }
+
+/* An estimate's line that is not in the one-time total: recurring, or optional and left out. */
+.document-line-left-out .document-line-amount {
+    opacity: 0.6;
+}
+
 /*$vite$:1*/

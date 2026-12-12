@@ -1,5 +1,6 @@
 @model EstimateDetailViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
 
 @functions {
     // Stored times are UTC; people read them in the site time zone.
@@ -10,6 +11,9 @@
 @{
     var estimate = Model.Estimate;
     var waiting = estimate.Status == EstimateStatus.Sent;
+    var margin = Model.Margin;
+    var needsApproval = margin?.RequiresApproval == true && !Model.IsApproved;
+    string Money(decimal amount) => string.IsNullOrEmpty(estimate.Currency) ? amount.ToString("N2") : MoneyFormatter.Format(amount, estimate.Currency);
 }
 
 <zone Name="Title">
@@ -59,12 +63,26 @@
             <div class="card-body d-grid gap-2">
                 <a class="btn btn-outline-secondary" asp-action="Pdf" asp-route-itemId="@estimate.ItemId">@T["Download PDF"]</a>
 
+                @if (!string.IsNullOrEmpty(estimate.OpportunityId))
+                {
+                    <a class="btn btn-outline-secondary" asp-area="OrchardCore.Contents" asp-controller="Admin" asp-action="Edit" asp-route-contentItemId="@estimate.OpportunityId">@T["Open the Opportunity"]</a>
+                }
+
                 @if (Model.CanManage && estimate.Status == EstimateStatus.Draft)
                 {
                     <a class="btn btn-primary" asp-action="Edit" asp-route-itemId="@estimate.ItemId">@T["Edit"]</a>
-                    <form asp-action="Send" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
-                        <button type="submit" class="btn btn-success">@(Model.CanEmail ? T["Send to the Customer"] : T["Mark Sent"])</button>
-                    </form>
+                    @if (needsApproval)
+                    {
+                        <form asp-action="SubmitForApproval" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-success">@T["Submit for Approval"]</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <form asp-action="Send" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
+                            <button type="submit" class="btn btn-success">@(Model.CanEmail ? T["Send to the Customer"] : T["Mark Sent"])</button>
+                        </form>
+                    }
                     <form asp-action="Delete" asp-route-itemId="@estimate.ItemId" method="post" class="d-grid">
                         <button type="submit" class="btn btn-outline-danger" data-url-af="RemoveUrl">@T["Delete Draft"]</button>
                     </form>
@@ -124,13 +142,80 @@
             </div>
         </div>
 
+        @if (estimate.Status == EstimateStatus.PendingApproval || estimate.MarginApproval is not null || needsApproval)
+        {
+            var approval = estimate.MarginApproval;
+            <div class="card mb-3">
+                <div class="card-header">@T["Approval"]</div>
+                <div class="card-body small">
+                    @if (estimate.Status == EstimateStatus.PendingApproval)
+                    {
+                        <p class="mb-2">@T["Waiting for approval of its margin or discount before it is sent."]</p>
+                    }
+                    else if (needsApproval)
+                    {
+                        <p class="mb-2">@T["Its margin or discount needs approval before it is sent."]</p>
+                    }
+                    else if (approval?.Status == EstimateApprovalStatus.Approved)
+                    {
+                        <p class="mb-2">@T["Approved by {0}.", approval.DecidedBy ?? T["an approver"].Value]</p>
+                    }
+                    else if (approval?.Status == EstimateApprovalStatus.Rejected)
+                    {
+                        <p class="mb-2">@T["Rejected by {0}: {1}", approval.DecidedBy ?? T["an approver"].Value, approval.Note]</p>
+                    }
+                    @if (approval?.DecidedUtc is { } decided)
+                    {
+                        <div class="text-muted">@((await LocalAsync(decided)).ToString("g"))</div>
+                    }
+                    @if ((Model.CanSeeCost || Model.CanApprove) && (estimate.Status == EstimateStatus.PendingApproval ? approval?.Reasons : margin?.Reasons) is { Count: > 0 } reasons)
+                    {
+                        <ul class="mb-0 ps-3">
+                            @foreach (var reason in reasons)
+                            {
+                                <li>@reason</li>
+                            }
+                        </ul>
+                    }
+                </div>
+                @if (Model.CanApprove && estimate.Status == EstimateStatus.PendingApproval)
+                {
+                    <form asp-action="DecideApproval" asp-route-itemId="@estimate.ItemId" method="post" class="card-body border-top d-grid gap-2">
+                        <label for="approval-note" class="form-label small mb-0">@T["Note (required to reject)"]</label>
+                        <input id="approval-note" name="note" class="form-control form-control-sm" maxlength="1000" />
+                        <div class="d-flex gap-2">
+                            <button type="submit" name="approve" value="true" class="btn btn-success btn-sm">@T["Approve"]</button>
+                            <button type="submit" name="approve" value="false" class="btn btn-outline-danger btn-sm">@T["Reject"]</button>
+                        </div>
+                    </form>
+                }
+            </div>
+        }
+
+        @if (Model.CanSeeCost && margin is not null)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@T["Margin"]</div>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item d-flex justify-content-between"><span>@T["Revenue"]</span><span>@Money(margin.Revenue)</span></li>
+                    <li class="list-group-item d-flex justify-content-between"><span>@T["Cost"]</span><span>@Money(margin.Cost)</span></li>
+                    <li class="list-group-item d-flex justify-content-between"><span>@T["Margin"]</span><span>@Money(margin.Margin)@(margin.MarginPercent is { } percent ? $" ({percent:0.##}%)" : string.Empty)</span></li>
+                    <li class="list-group-item d-flex justify-content-between"><span>@T["Discount"]</span><span>@Money(margin.Discount) (@margin.DiscountPercent.ToString("0.##")%)</span></li>
+                </ul>
+                @if (margin.LinesWithoutCost > 0)
+                {
+                    <div class="card-body small text-muted">@T["Lines without a cost, counted as costing nothing: {0}", margin.LinesWithoutCost]</div>
+                }
+            </div>
+        }
+
         @if (Model.CanManage && estimate.Status is EstimateStatus.Sent or EstimateStatus.Accepted)
         {
             <div class="card mb-3">
                 <div class="card-header">@T["Invoice in part"]</div>
                 <form asp-action="Progress" asp-route-itemId="@estimate.ItemId" method="post">
                     <ul class="list-group list-group-flush">
-                        @foreach (var line in estimate.Lines.Where(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+                        @foreach (var line in EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount))
                         {
                             var done = Model.InvoicedPercents.TryGetValue(line.Id, out var percent) ? percent : 0m;
                             <li class="list-group-item">
@@ -155,6 +240,49 @@
             </div>
         }
 
+        @if (Model.Sections.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@T["Sections"]</div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var item in Model.Sections)
+                    {
+                        <li class="list-group-item small">
+                            <div class="fw-semibold">@(item.Section.Title ?? T["Main section"].Value)</div>
+                            @if (item.Conversion is { Status: EstimateConversionStatus.Done } done)
+                            {
+                                <div class="text-success">@T["Turned into {0}: {1}", done.Target, done.TargetRef]</div>
+                            }
+                            else
+                            {
+                                @if (item.Conversion is { Status: EstimateConversionStatus.Failed } failed)
+                                {
+                                    <div class="text-danger">@failed.Error</div>
+                                }
+                                @if (Model.CanManage && item.Targets.Count > 0)
+                                {
+                                    <form asp-action="ConvertSection" asp-route-itemId="@estimate.ItemId" method="post" class="input-group input-group-sm mt-1">
+                                        <input type="hidden" name="sectionId" value="@item.Section.Id" />
+                                        <select name="target" class="form-select" aria-label="@T["Make"]">
+                                            @foreach (var target in item.Targets)
+                                            {
+                                                <option value="@target" selected="@string.Equals(target, item.Section.ConversionTarget, StringComparison.OrdinalIgnoreCase)">@target</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-outline-primary">@(item.Conversion is null ? T["Convert"] : T["Try Again"])</button>
+                                    </form>
+                                }
+                                else if (item.Targets.Count == 0)
+                                {
+                                    <div class="text-muted">@T["Nothing else can be made from this section."]</div>
+                                }
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
         @if (!string.IsNullOrEmpty(Model.ShareUrl))
         {
             <div class="card mb-3">
@@ -166,7 +294,30 @@
             </div>
         }
 
-        @if (estimate.Acceptance is { } acceptance)
+        @if (estimate.Signature is { } signature)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@T["Signature"]</div>
+                <div class="card-body small">
+                    <div>@T["Signed by {0}", signature.Name]</div>
+                    <div>@((await LocalAsync(signature.SignedUtc)).ToString("g"))</div>
+                    <div class="text-muted text-break">@T["Document fingerprint (SHA-256): {0}", signature.DocumentSha256]</div>
+                    @if (!string.IsNullOrEmpty(signature.IpHash))
+                    {
+                        <div class="text-muted text-break">@T["Address hash: {0}", signature.IpHash]</div>
+                    }
+                    @if (Model.SignatureMatches)
+                    {
+                        <span class="badge text-bg-success mt-1">@T["The estimate still says what was signed"]</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-danger mt-1">@T["The estimate no longer matches what was signed"]</span>
+                    }
+                </div>
+            </div>
+        }
+        else if (estimate.Acceptance is { } acceptance)
         {
             <div class="card mb-3">
                 <div class="card-header">@T["Accepted"]</div>

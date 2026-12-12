@@ -5,30 +5,35 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace CrestApps.OrchardCore.Invoicing.Services;
 
 /// <summary>
-/// A record an accepted estimate can be turned into, besides an invoice, such as an agreement made from the estimate's
-/// recurring section (plan M09 J, M10). Modules register theirs with <c>AddEstimateConversionTarget</c>.
+/// A record a section of an accepted estimate can be turned into, besides an invoice, such as an agreement made from the
+/// estimate's recurring services section (plan M09 J, M10). Invoicing runs a target once per estimate and section
+/// (<see cref="IEstimateCommandService.ConvertSectionAsync"/>) and records what it made on the estimate. Modules
+/// register theirs with <c>AddEstimateConversionTarget</c>.
 /// </summary>
 public interface IEstimateConversionTarget
 {
     /// <summary>
-    /// Gets the target's name, such as <c>Agreement</c>.
+    /// Gets the target's name, such as <c>Agreement</c>, kept on the section heading that names it.
     /// </summary>
     string Name { get; }
 
     /// <summary>
-    /// Tells whether an estimate can be turned into the target.
+    /// Tells whether a section of an estimate can be turned into the target.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
+    /// <param name="section">The section, with only the lines in the offer in <see cref="EstimateSection.IncludedLines"/>.</param>
     /// <returns>Whether it can.</returns>
-    bool CanConvert(Estimate estimate);
+    bool CanConvert(Estimate estimate, EstimateSection section);
 
     /// <summary>
-    /// Turns an estimate into the target.
+    /// Turns a section of an estimate into the target, in the unit of work of the conversion. It saves nothing when it
+    /// returns <see langword="null"/>.
     /// </summary>
     /// <param name="estimate">The estimate.</param>
+    /// <param name="section">The section.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The record made, as <c>Kind:Id</c>, or <see langword="null"/> when nothing was made.</returns>
-    Task<string> ConvertAsync(Estimate estimate, CancellationToken cancellationToken = default);
+    Task<string> ConvertAsync(Estimate estimate, EstimateSection section, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

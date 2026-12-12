@@ -73,6 +73,13 @@ public static class InvoicingPermissions
         isSecurityCritical: true);
 
     /// <summary>
+    /// Approve or reject estimates whose margin or discount crosses a threshold, so they can be sent (plan M10).
+    /// </summary>
+    public static readonly Permission ApproveEstimateMargins = new(
+        "ApproveEstimateMargins",
+        LocalizationSource.Create("Approve estimate margins", typeof(InvoicingPermissions)));
+
+    /// <summary>
     /// Change the invoicing settings.
     /// </summary>
     public static readonly Permission ManageInvoicingSettings = new(
@@ -85,7 +92,7 @@ public static class InvoicingPermissions
     public static readonly Permission ViewInvoices = new(
         "ViewInvoices",
         LocalizationSource.Create("View invoices", typeof(InvoicingPermissions)),
-        [ManageInvoices, IssueInvoices, VoidInvoices, ManageCreditNotes, RecordInvoicePayments, ManageEstimates, ManageRecurringInvoices, ApproveInvoices]);
+        [ManageInvoices, IssueInvoices, VoidInvoices, ManageCreditNotes, RecordInvoicePayments, ManageEstimates, ManageRecurringInvoices, ApproveInvoices, ApproveEstimateMargins]);
 
     /// <summary>
     /// See the invoices billed to the signed-in user and to the parties they have billing access to.
@@ -108,6 +115,7 @@ public static class InvoicingPermissions
         ManageEstimates,
         ManageRecurringInvoices,
         ApproveInvoices,
+        ApproveEstimateMargins,
         ManageInvoicingSettings,
         ViewOwnInvoices,
     ];

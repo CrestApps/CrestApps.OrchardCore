@@ -113,6 +113,24 @@
     return kind !== 'Text' && kind !== 'Section';
   }
 
+  // Which rows count toward the one-time total of an estimate: not a recurring line, not an optional line or section
+  // left out. Each item is { kind, optional, selected }; a section heading's choice applies to the lines after it.
+  function counted(items) {
+    var sectionOut = false;
+
+    return items.map(function (item) {
+      var out = !!item.optional && !item.selected;
+
+      if (item.kind === 'Section') {
+        sectionOut = out;
+
+        return false;
+      }
+
+      return hasAmount(item.kind) && item.kind !== 'Recurring' && !sectionOut && !out;
+    });
+  }
+
   globalThis.CrestAppsDocumentLines = {
     parseAmount: parseAmount,
     lineAmount: lineAmount,
@@ -121,6 +139,7 @@
     renumber: renumber,
     move: move,
     hasAmount: hasAmount,
+    counted: counted,
   };
 
   if (typeof document === 'undefined' || !document.querySelectorAll) {
@@ -187,12 +206,36 @@
 
     function showKind(row) {
       var kind = field(row, 'kind');
+      var optional = /** @type {HTMLInputElement} */ (field(row, 'optional'));
 
       row.classList.toggle('document-line-no-amount', !!kind && !hasAmount(kind.value));
+
+      // An estimate's quote options show only what applies to the line's kind.
+      row.querySelectorAll('[data-line-for-kinds]').forEach(function (element) {
+        var kinds = (element.getAttribute('data-line-for-kinds') || '').split(' ');
+
+        element.hidden = !kind || kinds.indexOf(kind.value) < 0;
+      });
+
+      row.querySelectorAll('[data-line-optional-only]').forEach(function (element) {
+        element.hidden = !optional || !optional.checked;
+      });
+    }
+
+    function checked(row, name) {
+      var input = /** @type {HTMLInputElement} */ (field(row, name));
+
+      return !!input && input.checked;
     }
 
     function update() {
-      var lines = rows().map(function (row) {
+      var all = rows();
+      var inTotal = counted(all.map(function (row) {
+        var kind = field(row, 'kind');
+
+        return { kind: kind ? kind.value : 'Item', optional: checked(row, 'optional'), selected: checked(row, 'selected') };
+      }));
+      var lines = all.map(function (row, index) {
         var kind = field(row, 'kind');
         var amount = kind && !hasAmount(kind.value)
           ? 0
@@ -217,10 +260,12 @@
             : money(tax) + (rate ? ' (' + rate.toLocaleString(culture, { maximumFractionDigits: 3 }) + '%)' : '');
         }
 
+        row.classList.toggle('document-line-left-out', !inTotal[index] && !!kind && hasAmount(kind.value));
+
         return { amount: amount, rate: rate };
       });
 
-      var result = totals(lines, { pricesIncludeTax: pricesIncludeTax, decimals: decimals });
+      var result = totals(lines.filter(function (line, index) { return inTotal[index]; }), { pricesIncludeTax: pricesIncludeTax, decimals: decimals });
       var subtotal = editor.querySelector('[data-lines-subtotal]');
       var tax = editor.querySelector('[data-lines-tax]');
       var total = editor.querySelector('[data-lines-total]');
@@ -378,7 +423,7 @@
         return;
       }
 
-      if (target.matches('[data-line-field="kind"]')) {
+      if (target.matches('[data-line-field="kind"]') || target.matches('[data-line-field="optional"]')) {
         showKind(row);
       }
 
@@ -415,6 +460,13 @@
         renumberAll();
         changed();
         button.focus();
+      } else if (row && button.matches('[data-line-quote]')) {
+        var quote = /** @type {HTMLElement} */ (row.querySelector('[data-line-quote-field]'));
+
+        if (quote) {
+          quote.hidden = !quote.hidden;
+          button.setAttribute('aria-expanded', String(!quote.hidden));
+        }
       } else if (row && button.matches('[data-line-details]')) {
         var details = /** @type {HTMLElement} */ (row.querySelector('[data-line-details-field]'));
 

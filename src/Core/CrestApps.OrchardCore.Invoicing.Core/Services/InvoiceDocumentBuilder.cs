@@ -129,9 +129,18 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             new BusinessDocumentColumn(_amount, S["Amount"], BusinessDocumentAlignment.End, 16),
         ];
 
+        var leftOut = estimate is null ? null : EstimateSections.LeftOutLines(estimate).ToHashSet();
+
         foreach (var line in document.Lines)
         {
-            business.Rows.Add(GetRow(line, Money, culture));
+            var row = GetRow(line, Money, culture);
+
+            if (estimate is not null)
+            {
+                DescribeEstimateLine(row, line, leftOut);
+            }
+
+            business.Rows.Add(row);
         }
 
         AddTotals(business, document, invoice, Money);
@@ -150,7 +159,11 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
                 : S["A deposit of {0}% ({1}) is due when the estimate is accepted.", estimate.DepositPercent.Value.ToString("0.##", culture ?? CultureInfo.CurrentCulture), Money(Math.Round((document.Totals?.Total ?? 0m) * estimate.DepositPercent.Value / 100m, 2, MidpointRounding.AwayFromZero))]));
         }
 
-        if (estimate?.Acceptance is { } acceptance)
+        if (estimate?.Signature is { } signature)
+        {
+            business.Sections.Add(new BusinessDocumentSection(S["Accepted"], S["Accepted and signed by {0}. Fingerprint of the document signed (SHA-256): {1}", signature.Name, signature.DocumentSha256]));
+        }
+        else if (estimate?.Acceptance is { } acceptance)
         {
             business.Sections.Add(new BusinessDocumentSection(S["Accepted"], S["Accepted by {0}.", acceptance.Name]));
         }
@@ -224,6 +237,42 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
         };
     }
 
+    // What the customer is asked to choose on an estimate: optional lines and sections, and how a recurring line recurs.
+    // Never its cost.
+    private void DescribeEstimateLine(BusinessDocumentRow row, DocumentLine line, HashSet<DocumentLine> leftOut)
+    {
+        var notes = new List<string>();
+
+        if (line.EstimateOptions?.Optional == true)
+        {
+            notes.Add(line.Kind == DocumentLineKind.Section
+                ? (line.EstimateOptions.Selected ? S["Optional section, included"].Value : S["Optional section, not included"].Value)
+                : leftOut.Contains(line) ? S["Optional, not included"].Value : S["Optional, included"].Value);
+        }
+
+        if (line.Kind == DocumentLineKind.Recurring)
+        {
+            var recurrence = line.EstimateOptions?.Recurrence;
+            var every = recurrence?.Frequency switch
+            {
+                EstimateRecurringFrequency.Quarter => S["Billed each quarter"].Value,
+                EstimateRecurringFrequency.Year => S["Billed each year"].Value,
+                _ => S["Billed each month"].Value,
+            };
+
+            notes.Add(recurrence?.TermMonths is > 0 ? S["{0} for {1} months", every, recurrence.TermMonths.Value].Value : every);
+        }
+
+        if (notes.Count == 0)
+        {
+            return;
+        }
+
+        var text = string.Join("; ", notes);
+
+        row.Detail = string.IsNullOrWhiteSpace(row.Detail) ? text : $"{row.Detail}\n{text}";
+    }
+
     private void AddTotals(BusinessDocument business, InvoicingDocument document, Invoice invoice, Func<decimal, string> money)
     {
         var totals = document.Totals ?? new DocumentTotals();
@@ -255,7 +304,19 @@ public sealed class InvoiceDocumentBuilder : IInvoiceDocumentBuilder
             business.Totals.Add(new BusinessDocumentTotal(S["Rounding"], money(totals.RoundingAmount)));
         }
 
-        business.Totals.Add(new BusinessDocumentTotal(S["Total"], money(totals.Total), emphasized: invoice is null || !document.IssuedUtc.HasValue));
+        var recurring = (document as Estimate)?.RecurringTotals ?? [];
+
+        business.Totals.Add(new BusinessDocumentTotal(recurring.Count > 0 ? S["One-time total"] : S["Total"], money(totals.Total), emphasized: invoice is null || !document.IssuedUtc.HasValue));
+
+        foreach (var period in recurring)
+        {
+            business.Totals.Add(new BusinessDocumentTotal(period.Frequency switch
+            {
+                EstimateRecurringFrequency.Quarter => S["Recurring each quarter"],
+                EstimateRecurringFrequency.Year => S["Recurring each year"],
+                _ => S["Recurring each month"],
+            }, money(period.Total), emphasized: true));
+        }
 
         if (invoice is null || !invoice.IssuedUtc.HasValue)
         {

@@ -36,6 +36,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
     private readonly IEstimateManager _estimates;
     private readonly IInvoiceManager _invoices;
     private readonly IDocumentCalculator _calculator;
+    private readonly IEnumerable<IEstimateLinePricer> _pricers;
+    private readonly IEstimateMarginService _margins;
     private readonly INumberSeries _numberSeries;
     private readonly IDistributedLock _distributedLock;
     private readonly ISession _session;
@@ -53,6 +55,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         IEstimateManager estimates,
         IInvoiceManager invoices,
         IDocumentCalculator calculator,
+        IEnumerable<IEstimateLinePricer> pricers,
+        IEstimateMarginService margins,
         INumberSeries numberSeries,
         IDistributedLock distributedLock,
         ISession session,
@@ -68,6 +72,8 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         _estimates = estimates;
         _invoices = invoices;
         _calculator = calculator;
+        _pricers = pricers;
+        _margins = margins;
         _numberSeries = numberSeries;
         _distributedLock = distributedLock;
         _session = session;
@@ -116,7 +122,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
-            await InvoiceCalculation.ApplyAsync(_calculator, estimate, settings, today, cancellationToken);
+            await EstimateCalculation.ApplyAsync(_calculator, _pricers, estimate, settings, today, cancellationToken);
 
             foreach (var error in InvoiceIssueRules.ValidateTotals(estimate))
             {
@@ -125,6 +131,17 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
 
             if (!result.Succeeded)
             {
+                return null;
+            }
+
+            // A margin or discount past a threshold is sent only as it was approved.
+            var margin = await _margins.ComputeAsync(estimate, cancellationToken);
+
+            if (margin.RequiresApproval && !IsApproved(estimate))
+            {
+                result.NeedsApproval = true;
+                result.Fail(S["This estimate needs approval before it is sent. {0} Submit it for approval.", string.Join(" ", margin.Reasons)]);
+
                 return null;
             }
 
@@ -153,7 +170,30 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<EstimateCommandResult> AcceptAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken = default)
+    public async Task<EstimateCommandResult> AcceptAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken = default)
+    {
+        var result = await AcceptCoreAsync(estimateId, request, cancellationToken);
+
+        // Each section that names what it becomes is converted once, in its own unit of work, after the acceptance is saved.
+        if (result.Succeeded && !result.AlreadyDone && result.Estimate is { } accepted)
+        {
+            foreach (var section in EstimateSections.Of(accepted).Where(section => section.IsIncluded && section.ConversionTarget is not null).ToList())
+            {
+                try
+                {
+                    await ConvertSectionAsync(estimateId, section.Id, targetName: null, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "The section '{SectionId}' of the accepted estimate '{EstimateId}' could not be converted; it can be converted from the estimate's page.", section.Id, estimateId);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private Task<EstimateCommandResult> AcceptCoreAsync(string estimateId, EstimateAcceptanceRequest request, CancellationToken cancellationToken)
         => RunAsync(estimateId, async (estimate, result) =>
         {
             ArgumentNullException.ThrowIfNull(request);
@@ -188,6 +228,12 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 return null;
             }
 
+            // The customer signs the document as they chose it.
+            if (request.SelectedOptionIds is not null)
+            {
+                await ApplyChoicesAsync(estimate, request.SelectedOptionIds, cancellationToken);
+            }
+
             var now = _clock.UtcNow;
 
             estimate.Acceptance = new EstimateAcceptance
@@ -196,6 +242,14 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 AcceptedUtc = now,
                 IpAddress = request.IpAddress,
                 TermsShown = estimate.Terms,
+                UserId = request.UserId,
+            };
+            estimate.Signature = new EstimateSignature
+            {
+                Name = name,
+                SignedUtc = now,
+                IpHash = EstimateDocumentHash.HashIpAddress(estimate.ItemId, request.IpAddress),
+                DocumentSha256 = EstimateDocumentHash.ComputeDocument(estimate),
                 UserId = request.UserId,
             };
             estimate.Status = EstimateStatus.Accepted;
@@ -222,6 +276,54 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
                 }
             };
         }, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<EstimateCommandResult> ChooseOptionsAsync(string estimateId, IReadOnlyCollection<string> selectedOptionIds, DateOnly today, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, async (estimate, result) =>
+        {
+            if (estimate.Status != EstimateStatus.Sent || estimate.ExpiryDate is { } expiry && expiry < today)
+            {
+                result.Fail(S["This estimate can no longer be changed."]);
+
+                return null;
+            }
+
+            if (!await ApplyChoicesAsync(estimate, selectedOptionIds ?? [], cancellationToken))
+            {
+                result.AlreadyDone = true;
+
+                return null;
+            }
+
+            AddHistory(estimate, DocumentEventKinds.Note, S["The customer chose the options: {0}.", string.Join(", ", EstimateSections.IncludedLines(estimate).Where(line => line.EstimateOptions?.Optional == true).Select(line => line.Name))].Value);
+
+            return null;
+        }, cancellationToken);
+
+    // Sets which optional lines and sections are in the offer, and works the totals out again with the prices as sent.
+    private async Task<bool> ApplyChoicesAsync(Estimate estimate, IEnumerable<string> selectedOptionIds, CancellationToken cancellationToken)
+    {
+        var chosen = selectedOptionIds.Where(id => !string.IsNullOrEmpty(id)).ToHashSet(StringComparer.Ordinal);
+        var changed = false;
+
+        foreach (var line in estimate.Lines.Where(line => line.EstimateOptions?.Optional == true))
+        {
+            var pick = chosen.Contains(line.Id);
+
+            if (line.EstimateOptions.Selected != pick)
+            {
+                line.EstimateOptions.Selected = pick;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await EstimateCalculation.ApplyAsync(_calculator, [], estimate, await GetSettingsAsync(), estimate.IssueDate, cancellationToken);
+        }
+
+        return changed;
+    }
 
     /// <inheritdoc/>
     public Task<EstimateCommandResult> DeclineAsync(string estimateId, string reason, CancellationToken cancellationToken = default)
@@ -307,6 +409,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             revision.DepositPercent = estimate.DepositPercent;
             revision.DepositAmount = estimate.DepositAmount;
             revision.OnAcceptance = estimate.OnAcceptance;
+            revision.OpportunityId = estimate.OpportunityId;
 
             AddHistory(revision, DocumentEventKinds.Created, S["Revision {0} of {1}.", revision.Revision, revision.BaseNumber].Value);
 
@@ -400,7 +503,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             invoice.Terms = estimate.Terms;
             invoice.Footer = estimate.Footer;
 
-            foreach (var line in estimate.Lines.Where(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)))
+            foreach (var line in EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount))
             {
                 if (!chosen.TryGetValue(line.Id, out var percent))
                 {
@@ -456,7 +559,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             estimate.InvoiceIds.Add(invoice.ItemId);
 
             // Fully invoiced once every billable line reaches 100%.
-            var billable = estimate.Lines.Where(line => line.Kind is not (DocumentLineKind.Text or DocumentLineKind.Section)).ToList();
+            var billable = EstimateSections.OneTimeLines(estimate).Where(line => line.HasAmount).ToList();
 
             if (billable.All(line => invoiced.GetValueOrDefault(line.Id) + chosen.GetValueOrDefault(line.Id) >= 100m))
             {
@@ -537,6 +640,190 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         return expired;
     }
 
+    /// <inheritdoc/>
+    public Task<EstimateCommandResult> SubmitForApprovalAsync(string estimateId, string submittedBy, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, async (estimate, result) =>
+        {
+            if (estimate.Status == EstimateStatus.PendingApproval)
+            {
+                result.AlreadyDone = true;
+
+                return null;
+            }
+
+            if (estimate.Status != EstimateStatus.Draft)
+            {
+                result.Fail(S["Only a draft estimate can be submitted for approval."]);
+
+                return null;
+            }
+
+            var settings = await GetSettingsAsync();
+
+            estimate.Currency = string.IsNullOrWhiteSpace(estimate.Currency) ? settings.DefaultCurrency : estimate.Currency.Trim().ToUpperInvariant();
+
+            await EstimateCalculation.ApplyAsync(_calculator, _pricers, estimate, settings, estimate.IssueDate ?? await GetTodayAsync(), cancellationToken);
+
+            var margin = await _margins.ComputeAsync(estimate, cancellationToken);
+
+            if (!margin.RequiresApproval)
+            {
+                result.Fail(S["This estimate's margin and discount need no approval: send it."]);
+
+                return null;
+            }
+
+            estimate.Status = EstimateStatus.PendingApproval;
+            estimate.MarginApproval = new EstimateMarginApproval
+            {
+                Status = EstimateApprovalStatus.Pending,
+                OfferHash = EstimateDocumentHash.ComputeOffer(estimate),
+                MarginPercent = margin.MarginPercent,
+                DiscountPercent = margin.DiscountPercent,
+                Reasons = [.. margin.Reasons],
+                SubmittedBy = string.IsNullOrWhiteSpace(submittedBy) ? null : submittedBy.Trim(),
+                SubmittedUtc = _clock.UtcNow,
+            };
+
+            AddHistory(estimate, DocumentEventKinds.Submitted, S["Submitted for approval. {0}", string.Join(" ", margin.Reasons)].Value);
+
+            return observer => observer.ApprovalRequestedAsync(estimate, cancellationToken);
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<EstimateCommandResult> DecideApprovalAsync(string estimateId, bool approve, string decidedBy, string note, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, (estimate, result) =>
+        {
+            var wanted = approve ? EstimateApprovalStatus.Approved : EstimateApprovalStatus.Rejected;
+
+            if (estimate.Status != EstimateStatus.PendingApproval)
+            {
+                if (estimate.MarginApproval?.Status == wanted)
+                {
+                    result.AlreadyDone = true;
+                }
+                else
+                {
+                    result.Fail(S["This estimate is not waiting for approval."]);
+                }
+
+                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            }
+
+            var decider = string.IsNullOrWhiteSpace(decidedBy) ? null : decidedBy.Trim();
+            var reason = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+
+            if (approve && decider is not null && string.Equals(decider, estimate.MarginApproval?.SubmittedBy, StringComparison.OrdinalIgnoreCase))
+            {
+                result.Fail(S["Whoever submitted an estimate for approval can't approve it: someone else must."]);
+
+                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            }
+
+            if (!approve && reason is null)
+            {
+                result.Fail(S["Say why the estimate is rejected."]);
+
+                return Task.FromResult<Func<IEstimateObserver, Task>>(null);
+            }
+
+            estimate.Status = EstimateStatus.Draft;
+            estimate.MarginApproval ??= new EstimateMarginApproval();
+            estimate.MarginApproval.Status = wanted;
+            estimate.MarginApproval.DecidedBy = decider;
+            estimate.MarginApproval.DecidedUtc = _clock.UtcNow;
+            estimate.MarginApproval.Note = reason;
+
+            AddHistory(estimate, approve ? DocumentEventKinds.Approved : DocumentEventKinds.Rejected, approve
+                ? S["Approved by {0}. It can be sent as it is.", decider ?? S["an approver"].Value].Value
+                : S["Rejected by {0}: {1}", decider ?? S["an approver"].Value, reason].Value);
+
+            return Task.FromResult<Func<IEstimateObserver, Task>>(observer => observer.ApprovalDecidedAsync(estimate, cancellationToken));
+        }, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<EstimateCommandResult> ConvertSectionAsync(string estimateId, string sectionId, string targetName, CancellationToken cancellationToken = default)
+        => RunAsync(estimateId, async (estimate, result) =>
+        {
+            if (estimate.Status is not (EstimateStatus.Accepted or EstimateStatus.Invoiced))
+            {
+                result.Fail(S["Only the sections of an accepted estimate can be turned into other records."]);
+
+                return null;
+            }
+
+            var section = EstimateSections.Find(estimate, sectionId);
+
+            if (section is null || !section.IsIncluded)
+            {
+                result.Fail(S["This section is not in the estimate the customer accepted."]);
+
+                return null;
+            }
+
+            var record = estimate.Conversions.FirstOrDefault(conversion => string.Equals(conversion.SectionId, section.Id, StringComparison.Ordinal));
+
+            if (record is { Status: EstimateConversionStatus.Done })
+            {
+                result.AlreadyDone = true;
+                result.Conversion = record;
+
+                return null;
+            }
+
+            var name = string.IsNullOrWhiteSpace(targetName) ? section.ConversionTarget : targetName.Trim();
+            var target = string.IsNullOrEmpty(name)
+                ? null
+                : _serviceProvider.GetServices<IEstimateConversionTarget>().FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
+
+            if (target is null)
+            {
+                result.Fail(string.IsNullOrEmpty(name) ? S["Choose what to turn the section into."] : S["Nothing named {0} can be made from an estimate here. Is its feature on?", name]);
+
+                return null;
+            }
+
+            if (record is null)
+            {
+                record = new EstimateConversionRecord { SectionId = section.Id };
+                estimate.Conversions.Add(record);
+            }
+
+            var title = section.Title ?? S["the main section"].Value;
+            var canConvert = target.CanConvert(estimate, section);
+            var made = canConvert ? await target.ConvertAsync(estimate, section, cancellationToken) : null;
+
+            record.Target = target.Name;
+            record.Attempts++;
+            record.CreatedUtc = _clock.UtcNow;
+            result.Conversion = record;
+
+            if (string.IsNullOrEmpty(made))
+            {
+                record.Status = EstimateConversionStatus.Failed;
+                record.Error = canConvert
+                    ? S["Making a {0} from the section failed. Check what it needs and try again.", target.Name].Value
+                    : S["A {0} can't be made from this section.", target.Name].Value;
+
+                AddHistory(estimate, DocumentEventKinds.Note, S["Section {0}: {1}", title, record.Error].Value);
+
+                return null;
+            }
+
+            record.Status = EstimateConversionStatus.Done;
+            record.TargetRef = made;
+            record.Error = null;
+
+            AddHistory(estimate, DocumentEventKinds.Converted, S["Section {0} was turned into {1} {2}.", title, target.Name, made].Value);
+
+            return observer => observer.SectionConvertedAsync(estimate, record, cancellationToken);
+        }, cancellationToken);
+
+    // Approved, and the offer is still the one approved.
+    private static bool IsApproved(Estimate estimate)
+        => estimate.MarginApproval is { Status: EstimateApprovalStatus.Approved } approval &&
+            string.Equals(approval.OfferHash, EstimateDocumentHash.ComputeOffer(estimate), StringComparison.Ordinal);
+
     // Makes the draft invoice of an estimate, or returns the one made already.
     private async Task<Invoice> ConvertCoreAsync(Estimate estimate, EstimateConversion conversion, EstimateCommandResult result, CancellationToken cancellationToken)
     {
@@ -593,7 +880,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         }
         else
         {
-            invoice.Lines = [.. estimate.Lines.Select(line => CopyLine(line, keepId: false))];
+            invoice.Lines = [.. EstimateSections.OneTimeLines(estimate).Select(line => CopyLine(line, keepId: false))];
             invoice.Charges = [.. estimate.Charges];
             invoice.Notes = estimate.Notes;
             invoice.Terms = estimate.Terms;
@@ -656,7 +943,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         {
             if (await _invoices.FindByIdAsync(invoiceId, cancellationToken) is { Kind: InvoiceKind.Standard } invoice &&
                 invoice.Status != InvoiceStatus.Void &&
-                invoice.Lines.Count(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal)) == estimate.Lines.Count &&
+                invoice.Lines.Count(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal)) == EstimateSections.OneTimeLines(estimate).Count() &&
                 invoice.Lines.Where(line => string.Equals(line.SourceType, InvoicingConstants.EstimateReferenceType, StringComparison.Ordinal))
                     .All(line => estimate.Lines.FirstOrDefault(source => source.Id == line.SourceId) is { } source && source.Quantity == line.Quantity))
             {
@@ -814,7 +1101,7 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
         => new()
         {
             Id = keepId ? line.Id : IdGenerator.GenerateId(),
-            Kind = line.Kind,
+            Kind = keepId || line.Kind != DocumentLineKind.Labor ? line.Kind : DocumentLineKind.Time,
             ProductId = line.ProductId,
             Sku = line.Sku,
             Name = line.Name,
@@ -832,6 +1119,23 @@ public sealed class DefaultEstimateCommandService : IEstimateCommandService
             ServiceEnd = line.ServiceEnd,
             SourceType = keepId ? line.SourceType : InvoicingConstants.EstimateReferenceType,
             SourceId = keepId ? line.SourceId : line.Id,
+
+            // A revision keeps what the estimate says of the line; an invoice keeps none of it, and bills labor as time.
+            EstimateOptions = keepId ? CopyOptions(line.EstimateOptions) : null,
+        };
+
+    private static EstimateLineOptions CopyOptions(EstimateLineOptions options)
+        => options is null ? null : new EstimateLineOptions
+        {
+            Optional = options.Optional,
+            Selected = options.Selected,
+            Recurrence = options.Recurrence is null ? null : new EstimateRecurrence { Frequency = options.Recurrence.Frequency, TermMonths = options.Recurrence.TermMonths },
+            WorkRoleId = options.WorkRoleId,
+            TimeStageId = options.TimeStageId,
+            RatedUnitPrice = options.RatedUnitPrice,
+            RateCardId = options.RateCardId,
+            UnitCost = options.UnitCost,
+            ConversionTarget = options.ConversionTarget,
         };
 
     private async Task<DateOnly> GetTodayAsync()

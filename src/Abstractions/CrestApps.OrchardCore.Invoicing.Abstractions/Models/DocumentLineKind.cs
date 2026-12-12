@@ -49,4 +49,15 @@ public enum DocumentLineKind
     /// A heading that starts a group of lines, with no amount.
     /// </summary>
     Section = 8,
+
+    /// <summary>
+    /// Hours of work of a work role, priced by the rate cards on an estimate (plan M10).
+    /// </summary>
+    Labor = 9,
+
+    /// <summary>
+    /// A line billed again each period, such as a monthly service, kept out of an estimate's one-time totals
+    /// (<see cref="EstimateLineOptions.Recurrence"/>).
+    /// </summary>
+    Recurring = 10,
 }

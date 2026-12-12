@@ -1,0 +1,19 @@
+@using CrestApps.OrchardCore.Invoicing.Estimates
+
+@model EstimateTaskViewModel
+
+<div class="ocat-wrapper">
+    <label asp-for="EstimateId" class="ocat-label">@T["Estimate id"]</label>
+    <div class="ocat-end">
+        <input asp-for="EstimateId" class="form-control code" />
+        <span class="hint">@T["The id of the estimate. In a workflow started by an estimate event, write Workflow.Input.EstimateId in Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="OutputName" class="ocat-label">@T["Output name"]</label>
+    <div class="ocat-end">
+        <input asp-for="OutputName" class="form-control code" />
+        <span class="hint">@T["The name the estimate is saved under in the workflow output. Leave empty for Estimate."]</span>
+    </div>
+</div>
