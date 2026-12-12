@@ -14,6 +14,7 @@ The **Skills** module keeps one skill catalog for the site. Contact Center routi
 - **Skill assignments**: a person holds a skill at a proficiency from 1 to 5, optionally between two dates. A person is an Orchard Core user, or a staff member who may have no user account.
 - **Certifications** (shown as **Certification Types**): a licence that expires after a number of months, with reminder days before expiry.
 - **Certification records** (certificates): one person's certificate, with its number, issue and expiry dates, a private copy of the certificate, and a status (`Pending`, `Valid`, `Expired`, `Revoked`, `Rejected`).
+- **Required certifications**: a certification that the users in some roles or in a user audience must hold, with a due rule, and a compliance service (`ICertificationComplianceService`) that tells whether a person meets them and what is missing or expiring, for other modules to gate their features on.
 - A **daily check** that raises reminders, marks certificates expired, and tells other modules about assignments that start or end that day.
 
 The admin screens are described in the User Manual: [Skills and Certifications](../user-manual/workforce/skills-and-certifications.md).
@@ -61,6 +62,51 @@ With Orchard Core's Notifications on, `CertificateHolderNotifier` (an `ICertific
 
 The holder is the user of a `User` certificate, or the users an `ISkillSubjectLinkProvider` links to its subject (`CertificateHolderUsers`), so a staff member's certificate reaches the user linked to them. Learning Certifications no longer sends its own expiry notice (`CertificationsConstants.NotificationTypes.Expiring` is obsolete), so the holder of a certificate earned through learning hears once.
 
+## Required certifications and compliance
+
+A `RequiredCertification` says that the users in some roles (`Roles`), the members of a [user audience](./users#user-audiences) (`AudienceName`), or both, must hold a valid certificate of a certification (`CertificationId`), such as "every coach holds a valid safeguarding certificate". Its name is unique. **Content** → **Required Certifications** (`/Admin/required-certifications`, `ManageSkills`) lists and edits them; `IRequiredCertificationManager` (an `ICatalogManager<RequiredCertification>`) is the contract, and its handler refuses a requirement without a certification, without a role or an audience, with an audience that does not exist, with a fixed due rule and no day, or with negative days. The built-in `Anonymous` and `Authenticated` roles are not offered: they name nobody in particular. A disabled requirement applies to nobody.
+
+The due rule (`DueRule`) sets the day by which a person must hold the certification:
+
+| Rule | Due day |
+| --- | --- |
+| `Immediately` | None: a person without a valid certificate misses it at once. |
+| `DaysAfterCovered` | `DueDays` after the day the person came under the requirement (given the role, or joined the audience). |
+| `FixedDate` | `DueDate`. |
+
+`ExpiringDays` (30 on a new requirement, 0 never) is how many days before its expiry a certificate is shown as expiring.
+
+`ICertificationComplianceService` answers for a user, counting the certificates of their user and of the subjects an `ISkillSubjectLinkProvider` links to it (such as their staff record), on today's local day:
+
+| Member | Returns |
+| --- | --- |
+| `CheckAsync(userId)` | A `CertificationCompliance`: the person's `RequiredCertificationStanding` under every enabled requirement that applies to them, `IsCompliant`, and the `Missing`, `Due` and `Expiring` standings. A person no requirement applies to is compliant. |
+| `CheckAsync(userId, requirementId)` | One standing, or `null` when the requirement does not exist, is disabled or does not apply to the person. |
+| `PageAsync(requirementId, state, skip, take)` | The people a requirement applies to with their standing, the ones missing it first. |
+| `ListCoveredUserIdsAsync(requirement)` | The users in its roles and the members of its audience. |
+| `GetHoldingAsync(userId, certificationId)` | A `CertificationHolding`: the valid certificate that lasts longest and a certificate waiting for a check. |
+| `GetHolderUserIdsAsync(record)` | The users who hold a certificate. |
+
+A standing's `State` is `Met` (a valid certificate), `Expiring` (valid, and it expires within `ExpiringDays`), `Due` (no valid certificate, the due day has not passed) or `Missing` (no valid certificate, and the due day passed or there is none). `IsCompliant` is true for every state but `Missing`, so a person still within their time is not locked out. The standing carries the valid certificate (`ValidRecord`, the one that lasts longest when a renewal overlaps the old one), a certificate waiting for a check (`PendingRecord`), `DueOn` and `ExpiresOn`. A pending, rejected, withdrawn or expired certificate never meets a requirement.
+
+Gate a feature on it from another module through Skills.Abstractions:
+
+```csharp
+var compliance = await complianceService.CheckAsync(userId);
+
+if (!compliance.IsCompliant)
+{
+    // Close the team tools and say what is missing.
+    var missing = compliance.Missing.Select(standing => standing.Certification?.Name);
+}
+```
+
+For a `DaysAfterCovered` requirement, the day each person came under it is a `RequiredCertificationCoverage` document. It is recorded when the requirement is saved and by the daily check for people who came under it since, and removed when they no longer do (so a person given the role again gets their days again). A person the check has not seen yet counts from today. Deleting the requirement deletes them.
+
+**Who Holds It** on a requirement's row (`/Admin/required-certifications/compliance/{id}`, `ViewSkills`) lists the people it applies to with their standing, filtered by state, with how many are missing, due, expiring and holding it. A person without a certificate has **Record Certificate** (for `AssignSkills`), which opens a new certificate of that person and certification. **My certificates** shows the signed-in person the certifications required of them under **Required of You**, with their standing and due day. A user audience a requirement uses can't be deleted (`IUserAudienceUsage`).
+
+Required learning can require a certification too: see the **Certification held** target of [Learning Programs](./learning-programs#required-learning).
+
 ## Issued certificates
 
 The site can issue certificates itself, numbered and provable in public, instead of only recording certificates someone else issued.
@@ -80,7 +126,7 @@ The certification editor renders through `IDisplayManager<Certification>`, so mo
 
 ## Storage
 
-Every record is a YesSql document in the `Skills` collection: `Skill`, `SkillAssignment`, `Certification`, `CertificationRecord`, and one `SkillsDailyCheckpoint` that remembers the last day the daily check ran. Day columns in the indexes are stored as `yyyyMMdd` numbers, so a day comparison never shifts with a time zone.
+Every record is a YesSql document in the `Skills` collection: `Skill`, `SkillAssignment`, `Certification`, `CertificationRecord`, `RequiredCertification`, `RequiredCertificationCoverage`, and one `SkillsDailyCheckpoint` that remembers the last day the daily check ran. Day columns in the indexes are stored as `yyyyMMdd` numbers, so a day comparison never shifts with a time zone.
 
 | Index | Columns |
 | --- | --- |
@@ -88,6 +134,8 @@ Every record is a YesSql document in the `Skills` collection: `Skill`, `SkillAss
 | `CertificationIndex` | ItemId, Name, NormalizedName, Enabled |
 | `SkillAssignmentIndex` | ItemId, SubjectKindName, SubjectId, SkillId, Proficiency, EffectiveFrom, EffectiveTo (and the legacy number column `SubjectKind`) |
 | `CertificationRecordIndex` | ItemId, SubjectKindName, SubjectId, SubjectName, CertificationId, Number, Status, IssuedOn, ExpiresOn (and the legacy number column `SubjectKind`) |
+| `RequiredCertificationIndex` | ItemId, Name, NormalizedName, CertificationId, Enabled |
+| `RequiredCertificationCoverageIndex` | ItemId, RequirementId, UserId |
 
 Names are unique without regard to case or surrounding spaces (`NormalizedName`). A person holds each skill at most once.
 
@@ -97,6 +145,8 @@ Names are unique without regard to case or surrounding spaces (`NormalizedName`)
 | --- | --- |
 | `ISkillManager` | The skill catalog (`ICatalogManager<Skill>`): validate, create, update, delete, `FindByNameAsync`, `GetEnabledAsync`, `SearchAsync`. |
 | `ICertificationManager` | The certification catalog, with the same members. |
+| `IRequiredCertificationManager` | The required certifications, with the same members. |
+| `ICertificationComplianceService` | Whether a person meets the required certifications that apply to them; see [Required certifications and compliance](#required-certifications-and-compliance). |
 | `ISkillAssignmentService` | `GetAssignmentsAsync` (every assignment of a person), `GetEffectiveAsync` (the ones that count on a day: inside their dates, the skill enabled, and the required certification valid that day, including skills held under another subject that names the same person), `SetAsync` (replace a person's set), `AssignAsync`, `RemoveAsync`, `FindHoldersAsync` (who holds a skill at a proficiency on a day) and `HoldsAsync`. |
 | `ICertificationRecordService` | `SaveAsync` (works out the expiry date from the certification's validity when a record has an issue date and no expiry date, and refuses a valid record without its private copy when the certification requires one), `VerifyAsync`, `RejectAsync` (turns down a pending certificate with a reason), `RevokeAsync`, `DeleteAsync` (deletes the certificate's copy too), `GetForSubjectAsync`, `IsValidOnAsync` and `PageAsync`. |
 
@@ -134,6 +184,7 @@ The **Skills and certificates daily check** background task wakes every hour and
 1. Valid certificates whose expiry date is within the largest reminder offset are read. When a certificate reaches a reminder offset, every offset already reached is marked raised and only the nearest is announced, so a certificate entered a week before it expires raises one reminder rather than one per offset. When the expiry date moves (the certificate was renewed), its reminders start again.
 2. The day after a certificate's expiry date, its status becomes `Expired`.
 3. People whose assignment starts that day or ended the day before are passed to the `ISkillAssignmentHandler`s.
+4. For each enabled `DaysAfterCovered` required certification, the day people came under it is recorded, and forgotten for the people it no longer applies to.
 
 ## Workflows
 
@@ -145,7 +196,7 @@ With Workflows on, the module adds **Certificate Expiring** (`DaysBefore` in the
 
 In a deployment plan, **Skills and certifications** is in the **People setup** group; tick **Include the skills people hold** and **Include the certificates people hold** to carry them too.
 
-The `Skills` step imports certifications and skills (by id, or by name when the id is new), then assignments and certificates. A skill can name its certification with `RequiredCertificationName` and an assignment its skill with `skillName`, so a recipe written for one site works on another.
+The `Skills` step imports certifications, required certifications and skills (by id, or by name when the id is new), then assignments and certificates. A required certification names its certification with `certificationName` and goes through `IRequiredCertificationManager`, so one naming a certification or an audience the site does not have is refused with the reason. A skill can name its certification with `RequiredCertificationName` and an assignment its skill with `skillName`, so a recipe written for one site works on another.
 
 ```json
 {
@@ -154,6 +205,9 @@ The `Skills` step imports certifications and skills (by id, or by name when the 
       "name": "Skills",
       "Certifications": [
         { "name": "Gas safety", "issuer": "Gas Board", "validityMonths": 12, "reminderDays": [60, 30, 7], "requiresDocument": true }
+      ],
+      "RequiredCertifications": [
+        { "name": "Engineers hold gas safety", "certificationName": "Gas safety", "roles": ["Engineer"], "dueRule": "DaysAfterCovered", "dueDays": 30, "expiringDays": 30 }
       ],
       "Skills": [
         { "name": "Spanish", "category": "Languages" },
@@ -170,7 +224,7 @@ The `Skills` step imports certifications and skills (by id, or by name when the 
 }
 ```
 
-The **Skills and certifications** deployment step exports every skill and certification, and optionally the assignments and certificates. The private copies of certificates stay on the site: neither the file nor `documentId` is exported, and the step ignores a `documentId` or `documentPath` in a recipe.
+The **Skills and certifications** deployment step exports every skill, certification and required certification, and optionally the assignments and certificates. The private copies of certificates stay on the site: neither the file nor `documentId` is exported, and the step ignores a `documentId` or `documentPath` in a recipe.
 
 ## Import skills from a file
 
@@ -187,15 +241,15 @@ With Reports on, the **Skill holders** report (`skills-skill-holders`, View skil
 
 ## Admin menu
 
-**Content** → **Skills**, **Certification Types**, **Certificates** and **Certificates to Check** sit under Orchard's **Content** menu (id `content`, `NavigationConstants.AdminMenuContentPosition`), so they merge with the Contents module's items. A site without the Contents feature still shows **Content** with Orchard's icon: the module has a copy of Orchard's `NavigationItemText-content.Id.cshtml`, as Teams and Agreements do.
+**Content** → **Skills**, **Certification Types**, **Required Certifications**, **Certificates** and **Certificates to Check** sit under Orchard's **Content** menu (id `content`, `NavigationConstants.AdminMenuContentPosition`), so they merge with the Contents module's items. A site without the Contents feature still shows **Content** with Orchard's icon: the module has a copy of Orchard's `NavigationItemText-content.Id.cshtml`, as Teams and Agreements do.
 
 ## Permissions
 
 | Permission | Allows |
 | --- | --- |
-| `ManageSkills` (Manage skills and certifications) | The skill and certification lists. Implies the two below. |
+| `ManageSkills` (Manage skills and certifications) | The skill, certification and required certification lists. Implies the two below. |
 | `AssignSkills` (Assign skills and record certifications) | The Skills section of the user editor, adding, checking, rejecting and withdrawing certificates, and the **Certificates to Check** queue. |
-| `ViewSkills` (View skills and certifications) | The certificate list, and opening the copies of certificates. A person always opens the copies of their own certificates. |
+| `ViewSkills` (View skills and certifications) | The certificate list, **Who Holds It** of a required certification, and opening the copies of certificates. A person always opens the copies of their own certificates. |
 | `SubmitOwnCertificates` (Add your own certificates for a check) | Adding your own certificates, with a copy, on My certificates. Given to `Authenticated` on a new site; on an existing site, grant it to the roles that should. Anyone signed in sees their own certificates there. |
 
 ## Contact Center

@@ -16,7 +16,7 @@ internal sealed class SkillsMigrations : DataMigration
     {
         await SkillsIndexSchema.CreateAsync(SchemaBuilder);
 
-        return 5;
+        return 6;
     }
 
     /// <summary>
@@ -125,5 +125,16 @@ internal sealed class SkillsMigrations : DataMigration
         });
 
         return 5;
+    }
+
+    /// <summary>
+    /// Adds required certifications: the index tables of the requirements and of the days people came under them.
+    /// </summary>
+    /// <returns>The migration version number.</returns>
+    public async Task<int> UpdateFrom5Async()
+    {
+        await SkillsIndexSchema.AddRequiredCertificationTablesAsync(SchemaBuilder);
+
+        return 6;
     }
 }

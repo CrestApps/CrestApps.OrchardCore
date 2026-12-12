@@ -53,7 +53,9 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<SkillIndexProvider>()
             .AddIndexProvider<CertificationIndexProvider>()
             .AddIndexProvider<SkillAssignmentIndexProvider>()
-            .AddIndexProvider<CertificationRecordIndexProvider>();
+            .AddIndexProvider<CertificationRecordIndexProvider>()
+            .AddIndexProvider<RequiredCertificationIndexProvider>()
+            .AddIndexProvider<RequiredCertificationCoverageIndexProvider>();
 
         services.AddSkillsCore();
         services.AddDisplayDriver<Skill, SkillRowDisplayDriver>();
@@ -62,9 +64,12 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Certification, CertificationDisplayDriver>();
         services.AddDisplayDriver<CertificationRecord, CertificationRecordRowDisplayDriver>();
         services.AddDisplayDriver<CertificationRecordEditViewModel, CertificationRecordEditDisplayDriver>();
+        services.AddDisplayDriver<RequiredCertification, RequiredCertificationDisplayDriver>();
+        services.AddDisplayDriver<RequiredCertificationRow, RequiredCertificationRowDisplayDriver>();
+        services.AddDisplayDriver<CertificationComplianceRow, CertificationComplianceRowDisplayDriver>();
         services.AddDisplayDriver<User, UserSkillsDisplayDriver>();
+        services.AddUserAudienceUsage<RequiredCertificationAudienceUsage>();
         services.AddAttachmentAccessProvider<CertificateDocumentAccessProvider>();
-        services.AddScoped<CertificateHolderUsers>();
         services.AddScoped<CertificateDocumentUploader>();
         services.AddScoped<LegacyCertificateDocumentMover>();
         services.AddPermissionProvider<SkillsPermissionsProvider>();

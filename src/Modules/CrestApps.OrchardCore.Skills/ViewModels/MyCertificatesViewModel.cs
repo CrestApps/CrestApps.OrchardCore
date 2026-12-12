@@ -23,6 +23,12 @@ public class MyCertificatesViewModel
     public bool CanSubmit { get; set; }
 
     /// <summary>
+    /// Gets or sets the person's standing under each required certification that applies to them.
+    /// </summary>
+    [BindNever]
+    public IReadOnlyList<RequiredCertificationStanding> Requirements { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets the certifications a certificate can be added for.
     /// </summary>
     [BindNever]

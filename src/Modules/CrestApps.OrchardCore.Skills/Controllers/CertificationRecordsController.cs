@@ -205,9 +205,10 @@ public sealed class CertificationRecordsController : Controller
     /// </summary>
     /// <param name="id">The record id, or empty for a new one.</param>
     /// <param name="userId">The user a new certificate belongs to.</param>
+    /// <param name="certificationId">The certification of a new certificate, such as one a requirement asks for.</param>
     /// <returns>The editor.</returns>
     [Admin("certificates/edit/{id?}", "CertificationRecordsEdit")]
-    public async Task<IActionResult> Edit(string id, string userId)
+    public async Task<IActionResult> Edit(string id, string userId, string certificationId = null)
     {
         if (!await _authorizationService.AuthorizeAsync(User, SkillsPermissions.AssignSkills))
         {
@@ -215,7 +216,7 @@ public sealed class CertificationRecordsController : Controller
         }
 
         var record = string.IsNullOrEmpty(id)
-            ? new CertificationRecord { SubjectKind = SkillSubjectKind.User, SubjectId = userId }
+            ? new CertificationRecord { SubjectKind = SkillSubjectKind.User, SubjectId = userId, CertificationId = certificationId }
             : await _recordService.FindByIdAsync(id);
 
         if (record is null)
