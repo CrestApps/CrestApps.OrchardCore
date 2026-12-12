@@ -39,7 +39,7 @@ internal sealed class CourseSkillPrerequisitesDisplayDriver : ContentPartDisplay
         // Right after the course part's own cards, which choose the course prerequisites.
         var partPosition = context.TypePartDefinition?.GetSettings<ContentTypePartSettings>()?.Position;
 
-        return Initialize<CourseSkillPrerequisitesViewModel>("CourseSkillPrerequisites_Edit", async model =>
+        return Initialize<CourseSkillPrerequisitesViewModel>("CoursePart_SkillPrerequisites_Edit",async model =>
         {
             model.PrerequisiteCertificationIds = Ids(part, CoursePrerequisiteKinds.Certification);
             model.PrerequisiteSkillIds = Ids(part, CoursePrerequisiteKinds.Skill);
