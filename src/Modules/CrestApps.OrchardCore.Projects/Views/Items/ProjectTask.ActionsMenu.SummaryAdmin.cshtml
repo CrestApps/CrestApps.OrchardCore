@@ -1,5 +1,9 @@
 @model ShapeViewModel<ProjectTask>
 
+@if (!Model.Value.IsMilestone && Context.RequestServices.GetService(typeof(CrestApps.OrchardCore.TimeTracker.Services.ITimeStageManager)) is not null)
+{
+    <a asp-action="LogTime" asp-controller="ProjectTaskTime" asp-route-id="@Model.Value.ItemId" class="dropdown-item">@T["Log Time"]</a>
+}
 @if (Model.Value.IsMilestone && Model.Value.AchievedUtc is null)
 {
     <a asp-action="Achieve" asp-controller="ProjectTasks" asp-route-id="@Model.Value.ItemId" class="dropdown-item" data-title="@T["Achieve"]" data-message="@T["Mark the milestone achieved?"]" data-url-af="RemoveUrl UnsafeUrl">@T["Achieve Milestone"]</a>
