@@ -12,12 +12,14 @@ var TelnyxWebRTC = (function() {
 	var __hasOwnProp = Object.prototype.hasOwnProperty;
 	var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 	var __copyProps = (to, from, except, desc) => {
-		if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-			key = keys[i];
-			if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-				get: ((k) => from[k]).bind(null, key),
-				enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-			});
+		if (from && typeof from === "object" || typeof from === "function") {
+			for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+				desc = __getOwnPropDesc(from, key);
+				__defProp(to, key, {
+					get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+					enumerable: !desc || desc.enumerable
+				});
+			}
 		}
 		return to;
 	};
@@ -26,6 +28,7 @@ var TelnyxWebRTC = (function() {
 		enumerable: true
 	}) : target, mod));
 	return /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module, this$1) => {
+		var define;
 		(function(e, t) {
 			"object" == typeof exports && "undefined" != typeof module ? t(exports) : "function" == typeof define && define.amd ? define(["exports"], t) : t((e = e || self).TelnyxWebRTC = {});
 		})(this$1, (function(e) {
@@ -3263,7 +3266,7 @@ var TelnyxWebRTC = (function() {
 				}
 				_attach(e, t) {
 					this._trackStates[t] = {
-						ssrc: Math.floor(4294967295 * Math.random()) >>> 0,
+						ssrc: Math.floor(0xffffffff * Math.random()) >>> 0,
 						seq: 0,
 						ts: 0
 					};
