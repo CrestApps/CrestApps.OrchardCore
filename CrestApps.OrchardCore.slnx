@@ -44,6 +44,7 @@
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Learning.Xapi.Abstractions/CrestApps.OrchardCore.Learning.Xapi.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Learning.Credentials.Abstractions/CrestApps.OrchardCore.Learning.Credentials.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions/CrestApps.OrchardCore.MailingLists.Abstractions.csproj" />
+    <Project Path="src/Abstractions/CrestApps.OrchardCore.Memberships.Abstractions/CrestApps.OrchardCore.Memberships.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.SigningKeys.Abstractions/CrestApps.OrchardCore.SigningKeys.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Learning.Programs.Abstractions/CrestApps.OrchardCore.Learning.Programs.Abstractions.csproj" />
     <Project Path="src/Abstractions/CrestApps.OrchardCore.Learning.Commerce.Abstractions/CrestApps.OrchardCore.Learning.Commerce.Abstractions.csproj" />
@@ -121,6 +122,7 @@
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Credentials.Core/CrestApps.OrchardCore.Learning.Credentials.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.MailingLists.Core/CrestApps.OrchardCore.MailingLists.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.MailingLists.Mailchimp.Core/CrestApps.OrchardCore.MailingLists.Mailchimp.Core.csproj" />
+    <Project Path="src/Core/CrestApps.OrchardCore.Memberships.Core/CrestApps.OrchardCore.Memberships.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.SigningKeys.Core/CrestApps.OrchardCore.SigningKeys.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Programs.Core/CrestApps.OrchardCore.Learning.Programs.Core.csproj" />
     <Project Path="src/Core/CrestApps.OrchardCore.Learning.Commerce.Core/CrestApps.OrchardCore.Learning.Commerce.Core.csproj" />
