@@ -89,19 +89,4 @@ public sealed class MembershipsPortabilityTests
         Assert.Equal(["There's no user named nobody."], errors);
         Assert.Empty(target.Entries);
     }
-
-    private sealed class InMemoryMembershipStore : InMemoryCatalog<Membership>, IMembershipStore
-    {
-        public Task<IReadOnlyList<Membership>> ListByUserAsync(string userId, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Membership>>(Entries.Where(entry => entry.UserId == userId).ToList());
-
-        public Task<IReadOnlyList<Membership>> ListByOrderAsync(string userId, string orderId, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Membership>>(Entries.Where(entry => entry.UserId == userId && entry.OrderIds.Contains(orderId)).ToList());
-
-        public Task<IReadOnlyList<Membership>> ListEndedAsync(DateTime utcNow, int take, CancellationToken cancellationToken = default)
-            => Task.FromResult<IReadOnlyList<Membership>>([]);
-
-        public Task<(int Count, IReadOnlyList<Membership> Memberships)> PageAsync(string search, MembershipStatus? status, int skip, int take, CancellationToken cancellationToken = default)
-            => Task.FromResult<(int, IReadOnlyList<Membership>)>((Entries.Count, Entries.ToList()));
-    }
 }
