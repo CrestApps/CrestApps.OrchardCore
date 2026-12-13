@@ -14,9 +14,11 @@ using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
 using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Core;
+using CrestApps.OrchardCore.Core;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Orders.Core;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Deployment;
@@ -46,10 +48,22 @@ public sealed class Startup : StartupBase
         services.AddDataMigration<BookingMigrations>()
             .AddIndexProvider<BookingSlotIndexProvider>()
             .AddIndexProvider<BookingIndexProvider>()
-            .AddIndexProvider<BookingBalanceIndexProvider>();
+            .AddIndexProvider<BookingBalanceIndexProvider>()
+            .AddIndexProvider<BookingWaitlistEntryIndexProvider>()
+            .AddIndexProvider<BookingAttendeeIndexProvider>();
         services.AddScoped<IBookingSlotStore, BookingSlotStore>();
         services.AddScoped<IBookingStore, BookingStore>();
         services.AddScoped<IBookingBalanceStore, BookingBalanceStore>();
+        services.AddScoped<IBookingWaitlistStore, BookingWaitlistStore>();
+
+        // A full departure's waitlist: offers e-mailed with a signed link that books the places kept for the person.
+        services.AddScoped<BookingWaitlistService>();
+        services.AddScoped<IBookingWaitlistHandler, BookingWaitlistEmailHandler>();
+        services.AddSignedLinks();
+
+        // Who each person of a booking is: a party of any kind, picked by the store or chosen by a signed-in buyer.
+        services.AddPartyDirectory();
+        services.AddScoped<BookingAttendeeChoices>();
         services.AddPersonalDataContributor<BookingPersonalDataContributor>();
         services.AddScoped<BookingCapacityService>();
         services.AddScoped<BookingPricing>();
@@ -77,6 +91,7 @@ public sealed class Startup : StartupBase
         services.AddContentPart<BookingPart>()
             .UseDisplayDriver<BookingPartDisplayDriver>();
         services.AddDisplayDriver<Booking, BookingDisplayDriver>();
+        services.AddDisplayDriver<BookingWaitlistEntry, BookingWaitlistEntryDisplayDriver>();
 
         services.AddSingleton<IBackgroundTask, BookingsBackgroundTask>();
         services.AddPermissionProvider<BookingsPermissionProvider>();

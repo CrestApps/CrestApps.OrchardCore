@@ -92,6 +92,41 @@ public sealed class BookingEmailSender
         }, cancellationToken);
     }
 
+    /// <summary>
+    /// Tells someone they're on a full date's waitlist.
+    /// </summary>
+    public Task<bool> SendWaitlistJoinedAsync(BookingWaitlistEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        return SendAsync(null, entry.CustomerEmail, entry.CustomerName, () =>
+            (S["You're on the waitlist: {0}", entry.Title].Value,
+            S["You're on the waitlist. If places free up, we'll e-mail you a link to book them."].Value,
+            [Describe(entry)]), cancellationToken);
+    }
+
+    /// <summary>
+    /// Tells someone on a waitlist that places freed up and are kept for them, with the link that books them.
+    /// </summary>
+    public Task<bool> SendWaitlistOfferAsync(BookingWaitlistEntry entry, string bookUrl, TimeZoneInfo timeZone, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        var expires = ToLocal(entry.OfferExpiresUtc ?? entry.StartsUtc, timeZone).ToString("f", CultureInfo.CurrentCulture);
+
+        return SendAsync(null, entry.CustomerEmail, entry.CustomerName, () =>
+            (S["Places freed up: {0}", entry.Title].Value,
+            S["Places freed up on a date you're waiting for. They're kept for you until {0}; after that they pass to the next person.", expires].Value,
+            [Describe(entry)]), cancellationToken, string.IsNullOrEmpty(bookUrl) ? null : (bookUrl, S["Book Your Places"].Value));
+    }
+
+    private string Describe(BookingWaitlistEntry entry)
+    {
+        var date = BookingSchedule.GetLocalStart(entry.SlotKey)?.ToString("D", CultureInfo.CurrentCulture) ?? entry.SlotKey;
+
+        return S["{0}: {1}, {2}", entry.Title, date, S.Plural(entry.People, "1 place", "{0} places")].Value;
+    }
+
     internal string Describe(Booking booking, TimeZoneInfo timeZone)
     {
         var culture = CultureInfo.CurrentCulture;
@@ -110,7 +145,7 @@ public sealed class BookingEmailSender
     }
 
     // Written in the language the buyer shopped in: the subject, the intro and the lines are described in it.
-    private Task<bool> SendAsync(Order order, string to, string name, Func<(string Subject, string Intro, List<string> Lines)> describe, CancellationToken cancellationToken)
+    private Task<bool> SendAsync(Order order, string to, string name, Func<(string Subject, string Intro, List<string> Lines)> describe, CancellationToken cancellationToken, (string Url, string Label)? link = null)
         => _emailSender.SendAsync(new CommerceEmail
         {
             Kind = EmailKind,
@@ -118,9 +153,9 @@ public sealed class BookingEmailSender
             Models = OrderEmailModels.For(order),
             Culture = order?.Culture,
             Reference = order?.OrderNumber,
-        }, _ => BuildAsync(name, describe), cancellationToken);
+        }, _ => BuildAsync(name, describe, link), cancellationToken);
 
-    private async Task<CommerceEmailContent> BuildAsync(string name, Func<(string Subject, string Intro, List<string> Lines)> describe)
+    private async Task<CommerceEmailContent> BuildAsync(string name, Func<(string Subject, string Intro, List<string> Lines)> describe, (string Url, string Label)? link)
     {
         var (subject, intro, lines) = describe();
         var site = await _siteService.GetSiteSettingsAsync();
@@ -136,7 +171,15 @@ public sealed class BookingEmailSender
             html.Append("<li>").Append(_encoder.Encode(line)).Append("</li>");
         }
 
-        html.Append("</ul><p>").Append(_encoder.Encode(site.SiteName)).Append("</p>");
+        html.Append("</ul>");
+
+        if (link is { } button)
+        {
+            html.Append("<p><a href=\"").Append(_encoder.Encode(button.Url)).Append("\">").Append(_encoder.Encode(button.Label)).Append("</a></p>");
+            text.AppendLine().AppendLine(button.Label + ": " + button.Url);
+        }
+
+        html.Append("<p>").Append(_encoder.Encode(site.SiteName)).Append("</p>");
         text.AppendLine().AppendLine(site.SiteName);
 
         return new CommerceEmailContent

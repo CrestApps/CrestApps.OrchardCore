@@ -146,3 +146,105 @@ public sealed class BookingBalanceIndexProvider : IndexProvider<BookingBalance>
                 NextAttemptUtc = balance.NextAttemptUtc,
             });
 }
+
+/// <summary>
+/// Finds the people waiting for a departure date, the offers that ended, and a person's entries.
+/// </summary>
+public sealed class BookingWaitlistEntryIndex : CatalogItemIndex
+{
+    public string ContentItemId { get; set; }
+
+    public string SlotKey { get; set; }
+
+    public string Title { get; set; }
+
+    public string CustomerName { get; set; }
+
+    public string CustomerEmail { get; set; }
+
+    public string UserId { get; set; }
+
+    public BookingWaitlistStatus Status { get; set; }
+
+    public DateTime StartsUtc { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+
+    public DateTime? OfferExpiresUtc { get; set; }
+}
+
+/// <summary>
+/// One row for each person of a booking who is linked to a party, so the bookings a party attends are found.
+/// </summary>
+public sealed class BookingAttendeeIndex : MapIndex
+{
+    public string BookingId { get; set; }
+
+    public string ContentItemId { get; set; }
+
+    public string PartyKind { get; set; }
+
+    public string PartyId { get; set; }
+
+    public DateTime StartsUtc { get; set; }
+
+    public BookingStatus Status { get; set; }
+}
+
+public sealed class BookingWaitlistEntryIndexProvider : IndexProvider<BookingWaitlistEntry>
+{
+    public BookingWaitlistEntryIndexProvider()
+    {
+        CollectionName = BookingsConstants.CollectionName;
+    }
+
+    public override void Describe(DescribeContext<BookingWaitlistEntry> context)
+        => context.For<BookingWaitlistEntryIndex>()
+            .ExclusiveToDocumentType()
+            .SingleRecordPerDocument()
+            .Map(entry => new BookingWaitlistEntryIndex
+            {
+                ItemId = entry.ItemId,
+                ContentItemId = entry.ContentItemId,
+                SlotKey = entry.SlotKey,
+                Title = entry.Title?.Length > 255 ? entry.Title[..255] : entry.Title,
+                CustomerName = entry.CustomerName?.Length > 255 ? entry.CustomerName[..255] : entry.CustomerName,
+                CustomerEmail = BookingIndex.NormalizeEmail(entry.CustomerEmail),
+                UserId = entry.UserId?.Length > 26 ? entry.UserId[..26] : entry.UserId,
+                Status = entry.Status,
+                StartsUtc = entry.StartsUtc,
+                CreatedUtc = entry.CreatedUtc,
+                OfferExpiresUtc = entry.OfferExpiresUtc,
+            });
+}
+
+public sealed class BookingAttendeeIndexProvider : IndexProvider<Booking>
+{
+    // A party's kind and id are short: a kind name and a record or user id.
+    public const int PartyKindLength = 50;
+    public const int PartyIdLength = 100;
+
+    public BookingAttendeeIndexProvider()
+    {
+        CollectionName = BookingsConstants.CollectionName;
+    }
+
+    public override void Describe(DescribeContext<Booking> context)
+        => context.For<BookingAttendeeIndex>()
+            .ExclusiveToDocumentType()
+            .Map(booking => (booking.Attendees ?? [])
+                .Where(attendee => !attendee.Party.IsEmpty &&
+                    attendee.Party.Kind.Length <= PartyKindLength &&
+                    attendee.Party.Id.Length <= PartyIdLength)
+                .Select(attendee => (attendee.Party.Kind, attendee.Party.Id))
+                .Distinct()
+                .Select(party => new BookingAttendeeIndex
+                {
+                    BookingId = booking.ItemId,
+                    ContentItemId = booking.ContentItemId,
+                    PartyKind = party.Kind,
+                    PartyId = party.Id,
+                    StartsUtc = booking.StartsUtc,
+                    Status = booking.Status,
+                }));
+}

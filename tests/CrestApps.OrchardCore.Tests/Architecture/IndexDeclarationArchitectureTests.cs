@@ -30,6 +30,7 @@ public sealed partial class IndexDeclarationArchitectureTests
         "AgentQueueMembershipIndex",
         "AppointmentResourceIndex",
         "BankQuestionTagIndex",
+        "BookingAttendeeIndex",
         "CalendarEventAttendeeIndex",
         "CalendarShareIndex",
         "CallSessionLegIndex",

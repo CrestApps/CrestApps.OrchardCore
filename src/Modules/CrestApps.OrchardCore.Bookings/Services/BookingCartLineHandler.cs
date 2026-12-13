@@ -2,6 +2,7 @@ using System.Globalization;
 using CrestApps.OrchardCore.Bookings.Models;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
+using CrestApps.OrchardCore.Core.Services;
 using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement;
 
@@ -15,14 +16,26 @@ internal sealed class BookingCartLineHandler : ICartLineHandler
 {
     private readonly BookingCapacityService _capacity;
     private readonly BookingPricing _pricing;
+    private readonly SignedTokenService _tokens;
+    private readonly IBookingWaitlistStore _waitlist;
+    private readonly global::OrchardCore.Modules.IClock _clock;
 
     internal readonly IStringLocalizer S;
 
-    public BookingCartLineHandler(BookingCapacityService capacity, BookingPricing pricing, IStringLocalizer<BookingCartLineHandler> stringLocalizer)
+    public BookingCartLineHandler(
+        BookingCapacityService capacity,
+        BookingPricing pricing,
+        IStringLocalizer<BookingCartLineHandler> stringLocalizer,
+        SignedTokenService tokens = null,
+        IBookingWaitlistStore waitlist = null,
+        global::OrchardCore.Modules.IClock clock = null)
     {
         _capacity = capacity;
         _pricing = pricing;
         S = stringLocalizer;
+        _tokens = tokens;
+        _waitlist = waitlist;
+        _clock = clock;
     }
 
     // Before add-ons, which can be priced per person.
@@ -135,6 +148,26 @@ internal sealed class BookingCartLineHandler : ICartLineHandler
             context.Details[BookingsConstants.Details.Occupancy] = occupancy.Id;
         }
 
+        // Places offered from a date's waitlist come with the signed token of the offer's link, checked here once; the line
+        // keeps the entry it books.
+        if (context.PostedDetails.TryGetValue(BookingsConstants.Details.Offer, out var token) && !string.IsNullOrWhiteSpace(token))
+        {
+            var entry = await FindOfferAsync(token.Trim(), context.ContentItem.ContentItemId, cancellationToken);
+
+            if (entry is null)
+            {
+                context.Refuse(S["The places offered to you on {0} aren't kept for you any more. Choose another date, or join the waitlist again.", context.Title]);
+
+                return;
+            }
+
+            // Another date chosen than the one offered is booked like any other.
+            if (string.Equals(entry.SlotKey, date, StringComparison.Ordinal))
+            {
+                context.Details[BookingsConstants.Details.Offer] = entry.ItemId;
+            }
+        }
+
         context.Details[BookingsConstants.Details.Date] = date;
 
         if (!string.IsNullOrEmpty(end))
@@ -205,7 +238,7 @@ internal sealed class BookingCartLineHandler : ICartLineHandler
 
         // Only what's left on the fullest of its dates can be bought.
         var seats = BookingSchedule.GetSeatsPerUnit(part.Kind, people);
-        var byKey = await _capacity.GetRemainingByKeyAsync(context.ContentItem.ContentItemId, part, keys, context.CartId, cancellationToken);
+        var byKey = await _capacity.GetRemainingByKeyAsync(context.ContentItem.ContentItemId, part, keys, context.CartId, context.GetDetail(BookingsConstants.Details.Offer), cancellationToken);
         var remaining = byKey.Count == 0 ? 0 : byKey.Values.Min();
 
         context.MaxQuantity = Math.Min(context.MaxQuantity, remaining / seats);
@@ -233,6 +266,22 @@ internal sealed class BookingCartLineHandler : ICartLineHandler
         {
             context.Details.Add(new CartLineDetail(BookingsConstants.Details.Occupancy, null, people > 1 ? S["{0} ({1} people)", occupancy.Label, people].Value : occupancy.Label));
         }
+    }
+
+    // The open offer a signed token names, for the product it was made for.
+    private async Task<BookingWaitlistEntry> FindOfferAsync(string token, string contentItemId, CancellationToken cancellationToken)
+    {
+        if (_tokens is null || _waitlist is null ||
+            _tokens.Unprotect(BookingsConstants.WaitlistOfferPurpose, token) is not { Length: > 0 } entryId ||
+            await _waitlist.FindByIdAsync(entryId, cancellationToken) is not { Status: BookingWaitlistStatus.Offered } entry ||
+            !string.Equals(entry.ContentItemId, contentItemId, StringComparison.Ordinal) ||
+            entry.OfferExpiresUtc is not { } expires ||
+            _clock is not null && expires <= _clock.UtcNow)
+        {
+            return null;
+        }
+
+        return entry;
     }
 
     // The rule a buyer asked a time slot to repeat by: the rule itself, or every how many weeks with how many times or the

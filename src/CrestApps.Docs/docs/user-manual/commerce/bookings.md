@@ -88,6 +88,18 @@ Tick **Confirm each booking before it's paid** for bookings you accept one by on
 
 Tick **Ask for each traveler's details at checkout** to ask for each person's details, such as their name as it is on their passport. Add the fields to the **Traveler** content type under **Content Definition** → **Content Types**. The details show on the booking's page.
 
+## Attendees
+
+A booking can say who each person is: a user, a contact or a customer, such as the child going to camp. A signed-in buyer chooses who each traveler is at checkout, among the people they look after. On the booking's page, **Attendees** lets you choose each person yourself. The booking stays linked to the person's record.
+
+## Waitlist
+
+Tick **Keep a waitlist for full dates** on a departure to let shoppers join a waitlist when a date is full. They give their name and email, how many places they need and, when signed in, who the places are for.
+
+When places free up, the first person waiting is sent an email with a link to book them. The places are kept for them for the **Offer hours** you set (24 by default). If they don't book in time, the places go to the next person.
+
+**Commerce** → **Booking Waitlist** shows who is waiting and who was offered places. Choose **Remove** to take someone off the list. A departure's **Dates** page shows how many people wait for each date.
+
 ## Bookings
 
 <YouTube video="bookings" title="Video of the bookings list and calendar" start={305} end={331} />

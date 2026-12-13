@@ -69,6 +69,8 @@ public sealed class BookingPartSchemaDefinition : PartSchemaDefinitionBase
                         .AdditionalProperties(true))),
                 (nameof(BookingPart.RequestToBook), Boolean("Whether the store confirms each booking before the buyer pays; the buyer then gets a pay link.")),
                 (nameof(BookingPart.AskForTravelers), Boolean("Whether the buyer gives each traveler's or attendee's details at checkout.")),
+                (nameof(BookingPart.Waitlist), Boolean("Whether a departure keeps a waitlist for its full dates: shoppers join it, and the first person waiting is offered places that free up.")),
+                (nameof(BookingPart.WaitlistOfferHours), Integer("How many hours places offered from the waitlist are kept before they pass to the next person. Defaults to 24.")),
                 (nameof(BookingPart.BlockingCalendarId), new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Description("The calendar whose busy times close the product's dates and times, such as a room's calendar. Used by the Bookings Calendar feature.")),
                 (nameof(BookingPart.ResourceCalendarId), new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Description("The resource calendar a time slot booking reserves, such as a field's. Each booking invites it to its calendar event, and the calendar refuses a booking when the resource is already taken. Used by the Bookings Calendar feature.")))
             .AdditionalProperties(true);

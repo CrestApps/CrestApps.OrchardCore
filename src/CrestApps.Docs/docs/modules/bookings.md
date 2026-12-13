@@ -1,7 +1,7 @@
 ---
 sidebar_label: Bookings
 title: Bookings
-description: "Bookings: products sold by date as fixed departures, nightly stays or time slots, capacity per date held like stock, occupancy pricing, deposits whose balance is charged to the saved card, cancellation policies, requests the store confirms, travelers' details, date search, a calendar, booking hooks and workflow events, and bookings on the shared calendar when Calendars is on."
+description: "Bookings: products sold by date as fixed departures, nightly stays or time slots, capacity per date held like stock, occupancy pricing, deposits whose balance is charged to the saved card, cancellation policies, requests the store confirms, travelers' details, attendees linked to a person's record, a waitlist for full departure dates, date search, a calendar, booking hooks and workflow events, and bookings on the shared calendar when Calendars is on."
 user_manual: user-manual/commerce/bookings
 ---
 
@@ -41,6 +41,7 @@ Admin screens are described in the [User Manual](../user-manual/commerce/booking
 | `CancellationTiers` | `BookingCancellationTier` (`DaysBefore`, `FeePercent`): what canceling costs, by how long before the date. |
 | `RequestToBook` | Whether the store confirms each booking before it's paid. |
 | `AskForTravelers` | Whether checkout asks each person's details from the `Traveler` content type. |
+| `Waitlist`, `WaitlistOfferHours` | For departures: whether a full date keeps a waitlist, and how many hours places offered from it are kept (24 by default, at most 720). See [Waitlist](#waitlist). |
 
 `CartOptions.ChooseOnProductPageParts` holds `BookingPart`, so a product card links to the product's page, where the date is chosen. The part's display for the `ProductAction` display type is the `BookingPicker` shape on the product's own page. Its fields post with the *Add to cart* form through the `form` attribute, as `details[booking.date]`, `details[booking.end]` and `details[booking.occupancy]`, and for a time that repeats `details[booking.repeat.every]`, `details[booking.repeat.times]` and `details[booking.repeat.until]`. `?date=` and `?end=` on the page choose them.
 
@@ -130,6 +131,26 @@ The balance's transaction carries its charge from the start (`DeferredBalanceDeb
 ## Travelers
 
 `BookingTravelersCheckoutFlowDisplayDriver` adds editors to the Contact step: one `Traveler` content item for each person of each booking whose part asks for travelers, when the type has fields. Only the items' field zones show. Their content is kept on `Booking.Travelers` once the step is valid, and shown on the booking's admin page.
+
+## Attendees
+
+`Booking.Attendees` links each person of a booking (`BookingAttendee.Person`, from 0) to the party they are, as a `PartyRef` from Parties: a user, a contact, a customer or any other kind a module registers. The booking keeps the reference, never a copy of the person, so a youth club's camp bookings stay on the child's own record. `BookingAttendeeIndex` has a row for each party a booking attends, and `IBookingStore.ListByAttendeeAsync(party, take)` returns the bookings a party attends, the latest first.
+
+- On the travelers step, a signed-in buyer says who each traveler is among the parties they speak for (`UserParties.GetAsync` over every `IUserPartySource`, such as a parent's children). Only one of those can be chosen.
+- On the booking's admin page, **Attendees** has a `PartyPicker` (Resources) for each person.
+- A booking made from a waitlist offer takes the attendees the person named when they joined.
+
+## Waitlist
+
+When `Waitlist` is on, a departure date with no places left shows **Join the Waitlist** under the date picker. `BookingWaitlistController` (`bookings/waitlist`) calls `BookingWaitlistService.JoinAsync` (Bookings.Core), which keeps a `BookingWaitlistEntry` (name, email or account, how many places, and optionally who they are for) only while the date is full, once per person and date. Entries are stored through `IBookingWaitlistStore` and indexed by `BookingWaitlistEntryIndex`.
+
+- **Offers.** When places free up (a canceled or released booking, a hold that expired unpaid, a date given more capacity or reopened), `OfferAsync` offers them to the people waiting in the order they joined. A party that doesn't fit yet keeps its place in line, so nobody jumps it. Offered places are counted in `BookingSlot.Offered` and taken off `Remaining`: nobody else can book them.
+- **The offer link.** `IBookingWaitlistHandler.OfferedAsync` sends the email with a signed link (`SignedTokenService`, purpose `CrestApps.Bookings.WaitlistOffer`) to `bookings/waitlist/offer`, which opens the product's page on the offered date. The picker posts the token as `details[booking.offer]`; the cart line keeps the entry's id, and `BookingCapacityService.HoldAsync` turns the offered places into the booking's hold and marks the entry *Booked*. Places the booking doesn't use pass to the next person.
+- **Expiry.** An offer lasts `WaitlistOfferHours`, never past the date's start. The background task ends offers that ran out and passes their places on, and closes entries whose date has passed. A hold rolled back from an offer reopens it.
+- **Admin.** **Commerce** → **Booking Waitlist** lists entries by status, product and date, and **Remove** takes someone off the list. Each departure's **Dates** page shows who is waiting and offered on each date.
+- **Hooks.** `IBookingWaitlistHandler` (`JoinedAsync`, `OfferedAsync`, `OfferExpiredAsync`) follows the waitlist.
+
+Waitlist entries are exported and erased with a person's other booking data.
 
 ## Search and the calendar
 
