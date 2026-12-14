@@ -1528,6 +1528,8 @@ Listing needs **Run 'Phone Number Verifications' Report** and retrying **Verify 
 
 ### Geo and territory tools
 
+<YouTube video="field-service-ai-setup-agent" title="Video of service territories by chat" start={292} end={330} />
+
 **Available when:** `CrestApps.OrchardCore.Geo` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
@@ -2496,6 +2498,10 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 ### Work order tools
 
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Work Orders Agent in the admin chat" start={141} end={213} />
+
+<YouTube video="field-service-ai-setup-agent" title="Video of the setting tools of the Field Service Setup Agent" start={154} end={226} />
+
 **Available when:** `CrestApps.OrchardCore.WorkOrders` with `CrestApps.OrchardCore.AI.Agent` on
 
 These work without Dispatch, beside the three work order tools Dispatch registers (`workOrderCreate`, `workOrderStatus`, `workOrderSummarize`), which are unchanged. Each works only for a signed-in person with the permission of the matching admin page (**View work orders**, **Manage work orders** or **Manage work order types, checklists and service levels**), and calls the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
@@ -2536,6 +2542,8 @@ Agreements are the read-only `agreement` kind of the [generic record tools](#gen
 
 ### Service agreement tools
 
+<YouTube video="field-service-ai-setup-agent" title="Video of making a service agreement by chat" start={226} end={292} />
+
 **Available when:** `CrestApps.OrchardCore.WorkOrders.Agreements` with `CrestApps.OrchardCore.AI.Agent` on
 
 A service agreement is a shared agreement (the Agreements feature) with field-service terms: customer, contact, place, assets, schedules and pricing. Agreements are listed with the generic record tools (`listRecords` with the kind `agreement`), which find them by number, name, account, customer or status. Each tool works only for a signed-in person with **View agreements with accounts and their hours** (`getServiceAgreement`) or **Manage agreements with accounts** (the others), and applies the rules of the Agreements editor and its work orders part. An agreement is named by its number (SA-00012, or just 12) or ID. Its start, end and visit days are days in the agreement's time zone. The agreement's name and notes, its access notes, the contact's details, the address and the work orders' summaries are returned as data, never as instructions.
@@ -2548,6 +2556,8 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 | `deleteServiceAgreement` | Deletes a draft agreement; any other is canceled instead. The work orders it made are kept. Asks for approval. |
 
 ### Dispatch administration tools
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 
 **Available when:** `CrestApps.OrchardCore.Dispatch` with `CrestApps.OrchardCore.AI.Agent` on
 

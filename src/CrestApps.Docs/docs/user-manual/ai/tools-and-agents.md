@@ -148,6 +148,8 @@ Each of these agents looks after one part of the site and carries at most 20 too
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
 | **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
 
+For field service, the **Work Orders**, **Dispatch** and **Field Service Setup** agents work in the admin chat: see [Work orders](../field-service/work-orders.md#ask-an-assistant) and [Dispatch](../field-service/dispatch.md#ask-an-assistant).
+
 The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Agent** and **Calendar Agent** in the **New AI Profile** picker still work, but the agents above replace them.
 
 When you tick an agent on the **Capabilities** tab, the tools it already has leave the **Tools** list, and a note says how many are hidden. They are unticked, so they aren't saved as tools of their own: the agent brings them. Untick the agent and they show again, unticked. A tool you tick on its own, with no ticked agent that has it, works as before.
