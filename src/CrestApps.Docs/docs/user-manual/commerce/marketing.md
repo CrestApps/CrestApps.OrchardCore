@@ -47,6 +47,8 @@ Click **Save**. The segment shows how many customers are in it, and how many of 
 
 <YouTube video="marketing" title="Video of campaigns" start={155} end={231} />
 
+<YouTube video="mailing-lists-workflows-and-campaigns" title="Video of sending a campaign to a mailing list" start={210} end={272} />
+
 1. On **Commerce** → **Campaigns**, click **Add campaign**.
 2. Name it (only staff see the name), and choose the e-mail address it goes out from in **Send from**. Choose its **Segment**. While mailing lists are on, choose first in **Send to**: **The customers of a segment**, or **The members of a mailing list** and then the **Mailing list**.
 3. Write the **Subject** and the **Email**, in HTML. The editor completes HTML and Liquid as you type, and the preview beside it shows the e-mail as a made-up customer, Alex Sample, would get it. Under the editor, **Preview as** switches the preview to **Someone who gave no name**, so you can check how your greeting reads for a person whose name you don't have. Use **Code**, **Side by Side** and **Preview** to choose what shows, and **Desktop** or **Mobile** for the preview's width. Put in the customer's details with Liquid:
