@@ -19,6 +19,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Timeline;
+using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Data;
@@ -48,6 +49,7 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<ProjectsPermissionsProvider>();
         services.AddIndexProvider<ProjectIndexProvider>();
         services.AddIndexProvider<ProjectMemberIndexProvider>();
+        services.AddScoped<IAccessReviewSource, ProjectAccessReviewSource>();
         services.AddIndexProvider<ProjectTaskIndexProvider>();
         services.AddIndexProvider<ProjectTypeIndexProvider>();
         services.AddIndexProvider<ProjectTemplateIndexProvider>();

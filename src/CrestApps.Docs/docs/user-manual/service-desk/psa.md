@@ -44,3 +44,13 @@ The recipe adds roles such as **Service Desk Agent**, **Service Manager**, **Dis
 ## Sessions and two-factor sign-in
 
 The recipe signs people out after 30 minutes without activity and after 12 hours in any case. Change this under **Settings** → **Security** → **Session Policy**. To ask the people of one account to sign in with two factors, open the account, go to the **Members** tab and check **Require two-factor sign-in for this account's portal users**.
+
+## Review who has access
+
+The recipe keeps a record of sign-ins and changes for 400 days: open **Audit Trail** in the menu to see who signed in, what they changed and when. To review access, build a report in the Report Builder on the **Access review** data source (PSA Administrators may read it):
+
+- **Users to review**: each person, whether they may sign in, whether they use two-factor sign-in, when they last signed in and their roles. Filter on the last sign-in to find accounts nobody uses.
+- **Role permissions**: what each role may do. Filter on **Security critical** to review who may change money, rates and security settings.
+- **Memberships**: the teams, accounts and projects each person belongs to, and their role in each.
+
+Export the reports to Excel or PDF for your records, or subscribe to them to receive them each quarter.

@@ -41,6 +41,12 @@ public static class UsersConstants
         /// holders must sign in with two factors.
         /// </summary>
         public const string SessionPolicy = "CrestApps.OrchardCore.Users.SessionPolicy";
+
+        /// <summary>
+        /// The access review: the users, their roles and sign-ins, the permissions of each role and the memberships that
+        /// widen what a user sees, as a data source for reports and data pipelines.
+        /// </summary>
+        public const string AccessReview = "CrestApps.OrchardCore.Users.AccessReview";
     }
 
     /// <summary>

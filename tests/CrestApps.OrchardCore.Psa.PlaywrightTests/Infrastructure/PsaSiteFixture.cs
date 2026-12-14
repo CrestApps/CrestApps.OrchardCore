@@ -100,6 +100,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         // WP15: RMM connectors. AI Suggestions stays off: it needs an AI deployment the site does not configure.
         CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.Rmm,
         CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.NinjaOne,
+
+        // WP16: the access review data source for evidence exports.
+        CrestApps.OrchardCore.Users.UsersConstants.Feature.AccessReview,
     ];
 
     private IPlaywright _playwright;
