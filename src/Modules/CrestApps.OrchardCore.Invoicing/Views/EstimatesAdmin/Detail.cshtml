@@ -1,6 +1,7 @@
 @model EstimateDetailViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
 @inject CrestApps.OrchardCore.Payments.IMoneyFormatter MoneyFormatter
+@inject IEnumerable<CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionKind> AISuggestionKinds
 
 @functions {
     // Stored times are UTC; people read them in the site time zone.
@@ -58,6 +59,11 @@
     </div>
 
     <div class="col-lg-4">
+        @* AI Suggestions, when on (PSA lane wp15a): suggestions on the estimate, such as a project plan from its scope. *@
+        @if (AISuggestionKinds.Any(kind => kind.SubjectKind == InvoicingConstants.BusinessDocumentKinds.Estimate))
+        {
+            @await DisplayAsync(await New.AISuggestionsPanel(SubjectKind: InvoicingConstants.BusinessDocumentKinds.Estimate, SubjectId: estimate.ItemId))
+        }
         <div class="card mb-3">
             <div class="card-header">@T["Actions"]</div>
             <div class="card-body d-grid gap-2">

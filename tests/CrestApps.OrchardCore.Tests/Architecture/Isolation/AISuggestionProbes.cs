@@ -322,6 +322,60 @@ internal sealed class AISuggestionReceiptProbe : IIsolationProbe
 }
 
 /// <summary>
+/// Project plan draft (WP15-T04h). Estimates have no account scope in Invoicing (managing estimates is a tenant-wide
+/// right), so a member of staff here manages estimates and projects and asks for a plan from their own side's
+/// estimate while the other side's sits in the same catalog: what the model reads must hold nothing of the other
+/// side. A portal user asks for both and gets nothing.
+/// </summary>
+internal sealed class AISuggestionProjectPlanProbe : IIsolationProbe
+{
+    public string Name => "AI suggestions: project plan";
+
+    public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+    {
+        var estimates = new[] { IsolationWorld.SideA, IsolationWorld.SideB }
+            .Select(side =>
+            {
+                var id = "estimate-" + side.ToLowerInvariant();
+                world.Claim(id, side);
+
+                return new global::CrestApps.OrchardCore.Invoicing.Models.Estimate { ItemId = id, Number = id, Notes = "Work for " + id };
+            })
+            .ToList();
+
+        var catalog = new Mock<global::CrestApps.Core.Services.ICatalog<global::CrestApps.OrchardCore.Invoicing.Models.Estimate>>();
+        catalog.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string id, CancellationToken _) => ValueTask.FromResult(estimates.FirstOrDefault(estimate => estimate.ItemId == id)));
+
+        var roles = new Mock<global::CrestApps.Core.Services.ICatalog<global::CrestApps.OrchardCore.Rates.Models.WorkRole>>();
+        roles.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<global::CrestApps.OrchardCore.Rates.Models.WorkRole>>([]));
+
+        var recorder = new AISuggestionTicketProbe.RecordingSuggestions(estimates.Select(estimate => estimate.ItemId));
+        var kind = new global::CrestApps.OrchardCore.Projects.AI.Suggestions.ProjectPlanDraftKind(
+            catalog.Object,
+            roles.Object,
+            services.GetRequiredService<IAuthorizationService>(),
+            recorder,
+            services,
+            new AISuggestionTicketProbe.PassThrough<global::CrestApps.OrchardCore.Projects.AI.Suggestions.ProjectPlanDraftKind>());
+
+        var principal = user.Kind == IsolationUserKind.Staff
+            ? CalendarTestHarness.User(user.UserId, global::CrestApps.OrchardCore.Invoicing.Core.InvoicingPermissions.ManageEstimates.Name, global::CrestApps.OrchardCore.Projects.ProjectsPermissions.ManageProjects.Name)
+            : user.Principal;
+        var asked = user.Kind == IsolationUserKind.Staff
+            ? estimates.Where(estimate => estimate.ItemId == "estimate-" + user.Side.ToLowerInvariant())
+            : estimates;
+
+        foreach (var estimate in asked)
+        {
+            await kind.SuggestAsync(new AISuggestionContext { SubjectId = estimate.ItemId, User = principal }, TestContext.Current.CancellationToken);
+        }
+
+        return [.. recorder.Seen.Distinct(StringComparer.Ordinal)];
+    }
+}
+
+/// <summary>
 /// The two desks of the isolation world.
 /// </summary>
 internal static class IsolationProbesDesks
