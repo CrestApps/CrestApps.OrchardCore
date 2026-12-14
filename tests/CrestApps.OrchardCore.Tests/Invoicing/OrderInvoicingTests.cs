@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Orders;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Transactions.Core.Services;
 using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
@@ -136,6 +137,34 @@ public sealed class OrderInvoicingTests
         Assert.Equal(("1007", "PO-55", _account), (invoice.Reference, invoice.PurchaseOrderNumber, invoice.BillTo.Party));
         Assert.Equal([("Widget", 2m, 40m), ("Shipping: Ground", 1m, 10m), ("Discount SAVE5", 1m, -5m)], invoice.Lines.Select(line => (line.Name, line.Quantity, line.UnitPrice)));
         Assert.Equal(85m, invoice.Totals.Total);
+    }
+
+    [Fact]
+    public async Task AnOrderLineThatWasNotTaxable_IsNotTaxedOnTheOrdersInvoice()
+    {
+        // Arrange: a taxed lamp and a book whose product wasn't taxable, both in a taxed category, on account.
+        await using var harness = await InvoicingTestHarness.CreateAsync();
+        var order = new Order
+        {
+            ItemId = "order-8",
+            OrderNumber = "1008",
+            Currency = "USD",
+            Total = 90m,
+            Lines =
+            [
+                new OrderLine { LineId = "lamp", Title = "Lamp", Quantity = 1, UnitPrice = 40m, LineTotal = 40m, TaxCategoryCode = "general" },
+                new OrderLine { LineId = "book", Title = "Book", Quantity = 1, UnitPrice = 50m, LineTotal = 50m, TaxCategoryCode = "general", ExcludeFromTax = true },
+            ],
+        };
+        harness.Orders.Setup(store => store.FindByIdAsync("order-8", It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        var debt = await CreateDebtAsync(harness, "order-8", 90m, _account);
+
+        // Act
+        var invoice = await harness.FindInvoiceAsync((await BuildAsync(harness, debt.ItemId)).ItemId);
+
+        // Assert: the book is out of tax scope, as it was at checkout; the lamp is left to the tax rules.
+        Assert.Equal(TaxTreatment.OutOfScope, invoice.Lines.Single(line => line.SourceId == "book").TaxTreatment);
+        Assert.Null(invoice.Lines.Single(line => line.SourceId == "lamp").TaxTreatment);
     }
 
     private static Task<Invoice> BuildAsync(InvoicingTestHarness harness, string transactionId)

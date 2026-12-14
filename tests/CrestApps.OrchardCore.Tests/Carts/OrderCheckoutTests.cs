@@ -2,6 +2,7 @@ using CrestApps.OrchardCore.Addresses.Models;
 using CrestApps.OrchardCore.Carts.Core.Models;
 using CrestApps.OrchardCore.Carts.Core.Services;
 using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Core.Services;
 using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Core.Handlers;
 using CrestApps.OrchardCore.Orders.Core.Models;
@@ -149,6 +150,38 @@ public sealed class OrderCheckoutTests
         var left = Assert.Single(cart.Lines);
         Assert.Equal("red", left.VariantId);
         Assert.Equal(2, left.Quantity);
+    }
+
+    [Fact]
+    public async Task AProductThatIsNotTaxable_IsSoldWithNoTax_WhateverItsCategory()
+    {
+        // Arrange: both products are in the "books" category, which a rate taxes; the lamp's Taxable is unticked.
+        var order = (await CreateService().CreateFromCartAsync(CreatePricing(CreateCart(("mug", 1, 12m), ("lamp", 1, 40m)), untaxed: "lamp"), TestContext.Current.CancellationToken)).Order;
+        var session = new CheckoutSession { SessionId = "session-1", ReferenceType = CheckoutReferenceTypes.Order, ReferenceId = order.ItemId };
+
+        // Act
+        await CreateHandler().ActivatingAsync(new CheckoutFlowActivatingContext(session));
+
+        // Assert: the order remembers it, the checkout bills the lamp with no tax, and only the mug is taxed.
+        Assert.True(order.Lines.Single(line => line.ContentItemId == "lamp").ExcludeFromTax);
+        Assert.False(order.Lines.Single(line => line.ContentItemId == "mug").ExcludeFromTax);
+
+        var items = Assert.Single(session.Steps).BillingItems;
+        var invoice = new CheckoutInvoice
+        {
+            Currency = "USD",
+            LineItems = [.. items.Select(item => new CheckoutLineItem
+            {
+                ItemId = item.ItemId,
+                Quantity = item.Quantity,
+                UnitPrice = item.Amount,
+                ExcludeFromTax = item.ExcludeFromTax,
+                TaxCategoryCode = item.TaxCategoryCode,
+            })],
+        };
+
+        var taxed = Assert.Single(CheckoutTaxContextFactory.Create(invoice, profile: null, _now).Items);
+        Assert.Equal(order.Lines.Single(line => line.ContentItemId == "mug").LineId, taxed.Id);
     }
 
     [Fact]
@@ -425,7 +458,7 @@ public sealed class OrderCheckoutTests
             Lines = [.. lines.Select(line => new CartLine { LineId = line.Id, ContentItemId = line.Id, Quantity = line.Quantity, AddedUnitPrice = line.UnitPrice })],
         };
 
-    private static CartPricing CreatePricing(Cart cart, string unavailable = null)
+    private static CartPricing CreatePricing(Cart cart, string unavailable = null, string untaxed = null)
         => new()
         {
             Cart = cart,
@@ -444,6 +477,7 @@ public sealed class OrderCheckoutTests
                     Currency = cart.Currency,
                     UnitPrice = line.AddedUnitPrice,
                     ProductType = ProductType.Good,
+                    Taxable = line.ContentItemId != untaxed,
                     TaxCategoryCode = "books",
                 },
                 Price = new PriceResult(line.AddedUnitPrice, cart.Currency, line.Quantity),
