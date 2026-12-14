@@ -77,6 +77,24 @@ public sealed class ReportDesignWidgetService
     /// <param name="user">The person looking at the dashboard.</param>
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns>The outcome, which says why when there is nothing to show.</returns>
+    /// <summary>
+    /// Whether a person sees the widget on the dashboard: they are in its audience and may run its report or use its
+    /// view (WP15-T02).
+    /// </summary>
+    internal async Task<bool> CanViewAsync(ReportDesignWidgetPart part, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+
+        if (user is null || !ReportWidgetAudience.Includes(user, part.Roles))
+        {
+            return false;
+        }
+
+        var source = await FindSourceAsync(part, cancellationToken);
+
+        return source is not null && await _authorizationService.AuthorizeAsync(user, ReportDesignerPermissions.ViewAllReportDesigns, source.Resource);
+    }
+
     public async Task<ReportDesignWidgetResult> GetAsync(ReportDesignWidgetPart part, ClaimsPrincipal user, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(part);

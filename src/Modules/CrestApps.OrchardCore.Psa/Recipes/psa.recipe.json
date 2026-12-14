@@ -20,6 +20,7 @@
       "name": "feature",
       "enable": [
         "OrchardCore.Admin",
+        "OrchardCore.AdminDashboard",
         "OrchardCore.ContentFields",
         "OrchardCore.ContentTypes",
         "OrchardCore.Contents",
@@ -482,57 +483,57 @@
         {
           "Name": "Service Desk Agent",
           "Description": "Works the tickets of their teams: replies, notes and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases", "SubmitExpenses" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard" ]
         },
         {
           "Name": "Service Manager",
           "Description": "Runs the service desk: every ticket, assignment, boards, service levels and business hours.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "AccessAdminDashboard" ]
         },
         {
           "Name": "Dispatcher",
           "Description": "Assigns tickets to the right people.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime", "SubmitExpenses" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime", "SubmitExpenses", "AccessAdminDashboard" ]
         },
         {
           "Name": "Field Technician",
           "Description": "Works the tickets assigned to them, on site or remotely.",
-          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases", "SubmitExpenses" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases", "SubmitExpenses", "AccessAdminDashboard" ]
         },
         {
           "Name": "Project Manager",
           "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewBilling" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewBilling", "AccessAdminDashboard" ]
         },
         {
           "Name": "Resource Manager",
           "Description": "Keeps staff, their time and their availability, and plans their work against their capacity.",
-          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles", "SubmitExpenses" ]
+          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles", "SubmitExpenses", "AccessAdminDashboard" ]
         },
         {
           "Name": "Account Manager",
           "Description": "Looks after accounts: their records, tickets and rates.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling", "AccessAdminDashboard", "ViewAgreements" ]
         },
         {
           "Name": "Sales",
           "Description": "Wins and grows accounts.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewBillRates", "SubmitExpenses" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewBillRates", "SubmitExpenses", "AccessAdminDashboard" ]
         },
         {
           "Name": "Finance",
           "Description": "Bills, pays and reports: rates, costs, exchange rates and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates" ]
+          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates", "AccessAdminDashboard", "ViewInvoices" ]
         },
         {
           "Name": "Executive",
           "Description": "Sees how the business is doing.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions", "AccessAdminDashboard", "ViewInvoices" ]
         },
         {
           "Name": "PSA Administrator",
           "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates and staff.",
-          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ManageProjectTemplates", "ManageExpensePolicies" ]
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ManageProjectTemplates", "ManageExpensePolicies", "ManageAdminDashboard" ]
         },
         {
           "Name": "Portal User",
@@ -543,6 +544,237 @@
           "Name": "Portal Administrator",
           "Description": "A person at an account who manages its portal users. The portal's permissions come with the portal.",
           "Permissions": []
+        }
+      ]
+    },
+    {
+      "name": "Content",
+      "data": [
+        {
+          "ContentItemId": "psadashboardwidget00000001",
+          "ContentType": "ReportWidget",
+          "DisplayText": "SLA Attainment",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "SLA Attainment"
+          },
+          "DashboardPart": {
+            "Position": 10,
+            "Width": 2,
+            "Height": 1
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-service-level-attainment",
+            "Period": "Last30Days",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000002",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Ticket Backlog Trend",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Ticket Backlog Trend"
+          },
+          "DashboardPart": {
+            "Position": 11,
+            "Width": 2,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-volume-backlog",
+            "Period": "Last30Days",
+            "Show": "ChartsOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000003",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Response Times",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Response Times"
+          },
+          "DashboardPart": {
+            "Position": 12,
+            "Width": 2,
+            "Height": 1
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-response-times",
+            "Period": "Last30Days",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000004",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Workload by Agent",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Workload by Agent"
+          },
+          "DashboardPart": {
+            "Position": 13,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-agent-team-performance",
+            "Period": "Last30Days",
+            "Show": "TablesOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Service Manager"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000005",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Account Health",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Account Health"
+          },
+          "DashboardPart": {
+            "Position": 20,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "tickets-account-health",
+            "Period": "Last30Days",
+            "Show": "TablesOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Account Manager"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000006",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Entitlement Usage",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Entitlement Usage"
+          },
+          "DashboardPart": {
+            "Position": 21,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "agreements-usage",
+            "Period": "ThisMonth",
+            "Show": "FiguresAndTables",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Account Manager"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000007",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Receivables Aging",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Receivables Aging"
+          },
+          "DashboardPart": {
+            "Position": 30,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "invoicing-receivables-aging",
+            "Period": "AllTime",
+            "Show": "FiguresAndTables",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Finance",
+              "Executive"
+            ],
+            "MaxRows": 5
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000008",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Payments Collected",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Payments Collected"
+          },
+          "DashboardPart": {
+            "Position": 31,
+            "Width": 2,
+            "Height": 1
+          },
+          "ReportWidgetPart": {
+            "ReportName": "invoicing-payments-collected",
+            "Period": "ThisMonth",
+            "Show": "FiguresOnly",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Finance",
+              "Executive"
+            ]
+          }
+        },
+        {
+          "ContentItemId": "psadashboardwidget00000009",
+          "ContentType": "ReportWidget",
+          "DisplayText": "Hours by Category",
+          "Latest": true,
+          "Published": true,
+          "TitlePart": {
+            "Title": "Hours by Category"
+          },
+          "DashboardPart": {
+            "Position": 40,
+            "Width": 3,
+            "Height": 2
+          },
+          "ReportWidgetPart": {
+            "ReportName": "time-tracker-hours-by-category",
+            "Period": "Last30Days",
+            "Show": "FiguresAndTables",
+            "CacheMinutes": 30,
+            "Roles": [
+              "Project Manager",
+              "Resource Manager"
+            ],
+            "MaxRows": 5
+          }
         }
       ]
     }
