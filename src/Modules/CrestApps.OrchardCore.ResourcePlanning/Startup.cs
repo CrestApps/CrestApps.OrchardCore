@@ -53,6 +53,7 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Allocation, AllocationDisplayDriver>();
         services.AddScoped<ResourcePlanningLabels>();
         services.AddScoped<AllocationEditorState>();
+        services.AddScoped<ResourcePlanningBoardService>();
         services.AddSiteDisplayDriver<ResourcePlanningSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(ResourcePlanningConstants.SettingsGroupId, ResourcePlanningPermissions.ManageCapacityProfiles);
         services.AddNavigationProvider<ResourcePlanningAdminMenu>();

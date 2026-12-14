@@ -39,6 +39,14 @@ public sealed class DefaultWorkItemDirectory : IWorkItemDirectory
             .OrderBy(kind => kind.Item2, StringComparer.CurrentCultureIgnoreCase)];
 
     /// <inheritdoc/>
+    public IReadOnlyList<(string Kind, string DisplayName)> GetParentKinds()
+        => [.. Sources.Values
+            .Where(source => !string.IsNullOrEmpty(source.ParentKind))
+            .Select(source => (source.ParentKind, source.ParentDisplayName?.Value ?? source.ParentKind))
+            .DistinctBy(kind => kind.ParentKind, StringComparer.Ordinal)
+            .OrderBy(kind => kind.Item2, StringComparer.CurrentCultureIgnoreCase)];
+
+    /// <inheritdoc/>
     public async Task<IReadOnlyList<WorkItemSummary>> ListAsync(WorkItemQuery query, ClaimsPrincipal viewer, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);

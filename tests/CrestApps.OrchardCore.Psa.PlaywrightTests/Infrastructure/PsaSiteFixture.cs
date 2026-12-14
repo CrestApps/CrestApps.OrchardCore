@@ -78,6 +78,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Projects,
         CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Templates,
         CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Billing,
+
+        // WP10: resource planning (brings Workforce along).
+        CrestApps.OrchardCore.ResourcePlanning.ResourcePlanningConstants.Features.ResourcePlanning,
     ];
 
     private IPlaywright _playwright;

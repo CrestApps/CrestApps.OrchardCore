@@ -200,7 +200,7 @@ public sealed class AllocationServiceTests
     {
         // Arrange
         var allocations = new Mock<IAllocationService>();
-        var releaser = new ProjectAllocationReleaser(allocations.Object, Mock.Of<IProjectTaskService>(), Localizer<ProjectAllocationReleaser>());
+        var releaser = new ProjectAllocationReleaser(Services(allocations.Object), Mock.Of<global::YesSql.ISession>(), Localizer<ProjectAllocationReleaser>());
         var task = new ProjectTask { ItemId = "task-1", Status = ProjectTaskStatus.Cancelled };
 
         // Act
@@ -215,7 +215,7 @@ public sealed class AllocationServiceTests
     {
         // Arrange
         var allocations = new Mock<IAllocationService>();
-        var releaser = new TicketAllocationReleaser(allocations.Object, Localizer<TicketAllocationReleaser>());
+        var releaser = new TicketAllocationReleaser(Services(allocations.Object), Localizer<TicketAllocationReleaser>());
         var ticket = new ContentItem { ContentItemId = "t-1" };
 
         // Act
@@ -232,7 +232,7 @@ public sealed class AllocationServiceTests
     {
         // Arrange
         var allocations = new Mock<IAllocationService>();
-        var releaser = new VisitAllocationReleaser(allocations.Object, Localizer<VisitAllocationReleaser>());
+        var releaser = new VisitAllocationReleaser(Services(allocations.Object), Localizer<VisitAllocationReleaser>());
 
         // Act
         await releaser.OnEventAsync(new ServiceVisit { ItemId = "v-1", Status = VisitStatus.Scheduled }, DispatchConstants.Events.StatusChanged, null, TestContext.Current.CancellationToken);
@@ -272,6 +272,10 @@ public sealed class AllocationServiceTests
 
     private static Task<AllocationResult> ChangeAsync(ResourcePlanningKit kit, string id, AllocationRequest request)
         => kit.RunAsync(services => services.GetRequiredService<IAllocationService>().ChangeAsync(id, request, Planner(), TestContext.Current.CancellationToken));
+
+    // The releasers resolve the allocation service when they use it.
+    private static ServiceProvider Services(IAllocationService allocations)
+        => new ServiceCollection().AddSingleton(allocations).BuildServiceProvider();
 
     private static IStringLocalizer<T> Localizer<T>()
         => global::CrestApps.OrchardCore.Tests.Doubles.RecipeRoundTrip.Localizer<T>();

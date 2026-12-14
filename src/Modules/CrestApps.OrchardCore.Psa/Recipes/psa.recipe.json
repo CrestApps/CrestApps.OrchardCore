@@ -85,7 +85,8 @@
         "CrestApps.OrchardCore.Psa.Portal",
         "CrestApps.OrchardCore.Projects",
         "CrestApps.OrchardCore.Projects.Templates",
-        "CrestApps.OrchardCore.Projects.Billing"
+        "CrestApps.OrchardCore.Projects.Billing",
+        "CrestApps.OrchardCore.ResourcePlanning"
       ]
     },
     {
@@ -448,12 +449,12 @@
         {
           "Name": "Project Manager",
           "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations" ]
         },
         {
           "Name": "Resource Manager",
-          "Description": "Keeps staff, their time and their availability.",
-          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates" ]
+          "Description": "Keeps staff, their time and their availability, and plans their work against their capacity.",
+          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles" ]
         },
         {
           "Name": "Account Manager",

@@ -87,16 +87,10 @@ public sealed class DefaultCapacityService : ICapacityService
         {
             From = from,
             To = to,
-            FromUtc = from.AddDays(-2).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
-            ToUtc = to.AddDays(2).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc),
+            FromUtc = UtcOf(from.AddDays(-2)),
+            ToUtc = UtcOf(to.AddDays(2)),
             People = [.. people.Select(entry => entry.Person)],
         };
-
-        foreach (var source in _sources.OrderBy(source => source.Order))
-        {
-            await source.ContributeAsync(context, cancellationToken);
-        }
-
         var demands = new Dictionary<string, List<CapacityDemand>>(StringComparer.Ordinal);
 
         foreach (var source in _demandSources)
@@ -115,11 +109,27 @@ public sealed class DefaultCapacityService : ICapacityService
             }
         }
 
+        // A total spread over an allocation's whole range needs the working days of that range, so the inputs cover it
+        // (at most MaxDays around the view).
+        var spanStart = demands.Values.SelectMany(list => list).Select(demand => demand.Start).Append(from).Min();
+        var spanEnd = demands.Values.SelectMany(list => list).Select(demand => demand.End).Append(to).Max();
+
+        spanStart = spanStart < from.AddDays(-ResourcePlanningConstants.MaxDays) ? from.AddDays(-ResourcePlanningConstants.MaxDays) : spanStart;
+        spanEnd = spanEnd > to.AddDays(ResourcePlanningConstants.MaxDays) ? to.AddDays(ResourcePlanningConstants.MaxDays) : spanEnd;
+        context.From = spanStart;
+        context.To = spanEnd;
+        context.FromUtc = UtcOf(spanStart.AddDays(-2));
+        context.ToUtc = UtcOf(spanEnd.AddDays(2));
+
+        foreach (var source in _sources.OrderBy(source => source.Order))
+        {
+            await source.ContributeAsync(context, cancellationToken);
+        }
         var workItems = options.IncludeWorkItems
-            ? await _workItems.ListAsync(new Models.WorkItemQuery
+            ? await _workItems.ListAsync(new WorkItemQuery
             {
-                FromUtc = context.FromUtc,
-                ToUtc = context.ToUtc,
+                FromUtc = UtcOf(from.AddDays(-2)),
+                ToUtc = UtcOf(to.AddDays(2)),
                 People = [.. people.Select(entry => new WorkItemPerson(entry.Person.StaffMemberId, entry.Person.UserId))],
             }, options.Viewer, cancellationToken)
             : [];
@@ -219,6 +229,9 @@ public sealed class DefaultCapacityService : ICapacityService
 
         return input;
     }
+
+    private static DateTime UtcOf(DateOnly date)
+        => date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
 
     private static void Add(Dictionary<string, List<CapacityDemand>> demands, string staffMemberId, CapacityDemand demand)
     {

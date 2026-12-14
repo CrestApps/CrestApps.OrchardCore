@@ -259,6 +259,7 @@ const sidebars = {
                 'user-manual/workforce/time-off',
                 'user-manual/workforce/time-tracker',
                 'user-manual/workforce/time-approval',
+                'user-manual/workforce/resource-planning',
                 'user-manual/workforce/labor-rules',
                 'user-manual/workforce/time-clock',
                 'user-manual/workforce/reports-and-automation',
@@ -712,6 +713,7 @@ const sidebars = {
             items: [
                 'modules/workforce',
                 'modules/workforce-contact-center',
+                'modules/resource-planning',
                 'modules/skills',
                 'modules/staff',
                 'modules/teams',

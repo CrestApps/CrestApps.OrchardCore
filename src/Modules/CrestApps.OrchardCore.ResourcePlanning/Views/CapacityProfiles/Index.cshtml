@@ -1,7 +1,9 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<CapacityProfile>>
 
 <zone Name="Title">
-    <breadcrumb name="CapacityProfiles" title="@T["Capacity Profiles"]" />
+    <breadcrumb name="CapacityProfiles" title="@T["Capacity Profiles"]">
+        <breadcrumb-item id="ResourcePlanningBoard" action="Index" controller="ResourcePlanning" area="CrestApps.OrchardCore.ResourcePlanning" permission="@ResourcePlanningPermissions.ViewResourcePlans.Name">@T["Resource Planning"]</breadcrumb-item>
+    </breadcrumb>
 </zone>
 
 @* The form is necessary to generate an antiforgery token for delete actions. *@

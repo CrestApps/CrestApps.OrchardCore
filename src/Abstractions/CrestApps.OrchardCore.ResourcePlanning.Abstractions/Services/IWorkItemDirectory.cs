@@ -17,6 +17,12 @@ public interface IWorkItemDirectory
     IReadOnlyList<(string Kind, string DisplayName)> GetKinds();
 
     /// <summary>
+    /// Gets the kinds of record work belongs to (such as projects) and their names, in name order.
+    /// </summary>
+    /// <returns>The kinds.</returns>
+    IReadOnlyList<(string Kind, string DisplayName)> GetParentKinds();
+
+    /// <summary>
     /// Lists the work of a period from every source.
     /// </summary>
     /// <param name="query">The period, the people and the filters.</param>

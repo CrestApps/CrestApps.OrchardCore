@@ -783,7 +783,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | WP07 Quotes | P4 | WP06 | Done | — |
 | WP08 Time approval | P5 | WP06 | Done | — |
 | WP09 Projects | P5 | WP08, WP02 | Done | — |
-| WP10 Resource planning | P5 | WP09 | Not started | — |
+| WP10 Resource planning | P5 | WP09 | Done | — |
 | WP11 CMDB and changes | P6 | WP06, #1379 | Done | — |
 | WP12 Procurement | P6 | WP07 | Not started | — |
 | WP13 Billing review and expenses | P7 | WP08, WP09 | Not started | — |

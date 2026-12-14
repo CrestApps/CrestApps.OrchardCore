@@ -24,6 +24,17 @@ public interface IWorkItemSource
     LocalizedString DisplayName { get; }
 
     /// <summary>
+    /// Gets the kind of record the source's work belongs to (its <see cref="WorkItemSummary.Parent"/>), such as
+    /// <c>Project</c>, so the board can narrow to one; <see langword="null"/> when the work belongs to none.
+    /// </summary>
+    string ParentKind => null;
+
+    /// <summary>
+    /// Gets the name of <see cref="ParentKind"/>, such as <em>Project</em>.
+    /// </summary>
+    LocalizedString ParentDisplayName => null;
+
+    /// <summary>
     /// Lists the work of a period: what is assigned to the people the query names, and the role demands when it asks
     /// for them, at most <see cref="ResourcePlanningConstants.MaxWorkItems"/>.
     /// </summary>

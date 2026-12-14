@@ -65,6 +65,10 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
 
     public LocalizedString DisplayName => S["Project tasks"];
 
+    public string ParentKind => ProjectsConstants.RecordKinds.Project;
+
+    public LocalizedString ParentDisplayName => S["Project"];
+
     public async Task<IReadOnlyList<WorkItemSummary>> ListAsync(WorkItemQuery query, ClaimsPrincipal viewer, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
@@ -213,7 +217,13 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
             .ToDictionary(group => group.Key, group => group.First().StaffMemberId, StringComparer.Ordinal);
         var summaries = new List<WorkItemSummary>();
 
-        foreach (var task in tasks.Where(task => task.StartUtc.HasValue && task.FinishUtc.HasValue))
+        // The store does not keep the order asked for; keep the order of the ids (by start).
+        var position = ids
+            .Select((id, index) => (id, index))
+            .GroupBy(entry => entry.id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().index, StringComparer.Ordinal);
+
+        foreach (var task in tasks.Where(task => task.StartUtc.HasValue && task.FinishUtc.HasValue).OrderBy(task => position.GetValueOrDefault(task.ItemId, int.MaxValue)))
         {
             projects.TryGetValue(task.ProjectId, out var project);
 
@@ -268,23 +278,27 @@ internal sealed class ProjectTaskWorkItemSource : IWorkItemSource
 /// </summary>
 internal sealed class ProjectAllocationReleaser : CatalogEntryHandlerBase<ProjectTask>, IProjectObserver
 {
-    private readonly IAllocationService _allocations;
-    private readonly IProjectTaskService _tasks;
+    // The allocation service reaches the work item sources, and the project task source reaches the project services
+    // that call every project observer, this one included: resolve it when it is used, not when this is built.
+    private readonly IServiceProvider _services;
+    private readonly ISession _session;
 
     internal readonly IStringLocalizer S;
 
-    public ProjectAllocationReleaser(IAllocationService allocations, IProjectTaskService tasks, IStringLocalizer<ProjectAllocationReleaser> stringLocalizer)
+    public ProjectAllocationReleaser(IServiceProvider services, ISession session, IStringLocalizer<ProjectAllocationReleaser> stringLocalizer)
     {
-        _allocations = allocations;
-        _tasks = tasks;
+        _services = services;
+        _session = session;
         S = stringLocalizer;
     }
+
+    private IAllocationService Allocations => _services.GetRequiredService<IAllocationService>();
 
     public async Task OnTaskStatusChangedAsync(Project project, ProjectTask task, ProjectTaskStatus previous, CancellationToken cancellationToken = default)
     {
         if (task.Status is ProjectTaskStatus.Completed or ProjectTaskStatus.Cancelled)
         {
-            await _allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), task.Status == ProjectTaskStatus.Completed ? S["The task was completed."] : S["The task was cancelled."], cancellationToken);
+            await Allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), task.Status == ProjectTaskStatus.Completed ? S["The task was completed."] : S["The task was cancelled."], cancellationToken);
         }
     }
 
@@ -300,22 +314,30 @@ internal sealed class ProjectAllocationReleaser : CatalogEntryHandlerBase<Projec
         => ReleaseProjectAsync(project, cancellationToken);
 
     public override async Task DeletedAsync(DeletedContext<ProjectTask> context, CancellationToken cancellationToken = default)
-        => await _allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, context.Model.ItemId), S["The task was deleted."], cancellationToken);
+        => await Allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, context.Model.ItemId), S["The task was deleted."], cancellationToken);
 
     private async Task ReleaseProjectAsync(Project project, CancellationToken cancellationToken)
     {
         var reason = project.Status == ProjectStatus.Cancelled ? S["The project was cancelled."] : S["The project was closed."];
 
-        foreach (var task in await _tasks.ListAsync(project.ItemId, cancellationToken))
+        var projectId = project.ItemId;
+        var taskIds = (await _session.QueryIndex<ProjectTaskIndex>(index => index.ProjectId == projectId, collection: ProjectsConstants.CollectionName).ListAsync(cancellationToken))
+            .Select(row => row.ItemId)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        var allocations = Allocations;
+
+        foreach (var taskId in taskIds)
         {
-            await _allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, task.ItemId), reason, cancellationToken);
+            await allocations.ReleaseForWorkItemAsync(new RecordRef(ProjectsConstants.RecordKinds.ProjectTask, taskId), reason, cancellationToken);
         }
     }
 }
 
 /// <summary>
 /// With Resource Planning on, project tasks and role demands are demand on the planning board.
-/// </summary>[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
+/// </summary>
+[RequireFeatures(ResourcePlanningConstants.Features.ResourcePlanning)]
 public sealed class ResourcePlanningStartup : StartupBase
 {
     /// <inheritdoc/>

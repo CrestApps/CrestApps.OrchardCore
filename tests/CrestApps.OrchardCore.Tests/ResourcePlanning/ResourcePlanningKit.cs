@@ -103,6 +103,13 @@ internal sealed class ResourcePlanningKit : IAsyncDisposable
                     .ReturnsAsync((IEnumerable<string> userIds, CancellationToken _) => [.. kit.Staff.Values.Where(member => userIds.Contains(member.UserId))]);
                 staff.Setup(service => service.FindByUserIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
                     .ReturnsAsync((string userId, CancellationToken _) => kit.Staff.Values.FirstOrDefault(member => member.UserId == userId));
+                staff.Setup(service => service.SearchAsync(It.IsAny<StaffQuery>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                    .ReturnsAsync((StaffQuery query, int skip, int take, CancellationToken _) =>
+                    {
+                        var found = kit.Staff.Values.Where(member => query.Status is null || member.Status == query.Status).OrderBy(member => member.ItemId, StringComparer.Ordinal).ToList();
+
+                        return (found.Count, (IReadOnlyList<StaffMember>)[.. found.Skip(skip).Take(take)]);
+                    });
                 services.AddSingleton(staff.Object);
 
                 var zones = new Mock<IStaffTimeZoneResolver>();

@@ -1,7 +1,9 @@
 @model AllocationListViewModel
 
 <zone Name="Title">
-    <breadcrumb name="AllocationsIndex" title="@T["Allocations"]" />
+    <breadcrumb name="AllocationsIndex" title="@T["Allocations"]">
+        <breadcrumb-item id="ResourcePlanningBoard" action="Index" controller="ResourcePlanning" area="CrestApps.OrchardCore.ResourcePlanning" permission="@ResourcePlanningPermissions.ViewResourcePlans.Name">@T["Resource Planning"]</breadcrumb-item>
+    </breadcrumb>
 </zone>
 
 <form asp-action="Index" method="get" id="allocations-filter" class="no-multisubmit">

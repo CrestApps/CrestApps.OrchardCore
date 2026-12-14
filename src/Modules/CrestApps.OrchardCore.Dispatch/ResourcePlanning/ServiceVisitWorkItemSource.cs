@@ -158,13 +158,14 @@ internal sealed class ServiceVisitWorkItemSource : IWorkItemSource
 /// </summary>
 internal sealed class VisitAllocationReleaser : IVisitObserver
 {
-    private readonly IAllocationService _allocations;
+    // Resolved when used: the allocation service reaches services that call the observers of this record.
+    private readonly IServiceProvider _services;
 
     internal readonly IStringLocalizer S;
 
-    public VisitAllocationReleaser(IAllocationService allocations, IStringLocalizer<VisitAllocationReleaser> stringLocalizer)
+    public VisitAllocationReleaser(IServiceProvider services, IStringLocalizer<VisitAllocationReleaser> stringLocalizer)
     {
-        _allocations = allocations;
+        _services = services;
         S = stringLocalizer;
     }
 
@@ -172,7 +173,7 @@ internal sealed class VisitAllocationReleaser : IVisitObserver
     {
         if (visit is not null && eventName == DispatchConstants.Events.StatusChanged && visit.Status is VisitStatus.Completed or VisitStatus.Incomplete or VisitStatus.Canceled)
         {
-            await _allocations.ReleaseForWorkItemAsync(new RecordRef(ServiceVisitWorkItemSource.WorkItemKind, visit.ItemId), S["The visit is over or canceled."], cancellationToken);
+            await _services.GetRequiredService<IAllocationService>().ReleaseForWorkItemAsync(new RecordRef(ServiceVisitWorkItemSource.WorkItemKind, visit.ItemId), S["The visit is over or canceled."], cancellationToken);
         }
     }
 }

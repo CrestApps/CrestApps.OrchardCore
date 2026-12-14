@@ -159,7 +159,7 @@ public sealed class AllocationsController : Controller
         allocation.WorkRoleId = string.IsNullOrEmpty(workRoleId) ? null : workRoleId;
         allocation.StartDate = ParseDate(start) ?? default;
         allocation.EndDate = ParseDate(end) ?? allocation.StartDate;
-        _state.AssignWorkItem = !allocation.WorkItem.IsEmpty && !string.IsNullOrEmpty(allocation.StaffMemberId) && !string.IsNullOrEmpty(allocation.WorkRoleId);
+        _state.AssignWorkItem = !allocation.WorkItem.IsEmpty && !string.IsNullOrEmpty(allocation.WorkRoleId);
 
         return View(new EditCatalogEntryViewModel
         {

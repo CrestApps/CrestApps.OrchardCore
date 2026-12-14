@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore.Workforce.Models;
 using CrestApps.OrchardCore.Workforce.Services;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.ResourcePlanning.Services;
 
@@ -10,11 +11,12 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Services;
 /// </summary>
 internal sealed class TimeOffAllocationObserver : ITimeOffRequestObserver
 {
-    private readonly IAllocationService _allocations;
+    // Resolved when used: the allocation service reaches services that call the observers of this record.
+    private readonly IServiceProvider _services;
 
-    public TimeOffAllocationObserver(IAllocationService allocations)
+    public TimeOffAllocationObserver(IServiceProvider services)
     {
-        _allocations = allocations;
+        _services = services;
     }
 
     public async Task ChangedAsync(TimeOffRequest request, CancellationToken cancellationToken = default)
@@ -24,6 +26,6 @@ internal sealed class TimeOffAllocationObserver : ITimeOffRequestObserver
             return;
         }
 
-        await _allocations.ReevaluateAsync(request.WorkerId, request.StartDate, request.EndDate, cancellationToken);
+        await _services.GetRequiredService<IAllocationService>().ReevaluateAsync(request.WorkerId, request.StartDate, request.EndDate, cancellationToken);
     }
 }
