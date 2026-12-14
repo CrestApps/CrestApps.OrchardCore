@@ -85,7 +85,7 @@ The admin booking page lists the series, with **Cancel This Time** and **Cancel 
 `BookingOrderEventHandler`, through `BookingService`, does the following:
 
 - **Created:** makes a `Booking` of each booking line and holds its dates. The order is refused when they're gone, or when a product that's booked by request is checked out without a quote.
-- **Paid:** confirms the bookings, takes their seats and emails the buyer (`BookingEmailSender`).
+- **Paid:** confirms the bookings, takes their seats and emails the buyer (`BookingEmailSender`). A booking whose hold expired is held again; when its dates are full by then, it's still confirmed, since the buyer paid, and its seats are counted as sold over capacity (`BookingCapacityService.SellOverCapacityAsync`). It's reported with `OrderPaidContext.ReportOversold`, so Orders notes the order and tells staff.
 - **Canceled:** gives the dates back.
 - **LinesChanged:** books the changed lines again.
 
@@ -95,6 +95,8 @@ The admin booking page lists the series, with **Cancel This Time** and **Cancel 
 - **Requested:** held until the quote is declined or expires.
 - **Confirmed**, **Completed** or **NoShow**.
 - **Canceled** or **Expired**.
+
+**Before the buyer pays**, `BookingHoldPaymentGate` (an `ICheckoutPaymentGate`) calls `BookingService.RenewHoldsAsync(order)`: held bookings last another `HoldTime`, and expired ones are held again. When their dates are full by then, the payment is refused, before any provider is charged, with *The time we held City tour for ran out, and those dates are full now. You weren't charged.*
 
 `BookingsBackgroundTask` runs every five minutes. It releases expired holds and charges balances that are due.
 
