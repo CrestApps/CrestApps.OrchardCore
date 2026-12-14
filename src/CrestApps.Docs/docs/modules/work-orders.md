@@ -12,6 +12,10 @@ The admin screens are described in the User Manual: [Work Orders](../user-manual
 
 <YouTube video="field-service-work-orders-setup" title="Narrated video of setting up a service level, a checklist, a work order type and a sub-status" />
 
+With the **Orchard Core AI Agent** feature on, the **Field Service Setup Agent** does that setup in a chat: it lists, saves and deletes work order types, checklists, service levels and sub-statuses, saves service agreements and makes their work orders, and works with service territories and assets. Its tools are listed under [Work order tools](../ai/tools.md#work-order-tools).
+
+<YouTube video="field-service-ai-setup-agent" title="Video of setting up Work Orders by chat with the Field Service Setup Agent" />
+
 ## Features
 
 | Feature | Id | Depends on |
@@ -71,6 +75,8 @@ The **Service Agreements** feature adds recurring visits, such as preventive mai
 
 ## Workflow events
 
+<YouTube video="field-service-workflows-and-ai" title="Video of the work order events of a workflow" start={80} end={157} />
+
 | Event | Starts when | Input |
 | --- | --- | --- |
 | Work Order Created | A work order is created. | |
@@ -80,7 +86,7 @@ The **Service Agreements** feature adds recurring visits, such as preventive mai
 | Work Order Completed | It is completed. | |
 | Service Agreement Expiring | An agreement comes within its notice of its end date. | `AgreementId`, `Number`, `Name`, `EndDate` |
 
-Each can be limited to some work order types. Every event's input has `WorkOrderId`, `Number`, `TypeId`, `Status`, `Priority`, `Summary`, `CustomerId` and `TerritoryId`.
+The five work order events can each be limited to some work order types, on their **Settings** card in the workflow editor; **Service Agreement Expiring** has no settings. In the editor they are the cards of the **Work Orders** group of the **Activities** list. Every event's input has `WorkOrderId`, `Number`, `TypeId`, `Status`, `Priority`, `Summary`, `CustomerId` and `TerritoryId`.
 
 ## Bookings, dispositions and contacts
 
