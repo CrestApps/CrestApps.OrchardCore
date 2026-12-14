@@ -31,6 +31,8 @@
                 const active = part.getAttribute('data-rule-for') === source;
 
                 part.hidden = !active;
+                // The part is a flex column: its d-flex class wins over the hidden attribute, so d-none hides it.
+                part.classList.toggle('d-none', !active);
                 part.querySelectorAll('select, input').forEach(function (input) { input.disabled = !active; });
             });
         }
