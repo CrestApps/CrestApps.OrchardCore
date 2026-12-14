@@ -1,0 +1,3 @@
+@model ShapeViewModel<WaiverSignatureRow>
+
+<span class="badge ta-badge fw-normal" title="@T["Signed"]"><i class="fa-regular fa-clock" aria-hidden="true"></i> @await DisplayAsync(await New.DateTime(Utc: DateTime.SpecifyKind(Model.Value.Signature.SignedUtc, DateTimeKind.Utc), Format: "g"))</span>

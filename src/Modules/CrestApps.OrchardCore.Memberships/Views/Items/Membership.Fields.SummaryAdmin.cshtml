@@ -1,4 +1,4 @@
 @model ShapeViewModel<Membership>
 
-<span class="fw-semibold">@Model.Value.UserName</span>
+<a asp-action="Detail" asp-controller="MembershipsAdmin" asp-route-area="@MembershipsConstants.Feature" asp-route-itemId="@Model.Value.ItemId" class="fw-semibold">@Model.Value.UserName</a>
 <span class="text-body-secondary">@Model.Value.Title</span>

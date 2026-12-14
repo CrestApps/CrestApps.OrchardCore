@@ -1,0 +1,38 @@
+@model CourseSkillPrerequisitesViewModel
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
+
+<div class="card mb-3">
+    <div class="card-header">@T["Certification and Skill Prerequisites"]</div>
+    <div class="card-body">
+        <input type="hidden" asp-for="Rendered" value="true" />
+        @if (Model.Certifications.Count == 0 && Model.Skills.Count == 0)
+        {
+            <p class="hint">@T["Add certifications or skills under Content > Skills to require them before a learner enrolls."]</p>
+        }
+        else
+        {
+            @if (Model.Certifications.Count > 0)
+            {
+                <div class="ocat-wrapper">
+                    <label asp-for="PrerequisiteCertificationIds" class="ocat-label">@T["Prerequisite certifications"]</label>
+                    <div class="ocat-end">
+                        <select asp-for="PrerequisiteCertificationIds" asp-items="Model.Certifications" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" data-live-search-placeholder="@T["Search certifications"]" title="@T["No certifications required"]"></select>
+                        <span class="hint">@T["A learner must hold a valid certificate of each one today: not pending, expired or revoked."]</span>
+                    </div>
+                </div>
+            }
+            @if (Model.Skills.Count > 0)
+            {
+                <div class="ocat-wrapper">
+                    <label asp-for="PrerequisiteSkillIds" class="ocat-label">@T["Prerequisite skills"]</label>
+                    <div class="ocat-end">
+                        <select asp-for="PrerequisiteSkillIds" asp-items="Model.Skills" class="selectpicker show-tick" multiple data-live-search="true" data-width="100%" data-selected-text-format="count > 3" data-live-search-placeholder="@T["Search skills"]" title="@T["No skills required"]"></select>
+                        <span class="hint">@T["A learner must hold each skill today, at any level."]</span>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>

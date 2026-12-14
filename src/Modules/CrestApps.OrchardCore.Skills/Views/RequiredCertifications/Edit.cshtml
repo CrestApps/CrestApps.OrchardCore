@@ -1,0 +1,21 @@
+@using CrestApps.OrchardCore.Core.Models
+@model EditCatalogEntryViewModel
+
+@{
+    var id = ViewContext.HttpContext.Request.RouteValues["id"] as string;
+}
+
+<zone Name="Title">
+    <breadcrumb name="RequiredCertificationsEdit" title="@(string.IsNullOrEmpty(id) ? T["New Required Certification"] : T["Edit '{0}' Required Certification", Model.DisplayName])">
+        <breadcrumb-item id="RequiredCertifications" action="Index" controller="RequiredCertifications" area="CrestApps.OrchardCore.Skills">@T["Required Certifications"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
+
+<form method="post" asp-action="Edit" asp-route-id="@id" class="no-multisubmit">
+    @Html.ValidationSummary()
+    @await DisplayAsync(Model.Editor)
+    <div class="action-bar-bottom">
+        <button class="btn btn-primary" type="submit">@T["Save"]</button>
+        <a class="btn btn-secondary cancel" asp-action="Index">@T["Cancel"]</a>
+    </div>
+</form>

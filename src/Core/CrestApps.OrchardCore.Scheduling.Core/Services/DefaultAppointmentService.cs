@@ -807,7 +807,8 @@ public sealed class DefaultAppointmentService : IAppointmentService
     }
 
     // The resources' calendars are locked too, under the name the calendar event manager uses, so an event added to a
-    // linked calendar such as a room can't take the time while it is being booked here, and the other way around.
+    // linked calendar such as a room can't take the time while it is being booked here, and the other way around. So are
+    // the calendars above and below them, such as the ground a field is part of, whose bookings limit theirs.
     private async Task<IEnumerable<string>> CalendarLockKeysAsync(List<string> resourceIds)
     {
         if (resourceIds.Count == 0)
@@ -816,10 +817,11 @@ public sealed class DefaultAppointmentService : IAppointmentService
         }
 
         var resources = await _resourceStore.GetAsync(resourceIds.Distinct(StringComparer.Ordinal));
-
-        return resources
+        var calendarIds = resources
             .Select(resource => resource.CalendarId)
-            .Where(calendarId => !string.IsNullOrEmpty(calendarId))
+            .Where(calendarId => !string.IsNullOrEmpty(calendarId));
+
+        return (await _calendarService.GetLinkedCalendarIdsAsync(calendarIds))
             .Select(CalendarLockKeys.Calendar)
             .ToList();
     }

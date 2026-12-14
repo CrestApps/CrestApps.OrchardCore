@@ -3,8 +3,8 @@ using CrestApps.Core.Models;
 namespace CrestApps.OrchardCore.Learning.Programs.Models;
 
 /// <summary>
-/// Required learning: a course, a learning path or a certification path required of an audience or of named people,
-/// with a due date, reminders before it and escalation to the manager after it.
+/// Required learning: a course, a learning path, a certification path or a certification held, required of an audience
+/// or of named people, with a due date, reminders before it and escalation to the manager after it.
 /// </summary>
 public sealed class LearningRequirement : CatalogItem
 {
@@ -19,7 +19,8 @@ public sealed class LearningRequirement : CatalogItem
     public bool Enabled { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the kind of target, such as <c>Course</c>, <c>LearningPath</c> or <c>CertificationPath</c>.
+    /// Gets or sets the kind of target, such as <c>Course</c>, <c>LearningPath</c>, <c>CertificationPath</c> or
+    /// <c>CertificationHeld</c>.
     /// </summary>
     public string TargetKind { get; set; }
 

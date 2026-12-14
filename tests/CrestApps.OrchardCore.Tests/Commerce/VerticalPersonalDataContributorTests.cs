@@ -110,6 +110,45 @@ public sealed class VerticalPersonalDataContributorTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task APersonCoveredByAnothersMembership_IsExported_AndOnlyTheirNameAndVisitsAreAnonymized()
+    {
+        var membership = new Membership
+        {
+            ItemId = "m2",
+            UserId = "buyer",
+            UserName = "bob",
+            Title = "Family",
+            Status = MembershipStatus.Active,
+            Members =
+            [
+                new MembershipMember { MemberId = "a", Name = "Ann", Party = new CrestApps.OrchardCore.Parties.Models.PartyRef("User", UserId), CardNumber = "AAAAABBBBB" },
+                new MembershipMember { MemberId = "s", Name = "Sam", CardNumber = "CCCCCDDDDD" },
+            ],
+        };
+        var visits = new CrestApps.OrchardCore.Tests.Memberships.InMemoryMembershipVisitStore();
+        await visits.CreateAsync(new MembershipVisit { ItemId = "v1", MembershipId = "m2", CardNumber = "AAAAABBBBB", Name = "Ann", CheckedInUtc = DateTime.UtcNow }, TestContext.Current.CancellationToken);
+        await visits.CreateAsync(new MembershipVisit { ItemId = "v2", MembershipId = "m2", CardNumber = "CCCCCDDDDD", Name = "Sam", CheckedInUtc = DateTime.UtcNow }, TestContext.Current.CancellationToken);
+        var store = new Mock<IMembershipStore>();
+        store.Setup(value => value.ListByUserAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync([]);
+        store.Setup(value => value.ListByPersonAsync(UserId, It.IsAny<CancellationToken>())).ReturnsAsync([membership]);
+        store.Setup(value => value.UpdateAsync(It.IsAny<Membership>(), It.IsAny<CancellationToken>())).Returns(ValueTask.CompletedTask);
+
+        var contributor = new MembershipPersonalDataContributor(store.Object, visits);
+        var subject = Subject();
+
+        var records = await ExportAsync(contributor, subject);
+        var result = await AnonymizeAsync(contributor, subject);
+
+        // Only their own entry and check-ins: not the buyer's name, card or the other people's visits.
+        Assert.Equal(["Membership", "MembershipVisit"], records.Select(record => record.Kind));
+        Assert.Equal(((string)null, "AAAAABBBBB", "Ann"), (records[0].Values[nameof(Membership.UserName)], records[0].Values[nameof(Membership.CardNumber)], records[0].Values[nameof(Membership.Members)]));
+        Assert.Equal("v1", records[1].Id);
+        Assert.Equal(1, result.Records[MembershipPersonalDataContributor.VisitKind]);
+        Assert.Equal(("bob", "[removed]", "Sam"), (membership.UserName, membership.Members[0].Name, membership.Members[1].Name));
+        Assert.Equal(["[removed]", "Sam"], visits.Entries.OrderBy(visit => visit.ItemId).Select(visit => visit.Name));
+    }
+
+    [Fact]
     public async Task APersonWhoRunsAVendor_IsExported_AndTakenOffItWhenAnonymized()
     {
         var vendor = new Vendor { ItemId = "v1", Name = "Northwind Pottery", Email = "ann@example.com", UserIds = ["other", UserId], UserNames = ["bob", "ann"] };

@@ -302,7 +302,7 @@ public sealed class CredentialAwardTests
     }
 
     [Fact]
-    public async Task AnAward_IsRefused_ForAnUnknownPerson_APersonWithoutEmail_OrADefinitionNotPublished()
+    public async Task AnAward_IsRefused_ForAnUnknownPerson_OrADefinitionNotPublished()
     {
         // Arrange
         await using var h = await CredentialTestHarness.CreateAsync();
@@ -310,16 +310,74 @@ public sealed class CredentialAwardTests
 
         // Act
         var ghost = await h.AwardAsync(new CredentialAwardRequest { DefinitionId = "forklift", UserId = "ghost", RuleKind = CredentialsConstants.RuleKinds.Manual });
-        var noMail = await h.AwardAsync(new CredentialAwardRequest { DefinitionId = "forklift", UserId = "nomail", RuleKind = CredentialsConstants.RuleKinds.Manual });
         var notPublished = await h.AwardAsync(new CredentialAwardRequest { DefinitionId = "draft", UserId = "ana", RuleKind = CredentialsConstants.RuleKinds.Manual });
         var invalid = await h.AwardAsync(new CredentialAwardRequest { DefinitionId = "forklift", UserId = "ana" });
 
         // Assert
         Assert.Equal(CredentialAwardErrors.RecipientNotFound, ghost.ErrorCode);
-        Assert.Equal(CredentialAwardErrors.RecipientHasNoAddress, noMail.ErrorCode);
         Assert.Equal(CredentialAwardErrors.DefinitionNotFound, notPublished.ErrorCode);
         Assert.Equal(CredentialAwardErrors.InvalidRequest, invalid.ErrorCode);
-        Assert.Empty(await h.AwardsAsync("nomail"));
+    }
+
+    [Fact]
+    public async Task APersonWithoutAnEmailAddress_GetsTheCredential_NamedByASaltedHashOfTheirUserId()
+    {
+        // Arrange
+        await using var h = await CredentialTestHarness.CreateAsync();
+        h.Definitions.Add("forklift");
+
+        // Act
+        var result = await h.AwardAsync(new CredentialAwardRequest { DefinitionId = "forklift", UserId = "nomail", RuleKind = CredentialsConstants.RuleKinds.Manual, Actor = "admin" });
+        var stored = await h.RunAsync(services => services.GetRequiredService<CredentialAwardStore>().FindByIdAsync(result.Award.ItemId).AsTask());
+        var identifier = JsonNode.Parse(stored.Credential)["credentialSubject"]["identifier"][0];
+
+        // Assert
+        Assert.True(result.Succeeded, result.ErrorCode);
+        Assert.Equal(CredentialIdentityHash.SystemId, stored.Recipient.IdentityType);
+        Assert.Null(stored.Recipient.Description);
+        Assert.True(CredentialIdentityHash.Matches(CredentialIdentityHash.SystemId, "nomail", stored.Recipient.Salt, stored.Recipient.IdentityHash));
+        Assert.Equal("systemId", identifier["identityType"].GetValue<string>());
+        Assert.Equal(stored.Recipient.IdentityHash, identifier["identityHash"].GetValue<string>());
+        Assert.True(identifier["hashed"].GetValue<bool>());
+        Assert.DoesNotContain("\"nomail\"", stored.Credential, StringComparison.Ordinal);
+        Assert.DoesNotContain("nomail", CredentialJws.Read(stored.Jwt).Payload["credentialSubject"].ToJsonString(), StringComparison.Ordinal);
+        Assert.Single(await h.AwardsAsync("nomail"));
+    }
+
+    [Fact]
+    public async Task TheRecipientResolver_CanNameAPersonByAnotherIdentity_AndTheAwardSaysWhichOne()
+    {
+        // Arrange
+        await using var h = await CredentialTestHarness.CreateAsync();
+        h.Definitions.Add("forklift");
+
+        // Act
+        var result = await h.AwardAsync(new CredentialAwardRequest { DefinitionId = "forklift", UserId = "child", RuleKind = CredentialsConstants.RuleKinds.Manual, Actor = "admin" });
+        var stored = await h.RunAsync(services => services.GetRequiredService<CredentialAwardStore>().FindByIdAsync(result.Award.ItemId).AsTask());
+
+        // Assert
+        Assert.True(result.Succeeded, result.ErrorCode);
+        Assert.Equal(CredentialIdentityHash.EmailAddress, stored.Recipient.IdentityType);
+        Assert.Equal("Guardian's e-mail address", stored.Recipient.Description);
+        Assert.True(CredentialIdentityHash.Matches("guardian@example.com", stored.Recipient.Salt, stored.Recipient.IdentityHash));
+        Assert.DoesNotContain("guardian@example.com", stored.Credential, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Guardian's", stored.Credential, StringComparison.Ordinal);
+        Assert.DoesNotContain("guardian@example.com", System.Text.Json.JsonSerializer.Serialize(stored), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task AnIdentityTypeOpenBadgesDoesNotKnow_IsRefused()
+    {
+        // Arrange
+        await using var h = await CredentialTestHarness.CreateAsync();
+        h.Definitions.Add("forklift");
+
+        // Act
+        var result = await h.AwardAsync(new CredentialAwardRequest { DefinitionId = "forklift", UserId = "oddtype", RuleKind = CredentialsConstants.RuleKinds.Manual });
+
+        // Assert
+        Assert.Equal(CredentialAwardErrors.InvalidRecipientIdentity, result.ErrorCode);
+        Assert.Empty(await h.AwardsAsync("oddtype"));
     }
 
     [Fact]

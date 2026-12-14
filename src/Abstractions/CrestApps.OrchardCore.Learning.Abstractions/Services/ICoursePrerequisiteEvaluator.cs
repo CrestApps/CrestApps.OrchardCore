@@ -3,8 +3,9 @@ using CrestApps.OrchardCore.Learning.Models;
 namespace CrestApps.OrchardCore.Learning.Services;
 
 /// <summary>
-/// Decides whether a learner holds one kind of course prerequisite. Learning answers for completed courses; the Skills
-/// integration answers for certifications and skills. A prerequisite whose kind no evaluator answers is not met.
+/// Decides whether a learner holds one kind of course prerequisite. Learning answers for completed courses, and for
+/// Skills certifications and skills while the Skills feature is on (see <see cref="CoursePrerequisiteKinds"/>). A
+/// prerequisite whose kind no evaluator answers is not met.
 /// </summary>
 public interface ICoursePrerequisiteEvaluator
 {

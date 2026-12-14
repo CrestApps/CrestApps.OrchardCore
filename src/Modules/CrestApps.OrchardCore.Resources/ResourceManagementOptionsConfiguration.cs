@@ -43,6 +43,15 @@ internal sealed class ResourceManagementOptionsConfiguration : IConfigureOptions
                 )
             .SetVersion("1.0.0");
 
+        // The signature pad of the SignaturePad shape: the signer draws with a finger, a pen or the mouse.
+        _manifest
+            .DefineScript("signature-pad")
+            .SetUrl(
+                "~/CrestApps.OrchardCore.Resources/scripts/signature-pad.min.js",
+                "~/CrestApps.OrchardCore.Resources/scripts/signature-pad.js"
+                )
+            .SetVersion("1.0.0");
+
         _manifest
             .DefineScript("file-drop")
             .SetUrl(
