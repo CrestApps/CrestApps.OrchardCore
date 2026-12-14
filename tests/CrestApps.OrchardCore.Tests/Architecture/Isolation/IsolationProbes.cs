@@ -49,6 +49,12 @@ internal static class IsolationProbes
         yield return new AISuggestionReceiptProbe();
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind.KindName);
         yield return new AISuggestionProjectPlanProbe();
+
+        // WP15-T01 (PSA lane wp15b): the PSA data sets scoped inside an account.
+        foreach (var probe in PsaDataSetProbes.Scoped())
+        {
+            yield return probe;
+        }
     }
 
     /// <summary>

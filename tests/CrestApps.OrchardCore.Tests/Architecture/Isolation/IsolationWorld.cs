@@ -99,13 +99,17 @@ internal sealed class IsolationWorld : IAsyncDisposable
                 await ServiceLevelsIndexSchema.CreateAsync(schema);
                 await ProjectsIndexSchema.CreateAsync(schema);
                 await ResourcePlanningIndexSchema.CreateAsync(schema);
+
+                // WP15-T01 (PSA lane wp15b): the records of the PSA data sets.
+                await PsaDataSetWorld.CreateSchemaAsync(schema);
             },
-            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider(), new ServiceLevelTimerIndexProvider(), new ProjectIndexProvider(), new ProjectMemberIndexProvider(), new ProjectTaskIndexProvider(), new AllocationIndexProvider()],
-            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName, ServiceLevelsConstants.CollectionName, ProjectsConstants.CollectionName, ResourcePlanningConstants.CollectionName]);
+            indexProviders: [new TicketIndexProvider(), new AgreementIndexProvider(), new InvoiceIndexProvider(), new ServiceLevelTimerIndexProvider(), new ProjectIndexProvider(), new ProjectMemberIndexProvider(), new ProjectTaskIndexProvider(), new AllocationIndexProvider(), .. PsaDataSetWorld.IndexProviders],
+            collections: [AgreementsConstants.CollectionName, InvoicingConstants.CollectionName, ServiceLevelsConstants.CollectionName, ProjectsConstants.CollectionName, ResourcePlanningConstants.CollectionName, .. PsaDataSetWorld.Collections]);
 
         var world = new IsolationWorld(harness);
 
         await world.SeedAsync();
+        await PsaDataSetWorld.SeedAsync(world);
 
         return world;
     }
@@ -149,6 +153,13 @@ internal sealed class IsolationWorld : IAsyncDisposable
     /// <param name="side">Its side.</param>
     public void Claim(string id, string side)
         => _owners[id] = side;
+
+    /// <summary>
+    /// Gets the side that owns a record, or <see langword="null"/> when no side does (PSA lane wp15b).
+    /// </summary>
+    /// <param name="id">The record's id.</param>
+    public string SideOf(string id)
+        => _owners.GetValueOrDefault(id);
 
     public ValueTask DisposeAsync()
         => Harness.DisposeAsync();

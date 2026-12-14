@@ -23,7 +23,7 @@ public interface ITimeApprovalReportDataSet : IRecordDataSet
 
 /// <summary>
 /// The Time Approval data source, for reports and data pipelines: the approval of each person's periods (compliance:
-/// submitted on time or late, approved, posted) and, with Rates, the posted time with its bill rates.
+/// submitted on time or late, approved, posted) and the time entries with where each is in that approval.
 /// </summary>
 public sealed class TimeApprovalReportDataSource : RecordDataSource, IDataSource
 {
@@ -51,7 +51,7 @@ public sealed class TimeApprovalReportDataSource : RecordDataSource, IDataSource
     /// <summary>
     /// Gets what the data source holds.
     /// </summary>
-    public static LocalizationSource Description { get; } = LocalizationSource.Create<TimeApprovalReportDataSource>("The approval of each person's periods of time, and the time posted with its bill rates.");
+    public static LocalizationSource Description { get; } = LocalizationSource.Create<TimeApprovalReportDataSource>("The approval of each person's periods of time, and the time entries with where each is in that approval.");
 
     /// <inheritdoc/>
     protected override IEnumerable<IRecordDataSet> DataSets => _dataSets;
