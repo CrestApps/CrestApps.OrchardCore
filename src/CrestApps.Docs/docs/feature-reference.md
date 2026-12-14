@@ -413,6 +413,7 @@ The Contact Center reports (executive, interaction, queue/SLA, agent, transfer, 
 | `CrestApps.OrchardCore.Telnyx.Sms` | Telnyx SMS | [Telnyx SMS](./telephony/telnyx#telnyx-sms) |
 | `CrestApps.OrchardCore.Outreach` | Outreach (dependency only) | [Outreach](./modules/outreach) |
 | `CrestApps.OrchardCore.Consent` | E-mail Preferences (dependency only) | [E-mail Preferences and Consent](./modules/consent) |
+| `CrestApps.OrchardCore.EmailOutbox` | E-mail Outbox (dependency only) | [Templated e-mails](./modules/templated-emails#sending-an-e-mail-that-must-not-be-lost) |
 | `CrestApps.OrchardCore.MailingLists` | Mailing Lists | [Mailing Lists](./modules/mailing-lists) |
 | `CrestApps.OrchardCore.MailingLists.SignupWidget` | Mailing List Sign-up Widget | [Mailing Lists](./modules/mailing-lists#sign-up-widget) |
 | `CrestApps.OrchardCore.MailingLists.Mailchimp` | Mailing Lists Mailchimp (Preview) | [Mailchimp](./modules/mailing-lists-mailchimp) |

@@ -16,8 +16,11 @@ public static class TemplatedEmailOutboxServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="ITemplatedEmailOutbox"/> and <see cref="ITemplatedEmailOutboxStore"/>, the outbox's
     /// collection, index provider and migration, the background task that tries again the emails the email service
-    /// didn't take, and the retention of sent and given-up emails. Several features may call it: the outbox is
-    /// registered once, and its migration belongs to the first feature that registers it.
+    /// didn't take, and the retention of sent and given-up emails. Only the E-mail Outbox feature
+    /// (<see cref="TemplatedEmailOutboxConstants.Feature"/>) calls it; a feature that sends through the outbox
+    /// depends on that feature instead. Orchard Core gives each type one feature in a map the whole host shares and
+    /// lets a data migration belong to only one, so a second feature registering the outbox would take down the
+    /// tenant that starts it after the first. Calling it twice on one collection still registers the outbox once.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>

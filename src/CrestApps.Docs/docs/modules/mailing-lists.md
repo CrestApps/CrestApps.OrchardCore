@@ -134,7 +134,7 @@ Opening the link changes nothing: the themed page (`MailingListVerify` shape) sh
 
 ## The e-mails
 
-The module sends three [templated e-mail](templated-emails.md) kinds in the `MailingLists` group, through the shared durable templated e-mail outbox (`ITemplatedEmailOutbox`), which retries a send the e-mail service did not take. Each e-mail's `Source` is `MailingListMember:{memberId}`, so an erasure deletes the stored e-mails of the member.
+The module sends three [templated e-mail](templated-emails.md) kinds in the `MailingLists` group, through the shared durable templated e-mail outbox (`ITemplatedEmailOutbox`, registered by the **E-mail Outbox** feature Mailing Lists depends on), which retries a send the e-mail service did not take. Each e-mail's `Source` is `MailingListMember:{memberId}`, so an erasure deletes the stored e-mails of the member.
 
 | Kind | Name in the editor | Sent when |
 | --- | --- | --- |
