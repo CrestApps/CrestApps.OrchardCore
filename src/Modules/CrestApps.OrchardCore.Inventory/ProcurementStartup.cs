@@ -76,6 +76,7 @@ public sealed class RequisitionsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddPurchaseRequisitionsCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PurchaseRequisition>, PurchaseRequisitionHandler>());
         services.AddIndexProvider<PurchaseRequisitionIndexProvider>();
         services.AddDataMigration<PurchaseRequisitionMigrations>();
         services.AddPermissionProvider<RequisitionPermissionsProvider>();

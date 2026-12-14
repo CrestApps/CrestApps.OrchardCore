@@ -26,7 +26,6 @@ public sealed class BillingStartup : StartupBase
     {
         services.TryAddScoped<AgreementBillingService>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementObserver, AgreementBillingObserver>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementBillingHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IAgreementTopUpCharger, AgreementTopUpBillableCharger>());
         services.AddEstimateConversionTarget<AgreementEstimateConversionTarget>();
         services.AddInvoiceGroupingPolicy<AgreementInvoiceGroupingPolicy>();
@@ -36,9 +35,10 @@ public sealed class BillingStartup : StartupBase
 }
 
 /// <summary>
-/// Keeps an agreement's recurring plan in step when its state changes or it is renewed. The sync runs after the
-/// request's work is saved, on the agreement read again: it saves the agreement and commits, and doing that inside the
-/// lifecycle's own unit of work would detach the agreement the lifecycle saves next, which then stores it twice.
+/// Keeps an agreement's recurring plan in step when its state changes, it is renewed, or an active agreement's lines
+/// change. The sync runs after the request's work is saved, on the agreement read again: it saves the agreement and
+/// commits, and doing that inside the lifecycle's own unit of work would detach the agreement the lifecycle saves next,
+/// which then stores it twice.
 /// </summary>
 internal sealed class AgreementBillingObserver : IAgreementObserver
 {
@@ -65,6 +65,18 @@ internal sealed class AgreementBillingObserver : IAgreementObserver
 
         return Task.CompletedTask;
     }
+
+    public Task OnUpdatedAsync(Agreement agreement, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(agreement);
+
+        if (agreement.Status == AgreementStatus.Active && agreement.Additions is { Count: > 0 })
+        {
+            AgreementBillingSync.Defer(agreement.ItemId);
+        }
+
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>
@@ -80,22 +92,6 @@ internal static class AgreementBillingSync
                 await scope.ServiceProvider.GetRequiredService<AgreementBillingService>().SyncAsync(agreement);
             }
         });
-}
-
-/// <summary>
-/// Keeps an active agreement's recurring plan in step when its lines change, after the request's work is saved.
-/// </summary>
-internal sealed class AgreementBillingHandler : CatalogEntryHandlerBase<Agreement>
-{
-    public override Task UpdatedAsync(UpdatedContext<Agreement> context, CancellationToken cancellationToken = default)
-    {
-        if (context.Model.Status == AgreementStatus.Active && context.Model.Additions is { Count: > 0 })
-        {
-            AgreementBillingSync.Defer(context.Model.ItemId);
-        }
-
-        return Task.CompletedTask;
-    }
 }
 
 /// <summary>

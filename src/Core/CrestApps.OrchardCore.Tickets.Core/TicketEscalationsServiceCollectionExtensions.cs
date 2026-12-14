@@ -1,6 +1,5 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.ServiceLevels.Services;
-using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -26,8 +25,6 @@ public static class TicketEscalationsServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<ICatalog<TicketEscalationChain>, TicketSettingsStore<TicketEscalationChain, TicketEscalationChainIndex>>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketEscalationChain>, TicketSettingsRecordHandler<TicketEscalationChain>>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketEscalationChain>, TicketEscalationChainHandler>());
         services.TryAddScoped<ITicketEscalationService, DefaultTicketEscalationService>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IServiceLevelObserver, TicketEscalationServiceLevelObserver>());
 

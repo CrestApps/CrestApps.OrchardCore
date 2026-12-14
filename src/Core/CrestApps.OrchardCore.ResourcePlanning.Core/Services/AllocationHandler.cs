@@ -65,11 +65,21 @@ internal static class AllocationRules
             yield return (nameof(Allocation.MinutesPerDay), S["A day has at most 24 hours."]);
         }
 
-        if (allocation.EndDate < allocation.StartDate)
+        if (allocation.StartDate == default)
+        {
+            yield return (nameof(Allocation.StartDate), S["Choose the first day."]);
+        }
+
+        // The span is checked only once both days are set.
+        if (allocation.EndDate == default)
+        {
+            yield return (nameof(Allocation.EndDate), S["Choose the last day."]);
+        }
+        else if (allocation.StartDate != default && allocation.EndDate < allocation.StartDate)
         {
             yield return (nameof(Allocation.EndDate), S["The last day can't be before the first."]);
         }
-        else if (allocation.EndDate.DayNumber - allocation.StartDate.DayNumber >= ResourcePlanningConstants.MaxDays)
+        else if (allocation.StartDate != default && allocation.EndDate.DayNumber - allocation.StartDate.DayNumber >= ResourcePlanningConstants.MaxDays)
         {
             yield return (nameof(Allocation.EndDate), S["An allocation covers at most {0} days.", ResourcePlanningConstants.MaxDays]);
         }

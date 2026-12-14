@@ -15,8 +15,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class AgreementsServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the agreement store, manager, balance and life cycle. The feature that imports agreements registers their
-    /// rules (<c>AgreementHandler</c>), so a recipe and the editor check the same set.
+    /// Adds the agreement store, manager, balance and life cycle. The feature that imports agreements, agreement types
+    /// and amendments registers their rules (<c>AgreementHandler</c>, <c>AgreementTypeHandler</c>,
+    /// <c>AgreementAmendmentHandler</c>), so a recipe and the editor check the same set.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -52,7 +53,6 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<IAgreementAmendmentService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.TryAddScoped<IAgreementTopUpService>(provider => provider.GetRequiredService<AgreementCommandService>());
         services.AddHttpContextAccessor();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>());
 
         if (!services.Any(descriptor => descriptor.ServiceType == typeof(IAgreementKind) && descriptor.ImplementationInstance is AgreementKindDefinition { Name: AgreementKinds.RecurringService }))
         {

@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Drivers;
 
@@ -91,16 +90,8 @@ internal sealed class EmailOAuthDisplayDriver : DisplayDriver<OmnichannelChannel
         var connection = settings.OAuth ?? new EmailOAuthConnection();
         var provider = string.IsNullOrWhiteSpace(model.Provider) ? null : model.Provider.Trim();
 
-        if (provider is not null && provider is not EmailOAuthProviders.Microsoft and not EmailOAuthProviders.Google)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.Provider), S["Choose Microsoft 365 or Google."]);
-        }
-
-        if (provider is not null && string.IsNullOrWhiteSpace(model.ConnectionId))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.ConnectionId), S["Choose the app registration the address signs in with."]);
-        }
-
+        // The provider and the app registration are kept as chosen; the address's rules (EmailAddressSettingsRule) refuse
+        // an unknown provider or a provider without an app registration.
         // A sign-in is for one provider and one app registration: changing either asks for a new sign-in.
         if (!string.Equals(connection.Provider, provider, StringComparison.Ordinal) || !string.Equals(connection.ConnectionId, model.ConnectionId?.Trim(), StringComparison.Ordinal))
         {

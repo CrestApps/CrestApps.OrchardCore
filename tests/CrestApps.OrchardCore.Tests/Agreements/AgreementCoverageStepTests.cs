@@ -2,6 +2,7 @@ using CrestApps.Core;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
+using CrestApps.OrchardCore.Agreements.Core.Services;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -75,6 +76,8 @@ public sealed class AgreementCoverageStepTests
             services =>
             {
                 services.AddAgreementsCore();
+                services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
+                services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                 services.AddSingleton(Mock.Of<IClock>(value => value.UtcNow == AgreementFixtures.MigrationNow));
                 services.AddSingleton<IAgreementShapeState, AgreementEntitlementsStepTests.InMemoryShapeState>();
                 services.AddScoped<IAgreementCoverageFallback, TicketCoverageFallback>();

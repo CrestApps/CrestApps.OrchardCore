@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
@@ -201,7 +202,10 @@ public sealed class ProjectsController : Controller
         var template = await FromTemplateAsync(project, templateId);
         var editor = await _displayManager.UpdateEditorAsync(project, _updateModelAccessor.ModelUpdater, isNew: true);
 
-        if (ModelState.IsValid)
+        // The project's rules are checked here, on what the editor bound, so they show on their fields.
+        var rulesPassed = await CatalogEntryValidation.ValidateAsync(_manager, project, _updateModelAccessor.ModelUpdater, nameof(Project), HttpContext.RequestAborted);
+
+        if (rulesPassed && ModelState.IsValid)
         {
             var result = template is null
                 ? await _projects.CreateAsync(project, HttpContext.RequestAborted)
@@ -318,23 +322,16 @@ public sealed class ProjectsController : Controller
 
         var editor = await _displayManager.UpdateEditorAsync(project, _updateModelAccessor.ModelUpdater, isNew: false);
 
-        if (ModelState.IsValid)
+        // The project's rules are checked here, on what the editor bound, so they show on their fields.
+        var rulesPassed = await CatalogEntryValidation.ValidateAsync(_manager, project, _updateModelAccessor.ModelUpdater, nameof(Project), HttpContext.RequestAborted);
+
+        if (rulesPassed && ModelState.IsValid)
         {
-            var validation = await _manager.ValidateAsync(project, HttpContext.RequestAborted);
+            await _manager.UpdateAsync(project, null, HttpContext.RequestAborted);
+            await _schedule.RecalculateAsync(project.ItemId, HttpContext.RequestAborted);
+            await _notifier.SuccessAsync(H["The project has been updated."]);
 
-            if (validation.Succeeded)
-            {
-                await _manager.UpdateAsync(project, null, HttpContext.RequestAborted);
-                await _schedule.RecalculateAsync(project.ItemId, HttpContext.RequestAborted);
-                await _notifier.SuccessAsync(H["The project has been updated."]);
-
-                return RedirectToAction(nameof(Display), new { id });
-            }
-
-            foreach (var error in validation.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error.ErrorMessage);
-            }
+            return RedirectToAction(nameof(Display), new { id });
         }
 
         return View(new EditCatalogEntryViewModel { DisplayName = project.Name, Editor = editor });

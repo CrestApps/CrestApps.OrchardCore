@@ -46,6 +46,8 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(RmmConstants.CollectionName));
         services.AddRmmCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RmmConnection>, RmmConnectionHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RmmAccountMapping>, RmmAccountMappingHandler>());
         services.AddEgressGuardedHttpClient(RmmConstants.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
         services.AddPermissionProvider<RmmPermissionsProvider>();
         services.AddIndexProvider<RmmConnectionIndexProvider>();

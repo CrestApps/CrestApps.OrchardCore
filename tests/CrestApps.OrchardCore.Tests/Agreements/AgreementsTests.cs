@@ -197,6 +197,8 @@ public sealed class AgreementsTests
                 services =>
                 {
                     services.AddAgreementsCore();
+                    services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
+                    services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                     services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();
                     services.AddSingleton(clock.Object);
                     services.AddSingleton<INumberSequence, InMemoryNumberSequence>();

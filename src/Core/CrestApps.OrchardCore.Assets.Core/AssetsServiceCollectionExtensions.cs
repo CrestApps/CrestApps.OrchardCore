@@ -35,8 +35,9 @@ public static class AssetsServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the software license store, manager and checks, and keeps an asset a license is installed on from
-    /// being deleted.
+    /// Registers the software license store and manager, and keeps an asset a license is installed on from being
+    /// deleted. The feature that imports licenses registers their rules (<c>SoftwareLicenseHandler</c>), so a recipe and
+    /// the editor check the same set.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -45,7 +46,6 @@ public static class AssetsServiceCollectionExtensions
         services.TryAddScoped<SoftwareLicenseStore>();
         services.TryAddScoped<SoftwareLicenseManager>();
         services.TryAddScoped<ICatalogManager<SoftwareLicense>>(serviceProvider => serviceProvider.GetRequiredService<SoftwareLicenseManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<SoftwareLicense>, SoftwareLicenseHandler>());
         services.AddAssetUsage<SoftwareLicenseAssetUsage>();
 
         return services;

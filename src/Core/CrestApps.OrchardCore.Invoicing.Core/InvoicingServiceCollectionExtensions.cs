@@ -106,7 +106,9 @@ public static class InvoicingServiceCollectionExtensions
 
     /// <summary>
     /// Registers billing review (plan M17): the review and posting service, the built-in Combined and Subject grouping
-    /// policies, and the posting rules' store, manager and handler. Needs <see cref="AddInvoicingBilling"/>.
+    /// policies, and the posting rules' store and manager. Needs <see cref="AddInvoicingBilling"/>. The feature that
+    /// imports posting rules registers their rules (<c>BillingPostingRuleHandler</c>), so a recipe and the editor check
+    /// the same set.
     /// </summary>
     /// <param name="services">The services.</param>
     public static IServiceCollection AddInvoicingBillingReview(this IServiceCollection services)
@@ -120,7 +122,6 @@ public static class InvoicingServiceCollectionExtensions
             provider.GetRequiredService<IBillingPostingRuleStore>(),
             provider.GetServices<ICatalogEntryHandler<BillingPostingRule>>(),
             provider.GetRequiredService<ILogger<CatalogManager<BillingPostingRule>>>()));
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BillingPostingRule>, BillingPostingRuleHandler>());
 
         return services;
     }

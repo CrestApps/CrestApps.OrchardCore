@@ -1,9 +1,11 @@
 using System.Text.Json.Nodes;
-using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Boards;
 using CrestApps.OrchardCore.Boards.Models;
 using CrestApps.OrchardCore.Core.Recipes;
 using CrestApps.OrchardCore.Tickets.Boards;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Recipes.Models;
+using OrchardCore.Recipes.Services;
 
 namespace CrestApps.OrchardCore.Tickets.Recipes;
 
@@ -12,7 +14,12 @@ namespace CrestApps.OrchardCore.Tickets.Recipes;
 /// board's <c>Query</c> (which tickets it shows) becomes the board's filter; a personal board names its owner by user
 /// name (OwnerUserName).
 /// </summary>
-internal sealed class TicketBoardsRecipeStep : CatalogRecipeStep<Board>
+/// <remarks>
+/// The step only translates: it turns each ticket board into a board of tickets and runs the Boards building block's
+/// own <c>Boards</c> step with them. Boards are imported, and their rules enforced, by the one feature that owns them, so
+/// a ticket board from a recipe is held to the same rules as any other board.
+/// </remarks>
+internal sealed class TicketBoardsRecipeStep : NamedRecipeStepHandler
 {
     /// <summary>
     /// The name of the step's list of records.
@@ -24,32 +31,70 @@ internal sealed class TicketBoardsRecipeStep : CatalogRecipeStep<Board>
     /// </summary>
     public const string QueryProperty = "Query";
 
+    private readonly IServiceProvider _serviceProvider;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="TicketBoardsRecipeStep"/> class.
     /// </summary>
-    /// <param name="manager">The boards.</param>
-    public TicketBoardsRecipeStep(ICatalogManager<Board> manager)
-        : base(TicketsConstants.RecipeSteps.Boards, EntriesName, manager)
+    /// <param name="serviceProvider">The services the Boards step is resolved from when the step runs.</param>
+    public TicketBoardsRecipeStep(IServiceProvider serviceProvider)
+        : base(TicketsConstants.RecipeSteps.Boards)
     {
+        _serviceProvider = serviceProvider;
     }
 
     /// <inheritdoc/>
-    protected override bool CanImport(JsonObject token, RecipeExecutionContext context)
+    protected override async Task HandleAsync(RecipeExecutionContext context)
     {
-        if (!TicketRecipeIds.CanImport(context.Name, token, context))
+        var boards = new JsonArray();
+
+        foreach (var entry in CatalogRecipeSections.Section(context.Step, EntriesName))
         {
-            return false;
+            if (!TicketRecipeIds.CanImport(context.Name, entry, context))
+            {
+                continue;
+            }
+
+            // A board of this step is always a board of tickets; its query is the board's filter. A board updated
+            // without a query keeps the one it has.
+            var board = entry.DeepClone().AsObject();
+
+            board[nameof(Board.Source)] = TicketBoardSource.SourceKind;
+
+            if (board.Remove(QueryProperty, out var query))
+            {
+                board[nameof(Board.Filter)] = query is JsonObject ? query : new JsonObject();
+            }
+
+            boards.Add(board);
         }
 
-        // A board of this step is always a board of tickets; its query is the board's filter. A board updated without a
-        // query keeps the one it has.
-        token[nameof(Board.Source)] = TicketBoardSource.SourceKind;
-
-        if (token.Remove(QueryProperty, out var query))
+        if (boards.Count == 0)
         {
-            token[nameof(Board.Filter)] = query is JsonObject ? query : new JsonObject();
+            return;
         }
 
-        return true;
+        // The Boards step reads its boards from a member of the same name as this step's.
+        var boardsStep = new RecipeExecutionContext
+        {
+            ExecutionId = context.ExecutionId,
+            Name = BoardsConstants.RecipeStepName,
+            Step = new JsonObject
+            {
+                ["name"] = BoardsConstants.RecipeStepName,
+                [EntriesName] = boards,
+            },
+        };
+
+        // Resolved when the step runs: this step is one of the recipe step handlers itself.
+        foreach (var handler in _serviceProvider.GetServices<IRecipeStepHandler>())
+        {
+            await handler.ExecuteAsync(boardsStep);
+        }
+
+        foreach (var error in boardsStep.Errors)
+        {
+            context.Errors.Add(error);
+        }
     }
 }

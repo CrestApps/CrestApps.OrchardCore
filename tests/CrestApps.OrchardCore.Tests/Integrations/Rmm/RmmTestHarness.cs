@@ -186,6 +186,8 @@ internal sealed class RmmTestHarness : IAsyncDisposable
         services.AddSingleton(inbox.Object);
 
         services.AddRmmCore();
+        services.AddScoped<ICatalogEntryHandler<RmmConnection>, RmmConnectionHandler>();
+        services.AddScoped<ICatalogEntryHandler<RmmAccountMapping>, RmmAccountMappingHandler>();
         services.AddSingleton<IRmmProvider>(_ => harness.Provider);
         configureServices?.Invoke(services);
 

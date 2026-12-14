@@ -291,6 +291,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
         services.AddSingleton<InMemoryCatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>();
         services.AddSingleton<ICatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>(provider => provider.GetRequiredService<InMemoryCatalog<global::CrestApps.OrchardCore.Boards.Models.Board>>());
         services.AddScoped<ICatalogEntryHandler<global::CrestApps.OrchardCore.Boards.Models.Board>, global::CrestApps.OrchardCore.Boards.Core.Handlers.BoardHandler>();
+        services.AddScoped<global::OrchardCore.Recipes.Services.IRecipeStepHandler, global::CrestApps.OrchardCore.Boards.Recipes.BoardsRecipeStep>();
         services.AddScoped<global::CrestApps.OrchardCore.Boards.Services.IBoardService, global::CrestApps.OrchardCore.Boards.Core.Services.DefaultBoardService>();
         services.AddBoardSource<global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource>(global::CrestApps.OrchardCore.Tickets.Boards.TicketBoardSource.SourceKind);
 
@@ -445,7 +446,7 @@ internal sealed class TicketBoardHarness : IAsyncDisposable
     /// <param name="step">The step.</param>
     /// <returns>The errors it reported.</returns>
     public Task<IList<string>> ImportAsync(JsonObject step)
-        => _kit.RunAsync(services => RecipeRoundTrip.RunAsync(new TicketBoardsRecipeStep(services.GetRequiredService<ICatalogManager<global::CrestApps.OrchardCore.Boards.Models.Board>>()), step));
+        => _kit.RunAsync(services => RecipeRoundTrip.RunAsync(new TicketBoardsRecipeStep(services), step));
 
     private static global::CrestApps.OrchardCore.Boards.Services.IBoardService Boards(IServiceProvider services)
         => services.GetRequiredService<global::CrestApps.OrchardCore.Boards.Services.IBoardService>();

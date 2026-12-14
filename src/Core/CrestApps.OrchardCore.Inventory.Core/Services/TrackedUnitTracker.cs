@@ -281,7 +281,9 @@ public sealed class TrackedUnitTracker : IStockUnitTracker, IPurchaseOrderReceip
 public static class StockTrackingServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the tracked unit store, manager and handler, the tracker of issues and receipts, and the issue of stock.
+    /// Registers the tracked unit store and manager, the tracker of issues and receipts, and the issue of stock. The
+    /// feature that imports tracked units registers their rules (<c>TrackedUnitHandler</c>), so a recipe and the editor
+    /// check the same set.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -290,7 +292,6 @@ public static class StockTrackingServiceCollectionExtensions
         services.TryAddScoped<TrackedUnitStore>();
         services.TryAddScoped<TrackedUnitManager>();
         services.TryAddScoped<CrestApps.Core.Services.ICatalogManager<TrackedUnit>>(serviceProvider => serviceProvider.GetRequiredService<TrackedUnitManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.Core.Services.ICatalogEntryHandler<TrackedUnit>, TrackedUnitHandler>());
         services.TryAddScoped<TrackedUnitTracker>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IStockUnitTracker, TrackedUnitTracker>(serviceProvider => serviceProvider.GetRequiredService<TrackedUnitTracker>()));
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IPurchaseOrderReceiptHandler, TrackedUnitTracker>(serviceProvider => serviceProvider.GetRequiredService<TrackedUnitTracker>()));

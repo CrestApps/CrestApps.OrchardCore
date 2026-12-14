@@ -357,6 +357,7 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
 
         // The catalog rules the module features register with their recipe steps.
         services.AddScoped<ICatalogEntryHandler<LateFeePolicy>, LateFeePolicyHandler>();
+        services.AddScoped<ICatalogEntryHandler<BillingPostingRule>, BillingPostingRuleHandler>();
         services.AddScoped<ICatalogEntryHandler<UsageMeter>, UsageMeterHandler>();
         services.AddScoped<ICatalogEntryHandler<RecurringPlan>, RecurringPlanHandler>();
         services.AddScoped<ICatalogEntryHandler<CrestApps.OrchardCore.ExchangeRates.Models.ExchangeRate>, CrestApps.OrchardCore.ExchangeRates.Core.Services.ExchangeRateHandler>();

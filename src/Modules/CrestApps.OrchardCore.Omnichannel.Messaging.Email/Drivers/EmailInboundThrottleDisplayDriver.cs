@@ -3,10 +3,8 @@ using CrestApps.OrchardCore.Omnichannel.Core;
 using CrestApps.OrchardCore.Omnichannel.Core.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models;
 using CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels;
-using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Drivers;
 
@@ -16,13 +14,6 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Drivers;
 /// </summary>
 internal sealed class EmailInboundThrottleDisplayDriver : DisplayDriver<OmnichannelChannelEndpoint>
 {
-    internal readonly IStringLocalizer S;
-
-    public EmailInboundThrottleDisplayDriver(IStringLocalizer<EmailInboundThrottleDisplayDriver> stringLocalizer)
-    {
-        S = stringLocalizer;
-    }
-
     public override IDisplayResult Edit(OmnichannelChannelEndpoint endpoint, BuildEditorContext context)
     {
         if (!IsEmailAddress(endpoint))
@@ -52,22 +43,16 @@ internal sealed class EmailInboundThrottleDisplayDriver : DisplayDriver<Omnichan
 
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
-        if (model.MaxMessages < 0 || model.MaxMessages > EmailInboundThrottleSettings.MaxAllowed)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.MaxMessages), S["Allow between 0 and {0} emails; 0 turns the limit off.", EmailInboundThrottleSettings.MaxAllowed]);
-        }
-
-        if (model.MaxMessages > 0 && (model.WindowMinutes < 1 || model.WindowMinutes > EmailInboundThrottleSettings.MaxWindowMinutes))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.WindowMinutes), S["The window is between 1 and {0} minutes.", EmailInboundThrottleSettings.MaxWindowMinutes]);
-        }
-
         var settings = endpoint.TryGet<EmailAddressSettings>(out var stored) ? stored : new EmailAddressSettings();
 
+        // The values are kept as typed, so the address's rules (EmailAddressSettingsRule) refuse a limit or a window out
+        // of range. The window only counts while the limit is on, so an unused one is brought into range instead.
         settings.InboundThrottle = new EmailInboundThrottleSettings
         {
-            MaxMessages = Math.Clamp(model.MaxMessages, 0, EmailInboundThrottleSettings.MaxAllowed),
-            WindowMinutes = Math.Clamp(model.WindowMinutes, 1, EmailInboundThrottleSettings.MaxWindowMinutes),
+            MaxMessages = model.MaxMessages,
+            WindowMinutes = model.MaxMessages > 0
+                ? model.WindowMinutes
+                : Math.Clamp(model.WindowMinutes, 1, EmailInboundThrottleSettings.MaxWindowMinutes),
         };
 
         endpoint.Put(settings);

@@ -1,4 +1,6 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Core.Indexes;
+using CrestApps.OrchardCore.AI.Suggestions.Core.Services;
 using CrestApps.OrchardCore.AI.Suggestions.Drivers;
 using CrestApps.OrchardCore.AI.Suggestions.Migrations;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
@@ -11,6 +13,7 @@ using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DataSources;
@@ -34,6 +37,7 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(AISuggestionsConstants.CollectionName));
         services.AddAISuggestionsCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AISuggestion>, AISuggestionHandler>());
         services.AddIndexProvider<AISuggestionIndexProvider>();
         services.AddDataMigration<AISuggestionsMigrations>();
         services.AddPermissionProvider<AISuggestionsPermissionsProvider>();

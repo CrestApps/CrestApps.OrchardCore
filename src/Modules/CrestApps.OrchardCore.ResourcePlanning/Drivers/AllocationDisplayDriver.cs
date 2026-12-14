@@ -142,18 +142,9 @@ internal sealed class AllocationDisplayDriver : DisplayDriver<Allocation>
         allocation.WorkRoleId = string.IsNullOrWhiteSpace(person.WorkRoleId) ? null : person.WorkRoleId;
         _state.AssignWorkItem = person.AssignWorkItem;
 
-        if (hours.StartDate is null)
-        {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(hours.StartDate), S["Choose the first day."]);
-        }
-
-        if (hours.EndDate is null)
-        {
-            context.Updater.ModelState.AddModelError(Prefix + "." + nameof(hours.EndDate), S["Choose the last day."]);
-        }
-
+        // A day left empty stays unset, so the allocation's rules ask for it.
         allocation.StartDate = hours.StartDate ?? default;
-        allocation.EndDate = hours.EndDate ?? hours.StartDate ?? default;
+        allocation.EndDate = hours.EndDate ?? default;
         allocation.MinutesPerDay = hours.ByDay ? CapacityProfileDisplayDriver.Minutes(hours.HoursPerDay) : null;
         allocation.TotalMinutes = hours.ByDay ? null : CapacityProfileDisplayDriver.Minutes(hours.TotalHours);
         allocation.Kind = hours.Kind;

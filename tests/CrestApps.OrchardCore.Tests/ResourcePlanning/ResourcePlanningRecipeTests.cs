@@ -73,6 +73,33 @@ public sealed class ResourcePlanningRecipeTests
         Assert.Equal(sourceAllocations.Select(Allocation), targetAllocations.Select(Allocation));
     }
 
+    [Theory]
+    [InlineData(null, "2026-12-11", "StartDate")]
+    [InlineData("2026-12-07", null, "EndDate")]
+    public async Task AnAllocationWithoutItsFirstOrLastDay_IsRefused_FromARecipeAsFromTheEditor(string start, string end, string member)
+    {
+        // Arrange: the editor leaves a day it wasn't given unset, so the allocation's rules ask for it.
+        await using var kit = await ResourcePlanningKit.CreateAsync();
+
+        // Act
+        var result = await kit.RunAsync(async services =>
+        {
+            var allocations = services.GetRequiredService<ICatalogManager<Allocation>>();
+            var allocation = await allocations.NewAsync();
+
+            allocation.StaffMemberId = "ana";
+            allocation.StartDate = start is null ? default : DateOnly.Parse(start, System.Globalization.CultureInfo.InvariantCulture);
+            allocation.EndDate = end is null ? default : DateOnly.Parse(end, System.Globalization.CultureInfo.InvariantCulture);
+            allocation.MinutesPerDay = 60;
+
+            return await allocations.ValidateAsync(allocation);
+        });
+
+        // Assert
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Errors, error => error.MemberNames.Contains(member));
+    }
+
     private static Task<(IReadOnlyList<CapacityProfile> Profiles, IReadOnlyList<Allocation> Allocations)> ReadAsync(ResourcePlanningKit kit)
         => kit.RunAsync<(IReadOnlyList<CapacityProfile>, IReadOnlyList<Allocation>)>(async services => (
             [.. (await services.GetRequiredService<ICatalogManager<CapacityProfile>>().GetAllAsync()).OrderBy(profile => profile.ItemId, StringComparer.Ordinal)],

@@ -120,6 +120,8 @@ public sealed class AgreementEntitlementsStepTests
             services =>
             {
                 services.AddAgreementsCore();
+                services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
+                services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                 services.AddSingleton(Mock.Of<IClock>(value => value.UtcNow == AgreementFixtures.MigrationNow));
                 services.AddSingleton<IAgreementShapeState, InMemoryShapeState>();
                 services.AddScoped<AgreementEntitlementsStep>();

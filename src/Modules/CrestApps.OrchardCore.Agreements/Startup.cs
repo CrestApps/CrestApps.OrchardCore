@@ -43,6 +43,11 @@ public sealed class Startup : StartupBase
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(AgreementsConstants.CollectionName));
         services.AddAgreementsCore();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>());
+
+        // Lets the features that extend agreements, such as Agreements Billing, hear about a saved agreement.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Agreement>, AgreementObserversHandler>());
         services.AddPermissionProvider<AgreementsPermissionsProvider>();
         services.AddIndexProvider<AgreementIndexProvider>();
         services.AddIndexProvider<AgreementTypeIndexProvider>();

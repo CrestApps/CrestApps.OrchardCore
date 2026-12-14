@@ -1,5 +1,7 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Rates.Core.Indexes;
+using CrestApps.OrchardCore.Rates.Core.Services;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
@@ -46,6 +48,8 @@ internal sealed class RatesKit : IAsyncDisposable
             services =>
             {
                 services.AddRatesCore();
+                services.AddScoped<ICatalogEntryHandler<WorkRole>, WorkRoleHandler>();
+                services.AddScoped<ICatalogEntryHandler<RateCard>, RateCardHandler>();
                 services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
                 services.AddSingleton(clock.Object);
                 services.AddSingleton(stages.Object);

@@ -183,6 +183,7 @@ public sealed class SoftwareStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddSoftwareLicensesCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<SoftwareLicense>, SoftwareLicenseHandler>());
         services
             .AddIndexProvider<SoftwareLicenseIndexProvider>()
             .AddIndexProvider<SoftwareLicenseAssetIndexProvider>()

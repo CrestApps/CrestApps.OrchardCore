@@ -36,6 +36,15 @@ public interface IAgreementObserver
         => Task.CompletedTask;
 
     /// <summary>
+    /// Called after an agreement is saved with changes, by the editor, a recipe or a service.
+    /// </summary>
+    /// <param name="agreement">The agreement, as saved.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    Task OnUpdatedAsync(Agreement agreement, CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
+    /// <summary>
     /// Called after an agreement is renewed.
     /// </summary>
     /// <param name="agreement">The renewed agreement.</param>

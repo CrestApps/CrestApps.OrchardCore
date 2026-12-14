@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Diagnostics;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Tickets.Core;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
+using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Reports.DataSources;
 using CrestApps.OrchardCore.Tickets.Services;
@@ -38,6 +39,8 @@ public sealed class RecurringStartup : StartupBase
         services.AddDataMigration<RecurringTicketsMigrations>()
             .AddIndexProvider<RecurringTicketScheduleIndexProvider>();
         services.AddRecurringTickets();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecurringTicketSchedule>, TicketSettingsRecordHandler<RecurringTicketSchedule>>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecurringTicketSchedule>, RecurringTicketScheduleHandler>());
         services.AddDisplayDriver<RecurringTicketSchedule, RecurringTicketScheduleDisplayDriver>();
         services.AddPermissionProvider<RecurringTicketsPermissionProvider>();
         services.AddNavigationProvider<RecurringTicketsAdminMenu>();

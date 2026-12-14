@@ -102,6 +102,8 @@ public sealed class AgreementTypesTests
             services =>
             {
                 services.AddAgreementsCore();
+                services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
+                services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                 services.AddScoped<ICatalogEntryHandler<Agreement>, AgreementHandler>();
                 services.AddSingleton(Mock.Of<IClock>(value => value.UtcNow == AgreementsTests.Noon));
                 services.AddSingleton<INumberSequence, InMemoryNumberSequence>();

@@ -1,5 +1,4 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -25,8 +24,6 @@ public static class TicketTemplatesServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<ICatalog<TicketTemplate>, TicketSettingsStore<TicketTemplate, TicketTemplateIndex>>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketTemplate>, TicketSettingsRecordHandler<TicketTemplate>>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketTemplate>, TicketTemplateHandler>());
         services.TryAddScoped<ITicketTemplateService, DefaultTicketTemplateService>();
 
         // A service catalog category's fulfilment opens its template's child tickets under an approved request.

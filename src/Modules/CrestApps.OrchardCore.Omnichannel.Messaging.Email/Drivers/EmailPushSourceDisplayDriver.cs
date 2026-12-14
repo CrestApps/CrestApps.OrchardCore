@@ -8,7 +8,6 @@ using CrestApps.OrchardCore.Omnichannel.Messaging.Email.ViewModels;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
-using OrchardCore.Mvc.ModelBinding;
 
 namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Drivers;
 
@@ -78,12 +77,7 @@ internal sealed class EmailPushSourceDisplayDriver : DisplayDriver<OmnichannelCh
         var settings = endpoint.TryGet<EmailAddressSettings>(out var stored) ? stored : new EmailAddressSettings();
         var topic = string.IsNullOrWhiteSpace(model.GmailTopicName) ? null : model.GmailTopicName.Trim();
 
-        // Read after the main editor's update: the mode it saved decides what this one requires.
-        if (settings.InboundMode == EmailInboundMode.Gmail && (topic is null || !topic.StartsWith("projects/", StringComparison.Ordinal) || !topic.Contains("/topics/", StringComparison.Ordinal)))
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.GmailTopicName), S["Enter the full name of the Pub/Sub topic, such as projects/my-project/topics/support-inbox."]);
-        }
-
+        // The address's rules (EmailAddressSettingsRule) refuse Gmail without a full Pub/Sub topic name.
         settings.Gmail ??= new EmailGmailSettings();
         settings.Gmail.TopicName = topic;
         endpoint.Put(settings);
