@@ -13,7 +13,11 @@ technical_manual:
 
 <YouTube video="contact-center-ai-outbound-calls" title="Video overview of AI outbound calls: the profile, the subject, the automatic load, screening, what the agent does and how to review it" />
 
-This page is about conversations the AI starts. To have the AI answer the calls and texts customers send to your numbers, see [Let the AI answer incoming calls](#let-the-ai-answer-incoming-calls) and [Let the AI answer incoming texts](#let-the-ai-answer-incoming-texts).
+This page is about conversations the AI starts. To have the AI answer the calls and texts customers send to your numbers, see [Let the AI answer incoming calls](#let-the-ai-answer-incoming-calls), [Let the AI answer incoming texts](#let-the-ai-answer-incoming-texts) and [Let the AI answer incoming email](#let-the-ai-answer-incoming-email).
+
+For email, this video follows the whole path:
+
+<YouTube video="omnichannel-email-ai-automation" title="Video of letting the AI answer and write email" />
 
 An **automatic** activity load creates activities that an **AI profile** works by itself: it sends the opening text (or places the call), holds the conversation, and completes the activity with a disposition and a summary. If the subject allows it, the AI hands the customer to a live agent.
 
@@ -126,6 +130,26 @@ A text goes to people instead, in the shared inbox and with the entry point's au
 - the chosen AI profile was deleted.
 
 This needs the **SMS Omnichannel Automation** and **SMS Messaging Channel** features, which add **AI agent** to the **Route to** list of text entry points.
+
+## Let the AI answer incoming email
+
+Email works the same way as texts. Set the AI profile on the address's **email entry point**, and the AI takes the customer's first email itself.
+
+<YouTube video="omnichannel-email-ai-automation" title="Video of making the profile and routing an email address to it" start={90} end={213} />
+
+1. Enable **Email Omnichannel Automation** under **Tools** → **Features**.
+2. Make the profile under **Artificial Intelligence** → **Profiles**. **Add Profile**, pick the category **Email** and **Start** the **Customer care by email** starting point, then give it a title and a chat deployment. In the instructions, fill in the section **About the business**: the AI answers only from those facts and from what the customer tells it.
+3. Open **Interaction Center** → **Management** → **Inbound Entry Points** and edit (or add) the **Email** entry point that picks the address.
+4. On the **Routing** card, set **Route to** to **AI agent** and choose the profile under **AI agent**. Click **Save**.
+5. Give the address an inbound **Email** [subject](subjects.md) whose **Address** is that address, so the AI has dispositions to choose from and, if you allow it, someone to hand the customer to. Without one, the AI still answers, but the conversation never completes and cannot be handed over.
+
+While the entry point is open, the first email from a customer starts an automated conversation. The AI waits at least 15 seconds, in case another email follows, and answers in the same thread. The conversation does not appear in the messaging workspace unless the AI hands it to a person. To read it, open the contact, click **List Activities**, and under **Completed Activities** choose **Review AI Conversation**.
+
+An email goes to people instead, in the shared inbox, when the entry point is closed, a person already has an open conversation with the customer on that address, or the customer's last AI conversation on that address ended less than an hour ago.
+
+The AI can also write first. On **Load Activities**, **Add Activity Load**, choose **Automatic**, pick the subject, the campaign and the AI profile, set **Channel** to **Email** and **Address** to the address the opening emails come from, and optionally a **Re-engagement** cadence and **Business hours**. The load needs a **Record type**, such as **Contact**.
+
+This needs the **Email Omnichannel Automation** and **Email Messaging Channel** features, which add **AI agent** to the **Route to** list of email entry points. See the [Email channel](../omnichannel/email.md#automate-email-ai).
 
 ## AI options on an automatic load
 
