@@ -354,6 +354,13 @@ public sealed class BookingCapacityService
         }, freed: false, cancellationToken);
 
     /// <summary>
+    /// Counts the seats of a booking paid after its hold ran out, when its dates were full by then, as taken: the dates
+    /// show they're sold over capacity, and canceling the booking later gives the seats back.
+    /// </summary>
+    public Task SellOverCapacityAsync(Booking booking, CancellationToken cancellationToken = default)
+        => ChangeAsync(booking, slot => slot.Sold += booking.Seats, freed: false, cancellationToken);
+
+    /// <summary>
     /// Gives a booking's dates back: what it held, or, with <paramref name="sold"/>, what it took. Places that free up on a
     /// departure are offered to its date's waitlist.
     /// </summary>

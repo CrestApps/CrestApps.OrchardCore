@@ -17,6 +17,8 @@ The Mailchimp module keeps a [mailing list](mailing-lists.md) in a Mailchimp aud
 
 The screens are described in the User Manual: [Mailchimp](../user-manual/mailing-lists/mailchimp.md).
 
+<YouTube video="mailing-lists-mailchimp" title="Video of keeping a mailing list in Mailchimp" />
+
 :::caution Preview
 The feature is a preview: its Mailchimp client is tested against a mocked API only and hasn't been run against a real Mailchimp account yet. Try it on a test audience first.
 :::

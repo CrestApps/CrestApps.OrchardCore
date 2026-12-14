@@ -21,6 +21,8 @@ The Mailing Lists module keeps mailing lists and their members. A visitor, signe
 
 The module manages lists and members. It does not write or send newsletters. A list kept at an outside provider is sent from the provider's own tools. A local list can be sent through the [outreach engine](outreach.md) (see [Sending to a list](#sending-to-a-list)).
 
+<YouTube video="mailing-lists" title="Video of creating a mailing list and reading the Mailing Lists page" />
+
 The admin screens are described in the User Manual: [Mailing Lists](../user-manual/mailing-lists/index.md), [Members](../user-manual/mailing-lists/members.md), [Sign-up Form](../user-manual/mailing-lists/signup-form.md) and [Welcome Coupon](../user-manual/mailing-lists/welcome-coupon.md).
 
 ## Features
@@ -134,7 +136,7 @@ Opening the link changes nothing: the themed page (`MailingListVerify` shape) sh
 
 ## The e-mails
 
-The module sends three [templated e-mail](templated-emails.md) kinds in the `MailingLists` group, through the shared durable templated e-mail outbox (`ITemplatedEmailOutbox`), which retries a send the e-mail service did not take. Each e-mail's `Source` is `MailingListMember:{memberId}`, so an erasure deletes the stored e-mails of the member.
+The module sends three [templated e-mail](templated-emails.md) kinds in the `MailingLists` group, through the shared durable templated e-mail outbox (`ITemplatedEmailOutbox`, registered by the **E-mail Outbox** feature Mailing Lists depends on), which retries a send the e-mail service did not take. Each e-mail's `Source` is `MailingListMember:{memberId}`, so an erasure deletes the stored e-mails of the member.
 
 | Kind | Name in the editor | Sent when |
 | --- | --- | --- |
@@ -310,6 +312,8 @@ The form posts to `POST mailing-lists/subscribe/{widgetId}` (route `MailingListS
 
 ## Workflows
 
+<YouTube video="mailing-lists-workflows-and-campaigns" title="Video of the mailing list workflow tasks and events" start={75} end={210} />
+
 With Orchard Core Workflows on, the category **Mailing Lists** adds:
 
 | Activity | Kind | What it does |
@@ -450,7 +454,9 @@ The module registers the recipient policy `MailingListMembershipRecipientPolicy`
 
 ### Marketing campaigns
 
-With [Marketing](marketing.md) on (it needs commerce), a campaign can go to a mailing list instead of a segment. Mailing Lists registers the Outreach audience provider `MailingList` (`MailingListOutreachAudienceProvider`, an `IOutreachAudienceProvider`), and while it is there the campaign editor's **Audience** card shows **Send to** (**The customers of a segment** or **The members of a mailing list**) and a **Mailing list** select with the enabled lists. The campaign keeps `Campaign.AudienceKind` (`Segment`, also when empty for campaigns made before, or `MailingList`) and `Campaign.MailingListId`.
+<YouTube video="mailing-lists-workflows-and-campaigns" title="Video of sending a campaign to a mailing list" start={210} end={272} />
+
+With [Marketing](marketing.md) on (it needs commerce), a campaign can go to a mailing list instead of a segment. Mailing Lists registers the Outreach audience provider `MailingList` (`MailingListOutreachAudienceProvider`, an `IOutreachAudienceProvider`), and while it is there the campaign editor's **General** card shows **Send to** (**The customers of a segment** or **The members of a mailing list**) and a **Mailing list** select with the enabled lists. The campaign keeps `Campaign.AudienceKind` (`Segment`, also when empty for campaigns made before, or `MailingList`) and `Campaign.MailingListId`.
 
 - The campaign's outreach run uses the `MailingList` audience source with the list in the run's `MailingListId` property, `ConsentChannel = Email` and `ConsentPurpose = Marketing`. It goes to the list's subscribed members as the list is when each batch goes out, except addresses that stopped marketing e-mail.
 - Each e-mail's unsubscribe link has the scope `MailingList:{listId}`, so the e-mail preferences page unsubscribes the person from that list, and also offers **Stop All Marketing E-mail**.
@@ -463,6 +469,8 @@ The same audience provider lets the [Email Messaging Channel](../omnichannel/ema
 
 ### Reports
 
+<YouTube video="mailing-lists-import-and-reports" title="Video of a report on mailing list members and the deployment steps" start={191} end={285} />
+
 With Orchard Core's Data Pipelines Core (`OrchardCore.DataPipelines.Core`) on, the module adds the data source **Mailing lists** (`MailingLists`, `MailingListsReportDataSource`) with the data set **Mailing list members** (`MailingListMembers`, `MailingListMembersReportDataSet`). The Report Builder, its CSV and Excel exports, and the **Read a data source** step of data pipelines read it. Reading it needs **View the members of mailing lists** (`ViewMailingListMembers`).
 
 | Group | Fields |
@@ -474,6 +482,8 @@ The client address of the evidence of consent, the verification nonce and the pr
 
 ### Importing members
 
+<YouTube video="mailing-lists-import-and-reports" title="Video of importing mailing list members from a file" />
+
 With [Content Transfer](content-transfer.md) on, **Mailing list members** is an import target (`MailingListMembersImportTarget`, named `MailingLists.MailingListMember`) at `/Admin/import/contents/MailingLists.MailingListMember`, offered in the **Import** menu to people with **Manage the members of mailing lists**.
 
 | Column | Also read from | What it holds |
@@ -483,7 +493,7 @@ With [Content Transfer](content-transfer.md) on, **Mailing list members** is an 
 | `Name` | `FullName` | The person's name, optional. |
 | `Status` | | `Subscribed` (the default when empty) or `Pending`. |
 | `Source` | `SourceName`, `SignUpPlace` | Where the person signed up, such as `trade-fair`, optional. A member keeps the first one it was given. |
-| `Tags` | | The member's tags, separated by commas or semicolons, optional. They are added to the member's own. |
+| `Tags` | | The member's tags, separated by commas or semicolons, optional. They are added to the member's own, and the list's provider adds them to the list's own tags (the import page says so). |
 
 Each row goes through `SubscribeAsync` as a silent import (`Source = Import`), so it sends no e-mail and gives no welcome offer. The evidence of consent names the file and, as `AddedByUserId`, the user who uploaded it. An import never subscribes an address that is `Unsubscribed` or `Cleaned` on the list, or `Pending` again after it left, or that asked to stop all marketing e-mail (an `Email` opt-out with the `Marketing` purpose): its row is refused with the reason. A pending member gets a confirmation e-mail only when an admin sends one from the members page, and is deleted when it is not confirmed in time. To export members, use the Reports data set above.
 

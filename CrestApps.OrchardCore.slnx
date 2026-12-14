@@ -214,6 +214,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.MailingLists/CrestApps.OrchardCore.MailingLists.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.OrTools/CrestApps.OrchardCore.OrTools.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Outreach/CrestApps.OrchardCore.Outreach.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.EmailOutbox/CrestApps.OrchardCore.EmailOutbox.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Payroll/CrestApps.OrchardCore.Payroll.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Surveys/CrestApps.OrchardCore.Surveys.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Surveys.AI/CrestApps.OrchardCore.Surveys.AI.csproj" />

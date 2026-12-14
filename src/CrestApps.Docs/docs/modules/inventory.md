@@ -49,7 +49,8 @@ All of these live in the `Inventory` YesSql collection.
 - **`IInventoryLocationService.GetLocationsAsync()`** lists the locations in the order orders take units from them: the site's own, then those owned by other records, then any still in the settings; the default location, named *Main location* until it's renamed, is first when it isn't stored. `InventoryLocationService` also implements the Orders module's `IFulfillmentLocationProvider` with the site's own locations only, so Shipping offers them as a pickup location's **Stock comes from** and a van never fulfills an order.
 - **Reservations.**
   - `ReserveAsync(orderId, lines, expiresUtc)` holds every counted line or none: a line short of available units, on an item that doesn't allow backorders, returns a `StockShortage` and holds nothing. Uncounted products are skipped, and an item the order already holds isn't held again.
-  - `CommitAsync(orderId, lines)` sells what the order holds: `Reserved` and `OnHand` go down and a `Sold` movement records the order. A line with no hold left (expired, or the order was replaced) is sold anyway, and an item already sold for the order is skipped, so a retried completion sells nothing twice.
+  - `RenewHoldsAsync(orderId, lines, expiresUtc)` keeps an order's holds for a payment that's starting: holds still on time last until `expiresUtc`, and holds past their time are let go and held again only when the units are still there, all or none: a shortage holds none of what was let go and returns the `StockShortage`s.
+  - `CommitAsync(orderId, lines)` sells what the order holds: `Reserved` and `OnHand` go down and a `Sold` movement records the order. A line with no hold left (expired, or the order was replaced) is sold anyway, since the buyer paid, and the result's `Shortages` lists each such line that was short of available units, on an item that doesn't allow backorders: it's sold over what was left. An item already sold for the order is skipped, so a retried completion sells nothing twice.
   - `ReleaseAsync(orderId, reason)` releases what the order still holds. `ReleaseExpiredAsync(take)` releases holds past `ExpiresUtc`.
 - **Units of work.** Every method works in the caller's YesSql session and is committed with the caller's work.
   - Stock items are concurrency-checked: when two changes to one item race, the later commit throws `ConcurrencyException` and keeps nothing.
@@ -115,13 +116,15 @@ With Product Listing on, `InventorySearchDocumentContributor` writes the built-i
 With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties stock to orders:
 
 - **Created:** reserves the order's lines for `HoldMinutes`. A shortage refuses the order with a message for the buyer: *Only 1 of Mug left. Lower the quantity to check out.* or *Mug is out of stock. Remove it to check out.*
-- **Paid:** sells them in the checkout's own unit of work. A concurrent change to the same item rolls the completion back, and the checkout's reconciliation sweep retries it.
+- **Paid:** sells them in the checkout's own unit of work. A concurrent change to the same item rolls the completion back, and the checkout's reconciliation sweep retries it. A line sold over what was left (its hold ran out and the units were bought or counted away meanwhile) is reported with `OrderPaidContext.ReportOversold`, so Orders notes the order and tells staff (see [Carts and Orders](carts-and-orders.md)).
 - **Canceled:** releases them, and when the store asks, puts back what a paid order sold.
 - **Refunded:** when the store refunds everything and asks for it, puts back what the order sold.
 - **Lines changed** (a store's draft order edited): releases the old hold and holds the new lines for `HoldMinutes`, all or none; a shortage refuses the change and keeps the old lines.
 - **Returned** (the Orders module's Returns feature): puts the lines the store ticked back into stock, bundles as their parts, at the location chosen or where they were sold from.
 
 `IInventoryService.RestockAsync(orderId, reason, actor)` returns an order's sold units to stock with a `Returned` movement per item, once: the reservation is marked `Returned`, so asking again changes nothing. `RestockAsync(orderId, lines, locationId, reason, actor)` returns some units, never more of an item than the order bought and hasn't returned yet (`StockReservation.ReturnedQuantity`), and returns how many went back.
+
+**Before the buyer pays**, `InventoryHoldPaymentGate` (an `ICheckoutPaymentGate`, with Checkout on) renews the order's holds for `HoldMinutes` with `RenewHoldsAsync`, before any provider is charged. When a hold ran out and its units are gone, the payment is refused with *The time we held your items for ran out, and they're no longer all available. Mug is out of stock. You weren't charged.* A paid or canceled order is left alone.
 
 `ExpiredStockHoldsBackgroundTask` releases expired holds every five minutes, up to 500 per run. The cart's **Checkout** commits the order, and what it holds, before the checkout starts, and turns a concurrency conflict into *Someone else is buying the same items right now.* An item's admin page lists the orders holding it.
 

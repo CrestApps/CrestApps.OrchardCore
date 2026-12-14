@@ -62,6 +62,7 @@
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.YesSql.Core\CrestApps.OrchardCore.YesSql.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Consent\CrestApps.OrchardCore.Consent.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.EmailOutbox\CrestApps.OrchardCore.EmailOutbox.csproj" PrivateAssets="none" />
   </ItemGroup>
 
 </Project>

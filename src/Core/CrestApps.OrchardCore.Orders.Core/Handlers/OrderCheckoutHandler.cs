@@ -238,7 +238,42 @@ public sealed class OrderCheckoutHandler : CheckoutHandlerBase
             await handler.PaidAsync(paid);
         }
 
+        if (paid.Oversold.Count > 0)
+        {
+            await ReportOversoldAsync(order, paid.Oversold);
+        }
+
         await RemoveBoughtLinesAsync(order);
+    }
+
+    // The sale stands, since the buyer paid: the order says what it was sold over capacity, and staff hear about it so
+    // they can refund the buyer or make room.
+    private async Task ReportOversoldAsync(Order order, IReadOnlyList<string> items)
+    {
+        var list = string.Join("; ", items);
+
+        // Saved with the note in this unit of work: what tells staff afterwards checks it, so a completion that's
+        // rolled back tells nobody.
+        order.OversoldUtc = _clock.UtcNow;
+
+        _logger.LogWarning("Order '{OrderNumber}' was paid after what it held was taken by someone else, so it's sold over capacity: {Items}.", order.OrderNumber, list);
+
+        await _orderService.AddNoteAsync(order, S["Paid after its hold ended, when this was no longer available: {0}. It's sold over capacity, so refund the buyer or make room.", list], OrderNoteKind.Event, authorName: null);
+
+        var context = new OrderOversoldContext(order, items);
+
+        foreach (var handler in _orderHandlers)
+        {
+            try
+            {
+                await handler.OversoldAsync(context);
+            }
+            catch (Exception ex)
+            {
+                // Telling staff must not undo a sale the buyer paid for.
+                _logger.LogError(ex, "A handler failed to report that order '{OrderNumber}' is sold over capacity.", order.OrderNumber);
+            }
+        }
     }
 
     public override Task FailedAsync(CheckoutFlowFailedContext context)

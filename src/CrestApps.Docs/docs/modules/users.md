@@ -71,6 +71,8 @@ Grants are kept on the user's account (`UserRoleGrants`), so no table is added. 
 
 The **User Audiences** feature (`CrestApps.OrchardCore.Users.Audiences`) lets administrators define audiences, groups of people chosen by rules, that other features target, such as required learning. **Content** → **User Audiences** lists them beside the audiences modules register in code (`IUserAudienceProvider`, such as `Staff`), shows the people in each one, and edits the ones administrators define. Its permission is `ManageUserAudiences`.
 
+<YouTube video="staff-user-audiences" title="Video of adding a user audience" start={79} end={119} />
+
 An audience has a technical name that never changes, a name, a description, a join (a person matches every rule, or any one) and rules. A rule is a rule source with the values chosen (a person matches any of them) and, for some sources, a number.
 
 | Rule source | Registered by | Matches |

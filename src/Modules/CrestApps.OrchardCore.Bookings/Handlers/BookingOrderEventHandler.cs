@@ -30,8 +30,9 @@ internal sealed class BookingOrderEventHandler : OrderEventHandlerBase
         }
     }
 
+    // A booking paid after its hold ran out, whose dates are full now, is reported so staff are told.
     public override Task PaidAsync(OrderPaidContext context, CancellationToken cancellationToken = default)
-        => Bookings.ConfirmPaidAsync(context.Order, cancellationToken);
+        => Bookings.ConfirmPaidAsync(context.Order, context.ReportOversold, cancellationToken);
 
     public override Task CanceledAsync(OrderCanceledContext context, CancellationToken cancellationToken = default)
         => Bookings.ReleaseOrderAsync(context.Order, BookingStatus.Canceled, cancellationToken);

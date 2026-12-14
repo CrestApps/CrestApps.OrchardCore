@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Checkout;
+using CrestApps.OrchardCore.Checkout.Services;
 using CrestApps.OrchardCore.Commerce.Webhooks;
 using CrestApps.OrchardCore.Webhooks;
 using CrestApps.OrchardCore.ContentTransfer;
@@ -103,6 +105,17 @@ public sealed class Startup : StartupBase
         services.AddPermissionProvider<InventoryPermissionsProvider>();
         services.AddNavigationProvider<InventoryAdminMenu>();
     }
+}
+
+/// <summary>
+/// Checks an order's stock again before its payment starts, so a buyer whose hold ran out isn't charged for units that
+/// were sold since.
+/// </summary>
+[RequireFeatures(OrderConstants.Features.Orders, CheckoutConstants.Features.Area)]
+public sealed class CheckoutStartup : StartupBase
+{
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddScoped<ICheckoutPaymentGate, InventoryHoldPaymentGate>();
 }
 
 /// <summary>

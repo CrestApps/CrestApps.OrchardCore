@@ -109,11 +109,13 @@ Required learning can require a certification too: see the **Certification held*
 
 ## Issued certificates
 
+<YouTube video="skills-issued-certificates" title="Video of issued certificates: numbering, templates, verification, withdrawing and automation" />
+
 The site can issue certificates itself, numbered and provable in public, instead of only recording certificates someone else issued.
 
 - **`ICertificateIssuer`** (`IssueAsync`, `RenewAsync`, `RevokeAsync`, `FindByVerificationCodeAsync`) creates a record with `Source`, `SourceId` and an evidence summary, a number from `INumberSequence` when the certification says so (prefix and six digits, after any hand-recorded number with the same prefix), and a 16-character verification code (80 random bits, separate from the number). Issuing is idempotent: one certificate per certification, source and source id (a revoked one does not count), and one renewal per certificate, under a lock, committed inside it.
 - A **renewal** is a new record linked both ways (`PreviousRecordId`, `RenewedByRecordId`); the old one keeps its dates. The daily check sends no reminder for a renewed certificate and expires it quietly.
-- **Revocation** records the reason, who and when, without touching the notes. A certificate the site issued is withdrawn, never edited or deleted.
+- **Revocation** records the reason, who and when, without touching the notes. A certificate the site issued is withdrawn, never edited or deleted. The admin calls the action **Withdraw** and shows the badge **Withdrawn**; the public verification page calls the same state **Revoked**.
 - **`ICertificationRecordObserver`** (issued, renewed, revoked) runs after the commit; workflows (Certificate Issued, Renewed, Revoked events) and webhooks (`skills.certificate.issued`, `.renewed`, `.revoked`, without the code) listen.
 
 The **Skills: Issued Certificates** feature (`CrestApps.OrchardCore.Skills.IssuedCertificates`) prints and proves them:
@@ -230,12 +232,28 @@ The **Skills and certifications** deployment step exports every skill, certifica
 
 ## Import skills from a file
 
-With [Content Transfer](./content-transfer) on, skills and competency frameworks are a ContentTransfer import target (`SkillsImportTarget`, named `Skills.Skill`, checked by **Manage skills and certifications** (`ManageSkills`); see [Import targets that are not content types](./content-transfer#import-targets-that-are-not-content-types)). They share its background run, progress, pause and resume, and file of failed rows. The **Import** button on **Content** → **Skills** opens the import (`/Admin/import/contents/Skills.Skill`); it shows only when ContentTransfer is on. The columns are `Name`, `Category`, `Description` and `Enabled`. `SkillImportRowReader` (Skills.Core) reads each row and `SkillImporter` saves it:
+<YouTube video="skills-import" title="Video of importing skills and competency frameworks" />
+
+With [Content Transfer](./content-transfer) on, skills and competency frameworks are a ContentTransfer import target (`SkillsImportTarget`, named `Skills.Skill`, checked by **Manage skills and certifications** (`ManageSkills`); see [Import targets that are not content types](./content-transfer#import-targets-that-are-not-content-types)). They share its background run, progress, pause and resume, and file of failed rows. The **Import** button on **Content** → **Skills** opens the import (`/Admin/import/contents/Skills.Skill`); it shows only when ContentTransfer is on. The Bulk Import row of the run shows the target by that technical name, `Skills.Skill`, as its content type. The columns are `Name`, `Category`, `Description` and `Enabled`. `SkillImportRowReader` (Skills.Core) reads each row and `SkillImporter` saves it:
 
 - A **Moodle competency framework export** (Moodle's *Export competency framework*, known by its `isframework` column): the framework row's short name is the category, and each competency becomes a skill named by its short name (or ID number), its description made plain text. Nested competencies (`parentidnumber`) are imported flat.
 - A **plain file** with a `Name` column and optional `Category`, `Description` and `Enabled` columns, in any case.
 
 Skills are matched by name in any case. A new name adds a skill; a known one in the same category, or with none, is updated (an empty cell keeps the value); a known one in another category, and a name repeated in the same batch, fail with the reason, and are listed in the failed-rows file. Importing a file again changes nothing. The framework of a Moodle export is kept on the import between batches, so a resumed import keeps it. Learning shows skills as competencies and categories as competency frameworks; see [Learning Certifications](./learning-certifications#competencies).
+
+## User audience rules
+
+With User Audiences on, the module adds two rules to the audience editor: **Holds a skill** (the skills of the person or of their staff record) and **Holds a valid certification** (a certificate valid today, of the certification types chosen). Within a rule a person matches any value chosen.
+
+<YouTube video="staff-user-audiences" title="Video of the audience rules that Teams and Skills add" start={119} end={158} />
+
+## AI tools
+
+<YouTube video="staff-and-skills-ai-agents" title="Video of asking the Skills Agent about skills and certificates" start={223} end={273} />
+
+The module registers the **Skills Agent** (`skills-agent`) and twelve tools in the **Skills** group: List Skills, Save Skill, Delete Skill, Save Certification Type, Delete Certification Type, Get Person's Skills, Save Skill Assignment, Find Skill Holders, List Certificates, Save Certificate, Set Certificate Status and Delete Certificate. Tick the agent on the **Capabilities** tab of an AI profile and the profile has all of them; the tools of a ticked agent are hidden from the tool list, with a note that counts them. Each tool checks the permission of its Skills page for the person who asks, and the destructive ones (the deletes) ask the person to allow the action first. The tools that give a skill or record a certificate take the person as a user id, user name or e-mail, or a staff member id; a name alone is not found. A skill that requires a certification is given, but the answer says it does not count until the person holds a valid certificate; a certificate recorded by an assistant starts as **Pending check** until it is marked checked.
+
+The permission **Access AI agent - Skills Agent** lets the people of a role use the agent; **Access any AI agent** implies it.
 
 ## Reports
 

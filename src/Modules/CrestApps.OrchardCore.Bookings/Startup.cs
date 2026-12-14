@@ -86,6 +86,9 @@ public sealed class Startup : StartupBase
 
         // A deposit now, and the rest owed and charged to the same card later.
         services.AddScoped<ICheckoutTenderProvider, BookingBalanceTenderProvider>();
+
+        // Before a payment starts, a booking whose hold ran out takes its dates again, or the payment is refused.
+        services.AddScoped<ICheckoutPaymentGate, BookingHoldPaymentGate>();
         services.AddDisplayDriver<CheckoutFlow, BookingDepositCheckoutFlowDisplayDriver>();
         services.AddDisplayDriver<CheckoutFlow, BookingTravelersCheckoutFlowDisplayDriver>();
 
