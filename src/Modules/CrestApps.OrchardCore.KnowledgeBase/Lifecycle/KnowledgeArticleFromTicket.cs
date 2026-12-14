@@ -61,7 +61,19 @@ public sealed class KnowledgeArticleDrafts
     /// <param name="user">The agent.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The draft, or <see langword="null"/> when the user may not see the ticket or write articles.</returns>
-    public async Task<ContentItem> CreateFromTicketAsync(string ticketId, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+    public Task<ContentItem> CreateFromTicketAsync(string ticketId, ClaimsPrincipal user, CancellationToken cancellationToken = default)
+        => CreateFromTicketAsync(ticketId, user, null, cancellationToken);
+
+    /// <summary>
+    /// Writes the draft article of a ticket with a title, summary and body the agent confirmed, such as an accepted AI
+    /// suggestion.
+    /// </summary>
+    /// <param name="ticketId">The ticket.</param>
+    /// <param name="user">The agent.</param>
+    /// <param name="text">The article's text, or <see langword="null"/> for the ticket's subject and thread.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The draft, or <see langword="null"/> when the user may not see the ticket or write articles.</returns>
+    public async Task<ContentItem> CreateFromTicketAsync(string ticketId, ClaimsPrincipal user, KnowledgeArticleDraftText text, CancellationToken cancellationToken = default)
     {
         if (await _tickets.GetAsync(ticketId) is not { } ticket
             || !await _access.CanAsync(user, ticket, TicketOperation.ViewAssigned, cancellationToken))
@@ -77,12 +89,13 @@ public sealed class KnowledgeArticleDrafts
         }
 
         var part = ticket.GetOrCreate<TicketPart>();
-        var subject = ticket.DisplayText;
+        var subject = string.IsNullOrWhiteSpace(text?.Title) ? ticket.DisplayText : text.Title.Trim();
+        var summary = string.IsNullOrWhiteSpace(text?.Summary) ? subject : text.Summary.Trim();
 
         article.DisplayText = subject;
         article.Alter<global::OrchardCore.Title.Models.TitlePart>(title => title.Title = subject);
-        article.Alter<KnowledgeArticlePart>(articlePart => articlePart.Summary = subject);
-        var body = await BodyAsync(ticketId, cancellationToken);
+        article.Alter<KnowledgeArticlePart>(articlePart => articlePart.Summary = summary);
+        var body = string.IsNullOrWhiteSpace(text?.Body) ? await BodyAsync(ticketId, cancellationToken) : text.Body.Trim();
 
         article.Alter<global::OrchardCore.Markdown.Models.MarkdownBodyPart>(markdown => markdown.Markdown = body);
 
@@ -135,6 +148,14 @@ public sealed class KnowledgeArticleDrafts
         return text.ToString().Trim();
     }
 }
+
+/// <summary>
+/// The text of a draft article written from a ticket.
+/// </summary>
+/// <param name="Title">The title.</param>
+/// <param name="Summary">The summary.</param>
+/// <param name="Body">The body, as Markdown.</param>
+public sealed record KnowledgeArticleDraftText(string Title, string Summary, string Body);
 
 /// <summary>
 /// Creates an article from a ticket.

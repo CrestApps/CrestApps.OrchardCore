@@ -64,11 +64,14 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
             TicketSummaryKind.KindName => new TicketSummaryKind(reader, recorder, new PassThrough<TicketSummaryKind>()),
             TicketResolutionKind.KindName => new TicketResolutionKind(reader, sources, recorder, new PassThrough<TicketResolutionKind>()),
             TicketDraftReplyKind.KindName => new TicketDraftReplyKind(reader, sources, recorder, new PassThrough<TicketDraftReplyKind>()),
+            global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind.KindName => ArticleKind(ticketService.Object, access, timeline.Object, recorder, services),
             _ => new TicketTriageKind(reader, ticketService.Object, NoCategories(), Empty<TicketPriority>(), desks, authorization, recorder, services, new PassThrough<TicketTriageKind>()),
         };
 
         foreach (var ticket in tickets)
         {
+            // An article is written from a solved ticket.
+            ticket.Alter<TicketPart>(part => part.StatusCategory = TicketStatusCategory.Solved);
             await kind.SuggestAsync(new AISuggestionContext { SubjectId = ticket.ContentItemId, User = principal }, TestContext.Current.CancellationToken);
         }
 
@@ -91,6 +94,27 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
             TicketsPermissions.ForDesk(TicketOperation.Edit, desk).Name,
             TicketsPermissions.ForDesk(TicketOperation.Reply, desk).Name,
             TicketsPermissions.ForDesk(TicketOperation.Note, desk).Name);
+    }
+
+    // Article from a ticket (WP15-T04g): anyone may write articles here, so only the ticket access service decides.
+    private static global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind ArticleKind(ITicketService tickets, ITicketAccessService access, ITimelineService timeline, IAISuggestionService suggestions, IServiceProvider services)
+    {
+        var contentManager = new Mock<IContentManager>();
+        contentManager.Setup(value => value.NewAsync(It.IsAny<string>())).ReturnsAsync((string type) => new ContentItem { ContentType = type });
+
+        var authorization = new Mock<IAuthorizationService>();
+        authorization.Setup(value => value.AuthorizeAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<object>(), It.IsAny<IEnumerable<IAuthorizationRequirement>>()))
+            .ReturnsAsync(AuthorizationResult.Success());
+
+        return new global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind(
+            tickets,
+            access,
+            timeline,
+            contentManager.Object,
+            authorization.Object,
+            suggestions,
+            services,
+            new PassThrough<global::CrestApps.OrchardCore.KnowledgeBase.AI.Suggestions.KnowledgeArticleFromTicketKind>());
     }
 
     private static ITicketCategoryService NoCategories()
