@@ -43,6 +43,7 @@ internal static class IsolationProbes
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketSummaryKind.KindName);
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketResolutionKind.KindName);
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketDraftReplyKind.KindName);
+        yield return new AISuggestionTimeProbe();
     }
 
     /// <summary>

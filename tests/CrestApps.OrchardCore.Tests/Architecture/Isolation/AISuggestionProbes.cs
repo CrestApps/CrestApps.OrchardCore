@@ -140,7 +140,7 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
     /// <summary>
     /// Records what each suggestion was made for and every ticket its model input names.
     /// </summary>
-    private sealed class RecordingSuggestions : IAISuggestionService
+    internal sealed class RecordingSuggestions : IAISuggestionService
     {
         private readonly IReadOnlyCollection<string> _ids;
 
@@ -151,6 +151,8 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
 
         public List<string> Seen { get; } = [];
 
+        public List<string> Sources { get; } = [];
+
         public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
             => Task.FromResult(true);
 
@@ -158,6 +160,7 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
         {
             Seen.Add(request.Subject.Id);
             Seen.AddRange(request.Sources.Select(source => source.Id));
+            Sources.AddRange(request.Sources.Select(source => source.Id));
             Seen.AddRange(_ids.Where(id => request.Input?.Contains(id, StringComparison.Ordinal) == true));
 
             return Task.FromResult(new AISuggestionResult
@@ -173,7 +176,7 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
             => Task.FromResult(AISuggestionResult.Fail("Not used."));
     }
 
-    private sealed class PassThrough<T> : Microsoft.Extensions.Localization.IStringLocalizer<T>
+    internal sealed class PassThrough<T> : Microsoft.Extensions.Localization.IStringLocalizer<T>
     {
         public Microsoft.Extensions.Localization.LocalizedString this[string name]
             => new(name, name);
@@ -183,6 +186,66 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
 
         public IEnumerable<Microsoft.Extensions.Localization.LocalizedString> GetAllStrings(bool includeParentCultures)
             => [];
+    }
+}
+
+/// <summary>
+/// Time entry suggestions (WP15-T04e): every person asks for their day; the activity source returns the work of both
+/// sides' staff, so only the production filter keeps another person's records out.
+/// </summary>
+internal sealed class AISuggestionTimeProbe : IIsolationProbe
+{
+    public string Name => "AI suggestions: time entries";
+
+    public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+    {
+        var day = DateOnly.FromDateTime(CalendarTestHarness.Now);
+        var activity = new List<global::CrestApps.OrchardCore.TimeTracker.Services.TimeActivity>();
+
+        foreach (var side in new[] { IsolationWorld.SideA, IsolationWorld.SideB })
+        {
+            var letter = side.ToLowerInvariant();
+
+            foreach (var number in new[] { 1, 2, 3 })
+            {
+                activity.Add(new("staff-" + letter, "TicketReply", new RecordRef(TicketsConstants.RecordKind, $"ticket-{letter}{number}"), CalendarTestHarness.Now.AddHours(-number), null, "Reply"));
+            }
+        }
+
+        var source = new Mock<global::CrestApps.OrchardCore.TimeTracker.Services.ITimeActivitySource>();
+        source.Setup(value => value.ListAsync(It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>())).ReturnsAsync(activity);
+
+        var tracker = new Mock<global::CrestApps.OrchardCore.TimeTracker.Services.ITimeTrackerService>();
+        tracker.Setup(value => value.ListAsync(It.IsAny<global::CrestApps.OrchardCore.TimeTracker.Models.TimeEntryQuery>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        var stages = new Mock<global::CrestApps.OrchardCore.TimeTracker.Services.ITimeStageManager>();
+        stages.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IEnumerable<global::CrestApps.OrchardCore.TimeTracker.Models.TimeStage>>([]));
+
+        var zone = new Mock<global::OrchardCore.Modules.ITimeZone>();
+        zone.Setup(value => value.TimeZoneId).Returns("UTC");
+        var localClock = new Mock<global::OrchardCore.Modules.ILocalClock>();
+        localClock.Setup(value => value.GetLocalTimeZoneAsync()).ReturnsAsync(zone.Object);
+
+        var recorder = new AISuggestionTicketProbe.RecordingSuggestions([]);
+        var kind = new global::CrestApps.OrchardCore.TimeTracker.AI.Suggestions.TimeEntrySuggestionKind(
+            [source.Object],
+            tracker.Object,
+            stages.Object,
+            services.GetRequiredService<IAuthorizationService>(),
+            recorder,
+            localClock.Object,
+            services.GetRequiredService<global::OrchardCore.Modules.IClock>(),
+            new AISuggestionTicketProbe.PassThrough<global::CrestApps.OrchardCore.TimeTracker.AI.Suggestions.TimeEntrySuggestionKind>());
+
+        // A member of staff tracks their own time; a portal user doesn't.
+        var principal = user.Kind == IsolationUserKind.Staff
+            ? CalendarTestHarness.User(user.UserId, global::CrestApps.OrchardCore.TimeTracker.TimeTrackerPermissions.TrackOwnTime.Name)
+            : user.Principal;
+
+        await kind.SuggestAsync(new AISuggestionContext { SubjectId = day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), User = principal }, TestContext.Current.CancellationToken);
+
+        // The day itself is no account's record: only the records the work was on count.
+        return [.. recorder.Sources.Distinct(StringComparer.Ordinal)];
     }
 }
 
