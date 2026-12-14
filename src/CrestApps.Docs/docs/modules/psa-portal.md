@@ -18,6 +18,12 @@ The **PSA Portal** feature (`CrestApps.OrchardCore.Psa.Portal`, module `CrestApp
 | **Help Center** | `~/help` (Knowledge Base, when it is on) | Everyone |
 | **Approvals** | `~/portal/approvals` | Portal administrators |
 | **People** | `~/account/members` (Accounts: invite people, change their role, remove them) | Portal administrators |
+| **My Invoices** | `~/my-invoices` (Invoicing: the invoices billed to the account, to read, download and pay) | Portal administrators |
+| **Agreements** | `~/account/agreements` (Agreements: the account's agreements and the balance of each entitlement in its current period) | Everyone, with Agreements on |
+| **Projects** | `~/account/projects` (Project Portal: status, dates, milestones and change orders, which administrators approve or reject) | Everyone, with the Project Portal on |
+| **Quotes** | `~/my-estimates` (Invoicing Estimates: the estimates sent to the account; each opens on its signed page to accept, sign or decline) | Portal administrators, with Estimates on |
+
+The last four sections are registered by the portal's own startups when their feature is on (`[RequireFeatures]`); the pages belong to their modules: `MyAgreementsController` with `AgreementPortalService` (Agreements.Core), `ProjectPortalController` with `ProjectPortalService` (Projects.Core, feature `CrestApps.OrchardCore.Projects.Portal`), and `MyEstimatesController` with `EstimatePortalService` (Invoicing.Core). Each service reads the user's parties through `IPartyMembershipService`: agreements and projects of the accounts the user is a member of, estimates and change-order decisions only for billing access (an account's administrators). A record of another account is not found (404), drafts are never shown, and the portal models carry only what a customer may read: no prices of additions, costs, budget amounts, health comments, team or usage entries.
 
 A portal administrator is an account member with the **Admin** role (`AccountMembersPart`); `PsaPortalAccess.GetViewerAsync` reads it through `IAccountMemberService`.
 

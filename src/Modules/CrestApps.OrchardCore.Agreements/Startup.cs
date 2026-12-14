@@ -193,3 +193,14 @@ public sealed class BusinessHoursStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
         => services.AddScoped<IAgreementTimeWindow, BusinessHoursTimeWindow>();
 }
+
+/// <summary>
+/// Gives the accounting sync the prepaid revenue of block-hours and retainer agreements (PSA lane wp14).
+/// </summary>
+[RequireFeatures(AgreementsConstants.Features.Billing, CrestApps.OrchardCore.AccountingSync.AccountingSyncConstants.Features.AccountingSync)]
+public sealed class AccountingSyncStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddPrepaidRevenueSource<CrestApps.OrchardCore.Agreements.Billing.AgreementPrepaidRevenueSource>();
+}

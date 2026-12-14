@@ -33,6 +33,8 @@ public sealed class IsolationTests
         var organizationA = await ListAsync(world, new IsolationProbes.PortalTicketListProbe(organization: true), "portal-a");
         var invoicesB = await ListAsync(world, new IsolationProbes.MyInvoicesProbe(), "portal-b");
         var agreementsB = await ListAsync(world, new IsolationProbes.AccountAgreementsTabProbe(), "staff-b");
+        var portalAgreementsA = await ListAsync(world, new IsolationProbes.PortalAgreementsProbe(), "portal-a");
+        var portalProjectsB = await ListAsync(world, new IsolationProbes.PortalProjectsProbe(), "portal-b");
 
         // Assert
         Assert.Equal(["ticket-a1", "ticket-a2", "ticket-a3"], staffA.Order(StringComparer.Ordinal));
@@ -40,6 +42,8 @@ public sealed class IsolationTests
         Assert.Equal(["ticket-a1", "ticket-a2", "ticket-a3"], organizationA.Order(StringComparer.Ordinal));
         Assert.Equal(["invoice-b1"], invoicesB);
         Assert.Equal(["agreement-b1", "agreement-b2"], agreementsB.Order(StringComparer.Ordinal));
+        Assert.Equal(["agreement-a1"], portalAgreementsA);
+        Assert.Equal(["project-b1", "project-b2"], portalProjectsB.Order(StringComparer.Ordinal));
     }
 
     private static Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IIsolationProbe probe, string userId)

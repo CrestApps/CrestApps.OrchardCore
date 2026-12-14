@@ -75,7 +75,9 @@ public sealed class PsaTestHost : IAsyncLifetime
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Configuration["OrchardCore:OrchardCore_Documents:CheckConcurrency"] = bool.FalseString;
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
-        builder.Services.AddOrchardCms();
+        builder.Services.AddOrchardCms()
+            // The accounting package of the accounting sync tests: present in every tenant, used only where chosen.
+            .ConfigureServices(services => services.AddAccountingProvider<IntegrationAccountingProvider>());
         builder.Services.Configure<ShellOptions>(options => options.ShellsApplicationDataPath = _applicationDataPath);
 
         _application = builder.Build();

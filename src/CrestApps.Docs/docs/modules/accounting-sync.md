@@ -1,0 +1,72 @@
+---
+sidebar_label: Accounting Sync
+title: Accounting Sync
+description: "The Accounting Sync module: issued invoices and credit notes sent once to an accounting package, payments recorded there brought back once, mappings, the sync log on a leased work queue, deferred revenue releases, and the QuickBooks Online and Xero providers."
+user_manual: user-manual/finance/accounting-sync
+---
+
+The **Accounting Sync** feature (`CrestApps.OrchardCore.AccountingSync`) sends issued invoices and credit notes to one accounting package and records the payments made there on the invoices. The site is the system of record for billing; the package keeps the books. It depends on Invoicing and the Webhooks provider inbox.
+
+| Project | What it holds |
+| --- | --- |
+| `CrestApps.OrchardCore.AccountingSync.Abstractions` | `IAccountingProvider`, `IAccountingSyncService`, `IAccountingMappingManager`, `IPrepaidRevenueSource`, `IAccountingSyncObserver`, the records (`AccountingMapping`, `AccountingSyncEntry`, `AccountingSyncSettings`), permissions and constants |
+| `CrestApps.OrchardCore.AccountingSync.Core` | The sync service, the queue processor, the document exporter, the payment importer, the webhook inbox handler, the stores and indexes, and `AccountingApiClient` (OAuth refresh and egress-guarded calls for providers) |
+| `CrestApps.OrchardCore.AccountingSync` | Settings, admin lists, recipe and deployment steps, workflows, data sets and background tasks |
+| `CrestApps.OrchardCore.AccountingSync.QuickBooksOnline` | The QuickBooks Online provider feature |
+| `CrestApps.OrchardCore.AccountingSync.Xero` | The Xero provider feature |
+
+## The provider contract
+
+`IAccountingProvider` (registered with `AddAccountingProvider<T>()`) finds or creates customers and items, creates documents (invoices and credit notes) and journals, reads the payments a webhook change names, and reads a webhook body into changes (`AccountingWebhookChange`). Each create carries an idempotency key (the sync entry's id), so a retried call creates nothing twice at the package. `AccountingCallResult` says whether a failure can be retried.
+
+## Exactly once
+
+Every document, payment check and prepaid release is an `AccountingSyncEntry` of the sync log, a leased work queue (`ILeasedWorkQueue<AccountingSyncEntry>`, collection `AccountingSyncLog`) keyed `{provider}:{kind}:{local id}`. Queueing takes a lock on the key and checks the key in its own scope, so asking twice, or from several requests at once, queues one entry. A payment is recorded under a lock on the payment and invoice, after checking the ledger for the reference `accounting:{provider}:{payment id}`; a payment on an invoice the sync did not send is left alone. An issued document is never updated in the package, and nothing but payments comes back.
+
+`AccountingInvoiceObserver` queues an invoice or credit note when it is issued (on or after **Send documents issued from**). The background task runs due entries every five minutes and queues issued invoices that were missed.
+
+## Retries
+
+A failure that can be retried is tried again after 1 minute, doubling up to 6 hours, ten times (`LeasedWorkBackoff.Exponential`); then the entry is dead-lettered, and **Retry** (or `IAccountingSyncService.RetryAsync`) queues it again. Something only a person can fix (a line with no item, no deferred revenue item or account) waits without using an attempt. The provider HTTP clients have no resilience handler of their own: the queue is the retry.
+
+## Mappings
+
+`AccountingMapping` pairs a local record with its id at the package, by kind: `Customer` (a party, `Account:{id}`), `Item` (a product id or a line kind, `kind:Labor`), `TaxCode` (a tax category). Customers and items are mapped by the sync the first time it sends them. **Commerce > Accounting Sync > Mappings** (`/Admin/accounting-sync/mappings`) lists and edits them; the **AccountingMappings** recipe and deployment steps import and export them.
+
+## Deferred revenue (D-09)
+
+The platform recognizes no revenue. A module that sells prepaid work registers an `IPrepaidRevenueSource` (`AddPrepaidRevenueSource<T>()`):
+
+- `IsPrepaidAsync(invoice, line)` says whether an invoice line is prepaid; such a line posts to the **Deferred revenue item**.
+- `ListUsageAsync(from, to)` lists the usage of prepaid entitlements in periods that ended between two days, valued at what was prepaid. Each nightly run queues one release per period (key `{provider}:release:{usage key}`): a journal from the **Deferred revenue account** to the **Revenue account**, dated the period's end.
+
+Agreements registers `AgreementPrepaidRevenueSource` when Agreements Billing and Accounting Sync are on: the recurring lines of block-hours and retainer agreements and their top-ups are prepaid; a period's used and expired allowance is valued at the top-up price of a unit, else at the recurring fee for one period over the period's allowance (money at itself). Overage is billed on its own and not released.
+
+## Providers
+
+Both providers read their connection from an HTTP API Data Connection (OAuth 2: client ID, client secret, optional token URL and base URL) and the refresh token from a text secret, which they replace with each rotated token. The access token is refreshed under a lock and cached until two minutes before it expires. Every call goes through `EgressNetwork.AddEgressGuardedHttpClient`. Webhooks arrive on `POST /accounting-sync/webhooks/{provider}`, are checked with HMAC-SHA256 in Base64 against the webhook key secret (`IWebhookSignatureValidator`), stored in the provider webhook inbox and handled by `AccountingWebhookInboxHandler`, which queues one payment check per change.
+
+| | QuickBooks Online | Xero |
+| --- | --- | --- |
+| Feature | `CrestApps.OrchardCore.AccountingSync.QuickBooksOnline` | `CrestApps.OrchardCore.AccountingSync.Xero` |
+| API | `v3/company/{realm id}`, minor version 75 | `api.xro/2.0`, `xero-tenant-id` header |
+| Idempotency | `requestid` query value | `Idempotency-Key` header |
+| Documents | Invoice, CreditMemo, JournalEntry | Invoice (`ACCREC`), CreditNote (`ACCRECCREDIT`, allocated to its invoice), ManualJournal |
+| Webhook header | `intuit-signature` | `x-xero-signature` |
+
+The providers were built against the packages' published API documentation and tested with recorded payloads; they have not been exercised against live accounts.
+
+## Permissions
+
+| Permission | Grants |
+| --- | --- |
+| `ManageIntegrations` | **Settings > Integrations > Accounting** (registered with `AddSiteSettingsPermission`) |
+| `ManageAccountingSync` | Mappings and retries; implied by `ManageIntegrations` |
+| `ViewAccountingSyncLog` | The sync log; implied by `ManageAccountingSync` |
+| `ViewAccountingFinancials` | The amounts of the sync log and its data set |
+
+## Workflows, data sets and extension points
+
+- Events: **Accounting Document Exported**, **Accounting Payment Imported**, **Accounting Sync Failed**, **Accounting Mapping Changed**. Tasks: **Export to Accounting**, **Retry Accounting Sync**.
+- Data Pipelines: the **Accounting Sync** data source with the **Sync log** data set and, with `ViewAccountingFinancials`, **Sync log with amounts**.
+- `IAccountingSyncObserver` (`AddAccountingSyncObserver<T>()`) hears each entry that completes or fails and each payment recorded.

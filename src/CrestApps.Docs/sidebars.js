@@ -324,6 +324,7 @@ const sidebars = {
                 'user-manual/finance/bank-accounts',
                 'user-manual/finance/checks',
                 'user-manual/finance/disbursements',
+                'user-manual/finance/accounting-sync',
                 'user-manual/finance/approvals',
                 'user-manual/finance/pay-setup',
                 'user-manual/finance/payroll-employers',
@@ -838,6 +839,7 @@ const sidebars = {
             link: { type: 'doc', id: 'invoicing-and-billing' },
             items: [
                 'modules/invoicing',
+                'modules/accounting-sync',
                 'modules/transactions',
                 'modules/receipts',
                 'modules/business-documents',

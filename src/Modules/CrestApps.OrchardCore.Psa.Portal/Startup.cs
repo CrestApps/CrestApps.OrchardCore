@@ -107,3 +107,47 @@ public static class PsaPortalServiceCollectionExtensions
         });
     }
 }
+
+/// <summary>
+/// The My Invoices section, with Invoicing on (PSA lane wp14).
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Area)]
+public sealed class InvoicesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddPsaPortalSection(PsaPortalConstants.Sections.MyInvoices, LocalizationSource.Create<InvoicesStartup>("My Invoices"), LocalizationSource.Create<InvoicesStartup>("Your organization's invoices: read them, download them and pay them."), "fa-solid fa-file-invoice-dollar", "~/my-invoices", position: 60, administratorsOnly: true);
+}
+
+/// <summary>
+/// The Agreements section, with Agreements on (PSA lane wp14).
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Agreements.AgreementsConstants.Features.Agreements)]
+public sealed class AgreementsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddPsaPortalSection(PsaPortalConstants.Sections.Agreements, LocalizationSource.Create<AgreementsStartup>("Agreements"), LocalizationSource.Create<AgreementsStartup>("Your organization's agreements and what is left of their hours, money and incidents."), "fa-solid fa-file-signature", "~/account/agreements", position: 70);
+}
+
+/// <summary>
+/// The Projects section, with the Project Portal on (PSA lane wp14).
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Projects.ProjectsConstants.Features.Portal)]
+public sealed class ProjectsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddPsaPortalSection(PsaPortalConstants.Sections.Projects, LocalizationSource.Create<ProjectsStartup>("Projects"), LocalizationSource.Create<ProjectsStartup>("Your organization's projects: their milestones, and change orders to approve."), "fa-solid fa-diagram-project", "~/account/projects", position: 80);
+}
+
+/// <summary>
+/// The Quotes section, with Invoicing Estimates on (PSA lane wp14).
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Estimates)]
+public sealed class QuotesStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.AddPsaPortalSection(PsaPortalConstants.Sections.Quotes, LocalizationSource.Create<QuotesStartup>("Quotes"), LocalizationSource.Create<QuotesStartup>("Quotes sent to your organization: read them, accept and sign them, or decline them."), "fa-solid fa-file-contract", "~/my-estimates", position: 90, administratorsOnly: true);
+}

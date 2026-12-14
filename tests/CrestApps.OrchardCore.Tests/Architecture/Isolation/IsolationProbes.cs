@@ -37,6 +37,8 @@ internal static class IsolationProbes
         yield return new ProjectsDataSetProbe(tasks: true);
         yield return new AllocationListProbe();
         yield return new AllocationsDataSetProbe();
+        yield return new PortalAgreementsProbe();
+        yield return new PortalProjectsProbe();
     }
 
     /// <summary>
@@ -117,6 +119,62 @@ internal static class IsolationProbes
 
             return [.. page.Entries.Select(invoice => invoice.ItemId)];
         }
+    }
+
+    /// <summary>
+    /// The Agreements section of the client portal (WP14-T04): the agreements of the accounts the portal user is a member
+    /// of, never a draft.
+    /// </summary>
+    internal sealed class PortalAgreementsProbe : IIsolationProbe
+    {
+        public string Name => "Agreements: portal";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            var portal = new AgreementPortalService(
+                services.GetRequiredService<ISession>(),
+                Mock.Of<global::CrestApps.OrchardCore.Agreements.Services.IAgreementManager>(),
+                Mock.Of<global::CrestApps.OrchardCore.Agreements.Services.IAgreementBalanceService>(),
+                PortalMembership(user));
+
+            return [.. (await portal.ListAsync(user.UserId, TestContext.Current.CancellationToken)).Select(agreement => agreement.Id)];
+        }
+    }
+
+    /// <summary>
+    /// The Projects section of the client portal (WP14-T04): the projects of the accounts the portal user is a member of.
+    /// </summary>
+    internal sealed class PortalProjectsProbe : IIsolationProbe
+    {
+        public string Name => "Projects: portal";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            var portal = new global::CrestApps.OrchardCore.Projects.Core.Services.ProjectPortalService(
+                services.GetRequiredService<ISession>(),
+                Mock.Of<global::CrestApps.OrchardCore.Projects.Services.IProjectService>(),
+                Mock.Of<global::CrestApps.OrchardCore.Projects.Services.IProjectTaskService>(),
+                Mock.Of<global::CrestApps.OrchardCore.Projects.Services.IChangeOrderService>(),
+                PortalMembership(user),
+                new global::CrestApps.OrchardCore.Tests.AccountingSync.PassThroughStringLocalizer<global::CrestApps.OrchardCore.Projects.Core.Services.ProjectPortalService>());
+
+            return [.. (await portal.ListAsync(user.UserId, TestContext.Current.CancellationToken)).Select(project => project.Id)];
+        }
+    }
+
+    // A portal user is a member of their side's account; staff are members of none.
+    private static IPartyMembershipService PortalMembership(IsolationUser user)
+    {
+        var membership = new Mock<IPartyMembershipService>();
+        IReadOnlyList<PartyRef> Parties(string userId)
+            => userId == user.UserId && user.Kind == IsolationUserKind.Portal ? [new PartyRef(PartyKinds.Account, IsolationWorld.AccountOf(user.Side))] : [];
+
+        membership.Setup(value => value.GetPartiesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string userId, CancellationToken _) => Parties(userId));
+        membership.Setup(value => value.GetPartiesAsync(It.IsAny<string>(), It.IsAny<PartyAccess>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string userId, PartyAccess _, CancellationToken _) => Parties(userId));
+
+        return membership.Object;
     }
 
     /// <summary>

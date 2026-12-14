@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.AccountingSync.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<AccountingSyncFailedEvent>
+
+<header><h4><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Accounting Sync Failed"])</h4></header>
+<p class="hint">@T["Starts when a sync log entry is given up after its attempts or refused by the accounting package. Input: EntryId, Provider, Kind, LocalId, LocalNumber and Error."]</p>

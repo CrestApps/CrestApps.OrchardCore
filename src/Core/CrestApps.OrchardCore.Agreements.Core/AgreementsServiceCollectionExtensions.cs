@@ -27,6 +27,7 @@ public static class AgreementsServiceCollectionExtensions
         services.TryAddScoped<AgreementStore>();
         services.TryAddScoped<ICatalog<Agreement>>(provider => provider.GetRequiredService<AgreementStore>());
         services.TryAddScoped<AgreementManager>();
+        services.TryAddScoped<AgreementPortalService>();
         services.TryAddScoped<IAgreementManager>(provider => provider.GetRequiredService<AgreementManager>());
         services.TryAddScoped<ICatalogManager<Agreement>>(provider => provider.GetRequiredService<AgreementManager>());
         services.TryAddScoped<IAgreementBalanceService, AgreementBalanceService>();
