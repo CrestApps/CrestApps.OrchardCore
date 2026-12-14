@@ -9,7 +9,6 @@ using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Shapes;
 using OrchardCore.DisplayManagement.Views;
 using OrchardCore.Modules;
-using OrchardCore.Mvc.ModelBinding;
 using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Approvals.Drivers;
@@ -102,16 +101,7 @@ public sealed class ApprovalDelegationDisplayDriver : DisplayDriver<ApprovalDele
         delegation.DelegatorName = await NameOfAsync(delegation.DelegatorUserId);
         delegation.DelegateName = await NameOfAsync(delegation.DelegateUserId);
 
-        if (delegation.DelegatorUserId is not null && delegation.DelegatorName is null)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelegatorUserId), S["The person whose approvals are handed over doesn't exist."]);
-        }
-
-        if (delegation.DelegateUserId is not null && delegation.DelegateName is null)
-        {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.DelegateUserId), S["The person who decides in their place doesn't exist."]);
-        }
-
+        // A person who isn't a user of the site is refused by the delegation's rules (ApprovalDelegationUsersHandler).
         return Edit(delegation, context);
     }
 
