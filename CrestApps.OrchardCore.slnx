@@ -197,6 +197,8 @@
   </Folder>
   <Folder Name="/src/Modules/">
     <Project Path="src/Modules/CrestApps.OrchardCore.AccountingSync/CrestApps.OrchardCore.AccountingSync.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.AccountingSync.QuickBooksOnline/CrestApps.OrchardCore.AccountingSync.QuickBooksOnline.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.AccountingSync.Xero/CrestApps.OrchardCore.AccountingSync.Xero.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Accounts/CrestApps.OrchardCore.Accounts.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Addresses/CrestApps.OrchardCore.Addresses.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Approvals/CrestApps.OrchardCore.Approvals.csproj" />
