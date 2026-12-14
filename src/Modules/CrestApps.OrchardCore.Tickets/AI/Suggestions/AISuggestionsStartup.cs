@@ -28,6 +28,7 @@ public sealed class AISuggestionsStartup : StartupBase
     {
         services.AddScoped<TicketAIReader>();
         services.AddAISuggestionKind<TicketTriageKind>();
+        services.AddAISuggestionKind<TicketSummaryKind>();
         services.AddDisplayDriver<TicketDesk, TicketDeskTriageDisplayDriver>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketAISuggestionsPanelDisplayDriver>();
@@ -55,6 +56,8 @@ public sealed class AISuggestionToolsStartup : StartupBase
     {
         services.AddCoreAITool<AISuggestionTool<TicketTriageKind>>(AISuggestionTool<TicketTriageKind>.ToolName(TicketTriageKind.KindName))
             .WithTitle(S["Suggest ticket triage"]).WithDescription(S["Suggests a ticket's category, priority and desk as a draft the user accepts."]).WithCategory(S["Tickets"]).Selectable();
+        services.AddCoreAITool<AISuggestionTool<TicketSummaryKind>>(AISuggestionTool<TicketSummaryKind>.ToolName(TicketSummaryKind.KindName))
+            .WithTitle(S["Summarize ticket"]).WithDescription(S["Summarizes a ticket the user may see and says the next step."]).WithCategory(S["Tickets"]).Selectable();
     }
 }
 
