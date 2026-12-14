@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Programs.Models;
 using CrestApps.OrchardCore.Learning.Programs.Services;
 using CrestApps.OrchardCore.Learning.Services;
+using CrestApps.OrchardCore.Skills.Models;
+using CrestApps.OrchardCore.Skills.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrestApps.OrchardCore.Learning.Programs.Core.Services;
@@ -43,9 +45,6 @@ internal sealed class ProgramsEnrollmentObserver : IEnrollmentObserver
 }
 
 /// <summary>
-/// Completes required learning about a learning path when the path is completed.
-/// </summary>
-/// <summary>
 /// Refreshes the required learning of a certification path as soon as a certificate is issued, so nobody who certified
 /// after the day's run is declared overdue.
 /// </summary>
@@ -64,6 +63,9 @@ internal sealed class RequiredLearningCertificationObserver : CrestApps.OrchardC
             : Task.CompletedTask;
 }
 
+/// <summary>
+/// Completes required learning about a learning path when the path is completed.
+/// </summary>
 internal sealed class RequiredLearningPathObserver : ILearningPathObserver
 {
     private readonly IServiceProvider _services;
@@ -78,6 +80,45 @@ internal sealed class RequiredLearningPathObserver : ILearningPathObserver
         if (_services.GetService<IRequiredLearningService>() is { } required)
         {
             await required.RefreshTargetAsync(ProgramsConstants.TargetKinds.LearningPath, progress.PathId, progress.UserId, cancellationToken);
+        }
+    }
+}
+
+/// <summary>
+/// Refreshes the required learning that requires a certification to be held as soon as a certificate of it is checked,
+/// issued or renewed, so nobody who got it after the day's run is declared overdue.
+/// </summary>
+internal sealed class RequiredLearningCertificateHeldObserver : ICertificationRecordObserver
+{
+    private readonly IServiceProvider _services;
+
+    public RequiredLearningCertificateHeldObserver(IServiceProvider services)
+    {
+        _services = services;
+    }
+
+    public Task VerifiedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default)
+        => RefreshAsync(context?.Record, cancellationToken);
+
+    public Task IssuedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default)
+        => RefreshAsync(context?.Record, cancellationToken);
+
+    public Task RenewedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default)
+        => RefreshAsync(context?.Record, cancellationToken);
+
+    private async Task RefreshAsync(CertificationRecord record, CancellationToken cancellationToken)
+    {
+        if (record is null
+            || string.IsNullOrEmpty(record.CertificationId)
+            || _services.GetService<IRequiredLearningService>() is not { } required
+            || _services.GetService<ICertificationComplianceService>() is not { } compliance)
+        {
+            return;
+        }
+
+        foreach (var userId in await compliance.GetHolderUserIdsAsync(record, cancellationToken))
+        {
+            await required.RefreshTargetAsync(ProgramsConstants.TargetKinds.CertificationHeld, record.CertificationId, userId, cancellationToken);
         }
     }
 }

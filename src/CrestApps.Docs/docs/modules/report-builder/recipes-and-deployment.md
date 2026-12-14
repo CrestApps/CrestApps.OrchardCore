@@ -10,6 +10,8 @@ Designed reports, the report groups they are listed under, and reusable views mo
 
 ## Export with a deployment plan
 
+<YouTube video="report-builder-managing-reports" title="Video of exporting reports and views with a deployment plan" start={270} end={296} />
+
 Add the **Designed Reports and Views** step to a deployment plan. With **Include all reports and views** on (the default), it exports every designed report and view, including the ones created after the plan. Turn it off to pick the reports and views to export: the views the picked reports and views read are exported with them, so they run on the other site. Report groups are exported too: every group with all the reports, or with picked reports the groups they are in and the groups those are nested in, parents first.
 
 Each item is written with its owner's user name, and share links are never exported. A plan saved before reports could be picked keeps exporting all of them.

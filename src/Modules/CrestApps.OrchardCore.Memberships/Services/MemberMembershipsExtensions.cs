@@ -9,7 +9,8 @@ namespace CrestApps.OrchardCore.Memberships.Services;
 public static class MemberMembershipsExtensions
 {
     /// <summary>
-    /// Lists a member's memberships: active first, then expired, then ended early, each newest first.
+    /// Lists a member's memberships, the ones they bought and the ones that cover them (a household's): active first,
+    /// then expired, then ended early, each newest first.
     /// </summary>
     /// <param name="store">The membership store.</param>
     /// <param name="userId">The member's user id.</param>
@@ -24,7 +25,11 @@ public static class MemberMembershipsExtensions
             return [];
         }
 
-        return [.. (await store.ListByUserAsync(userId, cancellationToken))
+        var bought = await store.ListByUserAsync(userId, cancellationToken);
+        var covered = await store.ListByPersonAsync(userId, cancellationToken);
+
+        return [.. bought.Concat(covered ?? [])
+            .DistinctBy(membership => membership.ItemId)
             .OrderBy(membership => membership.Status)
             .ThenByDescending(membership => membership.CreatedUtc)];
     }

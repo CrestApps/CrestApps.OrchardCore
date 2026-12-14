@@ -1,0 +1,7 @@
+@model ShapeViewModel<RequiredCertificationRow>
+
+<a asp-controller="RequiredCertifications" asp-action="Edit" asp-route-id="@Model.Value.Requirement.ItemId">@Model.Value.Requirement.Name</a>
+@if (!string.IsNullOrWhiteSpace(Model.Value.Requirement.Description))
+{
+    <div class="hint">@Model.Value.Requirement.Description</div>
+}

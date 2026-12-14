@@ -14,8 +14,9 @@ using OrchardCore.Security.Services;
 namespace CrestApps.OrchardCore.Memberships.Drivers;
 
 /// <summary>
-/// The Membership part's editor: the roles a member is in, and for how long. Its rules are in
-/// <see cref="MembershipPartRules"/>, which <c>setProductMembership</c> applies too.
+/// The Membership part's editor: the roles a member is in, for how long, how many people and visits it covers, and when
+/// its buyer is reminded to renew it. Its rules are in <see cref="MembershipPartRules"/>, which <c>setProductMembership</c>
+/// applies too.
 /// </summary>
 internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<MembershipPart>
 {
@@ -34,6 +35,9 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
         {
             model.RoleNames = part.RoleNames ?? [];
             model.DurationDays = part.DurationDays;
+            model.MaxPeople = Math.Max(1, part.MaxPeople);
+            model.Visits = part.Visits;
+            model.ReminderDays = part.ReminderDays;
             model.AvailableRoles = await MembershipPartRules.GetRolesAsync(_roleService);
         });
 
@@ -47,10 +51,14 @@ internal sealed class MembershipPartDisplayDriver : ContentPartDisplayDriver<Mem
 
         part.RoleNames = [.. (model.RoleNames ?? []).Where(role => available.Contains(role, StringComparer.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase)];
         part.DurationDays = Math.Clamp(model.DurationDays, 0, MembershipPartRules.MaxDurationDays);
+        part.MaxPeople = Math.Clamp(model.MaxPeople, 1, MembershipPartRules.MaxPeople);
+        part.Visits = Math.Clamp(model.Visits, 0, MembershipPartRules.MaxVisits);
+        part.ReminderDays = Math.Clamp(model.ReminderDays, 0, MembershipPartRules.MaxReminderDays);
 
-        if (part.RoleNames.Length == 0)
+        // A visit pack or a drop-in pass may open no content; anything else must put its members somewhere.
+        if (part.RoleNames.Length == 0 && part.Visits == 0)
         {
-            context.Updater.ModelState.AddModelError(Prefix, nameof(model.RoleNames), S["Choose at least one role for members."]);
+            context.Updater.ModelState.AddModelError(Prefix, nameof(model.RoleNames), S["Choose at least one role for members, or give the membership a number of visits."]);
         }
 
         return Edit(part, context);

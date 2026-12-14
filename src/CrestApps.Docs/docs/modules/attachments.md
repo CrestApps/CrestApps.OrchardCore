@@ -82,3 +82,7 @@ Only pictures recognized by their bytes are shown in the page; every other file,
 ## The timeline's files
 
 When Attachments is enabled, the timeline card's composer takes files. They belong to the entry (owner kind `TimelineEntry`), so they are exactly as visible as the entry: whoever may read the note or comment may download them. Redacting an entry removes its files too.
+
+## Copies of certificates
+
+[Skills](./skills.md#copies-of-certificates) keeps the copy of each certificate as a file owned by the certificate (owner kind `Skills.Certificate`). Only the person who holds the certificate and people with **View skills and certifications** can download it.

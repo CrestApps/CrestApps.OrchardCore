@@ -96,6 +96,7 @@ public sealed class CalendarEventEditor
         target.TimeZoneId = source.TimeZoneId;
         target.Status = source.Status;
         target.Transparency = source.Transparency;
+        target.CapacityUnits = source.CapacityUnits;
         target.Visibility = source.Visibility;
         target.Color = source.Color;
         target.CategoryId = source.CategoryId;

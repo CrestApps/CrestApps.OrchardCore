@@ -3,11 +3,27 @@ using CrestApps.OrchardCore.Skills.Models;
 namespace CrestApps.OrchardCore.Skills.Services;
 
 /// <summary>
-/// Hears about certificates issued, renewed and revoked, after the change is committed. A failing observer is logged
-/// and does not undo the change or stop the other observers.
+/// Hears about certificates issued, renewed, revoked, checked and turned down, after the change is committed. A failing
+/// observer is logged and does not undo the change or stop the other observers.
 /// </summary>
 public interface ICertificationRecordObserver
 {
+    /// <summary>
+    /// A certificate that wasn't valid was checked and is now valid.
+    /// </summary>
+    /// <param name="context">The certificate and its certification.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    Task VerifiedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <summary>
+    /// A certificate waiting for a check was turned down; <see cref="CertificationRecord.RejectedReason"/> says why.
+    /// </summary>
+    /// <param name="context">The certificate and its certification.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task.</returns>
+    Task RejectedAsync(CertificationRecordContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
     /// <summary>
     /// A certificate was issued for the first time in its chain.
     /// </summary>

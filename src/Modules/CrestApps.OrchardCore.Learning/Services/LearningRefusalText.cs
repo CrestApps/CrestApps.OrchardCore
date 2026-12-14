@@ -60,7 +60,7 @@ public sealed class LearningRefusalText
         => errorCode switch
         {
             EnrollmentErrors.CourseNotFound => S["The course does not exist or is not published."],
-            EnrollmentErrors.PrerequisitesNotMet => S["The learner has not completed the prerequisite courses. Tick \"Skip prerequisites\" to enroll anyway."],
+            EnrollmentErrors.PrerequisitesNotMet => S["The learner does not meet the course's prerequisites (courses, certifications or skills). Tick \"Skip prerequisites\" to enroll anyway."],
             EnrollmentErrors.InvalidTransition => S["The enrollment cannot make this change in its current state."],
             EnrollmentErrors.ReasonRequired => S["Give a reason for this change."],
             EnrollmentErrors.Busy => S["Someone else is changing this enrollment. Try again."],
@@ -80,7 +80,7 @@ public sealed class LearningRefusalText
             EnrollmentErrors.TooManyAttempts => S["Too many wrong keys. Try again in 15 minutes."],
             EnrollmentErrors.Busy => S["Your enrollment is being processed. Try again in a moment."],
             EnrollmentErrors.Closed => S["This course does not take enrollments on its page."],
-            EnrollmentErrors.PrerequisitesNotMet => S["Complete the prerequisite courses first."],
+            EnrollmentErrors.PrerequisitesNotMet => S["Meet the course's prerequisites first: the courses, certifications or skills it requires."],
             EnrollmentErrors.CourseNotFound => S["The course is not available."],
             _ => S["You could not be enrolled. Try again."],
         };

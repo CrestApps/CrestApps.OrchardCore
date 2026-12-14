@@ -12,6 +12,16 @@ namespace CrestApps.OrchardCore.Bookings.Services;
 internal static class BookingPartEditorRules
 {
     /// <summary>
+    /// The most times a time slot booked to repeat takes place.
+    /// </summary>
+    public const int MaxSeriesLength = 104;
+
+    /// <summary>
+    /// The most hours a waitlist offer stays open.
+    /// </summary>
+    public const int MaxOfferHours = 720;
+
+    /// <summary>
     /// Fills the editor's fields from a part. Every day of the week gets a row, open or not, as the editor shows them.
     /// </summary>
     /// <param name="part">The part.</param>
@@ -38,6 +48,7 @@ internal static class BookingPartEditorRules
             ? new BookingHoursViewModel { Day = day, Open = true, Opens = hours.Opens, Closes = hours.Closes }
             : new BookingHoursViewModel { Day = day, Opens = "09:00", Closes = "17:00" })];
         model.SlotMinutes = part.SlotMinutes;
+        model.MaxOccurrences = part.MaxOccurrences;
         model.DaysAhead = part.DaysAhead;
         model.DepositPercent = part.DepositPercent == 0m ? null : part.DepositPercent.ToString(CultureInfo.InvariantCulture);
         model.BalanceDueDaysBefore = part.BalanceDueDaysBefore;
@@ -48,6 +59,8 @@ internal static class BookingPartEditorRules
         })];
         model.RequestToBook = part.RequestToBook;
         model.AskForTravelers = part.AskForTravelers;
+        model.Waitlist = part.Waitlist;
+        model.WaitlistOfferHours = part.WaitlistOfferHours;
     }
 
     /// <summary>
@@ -72,10 +85,17 @@ internal static class BookingPartEditorRules
         part.MinNights = Math.Max(1, model.MinNights);
         part.MaxNights = Math.Max(part.MinNights, model.MaxNights);
         part.SlotMinutes = Math.Clamp(model.SlotMinutes, 5, 24 * 60);
+
+        // A series takes place at least twice; fewer means a time can't be booked to repeat.
+        part.MaxOccurrences = model.MaxOccurrences < 2 ? 0 : Math.Min(model.MaxOccurrences, MaxSeriesLength);
         part.DaysAhead = Math.Clamp(model.DaysAhead, 1, 730);
         part.BalanceDueDaysBefore = Math.Max(0, model.BalanceDueDaysBefore);
         part.RequestToBook = model.RequestToBook;
         part.AskForTravelers = model.AskForTravelers;
+
+        // A waitlist is for a departure's dates, whose places are fixed and fill up.
+        part.Waitlist = part.Kind == BookingKind.Departure && model.Waitlist;
+        part.WaitlistOfferHours = Math.Clamp(model.WaitlistOfferHours, 1, MaxOfferHours);
 
         // An occupancy keeps its id, so carts holding it still match.
         var occupancies = new List<BookingOccupancy>();

@@ -62,6 +62,12 @@ public sealed class CalendarEventInput
     public string Transparency { get; set; }
 
     /// <summary>
+    /// Gets or sets how many places the event takes of a calendar that limits overlapping events and of each room or piece of
+    /// equipment it books, at least 1.
+    /// </summary>
+    public int? CapacityUnits { get; set; }
+
+    /// <summary>
     /// Gets or sets an RFC 5545 rule, or an empty string to stop repeating.
     /// </summary>
     public string Recurrence { get; set; }

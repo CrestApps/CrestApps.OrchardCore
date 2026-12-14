@@ -14,6 +14,21 @@ internal static class MembershipPartRules
     /// </summary>
     public const int MaxDurationDays = 3650;
 
+    /// <summary>
+    /// The most people one membership covers, the buyer included.
+    /// </summary>
+    public const int MaxPeople = 20;
+
+    /// <summary>
+    /// The most visits a visit pack holds.
+    /// </summary>
+    public const int MaxVisits = 1000;
+
+    /// <summary>
+    /// The most days before the end that the buyer is reminded to renew.
+    /// </summary>
+    public const int MaxReminderDays = 365;
+
     // Everyone is in these already, and no purchase should make anyone an administrator.
     private static readonly string[] _excludedRoles = [OrchardCoreConstants.Roles.Anonymous, OrchardCoreConstants.Roles.Authenticated, OrchardCoreConstants.Roles.Administrator];
 

@@ -16,6 +16,8 @@ Labor rules keep schedules within the limits your teams must follow, such as the
 
 <AskYourAdmin />
 
+<YouTube video="workforce-labor-rules" title="Video overview of labor rules: rule sets, rules, checking a schedule, overrides and predictability pay" />
+
 :::warning[No rule sets come built in]
 Laws change and differ from place to place, so no rule set is set up for you. Check the rules and their numbers with someone who knows the law where your teams work.
 :::
@@ -23,6 +25,8 @@ Laws change and differ from place to place, so no rule set is set up for you. Ch
 ## Rule sets
 
 Open **Workforce** → **Labor Rules** and choose **Add rule set**.
+
+<YouTube video="workforce-labor-rules" title="Video of creating a rule set" start={104} end={145} />
 
 | Field | What it does |
 | --- | --- |
@@ -61,23 +65,31 @@ Choose a rule under **Add rule** and choose **Add rule**. Each rule shows what i
 | **Overtime** | Hours past the point where they are paid as overtime, in a week or a day. |
 | **Predictability pay** | Records the premium for late changes; see [Predictability pay](#predictability-pay). |
 
+<YouTube video="workforce-labor-rules" title="Video of adding the rules to a rule set" start={145} end={212} />
+
 When a worker has a rule set, its **Rest between shifts**, **Most days in a row** and hours rules also guide **Auto-schedule**, in place of the usual 10 hours, 6 days and the worker's own hours.
 
 ## Checking a schedule
 
+<YouTube video="workforce-labor-rules" title="Video of checking a schedule before publishing" start={212} end={274} />
+
 When the team's rule set has rules, the planner board lists what the draft breaks, as publishing would find it, above the board. The first five are shown; open **more** to see the rest.
 
 - When a rule that **blocks** is broken, the **Publish** button is hidden. Change the shifts first.
-- When a rule that **needs an override** is broken, choose **Publish with an override** with the reason. Without **Override labor rules**, someone who has it must publish.
+- When a rule that **needs an override** is broken, choose **Publish with an override** with the reason. Without **Override labor rules**, someone who has it must publish. The plain **Publish** button is shown too, but it publishes nothing: it returns to the board with the errors.
 - **Warnings** don't stop publishing; the message after publishing says how many there were.
 
 Claims of [open shifts](./shift-planning.md#open-shifts), [shift trades](./shift-planning.md#shift-trades) and reassignments are checked against the worker's rule set too: a rule that blocks or needs an override refuses them, with the reason.
 
 ## Rule overrides
 
+<YouTube video="workforce-labor-rules" title="Video of the rule overrides list" start={274} end={292} />
+
 **Workforce** → **Rule Overrides** lists every broken rule that went ahead with an override, newest first: the rule, the worker, what was broken, the reason, who allowed it and when. Choose **Schedule** to open the schedule it was published in.
 
 ## Predictability pay
+
+<YouTube video="workforce-labor-rules" title="Video of predictability pay" start={292} end={345} />
 
 Add the **Predictability pay** rule to a rule set to record a premium when the employer changes a published shift with less notice than the rule's **Days of notice**:
 
@@ -92,6 +104,8 @@ Changes a worker asked for, such as trades, claims and time off, owe nothing.
 Open **Workforce** → **Time Management** → **Predictability Pay** to see what is owed for the teams you manage. Choose **Approve** to have it paid, or give the reason it isn't owed, such as an emergency closure, and choose **Waive**. Filter by status to see approved, waived and exported entries.
 
 ## Permissions
+
+<YouTube video="workforce-roles-and-permissions" title="Video of a role for team managers" start={120} end={177} />
 
 | Permission | Allows |
 | --- | --- |

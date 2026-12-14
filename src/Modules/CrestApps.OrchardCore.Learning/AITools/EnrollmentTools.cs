@@ -287,7 +287,7 @@ internal sealed class EnrollLearnersTool : EnrollmentToolBase
             "people": { "type": "array", "items": { "type": "string" }, "description": "The learners: user names, e-mails or user ids." },
             "accessEnds": { "type": "string", "description": "Optional. When access ends, 'yyyy-MM-ddTHH:mm' in the user's time zone; a day alone means the end of that day." },
             "due": { "type": "string", "description": "Optional. The due date, 'yyyy-MM-ddTHH:mm' in the user's time zone; a day alone means the end of that day." },
-            "ignorePrerequisites": { "type": "boolean", "description": "Optional. Enroll even when a person has not completed the prerequisite courses." }
+            "ignorePrerequisites": { "type": "boolean", "description": "Optional. Enroll even when a person does not meet the course's prerequisites (courses, certifications or skills)." }
           },
           "required": ["courseId", "people"],
           "additionalProperties": false
