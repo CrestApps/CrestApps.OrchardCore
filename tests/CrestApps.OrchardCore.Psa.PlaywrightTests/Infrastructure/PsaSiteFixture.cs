@@ -97,6 +97,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         // WP14: accounting sync. The package features (QuickBooks Online, Xero) stay off: they need real credentials.
         CrestApps.OrchardCore.AccountingSync.AccountingSyncConstants.Features.AccountingSync,
+        // WP15: RMM connectors. AI Suggestions stays off: it needs an AI deployment the site does not configure.
+        CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.Rmm,
+        CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.NinjaOne,
     ];
 
     private IPlaywright _playwright;

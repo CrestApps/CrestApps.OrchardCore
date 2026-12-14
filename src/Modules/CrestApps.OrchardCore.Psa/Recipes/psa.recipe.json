@@ -94,7 +94,9 @@
         "CrestApps.OrchardCore.ResourcePlanning",
         "CrestApps.OrchardCore.Expenses",
         "CrestApps.OrchardCore.Expenses.Billing",
-        "CrestApps.OrchardCore.AccountingSync"
+        "CrestApps.OrchardCore.AccountingSync",
+        "CrestApps.OrchardCore.Integrations.Rmm",
+        "CrestApps.OrchardCore.Integrations.Rmm.NinjaOne"
       ]
     },
     {

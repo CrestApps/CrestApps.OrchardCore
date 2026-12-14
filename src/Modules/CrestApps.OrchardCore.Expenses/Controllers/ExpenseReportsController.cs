@@ -223,7 +223,32 @@ public sealed class ExpenseReportsController : Controller
             return Forbid();
         }
 
-        return View(await ReportModelAsync(report, null));
+        return View(await ReportModelAsync(report, await AIReceiptAsync(report)));
+    }
+
+    // An accepted AI receipt suggestion fills the expense editor; the person picks the category and saves it.
+    private async Task<ExpenseItemEditorViewModel> AIReceiptAsync(ExpenseReport report)
+    {
+        if (!Request.Query.TryGetValue("aiReceipt", out var suggestionId)
+            || HttpContext.RequestServices.GetService<global::CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionService>() is not { } suggestions
+            || await suggestions.FindAsync(suggestionId.ToString(), HttpContext.RequestAborted) is not { } suggestion
+            || suggestion.Kind != global::CrestApps.OrchardCore.Expenses.AI.Suggestions.ReceiptExtractionKind.KindName
+            || suggestion.Subject.Id != report.ItemId
+            || suggestion.Status != global::CrestApps.OrchardCore.AI.Suggestions.Models.AISuggestionStatus.Accepted
+            || suggestion.DecidedByUserId != UserId
+            || global::CrestApps.OrchardCore.Expenses.AI.Suggestions.ReceiptExtractionKind.Fields(suggestion) is not { } fields)
+        {
+            return null;
+        }
+
+        return new ExpenseItemEditorViewModel
+        {
+            Date = fields.Date ?? DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
+            Merchant = fields.Merchant,
+            Description = fields.Merchant,
+            Amount = fields.Amount,
+            Currency = fields.Currency ?? report.Currency,
+        };
     }
 
     /// <summary>

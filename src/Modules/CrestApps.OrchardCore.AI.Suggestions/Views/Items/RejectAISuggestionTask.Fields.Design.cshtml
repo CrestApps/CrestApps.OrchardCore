@@ -1,0 +1,7 @@
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<RejectAISuggestionTask>
+
+<header><h4><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Reject AI Suggestion"])</h4></header>
+<p class="hint">@T["Rejects a pending AI suggestion."]</p>

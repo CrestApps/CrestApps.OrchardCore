@@ -142,6 +142,14 @@ internal sealed class IsolationWorld : IAsyncDisposable
         Assert.True(leaks.Count == 0, $"The probe {probe.Name} leaked: {string.Join("; ", leaks)}");
     }
 
+    /// <summary>
+    /// Records which side owns a record a probe makes for itself, such as a person's expense report (PSA lane wp15a).
+    /// </summary>
+    /// <param name="id">The record's id.</param>
+    /// <param name="side">Its side.</param>
+    public void Claim(string id, string side)
+        => _owners[id] = side;
+
     public ValueTask DisposeAsync()
         => Harness.DisposeAsync();
 

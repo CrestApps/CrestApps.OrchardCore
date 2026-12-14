@@ -1,0 +1,26 @@
+@inject global::OrchardCore.Modules.ILocalClock LocalClock
+@model ShapeViewModel<RmmAlertRow>
+
+@{
+    var alert = Model.Value.Alert;
+}
+
+@if (alert.Status == RmmAlertStatus.Open)
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-bell text-danger me-1" aria-hidden="true"></i>@T["Open"]</span>
+}
+else
+{
+    <span class="badge ta-badge fw-normal"><i class="fa-solid fa-bell-slash text-secondary me-1" aria-hidden="true"></i>@(alert.Resolved ? T["Cleared, ticket solved"] : T["Cleared"])</span>
+}
+@if (!string.IsNullOrEmpty(alert.Severity))
+{
+    <span class="badge ta-badge fw-normal">@alert.Severity</span>
+}
+@if (alert.Occurrences > 1)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Times the tool raised it while it was open"]"><i class="fa-solid fa-repeat text-secondary me-1" aria-hidden="true"></i>@alert.Occurrences</span>
+}
+<span class="badge ta-badge fw-normal"><i class="fa-solid fa-building text-secondary me-1" aria-hidden="true"></i>@(Model.Value.AccountName ?? T["Not mapped"].Value)</span>
+<span class="badge ta-badge fw-normal"><i class="fa-solid fa-plug text-secondary me-1" aria-hidden="true"></i>@Model.Value.ConnectionName</span>
+<span class="badge ta-badge fw-normal"><i class="fa-regular fa-clock text-secondary me-1" aria-hidden="true"></i>@((await LocalClock.ConvertToLocalAsync(DateTime.SpecifyKind(alert.RaisedUtc, DateTimeKind.Utc))).ToString("g"))</span>

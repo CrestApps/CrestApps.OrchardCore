@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.DataConnectors;
 using OrchardCore.Localization;
 using OrchardCore.Security.Permissions;
 
@@ -9,9 +10,10 @@ namespace CrestApps.OrchardCore.AccountingSync;
 public static class AccountingSyncPermissions
 {
     /// <summary>
-    /// Lets a user connect the site to outside systems: Settings &gt; Integrations.
+    /// Lets a user connect the site to outside systems: Settings &gt; Integrations. It is the one integration permission
+    /// every connector shares.
     /// </summary>
-    public static readonly Permission ManageIntegrations = new("ManageIntegrations", LocalizationSource.Create("Manage the connections to outside systems", typeof(AccountingSyncPermissions)));
+    public static readonly Permission ManageIntegrations = IntegrationPermissions.ManageIntegrations;
 
     /// <summary>
     /// Lets a user manage the accounting mappings, export a document now and retry a failed sync.
