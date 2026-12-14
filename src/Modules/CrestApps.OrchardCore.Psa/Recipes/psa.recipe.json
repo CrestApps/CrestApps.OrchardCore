@@ -458,6 +458,20 @@
       ]
     },
     {
+      "name": "ApprovalPolicies",
+      "Policies": [
+        {
+          "ItemId": "ex9p4mq2ztv6c8r1kw3d5h7n0b",
+          "Name": "ExpenseReportApproval",
+          "Title": "Expense reports",
+          "Description": "Expense reports are approved by someone who approves expenses; a report outside policy also by someone who approves policy exceptions.",
+          "Type": "ExpenseReport",
+          "Approvers": [ { "Kind": "Permission", "Value": "ApproveExpenses" } ],
+          "RequiredApprovals": 1
+        }
+      ]
+    },
+    {
       "name": "Roles",
       "Roles": [
         {

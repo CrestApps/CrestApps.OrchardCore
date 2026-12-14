@@ -198,6 +198,20 @@ With **Invoicing Billing** enabled:
 
 A charge or hours on an invoice are billed: they aren't offered again, and billed time can't be changed in Time Tracker. Taking the line off the draft, deleting the draft or voiding the invoice makes them unbilled again. A recurring plan can bill the customer's charges on each run: tick **Also bill the customer's unbilled charges**.
 
+## Review and post billing
+
+**Commerce** → **Billing Review** is where everything you will bill waits: agreement charges and overage, approved time, project milestones, rebillable expenses and charges entered by hand. Filter by customer, agreement, project, period, source or state, then for each item or for the ones you tick:
+
+- **Approve** it for the next posting.
+- **Adjust** the quantity, description or (with **Adjust billable rates**) the price, with a reason; the item keeps what it was before and after.
+- **Mark Non-Billable** to take it off the bill, or **Defer** it to a later day; **Reopen** puts it back in the queue.
+
+Click **Post to Invoices**, choose the day in **Post work up to**, and the approved items up to that day go on draft invoices: one per customer and currency, split further when the customer's billing profile says so (by agreement, by project or by subject). Posting again never bills an item twice. Before an invoice is issued, **Reverse** takes an item off it and back to the queue.
+
+When an agreement's overage and the same hours posted one by one would both bill the same time, billing review bills it once and marks the other non-billable with the reason.
+
+**Commerce** → **Billing Posting Rules** approves the items of a source you trust automatically, up to an amount, and can post them at once.
+
 ## Invoices in other currencies
 
 With **Exchange Rates** on and a reporting currency set (see [Exchange rates](exchange-rates)), an invoice issued in another currency records the rate of its issue day, and reports on invoices can total in your reporting currency.
