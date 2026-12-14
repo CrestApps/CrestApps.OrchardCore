@@ -830,7 +830,9 @@ public sealed class DeleteDataPipelineTool : DataPipelineToolBase
 }
 
 /// <summary>
-/// Queues a run of a pipeline's published version, as Run now does. Runs execute in the background.
+/// Queues a run of a pipeline's published version, as Run now does. Runs execute in the background. Orchard Core saves a
+/// queued run, and starts it, once the current scope ends: in a chat, when the reply ends. So the run stays Queued for
+/// the rest of the reply, and the tool tells the model to hand back its link instead of following it.
 /// </summary>
 public sealed class RunDataPipelineTool : DataPipelineToolBase
 {
@@ -840,7 +842,7 @@ public sealed class RunDataPipelineTool : DataPipelineToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Runs the published version of a data pipeline now, as Run now does: the run is queued and executes in the background with the publisher's access, so its destinations save, upload, send or e-mail what it produces. Parameters reach the steps' {Parameter:name} placeholders. Follow it with getDataPipelineRun.";
+    public override string Description => "Runs the published version of a data pipeline now, as Run now does: the run is queued and executes in the background with the publisher's access, so its destinations save, upload, send or e-mail what it produces. Parameters reach the steps' {Parameter:name} placeholders. The run starts only once this reply ends, so it stays Queued until then: don't check or wait for it in this reply. Give the user its link; getDataPipelineRun reads how it went in a later message.";
 
     /// <inheritdoc/>
     protected override string SchemaText => """
@@ -899,6 +901,8 @@ public sealed class RunDataPipelineTool : DataPipelineToolBase
         var waiting = await runManager.HasActiveRunAsync(pipeline.PipelineId);
         var run = await runManager.QueueAsync(pipeline, request);
 
+        services.GetService<QueuedDataPipelineRuns>()?.Add(run.RunId);
+
         return AgentToolResults.Json(new
         {
             queued = true,
@@ -907,8 +911,8 @@ public sealed class RunDataPipelineTool : DataPipelineToolBase
             status = run.Status.ToString(),
             link = DataPipelineToolSupport.RunLink(services, run.RunId),
             note = waiting
-                ? "Another run of this pipeline is queued or running: this one starts after it."
-                : "The run starts in the background within a minute. Check it with getDataPipelineRun.",
+                ? "Another run of this pipeline is queued or running: this one starts after it, once this reply ends. Don't check it again in this reply: give the user the link as a Markdown link, such as [Open the run](link)."
+                : "The run starts once this reply ends and stays Queued until then. Don't check it again in this reply: give the user the link as a Markdown link, such as [Open the run](link). getDataPipelineRun reads how it went in a later message.",
         });
     }
 }
@@ -991,7 +995,16 @@ public sealed class ListDataPipelineRunsTool : DataPipelineToolBase
             });
         }
 
-        return AgentToolResults.Json(new { runs = rows, total });
+        var queuedHere = services.GetService<QueuedDataPipelineRuns>();
+
+        return AgentToolResults.Json(new
+        {
+            runs = rows,
+            total,
+            note = runs.Any(run => queuedHere?.Contains(run.RunId) == true)
+                ? "A run queued in this reply stays Queued until the reply ends: don't list the runs again to wait for it. Give the user its link and say they can ask how it went in a later message."
+                : null,
+        });
     }
 }
 
@@ -1008,7 +1021,7 @@ public sealed class GetDataPipelineRunTool : DataPipelineToolBase
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Reads a data pipeline run: its status and error, how each step went (rows and files in and out, warnings, error), what it delivered (saved files, uploads, e-mails, links), the parameters it got and its last log messages.";
+    public override string Description => "Reads a data pipeline run: its status and error, how each step went (rows and files in and out, warnings, error), what it delivered (saved files, uploads, e-mails, links), the parameters it got and its last log messages. A run queued earlier in this reply stays Queued until the reply ends: don't read it again to wait for it.";
 
     /// <inheritdoc/>
     protected override string SchemaText => """
@@ -1028,11 +1041,26 @@ public sealed class GetDataPipelineRunTool : DataPipelineToolBase
     /// <inheritdoc/>
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, DataPipelineManager manager, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
-        var run = await services.GetRequiredService<DataPipelineRunManager>().GetAsync(Read(arguments, "runId"));
+        var runId = Read(arguments, "runId");
+
+        // A run queued earlier in this reply only starts once the reply ends: refuse to read it, so the model hands
+        // back its link instead of waiting for a run that can't start while it waits.
+        if (services.GetService<QueuedDataPipelineRuns>()?.Contains(runId) == true)
+        {
+            return AgentToolResults.Json(new
+            {
+                runId,
+                status = "Queued",
+                link = DataPipelineToolSupport.RunLink(services, runId),
+                note = "This run was queued in this reply and starts only once the reply ends, so how it went can't be read now. Stop following it: give the user the link as a Markdown link, such as [Open the run](link), and say they can ask how it went in a later message.",
+            });
+        }
+
+        var run = await services.GetRequiredService<DataPipelineRunManager>().GetAsync(runId);
 
         if (run is null)
         {
-            return $"Nothing was found: no data pipeline run has the id '{Read(arguments, "runId")}'. listDataPipelineRuns lists them.";
+            return $"Nothing was found: no data pipeline run has the id '{runId}'. listDataPipelineRuns lists them.";
         }
 
         var deliveries = new List<object>();

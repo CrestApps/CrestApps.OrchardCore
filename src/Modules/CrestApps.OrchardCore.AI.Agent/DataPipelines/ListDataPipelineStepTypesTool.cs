@@ -14,8 +14,8 @@ namespace CrestApps.OrchardCore.AI.Agent.DataPipelines;
 
 /// <summary>
 /// Lists the step types of the data pipeline designer's toolbox by category, with their input and output ports, as the
-/// designer's step library does. The settings schema of each step type is not offered: nothing in Orchard Core maps a
-/// step type to its settings.
+/// designer's step library does. Given a step type, it describes the settings a step of that type keeps under its
+/// Properties, read from the settings type of the step type's <see cref="DataPipelineStepType{TStepType, TSettings}"/> base.
 /// </summary>
 public sealed class ListDataPipelineStepTypesTool : AIFunction
 {
@@ -154,7 +154,7 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
         {
             categories,
             total,
-            note = "A step's settings are kept under its Properties, edited in the pipeline designer. Media, email, content items, FTP and SFTP steps are listed only when those features are enabled.",
+            note = "A step's settings are kept under its Properties: give stepType to get the settings of one step type. Media, email, content items, FTP and SFTP steps are listed only when those features are enabled.",
         });
     }
 
@@ -182,15 +182,16 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
         });
     }
 
-    // A step type derives from DataPipelineStepType<TSettings> (or <TStep, TSettings>): its settings are the type argument
-    // that is a DataPipelineStepSettings.
+    // A step type with settings derives from DataPipelineStepType<TStepType, TSettings>, which reads and writes them under
+    // the step's Properties, keyed by the settings type's name. A step type without settings derives from
+    // DataPipelineStepType<TStepType> only.
     private static Type FindSettingsType(Type stepType)
     {
         for (var type = stepType; type is not null && type != typeof(object); type = type.BaseType)
         {
-            if (type.IsGenericType && type.GetGenericArguments().FirstOrDefault(argument => typeof(DataPipelineStepSettings).IsAssignableFrom(argument)) is { } settings)
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(DataPipelineStepType<,>))
             {
-                return settings;
+                return type.GetGenericArguments()[1];
             }
         }
 

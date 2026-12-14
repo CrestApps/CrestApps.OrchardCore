@@ -1,6 +1,7 @@
 using CrestApps.Core.AI;
 using CrestApps.OrchardCore.AI.Agent.DataPipelines;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using OrchardCore.Modules;
 
@@ -29,6 +30,8 @@ public sealed class DataPipelinesToolsStartup : StartupBase
     /// <inheritdoc/>
     public override void ConfigureServices(IServiceCollection services)
     {
+        services.TryAddScoped<QueuedDataPipelineRuns>();
+
         services.AddCoreAITool<ListDataPipelineStepTypesTool>(ListDataPipelineStepTypesTool.TheName)
             .WithTitle(S["List Data Pipeline Step Types"])
             .WithDescription(S["Lists the step types available on this site by category (source, transform, file, destination) with their input and output ports."])
