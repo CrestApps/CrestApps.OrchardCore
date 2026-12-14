@@ -30,6 +30,11 @@ public sealed class CheckoutOrderBump
 
     public Products.Core.Models.ProductType ProductType { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the offered product is sold with no tax, because it isn't taxable.
+    /// </summary>
+    public bool ExcludeFromTax { get; set; }
+
     public string TaxCategoryCode { get; set; }
 
     public string TaxClassificationCode { get; set; }

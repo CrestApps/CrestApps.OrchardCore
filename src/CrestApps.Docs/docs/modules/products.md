@@ -155,6 +155,8 @@ Products participate in taxation through the [Taxation](taxation) framework — 
 - the taxable-item kind derived from the product type,
 - the tax category, classification, and external tax code from the **Taxation** part.
 
+A product whose **Taxable** box is unticked is sold with no tax, whatever its tax category. The product snapshot carries it as `ISellableProduct.Taxable`, an order line keeps it as `OrderLine.ExcludeFromTax`, and checkout bills the line with `BillingItem.ExcludeFromTax`, so no tax rule is applied to it.
+
 Because taxation is an optional feature dependency, products keep working normally when Taxation is disabled. See the [Taxation](taxation) module for how tax is then determined, snapshotted, and refunded.
 
 ## The sellable snapshot

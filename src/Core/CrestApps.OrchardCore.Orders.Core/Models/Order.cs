@@ -350,6 +350,11 @@ public sealed class OrderLine
 
     public ProductType ProductType { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the line is sold with no tax, because its product wasn't taxable when it was ordered.
+    /// </summary>
+    public bool ExcludeFromTax { get; set; }
+
     public string TaxCategoryCode { get; set; }
 
     public string TaxClassificationCode { get; set; }
