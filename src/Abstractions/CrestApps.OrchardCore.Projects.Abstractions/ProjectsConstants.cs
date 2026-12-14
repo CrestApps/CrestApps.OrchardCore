@@ -171,5 +171,10 @@ public static class ProjectsConstants
         /// The bridge to Agreements and Invoicing: a fixed-price project's milestones billed through its agreement.
         /// </summary>
         public const string Billing = "CrestApps.OrchardCore.Projects.Billing";
+
+        /// <summary>
+        /// The projects of a customer's accounts in the client portal: status, milestones and change orders to approve.
+        /// </summary>
+        public const string Portal = "CrestApps.OrchardCore.Projects.Portal";
     }
 }

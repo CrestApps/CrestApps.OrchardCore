@@ -86,6 +86,7 @@
         "CrestApps.OrchardCore.Projects",
         "CrestApps.OrchardCore.Projects.Templates",
         "CrestApps.OrchardCore.Projects.Billing",
+        "CrestApps.OrchardCore.Projects.Portal",
         "CrestApps.OrchardCore.Inventory",
         "CrestApps.OrchardCore.Inventory.PurchaseOrders",
         "CrestApps.OrchardCore.Inventory.Requisitions",

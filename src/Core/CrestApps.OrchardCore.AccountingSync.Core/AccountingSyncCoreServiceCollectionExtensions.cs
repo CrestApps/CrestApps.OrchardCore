@@ -1,4 +1,3 @@
-using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AccountingSync;
 using CrestApps.OrchardCore.AccountingSync.Core.Services;
@@ -39,7 +38,6 @@ public static class AccountingSyncCoreServiceCollectionExtensions
         services.TryAddScoped<AccountingSyncEntryStore>();
         services.TryAddScoped<IAccountingMappingManager, AccountingMappingManager>();
         services.TryAddScoped<ICatalogManager<AccountingMapping>>(serviceProvider => serviceProvider.GetRequiredService<IAccountingMappingManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AccountingMapping>, AccountingMappingHandler>());
         services.TryAddScoped<IAccountingSyncService, DefaultAccountingSyncService>();
         services.TryAddScoped<AccountingSyncProcessor>();
         services.TryAddScoped<AccountingDocumentExporter>();

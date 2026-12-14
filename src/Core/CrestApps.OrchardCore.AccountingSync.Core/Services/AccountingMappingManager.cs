@@ -43,7 +43,7 @@ public sealed class AccountingMappingManager : CatalogManager<AccountingMapping>
 /// Stamps mappings, trims them, and refuses a mapping without a provider, kind or ids, or of a record of the site the
 /// provider maps already. The editor, the sync and recipes go through it alike.
 /// </summary>
-internal sealed class AccountingMappingHandler : AuditedCatalogEntryHandlerBase<AccountingMapping>
+public sealed class AccountingMappingHandler : AuditedCatalogEntryHandlerBase<AccountingMapping>
 {
     private static readonly string[] _kinds =
     [

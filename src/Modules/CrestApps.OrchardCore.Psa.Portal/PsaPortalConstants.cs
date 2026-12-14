@@ -45,5 +45,25 @@ public static class PsaPortalConstants
 
         /// <summary>The account's portal users, for its administrators.</summary>
         public const string People = "People";
+
+        /// <summary>
+        /// The account's invoices (Invoicing).
+        /// </summary>
+        public const string MyInvoices = "MyInvoices";
+
+        /// <summary>
+        /// The account's agreements and their balances (Agreements).
+        /// </summary>
+        public const string Agreements = "Agreements";
+
+        /// <summary>
+        /// The account's projects, milestones and change orders (Project Portal).
+        /// </summary>
+        public const string Projects = "Projects";
+
+        /// <summary>
+        /// The estimates sent to the account (Invoicing Estimates).
+        /// </summary>
+        public const string Quotes = "Quotes";
     }
 }

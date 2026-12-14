@@ -17,6 +17,7 @@ using CrestApps.OrchardCore.Transactions.Models;
 using CrestApps.OrchardCore.Transactions.Services;
 using CrestApps.OrchardCore.WorkQueues;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Moq;
 using OrchardCore.Entities;
@@ -211,6 +212,7 @@ internal sealed class AccountingSyncHarness : IAsyncDisposable
         services.AddSingleton<IAccountingSyncObserver>(Observer);
         services.AddScoped<IEnumerable<IPrepaidRevenueSource>>(_ => PrepaidSources);
         services.AddAccountingSyncCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<global::CrestApps.Core.Services.ICatalogEntryHandler<AccountingMapping>, AccountingMappingHandler>());
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }

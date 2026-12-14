@@ -1,6 +1,7 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.AccountingSync.BackgroundTasks;
 using CrestApps.OrchardCore.AccountingSync.Core.Indexes;
+using CrestApps.OrchardCore.AccountingSync.Core.Services;
 using CrestApps.OrchardCore.AccountingSync.Deployments;
 using CrestApps.OrchardCore.AccountingSync.Drivers;
 using CrestApps.OrchardCore.AccountingSync.Endpoints;
@@ -45,6 +46,9 @@ public sealed class Startup : StartupBase
         });
 
         services.AddAccountingSyncCore();
+
+        // The mappings' rules, in the feature that carries their recipe step, so recipes and the editor enforce the same set.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AccountingMapping>, AccountingMappingHandler>());
         services.AddHttpContextAccessor();
         services.AddPermissionProvider<AccountingSyncPermissionsProvider>();
         services.AddIndexProvider<AccountingMappingIndexProvider>();

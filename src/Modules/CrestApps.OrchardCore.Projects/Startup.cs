@@ -364,3 +364,14 @@ internal sealed class ProjectsPermissionsProvider : IPermissionProvider
             },
         ];
 }
+
+/// <summary>
+/// The projects of a customer's accounts in the client portal (PSA lane wp14).
+/// </summary>
+[Feature(ProjectsConstants.Features.Portal)]
+public sealed class PortalStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.TryAddScoped<CrestApps.OrchardCore.Projects.Core.Services.ProjectPortalService>();
+}

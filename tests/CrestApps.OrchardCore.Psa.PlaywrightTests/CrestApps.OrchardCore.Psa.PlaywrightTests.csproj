@@ -29,6 +29,7 @@
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/PsaDatabase.cs" Link="Hosting/PsaDatabase.cs" />
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/PsaTenant.cs" Link="Hosting/PsaTenant.cs" />
     <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/PsaTestHost.cs" Link="Hosting/PsaTestHost.cs" />
+    <Compile Include="../CrestApps.OrchardCore.Psa.IntegrationTests/IntegrationAccountingProvider.cs" Link="Hosting/IntegrationAccountingProvider.cs" />
   </ItemGroup>
 
   <ItemGroup>

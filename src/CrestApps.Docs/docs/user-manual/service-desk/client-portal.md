@@ -21,11 +21,18 @@ The client portal is one page, `/portal`, where your customers find everything: 
 - **My Requests**: their requests, with the conversation, replies and files.
 - **Request a Service**: the service catalog, a kind of request then a category, with the categories offered to their account and their prices.
 - **Help Center**: the help articles, with the Knowledge Base on.
+- **Agreements**: their account's agreements and what is left of each allowance (hours, money or incidents) this period, with Agreements on.
+- **Projects**: their account's projects, with their status, dates, milestones and change orders, with the Project Portal on.
 
 A portal administrator also sees:
 
 - **Approvals**: the account's requests waiting for their approval, to approve or refuse with a comment.
 - **People**: the account's portal users, to invite, change their role or remove.
+- **My Invoices**: the account's invoices, to read, download and pay.
+- **Quotes**: the quotes sent to the account, each opening on its page to accept and sign or decline, with Estimates on.
+- On a project, the **Approve** and **Reject** buttons of a change order waiting for approval. The decision is final: an approved change order is added to the project's budget at once.
+
+Customers never see your prices on agreements, your costs, a project's budget or a change order's amount, or anything of another account.
 
 ## Set up an account
 

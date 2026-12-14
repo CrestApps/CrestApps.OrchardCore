@@ -1,0 +1,45 @@
+---
+sidebar_label: Accounting sync
+title: Sync Invoices and Payments with Your Accounting Package
+description: "Send issued invoices and credit notes to QuickBooks Online or Xero once, bring the payments recorded there back to their invoices, map customers and items, follow the sync log, and release prepaid revenue each period."
+technical_manual:
+  - modules/accounting-sync
+---
+
+The accounting sync sends each invoice and credit note to your accounting package when it is issued, and records on the invoice the payments you enter in the package. The site keeps billing; the package keeps the books.
+
+| | |
+| --- | --- |
+| **Menu** | **Settings** → **Integrations** → **Accounting**; **Commerce** → **Accounting Sync** → **Sync Log** and **Mappings** |
+| **Permission** | Manage the connections to outside systems for the settings; Manage the accounting mappings and retry the accounting sync; View the accounting sync log; View the amounts of the accounting sync to see amounts |
+| **Feature** | Accounting Sync, and the feature of your package: QuickBooks Online or Xero |
+
+<AskYourAdmin />
+
+## Connect your package
+
+1. Create an app in your package's developer portal and keep its client ID and client secret.
+2. Under **Tools** → **Data Connectors** → **Connections**, add an **HTTP API** connection with OAuth 2 sign-in: the client ID and the client secret. Leave the addresses empty unless you use a sandbox.
+3. Under **Security** → **Secrets**, add a text secret with the refresh token of your package's sign-in, and another with the key your package signs its webhooks with.
+4. Go to **Settings** → **Integrations** → **Accounting**, choose the **Accounting package**, the **Connection**, the **Company**, the **Refresh token secret** and the **Webhook key secret**, and save.
+5. Give your package the webhook address shown on the page, so payments come back.
+
+**Send documents issued from** is set to the day you choose the package: earlier invoices are not sent. Move it back to send them.
+
+## What is sent and what comes back
+
+- **Send issued invoices** and **Send issued credit notes**: each goes out once, as it was issued. A credit note goes after the invoice it credits.
+- **Bring back payments**: a payment you record in the package on an invoice the site sent is recorded on that invoice, once.
+- Nothing else comes back, and a document is never changed in the package after it is sent. To correct an invoice, issue a credit note.
+
+## Map customers and items
+
+The sync finds or creates the customer and the items of each document the first time. Use **Mappings** to point a customer, a product, a kind of line (such as time) or a tax category to a record the package already has. Lines with no product use the **Default item**.
+
+## Follow the sync log
+
+**Sync Log** lists every document, payment check and release with its state, attempts and last error. A package that is down is tried again later on its own: after a minute, then longer each time, ten times. When an entry fails for good, fix the cause and click **Retry**. An entry that waits for you, such as a line with no item, says what to do. **Sync Now** sends what was missed.
+
+## Release prepaid revenue
+
+Blocks of hours and retainers are paid before the work. With **Deferred revenue item** set, their invoice lines post to it. With **Release prepaid usage each period** checked and the **Deferred revenue account** and **Revenue account** set, each ended period sends one journal for the work used and the allowance that expired, from deferred revenue to revenue. The package does the revenue accounting.

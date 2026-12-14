@@ -58,3 +58,14 @@ using OrchardCore.Modules.Manifest;
         AgreementsConstants.Features.Billing,
     ]
 )]
+
+[assembly: Feature(
+    Id = ProjectsConstants.Features.Portal,
+    Name = "Project Portal",
+    Description = "The projects of a customer's accounts on the front end: status, dates and milestones, and the change orders the account's administrators approve or reject.",
+    Category = "Projects",
+    Dependencies =
+    [
+        ProjectsConstants.Features.Projects,
+    ]
+)]
