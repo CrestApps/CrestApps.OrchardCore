@@ -41,6 +41,7 @@ internal static class IsolationProbes
         // WP15-T04 (PSA lane wp15a): the AI suggestion tools.
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketTriageKind.KindName);
         yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketSummaryKind.KindName);
+        yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketResolutionKind.KindName);
     }
 
     /// <summary>

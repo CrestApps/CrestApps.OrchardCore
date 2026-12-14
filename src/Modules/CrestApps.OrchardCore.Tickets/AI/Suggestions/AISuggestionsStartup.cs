@@ -27,8 +27,10 @@ public sealed class AISuggestionsStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddScoped<TicketAIReader>();
+        services.AddTicketAISourceProvider<SolvedTicketAISourceProvider>();
         services.AddAISuggestionKind<TicketTriageKind>();
         services.AddAISuggestionKind<TicketSummaryKind>();
+        services.AddAISuggestionKind<TicketResolutionKind>();
         services.AddDisplayDriver<TicketDesk, TicketDeskTriageDisplayDriver>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketAISuggestionsPanelDisplayDriver>();
@@ -58,6 +60,8 @@ public sealed class AISuggestionToolsStartup : StartupBase
             .WithTitle(S["Suggest ticket triage"]).WithDescription(S["Suggests a ticket's category, priority and desk as a draft the user accepts."]).WithCategory(S["Tickets"]).Selectable();
         services.AddCoreAITool<AISuggestionTool<TicketSummaryKind>>(AISuggestionTool<TicketSummaryKind>.ToolName(TicketSummaryKind.KindName))
             .WithTitle(S["Summarize ticket"]).WithDescription(S["Summarizes a ticket the user may see and says the next step."]).WithCategory(S["Tickets"]).Selectable();
+        services.AddCoreAITool<AISuggestionTool<TicketResolutionKind>>(AISuggestionTool<TicketResolutionKind>.ToolName(TicketResolutionKind.KindName))
+            .WithTitle(S["Suggest ticket resolution"]).WithDescription(S["Suggests how to resolve a ticket from the articles and solved tickets the user may read."]).WithCategory(S["Tickets"]).Selectable();
     }
 }
 
