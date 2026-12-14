@@ -37,6 +37,9 @@ internal static class IsolationProbes
         yield return new ProjectsDataSetProbe(tasks: true);
         yield return new AllocationListProbe();
         yield return new AllocationsDataSetProbe();
+
+        // WP15-T04 (PSA lane wp15a): the AI suggestion tools.
+        yield return new AISuggestionTicketProbe(global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketTriageKind.KindName);
     }
 
     /// <summary>

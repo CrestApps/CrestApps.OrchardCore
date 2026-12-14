@@ -1,0 +1,10 @@
+@model ShapeViewModel<AISuggestion>
+@inject IEnumerable<CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionKind> Kinds
+
+@{
+    var suggestion = Model.Value;
+    var kind = Kinds.FirstOrDefault(item => item.Name == suggestion.Kind);
+}
+
+<a asp-area="@AISuggestionsConstants.Feature.Area" asp-controller="AISuggestions" asp-action="Display" asp-route-id="@suggestion.ItemId">@(kind?.DisplayName.ToString() ?? suggestion.Kind)</a>
+<span class="ms-1 text-muted">@suggestion.Subject</span>

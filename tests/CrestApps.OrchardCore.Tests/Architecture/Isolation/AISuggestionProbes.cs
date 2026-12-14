@@ -1,0 +1,201 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.AI.Suggestions.Models;
+using CrestApps.OrchardCore.AI.Suggestions.Services;
+using CrestApps.OrchardCore.Records;
+using CrestApps.OrchardCore.Tests.Calendars;
+using CrestApps.OrchardCore.Tickets;
+using CrestApps.OrchardCore.Tickets.AI.Suggestions;
+using CrestApps.OrchardCore.Tickets.Core.Services;
+using CrestApps.OrchardCore.Tickets.Models;
+using CrestApps.OrchardCore.Tickets.Services;
+using CrestApps.OrchardCore.Timeline.Models;
+using CrestApps.OrchardCore.Timeline.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using OrchardCore.ContentManagement;
+using CrestApps.OrchardCore.Tickets.Core.Indexes;
+using YesSql;
+
+namespace CrestApps.OrchardCore.Tests.Architecture.Isolation;
+
+/// <summary>
+/// The AI suggestion tools (WP15-T04): each user asks for a suggestion on every ticket of both accounts, and the probe
+/// lists the tickets a suggestion was made for and every record the model was given. A source search that returns the
+/// records of both accounts stands in for the tenant, so only the production filters (the ticket access service and the
+/// suggestion composer) keep the other account's records out.
+/// </summary>
+internal sealed class AISuggestionTicketProbe : IIsolationProbe
+{
+    private readonly string _kind;
+
+    public AISuggestionTicketProbe(string kind)
+    {
+        _kind = kind;
+    }
+
+    public string Name => "AI suggestions: " + _kind;
+
+    public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+    {
+        var session = services.GetRequiredService<ISession>();
+        var tickets = await session.Query<ContentItem, TicketIndex>().ListAsync(TestContext.Current.CancellationToken);
+        var byId = tickets.ToDictionary(ticket => ticket.ContentItemId, StringComparer.Ordinal);
+
+        var ticketService = new Mock<ITicketService>();
+        ticketService.Setup(value => value.GetAsync(It.IsAny<string>())).ReturnsAsync((string id) => byId.GetValueOrDefault(id ?? string.Empty));
+
+        var timeline = new Mock<ITimelineService>();
+        timeline.Setup(value => value.ListAsync(It.IsAny<TimelineQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TimelineQuery query, CancellationToken _) => new TimelinePage(
+                [new TimelineEntry { Subject = query.Subject, Kind = TicketsConstants.EntryKinds.Reply, Body = "Help with " + query.Subject.Id, CreatedUtc = CalendarTestHarness.Now }],
+                1));
+
+        var desks = IsolationProbesDesks.Create();
+        var authorization = services.GetRequiredService<IAuthorizationService>();
+        var access = new DefaultTicketAccessService(authorization, desks, services);
+        var reader = new TicketAIReader(ticketService.Object, access, timeline.Object, services);
+        var recorder = new RecordingSuggestions(byId.Keys);
+        var sources = new ITicketAISourceProvider[] { new EveryTicketSource(tickets) };
+        var principal = Agent(user);
+
+        IAISuggestionKind kind = _kind switch
+        {
+            _ => new TicketTriageKind(reader, ticketService.Object, NoCategories(), Empty<TicketPriority>(), desks, authorization, recorder, services, new PassThrough<TicketTriageKind>()),
+        };
+
+        foreach (var ticket in tickets)
+        {
+            await kind.SuggestAsync(new AISuggestionContext { SubjectId = ticket.ContentItemId, User = principal }, TestContext.Current.CancellationToken);
+        }
+
+        return [.. recorder.Seen.Distinct(StringComparer.Ordinal)];
+    }
+
+    // A member of staff works their own desk fully (view, change, reply, note); a portal user stays as they are.
+    private static ClaimsPrincipal Agent(IsolationUser user)
+    {
+        if (user.Kind != IsolationUserKind.Staff)
+        {
+            return user.Principal;
+        }
+
+        var desk = IsolationWorld.DeskOf(user.Side);
+
+        return CalendarTestHarness.User(
+            user.UserId,
+            TicketsPermissions.ForDesk(TicketOperation.ViewAll, desk).Name,
+            TicketsPermissions.ForDesk(TicketOperation.Edit, desk).Name,
+            TicketsPermissions.ForDesk(TicketOperation.Reply, desk).Name,
+            TicketsPermissions.ForDesk(TicketOperation.Note, desk).Name);
+    }
+
+    private static ITicketCategoryService NoCategories()
+    {
+        var categories = new Mock<ITicketCategoryService>();
+        categories.Setup(value => value.ListAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
+
+        return categories.Object;
+    }
+
+    private static CrestApps.Core.Services.ICatalog<T> Empty<T>()
+        where T : CrestApps.Core.Models.CatalogItem
+    {
+        var catalog = new Mock<CrestApps.Core.Services.ICatalog<T>>();
+        catalog.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<T>>([]));
+
+        return catalog.Object;
+    }
+
+    /// <summary>
+    /// Every ticket of both accounts as a solved ticket the model could read, whoever asks.
+    /// </summary>
+    private sealed class EveryTicketSource : ITicketAISourceProvider
+    {
+        private readonly IEnumerable<ContentItem> _tickets;
+
+        public EveryTicketSource(IEnumerable<ContentItem> tickets)
+        {
+            _tickets = tickets;
+        }
+
+        public Task<IReadOnlyList<TicketAISource>> FindAsync(TicketAISourceQuery query, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<TicketAISource>>([.. _tickets
+                .Where(ticket => ticket.ContentItemId != query.Ticket.ContentItemId)
+                .Select(ticket => new TicketAISource
+                {
+                    Record = new RecordRef(TicketsConstants.RecordKind, ticket.ContentItemId),
+                    Id = ticket.ContentItemId,
+                    Kind = "SolvedTicket",
+                    AccountId = ticket.GetOrCreate<TicketPart>().AccountId,
+                    Visibility = TicketAISourceVisibility.Account,
+                    Title = ticket.ContentItemId,
+                    Text = "Fixed " + ticket.ContentItemId,
+                })]);
+    }
+
+    /// <summary>
+    /// Records what each suggestion was made for and every ticket its model input names.
+    /// </summary>
+    private sealed class RecordingSuggestions : IAISuggestionService
+    {
+        private readonly IReadOnlyCollection<string> _ids;
+
+        public RecordingSuggestions(IEnumerable<string> ids)
+        {
+            _ids = [.. ids];
+        }
+
+        public List<string> Seen { get; } = [];
+
+        public Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(true);
+
+        public Task<AISuggestionResult> SuggestAsync(AISuggestionRequest request, CancellationToken cancellationToken = default)
+        {
+            Seen.Add(request.Subject.Id);
+            Seen.AddRange(request.Sources.Select(source => source.Id));
+            Seen.AddRange(_ids.Where(id => request.Input?.Contains(id, StringComparison.Ordinal) == true));
+
+            return Task.FromResult(new AISuggestionResult
+            {
+                Suggestion = new AISuggestion { ItemId = "suggestion", Kind = request.Kind, Subject = request.Subject, UserId = request.UserId, Status = AISuggestionStatus.Pending },
+            });
+        }
+
+        public Task<AISuggestion> FindAsync(string suggestionId, CancellationToken cancellationToken = default)
+            => Task.FromResult<AISuggestion>(null);
+
+        public Task<AISuggestionResult> DecideAsync(string suggestionId, AISuggestionDecision decision, CancellationToken cancellationToken = default)
+            => Task.FromResult(AISuggestionResult.Fail("Not used."));
+    }
+
+    private sealed class PassThrough<T> : Microsoft.Extensions.Localization.IStringLocalizer<T>
+    {
+        public Microsoft.Extensions.Localization.LocalizedString this[string name]
+            => new(name, name);
+
+        public Microsoft.Extensions.Localization.LocalizedString this[string name, params object[] arguments]
+            => new(name, string.Format(System.Globalization.CultureInfo.InvariantCulture, name, arguments));
+
+        public IEnumerable<Microsoft.Extensions.Localization.LocalizedString> GetAllStrings(bool includeParentCultures)
+            => [];
+    }
+}
+
+/// <summary>
+/// The two desks of the isolation world.
+/// </summary>
+internal static class IsolationProbesDesks
+{
+    public static CrestApps.Core.Services.ICatalog<TicketDesk> Create()
+    {
+        var desks = new Mock<CrestApps.Core.Services.ICatalog<TicketDesk>>();
+
+        desks.Setup(value => value.GetAllAsync(It.IsAny<CancellationToken>())).Returns(() => ValueTask.FromResult<IReadOnlyCollection<TicketDesk>>([IsolationWorld.DeskA, IsolationWorld.DeskB]));
+        desks.Setup(value => value.FindByIdAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string id, CancellationToken _) => ValueTask.FromResult(id == IsolationWorld.DeskA.ItemId ? IsolationWorld.DeskA : id == IsolationWorld.DeskB.ItemId ? IsolationWorld.DeskB : null));
+
+        return desks.Object;
+    }
+}

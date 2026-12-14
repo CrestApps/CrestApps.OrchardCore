@@ -1,0 +1,15 @@
+{
+  "set": "ticket-triage",
+  "model": "deterministic-fake",
+  "templates": [
+    "tickets-triage"
+  ],
+  "recorded": "2026-12-14",
+  "tolerance": 0.05,
+  "scores": {
+    "accuracy": 1,
+    "categoryAccuracy": 1,
+    "deskAccuracy": 1,
+    "priorityAccuracy": 1
+  }
+}
