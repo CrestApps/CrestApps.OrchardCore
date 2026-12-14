@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Assets.Models;
@@ -32,6 +33,7 @@ public sealed class RmmAssetDiscoverySource : IAssetDiscoverySource
     public string Name => RmmConstants.AssetSourceName;
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>
@@ -110,6 +112,7 @@ public sealed class RmmDeviceQuantitySource : IAdditionQuantitySource
     public string Kind => RmmConstants.QuantitySourceKind;
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>

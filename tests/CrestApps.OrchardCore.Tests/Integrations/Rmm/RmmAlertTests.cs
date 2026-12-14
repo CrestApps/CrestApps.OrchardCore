@@ -2,6 +2,8 @@ using CrestApps.OrchardCore.Integrations.Rmm;
 using CrestApps.OrchardCore.Integrations.Rmm.Core.Services;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using CrestApps.OrchardCore.Integrations.Rmm.Services;
+using CrestApps.OrchardCore.Webhooks;
+using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 
 namespace CrestApps.OrchardCore.Tests.Integrations.Rmm;
@@ -34,6 +36,31 @@ public sealed class RmmAlertTests
 
         var alert = Assert.Single(await harness.AlertsAsync());
         Assert.Equal(2, alert.Occurrences);
+        Assert.Equal(RmmAlertStatus.Open, alert.Status);
+        Assert.Equal("ticket-1", alert.TicketId);
+    }
+
+    [Fact]
+    public async Task RmmWebhookInboxHandler_RedeliveredTwice_OpensOneTicket()
+    {
+        await using var harness = await RmmTestHarness.CreateAsync();
+        await harness.AddConnectionAsync();
+        await harness.MapAsync("org-1", "acc-1");
+
+        var receipt = await harness.SendWebhookAsync("series-1|raised|dev-1|org-1|Disk almost full");
+
+        // The inbox hands the same kept delivery to the handler again, as it does when a worker stopped after handling it.
+        await harness.InScopeAsync(async services =>
+        {
+            var handler = services.GetServices<IProviderWebhookInboxHandler>().OfType<RmmWebhookInboxHandler>().Single();
+            await handler.HandleAsync(harness.Inbox[receipt.MessageId].Payload, TestContext.Current.CancellationToken);
+
+            return true;
+        });
+
+        Assert.Equal(RmmWebhookReceiptStatus.Accepted, receipt.Status);
+        Assert.Single(harness.Created);
+        var alert = Assert.Single(await harness.AlertsAsync());
         Assert.Equal(RmmAlertStatus.Open, alert.Status);
         Assert.Equal("ticket-1", alert.TicketId);
     }

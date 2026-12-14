@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Records;
@@ -65,6 +66,7 @@ public sealed class TimeEntrySuggestionKind : AISuggestionKindBase
     public override string Name => KindName;
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public override LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>

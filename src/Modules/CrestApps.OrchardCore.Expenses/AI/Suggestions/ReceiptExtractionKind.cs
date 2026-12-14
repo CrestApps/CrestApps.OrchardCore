@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
 using CrestApps.OrchardCore.Expenses.Core.AI;
@@ -44,9 +45,11 @@ public sealed class ReceiptExtractionKind : AISuggestionKindBase
     public override string Name => KindName;
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public override LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public override LocalizationSource InputLabel => _inputLabel;
 
     /// <inheritdoc/>

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.Records;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public interface IAISuggestionKind
     /// <summary>
     /// Gets what people see.
     /// </summary>
+    [JsonIgnore]
     LocalizationSource DisplayName { get; }
 
     /// <summary>
@@ -44,6 +46,7 @@ public interface IAISuggestionKind
     /// Gets the label of the text a person gives when they ask on a record's page (it reaches the kind as the
     /// <c>input</c> value), such as the text of a receipt, or <see langword="null"/> when the kind needs none.
     /// </summary>
+    [JsonIgnore]
     LocalizationSource InputLabel { get; }
 
     /// <summary>
@@ -154,6 +157,7 @@ public abstract class AISuggestionKindBase : IAISuggestionKind
     public abstract string Name { get; }
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public abstract LocalizationSource DisplayName { get; }
 
     /// <inheritdoc/>
@@ -167,6 +171,7 @@ public abstract class AISuggestionKindBase : IAISuggestionKind
         => string.Empty;
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public virtual LocalizationSource InputLabel
         => null;
 

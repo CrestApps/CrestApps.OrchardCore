@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.Integrations.Rmm.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +17,7 @@ public interface IRmmProvider
     string Name { get; }
 
     /// <summary>Gets the provider's name people see.</summary>
+    [JsonIgnore]
     LocalizationSource DisplayName { get; }
 
     /// <summary>Gets the header the webhook's signature or key comes in.</summary>

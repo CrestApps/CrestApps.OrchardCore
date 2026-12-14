@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Models;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
@@ -70,6 +71,7 @@ public sealed class KnowledgeArticleFromTicketKind : AISuggestionKindBase
     public override string Name => KindName;
 
     /// <inheritdoc/>
+    [JsonIgnore]
     public override LocalizationSource DisplayName => _displayName;
 
     /// <inheritdoc/>
