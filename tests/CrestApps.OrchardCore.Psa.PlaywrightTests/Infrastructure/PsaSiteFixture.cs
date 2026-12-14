@@ -91,6 +91,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         // WP13: billing review and expenses.
         CrestApps.OrchardCore.Expenses.ExpensesConstants.Features.Expenses,
         CrestApps.OrchardCore.Expenses.ExpensesConstants.Features.Billing,
+
+        // WP14: accounting sync. The package features (QuickBooks Online, Xero) stay off: they need real credentials.
+        CrestApps.OrchardCore.AccountingSync.AccountingSyncConstants.Features.AccountingSync,
     ];
 
     private IPlaywright _playwright;

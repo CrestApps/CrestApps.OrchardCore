@@ -92,7 +92,8 @@
         "CrestApps.OrchardCore.Inventory.Tracking",
         "CrestApps.OrchardCore.ResourcePlanning",
         "CrestApps.OrchardCore.Expenses",
-        "CrestApps.OrchardCore.Expenses.Billing"
+        "CrestApps.OrchardCore.Expenses.Billing",
+        "CrestApps.OrchardCore.AccountingSync"
       ]
     },
     {

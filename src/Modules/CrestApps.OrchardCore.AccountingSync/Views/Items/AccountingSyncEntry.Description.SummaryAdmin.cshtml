@@ -1,0 +1,10 @@
+@model AccountingSyncEntryRowViewModel
+
+@if (!string.IsNullOrEmpty(Model.Entry.LastError))
+{
+    <div class="admin-list-secondary text-danger">@Model.Entry.LastError</div>
+}
+else if (!string.IsNullOrEmpty(Model.Entry.Message))
+{
+    <div class="admin-list-secondary">@Model.Entry.Message</div>
+}

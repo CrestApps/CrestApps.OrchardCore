@@ -1,0 +1,49 @@
+@model AccountingMappingViewModel
+
+<p class="text-muted">@T["Links a record of this site to a record of the accounting package, so what is sent uses the package's record. Customers and the items of products are mapped by the sync the first time they are sent; map the rest here."]</p>
+
+<div class="ocat-limited-wrapper" asp-validation-class-for="ProviderName">
+    <label asp-for="ProviderName" class="ocat-label ocat-label-required">@T["Accounting package"]</label>
+    <div class="ocat-limited">
+        <select asp-for="ProviderName" asp-items="Model.Providers" class="form-select">
+            <option value="">@T["Choose a package"]</option>
+        </select>
+        <span asp-validation-for="ProviderName" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-limited-wrapper" asp-validation-class-for="Kind">
+    <label asp-for="Kind" class="ocat-label ocat-label-required">@T["Maps a"]</label>
+    <div class="ocat-limited">
+        <select asp-for="Kind" asp-items="Model.Kinds" class="form-select"></select>
+        <span asp-validation-for="Kind" class="text-danger"></span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="LocalId">
+    <label asp-for="LocalId" class="ocat-label ocat-label-required">@T["Site record"]</label>
+    <div class="ocat-end">
+        <input asp-for="LocalId" class="form-control" autocomplete="off" />
+        <span asp-validation-for="LocalId" class="text-danger"></span>
+        <span class="hint">@T["A customer as its party (such as Account:4abc...), an item as the product's id or as kind:Labor, kind:Time, kind:Expense, kind:Shipping or another line or charge kind, a tax code as the tax category code."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="LocalName" class="ocat-label">@T["Site record name"]</label>
+    <div class="ocat-end">
+        <input asp-for="LocalName" class="form-control" autocomplete="off" />
+        <span class="hint">@T["A name to tell the record by in the list."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper" asp-validation-class-for="ExternalId">
+    <label asp-for="ExternalId" class="ocat-label ocat-label-required">@T["Package record id"]</label>
+    <div class="ocat-end">
+        <input asp-for="ExternalId" class="form-control" autocomplete="off" />
+        <span asp-validation-for="ExternalId" class="text-danger"></span>
+        <span class="hint">@T["The id of the customer, item or tax code in the accounting package."]</span>
+    </div>
+</div>
+<div class="ocat-wrapper">
+    <label asp-for="ExternalName" class="ocat-label">@T["Package record name"]</label>
+    <div class="ocat-end">
+        <input asp-for="ExternalName" class="form-control" autocomplete="off" />
+    </div>
+</div>
