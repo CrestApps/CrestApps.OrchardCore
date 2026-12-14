@@ -217,6 +217,11 @@ internal abstract class AccountsAIToolBase : AIFunction
             await session.SaveChangesAsync();
         }
 
+        // The content manager keeps the items it loaded before the flush; reading them again would hand back
+        // an instance the flushed session no longer tracks, and saving it would fail with "An object with the same
+        // identity is already part of this transaction". Forget them so the draft below is read from the store.
+        services.GetService<IContentManagerSession>()?.Clear();
+
         var item = await contentManager.GetAsync(latest.ContentItemId, VersionOptions.DraftRequired);
 
         alter(item);
