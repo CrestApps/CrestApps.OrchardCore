@@ -61,8 +61,9 @@ internal sealed class AISuggestionTicketProbe : IIsolationProbe
 
         IAISuggestionKind kind = _kind switch
         {
-            TicketResolutionKind.KindName => new TicketResolutionKind(reader, sources, recorder, new PassThrough<TicketResolutionKind>()),
             TicketSummaryKind.KindName => new TicketSummaryKind(reader, recorder, new PassThrough<TicketSummaryKind>()),
+            TicketResolutionKind.KindName => new TicketResolutionKind(reader, sources, recorder, new PassThrough<TicketResolutionKind>()),
+            TicketDraftReplyKind.KindName => new TicketDraftReplyKind(reader, sources, recorder, new PassThrough<TicketDraftReplyKind>()),
             _ => new TicketTriageKind(reader, ticketService.Object, NoCategories(), Empty<TicketPriority>(), desks, authorization, recorder, services, new PassThrough<TicketTriageKind>()),
         };
 

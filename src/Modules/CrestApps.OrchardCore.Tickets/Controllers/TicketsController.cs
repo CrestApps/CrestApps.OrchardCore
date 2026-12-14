@@ -642,6 +642,20 @@ public sealed class TicketsController : Controller
             model.DraftStatusId = model.CanSetStatus ? draft.StatusId : null;
         }
 
+        // An accepted AI draft reply opens in the reply box, as a public reply the agent checks and sends.
+        else if (Request.Query.TryGetValue("aiDraft", out var aiDraft)
+            && model.CanReply
+            && _serviceProvider.GetService<global::CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionService>() is { } suggestions
+            && await suggestions.FindAsync(aiDraft.ToString(), cancellationToken) is { } suggestion
+            && suggestion.Kind == global::CrestApps.OrchardCore.Tickets.AI.Suggestions.TicketDraftReplyKind.KindName
+            && suggestion.Subject.Id == id
+            && suggestion.Status == global::CrestApps.OrchardCore.AI.Suggestions.Models.AISuggestionStatus.Accepted
+            && suggestion.DecidedByUserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
+        {
+            model.Draft = suggestion.Result?["applied"]?["text"]?.GetValue<string>() ?? suggestion.Text;
+            model.DraftIsInternal = false;
+        }
+
         // Protected information: its labels for whoever sees the ticket; its values only for an agent with the permission
         // who confirmed their password in the last few minutes.
         if (_serviceProvider.GetService<ITicketProtectedInformation>() is { } protectedInformation)

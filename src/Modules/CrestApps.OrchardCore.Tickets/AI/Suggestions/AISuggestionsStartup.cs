@@ -31,6 +31,7 @@ public sealed class AISuggestionsStartup : StartupBase
         services.AddAISuggestionKind<TicketTriageKind>();
         services.AddAISuggestionKind<TicketSummaryKind>();
         services.AddAISuggestionKind<TicketResolutionKind>();
+        services.AddAISuggestionKind<TicketDraftReplyKind>();
         services.AddDisplayDriver<TicketDesk, TicketDeskTriageDisplayDriver>();
         services.AddContentPart<TicketPart>()
             .UseDisplayDriver<TicketAISuggestionsPanelDisplayDriver>();
@@ -62,6 +63,8 @@ public sealed class AISuggestionToolsStartup : StartupBase
             .WithTitle(S["Summarize ticket"]).WithDescription(S["Summarizes a ticket the user may see and says the next step."]).WithCategory(S["Tickets"]).Selectable();
         services.AddCoreAITool<AISuggestionTool<TicketResolutionKind>>(AISuggestionTool<TicketResolutionKind>.ToolName(TicketResolutionKind.KindName))
             .WithTitle(S["Suggest ticket resolution"]).WithDescription(S["Suggests how to resolve a ticket from the articles and solved tickets the user may read."]).WithCategory(S["Tickets"]).Selectable();
+        services.AddCoreAITool<AISuggestionTool<TicketDraftReplyKind>>(AISuggestionTool<TicketDraftReplyKind>.ToolName(TicketDraftReplyKind.KindName))
+            .WithTitle(S["Draft ticket reply"]).WithDescription(S["Drafts a reply to a ticket's customer; the draft is never sent."]).WithCategory(S["Tickets"]).Selectable();
     }
 }
 
