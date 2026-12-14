@@ -1,5 +1,6 @@
 using CrestApps.Core;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Agreements.Models;
 using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.ServiceLevels.Services;
@@ -9,6 +10,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tickets.Agreements;
 
@@ -18,6 +20,7 @@ namespace CrestApps.OrchardCore.Tickets.Agreements;
 /// agreements' coverage rules are in effect (the step that wrote them from these terms is verified, decision D-19),
 /// which tickets an agreement covers is set on its Coverage card, and this card keeps only the service level.
 /// </summary>
+[RequireFeatures(AgreementsConstants.Features.Agreements)]
 internal sealed class TicketAgreementTermsDisplayDriver : DisplayDriver<Agreement>
 {
     private readonly ICatalog<TicketDesk> _desks;
