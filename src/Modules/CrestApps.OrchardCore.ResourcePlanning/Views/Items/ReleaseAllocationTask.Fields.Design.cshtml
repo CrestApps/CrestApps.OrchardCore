@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.ResourcePlanning.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ReleaseAllocationTask>
+
+<header><h4><i class="fa-solid fa-calendar-minus" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Release Allocation"])</h4></header>
+<p class="hint">@T["Releases an allocation: its hours no longer count as booked."]</p>

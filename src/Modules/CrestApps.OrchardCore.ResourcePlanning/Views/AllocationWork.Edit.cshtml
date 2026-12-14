@@ -1,0 +1,18 @@
+@model AllocationWorkViewModel
+
+<div class="ocat-wrapper" asp-validation-class-for="WorkItem">
+    <label asp-for="WorkItem" class="ocat-label">@T["Work"]</label>
+    <div class="ocat-end">
+        <select asp-for="WorkItem" asp-items="Model.WorkItems" class="form-select">
+            <option value="">@T["No work yet: hold the time"]</option>
+        </select>
+        <span class="hint">@T["Open work you may see: project tasks, tickets with a planned start and field visits."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Notes" class="ocat-label">@T["Notes"]</label>
+    <div class="ocat-end">
+        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+    </div>
+</div>

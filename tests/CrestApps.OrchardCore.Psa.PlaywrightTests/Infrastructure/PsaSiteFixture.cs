@@ -84,6 +84,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.PurchaseOrders,
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Requisitions,
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Tracking,
+
+        // WP10: resource planning (brings Workforce along).
+        CrestApps.OrchardCore.ResourcePlanning.ResourcePlanningConstants.Features.ResourcePlanning,
     ];
 
     private IPlaywright _playwright;

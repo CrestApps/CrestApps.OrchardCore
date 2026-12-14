@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.Projects.Core\CrestApps.OrchardCore.Projects.Core.csproj" />
+    <ProjectReference Include="..\..\src\Core\CrestApps.OrchardCore.ResourcePlanning.Core\CrestApps.OrchardCore.ResourcePlanning.Core.csproj" />
   </ItemGroup>
 
 </Project>

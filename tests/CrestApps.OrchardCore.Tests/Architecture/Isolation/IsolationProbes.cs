@@ -35,6 +35,8 @@ internal static class IsolationProbes
         yield return new ProjectListProbe();
         yield return new ProjectsDataSetProbe(tasks: false);
         yield return new ProjectsDataSetProbe(tasks: true);
+        yield return new AllocationListProbe();
+        yield return new AllocationsDataSetProbe();
     }
 
     /// <summary>
@@ -299,5 +301,75 @@ internal static class IsolationProbes
             .ReturnsAsync((string id, CancellationToken _) => id == IsolationWorld.DeskA.ItemId ? IsolationWorld.DeskA : id == IsolationWorld.DeskB.ItemId ? IsolationWorld.DeskB : null);
 
         return desks.Object;
+    }
+
+    /// <summary>
+    /// The allocations list (WP10): the reader's resource plan scope from their Staff scope, then the store's list.
+    /// </summary>
+    internal sealed class AllocationListProbe : IIsolationProbe
+    {
+        public string Name => "Resource planning: allocations list";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            if (await ResourcePlanningAccess(services).GetScopeAsync(user.Principal, TestContext.Current.CancellationToken) is not { } scope)
+            {
+                return [];
+            }
+
+            var store = new global::CrestApps.OrchardCore.ResourcePlanning.Core.Services.AllocationStore(services.GetRequiredService<ISession>());
+            var (allocations, _) = await store.ListAsync(scope, new global::CrestApps.OrchardCore.ResourcePlanning.Core.Services.AllocationListQuery { Take = 100 }, TestContext.Current.CancellationToken);
+
+            return [.. allocations.Select(allocation => allocation.ItemId)];
+        }
+    }
+
+    /// <summary>
+    /// The Resource Planning data source's allocations data set (WP10): the reader's resource plan scope, then the rows.
+    /// </summary>
+    internal sealed class AllocationsDataSetProbe : IIsolationProbe
+    {
+        public string Name => "Resource planning: allocations data set";
+
+        public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+        {
+            global::OrchardCore.DataSources.IRecordDataSet dataSet = new global::CrestApps.OrchardCore.ResourcePlanning.Reports.AllocationsDataSet(
+                services.GetRequiredService<ISession>(),
+                services.GetRequiredService<IAuthorizationService>(),
+                ResourcePlanningAccess(services),
+                global::CrestApps.OrchardCore.Tests.Doubles.RecipeRoundTrip.Localizer<global::CrestApps.OrchardCore.ResourcePlanning.Reports.AllocationsDataSet>());
+            var table = await new ProbeDataSource(dataSet).ReadRowsAsync(new global::OrchardCore.DataSources.DataSourceQuery
+            {
+                DataSet = global::CrestApps.OrchardCore.ResourcePlanning.Reports.AllocationsDataSet.DataSetName,
+                Fields = new HashSet<string>(StringComparer.Ordinal),
+                MaxRows = 100,
+                Context = new global::OrchardCore.DataSources.DataSourceContext { User = user.Principal },
+            }, 100, TestContext.Current.CancellationToken);
+            var index = table.Fields.Select((field, position) => (field.Name, position)).FirstOrDefault(field => field.Name == "AllocationId", (null, -1)).position;
+
+            return index < 0 ? [] : [.. table.Rows.Select(row => row[index]?.ToString()).Distinct(StringComparer.Ordinal)];
+        }
+    }
+
+    // The production access rule, with a Staff scope in which each side's staff user manages that side's person.
+    private static global::CrestApps.OrchardCore.ResourcePlanning.Core.Services.DefaultResourcePlanningAccessService ResourcePlanningAccess(IServiceProvider services)
+    {
+        var staffScope = new Mock<global::CrestApps.OrchardCore.Staff.Services.IStaffScopeService>();
+
+        staffScope.Setup(scope => scope.GetScopeAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((System.Security.Claims.ClaimsPrincipal principal, CancellationToken _) =>
+            {
+                var userId = principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+                return userId is "staff-a" or "staff-b"
+                    ? new global::CrestApps.OrchardCore.Staff.Services.StaffScope(false, new HashSet<string>(), new HashSet<string> { IsolationWorld.PersonOf(userId == "staff-a" ? IsolationWorld.SideA : IsolationWorld.SideB) })
+                    : global::CrestApps.OrchardCore.Staff.Services.StaffScope.None;
+            });
+
+        return new global::CrestApps.OrchardCore.ResourcePlanning.Core.Services.DefaultResourcePlanningAccessService(
+            services.GetRequiredService<IAuthorizationService>(),
+            staffScope.Object,
+            Mock.Of<global::CrestApps.OrchardCore.Staff.Services.IStaffMemberManager>(),
+            services.GetRequiredService<IClock>());
     }
 }

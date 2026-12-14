@@ -96,6 +96,7 @@ internal sealed class TicketsMigrations : DataMigration
         }
 
         await TicketIndexSchema.CreateAsync(SchemaBuilder);
+        await TicketIndexSchema.CreatePlannedIndexAsync(SchemaBuilder);
         await TicketIndexSchema.CreateServiceDeskAsync(SchemaBuilder);
         await DefineCategoriesAsync();
         await SeedAsync();
@@ -106,7 +107,7 @@ internal sealed class TicketsMigrations : DataMigration
         // Nothing to copy yet; the run marks the record links as the tickets' links from the start.
         await TicketRecordLinksStep.RequestAsync(_steps);
 
-        return 21;
+        return 22;
     }
 
     /// <summary>
@@ -398,6 +399,25 @@ internal sealed class TicketsMigrations : DataMigration
         await TicketRecordLinksStep.RequestAsync(_steps);
 
         return 21;
+    }
+
+    // PSA lane wp10
+    /// <summary>
+    /// Adds when each ticket's work is planned to start and end to the ticket index, so resource planning finds a
+    /// person's planned tickets, and fills them by saving every ticket again in the background.
+    /// </summary>
+    /// <returns>The version.</returns>
+    public async Task<int> UpdateFrom21Async()
+    {
+        await SchemaBuilder.AlterIndexTableAsync<TicketIndex>(table =>
+        {
+            table.AddColumn<DateTime>("EstimatedStartUtc", column => column.Nullable());
+            table.AddColumn<DateTime>("EstimatedEndUtc", column => column.Nullable());
+        });
+        await TicketIndexSchema.CreatePlannedIndexAsync(SchemaBuilder);
+        await _steps.RequestAsync(TicketReindexStep.StepName);
+
+        return 22;
     }
 
     // The part a ticket category's term carries, and a term type with it for taxonomies of ticket categories.
