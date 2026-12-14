@@ -28,6 +28,7 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Settings;
@@ -66,6 +67,20 @@ public sealed class Startup : StartupBase
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
         => routes.AddAccountingWebhookEndpoint();
+}
+
+/// <summary>
+/// Holds each sending address to a number of accounting webhooks a minute (behind a proxy, set up Reverse Proxy so it is
+/// the sender's address, not the proxy's). The feature depends on Rate Limits, so the limit always applies.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class RateLimitsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            AccountingWebhookEndpoint.RateLimitGroup,
+            RateLimitPartitionHelpers.CreateFixedWindowPerIpPolicy(AccountingWebhookEndpoint.RateLimitGroup, AccountingWebhookEndpoint.RequestsPerMinute, TimeSpan.FromMinutes(1))));
 }
 
 [RequireFeatures(OrchardCoreFeatureIds.RecipesCore)]

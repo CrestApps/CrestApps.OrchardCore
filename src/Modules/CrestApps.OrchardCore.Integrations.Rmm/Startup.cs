@@ -30,6 +30,7 @@ using OrchardCore.Deployment;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Recipes;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Workflows.Helpers;
@@ -62,6 +63,20 @@ public sealed class Startup : StartupBase
     /// <inheritdoc/>
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
         => routes.AddRmmWebhookEndpoint();
+}
+
+/// <summary>
+/// Holds each sending address to a number of RMM webhooks a minute (behind a proxy, set up Reverse Proxy so it is the
+/// sender's address, not the proxy's). The feature depends on Rate Limits, so the limit always applies.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.RateLimits)]
+public sealed class RateLimitsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+        => services.Configure<RateLimitsOptions>(options => options.AddGroupRateLimit(
+            RmmWebhookEndpoint.RateLimitGroup,
+            RateLimitPartitionHelpers.CreateFixedWindowPerIpPolicy(RmmWebhookEndpoint.RateLimitGroup, RmmWebhookEndpoint.RequestsPerMinute, TimeSpan.FromMinutes(1))));
 }
 
 /// <summary>
