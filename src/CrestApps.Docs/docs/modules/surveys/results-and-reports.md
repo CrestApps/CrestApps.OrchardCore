@@ -7,11 +7,19 @@ user_manual:
   - user-manual/surveys/export
 ---
 
+<YouTube video="surveys-results" title="Video of the Survey Results report" />
+
+<YouTube video="surveys-responses" title="Video of the Responses page" />
+
 ## Answer index
 
 When a response is completed (and is not a test), `SurveyAnswerIndex` gets one row per answer value: question, row, choice, number, date, text (cut to 255 characters), score and maximum points, with the completion time, collector and context kind. The rows come from each question type's `GetIndexRows`. `ISurveyAnswerAggregates` counts choices, computes number statistics (with a portable median) and reads text samples in SQL over these rows; reports never load every response.
 
 ## Reports
+
+<YouTube video="surveys-responses-report-and-export" title="Video of the Survey Responses, Survey Participation and Survey Activity reports" />
+
+<YouTube video="surveys-quiz-results-and-regrading" title="Video of the Quiz Results and Item Analysis reports" />
 
 With the Reports feature on, these reports are under **Reports** → **Surveys**:
 
