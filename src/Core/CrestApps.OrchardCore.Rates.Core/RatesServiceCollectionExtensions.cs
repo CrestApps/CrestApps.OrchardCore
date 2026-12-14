@@ -15,7 +15,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class RatesCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the stores, managers and handlers of work roles and rate cards.
+    /// Adds the stores and managers of work roles and rate cards. The feature that imports them registers their rules
+    /// (<c>WorkRoleHandler</c>, <c>RateCardHandler</c>), so a recipe and the editor check the same set.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
@@ -28,14 +29,12 @@ public static class RatesCoreServiceCollectionExtensions
         services.TryAddScoped<WorkRoleManager>();
         services.TryAddScoped<IWorkRoleManager>(provider => provider.GetRequiredService<WorkRoleManager>());
         services.TryAddScoped<ICatalogManager<WorkRole>>(provider => provider.GetRequiredService<WorkRoleManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WorkRole>, WorkRoleHandler>());
 
         services.TryAddScoped<RateCardStore>();
         services.TryAddScoped<ICatalog<RateCard>>(provider => provider.GetRequiredService<RateCardStore>());
         services.TryAddScoped<RateCardManager>();
         services.TryAddScoped<IRateCardManager>(provider => provider.GetRequiredService<RateCardManager>());
         services.TryAddScoped<ICatalogManager<RateCard>>(provider => provider.GetRequiredService<RateCardManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RateCard>, RateCardHandler>());
         services.AddRateUsage<RateCardWorkRoleUsage>();
         services.TryAddScoped<IRateResolver, RateResolver>();
 

@@ -16,8 +16,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class BoardsCoreServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the board store, its rules and the board service. Sources are added by the modules that own the records
-    /// (<c>AddBoardSource&lt;T&gt;(kind)</c>).
+    /// Adds the board store and the board service. Sources are added by the modules that own the records
+    /// (<c>AddBoardSource&lt;T&gt;(kind)</c>). The feature that imports boards registers their rules
+    /// (<see cref="BoardHandler"/>), so a recipe and the editor check the same set.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -28,7 +29,6 @@ public static class BoardsCoreServiceCollectionExtensions
         services.AddCatalogManagers();
         services.TryAddScoped<BoardStore>();
         services.TryAddScoped<ICatalog<Board>>(provider => provider.GetRequiredService<BoardStore>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Board>, BoardHandler>());
         services.TryAddScoped<IBoardService, DefaultBoardService>();
         services.AddOptions<BoardOptions>();
 

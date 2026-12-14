@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Core.Indexes;
+using CrestApps.OrchardCore.Invoicing.Core.Services;
 using CrestApps.OrchardCore.Invoicing.Models;
 using CrestApps.OrchardCore.Invoicing.Services;
 using CrestApps.OrchardCore.Invoicing.ViewModels;
@@ -46,6 +47,7 @@ public sealed class BillingReviewStartup : StartupBase
             .AddSiteDisplayDriver<BillingReviewSettingsDisplayDriver>()
             .AddNavigationProvider<BillingReviewAdminMenu>();
 
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BillingPostingRule>, BillingPostingRuleHandler>());
         services.AddSingleton<IBackgroundTask, BillingPostingRulesBackgroundTask>();
     }
 }

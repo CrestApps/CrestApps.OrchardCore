@@ -129,6 +129,8 @@ public sealed class AgreementsCharacterizationTests
             services =>
             {
                 services.AddAgreementsCore();
+                services.AddScoped<ICatalogEntryHandler<AgreementType>, AgreementTypeHandler>();
+                services.AddScoped<ICatalogEntryHandler<AgreementAmendment>, AgreementAmendmentHandler>();
                 services.AddSingleton(Mock.Of<IClock>(value => value.UtcNow == AgreementFixtures.MigrationNow));
                 services.AddSingleton(AgreementFixtures.MigrationUsageProvider());
             },

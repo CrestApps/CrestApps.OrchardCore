@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CrestApps.Core;
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Models;
 using CrestApps.OrchardCore.BusinessHours.Services;
 using CrestApps.OrchardCore.Calendars;
@@ -7,6 +8,7 @@ using CrestApps.OrchardCore.Calendars.Models;
 using CrestApps.OrchardCore.ResourcePlanning;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Capacity;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Indexes;
+using CrestApps.OrchardCore.ResourcePlanning.Core.Services;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
 using CrestApps.OrchardCore.ResourcePlanning.Services;
 using CrestApps.OrchardCore.Staff.Models;
@@ -69,6 +71,8 @@ internal sealed class ResourcePlanningKit : IAsyncDisposable
             services =>
             {
                 services.AddResourcePlanningCore();
+                services.AddScoped<ICatalogEntryHandler<CapacityProfile>, CapacityProfileHandler>();
+                services.AddScoped<ICatalogEntryHandler<Allocation>, AllocationHandler>();
                 services.AddSingleton<IHttpContextAccessor>(new HttpContextAccessor());
                 services.AddCalendarType(AwayCalendar, type => type
                     .WithOwner(CalendarOwnerKind.User)

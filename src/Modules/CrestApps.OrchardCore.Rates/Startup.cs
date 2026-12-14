@@ -7,6 +7,7 @@ using CrestApps.OrchardCore.Rates.Api;
 using CrestApps.OrchardCore.Rates.AuditTrail;
 using CrestApps.OrchardCore.Rates.ContentTransfer;
 using CrestApps.OrchardCore.Rates.Core.Indexes;
+using CrestApps.OrchardCore.Rates.Core.Services;
 using CrestApps.OrchardCore.Rates.Deployments;
 using CrestApps.OrchardCore.Rates.Drivers;
 using CrestApps.OrchardCore.Rates.Migrations;
@@ -52,6 +53,11 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(RatesConstants.CollectionName));
         services.AddRatesCore();
+
+        // The rules of work roles and rate cards belong to the feature that imports them, so a recipe and the editor
+        // check the same set.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<WorkRole>, WorkRoleHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RateCard>, RateCardHandler>());
         services.AddHttpContextAccessor();
         services.AddPermissionProvider<RatesPermissionsProvider>();
         services.AddIndexProvider<WorkRoleIndexProvider>();

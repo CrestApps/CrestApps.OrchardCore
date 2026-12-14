@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Capacity;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Indexes;
+using CrestApps.OrchardCore.ResourcePlanning.Core.Services;
 using CrestApps.OrchardCore.ResourcePlanning.Deployments;
 using CrestApps.OrchardCore.ResourcePlanning.Drivers;
 using CrestApps.OrchardCore.ResourcePlanning.Migrations;
@@ -42,6 +43,11 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(ResourcePlanningConstants.CollectionName));
         services.AddResourcePlanningCore();
+
+        // The rules of capacity profiles and allocations belong to the feature that imports them, so a recipe and the
+        // editor check the same set.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<CapacityProfile>, CapacityProfileHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Allocation>, AllocationHandler>());
         services.AddPermissionProvider<ResourcePlanningPermissionsProvider>();
         services.AddIndexProvider<CapacityProfileIndexProvider>();
         services.AddIndexProvider<AllocationIndexProvider>();

@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.Approvals.Models;
 using CrestApps.OrchardCore.Approvals.Navigation;
 using CrestApps.OrchardCore.Approvals.Recipes;
 using CrestApps.OrchardCore.Approvals.Reports;
+using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Approvals.ViewModels;
 using CrestApps.OrchardCore.Approvals.Workflows;
 using CrestApps.OrchardCore.Recipes.Core;
@@ -58,6 +59,8 @@ public sealed class Startup : StartupBase
         services.AddNavigationProvider<ApprovalsAdminMenu>();
 
         // Delegations, the policy simulation and the Approvals settings, with the e-mailed decision links they govern.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ApprovalDelegation>, ApprovalDelegationHandler>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<ApprovalDelegation>, ApprovalDelegationUsersHandler>());
         services.AddDisplayDriver<ApprovalDelegation, ApprovalDelegationDisplayDriver>();
         services.AddSiteDisplayDriver<ApprovalsSettingsDisplayDriver>();
         services.AddSiteSettingsPermission(ApprovalsConstants.SettingsGroupId, ApprovalsPermissions.ManageApprovalPolicies);

@@ -14,7 +14,8 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class AISuggestionsServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the suggestion store, manager and handler, the suggestion service and the default model.
+    /// Adds the suggestion store and manager, the suggestion service and the default model. The feature that imports
+    /// suggestions registers their rules (<c>AISuggestionHandler</c>), so a recipe and the editor check the same set.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection.</returns>
@@ -29,7 +30,6 @@ public static class AISuggestionsServiceCollectionExtensions
             provider.GetRequiredService<AISuggestionStore>(),
             provider.GetServices<ICatalogEntryHandler<AISuggestion>>(),
             provider.GetRequiredService<ILogger<CatalogManager<AISuggestion>>>()));
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AISuggestion>, AISuggestionHandler>());
         services.TryAddScoped<IAISuggestionModel, DeploymentAISuggestionModel>();
         services.TryAddScoped<IAISuggestionService, DefaultAISuggestionService>();
         services.TryAddScoped<AISuggestionAccess>();

@@ -15,7 +15,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 public static class InventoryProcurementServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers purchase requisitions: their store, manager, handler, number series, access rule and commands.
+    /// Registers purchase requisitions: their store, manager, number series, access rule and commands. The feature that
+    /// imports requisitions registers their rules (<c>PurchaseRequisitionHandler</c>), so a recipe and the editor check
+    /// the same set.
     /// </summary>
     /// <param name="services">The services.</param>
     /// <returns>The services.</returns>
@@ -24,7 +26,6 @@ public static class InventoryProcurementServiceCollectionExtensions
         services.TryAddScoped<PurchaseRequisitionStore>();
         services.TryAddScoped<PurchaseRequisitionManager>();
         services.TryAddScoped<ICatalogManager<PurchaseRequisition>>(serviceProvider => serviceProvider.GetRequiredService<PurchaseRequisitionManager>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<PurchaseRequisition>, PurchaseRequisitionHandler>());
         services.TryAddScoped<IPurchaseRequisitionAccessService, PurchaseRequisitionAccessService>();
         services.TryAddScoped<PurchaseRequisitionService>();
         services.TryAddScoped<IPurchaseRequisitionService>(serviceProvider => serviceProvider.GetRequiredService<PurchaseRequisitionService>());

@@ -51,6 +51,7 @@ public sealed class TrackingStartup : StartupBase
     public override void ConfigureServices(IServiceCollection services)
     {
         services.AddStockTrackingCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TrackedUnit>, TrackedUnitHandler>());
         services.AddIndexProvider<TrackedUnitIndexProvider>();
         services.AddDataMigration<TrackedUnitMigrations>();
         services.AddDisplayDriver<TrackedUnit, TrackedUnitDisplayDriver>();

@@ -1,5 +1,4 @@
 using CrestApps.Core.Services;
-using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
 using CrestApps.OrchardCore.Tickets.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
@@ -26,8 +25,6 @@ public static class RecurringTicketsServiceCollectionExtensions
 
         services.AddTicketTemplates();
         services.TryAddScoped<ICatalog<RecurringTicketSchedule>, TicketSettingsStore<RecurringTicketSchedule, RecurringTicketScheduleIndex>>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecurringTicketSchedule>, TicketSettingsRecordHandler<RecurringTicketSchedule>>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<RecurringTicketSchedule>, RecurringTicketScheduleHandler>());
         services.TryAddScoped<IRecurringTicketService, DefaultRecurringTicketService>();
 
         return services;

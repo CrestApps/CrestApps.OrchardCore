@@ -1,5 +1,6 @@
 using CrestApps.Core.Handlers;
 using CrestApps.Core.Services;
+using CrestApps.OrchardCore.Boards.Core.Handlers;
 using CrestApps.OrchardCore.Boards.Core.Indexes;
 using CrestApps.OrchardCore.Boards.Deployments;
 using CrestApps.OrchardCore.Boards.Drivers;
@@ -37,6 +38,7 @@ public sealed class Startup : StartupBase
     {
         services.Configure<StoreCollectionOptions>(options => options.Collections.Add(BoardsConstants.CollectionName));
         services.AddBoardsCore();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<Board>, BoardHandler>());
         services.AddPermissionProvider<BoardsPermissionsProvider>();
         services.AddIndexProvider<BoardIndexProvider>();
         services.AddDataMigration<BoardsMigrations>();

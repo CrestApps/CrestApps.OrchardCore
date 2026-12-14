@@ -11,6 +11,7 @@ using CrestApps.OrchardCore.Tickets.Core;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
+using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Notifications;
 using CrestApps.OrchardCore.Tickets.Recipes;
@@ -52,6 +53,8 @@ public sealed class EscalationsStartup : StartupBase
         services.AddDataMigration<TicketEscalationMigrations>()
             .AddIndexProvider<TicketSettingsRecordIndexProvider<TicketEscalationChain, TicketEscalationChainIndex>>();
         services.AddTicketEscalations();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketEscalationChain>, TicketSettingsRecordHandler<TicketEscalationChain>>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketEscalationChain>, TicketEscalationChainHandler>());
         services.AddDisplayDriver<TicketEscalationChain, TicketEscalationChainDisplayDriver>();
         services.AddPermissionProvider<TicketEscalationsPermissionProvider>();
         services.AddNavigationProvider<TicketEscalationsAdminMenu>();

@@ -1,3 +1,4 @@
+using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Assets.Core.Indexes;
 using CrestApps.OrchardCore.Assets.Core.Services;
@@ -24,6 +25,7 @@ internal static class AssetCmdbHarness
             {
                 services.AddAssetsCore();
                 services.AddSoftwareLicensesCore();
+                services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<SoftwareLicense>, SoftwareLicenseHandler>());
                 services.AddRecordLinks();
                 services.AddAssetUsage<AssetRecordLinkUsage>();
 

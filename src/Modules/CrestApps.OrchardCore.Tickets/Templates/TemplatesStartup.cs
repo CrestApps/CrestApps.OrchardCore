@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Tickets.Core;
 using CrestApps.OrchardCore.Tickets.Core.Indexes;
+using CrestApps.OrchardCore.Tickets.Core.Handlers;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Reports.DataSources;
 using CrestApps.OrchardCore.Tickets.Workflows;
@@ -35,6 +36,8 @@ public sealed class TemplatesStartup : StartupBase
         services.AddDataMigration<TicketTemplatesMigrations>()
             .AddIndexProvider<TicketSettingsRecordIndexProvider<TicketTemplate, TicketTemplateIndex>>();
         services.AddTicketTemplates();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketTemplate>, TicketSettingsRecordHandler<TicketTemplate>>());
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<TicketTemplate>, TicketTemplateHandler>());
         services.AddDisplayDriver<TicketTemplate, TicketTemplateDisplayDriver>();
         services.AddPermissionProvider<TicketTemplatesPermissionProvider>();
         services.AddNavigationProvider<TicketTemplatesAdminMenu>();
