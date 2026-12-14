@@ -16,6 +16,8 @@ Sell a course in your store like any other product. A person who buys it is enro
 
 <AskYourAdmin />
 
+<YouTube video="learning-selling-courses" title="Video of selling courses in the store" />
+
 ## Put a price on a course
 
 1. Open the course in **Content** and go to the **Product** section that Learning Commerce added.
@@ -33,9 +35,13 @@ The course now shows its price and **Add to cart** on the storefront. A visitor 
 
 A purchase never asks for an enrollment key or an approval. A course whose **How learners enroll** is **Enrollment key** or **Approval** is not sold, as an enrollment or as seats: the cart says so. To sell such a course anyway, so that buying it is the way in, tick **Buying it enrolls without the enrollment key or approval** under **What buying it grants**. For a course sold only in the store, choose **Closed**: a purchase is one of the ways in it allows.
 
+<YouTube video="learning-selling-courses" title="Video of putting a price on a course and what buying it grants" start={80} end={200} />
+
 ## Sell seats to a business
 
 A product with **Seats for an account** can only be bought by an admin of a business account; anyone else sees why in the cart. When the order is paid, the account gets the seats: the number per unit times the quantity bought.
+
+<YouTube video="learning-course-seats" title="Video of selling seats in a course" start={80} end={141} />
 
 ## Hand out seats
 
@@ -47,6 +53,8 @@ Account admins open **Course seats** in their account menu on the storefront. Ea
 
 The page shows each person's progress, so the admin can see who has finished.
 
+<YouTube video="learning-course-seats" title="Video of giving a seat and inviting someone" start={197} end={281} />
+
 ## Refunds and cancellations
 
 When an order is refunded in full or canceled, the buyer's enrollment ends and the account's seats from that order are taken back, with the enrollments of everyone holding them. A partial refund keeps everything.
@@ -54,3 +62,5 @@ When an order is refunded in full or canceled, the buyer's enrollment ends and t
 :::note
 A learning path bought in the store is not taken back on a refund in this version.
 :::
+
+<YouTube video="learning-selling-courses" title="Video of refunds and cancellations" start={296} end={346} />

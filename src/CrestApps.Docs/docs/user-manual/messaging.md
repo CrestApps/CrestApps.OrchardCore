@@ -27,6 +27,10 @@ The **Messaging workspace** is a shared inbox for text conversations with custom
 3. Add each SMS number under **Interaction Center** → **Management** → **Omnichannel Addresses** with **Text messages (SMS)** ticked (see [Omnichannel addresses](channel-endpoints.md)), then add a **Text messages** entry point under **Interaction Center** → **Management** → **Inbound Entry Points** that sends its texts to an agent or a queue. See [Text entry points](entry-points-and-ivr.md#text-entry-points).
 4. Give the roles that staff the inbox the permissions in the table above. The permissions cover every channel; there is no separate permission per channel.
 
+For email, enable **Email Messaging Channel** instead of, or besides, **SMS Messaging Channel**, add an **Email address** under **Omnichannel Addresses**, and add an email entry point that sends its mail to an agent or a queue (see the [Email channel](../omnichannel/email.md)).
+
+<YouTube video="messaging-email-setup" title="Video of setting up the email channel from the features to an entry point" />
+
 Your administrator also connects the SMS provider to the site, so that customers' texts and delivery receipts reach the inbox. For Twilio, the address to give Twilio shows as **Webhook URL** on the Twilio tab of **Settings** → **Communication** → **SMS**. The Telnyx tab has the same three parts: an API key, a public key that checks each delivery, and a webhook address (see [Set up SMS](telephony-settings.md#set-up-sms)). The [technical manual](../omnichannel/messaging-workspace.md#setting-up-sms) has the details.
 
 ## Work the inbox
@@ -34,6 +38,12 @@ Your administrator also connects the SMS provider to the site, so that customers
 <YouTube video="messaging-inbox" title="Video overview of the messaging inbox" />
 
 The video covers why a shared inbox helps, how the page is laid out, and how to open, claim, answer, close, favorite and start conversations.
+
+Email conversations work the same way. This video covers finding, reading, replying to and starting them:
+
+<YouTube video="messaging-email-inbox" title="Video of email conversations in the inbox" />
+
+On an email conversation, the **Channel** filter and the envelope tab pick the email conversations out, each message shows its **Subject**, and **Show quoted text** opens the history a reply quoted. Messages the platform sends by itself, such as an auto-reply, carry an **Automatic message** badge.
 
 <YouTube video="messaging-inbox" title="Video of searching, filtering and answering a conversation" start={82} end={180} />
 
@@ -91,7 +101,7 @@ A conversation nobody owns, such as the reply to a text a workflow or a broadcas
 
 ### Send and receive attachments
 
-Each channel accepts its own kinds of files. SMS takes pictures (JPEG, PNG, GIF and WebP); hover over the attach button to see what the conversation's channel accepts. Anything else is refused.
+Each channel accepts its own kinds of files. SMS takes pictures (JPEG, PNG, GIF and WebP), and email takes files of any document or picture format; hover over the attach button to see what the conversation's channel accepts. Anything else is refused.
 
 - **Attach a file** by dragging it onto the conversation, pasting it into the message box, or clicking the attach button beside the channel name. Each file shows above your message; the **×** removes it.
 - You can send attachments on their own or with text, up to 10 at a time. On SMS, large photos are shrunk automatically so the carrier accepts them. An animated GIF is never shrunk, because it would lose its animation, so a GIF that is too large is refused.
@@ -140,6 +150,10 @@ Who can transfer and to whom:
 3. In **To**, search for contacts reachable on that channel; add other numbers under **Other**, separated by commas.
 4. Write your message and click **Send**.
 
+When **From** is an email address, **New message** also shows a **Subject** line, and **Ctrl+Enter** sends. In a reply box on an email conversation, Enter starts a new line and **Ctrl+Enter** sends.
+
+<YouTube video="messaging-email-inbox" title="Video of starting an email conversation" start={212} end={248} />
+
 One recipient starts a conversation; several get their own private conversation each. More than one recipient needs the *Send group messages* permission and is sent as a group message in the background.
 
 You can also click the **Send SMS** button beside any phone field on admin pages, such as a contact's phone number. It opens the customer's existing SMS conversation, or a new message when there is none.
@@ -167,9 +181,19 @@ A broadcast sends the same message to many people; each recipient gets it on the
 2. Enter a **Name**, pick **Send from** (the address decides the channel), choose **Recipients** (search your contacts and leads by name or number; only people with an address on that channel are offered) and add **Additional addresses** for numbers that are not in your contacts (one per line or comma-separated, in international format such as `+12015550123`).
 3. Type the **Message** and click **Queue broadcast**.
 
+When **Send from** is an email address, a **Subject** line appears above the **Message**, and the address must send through its own SMTP server so the email can carry the one-click unsubscribe header. People on the [suppression list](#the-email-suppression-list) are never emailed. This video shows a broadcast by email:
+
+<YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of a broadcast by email" start={243} end={293} />
+
 The list shows each broadcast's channel, sending address, status, recipients, and how many messages were sent, queued, failed and skipped. A broadcast starts as **Queued**, because the messages are sent in the background, and becomes **Completed** when every recipient has been handled. A message held back to be sent later, for example because an email address reached its sending limit, is counted as queued rather than sent until it goes out, and the broadcast shows **Sending** until then. **Failed** counts the messages the provider refused; the people who opted out are counted as skipped. A queued broadcast cannot be cancelled, so read it twice before you queue it.
 
 A message the provider does not accept is tried again after 1, 5, 15 and 60 minutes before it counts as failed. A broadcast does not wait for the channel's quiet hours and does not check the do-not-call registry, so send it only to people who agreed to hear from you. A person who opted out of SMS never receives it.
+
+## The email suppression list
+
+Nothing is sent to an address on **Interaction Center** → **Management** → **Email Suppressions**, from any of your email addresses. A row shows the address, why it is there (**Bounced**, **Kept bouncing**, **Spam complaint** or **Added by hand**), since when, and a note. Bounces and complaints add addresses by themselves. **Add an Address** suppresses one by hand: enter the **Email address** and a **Note**, and click **Suppress**. **Remove** takes an address off the list so it can be emailed again; do that only when you know the address works. Tick several rows to remove them together. See [Send email at volume](../omnichannel/email.md#send-email-at-volume).
+
+<YouTube video="messaging-email-sending-limits-and-suppressions" title="Video of the email suppression list" start={293} end={355} />
 
 ## Keywords customers can send
 

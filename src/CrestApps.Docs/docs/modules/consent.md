@@ -75,6 +75,8 @@ A module adds a kind with an `IUnsubscribeScopeHandler` (see [Extension points](
 
 ## The e-mail preferences page
 
+<YouTube video="email-preferences-page" title="Video of the e-mail preferences page: leaving a list, choosing lists, and stopping all marketing e-mail" />
+
 `EmailPreferencesController` serves the page anonymously: the signed token is the authorization, as an unsubscribe link must work for a person without an account. Every answer carries `X-Robots-Tag: noindex, nofollow`, `Cache-Control: no-store` and `Referrer-Policy: no-referrer`, because the token in the path is a key to the person's preferences.
 
 | Request | What it does |
@@ -123,7 +125,7 @@ The `ConsentAddressOptOuts` step adds address opt-outs, matched by channel, addr
 }
 ```
 
-The deployment step **Address opt-outs** (category Communication) exports every address opt-out, read a page at a time. The opt-outs hold e-mail addresses and phone numbers, which are personal data.
+The deployment step **Address opt-outs** (category Communication, with the badge **All address opt-outs**) exports every address opt-out, read a page at a time. The opt-outs hold e-mail addresses and phone numbers, which are personal data.
 
 ## AI tools
 

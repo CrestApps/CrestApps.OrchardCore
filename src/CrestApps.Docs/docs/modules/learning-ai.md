@@ -30,6 +30,8 @@ A profile created from the template in the **New AI Profile** flow is marked as 
 
 To answer from lessons, give the tutor profile an AI data source over a content index that holds the lesson content types (**Page lesson**, **Video lesson**, **File lesson**). Show it to learners with the AI Chat widget, for example in a layer on the learner pages.
 
+<YouTube video="learning-ai-tutor" title="Video of what a learner can ask the tutor" start={187} end={257} />
+
 ### The course switch
 
 The learning assistant switch (`LearningAssistantPart.Enabled`, on the **Course** type, added by the module's migration) is off on every course until an author turns it on in the course editor. While it is off, a tutor retrieves nothing from the course.
@@ -58,6 +60,8 @@ The tools are registered with `AddCoreAITool` and can be picked on any AI profil
 
 The scope of the two staff tools is everyone for a person who holds **View learner records** on its own; otherwise the learners of the courses the person is on the staff of, with **Manage the courses you teach** (the rule of the Learning record authorization handler); and, when Staff is on, the people the person manages (`IStaffScopeService`: their reports and the members of teams they manage). A person with none of these is refused. When the scope is a set of people, the tools read at most 1,000 matching enrollments and say when there may be more.
 
+<YouTube video="learning-ai-tools-for-staff" title="Video of asking the staff tools as a training manager" start={132} end={178} />
+
 ## Author prompts
 
 **Learning** → **Authoring Assistant** (feature Learning Authoring Assistant, permission `UseLearningAuthoringAssistant`) has four author prompts. Each renders a prompt template, calls the site's utility deployment (or the default one), reads the JSON answer and saves **drafts**: nothing is published, and an author reviews and publishes them as usual. The lesson lists offer only lessons the author may edit (`EditContent`).
@@ -71,6 +75,8 @@ The scope of the two staff tools is everyone for a person who holds **View learn
 
 The answer is read strictly (`AuthoringDraftParser`): anything that is not usable JSON or is outside the limits (12 sections of 10 lessons, 20 questions of 8 options, 10 criteria of 6 levels) is left out, a single choice question needs exactly one right option, a short text question an accepted answer, a rubric criterion two levels. The model's text is HTML-encoded into prompts, lesson bodies and options, never taken as markup. When no AI deployment is set up, the page says so, its buttons are disabled, and a request saves nothing. The prompt templates can be overridden like any other prompt template.
 
+<YouTube video="learning-authoring-assistant-and-scoring-help" title="Video of drafting a course outline" start={87} end={126} />
+
 ## Scoring help
 
 With Learning Authoring Assistant on, the grading page of a coursework submission shows a **Suggest a score** panel in the grade card, to people with `UseLearningScoringHelp` who may grade the work (`GradingScope`) while the grade can be changed. The panel posts to the admin route `/Admin/learning/ai/scoring-help/submissions/{id}` (`LearningAIScoringHelpSubmission`) of `ScoringHelpController`, which renders the `learning-score-essay` template with the task, the coursework's rubric and points, and the learner's text (not the learner's name), and return a suggestion as JSON: points within the work's range, or one level of each rubric criterion that belongs to it, and feedback within the form's length (`EssayScoringParser`). The page fills its own fields with it; it saves nothing. Quiz essay answers are graded on the Surveys grading page, which has its own scoring help.
@@ -80,6 +86,8 @@ The grader confirms or changes the suggestion and saves as usual. A grade saved 
 ### Adding help to the grading pages
 
 The grading pages render each piece of work through `IDisplayManager<GradingAssistContext>` (in `Learning.Abstractions`; display type `Detail`), whose shape renders nothing unless a module adds a display driver. The context gives the kind (`Submission`, the only kind: quiz answers are graded on the Surveys grading page, whose scoring help is the Surveys AI button), the record id and question index, the most points, whether the grade can be changed, and the names of the form fields for the points, the feedback, the rubric choices and the field that records the help was used. Scoring help is one such driver; another module can add its own.
+
+<YouTube video="learning-authoring-assistant-and-scoring-help" title="Video of scoring help while grading" start={206} end={257} />
 
 ## The AI Data Sources result filter
 

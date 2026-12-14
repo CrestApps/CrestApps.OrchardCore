@@ -86,6 +86,17 @@ public interface IQuantityLedger<TLedger>
     Task<int> DeleteAccountAsync(string accountId, CancellationToken cancellationToken = default);
 
     Task<decimal> SumAsync(string accountId, string bucket, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sums the entries of a bucket effective from one day to another, both included, for every account that has one,
+    /// in one read, such as to rank people by what they earned in a period.
+    /// </summary>
+    /// <param name="bucket">The bucket.</param>
+    /// <param name="from">The first day counted.</param>
+    /// <param name="to">The last day counted.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The sum of each account that has an entry in the period, by account id.</returns>
+    Task<IReadOnlyDictionary<string, decimal>> SumByAccountAsync(string bucket, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
