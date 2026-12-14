@@ -26,7 +26,7 @@ An **omnichannel address** is an address the business owns, such as a phone numb
 <YouTube video="omnichannel-addresses" title="Video of the address list and adding a phone number used for text messages" start={44} end={122} />
 
 1. Open **Interaction Center** → **Management** → **Omnichannel Addresses** and click **Add Address**.
-2. Under **What kind of address?**, pick the kind, such as **Phone number**. Only kinds that something on your site can use are offered. If none is, the page asks for a feature that uses addresses, such as Contact Center Voice or SMS Messaging Channel.
+2. Under **What kind of address?**, pick the kind, such as **Phone number** or **Email address**. Only kinds that something on your site can use are offered. If none is, the page asks for a feature that uses addresses, such as Contact Center Voice or SMS Messaging Channel.
 3. Enter a **Name** people will recognize and the **Phone number** in international format, such as `+17025550100`.
 4. Under **Used for**, tick **Voice calls**, **Text messages (SMS)**, or both. The settings for each appear while it is ticked:
    - **Text messages**: the SMS **Provider** that owns the number, and the **Agents who text from this number**. New conversations these agents start in the messaging workspace are sent from it. Each agent texts from one number. Which entry point answers its texts is set on the entry point.
@@ -34,6 +34,10 @@ An **omnichannel address** is an address the business owns, such as a phone numb
 
    Agents on no number's list use the default numbers chosen under **Settings** → **Contact Center** → [**Default numbers**](contact-center-settings.md#default-numbers).
 5. Add an optional **Description** and click **Save**.
+
+An **Email address** has an **Email** box under **Used for**. Its **Email** card sets how the address sends (**Sender name**, **Signature**, **Send through**, **Default subject**) and how its mail arrives (**Receive mail by**). See [Email channel](../omnichannel/email.md#add-an-email-address).
+
+<YouTube video="messaging-email-setup" title="Video of adding an email address" start={184} end={253} />
 
 To add a number set up like an existing one, open the existing address's **Actions** menu and choose **Clone**. The form opens with its kind, what it is used for, its description and its SMS provider. Enter the new number and a name, pick its agents, and click **Save**. The number and the agents who dial or text from it are not copied, because each agent dials and texts from one number.
 
