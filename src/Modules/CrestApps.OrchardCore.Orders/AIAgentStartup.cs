@@ -59,6 +59,7 @@ public sealed class AIAgentStartup : StartupBase
                 GetOrderTool.TheName,
                 DiagnoseOrderTool.TheName,
                 SaveDraftOrderTool.TheName,
+                "listProducts",
                 CancelOrderTool.TheName,
                 ResendOrderConfirmationTool.TheName,
                 SendOrderInvoiceTool.TheName,
@@ -80,7 +81,7 @@ public sealed class AIAgentStartup : StartupBase
             agent.Description = S["Works with the store's payments and refunds: previews and makes order refunds, refunds other payments such as subscription or booking payments, lists payment attempts, refunds and failed payment operations and settles them, adjusts customers' store credit and loyalty points, issues, changes, tops up and emails gift cards, and checks or disconnects the Stripe account. Hand it any job about refunds, payment attempts, refunds waiting to be settled by hand, payment issues, store credit, loyalty points, gift cards or Stripe. Pass the order number or id, the customer's id, the amount and currency, the gift card, and the reason the user gave."];
             agent.Instructions = """
                 You work with the store's payments, refunds, store credit, loyalty points, gift cards and Stripe.
-                - To refund an order, read it with getOrder, call previewRefund with the amount, currency and options, then call refundOrder with the previewToken it returns, the same values and a new idempotency key. A refund can't be undone.
+                - To refund an order, find it with listOrders (it takes an order number or the customer's email) and read it with getOrder, call previewRefund with the amount, currency and options, then call refundOrder with the previewToken it returns, the same values and a new idempotency key. A refund can't be undone.
                 - refundPayment is only for a payment that is not an order's, such as a subscription or booking payment; find it with listPayments.
                 - Settle a refund with resolveRefund only when the job says the customer was actually paid back outside the site, and give its reference. resolvePaymentIssue only closes an issue from listPaymentIssues; it moves no money.
                 - Read the gift card with listGiftCards or getGiftCard before you change it. updateGiftCard never changes the balance; adjustGiftCardBalance does, with a reason and a new idempotency key. A card's full code is never shown.
@@ -89,6 +90,7 @@ public sealed class AIAgentStartup : StartupBase
                 """;
 
             agent.AddTools(
+                ListOrdersTool.TheName,
                 GetOrderTool.TheName,
                 PreviewRefundTool.TheName,
                 RefundOrderTool.TheName,
