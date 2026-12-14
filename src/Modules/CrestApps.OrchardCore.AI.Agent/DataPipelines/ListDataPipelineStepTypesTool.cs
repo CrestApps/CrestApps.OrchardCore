@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Reflection;
 using System.Text.Json;
 using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
@@ -35,6 +37,10 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
     {
       "type": "object",
       "properties": {
+        "stepType": {
+          "type": "string",
+          "description": "Optional. A step type's name: returns its settings, the fields a step of that type keeps under Properties, instead of the list."
+        },
         "category": {
           "type": "string",
           "enum": [
@@ -55,7 +61,7 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
     public override string Name => TheName;
 
     /// <inheritdoc/>
-    public override string Description => "Lists the data pipeline step types available on this site by category (source, transform, file, destination), with their name, display name, description and input and output ports (records or files, required, accepts many). The settings of each step are edited in the pipeline designer.";
+    public override string Description => "Lists the data pipeline step types available on this site by category (source, transform, file, destination), with their name, display name, description and input and output ports (records or files, required, accepts many). Give stepType to get the settings a step of that type takes, in the shape saveDataPipelineDraft writes under the step's Properties.";
 
     /// <inheritdoc/>
     public override JsonElement JsonSchema => _jsonSchema;
@@ -77,6 +83,11 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
         if (!await AgentToolAuthorization.IsAuthorizedAsync(services, OrchardCorePermissions.ViewDataPipelines))
         {
             return AIToolCallerAuthorization.NotAllowedMessage;
+        }
+
+        if (arguments.GetFirstValueOrDefault<string>("stepType") is { Length: > 0 } stepTypeName)
+        {
+            return DescribeSettings(services, stepTypeName.Trim());
         }
 
         var categoryName = arguments.GetFirstValueOrDefault<string>("category");
@@ -145,6 +156,99 @@ public sealed class ListDataPipelineStepTypesTool : AIFunction
             total,
             note = "A step's settings are kept under its Properties, edited in the pipeline designer. Media, email, content items, FTP and SFTP steps are listed only when those features are enabled.",
         });
+    }
+
+    private static string DescribeSettings(IServiceProvider services, string name)
+    {
+        var descriptor = (services.GetService<IOptions<DataPipelineStepTypeOptions>>()?.Value.StepTypes ?? [])
+            .FirstOrDefault(candidate => string.Equals(candidate.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        if (descriptor is null)
+        {
+            return $"There is no step type '{name}'. listDataPipelineStepTypes lists them.";
+        }
+
+        var settingsType = FindSettingsType(descriptor.Type);
+
+        return AgentToolResults.Json(new
+        {
+            stepType = descriptor.Name,
+            settingsName = settingsType?.Name,
+            settings = settingsType is null ? [] : DescribeProperties(settingsType, depth: 0),
+            example = settingsType is null
+                ? null
+                : new { StepId = "step1", Type = descriptor.Name, Title = (string)null, X = 0, Y = 0, Properties = new Dictionary<string, object> { [settingsType.Name] = new { } } },
+            note = "A step keeps its settings under Properties, keyed by the settings name. Passwords and keys (settings named Protected...) are typed on the pipeline's designer page, never in the chat.",
+        });
+    }
+
+    // A step type derives from DataPipelineStepType<TSettings> (or <TStep, TSettings>): its settings are the type argument
+    // that is a DataPipelineStepSettings.
+    private static Type FindSettingsType(Type stepType)
+    {
+        for (var type = stepType; type is not null && type != typeof(object); type = type.BaseType)
+        {
+            if (type.IsGenericType && type.GetGenericArguments().FirstOrDefault(argument => typeof(DataPipelineStepSettings).IsAssignableFrom(argument)) is { } settings)
+            {
+                return settings;
+            }
+        }
+
+        return null;
+    }
+
+    private static object[] DescribeProperties(Type type, int depth)
+        => [.. type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(property => property.CanRead && property.CanWrite && !DataPipelineToolSupport.IsSecret(property.Name))
+            .Select(property => DescribeProperty(property.Name, property.PropertyType, depth))];
+
+    private static object DescribeProperty(string name, Type type, int depth)
+    {
+        var nullable = Nullable.GetUnderlyingType(type);
+        type = nullable ?? type;
+
+        if (type.IsEnum)
+        {
+            return new { name, type = "string", values = Enum.GetNames(type) };
+        }
+
+        if (type == typeof(string))
+        {
+            return new { name, type = "string" };
+        }
+
+        if (type == typeof(bool))
+        {
+            return new { name, type = "boolean" };
+        }
+
+        if (type.IsPrimitive || type == typeof(decimal))
+        {
+            return new { name, type = "number" };
+        }
+
+        if (type == typeof(DateTime) || type == typeof(DateTimeOffset))
+        {
+            return new { name, type = "string", format = "date-time" };
+        }
+
+        var item = type.IsArray
+            ? type.GetElementType()
+            : type.IsGenericType && typeof(IEnumerable).IsAssignableFrom(type) && type.GetGenericArguments().Length == 1 ? type.GetGenericArguments()[0] : null;
+
+        if (item is not null)
+        {
+            return new { name, type = "array", items = DescribeProperty("item", item, depth + 1) };
+        }
+
+        if (type.IsGenericType && type.GetGenericArguments().Length == 2)
+        {
+            return new { name, type = "object", keys = "string", values = DescribeProperty("value", type.GetGenericArguments()[1], depth + 1) };
+        }
+
+        return depth < 3
+            ? new { name, type = "object", properties = DescribeProperties(type, depth + 1) }
+            : new { name, type = "object" };
     }
 
     private static object DescribePort(DataPipelinePort port)

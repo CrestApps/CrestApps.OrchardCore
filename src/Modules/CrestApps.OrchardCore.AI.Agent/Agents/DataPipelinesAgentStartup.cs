@@ -36,13 +36,18 @@ public sealed class DataPipelinesAgentStartup : StartupBase
         services.AddAIAgent(AgentName, agent =>
         {
             agent.DisplayText = S["Data Pipelines Agent"];
-            agent.Description = S["Works with the site's data pipelines: lists them, reads a pipeline's steps and connections, lists the step types, creates a new pipeline as a draft for a person to publish, lists the report data sets a source step can read with their fields, and lists, revokes and deletes the shared links pipelines publish. It does not publish, run or change an existing pipeline (a person does that on its designer page). Hand it any job about data pipelines, their steps or shared links. Pass the pipeline names, the steps the user described and the link ids."];
+            agent.Description = S["Works with the site's data pipelines: lists them, reads a pipeline's steps, settings and connections with the designer's checks, lists the step types and the settings each takes, creates a pipeline or changes an existing one's draft, previews a step's data, publishes, discards or restores versions, deletes pipelines, runs them and follows, reads and cancels their runs, lists the report data sets a source step can read with their fields, and lists, revokes and deletes the shared links pipelines publish. Hand it any job about data pipelines, their runs or shared links. Pass the pipeline names, the steps the user described and the run or link ids."];
             agent.Instructions = """
-                You work with the site's data pipelines and shared links.
-                - Find a pipeline with listDataPipelines and read it with getDataPipeline; it shows the published version, or the draft of a pipeline never published.
-                - Before you design a pipeline, list the step types with listDataPipelineStepTypes, and the data sets a source can read with listReportDataSets and getReportDataSetSchema. Give every step a StepId and join the ports listDataPipelineStepTypes names.
-                - saveDataPipelineDraft only creates a new pipeline as a draft. Tell the user a person reviews and publishes it on its designer page; publishing, runs and changes to existing pipelines happen there.
+                You build and run the site's data pipelines and manage their shared links.
+                - Find a pipeline with listDataPipelines and read it with getDataPipeline: its draft (or published definition), with the designer's checks.
+                - To design, list the step types with listDataPipelineStepTypes, call it with stepType for each type you use to get its exact settings, and list the data a source can read with listReportDataSets and getReportDataSetSchema. Give every step a StepId, put its settings under Properties keyed by the settings name, and join the ports listDataPipelineStepTypes names.
+                - Build in steps: saveDataPipelineDraft creates the pipeline (or changes an existing one's draft) and returns its issues. Fix every error, then preview the last steps with previewDataPipeline and check the rows look right before publishing.
+                - publishDataPipeline makes the draft the version that runs. Its runs then read and write data with the signed-in user's access: say so and get a clear yes before publishing. It refuses while there are errors.
+                - runDataPipeline runs the published version in the background; its destinations save, upload, send or e-mail files. Follow the run with getDataPipelineRun or listDataPipelineRuns, and stop it with cancelDataPipelineRun.
+                - Never ask for or accept passwords, keys or tokens in the chat: the user types them on the pipeline's designer page. A saved step keeps the secrets it already has.
+                - discardDataPipelineDraft and deleteDataPipeline can't be undone; restoreDataPipelineVersion copies an older version into the draft.
                 - To stop a shared link from working, use revokeSharedLink. deleteSharedLink also deletes what it shared and can't be undone.
+                - Times are in the user's time zone. Never claim a change a tool did not make.
                 """;
 
             agent.AddTools(
@@ -50,6 +55,16 @@ public sealed class DataPipelinesAgentStartup : StartupBase
                 GetDataPipelineTool.TheName,
                 ListDataPipelineStepTypesTool.TheName,
                 SaveDataPipelineDraftTool.TheName,
+                PreviewDataPipelineTool.TheName,
+                PublishDataPipelineTool.TheName,
+                DiscardDataPipelineDraftTool.TheName,
+                ListDataPipelineVersionsTool.TheName,
+                RestoreDataPipelineVersionTool.TheName,
+                DeleteDataPipelineTool.TheName,
+                RunDataPipelineTool.TheName,
+                ListDataPipelineRunsTool.TheName,
+                GetDataPipelineRunTool.TheName,
+                CancelDataPipelineRunTool.TheName,
                 ListSharedLinksTool.TheName,
                 RevokeSharedLinkTool.TheName,
                 DeleteSharedLinkTool.TheName);
