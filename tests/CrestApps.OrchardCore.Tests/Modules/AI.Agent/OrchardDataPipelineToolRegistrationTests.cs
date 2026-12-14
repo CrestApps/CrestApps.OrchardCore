@@ -12,9 +12,9 @@ namespace CrestApps.OrchardCore.Tests.Modules.AI.Agent;
 
 /// <summary>
 /// The data pipeline and shared link tools of the AI Agent module are registered with a title, a description and a
-/// category, can be picked on a profile, and ask for approval exactly where the tool coverage plan says so. The tools
-/// this batch deferred are not registered, and the mirrored permissions keep the names and implications of the Data
-/// Pipelines module.
+/// category, can be picked on a profile, and ask for approval exactly where the tool coverage plan says so: publishing
+/// (runs then use the publisher's access), discarding, deleting, running and cancelling ask. Tool names that were never
+/// built are not registered, and the mirrored permissions keep the names and implications of the Data Pipelines module.
 /// </summary>
 public sealed class OrchardDataPipelineToolRegistrationTests
 {
@@ -27,6 +27,16 @@ public sealed class OrchardDataPipelineToolRegistrationTests
         ListDataPipelinesTool.TheName,
         GetDataPipelineTool.TheName,
         SaveDataPipelineDraftTool.TheName,
+        PreviewDataPipelineTool.TheName,
+        PublishDataPipelineTool.TheName,
+        DiscardDataPipelineDraftTool.TheName,
+        ListDataPipelineVersionsTool.TheName,
+        RestoreDataPipelineVersionTool.TheName,
+        DeleteDataPipelineTool.TheName,
+        RunDataPipelineTool.TheName,
+        ListDataPipelineRunsTool.TheName,
+        GetDataPipelineRunTool.TheName,
+        CancelDataPipelineRunTool.TheName,
     ];
 
     public static TheoryData<string, bool> Tools => new()
@@ -38,6 +48,16 @@ public sealed class OrchardDataPipelineToolRegistrationTests
         { ListDataPipelinesTool.TheName, false },
         { GetDataPipelineTool.TheName, false },
         { SaveDataPipelineDraftTool.TheName, false },
+        { PreviewDataPipelineTool.TheName, false },
+        { PublishDataPipelineTool.TheName, true },
+        { DiscardDataPipelineDraftTool.TheName, true },
+        { ListDataPipelineVersionsTool.TheName, false },
+        { RestoreDataPipelineVersionTool.TheName, false },
+        { DeleteDataPipelineTool.TheName, true },
+        { RunDataPipelineTool.TheName, true },
+        { ListDataPipelineRunsTool.TheName, false },
+        { GetDataPipelineRunTool.TheName, false },
+        { CancelDataPipelineRunTool.TheName, true },
     };
 
     [Theory]
@@ -63,9 +83,8 @@ public sealed class OrchardDataPipelineToolRegistrationTests
     }
 
     [Theory]
-    [InlineData(typeof(DataPipelinesToolsStartup), 1)]
+    [InlineData(typeof(DataPipelinesToolsStartup), 14)]
     [InlineData(typeof(DataPipelinesCoreToolsStartup), 3)]
-    [InlineData(typeof(DataPipelinesStepRouteToolsStartup), 3)]
     public void EachFeatureStartup_RegistersItsTools(Type startupType, int expectedCount)
     {
         // Act
@@ -94,19 +113,12 @@ public sealed class OrchardDataPipelineToolRegistrationTests
     [InlineData("saveDataPipeline")]
     [InlineData("updateDataPipelineDraft")]
     [InlineData("previewDataPipelineStep")]
-    [InlineData("publishDataPipeline")]
-    [InlineData("discardDataPipelineDraft")]
     [InlineData("enableDataPipeline")]
     [InlineData("disableDataPipeline")]
     [InlineData("resetDataPipelineState")]
-    [InlineData("deleteDataPipeline")]
-    [InlineData("runDataPipeline")]
-    [InlineData("listDataPipelineRuns")]
-    [InlineData("getDataPipelineRun")]
-    [InlineData("cancelDataPipelineRun")]
     [InlineData("listDataSets")]
     [InlineData("getDataSetSchema")]
-    public void ADeferredTool_IsNotRegistered(string toolName)
+    public void AToolNeverBuilt_IsNotRegistered(string toolName)
     {
         // Arrange
         var tools = GetTools();

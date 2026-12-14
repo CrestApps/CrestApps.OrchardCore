@@ -132,7 +132,6 @@ public sealed class OrchardFollowUpToolRegistrationTests
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.PlacementsToolsStartup), "OrchardCore.Placements", "OrchardCore.Deployment")]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.LayersToolsStartup), "OrchardCore.Layers", "OrchardCore.Deployment")]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.OpenIdServerSettingsToolsStartup), "OrchardCore.OpenId", "OrchardCore.Deployment")]
-    [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.DataPipelinesStepRouteToolsStartup), "OrchardCore.DataPipelines", "OrchardCore.Deployment")]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.MediaProfilesToolsStartup), "OrchardCore.Media", "OrchardCore.Deployment")]
     [InlineData(typeof(CrestApps.OrchardCore.AI.Agent.SitemapIndexToolsStartup), "OrchardCore.Sitemaps", "OrchardCore.Deployment")]
     public void AStepRouteStartup_NeedsItsFeatureAndDeployment(Type startupType, string feature, string deployment)
