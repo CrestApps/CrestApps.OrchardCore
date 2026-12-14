@@ -51,7 +51,9 @@ Open **Content** → **Skills** and choose **Add Skill**.
 
 Deleting a skill takes it away from everyone who held it.
 
-To add many skills at once, such as the competency frameworks of a Moodle site, click **Import** on **Content** → **Skills**. See [Competencies](../learning/competencies.md).
+To add many skills at once, such as the competency frameworks of a Moodle site, click **Import** on **Content** → **Skills**, choose a CSV file and click **Upload**. The import runs in the background and you follow it on **Content** → **Import**. A name that another category already holds is not imported: its row shows **Not imported** with the reason, and **Download Errors** gives you the rows to fix. See [Competencies](../learning/competencies.md).
+
+<YouTube video="skills-import" title="Video of importing skills and competency frameworks" />
 
 ## Give a person their skills
 
@@ -134,6 +136,34 @@ Open **Content** → **Certificates to Check**. It lists every certificate waiti
 - Choose **Reject** in its menu when it is not, write the reason (an unreadable copy, the wrong certificate) and choose **Reject**. The certificate shows **Not accepted** and never counts, and its holder is told the reason so they can add it again.
 
 You need **Assign skills and record certifications** to check certificates.
+
+## Issued Certificates
+
+<YouTube video="skills-issued-certificates" title="Video of issued certificates: numbering, templates, verification, withdrawing and automation" />
+
+With the feature **Skills: Issued Certificates** on, the site can print the certificates it issues, such as the ones a certification path in Learning awards, and prove them to anyone who asks. Every issued certificate has a verification code, shows in **Content** → **Certificates** with the other certificates, and has **Certificate** and **Verification Page** buttons and no **Edit**: it can't be changed by hand.
+
+### Number and design them
+
+Every certification type then has an **Issued Certificates** card. Tick **Number the certificates the site issues** and choose the **Number prefix**: each issued certificate gets the next number of its prefix. **Certificate template** chooses the design; without one, the default design prints. Save, edit the type again and click **Preview a Certificate** to see a sample with a made-up holder.
+
+A design is a content item of the type **Certificate Template** (**Content** → **Content Items**). It sets the **Background image**, the **Paper** (US Letter or A4) and whether it is **Landscape**, the **Font**, the **Accent color** and the **Text color**, a border, the QR code (**Print the QR code of the verification page**, with its **Left**, **Top** and **Size**, in points from the top left corner) and the **Text blocks**: each has its text, position, size and alignment, and can hold placeholders for the holder's name, the number and the dates. Publish the template and choose it on the certification type.
+
+### Verify a certificate
+
+<YouTube video="skills-issued-certificates" title="Video of the public verification page" start={209} end={246} />
+
+**Verification Page** opens the public page of the certificate. Anyone with the code or the QR code can open it without signing in. It shows **Valid**, the holder, who issued it, the number, the dates and the code, and **View the Certificate** opens the printed certificate. Someone who has only the paper opens **Verify a Certificate** (`/certificates/verify`), types the code printed under the QR code and clicks **Verify**; a certificate past its last day shows **Expired**.
+
+### Withdraw a certificate
+
+An issued certificate can't be deleted. To take one back, open its **Actions** menu in **Content** → **Certificates** and choose **Withdraw**: it stops counting at once and its history is kept. The list shows the badge **Withdrawn**; the public verification page of the same certificate shows **Revoked**, with the day, and does not hand out the printed certificate.
+
+### Workflows and webhooks
+
+<YouTube video="skills-issued-certificates" title="Video of the workflow events and webhooks for issued certificates" start={281} end={321} />
+
+With Workflows on, the events **Certificate Issued**, **Certificate Renewed** and **Certificate Revoked** start a workflow, each limited if you like to chosen certification types, for example to e-mail holders the link to their verification page. With Webhooks on, the same three moments are webhook events: edit a webhook and choose **Certificate issued**, **Certificate renewed** or **Certificate revoked** (a webhook needs at least one event, or **Every event**).
 
 ## Check, withdraw and find certificates
 
