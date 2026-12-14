@@ -250,6 +250,54 @@ internal sealed class AISuggestionTimeProbe : IIsolationProbe
 }
 
 /// <summary>
+/// Receipt extraction (WP15-T04f): each side's staff user has an expense report; every user asks to read a receipt into
+/// each report, and only the production access service decides which they may.
+/// </summary>
+internal sealed class AISuggestionReceiptProbe : IIsolationProbe
+{
+    public string Name => "AI suggestions: receipt extraction";
+
+    public async Task<IReadOnlyList<string>> ListAsync(IsolationWorld world, IsolationUser user, IServiceProvider services)
+    {
+        var reports = new[] { IsolationWorld.SideA, IsolationWorld.SideB }
+            .Select(side =>
+            {
+                var id = "expense-report-" + side.ToLowerInvariant();
+                world.Claim(id, side);
+
+                return new global::CrestApps.OrchardCore.Expenses.Models.ExpenseReport { ItemId = id, UserId = "staff-" + side.ToLowerInvariant(), Currency = "USD" };
+            })
+            .ToList();
+
+        var reportService = new Mock<global::CrestApps.OrchardCore.Expenses.Services.IExpenseReportService>();
+        reportService.Setup(value => value.FindAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync((string id, CancellationToken _) => reports.FirstOrDefault(report => report.ItemId == id));
+
+        var authorization = services.GetRequiredService<IAuthorizationService>();
+        var recorder = new AISuggestionTicketProbe.RecordingSuggestions([]);
+        var kind = new global::CrestApps.OrchardCore.Expenses.AI.Suggestions.ReceiptExtractionKind(
+            reportService.Object,
+            new global::CrestApps.OrchardCore.Expenses.Core.Services.DefaultExpenseAccessService(authorization),
+            recorder,
+            new AISuggestionTicketProbe.PassThrough<global::CrestApps.OrchardCore.Expenses.AI.Suggestions.ReceiptExtractionKind>());
+
+        // Staff submit their own expenses; portal users don't.
+        var principal = user.Kind == IsolationUserKind.Staff
+            ? CalendarTestHarness.User(user.UserId, global::CrestApps.OrchardCore.Expenses.ExpensesPermissions.SubmitExpenses.Name)
+            : user.Principal;
+
+        foreach (var report in reports)
+        {
+            var context = new AISuggestionContext { SubjectId = report.ItemId, User = principal };
+            context.Values["input"] = "SHOP / Total 10.00 USD";
+
+            await kind.SuggestAsync(context, TestContext.Current.CancellationToken);
+        }
+
+        return [.. recorder.Seen.Distinct(StringComparer.Ordinal)];
+    }
+}
+
+/// <summary>
 /// The two desks of the isolation world.
 /// </summary>
 internal static class IsolationProbesDesks

@@ -23,9 +23,15 @@
             <h2 class="h6">@T["AI Suggestions"]</h2>
             @foreach (var kind in kinds)
             {
-                <form asp-area="@AISuggestionsConstants.Feature.Area" asp-controller="AISuggestions" asp-action="Suggest" method="post" class="d-inline no-multisubmit">
+                <form asp-area="@AISuggestionsConstants.Feature.Area" asp-controller="AISuggestions" asp-action="Suggest" method="post" class="@(kind.InputLabel is null ? "d-inline" : "d-block mb-2") no-multisubmit">
                     <input type="hidden" name="kind" value="@kind.Name" />
                     <input type="hidden" name="id" value="@subjectId" />
+                    @if (kind.InputLabel is { } inputLabel)
+                    {
+                        var inputId = "ai-suggestion-input-" + kind.Name;
+                        <label for="@inputId" class="form-label small">@inputLabel.ToString()</label>
+                        <textarea id="@inputId" name="values[input]" class="form-control form-control-sm mb-1" rows="4"></textarea>
+                    }
                     <button type="submit" class="btn btn-sm btn-outline-secondary mb-1"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> @kind.DisplayName.ToString()</button>
                 </form>
             }

@@ -1,5 +1,6 @@
 @model ExpenseReportViewModel
 @inject global::OrchardCore.Modules.ILocalClock LocalClock
+@inject IEnumerable<global::CrestApps.OrchardCore.AI.Suggestions.Services.IAISuggestionKind> AISuggestionKinds
 
 @{
     var report = Model.Report;
@@ -33,6 +34,12 @@
 </zone>
 
 @Html.ValidationSummary()
+
+@* AI Suggestions, when on: an expense read from a receipt's text, for the person to check and save. *@
+@if (editing && AISuggestionKinds.Any(kind => kind.SubjectKind == ExpensesConstants.RecordKinds.ExpenseReport))
+{
+    @await DisplayAsync(await New.AISuggestionsPanel(SubjectKind: ExpensesConstants.RecordKinds.ExpenseReport, SubjectId: report.ItemId))
+}
 
 <div class="card mb-3">
     <div class="card-header">@T["Report"]</div>

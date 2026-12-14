@@ -41,6 +41,12 @@ public interface IAISuggestionKind
     string ToolParameters { get; }
 
     /// <summary>
+    /// Gets the label of the text a person gives when they ask on a record's page (it reaches the kind as the
+    /// <c>input</c> value), such as the text of a receipt, or <see langword="null"/> when the kind needs none.
+    /// </summary>
+    LocalizationSource InputLabel { get; }
+
+    /// <summary>
     /// Writes a suggestion for a record, as the user: it returns an error when the user may not see the record or act
     /// on it.
     /// </summary>
@@ -159,6 +165,10 @@ public abstract class AISuggestionKindBase : IAISuggestionKind
     /// <inheritdoc/>
     public virtual string ToolParameters
         => string.Empty;
+
+    /// <inheritdoc/>
+    public virtual LocalizationSource InputLabel
+        => null;
 
     /// <inheritdoc/>
     public abstract Task<AISuggestionResult> SuggestAsync(AISuggestionContext context, CancellationToken cancellationToken = default);
