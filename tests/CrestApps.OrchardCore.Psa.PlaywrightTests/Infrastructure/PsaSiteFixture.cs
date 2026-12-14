@@ -84,6 +84,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.PurchaseOrders,
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Requisitions,
         CrestApps.OrchardCore.Inventory.Core.InventoryConstants.Features.Tracking,
+
+        // WP13: billing review and expenses.
+        CrestApps.OrchardCore.Expenses.ExpensesConstants.Features.Expenses,
     ];
 
     private IPlaywright _playwright;

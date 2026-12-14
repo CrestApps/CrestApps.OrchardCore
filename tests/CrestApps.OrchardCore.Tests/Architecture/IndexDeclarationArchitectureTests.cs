@@ -42,6 +42,7 @@ public sealed partial class IndexDeclarationArchitectureTests
         "CourseStaffIndex",
         "DialerDecisionAgentIndex",
         "EnrollmentGrantIndex",
+        "ExpenseItemIndex",
         "LeadImportIndex",
         "OmnichannelContactEmailAddressIndex",
         "OmnichannelContactPhoneNumberIndex",

@@ -1,0 +1,586 @@
+using System.Security.Claims;
+using CrestApps.OrchardCore.Attachments.Models;
+using CrestApps.OrchardCore.Attachments.Services;
+using CrestApps.OrchardCore.Core;
+using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Expenses.Core.Services;
+using CrestApps.OrchardCore.Expenses.Models;
+using CrestApps.OrchardCore.Expenses.Services;
+using CrestApps.OrchardCore.Expenses.ViewModels;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Records;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Localization;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+using OrchardCore;
+using OrchardCore.Admin;
+using OrchardCore.DisplayManagement;
+using OrchardCore.DisplayManagement.Notify;
+using OrchardCore.Modules;
+using OrchardCore.Navigation;
+using OrchardCore.Routing;
+
+namespace CrestApps.OrchardCore.Expenses.Controllers;
+
+/// <summary>
+/// My Work &gt; Expenses (a person's own reports) and Content &gt; Expenses (everyone's, for those who approve and
+/// reimburse), and the page of one report: its expenses with receipts, and submitting, approving or rejecting it.
+/// </summary>
+[Admin]
+public sealed class ExpenseReportsController : Controller
+{
+    private readonly IExpenseReportService _reports;
+    private readonly ExpenseReportStore _store;
+    private readonly ExpenseCategoryStore _categories;
+    private readonly IExpenseAccessService _access;
+    private readonly IAttachmentService _attachments;
+    private readonly IRecordDirectory _records;
+    private readonly IAuthorizationService _authorizationService;
+    private readonly INotifier _notifier;
+    private readonly ILocalClock _localClock;
+
+    internal readonly IHtmlLocalizer H;
+    internal readonly IStringLocalizer S;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExpenseReportsController"/> class.
+    /// </summary>
+    public ExpenseReportsController(
+        IExpenseReportService reports,
+        ExpenseReportStore store,
+        ExpenseCategoryStore categories,
+        IExpenseAccessService access,
+        IAttachmentService attachments,
+        IRecordDirectory records,
+        IAuthorizationService authorizationService,
+        INotifier notifier,
+        ILocalClock localClock,
+        IHtmlLocalizer<ExpenseReportsController> htmlLocalizer,
+        IStringLocalizer<ExpenseReportsController> stringLocalizer)
+    {
+        _reports = reports;
+        _store = store;
+        _categories = categories;
+        _access = access;
+        _attachments = attachments;
+        _records = records;
+        _authorizationService = authorizationService;
+        _notifier = notifier;
+        _localClock = localClock;
+        H = htmlLocalizer;
+        S = stringLocalizer;
+    }
+
+    private string UserId
+        => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    /// <summary>
+    /// Lists the signed-in person's own expense reports.
+    /// </summary>
+    [Admin("my-work/expenses", "MyExpenses")]
+    public Task<IActionResult> Mine(ExpenseReportListOptions options, PagerParameters pagerParameters, [FromServices] IOptions<PagerOptions> pagerOptions, [FromServices] IShapeFactory shapeFactory)
+        => ListAsync(true, options, pagerParameters, pagerOptions.Value, shapeFactory);
+
+    /// <summary>
+    /// Keeps the filters in the address when the list's form is submitted.
+    /// </summary>
+    [HttpPost]
+    [ActionName(nameof(Mine))]
+    [FormValueRequired("submit.Filter")]
+    [Admin("my-work/expenses", "MyExpenses")]
+    public IActionResult MineFilterPost(ExpenseReportListOptions options)
+        => RedirectToAction(nameof(Mine), RouteOf(options));
+
+    /// <summary>
+    /// Lists everyone's expense reports.
+    /// </summary>
+    [Admin("expenses/reports", "ExpenseReportsIndex")]
+    public async Task<IActionResult> Index(ExpenseReportListOptions options, PagerParameters pagerParameters, [FromServices] IOptions<PagerOptions> pagerOptions, [FromServices] IShapeFactory shapeFactory)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ViewAllExpenses))
+        {
+            return Forbid();
+        }
+
+        return await ListAsync(false, options, pagerParameters, pagerOptions.Value, shapeFactory);
+    }
+
+    /// <summary>
+    /// Keeps the filters in the address when the list's form is submitted.
+    /// </summary>
+    [HttpPost]
+    [ActionName(nameof(Index))]
+    [FormValueRequired("submit.Filter")]
+    [Admin("expenses/reports", "ExpenseReportsIndex")]
+    public IActionResult IndexFilterPost(ExpenseReportListOptions options)
+        => RedirectToAction(nameof(Index), RouteOf(options));
+
+    /// <summary>
+    /// Marks the chosen approved reports reimbursed.
+    /// </summary>
+    [HttpPost]
+    [ActionName(nameof(Index))]
+    [FormValueRequired("submit.BulkAction")]
+    [Admin("expenses/reports", "ExpenseReportsIndex")]
+    public async Task<IActionResult> IndexBulkPost(ExpenseReportListOptions options, IEnumerable<string> itemIds, string reference)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpenses))
+        {
+            return Forbid();
+        }
+
+        var ids = (itemIds ?? []).Where(id => !string.IsNullOrEmpty(id)).ToList();
+
+        if (ids.Count > 0)
+        {
+            var marked = await _reports.MarkReimbursedAsync(ids, string.IsNullOrWhiteSpace(reference) ? S["Marked by {0}", User.Identity?.Name] : reference, HttpContext.RequestAborted);
+
+            await _notifier.SuccessAsync(H["{0} of {1} reports were marked reimbursed. Only approved reports can be.", marked.Count, ids.Count]);
+        }
+
+        return RedirectToAction(nameof(Index), RouteOf(options));
+    }
+
+    /// <summary>
+    /// Starts a new expense report for the signed-in person.
+    /// </summary>
+    [HttpPost]
+    [Admin("my-work/expenses/create", "MyExpensesCreate")]
+    public async Task<IActionResult> Create(NewExpenseReportViewModel model)
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.SubmitExpenses) || string.IsNullOrEmpty(UserId))
+        {
+            return Forbid();
+        }
+
+        var result = await _reports.CreateAsync(UserId, User.Identity?.Name, model?.Title, HttpContext.RequestAborted);
+
+        if (!result.Succeeded)
+        {
+            foreach (var error in result.Errors)
+            {
+                await _notifier.ErrorAsync(H["{0}", error]);
+            }
+
+            return RedirectToAction(nameof(Mine));
+        }
+
+        return RedirectToAction(nameof(Report), new { id = result.Report.ItemId });
+    }
+
+    /// <summary>
+    /// Shows an expense report.
+    /// </summary>
+    /// <param name="id">The report's id.</param>
+    [Admin("expenses/report/{id}", "ExpenseReportDisplay")]
+    public async Task<IActionResult> Report(string id)
+    {
+        if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
+        {
+            return NotFound();
+        }
+
+        if (!await _access.CanViewAsync(User, report, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        return View(await ReportModelAsync(report, null));
+    }
+
+    /// <summary>
+    /// Adds an expense to a report, or changes one, with its receipt.
+    /// </summary>
+    /// <param name="id">The report's id.</param>
+    /// <param name="item">The expense.</param>
+    [HttpPost]
+    [Admin("expenses/report/{id}/item", "ExpenseReportSaveItem")]
+    public async Task<IActionResult> SaveItem(string id, [Bind(Prefix = "NewItem")] ExpenseItemEditorViewModel item)
+    {
+        if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
+        {
+            return NotFound();
+        }
+
+        if (!await _access.CanEditAsync(User, report, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        item ??= new ExpenseItemEditorViewModel();
+
+        string receiptId = null;
+
+        if (item.Receipt is { Length: > 0 } file)
+        {
+            using var buffer = new MemoryStream();
+            await file.CopyToAsync(buffer, HttpContext.RequestAborted);
+
+            var stored = await _attachments.AddAsync(
+            [
+                new AttachmentUpload
+                {
+                    Owner = new RecordRef(ExpensesConstants.RecordKinds.ExpenseReport, report.ItemId),
+                    FileName = file.FileName,
+                    DeclaredContentType = file.ContentType,
+                    Content = buffer.ToArray(),
+                    UploadedBy = new PartyRef(PartyKinds.User, UserId),
+                },
+            ], HttpContext.RequestAborted);
+
+            if (!stored.Succeeded)
+            {
+                foreach (var error in stored.Errors)
+                {
+                    ModelState.AddModelError("NewItem.Receipt", error);
+                }
+
+                return View(nameof(Report), await ReportModelAsync(report, item));
+            }
+
+            receiptId = stored.Attachments[0].ItemId;
+        }
+
+        var result = await _reports.SaveItemAsync(id, new ExpenseItem
+        {
+            Id = string.IsNullOrEmpty(item.Id) ? null : item.Id,
+            Date = item.Date,
+            CategoryId = item.CategoryId,
+            Description = item.Description,
+            Merchant = item.Merchant,
+            Quantity = item.Quantity,
+            Amount = item.Amount,
+            Currency = item.Currency,
+            PaymentMethod = item.PaymentMethod,
+            AccountId = Blank(item.AccountId),
+            AgreementId = Blank(item.AgreementId),
+            ProjectId = Blank(item.ProjectId),
+            Subject = !string.IsNullOrWhiteSpace(item.ProjectId) ? new RecordRef("Project", item.ProjectId) : default,
+            Billable = item.Billable,
+            Justification = item.Justification,
+            ReceiptAttachmentId = receiptId,
+        }, HttpContext.RequestAborted);
+
+        if (!result.Succeeded)
+        {
+            if (receiptId is not null)
+            {
+                await _attachments.DeleteAsync(receiptId, HttpContext.RequestAborted);
+            }
+
+            foreach (var error in result.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error);
+            }
+
+            return View(nameof(Report), await ReportModelAsync(report, item));
+        }
+
+        var saved = result.Report.Items.LastOrDefault(existing => existing.Id == item.Id) ?? result.Report.Items[^1];
+
+        if (!string.IsNullOrEmpty(saved.PossibleDuplicateOf))
+        {
+            await _notifier.WarningAsync(H["This expense looks like one already entered on the same day for the same amount. Check it isn't claimed twice."]);
+        }
+
+        if (saved.PolicyFlags.Count > 0 && string.IsNullOrEmpty(saved.Justification))
+        {
+            await _notifier.WarningAsync(H["This expense is outside policy. Explain why before you submit the report."]);
+        }
+
+        return RedirectToAction(nameof(Report), new { id });
+    }
+
+    /// <summary>
+    /// Removes an expense from a report.
+    /// </summary>
+    /// <param name="id">The report's id.</param>
+    /// <param name="itemId">The expense's id.</param>
+    [HttpPost]
+    [Admin("expenses/report/{id}/remove/{itemId}", "ExpenseReportRemoveItem")]
+    public async Task<IActionResult> RemoveItem(string id, string itemId)
+    {
+        if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
+        {
+            return NotFound();
+        }
+
+        if (!await _access.CanEditAsync(User, report, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        await NotifyAsync(await _reports.RemoveItemAsync(id, itemId, HttpContext.RequestAborted), H["The expense has been removed."]);
+
+        return RedirectToAction(nameof(Report), new { id });
+    }
+
+    /// <summary>
+    /// Submits a report for approval.
+    /// </summary>
+    /// <param name="id">The report's id.</param>
+    [HttpPost]
+    [Admin("expenses/report/{id}/submit", "ExpenseReportSubmit")]
+    public async Task<IActionResult> Submit(string id)
+    {
+        if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
+        {
+            return NotFound();
+        }
+
+        if (!await _access.CanEditAsync(User, report, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        await NotifyAsync(await _reports.SubmitAsync(id, User, HttpContext.RequestAborted), H["The report has been submitted for approval."]);
+
+        return RedirectToAction(nameof(Report), new { id });
+    }
+
+    /// <summary>
+    /// Approves a submitted report, rejecting the expenses chosen.
+    /// </summary>
+    /// <param name="id">The report's id.</param>
+    /// <param name="rejectedItemIds">The expenses to reject.</param>
+    [HttpPost]
+    [Admin("expenses/report/{id}/approve", "ExpenseReportApprove")]
+    public async Task<IActionResult> Approve(string id, string[] rejectedItemIds)
+    {
+        if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
+        {
+            return NotFound();
+        }
+
+        if (!await CanDecideAsync(report))
+        {
+            return Forbid();
+        }
+
+        await NotifyAsync(await _reports.ApproveAsync(id, User.Identity?.Name, rejectedItemIds, HttpContext.RequestAborted), H["The report has been approved."]);
+
+        return RedirectToAction(nameof(Report), new { id });
+    }
+
+    /// <summary>
+    /// Rejects a submitted report.
+    /// </summary>
+    /// <param name="id">The report's id.</param>
+    /// <param name="reason">Why.</param>
+    [HttpPost]
+    [Admin("expenses/report/{id}/reject", "ExpenseReportReject")]
+    public async Task<IActionResult> Reject(string id, string reason)
+    {
+        if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
+        {
+            return NotFound();
+        }
+
+        if (!await CanDecideAsync(report))
+        {
+            return Forbid();
+        }
+
+        await NotifyAsync(await _reports.RejectAsync(id, User.Identity?.Name, reason, HttpContext.RequestAborted), H["The report has been rejected. Its person can change and submit it again."]);
+
+        return RedirectToAction(nameof(Report), new { id });
+    }
+
+    /// <summary>
+    /// Deletes a draft report of the signed-in person, with its receipts.
+    /// </summary>
+    /// <param name="id">The report's id.</param>
+    /// <param name="manager">The report manager.</param>
+    [HttpPost]
+    [Admin("expenses/report/{id}/delete", "ExpenseReportDelete")]
+    public async Task<IActionResult> Delete(string id, [FromServices] CrestApps.Core.Services.ICatalogManager<ExpenseReport> manager)
+    {
+        if (await _reports.FindAsync(id, HttpContext.RequestAborted) is not { } report)
+        {
+            return NotFound();
+        }
+
+        if (report.Status != ExpenseReportStatus.Draft || !await _access.CanEditAsync(User, report, HttpContext.RequestAborted))
+        {
+            return Forbid();
+        }
+
+        foreach (var attachment in await _attachments.ListAsync(new RecordRef(ExpensesConstants.RecordKinds.ExpenseReport, report.ItemId), HttpContext.RequestAborted))
+        {
+            await _attachments.DeleteAsync(attachment.ItemId, HttpContext.RequestAborted);
+        }
+
+        await manager.DeleteAsync(report, HttpContext.RequestAborted);
+        await _notifier.SuccessAsync(H["The report has been deleted."]);
+
+        return RedirectToAction(nameof(Mine));
+    }
+
+    // Approving takes Approve expenses, never one's own report, and the policy exception permission when an expense
+    // is outside policy.
+    private async Task<bool> CanDecideAsync(ExpenseReport report)
+        => !string.Equals(report.UserId, UserId, StringComparison.Ordinal)
+            && await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpenses)
+            && (!report.HasPolicyExceptions || await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpensePolicyExceptions));
+
+    private async Task<IActionResult> ListAsync(bool mine, ExpenseReportListOptions options, PagerParameters pagerParameters, PagerOptions pagerOptions, IShapeFactory shapeFactory)
+    {
+        if (await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
+        {
+            return Forbid();
+        }
+
+        options ??= new ExpenseReportListOptions();
+
+        var pager = new Pager(pagerParameters, pagerOptions);
+        var effective = mine ? new ExpenseScope(false, UserId) : scope;
+        var (reports, count) = await _store.ListAsync(effective, new ExpenseReportQuery
+        {
+            Search = options.Search,
+            Status = options.Status,
+            PolicyExceptionsOnly = options.PolicyExceptionsOnly,
+            Skip = pager.GetStartIndex(),
+            Take = pager.PageSize,
+        }, HttpContext.RequestAborted);
+
+        options.Statuses =
+        [
+            new SelectListItem(S["Any status"], string.Empty, options.Status is null),
+            .. Enum.GetValues<ExpenseReportStatus>().Select(status => new SelectListItem(StatusName(status), status.ToString(), options.Status == status)),
+        ];
+
+        var routeData = new RouteData();
+
+        foreach (var value in RouteOf(options))
+        {
+            routeData.Values[value.Key] = value.Value;
+        }
+
+        var exceptions = new List<SelectListItem>
+        {
+            new(S["Every report"], "false", !options.PolicyExceptionsOnly),
+            new(S["Outside policy"], "true", options.PolicyExceptionsOnly),
+        };
+
+        var filters = await shapeFactory.CreateAdminListFiltersAsync(
+            "ExpenseReports",
+            "expense-reports-form",
+            new AdminListFilter("Options.Status", options.Statuses, S["Filter by status"], S["Status"]),
+            new AdminListFilter("Options.PolicyExceptionsOnly", exceptions, S["Filter by policy"], S["Policy"]));
+
+        var canApprove = !mine && await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpenses);
+
+        return View(mine ? nameof(Mine) : nameof(Index), new ExpenseReportListViewModel
+        {
+            Mine = mine,
+            Options = options,
+            CanApprove = canApprove,
+            CanExport = canApprove,
+            List = new AdminListContext<ExpenseReport>
+            {
+                Source = reports,
+                ToolbarActions = filters,
+                Pager = await shapeFactory.PagerAsync(pager, count, routeData),
+            },
+        });
+    }
+
+    private async Task<ExpenseReportViewModel> ReportModelAsync(ExpenseReport report, ExpenseItemEditorViewModel newItem)
+    {
+        var categories = await _categories.ListEnabledAsync(HttpContext.RequestAborted);
+        var categoryById = (await _categories.GetAllAsync(HttpContext.RequestAborted)).ToDictionary(category => category.ItemId, StringComparer.Ordinal);
+        var receiptIds = report.Items.Select(item => item.ReceiptAttachmentId).Where(id => !string.IsNullOrEmpty(id)).ToArray();
+        var receipts = receiptIds.Length == 0 ? [] : await _attachments.GetAsync(receiptIds, HttpContext.RequestAborted);
+
+        var refs = report.Items
+            .SelectMany(item => new[]
+            {
+                string.IsNullOrEmpty(item.AccountId) ? default : new RecordRef("Account", item.AccountId),
+                string.IsNullOrEmpty(item.AgreementId) ? default : new RecordRef("Agreement", item.AgreementId),
+                string.IsNullOrEmpty(item.ProjectId) ? default : new RecordRef("Project", item.ProjectId),
+            })
+            .Where(record => !record.IsEmpty)
+            .Distinct()
+            .ToList();
+        var summaries = refs.Count == 0 ? new Dictionary<RecordRef, RecordSummary>() : await _records.GetSummariesAsync(refs, HttpContext.RequestAborted);
+
+        newItem ??= new ExpenseItemEditorViewModel
+        {
+            Date = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime),
+            Currency = report.Currency,
+        };
+
+        return new ExpenseReportViewModel
+        {
+            Report = report,
+            Mine = string.Equals(report.UserId, UserId, StringComparison.Ordinal),
+            CanEdit = await _access.CanEditAsync(User, report, HttpContext.RequestAborted),
+            CanApprove = report.Status == ExpenseReportStatus.Submitted && await CanDecideAsync(report),
+            CanApproveExceptions = await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpensePolicyExceptions),
+            NewItem = newItem,
+            Categories = [.. categories.Select(category => new SelectListItem(category.Name, category.ItemId, category.ItemId == newItem.CategoryId))],
+            CategoryById = categoryById,
+            ReceiptNames = receipts.ToDictionary(attachment => attachment.ItemId, attachment => attachment.FileName, StringComparer.Ordinal),
+            SubjectTitles = summaries.ToDictionary(pair => pair.Key.ToString(), pair => pair.Value.Title, StringComparer.Ordinal),
+        };
+    }
+
+    private async Task NotifyAsync(ExpenseResult result, LocalizedHtmlString success)
+    {
+        if (result.Succeeded)
+        {
+            await _notifier.SuccessAsync(success);
+
+            return;
+        }
+
+        foreach (var error in result.Errors)
+        {
+            await _notifier.ErrorAsync(H["{0}", error]);
+        }
+    }
+
+    private string StatusName(ExpenseReportStatus status)
+        => status switch
+        {
+            ExpenseReportStatus.Draft => S["Draft"],
+            ExpenseReportStatus.Submitted => S["Submitted"],
+            ExpenseReportStatus.Approved => S["Approved"],
+            ExpenseReportStatus.Rejected => S["Rejected"],
+            _ => S["Reimbursed"],
+        };
+
+    private static RouteValueDictionary RouteOf(ExpenseReportListOptions options)
+    {
+        var values = new RouteValueDictionary();
+
+        if (options is null)
+        {
+            return values;
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.Search))
+        {
+            values["Options.Search"] = options.Search.Trim();
+        }
+
+        if (options.Status is { } status)
+        {
+            values["Options.Status"] = status.ToString();
+        }
+
+        if (options.PolicyExceptionsOnly)
+        {
+            values["Options.PolicyExceptionsOnly"] = "true";
+        }
+
+        return values;
+    }
+
+    private static string Blank(string value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

@@ -1,0 +1,8 @@
+@using CrestApps.OrchardCore.Expenses.Workflows
+@using OrchardCore.Workflows.Helpers
+@using OrchardCore.Workflows.ViewModels
+
+@model ActivityViewModel<ExpenseReportApprovedEvent>
+
+<header><h4><i class="fa-solid fa-receipt" aria-hidden="true"></i> @Model.Activity.GetTitleOrDefault(() => T["Expense Report Approved"])</h4></header>
+<p class="hint">@T["Starts when an expense report is approved. Input: ReportId, Number, Title, UserId, UserName, Status, Currency, Total, Reimbursable and HasPolicyExceptions."]</p>
