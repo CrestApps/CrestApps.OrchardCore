@@ -786,7 +786,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | WP10 Resource planning | P5 | WP09 | Done | — |
 | WP11 CMDB and changes | P6 | WP06, #1379 | Done | — |
 | WP12 Procurement | P6 | WP07 | Done | — |
-| WP13 Billing review and expenses | P7 | WP08, WP09 | Not started | — |
+| WP13 Billing review and expenses | P7 | WP08, WP09 | Done | — |
 | WP14 Accounting and portal v2 | P7 | WP13 | Not started | — |
 | WP15 Analytics, AI, RMM | P8 | WP14, WP10, WP11 | Not started | — |
 | WP16 Enterprise readiness | P9 | WP15 | Not started | — |

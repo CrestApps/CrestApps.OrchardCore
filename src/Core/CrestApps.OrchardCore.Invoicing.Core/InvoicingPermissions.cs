@@ -80,6 +80,31 @@ public static class InvoicingPermissions
         LocalizationSource.Create("Approve estimate margins", typeof(InvoicingPermissions)));
 
     /// <summary>
+    /// Post approved billable work onto draft invoices, and reverse posted items before their invoice is issued (plan M17).
+    /// </summary>
+    public static readonly Permission PostBilling = new(
+        "PostBilling",
+        LocalizationSource.Create("Post billing to invoices", typeof(InvoicingPermissions)),
+        isSecurityCritical: true);
+
+    /// <summary>
+    /// Change the price of a billable item in billing review (plan M17).
+    /// </summary>
+    public static readonly Permission AdjustBillableRates = new(
+        "AdjustBillableRates",
+        LocalizationSource.Create("Adjust billable rates", typeof(InvoicingPermissions)),
+        isSecurityCritical: true);
+
+    /// <summary>
+    /// See the billing review queue and approve, adjust (quantity and description), mark non-billable or defer billable
+    /// work, and manage the posting rules (plan M17). Implied by posting and by adjusting rates.
+    /// </summary>
+    public static readonly Permission ReviewBilling = new(
+        "ReviewBilling",
+        LocalizationSource.Create("Review billing", typeof(InvoicingPermissions)),
+        [PostBilling, AdjustBillableRates]);
+
+    /// <summary>
     /// Change the invoicing settings.
     /// </summary>
     public static readonly Permission ManageInvoicingSettings = new(
@@ -116,6 +141,9 @@ public static class InvoicingPermissions
         ManageRecurringInvoices,
         ApproveInvoices,
         ApproveEstimateMargins,
+        ReviewBilling,
+        PostBilling,
+        AdjustBillableRates,
         ManageInvoicingSettings,
         ViewOwnInvoices,
     ];

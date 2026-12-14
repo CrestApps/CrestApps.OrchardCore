@@ -1,0 +1,29 @@
+@using CrestApps.OrchardCore.Invoicing.Billing
+
+@model BillingReviewTaskViewModel
+
+<p class="hint">@T["Leaves billable items for a later bill, until a day or until they are reopened."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Items" class="ocat-label">@T["Items"]</label>
+    <div class="ocat-end">
+        <input asp-for="Items" class="form-control code" />
+        <span class="hint">@T["Their ids, separated by commas. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Until" class="ocat-label">@T["Until"]</label>
+    <div class="ocat-end">
+        <input asp-for="Until" class="form-control code" />
+        <span class="hint">@T["The day they come back, yyyy-MM-dd; empty to keep them until reopened. Liquid."]</span>
+    </div>
+</div>
+
+<div class="ocat-wrapper">
+    <label asp-for="Reason" class="ocat-label">@T["Reason"]</label>
+    <div class="ocat-end">
+        <input asp-for="Reason" class="form-control code" />
+        <span class="hint">@T["Why, kept in each item's history. Liquid."]</span>
+    </div>
+</div>

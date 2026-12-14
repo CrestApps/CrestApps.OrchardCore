@@ -61,3 +61,17 @@ public sealed class TimeApprovalStartup : StartupBase
         services.TryAddEnumerable(ServiceDescriptor.Scoped<CrestApps.OrchardCore.TimeTracker.Services.ITimeApprovalPeriodProvider, PsaTimeApprovalPeriodProvider>());
     }
 }
+
+/// <summary>
+/// The Billing card of Settings > PSA, the default invoice grouping of billing review, when Invoicing Billing is enabled
+/// (PSA lane wp13).
+/// </summary>
+[RequireFeatures(CrestApps.OrchardCore.Invoicing.InvoicingConstants.Features.Billing)]
+public sealed class BillingStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddSiteDisplayDriver<PsaBillingSettingsDisplayDriver>();
+    }
+}

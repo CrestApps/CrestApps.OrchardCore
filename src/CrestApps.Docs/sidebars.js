@@ -336,6 +336,7 @@ const sidebars = {
                 'user-manual/finance/payroll-filings',
                 'user-manual/finance/payroll-pay-runs',
                 'user-manual/finance/payroll-my-pay',
+                'user-manual/finance/expenses',
             ],
         },
         {
@@ -771,6 +772,7 @@ const sidebars = {
                 'modules/plaid',
                 'modules/approvals',
                 'modules/payroll',
+                'modules/expenses',
             ],
         },
         {

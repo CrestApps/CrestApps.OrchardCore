@@ -90,7 +90,9 @@
         "CrestApps.OrchardCore.Inventory.PurchaseOrders",
         "CrestApps.OrchardCore.Inventory.Requisitions",
         "CrestApps.OrchardCore.Inventory.Tracking",
-        "CrestApps.OrchardCore.ResourcePlanning"
+        "CrestApps.OrchardCore.ResourcePlanning",
+        "CrestApps.OrchardCore.Expenses",
+        "CrestApps.OrchardCore.Expenses.Billing"
       ]
     },
     {
@@ -104,6 +106,10 @@
         "Area": "CrestApps.OrchardCore.Psa.Portal",
         "Controller": "PsaPortal",
         "Action": "Index"
+      },
+      "BillingReviewSettings": {
+        "DefaultGroupingPolicy": "Agreement",
+        "DefaultCutOffDays": 0
       },
       "SessionPolicySettings": {
         "IdleMinutes": 30,
@@ -428,62 +434,101 @@
       ]
     },
     {
+      "name": "ExpenseCategories",
+      "Categories": [
+        { "ItemId": "vdqgjqnaayc5ggqrxxk971cmky", "Name": "Travel", "Description": "Flights, trains, taxis and car hire.", "Kind": "Standard", "BillableByDefault": true, "ReceiptRequiredAbove": 25, "Enabled": true },
+        { "ItemId": "g73ep6ywxae4vnn41wsxxfh1kr", "Name": "Lodging", "Description": "Hotels on a customer trip.", "Kind": "Standard", "BillableByDefault": true, "ReceiptRequiredAbove": 0, "Enabled": true },
+        { "ItemId": "rx2eemykwf9t2mp7jrr3c9g8nk", "Name": "Meals", "Description": "Meals while working away.", "Kind": "Standard", "BillableByDefault": false, "ReceiptRequiredAbove": 25, "Enabled": true },
+        { "ItemId": "5vs2v3a9142hmqka97franat5h", "Name": "Mileage", "Description": "Driving your own car, at the mileage rate of the day.", "Kind": "Mileage", "BillableByDefault": true, "Enabled": true },
+        { "ItemId": "8838yf56stssh1zn0d08dcdtg3", "Name": "Per diem", "Description": "A daily allowance on a trip.", "Kind": "PerDiem", "DailyAllowance": 60, "Enabled": true },
+        { "ItemId": "jns1radb4fdpf6gmscf1mnjj1w", "Name": "Parts and supplies", "Description": "Small parts bought for a customer job.", "Kind": "Standard", "BillableByDefault": true, "ReceiptRequiredAbove": 0, "Enabled": true },
+        { "ItemId": "k61ewb40f4t555qfvq0728h209", "Name": "Software and subscriptions", "Kind": "Standard", "ReceiptRequiredAbove": 0, "Enabled": true }
+      ]
+    },
+    {
+      "name": "MileageRates",
+      "MileageRates": [
+        { "ItemId": "pwjsw1b6ryvya23md78wyq1a7g", "Name": "Standard rate", "EffectiveFrom": "2026-01-01", "RatePerUnit": 0.7, "Unit": "mi", "Currency": "USD" }
+      ]
+    },
+    {
+      "name": "ExpensePolicies",
+      "Policies": [
+        { "ItemId": "f8wg0vcz207p590yn30drz80gk", "Name": "Meals", "Description": "Meals up to 75 a day.", "CategoryId": "rx2eemykwf9t2mp7jrr3c9g8nk", "LimitPerDay": 75, "Enabled": true },
+        { "ItemId": "phsry3jjsmf8ex5vjx6842ympt", "Name": "Any expense", "Description": "A receipt above 25, and nothing over 2,500 without a reason.", "LimitPerItem": 2500, "ReceiptRequiredAbove": 25, "Enabled": true }
+      ]
+    },
+    {
+      "name": "ApprovalPolicies",
+      "Policies": [
+        {
+          "ItemId": "ex9p4mq2ztv6c8r1kw3d5h7n0b",
+          "Name": "ExpenseReportApproval",
+          "Title": "Expense reports",
+          "Description": "Expense reports are approved by someone who approves expenses; a report outside policy also by someone who approves policy exceptions.",
+          "Type": "ExpenseReport",
+          "Approvers": [ { "Kind": "Permission", "Value": "ApproveExpenses" } ],
+          "RequiredApprovals": 1
+        }
+      ]
+    },
+    {
       "name": "Roles",
       "Roles": [
         {
           "Name": "Service Desk Agent",
           "Description": "Works the tickets of their teams: replies, notes and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "ListContent", "ViewContent", "RequestPurchases", "SubmitExpenses" ]
         },
         {
           "Name": "Service Manager",
           "Description": "Runs the service desk: every ticket, assignment, boards, service levels and business hours.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "AssignTickets", "MergeTickets", "ManageTicketBoards", "ViewTicketReports", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ApproveTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageInventory", "ManageRequisitions", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses" ]
         },
         {
           "Name": "Dispatcher",
           "Description": "Assigns tickets to the right people.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "EditTickets", "AssignTickets", "AddTicketNotes", "ViewStaff", "ViewTimeEntries", "TrackOwnTime", "SubmitExpenses" ]
         },
         {
           "Name": "Field Technician",
           "Description": "Works the tickets assigned to them, on site or remotely.",
-          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAssignedTickets", "EditTickets", "ReplyToTickets", "AddTicketNotes", "TrackOwnTime", "SubmitTime", "RequestPurchases", "SubmitExpenses" ]
         },
         {
           "Name": "Project Manager",
           "Description": "Plans and runs projects for accounts, with their team's tickets and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations" ]
+          "Permissions": [ "AccessAdminPanel", "ViewTeamTickets", "EditTickets", "AddTicketNotes", "ViewTimeEntries", "TrackOwnTime", "SubmitTime", "ViewStaff", "ViewBillRates", "ListContent", "ViewContent", "ManageProjects", "ViewOwnProjects", "ViewProjectFinancials", "ApproveChangeOrders", "ViewResourcePlans", "ManageAllocations", "SubmitExpenses", "ApproveExpenses", "ViewAllExpenses", "ReviewBilling" ]
         },
         {
           "Name": "Resource Manager",
           "Description": "Keeps staff, their time and their availability, and plans their work against their capacity.",
-          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles" ]
+          "Permissions": [ "AccessAdminPanel", "ViewStaff", "ManageStaff", "ViewTimeEntries", "ManageTimeEntries", "TrackOwnTime", "ViewBillRates", "ViewAllResourcePlans", "ManageAllocations", "OverrideOverallocation", "ManageCapacityProfiles", "SubmitExpenses" ]
         },
         {
           "Name": "Account Manager",
           "Description": "Looks after accounts: their records, tickets and rates.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling" ]
         },
         {
           "Name": "Sales",
           "Description": "Wins and grows accounts.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewBillRates" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewBillRates", "SubmitExpenses" ]
         },
         {
           "Name": "Finance",
           "Description": "Bills, pays and reports: rates, costs, exchange rates and time.",
-          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports" ]
+          "Permissions": [ "AccessAdminPanel", "ViewBillRates", "ViewCostRates", "ManageExchangeRates", "ViewTimeEntries", "ManageTimeEntries", "ViewStaff", "ManageStaffPay", "ViewTicketReports", "SubmitExpenses", "ViewAllExpenses", "ApproveExpenses", "ApproveExpensePolicyExceptions", "ReviewBilling", "PostBilling", "AdjustBillableRates" ]
         },
         {
           "Name": "Executive",
           "Description": "Sees how the business is doing.",
-          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials" ]
+          "Permissions": [ "AccessAdminPanel", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "ViewCostRates", "ViewStaff", "ViewTimeEntries", "ListContent", "ViewContent", "ViewAllProjects", "ViewProjectFinancials", "SubmitExpenses", "ViewAllExpenses", "ApproveExpensePolicyExceptions" ]
         },
         {
           "Name": "PSA Administrator",
           "Description": "Sets the PSA up: settings, desks, service levels, business hours, stages, rates and staff.",
-          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ManageProjectTemplates" ]
+          "Permissions": [ "AccessAdminPanel", "ManagePsaSettings", "ManageTicketSettings", "ManageServiceLevelPolicies", "ManageBusinessHoursSchedules", "ManageTimeTrackerSettings", "ManageRates", "ViewCostRates", "ManageExchangeRates", "ManageStaff", "ManageAccountSettings", "ViewAllTickets", "ManageUsers", "ManageProjectTemplates", "ManageExpensePolicies" ]
         },
         {
           "Name": "Portal User",

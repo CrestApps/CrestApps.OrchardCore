@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Transactions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using CrestApps.OrchardCore.Numbering;
 
 namespace CrestApps.OrchardCore.Invoicing.Core;
@@ -99,6 +100,27 @@ public static class InvoicingServiceCollectionExtensions
         services.TryAddScoped<IUsageMeterStore, UsageMeterStore>();
         services.TryAddScoped<IUsageMeterManager, UsageMeterManager>();
         services.TryAddScoped<IUsageService, DefaultUsageService>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers billing review (plan M17): the review and posting service, the built-in Combined and Subject grouping
+    /// policies, and the posting rules' store, manager and handler. Needs <see cref="AddInvoicingBilling"/>.
+    /// </summary>
+    /// <param name="services">The services.</param>
+    public static IServiceCollection AddInvoicingBillingReview(this IServiceCollection services)
+    {
+        services.TryAddScoped<IBillingReviewService, DefaultBillingReviewService>();
+        services.AddInvoiceGroupingPolicy<CombinedInvoiceGroupingPolicy>();
+        services.AddInvoiceGroupingPolicy<SubjectInvoiceGroupingPolicy>();
+        services.TryAddScoped<IBillingPostingRuleStore, BillingPostingRuleStore>();
+        services.TryAddScoped<ICatalog<BillingPostingRule>>(provider => provider.GetRequiredService<IBillingPostingRuleStore>());
+        services.TryAddScoped<ICatalogManager<BillingPostingRule>>(provider => new CatalogManager<BillingPostingRule>(
+            provider.GetRequiredService<IBillingPostingRuleStore>(),
+            provider.GetServices<ICatalogEntryHandler<BillingPostingRule>>(),
+            provider.GetRequiredService<ILogger<CatalogManager<BillingPostingRule>>>()));
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<BillingPostingRule>, BillingPostingRuleHandler>());
 
         return services;
     }

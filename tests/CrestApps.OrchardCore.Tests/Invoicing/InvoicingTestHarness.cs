@@ -180,7 +180,7 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
 
         store.RegisterIndexes([new TransactionIndexProvider(), new CrestApps.OrchardCore.Transactions.Core.Indexes.PartyCollectionSettingsIndexProvider()], TransactionsConstants.CollectionName);
         store.RegisterIndexes([new CrestApps.OrchardCore.ExchangeRates.Core.Indexes.ExchangeRateIndexProvider()], CrestApps.OrchardCore.ExchangeRates.ExchangeRatesConstants.CollectionName);
-        store.RegisterIndexes([new InvoiceIndexProvider(), new CreditNoteIndexProvider(), new EstimateIndexProvider(), new RecurringPlanIndexProvider(), new LateFeePolicyIndexProvider(), new BillableItemIndexProvider(), new UsageMeterIndexProvider(), new UsageRecordIndexProvider()], InvoicingConstants.CollectionName);
+        store.RegisterIndexes([new InvoiceIndexProvider(), new CreditNoteIndexProvider(), new EstimateIndexProvider(), new RecurringPlanIndexProvider(), new LateFeePolicyIndexProvider(), new BillableItemIndexProvider(), new BillableItemReviewIndexProvider(), new BillingPostingRuleIndexProvider(), new UsageMeterIndexProvider(), new UsageRecordIndexProvider()], InvoicingConstants.CollectionName);
 
         var cancellationToken = TestContext.Current.CancellationToken;
 
@@ -204,6 +204,7 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
             await new RecurringPlansMigrations { SchemaBuilder = schema }.CreateAsync();
             await new LateFeePolicyMigrations { SchemaBuilder = schema }.CreateAsync();
             await new BillableItemMigrations { SchemaBuilder = schema }.CreateAsync();
+            await BillingReviewMigrations.CreateTablesAsync(schema);
             await new UsageMigrations { SchemaBuilder = schema }.CreateAsync();
             await new CrestApps.OrchardCore.ExchangeRates.Migrations.ExchangeRateMigrations { SchemaBuilder = schema }.CreateAsync();
             await transaction.CommitAsync(cancellationToken);
@@ -352,6 +353,7 @@ internal sealed class InvoicingTestHarness : IAsyncDisposable
         services.AddInvoicingRecurring();
         services.AddInvoicingCollections();
         services.AddInvoicingBilling();
+        services.AddInvoicingBillingReview();
 
         // The catalog rules the module features register with their recipe steps.
         services.AddScoped<ICatalogEntryHandler<LateFeePolicy>, LateFeePolicyHandler>();

@@ -81,15 +81,20 @@ internal sealed class AgreementEstimateConversionTarget : IEstimateConversionTar
 }
 
 /// <summary>
-/// Groups billable items by the agreement that made them, so an agreement's overage and milestones are invoiced
-/// together.
+/// Groups billable items by their agreement (the agreement time and expenses were charged to, or the agreement whose
+/// overage and milestones made them), so each agreement is invoiced on its own; items under no agreement are left to
+/// the default grouping.
 /// </summary>
 internal sealed class AgreementInvoiceGroupingPolicy : IInvoiceGroupingPolicy
 {
     public string Name => AgreementsConstants.RecordKind;
 
     public string GroupKeyOf(BillableItem item)
-        => string.Equals(item?.SourceType, AgreementBillingService.SourceType, StringComparison.Ordinal) ? AgreementsConstants.RecordKind + ":" + item.SourceId : null;
+        => item is null
+            ? null
+            : !string.IsNullOrEmpty(item.AgreementId)
+                ? AgreementsConstants.RecordKind + ":" + item.AgreementId
+                : string.Equals(item.SourceType, AgreementBillingService.SourceType, StringComparison.Ordinal) ? AgreementsConstants.RecordKind + ":" + item.SourceId : null;
 }
 
 /// <summary>
@@ -134,6 +139,7 @@ internal sealed class AgreementTopUpBillableCharger : IAgreementTopUpCharger
         item.Currency = agreement.Currency;
         item.SourceType = AgreementBillingService.SourceType;
         item.SourceId = agreement.ItemId;
+        item.AgreementId = agreement.ItemId;
 
         var validation = await _billableItems.ValidateAsync(item, cancellationToken);
 

@@ -222,7 +222,7 @@ public sealed class AgreementBillingService
         {
             var key = $"overage:{agreement.ItemId}:{entitlement.Id}:{period.Start:yyyy-MM-dd}";
 
-            if (await MakeOnceAsync(key, agreement, DocumentLineKind.Time, $"{agreement.Number} overage {period.Start:yyyy-MM-dd} to {period.End:yyyy-MM-dd}", Math.Round(period.Overage / 60m, 4), "h", entitlement.OverageRate.Value, period.End.Value, cancellationToken))
+            if (await MakeOnceAsync(key, agreement, DocumentLineKind.Time, $"{agreement.Number} overage {period.Start:yyyy-MM-dd} to {period.End:yyyy-MM-dd}", Math.Round(period.Overage / 60m, 4), "h", entitlement.OverageRate.Value, period.End.Value, cancellationToken, period.Start, period.End))
             {
                 made++;
             }
@@ -271,7 +271,9 @@ public sealed class AgreementBillingService
         return id.ToString();
     }
 
-    private async Task<bool> MakeOnceAsync(string key, Agreement agreement, DocumentLineKind kind, string description, decimal quantity, string unit, decimal unitPrice, DateOnly date, CancellationToken cancellationToken)
+    // An overage item names its period: billing review decides there whether the period's time is billed by the total or
+    // by the entries time posting billed one by one, so an hour is billed once (plan M17).
+    private async Task<bool> MakeOnceAsync(string key, Agreement agreement, DocumentLineKind kind, string description, decimal quantity, string unit, decimal unitPrice, DateOnly date, CancellationToken cancellationToken, DateOnly? periodStart = null, DateOnly? periodEnd = null)
     {
         var id = ItemIdOf(key);
 
@@ -293,6 +295,9 @@ public sealed class AgreementBillingService
         item.Currency = agreement.Currency;
         item.SourceType = SourceType;
         item.SourceId = agreement.ItemId;
+        item.AgreementId = agreement.ItemId;
+        item.PeriodStart = periodStart;
+        item.PeriodEnd = periodEnd;
 
         var validation = await _billableItems.ValidateAsync(item, cancellationToken);
 

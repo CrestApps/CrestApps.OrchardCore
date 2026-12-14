@@ -23,3 +23,14 @@ public class PsaDeskStageViewModel
 
     public string StageId { get; set; }
 }
+
+/// <summary>
+/// The Billing card of Settings > PSA.
+/// </summary>
+public class PsaBillingSettingsViewModel
+{
+    public string DefaultGroupingPolicy { get; set; }
+
+    [BindNever]
+    public IList<SelectListItem> Policies { get; set; } = [];
+}

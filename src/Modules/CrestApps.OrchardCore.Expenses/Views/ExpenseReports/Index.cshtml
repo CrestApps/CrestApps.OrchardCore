@@ -1,0 +1,57 @@
+@model ExpenseReportListViewModel
+
+<zone Name="Title">
+    <breadcrumb name="ExpenseReportsIndex" title="@T["Expense Reports"]" />
+</zone>
+
+@* The filters render in the list's toolbar and submit this form. *@
+<form asp-action="Index" method="post" id="expense-reports-form" class="no-multisubmit" data-list-management data-selected-label="@T["selected"]" data-client-side-search="false">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input asp-for="Options.Status" type="hidden" />
+    <input type="hidden" name="Options.BulkAction" value="MarkReimbursed" />
+    <input type="submit" name="submit.BulkAction" class="visually-hidden" />
+
+    <div class="card text-bg-theme mb-3 position-sticky action-bar">
+        <div class="card-body">
+            <div class="row gx-2">
+                <div class="col">
+                    <div class="input-group">
+                        <input id="search-box" asp-for="Options.Search" class="form-control" placeholder="@T["Search by number or person"]" type="search" autofocus autocomplete="off" />
+                        <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                    </div>
+                </div>
+                @if (Model.CanApprove)
+                {
+                    <div class="col-auto">
+                        <input name="reference" class="form-control" placeholder="@T["Payment reference"]" aria-label="@T["Payment reference for the chosen reports"]" />
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" name="submit.BulkAction" class="btn btn-secondary">@T["Mark Reimbursed"]</button>
+                    </div>
+                }
+                @if (Model.CanExport)
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-secondary" role="button" asp-action="ReimbursementExport">@T["Export Reimbursements"]</a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <admin-list name="ExpenseReports" context="Model.List"
+                empty-message="@T["<strong>Nothing here!</strong> No expense report matches the current filter."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column type="Select" />
+            <admin-list-column name="Name" position="20" title="@T["Report"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+            <admin-list-column name="Amount" position="40" title="@T["Total"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="commerce-admin-list" at="Foot"></script>
+<script asp-name="list-management-ui" at="Foot"></script>

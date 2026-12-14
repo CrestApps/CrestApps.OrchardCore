@@ -15,6 +15,7 @@ using CrestApps.OrchardCore.Parties.Services;
 using CrestApps.OrchardCore.TimeTracker;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
+using CrestApps.OrchardCore.YesSql.Core.Upgrades;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -56,7 +57,10 @@ public sealed class BillingStartup : StartupBase
         services
             .AddInvoicingBilling()
             .AddIndexProvider<BillableItemIndexProvider>()
+            .AddIndexProvider<BillableItemReviewIndexProvider>()
             .AddDataMigration<BillableItemMigrations>()
+            .AddDataMigration<BillingReviewMigrations>()
+            .AddResumableStep<BillableItemReviewIndexStep>()
             .AddDisplayDriver<BillableItem, BillableItemDisplayDriver>()
             .AddDisplayDriver<Invoice, InvoiceUnbilledWorkDisplayDriver>()
             .AddNavigationProvider<BillableItemsAdminMenu>();
