@@ -215,7 +215,17 @@ public sealed class BoardsController : Controller
 
         if (rulesPassed && await MayKeepAsync(board) && ModelState.IsValid)
         {
-            await SaveAsync(board);
+            // A board still kept in an earlier shape of its module is created as a stored board the first time it is
+            // saved.
+            if (await _manager.FindByIdAsync(board.ItemId) is null)
+            {
+                await _manager.CreateAsync(board);
+            }
+            else
+            {
+                await _manager.UpdateAsync(board);
+            }
+
             await _notifier.SuccessAsync(H["The board {0} has been saved.", board.Name]);
 
             // A board made personal or shared with a team the user isn't in may no longer be theirs to open.
@@ -427,19 +437,6 @@ public sealed class BoardsController : Controller
         board.Source = source.Kind;
 
         return board;
-    }
-
-    // A board still kept in an earlier shape of its module is created as a stored board the first time it is saved.
-    private async Task SaveAsync(Board board)
-    {
-        if (await _manager.FindByIdAsync(board.ItemId) is null)
-        {
-            await _manager.CreateAsync(board);
-
-            return;
-        }
-
-        await _manager.UpdateAsync(board);
     }
 
     // The board as saved must be one the user may manage: sharing it with everybody or a team takes the source's

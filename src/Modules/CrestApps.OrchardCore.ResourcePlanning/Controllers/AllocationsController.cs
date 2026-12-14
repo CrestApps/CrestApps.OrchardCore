@@ -1,6 +1,7 @@
 using System.Globalization;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Core.Models;
+using CrestApps.OrchardCore.Core.Validation;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.ResourcePlanning.Core.Services;
 using CrestApps.OrchardCore.ResourcePlanning.Models;
@@ -185,6 +186,9 @@ public sealed class AllocationsController : Controller
         var allocation = await _manager.NewAsync();
         var editor = await _displayManager.UpdateEditorAsync(allocation, _updateModelAccessor.ModelUpdater, isNew: true);
 
+        // The allocation's rules are checked here, on what the editor bound, so they show on their fields.
+        await CatalogEntryValidation.ValidateAsync(_manager, allocation, _updateModelAccessor.ModelUpdater, nameof(Allocation), HttpContext.RequestAborted);
+
         if (ModelState.IsValid)
         {
             var result = await _allocations.BookAsync(RequestOf(allocation), User, HttpContext.RequestAborted);
@@ -248,6 +252,9 @@ public sealed class AllocationsController : Controller
         }
 
         var editor = await _displayManager.UpdateEditorAsync(allocation, _updateModelAccessor.ModelUpdater, isNew: false);
+
+        // The allocation's rules are checked here, on what the editor bound, so they show on their fields.
+        await CatalogEntryValidation.ValidateAsync(_manager, allocation, _updateModelAccessor.ModelUpdater, nameof(Allocation), HttpContext.RequestAborted);
 
         if (ModelState.IsValid)
         {
