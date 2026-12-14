@@ -6,10 +6,12 @@ using CrestApps.OrchardCore.Checkout.Models;
 using CrestApps.OrchardCore.Orders.Core.Handlers;
 using CrestApps.OrchardCore.Orders.Core.Models;
 using CrestApps.OrchardCore.Orders.Core.Services;
+using CrestApps.OrchardCore.Orders.Handlers;
 using CrestApps.OrchardCore.Products.Core.Models;
 using CrestApps.OrchardCore.Taxation.Models;
 using CrestApps.OrchardCore.Tests.Doubles;
 using CrestApps.OrchardCore.Tests.Telephony.Doubles;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using OrchardCore.ContentManagement;
@@ -321,6 +323,89 @@ public sealed class OrderCheckoutTests
         await CreateHandler().CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
 
         Assert.Equal(OrderStatus.Paid, first.Status);
+    }
+
+    [Fact]
+    public async Task APaidOrderSoldOverCapacity_GetsANote_AndStaffAreTold_EvenWhenOneHandlerFails()
+    {
+        // Arrange: one handler says the order was sold over what was left, one that tells staff throws, one listens.
+        var cart = CreateCart(("mug", 1, 12m));
+        _carts.Carts.Add(cart);
+
+        var order = (await CreateService().CreateFromCartAsync(CreatePricing(cart), TestContext.Current.CancellationToken)).Order;
+        var session = await StartCheckoutAsync(order);
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 12m, LineItems = [new CheckoutLineItem { ItemId = "mug", Quantity = 1, UnitPrice = 12m }] });
+
+        var reporter = new Mock<IOrderEventHandler>();
+        reporter
+            .Setup(handler => handler.PaidAsync(It.IsAny<OrderPaidContext>(), It.IsAny<CancellationToken>()))
+            .Callback<OrderPaidContext, CancellationToken>((context, _) => context.ReportOversold("Mug: sold 1 with 0 available"))
+            .Returns(Task.CompletedTask);
+
+        var failing = new Mock<IOrderEventHandler>();
+        failing
+            .Setup(handler => handler.OversoldAsync(It.IsAny<OrderOversoldContext>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("The notification center is down."));
+
+        OrderOversoldContext told = null;
+        var listening = new Mock<IOrderEventHandler>();
+        listening
+            .Setup(handler => handler.OversoldAsync(It.IsAny<OrderOversoldContext>(), It.IsAny<CancellationToken>()))
+            .Callback<OrderOversoldContext, CancellationToken>((context, _) => told = context)
+            .Returns(Task.CompletedTask);
+
+        var timeline = new InMemoryTimelineService();
+        var service = new OrderService(_orders, [], new InMemoryNumberSequence(), timeline, Clock(), NullLogger<OrderService>.Instance);
+        var handler = new OrderCheckoutHandler(_orders, service, [reporter.Object, failing.Object, listening.Object], _carts, Clock(), NullLogger<OrderCheckoutHandler>.Instance, new PassThroughStringLocalizer<OrderCheckoutHandler>());
+
+        // Act
+        await handler.CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
+
+        // Assert: the sale stands.
+        Assert.Equal(OrderStatus.Paid, order.Status);
+        Assert.NotNull(told);
+        Assert.Same(order, told.Order);
+        Assert.Equal(["Mug: sold 1 with 0 available"], told.Items);
+        Assert.Contains(timeline.Entries, entry => entry.Body.Contains("Mug: sold 1 with 0 available", StringComparison.Ordinal) && entry.Body.Contains("sold over capacity", StringComparison.Ordinal));
+        Assert.Equal(Clock().UtcNow, order.OversoldUtc);
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task StaffAreToldOfAnOversoldOrder_OnlyWhenTheReportWasSavedWithTheSale(bool saved, bool told)
+    {
+        // Arrange: the completion reported the order oversold at 12:00; it was saved, or rolled back to retry.
+        var reportedUtc = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        var stored = new Order { ItemId = "order-1", OversoldUtc = saved ? reportedUtc : null };
+        var store = new Mock<IOrderStore>();
+        store.Setup(orders => orders.FindByIdAsync("order-1", It.IsAny<CancellationToken>())).ReturnsAsync(stored);
+        var services = new ServiceCollection().AddSingleton(store.Object).BuildServiceProvider();
+
+        // Act
+        var result = await OrderOversoldReport.WasSavedAsync(services, "order-1", reportedUtc);
+
+        // Assert
+        Assert.Equal(told, result);
+    }
+
+    [Fact]
+    public async Task APaidOrderNotSoldOverCapacity_TellsNobody()
+    {
+        var cart = CreateCart(("mug", 1, 12m));
+        _carts.Carts.Add(cart);
+
+        var order = (await CreateService().CreateFromCartAsync(CreatePricing(cart), TestContext.Current.CancellationToken)).Order;
+        var session = await StartCheckoutAsync(order);
+        session.Put(new CheckoutInvoice { Currency = "USD", GrandTotal = 12m, LineItems = [new CheckoutLineItem { ItemId = "mug", Quantity = 1, UnitPrice = 12m }] });
+
+        var listening = new Mock<IOrderEventHandler>();
+        var handler = new OrderCheckoutHandler(_orders, CreateService(), [listening.Object], _carts, Clock(), NullLogger<OrderCheckoutHandler>.Instance, new PassThroughStringLocalizer<OrderCheckoutHandler>());
+
+        await handler.CompletingAsync(new CheckoutFlowCompletingContext(new CheckoutFlow(session)));
+
+        Assert.Equal(OrderStatus.Paid, order.Status);
+        listening.Verify(h => h.OversoldAsync(It.IsAny<OrderOversoldContext>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private async Task<CheckoutSession> StartCheckoutAsync(Order order)

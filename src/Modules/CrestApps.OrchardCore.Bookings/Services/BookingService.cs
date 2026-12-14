@@ -142,7 +142,18 @@ public sealed class BookingService
     /// about the payment. Only bookings not confirmed yet are confirmed, so an order reported paid again changes nothing and
     /// reports no payment twice.
     /// </summary>
-    public async Task ConfirmPaidAsync(Order order, CancellationToken cancellationToken = default)
+    public Task ConfirmPaidAsync(Order order, CancellationToken cancellationToken = default)
+        => ConfirmPaidAsync(order, reportOversold: null, cancellationToken);
+
+    /// <summary>
+    /// Confirms an order's bookings once it's paid, and reports each one booked over capacity, because it was paid after
+    /// its hold ran out and its dates filled up since, through <paramref name="reportOversold"/> so staff are told.
+    /// </summary>
+    /// <param name="order">The paid order.</param>
+    /// <param name="reportOversold">Takes what was booked over capacity, for staff; without it, the order gets a note.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>A task.</returns>
+    public async Task ConfirmPaidAsync(Order order, Action<string> reportOversold, CancellationToken cancellationToken = default)
     {
         var bookings = (await _bookings.ListByOrderAsync(order.ItemId, cancellationToken))
             .Where(booking => booking.Status is BookingStatus.Held or BookingStatus.Requested or BookingStatus.Expired)
@@ -158,28 +169,35 @@ public sealed class BookingService
 
         foreach (var booking in bookings)
         {
-            // An order paid after its hold ran out takes its dates again; if they've gone since, it's still booked and the
-            // store sorts it out.
+            // An order paid after its hold ran out takes its dates again; if they've gone since, the buyer paid, so it's
+            // still booked, its seats count as taken, and staff are told so they can refund the buyer or make room.
+            var overCapacity = false;
+
             if (booking.Status == BookingStatus.Expired)
             {
                 var item = await _contentManager.GetAsync(booking.ContentItemId, VersionOptions.Published);
 
-                if (item?.TryGet<BookingPart>(out var part) != true || !await _capacity.HoldAsync(booking, part, cancellationToken))
+                overCapacity = item?.TryGet<BookingPart>(out var part) != true || !await _capacity.HoldAsync(booking, part, cancellationToken);
+            }
+
+            if (overCapacity)
+            {
+                await _capacity.SellOverCapacityAsync(booking, cancellationToken);
+
+                if (reportOversold is null)
                 {
                     _logger.LogWarning("Order '{OrderNumber}' was paid after its hold on '{Title}' ended, and those dates are full now. It's booked over capacity.", order.OrderNumber, booking.Title);
                     await _orderService.AddNoteAsync(order, S["{0} was paid after its hold ended, and its dates are full now. It's booked over capacity.", booking.Title], OrderNoteKind.Event, authorName: null, cancellationToken);
-
-                    booking.Status = BookingStatus.Confirmed;
-                    booking.ConfirmedUtc = now;
-                    booking.ModifiedUtc = now;
-                    await _bookings.UpdateAsync(booking, cancellationToken);
-                    confirmed.Add(booking);
-
-                    continue;
+                }
+                else
+                {
+                    reportOversold(S["{0} ({1} places), whose dates are full", booking.Title, booking.Seats]);
                 }
             }
-
-            await _capacity.CommitAsync(booking, cancellationToken);
+            else
+            {
+                await _capacity.CommitAsync(booking, cancellationToken);
+            }
 
             booking.Status = BookingStatus.Confirmed;
             booking.HoldExpiresUtc = null;
@@ -303,6 +321,80 @@ public sealed class BookingService
         {
             refuse(problem);
         }
+    }
+
+    /// <summary>
+    /// Keeps an order's dates held while it's being paid for: a hold still in place lasts another hold time, and a booking
+    /// whose hold ran out takes its dates again. Returns why the payment can't start, when the dates of a booking whose
+    /// hold ran out are full now, or <see langword="null"/>.
+    /// </summary>
+    /// <param name="order">The order about to be paid.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The problem, for the buyer, or <see langword="null"/>.</returns>
+    public async Task<string> RenewHoldsAsync(Order order, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        var now = _clock.UtcNow;
+        var expires = now.Add(HoldTime);
+        var full = new List<string>();
+        var heldAgain = new List<Booking>();
+
+        foreach (var booking in await _bookings.ListByOrderAsync(order.ItemId, cancellationToken))
+        {
+            if (booking.Status == BookingStatus.Held)
+            {
+                // Still held, even if its time is up and the dates weren't given back yet: its seats are still counted
+                // as held, so it lasts for the payment. The sweep giving them back at the same time fails one of the two
+                // saves, as bookings are concurrency-checked.
+                if (booking.HoldExpiresUtc is { } holdEnds && holdEnds < expires)
+                {
+                    booking.HoldExpiresUtc = expires;
+                    booking.ModifiedUtc = now;
+                    await _bookings.UpdateAsync(booking, cancellationToken);
+                }
+
+                continue;
+            }
+
+            if (booking.Status != BookingStatus.Expired)
+            {
+                continue;
+            }
+
+            var item = await _contentManager.GetAsync(booking.ContentItemId, VersionOptions.Published);
+
+            if (item?.TryGet<BookingPart>(out var part) != true || !await _capacity.HoldAsync(booking, part, cancellationToken))
+            {
+                full.Add(booking.Title);
+
+                continue;
+            }
+
+            booking.Status = BookingStatus.Held;
+            booking.HoldExpiresUtc = expires;
+            booking.ModifiedUtc = now;
+            await _bookings.UpdateAsync(booking, cancellationToken);
+            heldAgain.Add(booking);
+        }
+
+        if (full.Count == 0)
+        {
+            return null;
+        }
+
+        // All or none: the payment won't start, so the dates taken again for it are given back.
+        foreach (var booking in heldAgain)
+        {
+            await _capacity.ReleaseAsync(booking, sold: false, cancellationToken);
+
+            booking.Status = BookingStatus.Expired;
+            booking.HoldExpiresUtc = null;
+            booking.ModifiedUtc = now;
+            await _bookings.UpdateAsync(booking, cancellationToken);
+        }
+
+        return S["The time we held {0} for ran out, and those dates are full now. You weren't charged.", string.Join(", ", full.Distinct(StringComparer.Ordinal))];
     }
 
     /// <summary>

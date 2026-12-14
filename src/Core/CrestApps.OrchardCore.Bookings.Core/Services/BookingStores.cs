@@ -57,6 +57,10 @@ public sealed class BookingStore : DocumentCatalog<Booking, BookingIndex>, IBook
 
     private IBookingHandler[] _handlers;
 
+    // The expiry sweep, a payment confirming the booking and a checkout renewing its hold can change the same booking
+    // at once: the one that saves second must fail and retry rather than give its seats back or take them twice.
+    protected override bool CheckConcurrency => true;
+
     public BookingStore(ISession session, IServiceProvider serviceProvider)
         : base(session)
     {

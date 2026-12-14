@@ -196,6 +196,12 @@ public sealed class Order : CatalogItem
     public DateTime? PaidUtc { get; set; }
 
     /// <summary>
+    /// Gets or sets when the order was last reported sold over capacity, saved with the sale, so staff are told only
+    /// about a sale that was saved, and once for it.
+    /// </summary>
+    public DateTime? OversoldUtc { get; set; }
+
+    /// <summary>
     /// Gets or sets when the order confirmation was emailed to the customer, so it is sent once.
     /// </summary>
     public DateTime? ConfirmationSentUtc { get; set; }
