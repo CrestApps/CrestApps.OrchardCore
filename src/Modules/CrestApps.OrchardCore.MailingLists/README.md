@@ -13,7 +13,7 @@ The module knows nothing of commerce. Other features give new subscribers a welc
 
 ## Dependencies
 
-- Mailing Lists: E-mail Preferences (`CrestApps.OrchardCore.Consent`), CrestApps Resources (`CrestApps.OrchardCore.Resources`), Orchard Core Email (`OrchardCore.Email`).
+- Mailing Lists: E-mail Preferences (`CrestApps.OrchardCore.Consent`), CrestApps Resources (`CrestApps.OrchardCore.Resources`), Orchard Core Email (`OrchardCore.Email`), E-mail Outbox (`CrestApps.OrchardCore.EmailOutbox`).
 - Mailing List Sign-up Widget: Mailing Lists, Orchard Core Widgets, Orchard Core Rate Limits.
 - Optional: Timeline (member history), Orchard Core Workflows (events and tasks), Orchard Core Recipes and Deployment, CrestApps Recipes (schemas).
 
