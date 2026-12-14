@@ -90,7 +90,8 @@
         "CrestApps.OrchardCore.Inventory.PurchaseOrders",
         "CrestApps.OrchardCore.Inventory.Requisitions",
         "CrestApps.OrchardCore.Inventory.Tracking",
-        "CrestApps.OrchardCore.Expenses"
+        "CrestApps.OrchardCore.Expenses",
+        "CrestApps.OrchardCore.Expenses.Billing"
       ]
     },
     {

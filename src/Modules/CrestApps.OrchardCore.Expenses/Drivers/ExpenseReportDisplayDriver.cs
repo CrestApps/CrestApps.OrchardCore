@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Expenses.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
 using OrchardCore.DisplayManagement.Entities;
@@ -71,9 +72,19 @@ public sealed class ExpenseSettingsDisplayDriver : SiteDisplayDriver<ExpenseSett
 
     /// <inheritdoc/>
     public override IDisplayResult Edit(ISite site, ExpenseSettings settings, BuildEditorContext context)
-        => Initialize<ExpenseSettingsViewModel>("ExpenseSettings_Edit", model =>
+        => Initialize<ExpenseSettingsViewModel>("ExpenseSettings_Edit", async model =>
         {
             model.DuplicateWindowDays = settings.DuplicateWindowDays;
+            model.ReimbursementPayCodeId = settings.ReimbursementPayCodeId;
+
+            // With Payroll on, reimbursements are paid on a pay code of the Reimbursement kind.
+            if (_httpContextAccessor.HttpContext?.RequestServices.GetService<CrestApps.OrchardCore.Payroll.Services.IPayCodeManager>() is { } codes)
+            {
+                model.PayCodes = [.. (await codes.GetAllAsync())
+                    .Where(code => code.Enabled && code.Kind == CrestApps.OrchardCore.Payroll.Models.PayCodeKinds.Reimbursement)
+                    .OrderBy(code => code.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(code => new SelectListItem(code.Name, code.ItemId, code.ItemId == settings.ReimbursementPayCodeId))];
+            }
         }).Location(l => l.Zone("Content", "1").Card(S["Expenses"], "10"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, ExpensesPermissions.ManageExpensePolicies))
         .OnGroup(SettingsGroupId);
@@ -91,6 +102,7 @@ public sealed class ExpenseSettingsDisplayDriver : SiteDisplayDriver<ExpenseSett
         await context.Updater.TryUpdateModelAsync(model, Prefix);
 
         settings.DuplicateWindowDays = Math.Clamp(model.DuplicateWindowDays, 0, 31);
+        settings.ReimbursementPayCodeId = string.IsNullOrWhiteSpace(model.ReimbursementPayCodeId) ? null : model.ReimbursementPayCodeId;
 
         return Edit(site, settings, context);
     }

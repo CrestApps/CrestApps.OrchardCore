@@ -273,6 +273,14 @@
     </div>
 }
 
+@if (!string.IsNullOrEmpty(Model.ApprovalUrl))
+{
+    <div class="alert alert-info">
+        @T["This report waits in Approvals, where it is decided stage by stage."]
+        <a href="@Model.ApprovalUrl" class="alert-link">@T["Open Approval"]</a>
+    </div>
+}
+
 @if (deciding)
 {
     <div class="card mb-3">

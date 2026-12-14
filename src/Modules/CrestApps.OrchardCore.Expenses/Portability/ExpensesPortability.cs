@@ -120,6 +120,7 @@ internal sealed class ExpenseCategoriesRecipeStepSchema : RecipeStepSchemaBase
                     ("BillableByDefault", ExpensesRecipeEntries.Boolean("Whether new expenses of the category are billable.")),
                     ("ReceiptRequiredAbove", ExpensesRecipeEntries.Number("The amount above which a receipt is needed.")),
                     ("DailyAllowance", ExpensesRecipeEntries.Number("The amount per day of a per diem category.")),
+                    ("MarkupPercent", ExpensesRecipeEntries.Number("The percent added to the cost when the expense is billed to a customer.")),
                     ("Enabled", ExpensesRecipeEntries.Boolean("Whether people can choose it.")))),
             ],
             [ExpensesRecipeEntries.Categories]);

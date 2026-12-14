@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
+using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Attachments.Models;
 using CrestApps.OrchardCore.Attachments.Services;
 using CrestApps.OrchardCore.Core;
@@ -14,6 +17,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore;
@@ -23,6 +27,7 @@ using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Routing;
+using CrestApps.OrchardCore.Tabular;
 
 namespace CrestApps.OrchardCore.Expenses.Controllers;
 
@@ -143,6 +148,35 @@ public sealed class ExpenseReportsController : Controller
         }
 
         return RedirectToAction(nameof(Index), RouteOf(options));
+    }
+
+    /// <summary>
+    /// Downloads the approved reports that still owe their people money, for a bank or accounting import: one row per
+    /// report with the person, the day it was approved and the amount paid personally. The reports stay approved until
+    /// they are marked reimbursed, so the export can be taken again.
+    /// </summary>
+    [Admin("expenses/reports/reimbursements.csv", "ExpenseReimbursementExport")]
+    public async Task<IActionResult> ReimbursementExport()
+    {
+        if (!await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpenses))
+        {
+            return Forbid();
+        }
+
+        var builder = new StringBuilder();
+
+        CsvWriter.AppendRow(builder, S["Report"], S["Title"], S["Person"], S["User ID"], S["Approved"], S["Currency"], S["Amount"]);
+
+        foreach (var report in (await _store.ListByStatusAsync(ExpenseReportStatus.Approved, HttpContext.RequestAborted)).Where(report => report.Reimbursable > 0m).OrderBy(report => report.Number, StringComparer.Ordinal))
+        {
+            var approved = report.DecidedUtc is { } decided
+                ? DateOnly.FromDateTime((await _localClock.ConvertToLocalAsync(DateTime.SpecifyKind(decided, DateTimeKind.Utc))).DateTime).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
+                : null;
+
+            CsvWriter.AppendRow(builder, report.Number, report.Title, report.UserName, report.UserId, approved, report.Currency, report.Reimbursable.ToString("0.00", CultureInfo.InvariantCulture));
+        }
+
+        return File(Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(builder.ToString())).ToArray(), "text/csv", "expense-reimbursements.csv");
     }
 
     /// <summary>
@@ -514,12 +548,23 @@ public sealed class ExpenseReportsController : Controller
             Currency = report.Currency,
         };
 
+        // A report waiting in Approvals is decided there, stage by stage, not on its page.
+        string approvalUrl = null;
+
+        if (report.Status == ExpenseReportStatus.Submitted
+            && HttpContext.RequestServices.GetService<IApprovalRequestManager>() is { } requests
+            && await requests.FindPendingAsync(ExpensesConstants.ApprovalTypes.ExpenseReport, report.ItemId, cancellationToken: HttpContext.RequestAborted) is { } pending)
+        {
+            approvalUrl = Url.Action("Decide", "ApprovalRequests", new { area = "CrestApps.OrchardCore.Approvals", id = pending.ItemId });
+        }
+
         return new ExpenseReportViewModel
         {
             Report = report,
+            ApprovalUrl = approvalUrl,
             Mine = string.Equals(report.UserId, UserId, StringComparison.Ordinal),
             CanEdit = await _access.CanEditAsync(User, report, HttpContext.RequestAborted),
-            CanApprove = report.Status == ExpenseReportStatus.Submitted && await CanDecideAsync(report),
+            CanApprove = approvalUrl is null && report.Status == ExpenseReportStatus.Submitted && await CanDecideAsync(report),
             CanApproveExceptions = await _authorizationService.AuthorizeAsync(User, ExpensesPermissions.ApproveExpensePolicyExceptions),
             NewItem = newItem,
             Categories = [.. categories.Select(category => new SelectListItem(category.Name, category.ItemId, category.ItemId == newItem.CategoryId))],

@@ -79,6 +79,7 @@ public sealed class ExpenseCategoryDisplayDriver : DisplayDriver<ExpenseCategory
             model.BillableByDefault = category.BillableByDefault;
             model.ReceiptRequiredAbove = category.ReceiptRequiredAbove;
             model.DailyAllowance = category.DailyAllowance;
+            model.MarkupPercent = category.MarkupPercent;
             model.Enabled = category.Enabled;
             model.Kinds =
             [
@@ -103,6 +104,7 @@ public sealed class ExpenseCategoryDisplayDriver : DisplayDriver<ExpenseCategory
         category.BillableByDefault = model.BillableByDefault;
         category.ReceiptRequiredAbove = model.ReceiptRequiredAbove;
         category.DailyAllowance = model.DailyAllowance;
+        category.MarkupPercent = model.MarkupPercent;
         category.Enabled = model.Enabled;
 
         return Edit(category, context);

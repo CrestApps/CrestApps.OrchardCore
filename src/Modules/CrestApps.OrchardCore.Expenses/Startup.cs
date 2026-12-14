@@ -2,7 +2,11 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Expenses.Core.Indexes;
+using CrestApps.OrchardCore.Agreements;
+using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Expenses.Billing;
 using CrestApps.OrchardCore.Expenses.Drivers;
+using CrestApps.OrchardCore.Expenses.Integrations;
 using CrestApps.OrchardCore.Expenses.Migrations;
 using CrestApps.OrchardCore.Expenses.Models;
 using CrestApps.OrchardCore.Expenses.Navigation;
@@ -10,6 +14,9 @@ using CrestApps.OrchardCore.Expenses.Portability;
 using CrestApps.OrchardCore.Expenses.Reports;
 using CrestApps.OrchardCore.Expenses.Services;
 using CrestApps.OrchardCore.Expenses.Workflows;
+using CrestApps.OrchardCore.Payroll;
+using CrestApps.OrchardCore.PersonalData.Core;
+using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using Microsoft.Extensions.DependencyInjection;
@@ -52,6 +59,61 @@ public sealed class Startup : StartupBase
         services.AddSiteSettingsPermission(ExpensesConstants.SettingsGroupId, ExpensesPermissions.ManageExpensePolicies);
         services.AddNavigationProvider<ExpensesAdminMenu>();
         services.AddAttachmentAccessProvider<ExpenseReceiptAccess>();
+        services.AddPersonalDataContributor<ExpensePersonalDataContributor>();
+    }
+}
+
+/// <summary>
+/// With Projects on, the approved expenses charged to a project are a cost of it.
+/// </summary>
+[RequireFeatures(ProjectsConstants.Features.Projects)]
+public sealed class ProjectsStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddProjectCostSource<ProjectExpenseCostSource>();
+    }
+}
+
+/// <summary>
+/// With Payroll on, what approved expense reports owe their people is a pay input on the reimbursement pay code.
+/// </summary>
+[RequireFeatures(PayrollConstants.Features.Payroll)]
+public sealed class PayrollStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddPayInputSource<ExpenseReimbursementPayInputSource>();
+    }
+}
+
+/// <summary>
+/// Expense Billing: approved billable expenses become billable items for billing review, once each.
+/// </summary>
+[Feature(ExpensesConstants.Features.Billing)]
+public sealed class BillingStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddScoped<ExpenseBiller>();
+        services.AddExpenseObserver<ExpenseBillingObserver>();
+    }
+}
+
+/// <summary>
+/// Expense Billing with Agreements: an agreement's editor says whether its expenses are billed, and at what markup.
+/// </summary>
+[Feature(ExpensesConstants.Features.Billing)]
+[RequireFeatures(AgreementsConstants.Features.Agreements)]
+public sealed class AgreementBillingStartup : StartupBase
+{
+    /// <inheritdoc/>
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddDisplayDriver<Agreement, AgreementExpenseTermsDisplayDriver>();
     }
 }
 

@@ -88,6 +88,26 @@ public interface IExpenseReportService
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The reports marked.</returns>
     Task<IReadOnlyList<ExpenseReport>> MarkReimbursedAsync(IReadOnlyCollection<string> reportIds, string reference, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records the billable items made for the approved expenses of a report, by expense id, so each is billed once.
+    /// </summary>
+    /// <param name="reportId">The report's id.</param>
+    /// <param name="billableItemIds">The billable item of each expense, by the expense's id.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What happened.</returns>
+    Task<ExpenseResult> RecordBillableItemsAsync(string reportId, IReadOnlyDictionary<string, string> billableItemIds, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records that payroll took an approved report's reimbursement (the report is reimbursed by it), or that the pay run
+    /// that took it was voided (the report is approved and waiting again).
+    /// </summary>
+    /// <param name="reportId">The report's id.</param>
+    /// <param name="consumerId">The pay run or export that took it.</param>
+    /// <param name="taken">Whether it is taken, or given back.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>What happened.</returns>
+    Task<ExpenseResult> SetPayrollConsumerAsync(string reportId, string consumerId, bool taken, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

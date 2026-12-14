@@ -51,6 +51,12 @@ public sealed class ExpenseCategory : CatalogItem, IAuditedModel
     public decimal? DailyAllowance { get; set; }
 
     /// <summary>
+    /// Gets or sets the percent added to an expense's cost when it is billed to a customer, such as 10; an agreement's
+    /// own expense terms win over it.
+    /// </summary>
+    public decimal? MarkupPercent { get; set; }
+
+    /// <summary>
     /// Gets or sets whether it can be chosen.
     /// </summary>
     public bool Enabled { get; set; } = true;

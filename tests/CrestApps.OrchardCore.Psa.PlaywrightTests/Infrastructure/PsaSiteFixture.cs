@@ -87,6 +87,7 @@ public sealed class PsaSiteFixture : IAsyncLifetime
 
         // WP13: billing review and expenses.
         CrestApps.OrchardCore.Expenses.ExpensesConstants.Features.Expenses,
+        CrestApps.OrchardCore.Expenses.ExpensesConstants.Features.Billing,
     ];
 
     private IPlaywright _playwright;

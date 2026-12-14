@@ -341,6 +341,56 @@ public sealed class DefaultExpenseReportService : IExpenseReportService
         return marked;
     }
 
+    /// <inheritdoc/>
+    public Task<ExpenseResult> RecordBillableItemsAsync(string reportId, IReadOnlyDictionary<string, string> billableItemIds, CancellationToken cancellationToken = default)
+        => ChangeAsync(reportId, [ExpenseReportStatus.Approved, ExpenseReportStatus.Reimbursed], (report, result) =>
+        {
+            foreach (var item in report.Items)
+            {
+                if (billableItemIds is not null && billableItemIds.TryGetValue(item.Id ?? string.Empty, out var billableItemId) && string.IsNullOrEmpty(item.BillableItemId))
+                {
+                    item.BillableItemId = billableItemId;
+                }
+            }
+
+            return Task.CompletedTask;
+        }, null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ExpenseResult> SetPayrollConsumerAsync(string reportId, string consumerId, bool taken, CancellationToken cancellationToken = default)
+    {
+        var reimbursed = false;
+
+        return ChangeAsync(reportId, taken ? [ExpenseReportStatus.Approved, ExpenseReportStatus.Reimbursed] : [ExpenseReportStatus.Reimbursed, ExpenseReportStatus.Approved], (report, result) =>
+        {
+            if (taken)
+            {
+                if (report.Status == ExpenseReportStatus.Reimbursed && !string.Equals(report.PayInputConsumerId, consumerId, StringComparison.Ordinal))
+                {
+                    result.Fail(S["The expense report is reimbursed already."]);
+
+                    return Task.CompletedTask;
+                }
+
+                reimbursed = report.Status == ExpenseReportStatus.Approved;
+                report.PayInputConsumerId = consumerId;
+                report.Status = ExpenseReportStatus.Reimbursed;
+                report.ReimbursedUtc ??= _clock.UtcNow;
+                report.ReimbursementReference = S["Payroll"].Value;
+            }
+            else if (string.Equals(report.PayInputConsumerId, consumerId, StringComparison.Ordinal))
+            {
+                // A voided pay run gives the reimbursement back: it is owed again.
+                report.PayInputConsumerId = null;
+                report.Status = ExpenseReportStatus.Approved;
+                report.ReimbursedUtc = null;
+                report.ReimbursementReference = null;
+            }
+
+            return Task.CompletedTask;
+        }, (observer, report) => reimbursed ? observer.OnReimbursedAsync(report, cancellationToken) : Task.CompletedTask, cancellationToken);
+    }
+
     // Each change runs under the report's lock, reads the report again, and saves it once; observers hear after.
     private async Task<ExpenseResult> ChangeAsync(
         string reportId,

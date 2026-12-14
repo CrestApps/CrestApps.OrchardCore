@@ -25,6 +25,8 @@ public class ExpenseCategoryViewModel
 
     public decimal? DailyAllowance { get; set; }
 
+    public decimal? MarkupPercent { get; set; }
+
     public bool Enabled { get; set; }
 
     [BindNever]
@@ -114,6 +116,8 @@ public class ExpenseReportListViewModel
 /// <summary>An expense report's page.</summary>
 public class ExpenseReportViewModel
 {
+    public string ApprovalUrl { get; set; }
+
     public ExpenseReport Report { get; set; }
 
     public bool Mine { get; set; }
@@ -173,4 +177,17 @@ public class ExpenseItemEditorViewModel
 public class NewExpenseReportViewModel
 {
     public string Title { get; set; }
+}
+
+/// <summary>
+/// The Expenses card of an agreement's editor.
+/// </summary>
+public class AgreementExpenseTermsViewModel
+{
+    public bool Billable { get; set; } = true;
+
+    public decimal MarkupPercent { get; set; }
+
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public bool FixedPrice { get; set; }
 }

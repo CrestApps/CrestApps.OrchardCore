@@ -35,7 +35,7 @@ internal sealed class ExpenseCategoryHandler : AuditedCatalogEntryHandlerBase<Ex
             context.Result.Fail(new ValidationResult(S["Enter a name."], [nameof(ExpenseCategory.Name)]));
         }
 
-        if (category.ReceiptRequiredAbove < 0 || category.DailyAllowance < 0)
+        if (category.ReceiptRequiredAbove < 0 || category.DailyAllowance < 0 || category.MarkupPercent < 0)
         {
             context.Result.Fail(new ValidationResult(S["Amounts can't be negative."], [nameof(ExpenseCategory.DailyAllowance)]));
         }
