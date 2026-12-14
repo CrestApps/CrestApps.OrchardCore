@@ -1,0 +1,26 @@
+@model RmmAlertListViewModel
+
+<zone Name="Title">
+    <breadcrumb name="RmmAlertsIndex" title="@T["RMM Alerts"]" />
+</zone>
+
+@* The filters render in the list's toolbar and submit this form. *@
+<form asp-action="Index" method="post" id="rmm-alerts-form" class="no-multisubmit">
+    <input type="submit" name="submit.Filter" id="submitFilter" class="visually-hidden" />
+    <input asp-for="Options.ConnectionId" type="hidden" />
+    <input asp-for="Options.Status" type="hidden" />
+
+    <admin-list name="RmmAlerts" context="Model.List"
+                show-select-all="false"
+                empty-message="@T["<strong>Nothing here!</strong> No RMM alert matches the current filter."]">
+        <admin-list-list item-css-class="list-group-item" />
+        <admin-list-grid>
+            <admin-list-column name="Name" position="20" title="@T["Alert"]" />
+            <admin-list-column name="Details" position="30" title="@T["Details"]" width="auto" />
+            <admin-list-column type="Actions" title="@T["Actions"]" />
+        </admin-list-grid>
+    </admin-list>
+</form>
+
+<style asp-name="bootstrap-select"></style>
+<script asp-name="commerce-admin-list" at="Foot"></script>

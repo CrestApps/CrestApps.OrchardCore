@@ -1,0 +1,11 @@
+@model RmmTaskViewModel
+
+<p class="hint">@T["Syncs a connection's devices now."]</p>
+
+<div class="ocat-wrapper">
+    <label asp-for="Connection" class="ocat-label">@T["Connection"]</label>
+    <div class="ocat-end">
+        <input asp-for="Connection" class="form-control code" />
+        <span class="hint">@T["By id or name. Liquid."]</span>
+    </div>
+</div>

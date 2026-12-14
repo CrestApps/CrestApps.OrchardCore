@@ -91,6 +91,10 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         // WP13: billing review and expenses.
         CrestApps.OrchardCore.Expenses.ExpensesConstants.Features.Expenses,
         CrestApps.OrchardCore.Expenses.ExpensesConstants.Features.Billing,
+
+        // WP15: RMM connectors. AI Suggestions stays off: it needs an AI deployment the site does not configure.
+        CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.Rmm,
+        CrestApps.OrchardCore.Integrations.Rmm.RmmConstants.Features.NinjaOne,
     ];
 
     private IPlaywright _playwright;
