@@ -75,6 +75,43 @@ public sealed class QuantityLedgerTests
     }
 
     [Fact]
+    public async Task SumByAccountAsync_SumsEveryAccountOfABucketInAPeriod_WithBothEndsIncluded()
+    {
+        // Arrange
+        await using var harness = await CreateAsync();
+
+        await harness.RunAsync(async services =>
+        {
+            var ledger = services.GetRequiredService<IQuantityLedger<CreditLedger>>();
+
+            await ledger.PostAsync(Entry("ana", "ceu", 2, _today.AddDays(-7)));
+            await ledger.PostAsync(Entry("ana", "ceu", 3, _today));
+            await ledger.PostAsync(Entry("ana", "ceu", 50, _today.AddDays(-8)));
+            await ledger.PostAsync(Entry("ana", "pdu", 9, _today));
+            await ledger.PostAsync(Entry("ben", "ceu", 4, _today.AddDays(-3)));
+            await ledger.PostAsync(Entry("ben", "ceu", -4, _today.AddDays(-2)));
+            await ledger.PostAsync(Entry("cy", "ceu", 6, _today.AddDays(1)));
+        });
+
+        // Act
+        var (week, allTime) = await harness.RunAsync(async services =>
+        {
+            var ledger = services.GetRequiredService<IQuantityLedger<CreditLedger>>();
+
+            return (
+                await ledger.SumByAccountAsync("ceu", _today.AddDays(-7), _today),
+                await ledger.SumByAccountAsync("ceu", DateOnly.MinValue, DateOnly.MaxValue));
+        }, commit: false);
+
+        // Assert
+        Assert.Equal(2, week.Count);
+        Assert.Equal(5, week["ana"]);
+        Assert.Equal(0, week["ben"]);
+        Assert.Equal(55, allTime["ana"]);
+        Assert.Equal(6, allTime["cy"]);
+    }
+
+    [Fact]
     public async Task TwoLedgers_AreKeptApart()
     {
         // Arrange

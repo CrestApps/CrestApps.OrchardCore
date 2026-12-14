@@ -192,6 +192,24 @@ public sealed class YesSqlQuantityLedger<TLedger> : IQuantityLedger<TLedger>
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyDictionary<string, decimal>> SumByAccountAsync(string bucket, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var fromKey = QuantityLedgerDates.ToKey(from);
+        var toKey = QuantityLedgerDates.ToKey(to);
+
+        // The amount is not indexed, so the entries of the period are read in one query and summed here.
+        var entries = await _session.Query<QuantityLedgerEntry, QuantityLedgerEntryIndex>(
+            index => index.Bucket == bucket && index.EffectiveDate >= fromKey && index.EffectiveDate <= toKey,
+            collection: _collection)
+            .ListAsync(cancellationToken);
+
+        return entries
+            .Where(entry => !string.IsNullOrEmpty(entry.AccountId))
+            .GroupBy(entry => entry.AccountId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Sum(entry => entry.Amount), StringComparer.Ordinal);
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyCollection<string>> ListAccountsSinceAsync(string bucket, DateTime postedSinceUtc, CancellationToken cancellationToken = default)
         => (await _session.QueryIndex<QuantityLedgerEntryIndex>(index => index.Bucket == bucket && index.CreatedUtc >= postedSinceUtc, collection: _collection).ListAsync(cancellationToken))
             .Select(index => index.AccountId)
