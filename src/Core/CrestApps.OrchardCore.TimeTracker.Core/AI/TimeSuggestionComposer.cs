@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.AI.Suggestions.Services;
+using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Services;
 
@@ -71,8 +72,8 @@ public static class TimeSuggestionComposer
         ArgumentNullException.ThrowIfNull(zone);
 
         return (
-            TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), zone),
-            TimeZoneInfo.ConvertTimeToUtc(day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), zone));
+            CalendarTime.ToUtc(day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), zone),
+            CalendarTime.ToUtc(day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified), zone));
     }
 
     /// <summary>
