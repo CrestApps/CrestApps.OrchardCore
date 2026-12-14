@@ -1,12 +1,20 @@
+using System.ComponentModel.DataAnnotations;
 using CrestApps.Core.AI.Tooling;
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.AITools;
 using CrestApps.OrchardCore.Learning.Core.AI;
+using CrestApps.OrchardCore.Learning.Core.Surveys;
 using CrestApps.OrchardCore.Learning.Models;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
 using OrchardCore.ContentManagement;
+using OrchardCore.ContentManagement.Handlers;
+using OrchardCore.ContentManagement.Metadata;
 using OrchardCore.Contents;
 using OrchardCore.Html.Models;
+using OrchardCore.Infrastructure.Html;
 using OrchardCore.Lists.Models;
 using static CrestApps.OrchardCore.Tests.Learning.Tools.LearningToolTestKit;
 
@@ -378,6 +386,122 @@ public sealed class CourseAuthoringToolsTests
         Assert.Empty(kit.PublishedIds);
         Assert.Empty(kit.DraftIds);
         Assert.Equal("other", kit.Items["foreign"].Get<ContainedPart>(nameof(ContainedPart)).ListContentItemId);
+    }
+
+    [Fact]
+    public async Task AddCourseItems_AttachesAnExistingItemNotInACourse_AtTheEndOfTheCourse_AndRefusesAnItemGivenTwice()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var author = User("admin", _edit, _publish);
+        var loose = new ContentItem { ContentItemId = "loose", ContentType = LearningConstants.ContentTypes.PageLesson, DisplayText = "Knife Skills", Published = true, Latest = true };
+        loose.Alter<CourseItemPart>(_ => { });
+        await kit.StoreAsync(loose);
+
+        // Act
+        var twice = await InvokeAsync(kit.Harness, new AddCourseItemsTool(), author, new()
+        {
+            ["courseId"] = "course1",
+            ["items"] = new object[] { new { itemId = "loose" }, new { itemId = "loose" } },
+        });
+        var attachedByTheRefusal = kit.Items["loose"].Has<ContainedPart>();
+        var added = Parse(await InvokeAsync(kit.Harness, new AddCourseItemsTool(), author, new() { ["courseId"] = "course1", ["items"] = new object[] { new { itemId = "loose" } } }));
+        var contained = kit.Items["loose"].Get<ContainedPart>(nameof(ContainedPart));
+
+        // Assert
+        Assert.Equal("Nothing was added: 'loose' is given more than once.", twice);
+        Assert.False(attachedByTheRefusal);
+        Assert.StartsWith("1 item(s) added to the course.", added.GetProperty("message").GetString(), StringComparison.Ordinal);
+        var item = Assert.Single(added.GetProperty("items").EnumerateArray());
+        Assert.Equal("loose", item.GetProperty("itemId").GetString());
+        Assert.Equal("course1", contained.ListContentItemId);
+        Assert.Equal(LearningConstants.ContentTypes.Course, contained.ListContentType);
+        Assert.Equal(2, contained.Order);
+    }
+
+    [Fact]
+    public async Task AddCourseItems_SavesANewQuizAsADraft_BecauseItsSurveyStartsWithTheTemplatesSampleQuestions()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync(services =>
+        {
+            services.RemoveAll<IContentDefinitionManager>();
+            services.AddSingleton(AuthoringTestKit.Definitions(withQuiz: true));
+            services.AddScoped(_ => Mock.Of<ILearningSurveyItemResultProvider>(provider => provider.Kind == AuthoringTestKit.QuizKind));
+        });
+        await using var _ = kit.Harness;
+        var author = User("admin", _edit, _publish);
+
+        // Act
+        var added = Parse(await InvokeAsync(kit.Harness, new AddCourseItemsTool(), author, new()
+        {
+            ["courseId"] = "course1",
+            ["items"] = new object[]
+            {
+                new { type = "PageLesson", title = "Storage" },
+                new { type = AuthoringTestKit.QuizType, title = "Storage Quiz" },
+            },
+        }));
+        var items = added.GetProperty("items");
+        var lesson = kit.Items[items[0].GetProperty("itemId").GetString()];
+        var quiz = kit.Items[items[1].GetProperty("itemId").GetString()];
+
+        // Assert
+        Assert.NotEqual(lesson.ContentItemId, quiz.ContentItemId);
+        Assert.True(lesson.Published);
+        Assert.False(items[0].GetProperty("startsWithSampleQuestions").GetBoolean());
+        Assert.False(quiz.Published);
+        Assert.Contains(quiz.ContentItemId, kit.DraftIds);
+        Assert.False(items[1].GetProperty("published").GetBoolean());
+        Assert.True(items[1].GetProperty("startsWithSampleQuestions").GetBoolean());
+        Assert.Contains("'Storage Quiz' are drafts: their surveys start with the template's sample questions. Write their questions with the survey tools, then publish them.", added.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AddCourseItems_ValidatesEveryNewItemBeforeSavingAny_SoAnInvalidOneAddsNothing()
+    {
+        // Arrange
+        var kit = await AuthoringTestKit.CreateAsync();
+        await using var _ = kit.Harness;
+        var invalid = new ContentValidateResult();
+        invalid.Fail(new ValidationResult("The title is too long."));
+        kit.Content.Setup(content => content.ValidateAsync(It.Is<ContentItem>(item => item.DisplayText == "Bad"))).ReturnsAsync(invalid);
+        var before = kit.Items.Count;
+
+        // Act
+        var result = await InvokeAsync(kit.Harness, new AddCourseItemsTool(), User("admin", _edit, _publish), new()
+        {
+            ["courseId"] = "course1",
+            ["items"] = new object[] { new { type = "PageLesson", title = "Good" }, new { type = "PageLesson", title = "Bad" } },
+        });
+
+        // Assert
+        Assert.Equal("Nothing was added: 'Bad' is not valid: The title is too long.", result);
+        Assert.Equal(before, kit.Items.Count);
+        Assert.Empty(kit.PublishedIds);
+        Assert.Empty(kit.DraftIds);
+    }
+
+    [Fact]
+    public void CourseItemFactory_SanitizesHtml_AndKeepsTextWithALessThanSignAsPlainParagraphs()
+    {
+        // Arrange
+        var sanitizer = new Mock<IHtmlSanitizerService>();
+        sanitizer.Setup(service => service.Sanitize(It.IsAny<string>())).Returns((string html) => "[sanitized]" + html);
+        using var services = new ServiceCollection().AddSingleton(sanitizer.Object).BuildServiceProvider();
+
+        // Act
+        var comparison = CourseItemFactory.ToHtml(services, "Keep it cold: 3 < 5.\n\nLabel it.");
+        var lessOrEqual = CourseItemFactory.ToHtml(services, "x <= y");
+        var html = CourseItemFactory.ToHtml(services, "<p>Hi <b>there</b></p>");
+        var selfClosing = CourseItemFactory.ToHtml(services, "Line<br/>Next");
+
+        // Assert
+        Assert.Equal("<p>Keep it cold: 3 &lt; 5.</p><p>Label it.</p>", comparison);
+        Assert.Equal("<p>x &lt;= y</p>", lessOrEqual);
+        Assert.Equal("[sanitized]<p>Hi <b>there</b></p>", html);
+        Assert.Equal("[sanitized]Line<br/>Next", selfClosing);
     }
 
     [Fact]

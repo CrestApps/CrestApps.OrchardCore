@@ -215,11 +215,16 @@ internal static class DataPipelineToolSupport
     /// Reads a text property.
     /// </summary>
     public static string Text(JsonObject node, string name)
-        => node[name] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        => Find(node, name) is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
+    // A step is read with names in any case (JOptions.Default), so its settings are looked for in any case too: a secret
+    // under "properties" must be refused as one under "Properties" is.
     private static bool HasSecret(JsonObject step)
-        => step["Properties"] is JsonObject properties
+        => Find(step, "Properties") is JsonObject properties
             && properties.Select(entry => entry.Value).OfType<JsonObject>().Any(settings => settings.Any(entry => IsSecret(entry.Key) && entry.Value is not null));
+
+    private static JsonNode Find(JsonObject node, string name)
+        => node[name] ?? node.FirstOrDefault(entry => string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
 
     private static void KeepSecrets(DataPipelineStep step, DataPipelineStep current)
     {

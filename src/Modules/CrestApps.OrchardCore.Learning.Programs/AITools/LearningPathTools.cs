@@ -108,8 +108,8 @@ internal sealed class ListLearningPathPeopleTool : ProgramsToolBase
 
 /// <summary>
 /// Sets a learning path's stages as the path editor does: course sets joined by then, and or or, each completed by all,
-/// any one or a number of its courses, and whether people may start the path themselves. The change is saved as a draft
-/// of the path, or published when asked.
+/// any one or a number of its courses, and whether people may start the path themselves. The change is published unless
+/// the caller asks for a draft or may not publish, when it is saved as a draft of the path.
 /// </summary>
 internal sealed class SaveLearningPathTool : ProgramsToolBase
 {
@@ -119,7 +119,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Creates a learning path (no pathId, a title) or changes one (pathId), and sets its stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Returns the path's id. Published unless publish is false.";
+    public override string Description => "Creates a learning path (no pathId, a title) or changes one (pathId), and sets its stages: an ordered list of course sets, each joined to the one before by Then (a new stage), And or Or, and completed by All, Any one or AtLeast a number of its courses; and whether people may start the path themselves. The sets replace the path's sets. Returns the path's id. Published unless publish is false or the user may not publish, when it is saved as a draft.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -144,7 +144,7 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
               }
             },
             "allowSelfStart": { "type": "boolean", "description": "Optional. Whether people may start the path themselves." },
-            "publish": { "type": "boolean", "description": "Optional. Left out or true, the change is published at once (needs Publish content); false saves it as a draft." }
+            "publish": { "type": "boolean", "description": "Optional. Left out, the change is published when the user may publish, else saved as a draft. True publishes it (needs Publish content); false saves it as a draft." }
           },
           "additionalProperties": false
         }
@@ -200,12 +200,18 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
             }
         }
 
-        var publish = ReadBool(arguments, "publish") != false;
+        // Published unless publish is false; asked to publish outright, a user who may not publish is refused, and left
+        // out, their change is saved as a draft for someone who may publish it.
+        var askedToPublish = ReadBool(arguments, "publish");
+        var mayPublish = askedToPublish != false && await IsAllowedAsync(services, user, CommonPermissions.PublishContent, path);
 
-        if (publish && !await IsAllowedAsync(services, user, CommonPermissions.PublishContent, path))
+        if (askedToPublish == true && !mayPublish)
         {
             return Denied(CommonPermissions.PublishContent);
         }
+
+        var publish = mayPublish;
+        var draftBecauseNotAllowed = askedToPublish is null && !mayPublish;
 
         var sets = part.Sets.Select(set => new LearningPathSetEditViewModel
         {
@@ -289,7 +295,13 @@ internal sealed class SaveLearningPathTool : ProgramsToolBase
 
         return Json(new
         {
-            message = (isNew ? "The learning path is created" : "The learning path is saved") + (publish ? " and published." : " as a draft; publish it to apply the change."),
+            message = (isNew ? "The learning path is created" : "The learning path is saved")
+                + (publish
+                    ? " and published."
+                    : draftBecauseNotAllowed
+                        ? " as a draft, because the user may not publish learning paths; someone who may publish must publish it."
+                        : " as a draft; publish it to apply the change."),
+            published = publish,
             pathId = path.ContentItemId,
             path = path.DisplayText,
             allowSelfStart = part.AllowSelfStart,

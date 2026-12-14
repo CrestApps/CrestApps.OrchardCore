@@ -2,8 +2,10 @@ using System.Globalization;
 using System.Net;
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using CrestApps.OrchardCore.Learning.Core.AI;
 using CrestApps.OrchardCore.Learning.Core.Services;
+using CrestApps.OrchardCore.Learning.Core.Surveys;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
 using CrestApps.OrchardCore.Learning.ViewModels;
@@ -926,7 +928,9 @@ internal sealed class CreateCourseTool : CourseAuthoringToolBase
 /// <summary>
 /// Adds items to a course: new items of a course item type (a page lesson, a video lesson, a quiz...) with a title and
 /// body, or existing course items not yet in another course, and optionally places each in a section of the outline by
-/// the section's title. A new item is published unless the caller asks for a draft or may not publish. Needs
+/// the section's title. A new item is published unless the caller asks for a draft or may not publish; a new item whose
+/// kind is answered through a survey (a quiz, a course survey) is always a draft, as its survey starts with the
+/// template's sample questions. Every item is checked, and every new item validated, before anything is saved. Needs
 /// <see cref="CommonPermissions.EditContent"/> on the course, and on an existing item.
 /// </summary>
 internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
@@ -939,7 +943,7 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Adds items to a course: each item is either a new one (type: a course item type such as PageLesson, VideoLesson or QuizLesson; title; body as HTML or plain text) or an existing course item by itemId that is not in another course. Give an item a section title to place it at the end of that section of the outline; a section that does not exist is added. New items are published unless saveAsDraft is true or the user may not publish. A quiz's questions are written in its survey with the survey tools, not here. Nothing is added when any item is refused.";
+    public override string Description => "Adds items to a course: each item is either a new one (type: a course item type such as PageLesson, VideoLesson or QuizLesson; title; body as HTML or plain text) or an existing course item by itemId that is not in another course. Give an item a section title to place it at the end of that section of the outline; a section that does not exist is added. New items are published unless saveAsDraft is true or the user may not publish. A new quiz or course survey is always saved as a draft: its survey starts with the template's sample questions, so write its questions with the survey tools, then publish it. Every item is checked, and every new one validated, before anything is saved, so a refused item adds nothing; if the site then fails to save one, the result names the items added before it.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -995,11 +999,21 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
         var itemTypes = (await definitions.ListTypeDefinitionsAsync())
             .Where(type => type.Parts.Any(part => part.PartDefinition?.Name == nameof(CourseItemPart)))
             .ToDictionary(type => type.Name, StringComparer.OrdinalIgnoreCase);
+        // A course item whose kind is answered through a survey (a quiz, a course survey) gets its survey from a template,
+        // with sample questions, when it is created.
+        var surveyKinds = services.GetServices<ILearningSurveyItemResultProvider>()
+            .Select(provider => provider.Kind)
+            .Where(kind => !string.IsNullOrEmpty(kind))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var saveAsDraft = ReadBool(arguments, "saveAsDraft") == true;
         var planned = new List<PlannedItem>();
         var errors = new List<string>();
+        var givenIds = new HashSet<string>(StringComparer.Ordinal);
+        var probe = new ContentItem { Owner = UserIdOf(user) };
+        var order = (await services.GetRequiredService<CourseEditorOptions>().GetContainedItemsAsync(course.ContentItemId)).Count;
 
-        // Every item is checked before anything is saved, so a refusal adds nothing.
+        // Every item is checked, and every new item built and validated, before anything is saved, so a refusal adds
+        // nothing.
         foreach (var entry in requested)
         {
             var section = Text(entry, "section");
@@ -1007,6 +1021,13 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
 
             if (itemId is not null)
             {
+                if (!givenIds.Add(itemId))
+                {
+                    errors.Add($"'{itemId}' is given more than once.");
+
+                    continue;
+                }
+
                 var existing = await contentManager.GetAsync(itemId, VersionOptions.Latest);
 
                 if (existing is null || !existing.Has<CourseItemPart>())
@@ -1032,7 +1053,9 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
                     continue;
                 }
 
-                planned.Add(new PlannedItem(existing, null, null, null, section, containerId == course.ContentItemId));
+                var alreadyInCourse = containerId == course.ContentItemId;
+
+                planned.Add(new PlannedItem(existing, IsNew: false, section, alreadyInCourse, alreadyInCourse ? 0 : ++order, Publish: false, StartsWithSampleQuestions: false));
 
                 continue;
             }
@@ -1063,64 +1086,22 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
                 continue;
             }
 
-            planned.Add(new PlannedItem(null, type, title, body, section, false));
-        }
+            probe.ContentType = type.Name;
 
-        if (errors.Count > 0)
-        {
-            return "Nothing was added: " + string.Join(" ", errors);
-        }
-
-        var probe = new ContentItem { Owner = UserIdOf(user) };
-        var added = new List<(ContentItem Item, bool Published, string Section)>();
-        var order = (await services.GetRequiredService<CourseEditorOptions>().GetContainedItemsAsync(course.ContentItemId)).Count;
-
-        foreach (var plan in planned)
-        {
-            if (plan.Existing is not null)
+            if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, probe))
             {
-                if (plan.AlreadyInCourse)
-                {
-                    added.Add((plan.Existing, plan.Existing.Published, plan.Section));
-
-                    continue;
-                }
-
-                var position = ++order;
-                var attached = await services.GetRequiredService<CourseContentSaver>().SaveAsync(user, plan.Existing, saveAsDraft, item =>
-                {
-                    item.Alter<ContainedPart>(part =>
-                    {
-                        part.ListContentItemId = course.ContentItemId;
-                        part.ListContentType = course.ContentType;
-                        part.Order = position;
-                    });
-
-                    return Task.FromResult<IReadOnlyList<string>>([]);
-                });
-
-                if (!attached.Succeeded)
-                {
-                    return Partial(added, $"'{plan.Existing.DisplayText}' was not added: " + string.Join(" ", attached.Errors));
-                }
-
-                added.Add((attached.Item, attached.Published, plan.Section));
+                errors.Add($"the user may not create a {type.Name}. It needs 'EditContent' on it.");
 
                 continue;
             }
 
-            probe.ContentType = plan.Type.Name;
-
-            if (!await IsAllowedAsync(services, user, CommonPermissions.EditContent, probe))
-            {
-                return Partial(added, $"the user may not create a {plan.Type.Name}. It needs 'EditContent' on it.");
-            }
-
-            var publish = !saveAsDraft && await IsAllowedAsync(services, user, CommonPermissions.PublishContent, probe);
-            var created = await contentManager.NewAsync(plan.Type.Name);
+            // A new quiz or course survey stays a draft until its questions replace the template's sample ones.
+            var startsWithSampleQuestions = KindOf(type) is { } kind && surveyKinds.Contains(kind);
+            var publish = !saveAsDraft && !startsWithSampleQuestions && await IsAllowedAsync(services, user, CommonPermissions.PublishContent, probe);
+            var created = await contentManager.NewAsync(type.Name);
             var itemOrder = ++order;
 
-            CourseItemFactory.Describe(services, created, user, plan.Title, plan.Body);
+            CourseItemFactory.Describe(services, created, user, title, body);
             created.Alter<ContainedPart>(part =>
             {
                 part.ListContentItemId = course.ContentItemId;
@@ -1132,15 +1113,60 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
 
             if (!validation.Succeeded)
             {
-                return Partial(added, $"'{plan.Title}' was not added: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+                errors.Add($"'{title}' is not valid: " + string.Join(" ", validation.Errors.Select(error => error.ErrorMessage)));
+
+                continue;
             }
 
-            if (!await contentManager.CreateAsync(created, publish ? VersionOptions.Published : VersionOptions.Draft))
+            planned.Add(new PlannedItem(created, IsNew: true, section, AlreadyInCourse: false, itemOrder, publish, startsWithSampleQuestions));
+        }
+
+        if (errors.Count > 0)
+        {
+            return "Nothing was added: " + string.Join(" ", errors);
+        }
+
+        var added = new List<AddedItem>();
+
+        foreach (var plan in planned)
+        {
+            if (plan.IsNew)
             {
-                return Partial(added, $"the site refused to create '{plan.Title}'.");
+                if (!await contentManager.CreateAsync(plan.Item, plan.Publish ? VersionOptions.Published : VersionOptions.Draft))
+                {
+                    return Partial(added, $"the site refused to create '{plan.Item.DisplayText}'.");
+                }
+
+                added.Add(new AddedItem(plan.Item, plan.Publish, plan.Section, plan.StartsWithSampleQuestions));
+
+                continue;
             }
 
-            added.Add((created, publish, plan.Section));
+            if (plan.AlreadyInCourse)
+            {
+                added.Add(new AddedItem(plan.Item, plan.Item.Published, plan.Section, StartsWithSampleQuestions: false));
+
+                continue;
+            }
+
+            var attached = await services.GetRequiredService<CourseContentSaver>().SaveAsync(user, plan.Item, saveAsDraft, item =>
+            {
+                item.Alter<ContainedPart>(part =>
+                {
+                    part.ListContentItemId = course.ContentItemId;
+                    part.ListContentType = course.ContentType;
+                    part.Order = plan.Order;
+                });
+
+                return Task.FromResult<IReadOnlyList<string>>([]);
+            });
+
+            if (!attached.Succeeded)
+            {
+                return Partial(added, $"'{plan.Item.DisplayText}' was not added: " + string.Join(" ", attached.Errors));
+            }
+
+            added.Add(new AddedItem(attached.Item, attached.Published, plan.Section, StartsWithSampleQuestions: false));
         }
 
         string outline = null;
@@ -1154,7 +1180,7 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
 
                 part.Sections ??= [];
 
-                foreach (var (addedItem, _, sectionTitle) in added.Where(entry => entry.Section is not null))
+                foreach (var (addedItem, _, sectionTitle, _) in added.Where(entry => entry.Section is not null))
                 {
                     foreach (var other in part.Sections)
                     {
@@ -1183,9 +1209,15 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
                 : "The items were added, but not placed in sections: " + string.Join(" ", placed.Errors) + " Use saveCourseOutline.";
         }
 
+        var withSampleQuestions = added.Where(entry => entry.StartsWithSampleQuestions).Select(entry => $"'{entry.Item.DisplayText}'").ToArray();
+
         return Json(new
         {
-            message = $"{added.Count} item(s) added to the course." + (outline is null ? " They are unplaced; arrange them with saveCourseOutline." : " " + outline),
+            message = $"{added.Count} item(s) added to the course."
+                + (outline is null ? " They are unplaced; arrange them with saveCourseOutline." : " " + outline)
+                + (withSampleQuestions.Length == 0
+                    ? string.Empty
+                    : $" {string.Join(", ", withSampleQuestions)} are drafts: their surveys start with the template's sample questions. Write their questions with the survey tools, then publish them."),
             items = added.Select(entry => new
             {
                 itemId = entry.Item.ContentItemId,
@@ -1193,22 +1225,30 @@ internal sealed class AddCourseItemsTool : CourseAuthoringToolBase
                 type = entry.Item.ContentType,
                 published = entry.Published,
                 section = entry.Section,
+                startsWithSampleQuestions = entry.StartsWithSampleQuestions,
             }),
         });
     }
 
-    private static string Partial(List<(ContentItem Item, bool Published, string Section)> added, string reason)
+    // The course item kind a type's items get, from the type's course item settings.
+    private static string KindOf(ContentTypeDefinition type)
+        => type.Parts.FirstOrDefault(part => part.PartDefinition?.Name == nameof(CourseItemPart))?.GetSettings<CourseItemPartSettings>()?.Kind;
+
+    private static string Partial(List<AddedItem> added, string reason)
         => added.Count == 0
             ? "Nothing was added: " + reason
             : $"Stopped after adding {string.Join(", ", added.Select(entry => $"'{entry.Item.DisplayText}' ({entry.Item.ContentItemId})"))}: {reason}";
 
-    private sealed record PlannedItem(ContentItem Existing, ContentTypeDefinition Type, string Title, string Body, string Section, bool AlreadyInCourse);
+    // An item to add: an existing course item, or a new one already built and validated, with its place in the course.
+    private sealed record PlannedItem(ContentItem Item, bool IsNew, string Section, bool AlreadyInCourse, int Order, bool Publish, bool StartsWithSampleQuestions);
+
+    private sealed record AddedItem(ContentItem Item, bool Published, string Section, bool StartsWithSampleQuestions);
 }
 
 /// <summary>
 /// Fills the common parts of a course or course item the authoring tools create: its owner, title and body.
 /// </summary>
-internal static class CourseItemFactory
+internal static partial class CourseItemFactory
 {
     /// <summary>
     /// Sets the owner, the title and, when given, the body (HTML is sanitized; plain text becomes paragraphs).
@@ -1227,11 +1267,12 @@ internal static class CourseItemFactory
     }
 
     /// <summary>
-    /// Turns body text into safe HTML.
+    /// Turns body text into safe HTML: text with an HTML tag is sanitized; any other text, even with a '&lt;' such as
+    /// "3 &lt; 5", is plain text and becomes paragraphs.
     /// </summary>
     public static string ToHtml(IServiceProvider services, string body)
     {
-        if (body.Contains('<', StringComparison.Ordinal))
+        if (HtmlTag().IsMatch(body))
         {
             return services.GetService<IHtmlSanitizerService>()?.Sanitize(body) ?? WebUtility.HtmlEncode(body);
         }
@@ -1242,4 +1283,8 @@ internal static class CourseItemFactory
 
         return string.Concat(paragraphs);
     }
+
+    // An opening, closing or self-closing tag, such as <p>, </p>, <br/> or <a href="...">, or an HTML comment.
+    [GeneratedRegex(@"<(?:/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>|!--)", RegexOptions.CultureInvariant)]
+    private static partial Regex HtmlTag();
 }

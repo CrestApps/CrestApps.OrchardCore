@@ -878,9 +878,26 @@ The tool needs **Edit content** on the item, as the action buttons are in its ed
 
 | Function | Description |
 | --- | --- |
-| `listDataPipelineStepTypes` | Lists the step types of the pipeline designer by category (source, transform, file, destination), with their input and output ports: records or files, required, and whether a port accepts many connections. |
+| `listDataPipelineStepTypes` | Lists the step types of the pipeline designer by category (source, transform, file, destination), with their input and output ports: records or files, required, and whether a port accepts many connections. Given a `stepType`, returns the settings a step of that type keeps under its `Properties`, without its secrets. |
+| `listDataPipelines` | Lists the data pipelines: whether each is enabled and published, and whether it has unpublished changes. |
+| `getDataPipeline` | Reads a pipeline's draft, or one of its published versions: steps, settings, connections, the designer's issues and whether it can be published. Secrets are never shown. |
+| `saveDataPipelineDraft` | Creates a pipeline from a name and its steps, or changes an existing pipeline's name, description, enabled flag and draft, and returns the draft's issues. It never publishes. |
+| `previewDataPipeline` | Runs the draft up to a step and returns the first rows it produces, reading with the user's access. Destinations never deliver in a preview. |
+| `publishDataPipeline` | Publishes the draft as the pipeline's next version; its runs then read and write with the publisher's access. Refused while the draft has errors. Asks for approval. |
+| `discardDataPipelineDraft` | Drops the unpublished changes of a published pipeline. Asks for approval. |
+| `listDataPipelineVersions` | Lists a pipeline's published versions. |
+| `restoreDataPipelineVersion` | Copies a published version into the draft; it runs once it is published again. |
+| `deleteDataPipeline` | Deletes a pipeline with its versions and run history. Refused while a run is queued or running. Asks for approval. |
+| `runDataPipeline` | Queues a run of the published version, with optional parameters, and returns the run's link. Asks for approval. |
+| `listDataPipelineRuns` | Lists the most recent runs of one pipeline or of every pipeline, optionally with one status. |
+| `getDataPipelineRun` | Reads a run: its status and error, each step's rows and files, what it delivered and its last log messages. |
+| `cancelDataPipelineRun` | Cancels a queued run at once, or a running one at its next batch. Asks for approval. |
 
-`listDataPipelineStepTypes` needs **View data pipelines**. To find the data sets a **Read a data source** step can read and their fields, use `listReportDataSets` and `getReportDataSetSchema` (see [Report Builder tools](#report-builder-tools)): they ask the same data sources with the user and work whether or not Data Pipelines is on; a step's `Source::DataSet` value is the `source` and the data set `name` they return, joined by `::`. The step settings schemas are not offered. The pipelines themselves (list, design, preview, publish, run and run history) are not reachable by tools yet: their documents and services live in the Data Pipelines module, which this module does not reference. Use the designer, or the `DataPipelines` recipe step through `importOrchardCoreRecipe`.
+The reading tools need **View data pipelines**, `runDataPipeline` and `cancelDataPipelineRun` need **Run data pipelines**, and the others need **Manage data pipelines**. To find the data sets a **Read a data source** step can read and their fields, use `listReportDataSets` and `getReportDataSetSchema` (see [Report Builder tools](#report-builder-tools)): they ask the same data sources with the user and work whether or not Data Pipelines is on; a step's `Source::DataSet` value is the `source` and the data set `name` they return, joined by `::`.
+
+Secrets (step settings whose names start with `Protected`, such as passwords, tokens and API keys) are never shown and never taken from the chat. A step the assistant saves keeps the secrets it already has, and new ones are typed on the pipeline's designer page.
+
+A run starts only once the assistant's reply ends, so the assistant gives the run's link instead of following it in the same reply, and `getDataPipelineRun` refuses to read a run queued earlier in that reply. Ask how the run went in a later message. Times are in the user's or the site's time zone.
 
 ### Shared link tools
 
@@ -2872,7 +2889,6 @@ The following functions supplement the tables above. Feature names omit the comm
 | `evaluateAIConversation` | No | Scores a conversation against criteria with the utility model and saves the evaluation: score, pass or fail, criteria met and issues. It makes a paid model call. |
 | `getAIProfileSettings` | No | Reads the sections of a profile's or stored profile template's editor as its admin page shows them (analytics, data extraction, post-session tasks, guardrails, data privacy, prompt security, session, voice, speech, response handler, admin menu, memory, documents, WebMCP, orchestrators, flow...). Without sections it lists every section and its fields; with sections it returns their values and field schema. Secrets are never shown. |
 | `getCustomSettings` | No | Reads one custom settings group (a CustomSettings content type) with its parts and fields; without settingsType it lists the groups you can manage. |
-| `getDataPipeline` | No | Reads a data pipeline's steps and settings and the connections between them: its published version, or its draft when it was never published. Passwords are never shown. |
 | `getMediaStorageOptions` | No | Shows the allowed file types, the largest upload, the cache settings and where media is stored (file system, Azure or S3). It never returns connection strings or credentials. |
 | `getMyNotificationPreferences` | No | Shows the signed-in user's notification methods (which are on) and, for each type of notification, which methods it uses. |
 | `getMySignInMethods` | No | Shows how the signed-in user can sign in: password, two-factor authentication and its methods, authenticator app, recovery codes left, passkeys and external logins. Only the caller's own account; no key or code is returned. |
@@ -2883,7 +2899,6 @@ The following functions supplement the tables above. Feature names omit the comm
 | `inspectContentItemShapes` | No | Lists the shapes a content item renders in a display type, their alternates, and which template override renders each (otherwise the theme's file). |
 | `listAIPromptTemplates` | No | Lists the prompt templates the profile editor's picker offers, including the ones modules ship, with category, description and parameters, so saveAIProfile can select them. |
 | `listAdminSchemes` | No | Lists the admin color schemes with their four colors (primary, deep, ink, accent), which one is the default everyone sees, and which ones the admin theme added. |
-| `listDataPipelines` | No | Lists the data pipelines with their id, name, description, whether they are enabled and the types of their steps. |
 | `listLayers` | No | Lists the layers with their rules (conditions) and the widgets on each layer, by zone and position, with the widget types that can be added. |
 | `listMediaProfiles` | No | Lists the media profiles (resize presets): width, height, mode, format, quality and background color. |
 | `listPlacements` | No | Lists the placement rules by shape type: where each shape goes (zone and position) and the conditions of each rule. |
@@ -2901,7 +2916,6 @@ The following functions supplement the tables above. Feature names omit the comm
 | `saveAIProviderConnection` | Yes | Reads (no changes) or creates and changes an AI provider connection by replaying its editor: name, endpoint, authentication type. The key is typed on the page, never in chat. |
 | `saveAdminScheme` | No | Adds an admin color scheme, or changes one that isn't the default, from four #rrggbb colors (primary, deep, ink, accent), with optional fonts, text size, corners and spacing. A new scheme is only an option people can pick from the theme menu; it doesn't change what everyone sees. |
 | `saveCustomSettings` | No | Changes a custom settings group's fields: send only the parts and fields to change, in the shape getCustomSettings returns them. |
-| `saveDataPipelineDraft` | No | Creates a data pipeline as a draft, with its steps and connections. It is not published: a person reviews and publishes it on its designer page. Existing pipelines are changed on that page. |
 | `saveLayer` | Yes | Creates or changes a layer and its rule (the conditions that decide on which pages its widgets show). Conditions given replace the rule's conditions. |
 | `saveLayerWidget` | Yes | Adds a widget to a layer, in a zone at a position, or changes one: its layer, zone, position, title and parts. It is published unless isDraft is set. |
 | `saveMediaProfile` | No | Creates or changes a media profile (resize preset): width, height, mode, format, quality and background color. Values left out are kept. |
@@ -3308,7 +3322,7 @@ The following functions supplement the tables above. Feature names omit the comm
 
 | Function | Approval | Description |
 | --- | --- | --- |
-| `addCourseItems` | No | Adds new lessons, quizzes and other course items to a course, or existing items, and places them in its outline's sections. New items are published unless asked for a draft. |
+| `addCourseItems` | No | Adds new lessons, quizzes and other course items to a course, or existing items, and places them in its outline's sections. New items are published unless asked for a draft; a new quiz or course survey is always a draft, as its survey starts with the template's sample questions. Every item is checked before anything is saved, so a refused item adds nothing. |
 | `approveCourseCompletion` | No | Gives the staff approval a course's completion criteria wait for. |
 | `approveEnrollment` | Yes | Approves a pending enrollment request. |
 | `clearEnrollmentReview` | No | Clears the needs review flag of a completed enrollment whose result changed, with a note. |
@@ -3456,7 +3470,7 @@ The following functions supplement the tables above. Feature names omit the comm
 | --- | --- | --- |
 | `getMyRequiredLearning` | No | For the signed-in learner: what is required of them, with due dates and states, and their learning paths with progress. |
 | `listLearningPathPeople` | No | Lists the people on a learning path by state, with the stage each is on. |
-| `saveLearningPath` | No | Creates a learning path or changes one, and sets its stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves. |
+| `saveLearningPath` | No | Creates a learning path or changes one, and sets its stages (course sets joined by then, and or or, each completed by all, any one or a number of courses) and whether people may start it themselves. Published unless asked for a draft; for someone who may not publish, it is saved as a draft. |
 | `startLearningPathForUser` | Yes | Starts a person on a learning path, enrolling them in its first stage. |
 | `startMyLearningPath` | No | For the signed-in learner: starts a learning path that allows self-start. |
 

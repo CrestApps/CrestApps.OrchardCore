@@ -206,7 +206,8 @@ public sealed class ProgramsToolsTests
         // Act
         var unknownCourse = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["courseIds"] = new[] { "nope" } } }, ["publish"] = false });
         var badCount = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = new object[] { new Dictionary<string, object> { ["title"] = "X", ["join"] = "AtLeast", ["minimumCount"] = 5, ["courseIds"] = new[] { "c1" } } }, ["publish"] = false });
-        var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets });
+        var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets, ["publish"] = true });
+        var draftWithoutRight = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets }));
         var saved = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["pathId"] = "path1", ["sets"] = sets, ["allowSelfStart"] = true, ["publish"] = false }));
         var published = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), User("lead", _edit, _publish), new() { ["pathId"] = "path1", ["allowSelfStart"] = false }));
         var part = h.Programs.Path("path1").Get<LearningPathPart>(nameof(LearningPathPart));
@@ -215,7 +216,9 @@ public sealed class ProgramsToolsTests
         Assert.Equal("Nothing was saved: these are not published courses: nope.", unknownCourse);
         Assert.StartsWith("Nothing was saved: The set 'X' asks for between 1 and 1 courses.", Assert.IsType<string>(badCount), StringComparison.Ordinal);
         Assert.Equal(LearningToolBase.Denied(CommonPermissions.PublishContent), publishWithoutRight);
-        Assert.StartsWith("The learning path is saved as a draft", saved.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("The learning path is saved as a draft, because the user may not publish learning paths", draftWithoutRight.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.False(draftWithoutRight.GetProperty("published").GetBoolean());
+        Assert.StartsWith("The learning path is saved as a draft; publish it", saved.GetProperty("message").GetString(), StringComparison.Ordinal);
         Assert.Equal(2, saved.GetProperty("stages").GetArrayLength());
         Assert.Equal("The learning path is saved and published.", published.GetProperty("message").GetString());
         Assert.Equal(["Basics", "Choice"], part.Sets.Select(set => set.Title));
@@ -225,25 +228,33 @@ public sealed class ProgramsToolsTests
     }
 
     [Fact]
-    public async Task SaveLearningPath_WithATitleAndNoPathId_CreatesAPublishedPath_AndNeedsATitleOrAPathId()
+    public async Task SaveLearningPath_WithATitleAndNoPathId_CreatesAPublishedPath_OrADraftForSomeoneWhoMayNotPublish()
     {
         // Arrange
         await using var h = await ProgramsToolHarness.CreateAsync();
         var lead = User("lead", _edit, _publish);
+        var author = User("author", _edit);
         var sets = new object[] { new Dictionary<string, object> { ["title"] = "Basics", ["courseIds"] = new[] { "c1" } } };
 
         // Act
         var neither = await InvokeAsync(h.Harness, new SaveLearningPathTool(), lead, new() { ["sets"] = sets });
-        var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), User("author", _edit), new() { ["title"] = "Starter", ["sets"] = sets });
+        var publishWithoutRight = await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["title"] = "Starter", ["sets"] = sets, ["publish"] = true });
         var refusedCount = h.Created.Count;
         var created = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), lead, new() { ["title"] = "Kitchen Starter", ["sets"] = sets, ["allowSelfStart"] = true }));
-        var path = Assert.Single(h.Created);
+        var draft = Parse(await InvokeAsync(h.Harness, new SaveLearningPathTool(), author, new() { ["title"] = "Starter", ["sets"] = sets }));
+        var path = h.Created[0];
+        var draftPath = h.Created[1];
         var part = path.Get<LearningPathPart>(nameof(LearningPathPart));
 
         // Assert
         Assert.StartsWith("Nothing was saved: give the pathId", Assert.IsType<string>(neither), StringComparison.Ordinal);
         Assert.Equal(LearningToolBase.Denied(CommonPermissions.PublishContent), publishWithoutRight);
         Assert.Equal(0, refusedCount);
+        Assert.Equal(2, h.Created.Count);
+        Assert.Equal("The learning path is created as a draft, because the user may not publish learning paths; someone who may publish must publish it.", draft.GetProperty("message").GetString());
+        Assert.Equal(draftPath.ContentItemId, draft.GetProperty("pathId").GetString());
+        Assert.False(draftPath.Published);
+        Assert.Equal("Starter", draftPath.DisplayText);
         Assert.Equal("The learning path is created and published.", created.GetProperty("message").GetString());
         Assert.Equal(path.ContentItemId, created.GetProperty("pathId").GetString());
         Assert.Equal(ProgramsConstants.LearningPathContentType, path.ContentType);

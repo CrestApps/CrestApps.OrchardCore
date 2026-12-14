@@ -1,5 +1,6 @@
 using OrchardCore.ContentManagement.Handlers;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Learning;
 using CrestApps.OrchardCore.Learning.Models;
 using CrestApps.OrchardCore.Learning.Services;
@@ -27,6 +28,19 @@ namespace CrestApps.OrchardCore.Tests.Learning.Tools.Authoring;
 /// </summary>
 internal sealed class AuthoringTestKit
 {
+    /// <summary>
+    /// The name of the quiz type <see cref="Definitions"/> adds when asked: a course item type whose kind is answered
+    /// through a survey.
+    /// </summary>
+    public const string QuizType = "QuizLesson";
+
+    /// <summary>
+    /// The course item kind of the quiz type.
+    /// </summary>
+    public const string QuizKind = "Quiz";
+
+    private int _newItems;
+
     private AuthoringTestKit()
     {
     }
@@ -159,7 +173,7 @@ internal sealed class AuthoringTestKit
             .ReturnsAsync((IEnumerable<string> ids, VersionOptions options) => ids.Where(Items.ContainsKey).Select(id => Items[id]).ToList());
         manager
             .Setup(content => content.NewAsync(It.IsAny<string>()))
-            .ReturnsAsync((string type) => new ContentItem { ContentType = type, ContentItemId = "new" + (Items.Count + 1) });
+            .ReturnsAsync((string type) => new ContentItem { ContentType = type, ContentItemId = "new" + (Items.Count + ++_newItems) });
         manager
             .Setup(content => content.CreateAsync(It.IsAny<ContentItem>(), It.IsAny<VersionOptions>()))
             .Callback((ContentItem item, VersionOptions options) =>
@@ -196,7 +210,11 @@ internal sealed class AuthoringTestKit
     private static ContentItem Copy(ContentItem item)
         => JsonSerializer.Deserialize<ContentItem>(JsonSerializer.Serialize(item, JOptions.Default), JOptions.Default);
 
-    private static IContentDefinitionManager Definitions()
+    /// <summary>
+    /// The course and page lesson types, and with <paramref name="withQuiz"/> a quiz type whose course item kind is
+    /// <see cref="QuizKind"/>.
+    /// </summary>
+    public static IContentDefinitionManager Definitions(bool withQuiz = false)
     {
         var course = new ContentTypeDefinition(LearningConstants.ContentTypes.Course, "Course", [new ContentTypePartDefinition(nameof(CoursePart), new ContentPartDefinition(nameof(CoursePart)), [])], []);
         var lesson = new ContentTypeDefinition(LearningConstants.ContentTypes.PageLesson, "Page lesson",
@@ -204,11 +222,23 @@ internal sealed class AuthoringTestKit
             new ContentTypePartDefinition(nameof(CourseItemPart), new ContentPartDefinition(nameof(CourseItemPart)), []),
             new ContentTypePartDefinition("HtmlBodyPart", new ContentPartDefinition("HtmlBodyPart"), []),
         ], []);
+        var quiz = new ContentTypeDefinition(QuizType, "Quiz",
+        [
+            new ContentTypePartDefinition(nameof(CourseItemPart), new ContentPartDefinition(nameof(CourseItemPart)), new JsonObject
+            {
+                [nameof(CourseItemPartSettings)] = JObject.FromObject(new CourseItemPartSettings { Kind = QuizKind }),
+            }),
+            new ContentTypePartDefinition("HtmlBodyPart", new ContentPartDefinition("HtmlBodyPart"), []),
+        ], []);
+        var types = withQuiz ? new[] { course, lesson, quiz } : [course, lesson];
         var definitions = new Mock<IContentDefinitionManager>();
 
-        definitions.Setup(manager => manager.ListTypeDefinitionsAsync()).ReturnsAsync([course, lesson]);
-        definitions.Setup(manager => manager.GetTypeDefinitionAsync(LearningConstants.ContentTypes.Course)).ReturnsAsync(course);
-        definitions.Setup(manager => manager.GetTypeDefinitionAsync(LearningConstants.ContentTypes.PageLesson)).ReturnsAsync(lesson);
+        definitions.Setup(manager => manager.ListTypeDefinitionsAsync()).ReturnsAsync(types);
+
+        foreach (var type in types)
+        {
+            definitions.Setup(manager => manager.GetTypeDefinitionAsync(type.Name)).ReturnsAsync(type);
+        }
 
         return definitions.Object;
     }
