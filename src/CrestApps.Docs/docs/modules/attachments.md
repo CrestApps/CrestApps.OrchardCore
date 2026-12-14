@@ -59,7 +59,7 @@ An empty `AllowedFormats` accepts every format in `FileFormats.All`: JPEG, PNG, 
 
 ## Storage
 
-The bytes are encrypted with the tenant's data protection keys and kept in `App_Data/Sites/{tenant}/Attachments`, or in an Azure Blob Storage container when the `CrestApps:Attachments:AzureBlob` section names one (`ConnectionString`, `ContainerName`, optional `BasePath`). A file's name in storage is a hash of its id, so no id can name a path outside the folder. The files of a removed tenant are kept.
+The bytes are encrypted with the tenant's data protection keys and kept in `App_Data/Sites/{tenant}/Attachments`, or in an Azure Blob Storage container when the `CrestApps:Attachments:AzureBlob` section names one (`ConnectionString`, `ContainerName`, optional `BasePath`). Without the section, local storage is the normal case and nothing is logged; a section that lacks the connection string or the container name logs an error and the files stay local. A file's name in storage is a hash of its id, so no id can name a path outside the folder. The files of a removed tenant are kept.
 
 ## Scanning
 
