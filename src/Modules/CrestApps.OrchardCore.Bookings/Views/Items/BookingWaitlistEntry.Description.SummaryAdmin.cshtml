@@ -1,0 +1,22 @@
+@inject OrchardCore.Modules.ILocalClock LocalClock
+@model ShapeViewModel<BookingWaitlistEntry>
+
+@{
+    var entry = Model.Value;
+    var culture = System.Globalization.CultureInfo.CurrentCulture;
+    var date = CrestApps.OrchardCore.Bookings.Services.BookingSchedule.GetLocalStart(entry.SlotKey)?.ToString("D", culture) ?? entry.SlotKey;
+    var joined = (await LocalClock.ConvertToLocalAsync(entry.CreatedUtc)).DateTime.ToString("g", culture);
+}
+<div class="admin-list-secondary">
+    <span><a asp-action="Dates" asp-controller="BookingsAdmin" asp-route-contentItemId="@entry.ContentItemId">@entry.Title</a>, @date</span>
+    <span>@T.Plural(entry.People, "1 place", "{0} places")</span>
+    <span>@T["Joined {0}", joined]</span>
+    @if (entry.Status == BookingWaitlistStatus.Offered && entry.OfferExpiresUtc is { } expires)
+    {
+        <span>@T["Kept until {0}", (await LocalClock.ConvertToLocalAsync(expires)).DateTime.ToString("g", culture)]</span>
+    }
+    @if (!string.IsNullOrEmpty(entry.BookingId))
+    {
+        <span><a asp-action="Detail" asp-controller="BookingsAdmin" asp-route-itemId="@entry.BookingId">@T["Booking"]</a></span>
+    }
+</div>

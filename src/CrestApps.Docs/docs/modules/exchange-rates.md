@@ -11,6 +11,8 @@ user_manual:
 | --- | --- | --- |
 | **Exchange Rates** | `CrestApps.OrchardCore.ExchangeRates` | Dated exchange rates, their admin pages and settings, the rate lookup, the daily update from a provider, and their recipe and deployment steps. |
 
+<YouTube video="exchange-rates" title="Video of exchange rates: the reporting currency, adding rates, and the rate on the ledger" />
+
 Exchange Rates is the building block for what a currency was worth in another on a day. A rate (`ExchangeRate`, in the `ExchangeRates` collection with `ExchangeRateIndex`) reads `1 {Currency} = {Rate} {BaseCurrency}` and holds from its `Date` until a later rate of the same pair; there is one rate per pair and day, and codes are kept upper case.
 
 ## Looking a rate up

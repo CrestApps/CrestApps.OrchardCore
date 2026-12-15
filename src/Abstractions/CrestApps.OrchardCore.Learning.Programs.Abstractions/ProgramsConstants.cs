@@ -75,6 +75,12 @@ public static class ProgramsConstants
         /// A certification path.
         /// </summary>
         public const string CertificationPath = "CertificationPath";
+
+        /// <summary>
+        /// A certification of Skills held: completed while the person holds a valid certificate of it, however they
+        /// got it (issued, recorded by an administrator or added by the person and checked).
+        /// </summary>
+        public const string CertificationHeld = "CertificationHeld";
     }
 
     /// <summary>

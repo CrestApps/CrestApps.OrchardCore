@@ -10,6 +10,8 @@ The **Time Tracker** module (`CrestApps.OrchardCore.TimeTracker`, with `TimeTrac
 
 The admin screens are described in the User Manual: [Time Tracker](../user-manual/workforce/time-tracker.md).
 
+<YouTube video="time-tracker" title="Video overview of Time Tracker" />
+
 ## Features
 
 | Feature | Id | Depends on |

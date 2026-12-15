@@ -149,8 +149,7 @@ public sealed class InvoiceDeliveryTests
     public async Task AShareLink_NamesItsInvoice_AndATamperedOneIsRefused()
     {
         // Arrange
-        // The data protection layer also checks the expiry against the real clock, so a fixed date would make this test
-        // fail once that date plus the link's lifetime has passed.
+        // The time-limited data protector checks the expiry against the real time, so the clock must be the real time too.
         var clock = Mock.Of<IClock>(value => value.UtcNow == DateTime.UtcNow);
         var site = new SiteSettings();
         site.Put(new InvoicingSettings { ShareLinkDays = 30 });

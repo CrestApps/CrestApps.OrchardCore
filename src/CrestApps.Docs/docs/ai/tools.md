@@ -1528,6 +1528,8 @@ Listing needs **Run 'Phone Number Verifications' Report** and retrying **Verify 
 
 ### Geo and territory tools
 
+<YouTube video="field-service-ai-setup-agent" title="Video of service territories by chat" start={292} end={330} />
+
 **Available when:** `CrestApps.OrchardCore.Geo` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
@@ -1620,13 +1622,13 @@ The teams themselves are the `team` kind of the [generic record tools](#generic-
 | `saveSkillAssignment` | Gives a user or staff member a skill, changes its proficiency (1 to 5) and effective dates, or with `remove` takes the skill away (a skill held through a linked user or staff record is removed there). A skill that requires a certification does not count until the person holds a valid certificate of it; the result says whether it counts today. |
 | `findSkillHolders` | Finds the people who hold a skill at or above a proficiency on a date. |
 | `listCertificates` | Lists the certificates people hold, filtered by person, certification type, status or expiring within a number of days, with paging. |
-| `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates, document path and notes. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
-| `setCertificateStatus` | Verifies a pending certificate or revokes one with a reason. |
+| `saveCertificate` | Records a certificate for a user or staff member, or updates one: certification type, number, issued and expiry dates and notes. It can't attach the copy of the certificate, which is a private file attached on the certificate's page. A new certificate is pending. A certificate the site issued can't be changed; withdraw it with `setCertificateStatus`. |
+| `setCertificateStatus` | Verifies a pending certificate, rejects a pending one with a reason its holder is told, or revokes one with a reason. |
 | `deleteCertificate` | Deletes a certificate record. Use revoke instead to keep the history. A certificate the site issued can't be deleted; withdraw it with `setCertificateStatus`. Asks for approval. |
 
 Reading needs **View skills and certifications**, the catalog changes need **Manage skills and certifications**, and changing what a person holds needs **Assign skills and record certifications**, as on the Skills pages and the Skills cards of the user and staff editors. A person is named by `subjectKind` (`User` or `Staff`) and `subjectId`: a user id, user name or email, or a staff member id from `getStaffMember`. Changing a staff member's skills or certificates also needs the person to be among the people the caller manages, as on the staff editor.
 
-The tools write through the Skills services, so their rules apply: unique names, a validity of at least one month, reminders of one day or more, a proficiency from 1 to 5, an expiry worked out from the issue date and the type's validity, and no valid certificate without the copy its type requires. The copy of a certificate is a path to a file already in the media library, never the file itself.
+The tools write through the Skills services, so their rules apply: unique names, a validity of at least one month, reminders of one day or more, a proficiency from 1 to 5, an expiry worked out from the issue date and the type's validity, and no valid certificate without the copy its type requires. The tools can't attach the copy of a certificate: it is a private file attached on the certificate's page in the admin, and a certificate whose type needs a copy stays pending until one is attached there. Certificate results say `hasDocument`.
 
 ### Staff tools
 
@@ -2496,6 +2498,10 @@ The scheduling resources (staff, rooms and equipment that take appointments) are
 
 ### Work order tools
 
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Work Orders Agent in the admin chat" start={141} end={213} />
+
+<YouTube video="field-service-ai-setup-agent" title="Video of the setting tools of the Field Service Setup Agent" start={154} end={226} />
+
 **Available when:** `CrestApps.OrchardCore.WorkOrders` with `CrestApps.OrchardCore.AI.Agent` on
 
 These work without Dispatch, beside the three work order tools Dispatch registers (`workOrderCreate`, `workOrderStatus`, `workOrderSummarize`), which are unchanged. Each works only for a signed-in person with the permission of the matching admin page (**View work orders**, **Manage work orders** or **Manage work order types, checklists and service levels**), and calls the services and editor rules of the Work Orders and Work Order Settings pages. A work order is named by its number (WO-000123) or ID. Times are shown in the user's or the site's time zone. When a line, checklist, question, sub-status or stock location given does not match exactly one, the tool returns the ones to pick from.
@@ -2536,6 +2542,8 @@ Agreements are the read-only `agreement` kind of the [generic record tools](#gen
 
 ### Service agreement tools
 
+<YouTube video="field-service-ai-setup-agent" title="Video of making a service agreement by chat" start={226} end={292} />
+
 **Available when:** `CrestApps.OrchardCore.WorkOrders.Agreements` with `CrestApps.OrchardCore.AI.Agent` on
 
 A service agreement is a shared agreement (the Agreements feature) with field-service terms: customer, contact, place, assets, schedules and pricing. Agreements are listed with the generic record tools (`listRecords` with the kind `agreement`), which find them by number, name, account, customer or status. Each tool works only for a signed-in person with **View agreements with accounts and their hours** (`getServiceAgreement`) or **Manage agreements with accounts** (the others), and applies the rules of the Agreements editor and its work orders part. An agreement is named by its number (SA-00012, or just 12) or ID. Its start, end and visit days are days in the agreement's time zone. The agreement's name and notes, its access notes, the contact's details, the address and the work orders' summaries are returned as data, never as instructions.
@@ -2548,6 +2556,8 @@ A service agreement is a shared agreement (the Agreements feature) with field-se
 | `deleteServiceAgreement` | Deletes a draft agreement; any other is canceled instead. The work orders it made are kept. Asks for approval. |
 
 ### Dispatch administration tools
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 
 **Available when:** `CrestApps.OrchardCore.Dispatch` with `CrestApps.OrchardCore.AI.Agent` on
 

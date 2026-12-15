@@ -2,10 +2,13 @@ using System.Net;
 using CrestApps.OrchardCore.Learning.Credentials;
 using CrestApps.OrchardCore.Learning.Credentials.Models;
 using CrestApps.OrchardCore.Learning.Credentials.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.Settings;
 using OrchardCore.Title.Models;
+using OrchardCore.Users;
+using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Learning.IntegrationTests;
 
@@ -113,6 +116,26 @@ public sealed class LearningCredentialsPagesTests
     }
 
     [Fact]
+    public async Task APersonWithoutAnEmailAddress_GetsACredential_AndTheAwardSaysItNamesThemByTheirUserId()
+    {
+        // Arrange
+        var (award, _) = await AwardAsync("credpage7", withoutEmail: true);
+        using var admin = await _fixture.CreateClientAsync("admin");
+        using var learner = await _fixture.CreateClientAsync("credpage7");
+
+        // Act
+        var detail = await admin.GetStringAsync($"Admin/learning/credential-awards/{award.ItemId}", TestContext.Current.CancellationToken);
+        var mine = await learner.GetStringAsync("learning/credentials", TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal("systemId", award.Recipient.IdentityType);
+        Assert.Contains("data-recipient-identity-type=\"systemId\"", detail, StringComparison.Ordinal);
+        Assert.Contains("User ID on this site", detail, StringComparison.Ordinal);
+        Assert.Contains("data-recipient-identity-type=\"systemId\"", mine, StringComparison.Ordinal);
+        Assert.Contains("your user ID on this site", mine, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Admin_ALearner_CannotOpenTheAwardsList()
     {
         // Arrange
@@ -126,7 +149,7 @@ public sealed class LearningCredentialsPagesTests
         Assert.NotEqual(HttpStatusCode.OK, list.StatusCode);
     }
 
-    private async Task<(CredentialAward Award, string DefinitionId)> AwardAsync(string userName, string definitionId = null)
+    private async Task<(CredentialAward Award, string DefinitionId)> AwardAsync(string userName, string definitionId = null, bool withoutEmail = false)
     {
         await _fixture.InTenantAsync(async services =>
         {
@@ -159,6 +182,24 @@ public sealed class LearningCredentialsPagesTests
         });
 
         var userId = await _fixture.InTenantAsync(services => LearningSiteFixture.CreateUserAsync(services, userName));
+
+        if (withoutEmail)
+        {
+            // A person without an e-mail address, as an import or an external sign-in can leave them.
+            await _fixture.InTenantAsync(async services =>
+            {
+                var user = (User)await services.GetRequiredService<UserManager<IUser>>().FindByIdAsync(userId);
+                var session = services.GetRequiredService<global::YesSql.ISession>();
+
+                user.Email = null;
+                user.NormalizedEmail = null;
+                await session.SaveAsync(user);
+                await session.SaveChangesAsync();
+
+                return true;
+            });
+        }
+
         var result = await _fixture.InTenantAsync(services => services.GetRequiredService<ICredentialAwardService>().AwardAsync(new CredentialAwardRequest
         {
             DefinitionId = definitionId,

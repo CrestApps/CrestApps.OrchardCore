@@ -6,7 +6,7 @@
     </breadcrumb>
 </zone>
 
-<form method="post" asp-action="Edit" asp-route-id="@Model.Id" class="no-multisubmit">
+<form method="post" asp-action="Edit" asp-route-id="@Model.Id" enctype="multipart/form-data" class="no-multisubmit">
     <input type="hidden" asp-for="Id" />
     @Html.ValidationSummary()
     @await DisplayAsync(Model.Editor)

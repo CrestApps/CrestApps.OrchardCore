@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.ContentTransfer;
 using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Reports;
@@ -28,7 +29,9 @@ using OrchardCore.Data;
 using OrchardCore.Data.Migration;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.Modules;
+using OrchardCore.Localization;
 using OrchardCore.Navigation;
+using OrchardCore.Notifications;
 using OrchardCore.RateLimits;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Users.Models;
@@ -50,7 +53,9 @@ public sealed class Startup : StartupBase
             .AddIndexProvider<SkillIndexProvider>()
             .AddIndexProvider<CertificationIndexProvider>()
             .AddIndexProvider<SkillAssignmentIndexProvider>()
-            .AddIndexProvider<CertificationRecordIndexProvider>();
+            .AddIndexProvider<CertificationRecordIndexProvider>()
+            .AddIndexProvider<RequiredCertificationIndexProvider>()
+            .AddIndexProvider<RequiredCertificationCoverageIndexProvider>();
 
         services.AddSkillsCore();
         services.AddDisplayDriver<Skill, SkillRowDisplayDriver>();
@@ -59,12 +64,51 @@ public sealed class Startup : StartupBase
         services.AddDisplayDriver<Certification, CertificationDisplayDriver>();
         services.AddDisplayDriver<CertificationRecord, CertificationRecordRowDisplayDriver>();
         services.AddDisplayDriver<CertificationRecordEditViewModel, CertificationRecordEditDisplayDriver>();
+        services.AddDisplayDriver<RequiredCertification, RequiredCertificationDisplayDriver>();
+        services.AddDisplayDriver<RequiredCertificationRow, RequiredCertificationRowDisplayDriver>();
+        services.AddDisplayDriver<CertificationComplianceRow, CertificationComplianceRowDisplayDriver>();
         services.AddDisplayDriver<User, UserSkillsDisplayDriver>();
+        services.AddUserAudienceUsage<RequiredCertificationAudienceUsage>();
+        services.AddAttachmentAccessProvider<CertificateDocumentAccessProvider>();
+        services.AddScoped<CertificateDocumentUploader>();
+        services.AddScoped<LegacyCertificateDocumentMover>();
         services.AddPermissionProvider<SkillsPermissionsProvider>();
         services.AddPersonalDataContributor<SkillsPersonalDataContributor>();
         services.AddNavigationProvider<SkillsAdminMenu>();
+        services.AddNavigationProvider<SkillsAccountMenu>();
         services.AddSingleton<IBackgroundTask, SkillsDailyBackgroundTask>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ISkillSubjectProvider, UserSkillSubjectProvider>());
+    }
+}
+
+/// <summary>
+/// Tells holders, through Notifications, when their certificates are checked, turned down, about to expire and expired.
+/// </summary>
+[RequireFeatures(OrchardCoreFeatureIds.Notifications)]
+public sealed class SkillsNotificationsStartup : StartupBase
+{
+    /// <inheritdoc />
+    public override void ConfigureServices(IServiceCollection services)
+    {
+        services.AddNotificationType(
+            SkillsConstants.NotificationTypes.CertificateVerified,
+            LocalizationSource.Create<SkillsNotificationsStartup>("Certificate checked"),
+            type => type.Description = LocalizationSource.Create<SkillsNotificationsStartup>("When a certificate you hold is checked and counts."));
+        services.AddNotificationType(
+            SkillsConstants.NotificationTypes.CertificateRejected,
+            LocalizationSource.Create<SkillsNotificationsStartup>("Certificate not accepted"),
+            type => type.Description = LocalizationSource.Create<SkillsNotificationsStartup>("When a certificate you added is turned down when it is checked, with the reason."));
+        services.AddNotificationType(
+            SkillsConstants.NotificationTypes.CertificateExpiring,
+            LocalizationSource.Create<SkillsNotificationsStartup>("Certificate expiring"),
+            type => type.Description = LocalizationSource.Create<SkillsNotificationsStartup>("Before a certificate you hold expires."));
+        services.AddNotificationType(
+            SkillsConstants.NotificationTypes.CertificateExpired,
+            LocalizationSource.Create<SkillsNotificationsStartup>("Certificate expired"),
+            type => type.Description = LocalizationSource.Create<SkillsNotificationsStartup>("When a certificate you hold has expired."));
+        services.AddScoped<CertificateHolderNotifier>();
+        services.AddScoped<ICertificationRecordObserver>(provider => provider.GetRequiredService<CertificateHolderNotifier>());
+        services.AddScoped<ICertificationExpiryObserver>(provider => provider.GetRequiredService<CertificateHolderNotifier>());
     }
 }
 

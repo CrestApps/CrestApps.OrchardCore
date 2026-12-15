@@ -291,7 +291,8 @@ Money given back is tracked beside the status, so everything that checks for a p
 **Order events.** `IOrderEventHandler` (or `OrderEventHandlerBase`) hears about each order:
 
 - `CreatedAsync` runs right after `IOrderService.CreateFromCartAsync` makes the order; a handler that can't provide what it needs calls `context.Refuse(message)`. The order is then canceled as `Unavailable`, and `OrderCreationResult.Problems` carries the messages, which the cart shows.
-- `PaidAsync` runs in `OrderCheckoutHandler.CompletingAsync`, in the unit of work that marks the order paid, so a handler that throws rolls the completion back for the checkout to retry.
+- `PaidAsync` runs in `OrderCheckoutHandler.CompletingAsync`, in the unit of work that marks the order paid, so a handler that throws rolls the completion back for the checkout to retry. A handler that had to sell something over capacity, because the order was paid after its hold ran out and someone else took it, calls `context.ReportOversold(description)`: the sale stands, the order gets an event note naming what was oversold, and `OversoldAsync` runs.
+- `OversoldAsync` (a default interface method) runs after the handlers' `PaidAsync` when something was reported, with `OrderOversoldContext` (the order and the `Items` described). A handler that fails is logged and doesn't undo the sale. With **Notifications** on, `OrderOversoldNotificationHandler` notifies the users who can manage orders (type `OrderOversold`), linking to the order; with **Workflows** on, the **Order Oversold** event starts workflows with the order's input plus `Items`.
 - `CanceledAsync` runs when an order is canceled. `context.Restock` says whether what it sold goes back into stock.
 - `RefundedAsync` (a default interface method) runs after a refund is recorded on the order; `context.Restock` is true only when the store asked for it and everything is now refunded.
 - `LinesChangedAsync` (a default interface method) runs when a draft's lines are replaced (`IOrderService.ReplaceLinesAsync`), with `OrderLinesChangedContext.PreviousLines`; `context.Refuse(problem)` keeps the old lines.
@@ -493,7 +494,7 @@ Handlers run by `Order`, lowest first. Product add-ons are the first handler (or
 
 ## Checkout line details
 
-Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before.
+Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before. A line whose product isn't taxable (its **Taxation** part's **Taxable** is unticked) is kept with `OrderLine.ExcludeFromTax` and billed with `BillingItem.ExcludeFromTax`, so checkout charges it no tax; an order bump does the same through `CheckoutOrderBump.ExcludeFromTax`.
 
 ## Not included
 

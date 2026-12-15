@@ -1,6 +1,7 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Boards;
 using CrestApps.OrchardCore.ContentFields;
+using CrestApps.OrchardCore.Emails;
 using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.ServiceLevels;
 using CrestApps.OrchardCore.Teams;
@@ -40,6 +41,9 @@ using OrchardCore.Modules.Manifest;
         // Agents and signed-in requesters are told through Notifications; its e-mail method (which brings Notifications
         // along) makes sure they also get them by e-mail, unless they turn a kind off.
         OrchardCoreFeatureIds.NotificationsEmail,
+
+        // Requester e-mails go through the durable outbox; only the E-mail Outbox feature registers it.
+        TemplatedEmailOutboxConstants.Feature,
     ]
 )]
 

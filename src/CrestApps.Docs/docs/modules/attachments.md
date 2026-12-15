@@ -59,7 +59,7 @@ An empty `AllowedFormats` accepts every format in `FileFormats.All`: JPEG, PNG, 
 
 ## Storage
 
-The bytes are encrypted with the tenant's data protection keys and kept in `App_Data/Sites/{tenant}/Attachments`, or in an Azure Blob Storage container when the `CrestApps:Attachments:AzureBlob` section names one (`ConnectionString`, `ContainerName`, optional `BasePath`). A file's name in storage is a hash of its id, so no id can name a path outside the folder. The files of a removed tenant are kept.
+The bytes are encrypted with the tenant's data protection keys and kept in `App_Data/Sites/{tenant}/Attachments`, or in an Azure Blob Storage container when the `CrestApps:Attachments:AzureBlob` section names one (`ConnectionString`, `ContainerName`, optional `BasePath`). Without the section, local storage is the normal case and nothing is logged; a section that lacks the connection string or the container name logs an error and the files stay local. A file's name in storage is a hash of its id, so no id can name a path outside the folder. The files of a removed tenant are kept.
 
 ## Scanning
 
@@ -82,3 +82,7 @@ Only pictures recognized by their bytes are shown in the page; every other file,
 ## The timeline's files
 
 When Attachments is enabled, the timeline card's composer takes files. They belong to the entry (owner kind `TimelineEntry`), so they are exactly as visible as the entry: whoever may read the note or comment may download them. Redacting an entry removes its files too.
+
+## Copies of certificates
+
+[Skills](./skills.md#copies-of-certificates) keeps the copy of each certificate as a file owned by the certificate (owner kind `Skills.Certificate`). Only the person who holds the certificate and people with **View skills and certifications** can download it.

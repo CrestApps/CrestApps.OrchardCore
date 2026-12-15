@@ -171,6 +171,8 @@ the account's id), which is indexed and read with `ITransactionStore.GetByParent
 
 ## Account members
 
+<YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />
+
 The **Account Members** feature lets users sign in for an account. Its migration defines `AccountMembersPart` and adds
 it to the `Account` type at position 4; another account type can be given the part by hand.
 

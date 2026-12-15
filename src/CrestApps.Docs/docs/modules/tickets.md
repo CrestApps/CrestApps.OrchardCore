@@ -9,7 +9,7 @@ user_manual: user-manual/service-desk/index
 
 | Feature | Id | Depends on |
 | --- | --- | --- |
-| Tickets | `CrestApps.OrchardCore.Tickets` | Timeline, Service Levels, Teams, Resources, Users, Contents, Title, Conditional Fields, Email Notifications (and so Notifications) |
+| Tickets | `CrestApps.OrchardCore.Tickets` | Timeline, Service Levels, Teams, Resources, Users, Contents, Title, Conditional Fields, Email Notifications (and so Notifications), E-mail Outbox |
 | Tickets API | `CrestApps.OrchardCore.Tickets.Api` | Tickets |
 | Tickets Portal | `CrestApps.OrchardCore.Tickets.Portal` | Tickets, My Account, Rate Limits |
 | Ticket Web Form | `CrestApps.OrchardCore.Tickets.WebForm` | Tickets, Rate Limits |

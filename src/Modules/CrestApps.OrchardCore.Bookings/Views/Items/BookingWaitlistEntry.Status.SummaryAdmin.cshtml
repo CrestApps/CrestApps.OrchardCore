@@ -1,0 +1,13 @@
+@model ShapeViewModel<BookingWaitlistEntry>
+
+@{
+    var (css, label) = Model.Value.Status switch
+    {
+        BookingWaitlistStatus.Offered => ("text-bg-warning", T["Offered"]),
+        BookingWaitlistStatus.Booked => ("text-bg-success", T["Booked"]),
+        BookingWaitlistStatus.Expired => ("text-bg-light", T["Expired"]),
+        BookingWaitlistStatus.Removed => ("text-bg-secondary", T["Removed"]),
+        _ => ("text-bg-info", T["Waiting"]),
+    };
+}
+<span class="badge @css">@label</span>

@@ -115,6 +115,43 @@ public sealed class SurveysDataSourceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task DataSourcesStartup_RegistersADataSourceTheContainerCanBuild()
+    {
+        // Arrange
+        // The data source manager resolves a data source by the type of its descriptor, so the container has to be able
+        // to call its constructor.
+        await using var session = _store.OpenSession();
+        var services = new ServiceCollection();
+        services.AddSingleton(session);
+        services.AddSingleton(TestSecurity.Granting(SurveysPermissions.ViewSurveyResponses, SurveysPermissions.ViewOwnSurveyResponses));
+        services.AddSingleton(typeof(Microsoft.Extensions.Localization.IStringLocalizer<>), typeof(PassThroughStringLocalizer<>));
+        services.AddSingleton<global::OrchardCore.Modules.IClock>(new RuntimeTestClock { UtcNow = DateTime.UtcNow });
+        services.AddSingleton<ISurveyControlRegistry>(Registry());
+        services.AddScoped<SurveyStore>();
+        services.AddScoped<SurveyVersionStore>();
+        services.AddScoped<SurveyCollectorStore>();
+        services.AddScoped<SurveyIndexReader>();
+        services.AddScoped<SurveyAccessScopes>();
+        services.AddScoped<SurveyRespondentNames>();
+        services.AddScoped<ISurveyVersionCache>(provider => new ResultsVersionCache(provider.GetRequiredService<SurveyVersionStore>()));
+
+        new DataSourcesStartup().ConfigureServices(services);
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var descriptor = Assert.Single(provider.GetRequiredService<IOptions<DataSourceOptions>>().Value.DataSources);
+
+        // Act
+        var source = Assert.IsType<SurveysDataSource>(scope.ServiceProvider.GetRequiredService(descriptor.Type));
+        var names = (await source.GetDataSetsAsync(new DataSourceContext { User = TestSecurity.User("kim") }, TestContext.Current.CancellationToken)).Select(set => set.Name).ToList();
+
+        // Assert
+        Assert.Equal(SurveysDataSource.Name, descriptor.Name);
+        Assert.Contains("SurveyResponses", names);
+        Assert.Contains("SurveyResponses_csat", names);
+    }
+
+    [Fact]
     public async Task SurveyResponses_ShowsTheRespondentOfIdentifiedSurveys_WithoutExportPermission()
     {
         // Arrange

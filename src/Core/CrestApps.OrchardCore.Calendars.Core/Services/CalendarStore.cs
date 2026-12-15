@@ -120,6 +120,24 @@ public sealed class CalendarStore : DocumentCatalog<Calendar, CalendarIndex>, IC
         return await LoadedAsync(calendars);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Calendar>> ListChildrenAsync(IEnumerable<string> parentIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(parentIds);
+
+        var ids = parentIds.Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal).ToArray();
+
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        var calendars = await Session.Query<Calendar, CalendarIndex>(index => index.ParentCalendarId.IsIn(ids), collection: CollectionName)
+            .ListAsync(cancellationToken);
+
+        return await LoadedAsync(calendars);
+    }
+
     private IQuery<Calendar, CalendarIndex> Filter(CalendarListQuery query)
     {
         var result = Session.Query<Calendar, CalendarIndex>(collection: CollectionName);

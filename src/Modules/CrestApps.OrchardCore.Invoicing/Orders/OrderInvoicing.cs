@@ -248,6 +248,10 @@ public sealed class OrderInvoiceBuilder
                 // The line's total over its quantity, so add-ons priced into the line are kept.
                 UnitPrice = line.LineTotal > 0m ? Math.Round(line.LineTotal / line.Quantity, 6) : line.UnitPrice,
                 TaxCategoryCode = line.TaxCategoryCode,
+
+                // A product that wasn't taxable was sold with no tax, so its invoice line isn't taxed either.
+                TaxTreatment = line.ExcludeFromTax ? TaxTreatment.OutOfScope : null,
+                TaxTreatmentReason = line.ExcludeFromTax ? S["Not taxable"].Value : null,
                 SourceType = InvoicingConstants.OrderReferenceType,
                 SourceId = line.LineId,
             });

@@ -76,11 +76,21 @@ On a work order type, **People needed** sets the crew: a visit is assigned only 
 
 Turn on notices in **Settings** → **Dispatch** → **Customer notices**. The work order's contact then gets a text (or an email) when the visit is scheduled or moved, the day before, when the technician is on the way (with a link to follow them), and when it is done or canceled. The link shows the arrival window and, once on the way, when the technician is expected; it stops working when the visit is over. The visit's page lists what the customer was told, and links to the tracking page.
 
+## Ask an assistant
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
+
+Tick the **Dispatch Agent** on the **Capabilities** tab of an AI profile, and give the dispatchers **Access AI agent - Dispatch Agent**. In the admin chat they can then ask what a day looks like on the board, who can take a visit, to give a visit to a technician at a time, or to propose a better day: the assistant lists the moves and applies only the ones you approve. Setting a visit's status asks you to allow the action first.
+
 ## Visits at risk
 
 <YouTube video="field-service-dispatch-in-the-field" title="Video of visits at risk" start={142} end={173} />
 
 A visit not started, or running over, by the minutes set in the settings, one whose technician arrives after the window, or whose technician is off that day, is marked at risk on the board with the reason, and on its page.
+
+A workflow can start when a visit is assigned, changes status or becomes at risk, for example to warn a supervisor: in the workflow editor, the events are in the **Dispatch** group of the **Activities** list.
+
+<YouTube video="field-service-workflows-and-ai" title="Video of the visit events of a workflow" start={157} end={207} />
 
 ## Move a visit along
 

@@ -125,6 +125,8 @@ The link opens the home page. To land somewhere else, add `?redirect=` and a pag
 
 ### Generate unique codes
 
+<YouTube video="mailing-lists-welcome-coupon" title="Video of preparing a coupon for welcome codes" start={69} end={92} />
+
 To give each customer their own code, for example single-use codes printed on cards or sent one per email, generate them from a coupon:
 
 1. Create the coupon with the discount and rules the codes share. Tick **Only the generated codes work** if its own code shouldn't work.

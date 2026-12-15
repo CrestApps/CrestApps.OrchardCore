@@ -19,13 +19,17 @@ The module is a thin Orchard Core layer over [CrestApps.Core's WebMCP](https://c
 
 | Part | What it does |
 | --- | --- |
-| [Site tools](#site-tools) | Gives the AI tools and [tool instances](../tool-instances.md) you select on the **WebMCP** settings card to every page a signed-in user opens (admin pages by default). |
+| [Site tools](#site-tools) | Gives the AI tools and [tool instances](../tool-instances.md) you select on the **Exposed Tools** card of the WebMCP settings to every page a signed-in user opens (admin pages by default). |
 | [Storefront tools](#storefront-tools) | Off by default. Gives visitors who are not signed in the selected tools that are marked safe for anyone, such as searching products and using their own cart. |
 | [Content item tools](#content-item-tools) | The **WebMCP tools** content part: attach it to a content type, and each content item picks the tools its own page exposes. |
 | [Page tools](#page-tools) | Tools that work on the page itself: page info, links, opening a page, and reading and filling forms. On by default; the **Add page tools** setting turns them off. |
 | [The AI chat as a WebMCP agent](#the-ai-chat-as-a-webmcp-agent) | When **AI Chat** is enabled, the [AI chat](../chat.md) discovers and runs **every** WebMCP tool the page exposes, whoever registered it, for the AI profiles that allow it. It switches on by itself with AI Chat (`[RequireFeatures]`); there is nothing else to enable. |
 
 Using the settings screen and the profile switch is described in the User Manual under [WebMCP](../../user-manual/ai/webmcp.md).
+
+This video shows the settings cards, the storefront tools, the content part, the page tools, the site's own chat and the permissions.
+
+<YouTube video="ai-webmcp" title="Video of WebMCP: letting browser AI assistants use your site's tools" />
 
 :::note[Browser support]
 WebMCP is experimental. Chrome and Edge are trialling it natively. In the other browsers, the W3C reference polyfill (`webmcp-polyfill.js`, resource `CrestAppsWebMcpPolyfill`) installs `document.modelContext`, so the tools and the AI chat work everywhere. WebMCP needs a secure context: HTTPS, or `localhost` while developing.
@@ -38,7 +42,7 @@ WebMCP is experimental. Chrome and Edge are trialling it natively. In the other 
 | Who calls the tools | A remote MCP client | An agent in the user's browser |
 | Transport | Streamable HTTP at `/mcp` | `document.modelContext` in the page, and two same-origin endpoints |
 | Authentication | API key, OpenID Connect or none | The signed-in user's cookie, plus the antiforgery token on calls |
-| Tool selection | **MCP Server** settings card | **WebMCP** settings card |
+| Tool selection | **MCP Server** settings card | **Exposed Tools** card (WebMCP) |
 | Per-user tool permission | No | Yes: every tool also needs **Access AI tool** for that user |
 
 Both features read the same tool catalog: tools registered with `AddCoreAITool<T>()` that are selectable (neither system tools nor hidden) and the configured tool instances. WebMCP adds no tools of its own to that catalog.
@@ -144,14 +148,14 @@ OrchardCore__CrestApps__AI__WebMcp__EnableOnFrontEndPages=false
 OrchardCore__CrestApps__AI__WebMcp__Tools__0=listTimeZones
 ```
 
-Saving the **WebMCP** settings card releases the tenant, so the new selection takes effect on the next request. While **Expose all tools** is checked, the card hides the tool lists, because they are ignored.
+Saving the WebMCP settings cards (**Availability** and **Exposed Tools**) releases the tenant, so the new selection takes effect on the next request. While **Expose all tools** is checked, the card hides the tool lists, because they are ignored.
 
 ## Storefront tools
 
 A shop's visitors usually aren't signed in. **Offer storefront tools to visitors** (`EnableStorefrontTools`, off by default) gives their browser agents a small set of tools on the site's front-end pages. It gives them only the tools that are both:
 
 - **marked safe for anyone** by the module that registers them, and
-- **selected** on the **WebMCP** card (or offered by **Expose all tools**).
+- **selected** on the **Exposed Tools** card (or offered by **Expose all tools**).
 
 Tool instances, unmarked tools and the page tools are never given. Admin pages never get storefront tools.
 

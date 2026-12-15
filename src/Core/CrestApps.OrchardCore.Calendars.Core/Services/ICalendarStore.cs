@@ -61,4 +61,12 @@ public interface ICalendarStore : ICatalog<Calendar>
     /// <param name="cancellationToken">A token to cancel the query.</param>
     /// <returns>The calendars.</returns>
     Task<IReadOnlyList<Calendar>> ListVisibleToEveryoneAsync(int limit, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists the calendars whose <see cref="Calendar.ParentCalendarId"/> is one of the given ids.
+    /// </summary>
+    /// <param name="parentIds">The parent calendar ids.</param>
+    /// <param name="cancellationToken">A token to cancel the query.</param>
+    /// <returns>The direct children of those calendars.</returns>
+    Task<IReadOnlyList<Calendar>> ListChildrenAsync(IEnumerable<string> parentIds, CancellationToken cancellationToken = default);
 }

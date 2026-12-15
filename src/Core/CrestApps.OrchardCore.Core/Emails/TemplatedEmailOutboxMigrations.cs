@@ -5,8 +5,9 @@ using YesSql.Sql;
 namespace CrestApps.OrchardCore.Core.Emails;
 
 /// <summary>
-/// Creates the index table of the templated email outbox. <c>AddTemplatedEmailOutbox</c> registers it once, with the
-/// first feature that calls it.
+/// Creates the index table of the templated email outbox. <c>AddTemplatedEmailOutbox</c> registers it, and only the
+/// E-mail Outbox feature calls that, so the migration always belongs to that one feature. Keep its name and namespace:
+/// Orchard Core records a migration's version by its full type name, and tenants already have this one.
 /// </summary>
 public sealed class TemplatedEmailOutboxMigrations : DataMigration
 {

@@ -19,6 +19,7 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
             .Properties(
                 ("name", new JsonSchemaBuilder().Type(SchemaValueType.String).Const(SkillsConstants.RecipeStepName).Description("Recipe step discriminator. Must be 'Skills'.")),
                 ("Certifications", Array(Certification(), "The certifications to create, or update by id or name.")),
+                ("RequiredCertifications", Array(Requirement(), "The certifications required of roles or a user audience, created or updated by id or name.")),
                 ("Skills", Array(Skill(), "The skills to create, or update by id or name.")),
                 ("Assignments", Array(Assignment(), "The skills people hold. Each one is added, or its proficiency and dates changed.")),
                 ("CertificationRecords", Array(Record(), "The certificates people hold, created or updated by id.")))
@@ -69,6 +70,27 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
             .AdditionalProperties(true);
     }
 
+    private static JsonSchemaBuilder Requirement()
+    {
+        return new JsonSchemaBuilder()
+            .Type(SchemaValueType.Object)
+            .Properties(
+                ("itemId", Text("The requirement id; omit to match by name.")),
+                ("name", Text("The unique requirement name.")),
+                ("description", Text("Why the certification is required.")),
+                ("certificationId", Text("The certification that must be held, by id.")),
+                ("certificationName", Text("The certification that must be held, by name; wins over the id.")),
+                ("roles", new JsonSchemaBuilder().Type(SchemaValueType.Array).Items(new JsonSchemaBuilder().Type(SchemaValueType.String)).Description("The roles whose users must hold it.")),
+                ("audienceName", Text("The user audience whose members must hold it.")),
+                ("dueRule", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Immediately", "DaysAfterCovered", "FixedDate").Description("When the certification must be held: at once, some days after the person comes under the requirement, or by a day.")),
+                ("dueDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("The days after the person comes under the requirement, for DaysAfterCovered.")),
+                ("dueDate", Date("The day by which it must be held, for FixedDate.")),
+                ("expiringDays", new JsonSchemaBuilder().Type(SchemaValueType.Integer).Minimum(0).Description("How many days before a certificate expires it is shown as expiring; 30 when omitted, 0 never.")),
+                ("enabled", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the requirement applies.")))
+            .Required("name")
+            .AdditionalProperties(true);
+    }
+
     private static JsonSchemaBuilder Skill()
     {
         return new JsonSchemaBuilder()
@@ -115,8 +137,7 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
                 ("number", Text("The certificate number.")),
                 ("issuedOn", Date("The day it was issued.")),
                 ("expiresOn", Date("The last day it is valid.")),
-                ("documentPath", Text("The media library path of a copy of the certificate.")),
-                ("status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Valid", "Expired", "Revoked").Description("Whether the certificate is waiting for a check, valid, expired or revoked.")),
+                ("status", new JsonSchemaBuilder().Type(SchemaValueType.String).Enum("Pending", "Valid", "Expired", "Revoked", "Rejected").Description("Whether the certificate is waiting for a check, valid, expired, revoked or was not accepted when it was checked.")),
                 ("verifiedBy", Text("Who checked the certificate.")),
                 ("verifiedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When the certificate was checked.")),
                 ("notes", Text("A note about the record.")),
@@ -128,7 +149,11 @@ internal sealed class SkillsRecipeStepSchema : IRecipeStep
                 ("renewedByRecordId", Text("The certificate that renews this one.")),
                 ("revokedReason", Text("Why the certificate was revoked.")),
                 ("revokedBy", Text("Who revoked it.")),
-                ("revokedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When it was revoked.")))
+                ("revokedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When it was revoked.")),
+                ("submittedByHolder", new JsonSchemaBuilder().Type(SchemaValueType.Boolean).Description("Whether the holder added the certificate from My certificates.")),
+                ("rejectedReason", Text("Why the certificate was not accepted when it was checked.")),
+                ("rejectedBy", Text("Who turned it down.")),
+                ("rejectedUtc", new JsonSchemaBuilder().Type(SchemaValueType.String, SchemaValueType.Null).Format(Formats.DateTime).Description("When it was turned down.")))
             .Required("subjectId")
             .AdditionalProperties(true);
     }

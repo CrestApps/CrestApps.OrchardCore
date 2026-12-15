@@ -1,0 +1,25 @@
+@model ShapeViewModel<RequiredCertificationRow>
+
+@{
+    var requirement = Model.Value.Requirement;
+    var due = requirement.DueRule switch
+    {
+        RequiredCertificationDueRule.FixedDate when requirement.DueDate is { } dueDate => T["By {0}", dueDate.ToString("d")],
+        RequiredCertificationDueRule.DaysAfterCovered => T["{0} days after joining", requirement.DueDays],
+        _ => T["At once"],
+    };
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Certification"]"><i class="fa-solid fa-certificate text-secondary me-1" aria-hidden="true"></i>@(Model.Value.CertificationName ?? T["Unknown certification"].Value)</span>
+@foreach (var role in requirement.Roles)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Role"]"><i class="fa-solid fa-user-tag text-secondary me-1" aria-hidden="true"></i>@role</span>
+}
+@if (!string.IsNullOrEmpty(requirement.AudienceName))
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Audience"]"><i class="fa-solid fa-users text-secondary me-1" aria-hidden="true"></i>@requirement.AudienceName</span>
+}
+<span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Due"]"><i class="fa-solid fa-calendar-day text-secondary me-1" aria-hidden="true"></i>@due</span>
+@if (!requirement.Enabled)
+{
+    <span class="badge ta-badge fw-normal" data-bs-toggle="tooltip" title="@T["Status"]"><i class="fa-solid fa-ban text-warning me-1" aria-hidden="true"></i>@T["Disabled"]</span>
+}

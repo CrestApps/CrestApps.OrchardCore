@@ -1,16 +1,11 @@
+using CrestApps.OrchardCore.Core.Security;
 using CrestApps.OrchardCore.Fulfillment.Core.Models;
 using CrestApps.OrchardCore.Fulfillment.Core.Services;
 using CrestApps.OrchardCore.Shipping;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
-using OrchardCore;
 using OrchardCore.Notifications;
 using OrchardCore.Notifications.Models;
-using OrchardCore.Security;
-using OrchardCore.Security.Permissions;
-using OrchardCore.Security.Services;
-using OrchardCore.Users;
 
 namespace CrestApps.OrchardCore.Fulfillment.Services;
 
@@ -58,17 +53,15 @@ public sealed class FulfillmentNotificationHandler : IFulfillmentRequestHandler
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var notifications = _serviceProvider.GetService<INotificationService>();
-        var userManager = _serviceProvider.GetService<UserManager<IUser>>();
-
-        if (notifications is null || userManager is null)
+        if (_serviceProvider.GetService<INotificationService>() is not { } notifications)
         {
             return;
         }
 
         var partner = _providers.FirstOrDefault(provider => provider.Name == request.ProviderName)?.DisplayName.Value ?? request.ProviderName;
 
-        foreach (var user in await GetRecipientsAsync(userManager))
+        // The people allowed to ship orders: administrators, and every role granted the permission.
+        foreach (var user in await PermissionHolders.ListUsersAsync(_serviceProvider, ShippingPermissions.FulfillOrders))
         {
             await notifications.SendAsync(user, new NotificationMessage
             {
@@ -80,46 +73,5 @@ public sealed class FulfillmentNotificationHandler : IFulfillmentRequestHandler
                 ReferenceId = request.ItemId,
             }, cancellationToken);
         }
-    }
-
-    private async Task<IReadOnlyList<IUser>> GetRecipientsAsync(UserManager<IUser> userManager)
-    {
-        // The people allowed to ship orders: administrators, and every role granted the permission.
-        var permission = ShippingPermissions.FulfillOrders;
-        var names = new HashSet<string>(StringComparer.Ordinal) { permission.Name };
-
-        foreach (var implying in permission.ImpliedBy ?? [])
-        {
-            names.Add(implying.Name);
-        }
-
-        var roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { OrchardCoreConstants.Roles.Administrator };
-
-        if (_serviceProvider.GetService<IRoleService>() is { } roleService)
-        {
-            foreach (var role in await roleService.GetRolesAsync())
-            {
-                if (role is Role editable && editable.RoleClaims?.Any(claim => claim.ClaimType == Permission.ClaimType && names.Contains(claim.ClaimValue)) == true)
-                {
-                    roles.Add(role.RoleName);
-                }
-            }
-        }
-
-        var ids = new HashSet<string>(StringComparer.Ordinal);
-        var users = new List<IUser>();
-
-        foreach (var role in roles)
-        {
-            foreach (var user in await userManager.GetUsersInRoleAsync(role))
-            {
-                if (await userManager.GetUserIdAsync(user) is { Length: > 0 } id && ids.Add(id))
-                {
-                    users.Add(user);
-                }
-            }
-        }
-
-        return users;
     }
 }

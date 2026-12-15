@@ -79,7 +79,7 @@ public sealed class BookingCapacityTests
     [Fact]
     public async Task ALine_IsPricedForItsPeople_AndCantBeBoughtBeyondWhatsLeft()
     {
-        var handler = new BookingCartLineHandler(CreateCapacity(), new PassThroughStringLocalizer<BookingCartLineHandler>());
+        var handler = new BookingCartLineHandler(CreateCapacity(), new BookingPricing([], Mock.Of<Microsoft.AspNetCore.Http.IHttpContextAccessor>()), new PassThroughStringLocalizer<BookingCartLineHandler>());
         var item = new ContentItem { ContentItemId = "tour", DisplayText = "Tour" };
 
         item.Weld(new BookingPart

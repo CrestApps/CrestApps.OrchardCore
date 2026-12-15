@@ -39,6 +39,7 @@ internal sealed class UpdateCalendarEventTool : CalendarAIToolBase
         "description": { "type": "string", "description": "The description. An empty text clears it." },
         "status": { "type": "string", "enum": ["Confirmed", "Tentative", "Cancelled"], "description": "Confirming a tentative event needs the right to manage its calendar. Prefer cancelCalendarEvent to cancel." },
         "transparency": { "type": "string", "enum": ["Busy", "Free"], "description": "Whether the event makes the attendees busy." },
+        "capacityUnits": { "type": "integer", "minimum": 1, "description": "How many places the event takes of a calendar that limits overlapping events and of each room or equipment calendar it books, such as 3 desks of an office. Usually 1." },
         "visibility": { "type": "string", "enum": ["Default", "Public", "Private"], "description": "Private events show only as busy time to people who can only read the calendar." },
         "color": { "type": "string", "description": "A #rrggbb color for this event. An empty text uses the calendar's color." },
         "categoryId": { "type": "string", "description": "A category ID from listCalendarCategories. An empty text removes the category." },
@@ -142,7 +143,13 @@ internal sealed class UpdateCalendarEventTool : CalendarAIToolBase
             Description = CalendarToolSupport.ReadRaw(arguments, "description"),
             Status = Read(arguments, "status"),
             Transparency = Read(arguments, "transparency"),
+            CapacityUnits = CalendarToolSupport.ReadInt(arguments, "capacityUnits"),
         };
+
+        if (input.CapacityUnits < 1)
+        {
+            return ("capacityUnits must be at least 1.", null);
+        }
 
         if (input.Title is { Length: 0 })
         {

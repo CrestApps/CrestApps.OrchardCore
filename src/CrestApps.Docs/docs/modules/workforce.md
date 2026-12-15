@@ -181,6 +181,8 @@ With Pay Setup on, `TimeOffPayoutPayInputSource` (source kind `TimeOffPayout`) g
 
 ## Labor rules
 
+<YouTube video="workforce-labor-rules" title="Video overview of labor rules" />
+
 The **Workforce Labor Rules** feature (`CrestApps.OrchardCore.Workforce.LaborRules`) registers its services with `AddWorkforceLaborRulesCore()`, and adds the index tables, the admin screens, the permissions and the `WorkforceLaborRules` recipe step.
 
 **The catalog.** A rule is an `ILaborRule` registered with `services.AddLaborRule<TRule>()`: a `Key`, a `DisplayName` and `Description`, typed `Parameters` (`LaborRuleParameter`: name, label, `LaborRuleParameterKind` and a default written invariantly), `RecordsOnly` for a rule with no enforcement, and `EvaluateAsync(LaborRuleEvaluationContext, LaborRuleInstance)`, which calls `context.Report(...)` for each violation. The context holds the worker, the team, its time zone, the rule set, now, the worker's shifts in start order (`IsCandidate` for the ones being checked; each with its day, UTC times, paid and break minutes and required skills), the changes being made (`LaborRuleChange`) and the worker's approved time off. The built-in rules are listed in `LaborRuleKeys`: `MaxHoursPerDay`, `MaxHoursPerWeek`, `MinHoursPerWeek`, `MinRest`, `MaxConsecutiveDays`, `DaysOffPerWeek`, `MaxShiftLength`, `MinShiftLength`, `Breaks`, `MinorLimits`, `SkillsRequired`, `NoWorkDuringTimeOff`, `ScheduleNotice`, `Overtime` and `PredictabilityPay` (records only).
@@ -268,6 +270,8 @@ The **Workforce Time Clock** feature (`CrestApps.OrchardCore.Workforce.TimeClock
 
 ## My Work portal
 
+<YouTube video="workforce-my-work" title="Video overview of the My Work portal" />
+
 The **Workforce My Work Portal** feature (`CrestApps.OrchardCore.Workforce.Portal`) registers its services with `AddWorkforcePortalCore()`. Its pages are admin pages under `Admin/my-work` (`MyWorkController`, `MyTimeController` and `MyTeamController`, and the pages other modules add through `IMyWorkLinkProvider`), in the admin theme with a breadcrumb, listed in the **My Work** admin menu (`PortalAdminMenu`, built from `MyWorkPortal.NavAsync`, so a worker sees only their pages and a manager also sees Approvals and Who's working). They are allowed by the `UseWorkforcePortal` permission, which the Authenticated role has by default. `WorkerAdminAccessAuthorizationHandler` grants `AccessAdminPanel` to a signed-in user with a staff record that isn't terminated and `UseWorkforcePortal`, so workers need no admin role; every other admin page still checks its own permission. `my-work/{**path}` redirects to the same page under `Admin/my-work`, so older links and notifications keep working. A headless site builds its own worker front end on the same services and the Workforce APIs. A user is a worker when `IStaffMemberManager.FindByUserIdAsync` (Staff) finds their user id. The time off page needs `RequestTimeOff` (Authenticated by default) and the Time Off feature.
 
 **Notifications.** Services tell workers about changes through `IWorkforceNotifier` with a `WorkforceNotification` (worker, `WorkforceNotificationKind`, title, body and the portal page it opens). Without the portal the notifier does nothing. With it, the notifier delivers to every `IWorkforceNotificationChannel`: the inbox (`Inbox`, which can't be turned off; `IWorkforceInbox` pages it and marks it read), web push (`Push`) and, with the Email feature, email (`Email`), skipping the channels and kinds the worker turned off in their `WorkerPortalSettings` (kept in the worker's properties), and every channel but the inbox during their quiet hours (`QuietStart` to `QuietEnd`, in the worker's time zone, past midnight when the end is before the start; `IsQuiet`). A failing channel is logged and the others still run. Other modules add channels, such as SMS. What sends notifications:
@@ -347,6 +351,8 @@ The `workforce-sample` recipe uses every step; it is a starting point to copy.
 
 ## Events, workflows and AI tools
 
+<YouTube video="workforce-reports-and-automation" title="Video overview of Workforce reports and automation" />
+
 Services raise events through `IWorkforceEvents` after saving, named in `WorkforceEvents` (`WorkforceTimeOffRequestedEvent`, `WorkforceSchedulePublishedEvent`, `WorkforcePunchedInEvent`, `WorkforceAttendanceExceptionRaisedEvent`, `WorkforceTimesheetApprovedEvent` and the rest), with an input of `WorkerId`, `TeamId` and the record's ids. Every change to a published schedule, from a republish, a trade, a claim, time off or a manager on the shift's page, raises `WorkforceShiftAssignedEvent` (added, or an open shift filled), `WorkforceShiftRemovedEvent` or `WorkforceShiftChangedEvent` (moved, reassigned, swapped, breaks) from its `ScheduleChange` (`ShiftChangeEvents`, an `IScheduleChangeHandler`), with the shift key, kind, times before and after, the previous worker, the reason and who asked. A waitlisted request that gets a place raises `WorkforceTimeOffWaitlistPromotedEvent`, and a shift with nobody offered to the team, on its own or by a publish, raises `WorkforceOpenShiftPostedEvent`. Without Workflows nothing hears them; with it, `WorkflowWorkforceEvents` starts the workflows that begin with the event's activity (`IWorkflowManager.TriggerEventAsync`, correlated by the record's id). Each event activity can be limited to some teams. Replace `IWorkforceEvents` to send them elsewhere.
 
 The AI tools (`workforceWhoIsWorking`, `workforceMySchedule`, `workforceTimeOffBalance`, `workforceRequestTimeOff`, `workforceFindCover`, `workforceExplainViolations`) are registered with `AddCoreAITool` when the Orchard Core AI Agent feature is on, each with its feature. They read the signed-in user from the request and use the same permission and scope checks as the admin; a person who manages no team gets an answer saying so.
@@ -368,6 +374,8 @@ The `Workforce` report data source (`WorkforceReportDataSource`) holds the `IWor
 The **Workforce API** feature maps `api/workforce/v1` with the API authentication scheme. Under `me`: `GET me`, `GET me/schedule?from=&days=`, `GET me/balances`, `GET me/time-off`, `POST me/time-off`, `GET me/clock`, `POST me/punch` and `GET me/timesheet?date=`. For the teams the caller manages: `GET teams`, `GET workers?teamId=`, `GET shifts?teamId=&from=&to=` (up to 62 days), `GET time-off/requests`, `POST time-off/requests/{id}/approve` and `/decline`, `POST punches` (Edit punches; `source` may be `Api`, `ContactCenter`, `Kiosk` or `Manager`), `GET timesheets` and `POST timesheets/{id}/approve`. A punch is recorded once per `Idempotency-Key` header; a refused one answers 400 with the reasons.
 
 ## Permissions
+
+<YouTube video="workforce-roles-and-permissions" title="Video overview of roles and permissions for Workforce" />
 
 | Permission | Allows |
 | --- | --- |

@@ -738,7 +738,7 @@ suite has passed:
 | Workflow | When | What |
 | --- | --- | --- |
 | PR - CI | Every push to a pull request (not documentation-only changes) | Linux: build with warnings as errors, unit, feature activation, integration and JavaScript suites |
-| Full - CI | Every merge queue group; a pull request labelled `full-ci` (and every push while the label is on); an approved review; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
+| Full - CI | Every merge queue group (documentation-only groups and groups labelled `skip-full-ci` skip the suites); a pull request labelled `full-ci` (and every push while the label is on); an approved review; a manual run | Windows and Linux: the same jobs. Plus the Telephony browser tests and the Contact Center distributed tests (Redis and PostgreSQL) |
 | Main - CI | Every push to `main` or `release/**` | Everything above, on both operating systems |
 
 Pull requests into `main` merge through the merge queue ("Merge when ready", or `gh pr merge --squash --auto`), set up
@@ -747,6 +747,20 @@ its plain pull request rule and Release - CI runs every suite before publishing.
 Full - CI on the pull request combined with the latest `main`, and merges only when its required `Merge gate` check
 and `Test building assets` pass, which takes about 20 minutes. Add the `full-ci` label to find Windows or long-suite
 failures before queueing instead of in the queue.
+
+Two cases skip the suites in the queue, decided by `.github/workflows/classify_changes.yml`:
+
+- **Documentation only.** When every file in the group is under `src/CrestApps.Docs/`, under `docs/`, `mkdocs.yml`, or
+  a Markdown file at the root of the repository or of `.github/`, nothing is built or tested. If the documentation site
+  changed, Validate Documentation runs once more on the group, and the group merges in a couple of minutes. Markdown
+  under `src/` (AI templates), `tests/` and `.agents/` is not documentation: it still runs everything.
+- **The `skip-full-ci` label.** When every pull request in the group carries it, the suites are skipped and the pull
+  request merges as soon as the queue reaches it. Use it for an urgent fix or a change the suites cannot affect. The
+  pull request still ran PR - CI on Linux, and Main - CI runs every suite after the merge, so a failure shows up
+  there. Only people with triage access can add the label.
+
+To bypass the queue entirely, a repository admin must be a bypass actor on the "Merge queue for main" ruleset; GitHub
+then offers "Merge without waiting for requirements to be met".
 
 ---
 

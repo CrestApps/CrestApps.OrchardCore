@@ -16,13 +16,18 @@ Every mailing list e-mail and every Marketing campaign e-mail ends with an unsub
 
 <AskYourAdmin />
 
+<YouTube video="email-preferences-page" title="Video of the e-mail preferences page: leaving a list, choosing lists, and stopping all marketing e-mail" />
+
 ## What the person sees
+
+<YouTube video="email-preferences-page" title="Video of leaving a list and choosing lists on the e-mail preferences page" start={75} end={158} />
+
 
 Opening the page changes nothing. The person must click a button, so an e-mail security scanner that opens every link unsubscribes nobody.
 
 | The link came from | The page asks | Buttons |
 | --- | --- | --- |
-| A mailing list e-mail | *Unsubscribe from Weekly news?* | **Unsubscribe** leaves that list. **Stop All Marketing E-mail** leaves every list and stops all your marketing. |
+| A mailing list e-mail | *Unsubscribe from Weekly News?* | **Unsubscribe** leaves that list. **Stop All Marketing E-mail** leaves every list and stops all your marketing. |
 | A Marketing campaign e-mail | *Unsubscribe from all marketing e-mail?* | **Unsubscribe** stops all your marketing. |
 | A list that was deleted since | *Unsubscribe from our marketing e-mail?* | **Stop All Marketing E-mail**. |
 | A messaging broadcast, or an e-mail your automation sent first | *Unsubscribe from our e-mail?* | **Unsubscribe** stops all your e-mail to the address, and ticks **Do not email** on every contact that holds it. |
@@ -31,13 +36,17 @@ After leaving one list, the page offers **Stop All Marketing E-mail** too.
 
 Below the buttons, **Your Subscriptions** lists every mailing list the address is on, and the lists you offer to everyone (**Show on the e-mail preferences page**), each with a switch. The person turns lists on or off and clicks **Save Preferences**. Turning a list off leaves the others as they are. Turning one on signs them up, and a list that asks people to confirm sends its confirmation e-mail first.
 
+After **Save Preferences** the page says what happened: *Your preferences are saved.*, then, for a list that asks people to confirm, *We sent an e-mail to ...: confirm it to get ... again.*, and, for a list that could not be turned on, that it can't be turned on for the address. Under the switch of a list that waits for its confirmation, the hint reads *Waiting for you to confirm by the e-mail we sent.*
+
 When the person stops all marketing, the page tells them that e-mails they asked for, such as order and account notices, still come.
 
-## What "Stop all marketing e-mail" does
+## What "Stop All Marketing E-mail" does
+
+<YouTube video="email-preferences-page" title="Video of stopping all marketing e-mail" start={158} end={219} />
 
 - The person leaves every mailing list, also lists kept at an outside service such as Mailchimp.
 - No Marketing campaign goes to the address.
-- If they are a store customer, their **Send me news and offers** box is unticked.
+- If they are a store customer, their box is unticked: **Send me news and offers** on the customer's own account page, **Accepts marketing** on the customer's record in the admin.
 - The site keeps the request for the address, even when the person is not a customer or a contact, and even after you erase their data for a privacy request.
 - Order notices, replies to their questions and other e-mails they asked for still come. A CRM contact's **Do not email** box is not ticked.
 
@@ -49,6 +58,12 @@ The page also accepts the one-click unsubscribe that mail apps such as Gmail sen
 
 ## When the link doesn't work
 
+<YouTube video="email-preferences-page" title="Video of a link that does not work any more" start={219} end={243} />
+
 A link works for about 400 days. An old or damaged link shows *This link doesn't work any more.* and asks the person to use the link in a newer e-mail.
 
 The links need your site's base URL (**Settings** → **General**). Without it, mailing list e-mails and Marketing campaigns don't go out.
+
+## Moving opt-outs to another site
+
+The site keeps the request to stop marketing for each address. With Deployment on, a deployment plan has a step **Address opt-outs** (category **Communication**) that exports all of them, so a site you move to can honor them from the first day. The opt-outs hold e-mail addresses and phone numbers: add the step only for a site you trust.
