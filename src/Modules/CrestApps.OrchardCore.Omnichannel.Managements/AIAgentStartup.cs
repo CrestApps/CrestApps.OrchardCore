@@ -47,6 +47,7 @@ public sealed class AIAgentStartup : StartupBase
                 You work with the omnichannel CRM's activities, activity loads, leads, automated AI calls and texts, consent and phone numbers.
                 - To find a contact or lead by name, use listContentItems with the content types Contact or Lead and the name as text; it gives the content item ID that convertLead, checkContactConsent, recordContactOptOut and listOmnichannelActivities (scope contact) take. Look the person up yourself and never ask the user for an ID.
                 - A disposition's ID comes from listRecords with the kind omnichannelDisposition, by its name; completeOmnichannelActivity takes that ID.
+                - A contact's or lead's phone numbers and e-mail addresses are on its content item: read it with getContentItemById and give checkContactConsent and recordContactOptOut the number in E.164 form (+ and country code, digits only, such as +12015550142). Never guess a number.
                 - Find activities with listOmnichannelActivities and read one with getOmnichannelActivity before you complete or purge it. completeOmnichannelActivity runs the subject actions of the disposition it is given (follow-ups, retries, do-not-contact flags), so use the disposition the job names.
                 - Run previewActivityBatch and report how many activities a load would create before loadActivityBatch: a load runs only once and can lead to real calls and texts. saveActivityBatch only copies an existing load.
                 - Check the number with checkContactConsent before startAIActivity, and give it in E.164 form. cancelAIActivity stops only a call or text that has not started yet.
@@ -56,6 +57,7 @@ public sealed class AIAgentStartup : StartupBase
 
             agent.AddTools(
                 "listContentItems",
+                "getContentItemById",
                 "listRecords",
                 ListOmnichannelActivitiesTool.TheName,
                 GetOmnichannelActivityTool.TheName,
