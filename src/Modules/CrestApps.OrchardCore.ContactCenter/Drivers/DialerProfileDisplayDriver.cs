@@ -100,6 +100,7 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
             MaxAttempts = profile.MaxAttempts,
             RetryDelayMinutes = profile.RetryDelayMinutes,
             AnsweringMachineDetection = profile.AnsweringMachineDetection,
+            AnsweringMachineDetectionSeconds = profile.AnsweringMachineDetectionSeconds > 0 ? profile.AnsweringMachineDetectionSeconds : DialerAbandonment.DefaultAnsweringMachineDetectionSeconds,
             RingTimeoutSeconds = profile.RingTimeoutSeconds > 0 ? profile.RingTimeoutSeconds : DialerAbandonment.DefaultRingTimeoutSeconds,
             PreviewOfferTimeoutSeconds = profile.PreviewOfferTimeoutSeconds > 0 ? profile.PreviewOfferTimeoutSeconds : DialerProfile.DefaultPreviewOfferTimeoutSeconds,
             CallerId = profile.CallerId,
@@ -162,6 +163,7 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
             model.MaxAttempts = viewModel.MaxAttempts;
             model.RetryDelayMinutes = viewModel.RetryDelayMinutes;
             model.AnsweringMachineDetection = viewModel.AnsweringMachineDetection;
+            model.AnsweringMachineDetectionSeconds = viewModel.AnsweringMachineDetectionSeconds;
             model.RingTimeoutSeconds = viewModel.RingTimeoutSeconds;
             model.PreviewOfferTimeoutSeconds = viewModel.PreviewOfferTimeoutSeconds;
             model.CallerId = viewModel.CallerId;
@@ -226,6 +228,7 @@ internal sealed class DialerProfileDisplayDriver : DisplayDriver<DialerProfile>
         profile.MaxAttempts = model.MaxAttempts;
         profile.RetryDelayMinutes = model.RetryDelayMinutes;
         profile.AnsweringMachineDetection = model.AnsweringMachineDetection;
+        profile.AnsweringMachineDetectionSeconds = model.AnsweringMachineDetectionSeconds;
         profile.RingTimeoutSeconds = model.RingTimeoutSeconds;
         profile.PreviewOfferTimeoutSeconds = model.PreviewOfferTimeoutSeconds;
         profile.CallerId = model.CallerId?.Trim();
