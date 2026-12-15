@@ -16,6 +16,10 @@ The **Accounts B2B** feature sells to businesses. The business is an [account](a
 
 <YouTube video="b2b-accounts" title="Video overview of business accounts: turning on business buying, payment terms, the buyer's checkout and what the account owes" />
 
+One business order from approval to payment on account:
+
+<YouTube video="company-approvals" title="Video of one business order: asking for approval, approving it, paying on account" />
+
 ## Model
 
 The feature's migration defines `B2BAccountPart` and adds it to the `Account` type at position 10. Another account type can be given the part by hand.

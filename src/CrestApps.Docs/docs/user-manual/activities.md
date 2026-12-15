@@ -21,8 +21,6 @@ An **activity** is one piece of work for one contact: a call to make, a text to 
 
 <YouTube video="omnichannel-activities" title="Video of the activity list, its local times and its filters" start={46} end={90} />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of an agent opening their activity list, completing an activity and picking a disposition" start={532} end={555} />
-
 **Interaction Center** → **Activities** lists the manual activities assigned to you that are not started yet, with the activity scheduled furthest ahead first. Each row shows the contact, the number or address, the channel, the attempt number, when it is scheduled, and the contact's **current local time**, so you know whether it is a good time to call. From the second attempt on, it also shows the disposition the previous attempt ended with, such as **No Answer**. Hover over the local time to see the contact's full local date and time zone.
 
 Each row also says who will handle the activity: whether it is **Manual** or **Automated (AI)** work and where it came from (for example *Automatic*, *Preview dialer*, *Callback* or *Inbound*), the **AI profile** that will hold an automated conversation, the **dialer profile** that will dial it, its **campaign**, and the user it is **assigned to**. Badges only appear when the activity has that information. Hover over a badge to see what it stands for.
@@ -58,9 +56,7 @@ If the activity is already finished, you are sent back to where you came from wi
 
 ## Create activities by hand from a contact
 
-Open the contact (**Interaction Center** → **Contacts**, then **List Activities**) and use **Add Activity**. This screencast schedules an outbound call and then logs an inbound call for the same contact:
-
-<YouTube video="contact-center-agent-walkthroughs" title="Video of opening a contact, scheduling an outbound activity and logging an inbound call whose disposition schedules a follow-up" start={424} end={475} />
+Open the contact (**Interaction Center** → **Contacts**, then **List Activities**) and use **Add Activity**.
 
 ### Schedule an outbound activity
 
@@ -88,9 +84,15 @@ The activity is saved as completed by you, and the subject flow runs at once. It
 
 If no inbound subject exists yet, the page says so and you cannot log the call. Ask your administrator to [create one](subjects.md).
 
-If the caller is not in the system yet, create the contact first, then log the call. In this screencast the search finds nobody, so the agent creates a *Customer* contact with the caller's name and cell number, then logs the call on it:
+If the caller is not in the system yet, create the contact first, then log the call. The video below creates a contact with a name and a cell number:
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of searching for an unknown caller, creating the contact and logging the inbound call" start={478} end={529} />
+<YouTube video="omnichannel-contacts" title="Video of creating a contact with a name and a cell number, the first step when the caller is not in the system yet" start={103} end={152} />
+
+## Ask an assistant
+
+<YouTube video="ai-agents-crm-and-customer-service" title="Video of working the day's activities by chat" start={120} end={176} />
+
+With **Orchard Core AI Agent** on, the **CRM Agent** lists the activities due today, completes one with a disposition and a note, converts a lead and records an opt-out. Tick it on the profile; the role needs **Access AI agent - CRM Agent**. Completing an activity asks you to click **Allow** first.
 
 ## Other actions on a contact's activities
 

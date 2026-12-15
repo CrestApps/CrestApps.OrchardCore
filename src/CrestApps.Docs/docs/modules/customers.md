@@ -17,7 +17,7 @@ user_manual:
 
 The **Customers** feature keeps a record of everyone who buys from the store: a person or a business, with an account or as a guest. Orders, transactions and subscriptions can point at one customer, whatever later happens to the account.
 
-<YouTube video="customers-companies" title="Narrated video overview of the Customers and Companies modules" />
+<YouTube video="customers-companies" title="Video overview of the Customers module" />
 
 ## Customers and users
 
@@ -234,6 +234,12 @@ The **Customers API** feature (`CrestApps.OrchardCore.Customers.Api`) maps into 
 - With Store Credit or Loyalty Points and the Checkout API on, `checkout/{id}/store-credit` and `checkout/{id}/points`, for signed-in buyers.
 
 See [Commerce API](commerce-api.md) for the endpoints, the conventions they share, and how apps sign in, and [Headless commerce API](../user-manual/commerce/headless-api.md) in the User Manual for setting it up in the admin.
+
+## Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Customer Agent about a customer" start={121} end={164} />
+
+The **Customer Agent** shows a customer's profile, addresses and recent orders, adds an address, and handles privacy requests. Tick it on the profile; the role needs **Access AI agent - Customer Agent**.
 
 ## Admin
 

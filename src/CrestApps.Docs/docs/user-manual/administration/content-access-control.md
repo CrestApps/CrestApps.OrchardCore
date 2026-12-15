@@ -18,8 +18,6 @@ Content Access Control lets an editor say, on each content item, which roles may
 
 <YouTube video="content-access-control" title="Video overview of restricting content by role" />
 
-<YouTube video="site-administration-walkthroughs" title="Video of the Restrict content setting and the improved role selector picking roles on a page" start={75} end={102} />
-
 ## How it works
 
 The restriction uses the **Role Picker** part from [Roles and Permissions](roles.md#let-editors-pick-roles-on-a-content-item). When the part's **Restrict content?** setting is on:

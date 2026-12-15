@@ -8,6 +8,10 @@ user_manual:
 
 Logic uses the shared [Conditions](../content-fields.md) model (`ConditionRule`, with nested groups and the full operator list) and Orchard Core's data pipeline formula language. The server decides on every page post; the browser only spares a round trip.
 
+<YouTube video="surveys-logic" title="Video overview of survey logic: showing questions, choices and pages by rule, formulas, required and read-only rules, branches and the Logic Overview" />
+
+<YouTube video="surveys-variables-quotas-and-pools" title="Video overview of survey variables, quotas, random question order and question pools" />
+
 ## Visibility
 
 Pages, questions and choices carry a `SurveyVisibility`: `Always`, `ShowWhen` or `HideWhen` with a rule, plus an optional `Formula` that must also hold (evaluated on the server only).

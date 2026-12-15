@@ -18,7 +18,7 @@ Each item is written with its owner's user name, and share links are never expor
 
 ## Import with the `ReportDesigns` recipe step
 
-<YouTube video="report-builder-administration" title="Video of importing reports with Package Import" start={102} end={145} />
+<YouTube video="report-builder-administration" title="Video of moving reports to another site with a deployment plan and Package Import" start={159} end={217} />
 
 To import a file that holds the step, open **Tools** → **Deployments** → **JSON Import** and paste the JSON, or **Package Import** and choose the file (a `.json` or `.zip` file). Importing the same file again replaces the same reports.
 

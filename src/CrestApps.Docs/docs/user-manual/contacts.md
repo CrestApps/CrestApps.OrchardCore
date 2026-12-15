@@ -21,8 +21,6 @@ A **contact** is the person you call or text. Contacts are ordinary content item
 
 <YouTube video="omnichannel-contacts" title="Video overview of omnichannel contacts" />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of creating a contact, finding it by phone number, and opening its activities" start={325} end={370} />
-
 ## Set up the contact type (once)
 
 <YouTube video="omnichannel-contacts" title="Video of the contact type and its part settings" start={56} end={103} />
@@ -43,10 +41,6 @@ An administrator with the **Edit content types** permission usually does this on
 The part adds a fixed **Contact methods** list to the contact, where phone numbers and email addresses are stored. Dialers, loads, imports and exports always read numbers from this list, so do not remove or rename it. A phone number is saved in international format together with its country, so the right country flag shows when you edit it again.
 
 Every number in the list counts when someone calls or texts in: a contact who calls from their work number, or from a second cell number, is shown as that contact rather than as an unknown caller. A **Do not call** or **Do not SMS** on one contact also stops any other contact or lead that has the same number, whatever type each saved it as.
-
-The screencast below creates a *Lead* type with the **Omnichannel Contact** and **Title** parts, then adds a lead with a time zone and a cell phone number:
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a contact content type and a contact item" start={612} end={656} />
 
 ## Create a contact
 
@@ -94,8 +88,6 @@ On a saved contact, the buttons at the top lead to its work:
 See [Activities](activities.md).
 
 ## Import and export contacts
-
-<YouTube video="contact-center-agent-walkthroughs" title="Video of exporting contacts to CSV, then importing a file of leads that skips a number on the Local Do Not Call Registry" start={373} end={421} />
 
 Use **Content** → **Export** to download contacts as CSV or Excel, and **Content** → **Import** to load a file of leads. See [Import and export](administration/import-and-export.md) for the general steps.
 

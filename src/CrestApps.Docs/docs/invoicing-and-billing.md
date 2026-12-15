@@ -8,6 +8,8 @@ user_manual:
 
 The invoicing and billing modules bill customers and collect what they owe. They run on their own, without the store: Invoicing depends on Transactions, Payment Terms, Taxation, Business Documents and **Commerce Foundation**, not on the **Commerce** store layer, so a site that only bills has the Commerce menu and the customer account without the store's setup guide. See [The Commerce Foundation and Commerce features](modules/commerce#the-commerce-foundation-and-commerce-features).
 
+<YouTube video="invoicing-invoices" title="Video overview of invoicing: finding, creating and issuing invoices, splitting them into payments and what issuing does" />
+
 For the admin screens, see the User Manual's [Invoicing & Billing](user-manual/invoicing-and-billing.md) section.
 
 ## Modules

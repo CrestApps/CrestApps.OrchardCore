@@ -21,8 +21,6 @@ When it is done:
 
 <YouTube video="use-case-outbound-calling-campaign" title="Video overview of running an outbound calling campaign, from the features to turn on to what each person does" />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of a live power-dial call: the agent signs in to the campaign, the dialer places the call, the record opens and the activity is completed" start={225} end={263} />
-
 ## Before you start
 
 | You need | Who sets it up |

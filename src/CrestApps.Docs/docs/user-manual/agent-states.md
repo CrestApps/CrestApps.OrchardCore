@@ -19,8 +19,6 @@ When agents are not taking work, they pick a reason from their presence menu: *L
 
 <YouTube video="contact-center-agent-states" title="Video overview of agent states: creating a reason code, the presence menu and retiring a reason code" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an agent state reason code and seeing it in the presence menu" start={392} end={417} />
-
 ## Create a reason code
 
 <YouTube video="contact-center-agent-states" title="Video of creating a reason code with a name, a state and a sort order" start={73} end={106} />

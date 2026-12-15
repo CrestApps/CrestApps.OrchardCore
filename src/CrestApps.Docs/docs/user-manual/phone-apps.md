@@ -21,8 +21,6 @@ Both apps show your site's own `/softphone` page, so the call controls are exact
 
 <YouTube video="telephony-phone-apps" title="Video of the soft phone page that both apps open" start={119} end={137} />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the soft phone window that the browser extension and Windows app open" start={81} end={104} />
-
 ## Before you start (administrator)
 
 <YouTube video="telephony-phone-apps" title="Video of turning on the Telephony Soft Phone Extension feature and finding the Use the telephony soft phone permission" start={85} end={119} />

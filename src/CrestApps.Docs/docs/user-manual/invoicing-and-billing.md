@@ -8,6 +8,8 @@ technical_manual:
 
 The invoicing and billing features bill your customers and collect what they owe. You send invoices and estimates, keep track of every balance, remind customers before and after payments fall due, charge late fees, and bill on a schedule. Customers see and pay their invoices in their account, online. You can use them on their own, without an online store, or together with the store.
 
+<YouTube video="invoicing-invoices" title="Video overview of invoicing: finding, creating and issuing invoices, splitting them into payments and what issuing does" />
+
 ## What each feature does
 
 | Feature | What it does for your business | Page |

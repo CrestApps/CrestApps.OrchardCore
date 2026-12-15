@@ -8,6 +8,8 @@ user_manual:
 
 The **Calendars** module is a calendar foundation that other modules build on. It stores calendars and their events, expands repeating events, works out free/busy time, enforces overlap limits for rooms, equipment and desks, and tells other features about changes once they are committed. What a calendar is for comes from its **calendar type**, which a feature registers in code: the module itself never switches on a type name. The admin screens are described in the [User Manual](../user-manual/calendars/calendars.md).
 
+<YouTube video="calendars-getting-started" title="Video of opening the calendar, adding events and seeing schedules" />
+
 | | |
 | --- | --- |
 | **Module** | `CrestApps.OrchardCore.Calendars` |
@@ -403,6 +405,10 @@ The admin calendar view uses its own endpoints under `Admin/api/calendars` (`occ
 The user search behind the calendar user pickers (`users/search`, route name `CalendarsUserSearch`) answers only users who hold both **Use calendars** and **Access admin panel** (`AccessAdminPanel`); anyone else, such as a signed-in storefront customer, gets `403 Forbidden`. It returns up to 30 enabled users and matches the user name. It matches and shows emails only for a caller who holds Orchard Core's **View Users** permission (`UsersPermissions.ViewUsers`, which **Manage Users** implies); others see user names only.
 
 ## AI tools
+
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent finding a free time and booking it" start={134} end={187} />
+
+The **Calendar Agent** carries these tools, and the **Calendar Setup Agent** makes calendars and appointment types; the **Calendar Agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
 
 With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They act for the signed-in person using the AI, with that person's calendar access, and refuse anonymous callers and callers without **Use calendars** (`AccessCalendars`). Without that permission, `createCalendarEvent` doesn't create the person's personal calendar either.
 

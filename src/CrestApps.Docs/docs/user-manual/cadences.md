@@ -17,7 +17,7 @@ A **cadence** is a reusable series of follow-up messages for automated SMS conve
 
 <AskYourAdmin />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a cadence with a defined message step and an AI-generated step" start={1070} end={1107} />
+<YouTube video="omnichannel-cadences" title="Video overview of cadences: building one, editing it and how it is used" />
 
 ## Create a cadence
 

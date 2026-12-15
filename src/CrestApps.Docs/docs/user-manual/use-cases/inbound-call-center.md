@@ -20,8 +20,6 @@ When it is done:
 
 <YouTube video="use-case-inbound-call-center" title="Video overview of running an inbound call center, from the features to turn on to what each person does" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of adding a voice calls entry point that routes a number's calls to a queue, with business hours and voicemail settings" start={420} end={473} />
-
 ## Before you start
 
 <YouTube video="use-case-inbound-call-center" title="Video of the features, roles and phone provider an inbound call center needs" start={65} end={107} />

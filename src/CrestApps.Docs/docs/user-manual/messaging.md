@@ -45,30 +45,34 @@ Email conversations work the same way. This video covers finding, reading, reply
 
 On an email conversation, the **Channel** filter and the envelope tab pick the email conversations out, each message shows its **Subject**, and **Show quoted text** opens the history a reply quoted. Messages the platform sends by itself, such as an auto-reply, carry an **Automatic message** badge.
 
-<YouTube video="messaging-inbox" title="Video of searching, filtering and answering a conversation" start={82} end={180} />
+<YouTube video="messaging-inbox" title="Video of searching, filtering and answering a conversation" start={83} end={227} />
 
 Open **Messaging** → **Inbox**. The left side lists your customers, most recent first; the right side shows the conversation you open. A customer who wrote on several channels appears only once, with the unread messages of all their channels added together and an icon for each channel they used.
 
 | Control | What it does |
 | --- | --- |
 | **Search** | Narrows the conversation list. |
-| **Filter** (funnel button) | **All conversations**, **My conversations**, **Favorites** or **Unassigned**, each with a count; and a channel filter when you have more than one channel. |
-| **More filters** (at the bottom of the filter menu) | Narrows the list to the conversations **Assigned to** one person (supervisors only), owned by one **Queue**, or handed off from one **Campaign**. Pick from a list and the conversations update at once. The filters you applied show as chips under the buttons, and the funnel button turns blue; click a chip to remove its filter. |
+| **Filter** (funnel button) | **All Conversations**, **My Conversations**, **Favorites** or **Unassigned**, each with a count; and a channel filter when you have more than one channel. |
+| **More Filters** (at the bottom of the filter menu) | Narrows the list to the conversations **Assigned to** one person (supervisors only), owned by one **Queue**, or handed off from one **Campaign**. Each list starts on its empty choice (*Anyone*, *Any queue*, *Any campaign*). **Campaign** lists only the campaigns that run on a messaging channel. Pick from a list and the conversations update at once. The filters you applied show as chips under the buttons, and the funnel button turns blue; click a chip to remove its filter. |
 | **Unread only** (envelope button) | Shows only the conversations nobody has read yet, within the filter and channel you picked; the list then says **Unread**. The conversation you open keeps its place in the list while you answer it. Click the button again to see every conversation. |
 | **Available** switch | *Accept routed conversations to your inbox.* Only used by queues set to routed distribution: new conversations are given only to agents who are available and have the inbox open. |
-| **New conversation** (pencil button) | Starts a conversation with a contact or a number. |
+| **New Conversation** (pencil button) | Starts a conversation with a contact or a number. |
+
+<YouTube video="messaging-inbox-filters" title="Video overview of filtering the messaging inbox: the filter menu, Assigned to, Queue and Campaign, and who sees which filter" />
+
+<YouTube video="messaging-inbox-filters" title="Video of narrowing the list with Assigned to, Queue and Campaign" start={110} end={155} />
 
 Open a conversation to read the thread. At the top:
 
 - The header shows the customer's name and their own number. When the conversation is linked to a contact or a lead, the name opens that record and a **Contact** or **Lead** badge says which it is. **Our number** under the header is the number the conversation runs on.
 - **Claim** makes you the owner and removes it from the shared inbox. Replying to a conversation nobody holds claims it for you too. Replying never takes a conversation from an agent who already holds it.
 - **Transfer** hands it to a person or back to a queue. See [Transfer a conversation](#transfer-a-conversation).
-- **Close** or **Mark spam** finishes it; **Reopen** brings it back.
+- **Close** or **Mark Spam** finishes it; **Reopen** brings it back.
 - The **channel tabs** show one icon per channel. The channel on screen is highlighted. A channel with unread messages carries a red badge with the count. A channel where the customer has an address but no conversation yet opens a new message on that channel. A channel where the customer cannot be reached is greyed out.
 
 This screencast opens the **Unassigned** view, claims a conversation, closes it (a closed conversation shows *This conversation is closed and cannot be replied to*), and reopens it:
 
-<YouTube video="messaging-inbox" title="Video of closing, marking spam and reopening a conversation" start={180} end={211} />
+<YouTube video="messaging-inbox" title="Video of closing, marking spam and reopening a conversation" start={227} end={258} />
 
 In the composer, type your reply and press **Enter** to send (**Shift+Enter** adds a line). **Insert a canned response...** fills in a [template](#templates). A counter shows the characters left when the channel has a limit. On a wide screen, the side panel on the right (hidden below about 1200 pixels of width) has the **Customer** card, which lists every contact and lead that matches the customer's address, with **View account** for a contact and **View lead** for a lead, or says that none matches. An **AI summary** of the thread appears there only after an AI conversation was handed to a person.
 
@@ -80,7 +84,7 @@ A banner above the composer warns you during the customer's **quiet hours**: out
 
 ### Know when new work arrives
 
-<YouTube video="messaging-inbox" title="Video of the badges and notices for new messages" start={243} end={271} />
+<YouTube video="messaging-inbox" title="Video of the badges and notices for new messages" start={293} end={321} />
 
 You do not have to keep the inbox open to hear about new work.
 
@@ -97,7 +101,9 @@ Browsing other admin pages does not count as being at the inbox: queues set to r
 
 The **Queue distribution** of a text entry point decides who is given a new conversation. With **Shared pool (claim to own)**, every agent of the queue sees it and the first to claim it owns it. With **Routed**, the conversation is pushed to one available agent whose inbox is open and who has the fewest conversations. If that agent does not pick it up within five minutes, it is routed to another agent; after two such re-routes it returns to the shared pool, so it is never lost.
 
-A conversation nobody owns, such as the reply to a text a workflow or a broadcast sent without naming an agent, is not handled by queue distribution. Your administrator can give those to an agent automatically with [routing rules](messaging-routing-rules.md). An agent is picked only while their **Available** switch, at the top of the inbox, is on and the **Inbox** is open.
+A conversation nobody owns, such as the reply to a text a workflow or a broadcast sent without naming an agent, is not handled by queue distribution. Your administrator can give those to an agent automatically with [routing rules](messaging-routing-rules.md). An agent is picked only while their **Available** switch, on the line under the search box at the right of the tab name, is on and the **Inbox** is open.
+
+<YouTube video="messaging-routing-rules" title="Video overview of messaging routing rules: adding a rule, when it applies, which conversations it takes, who gets it and seeing it work" />
 
 ### Send and receive attachments
 
@@ -111,11 +117,11 @@ Each channel accepts its own kinds of files. SMS takes pictures (JPEG, PNG, GIF 
 
 ### Favorites
 
-<YouTube video="messaging-inbox" title="Video of favorites and attachments" start={211} end={243} />
+<YouTube video="messaging-inbox" title="Video of favorites and attachments" start={258} end={293} />
 
 Keep the customers you message most one click away.
 
-- **Add a favorite:** open their conversation and click **Add to favorites** at the top, beside **Transfer**, or on the **Customer** card. The button then reads **Favorite**; click it again to remove them.
+- **Add a favorite:** open their conversation and click **Add to Favorites** at the top, beside **Transfer**, or on the **Customer** card. The button then reads **Favorite**; click it again to remove them.
 - **See your favorites:** click the **star button** beside the filter above the conversation list, or choose **Favorites** in the filter menu, which also shows how many you have. Each favorite shows their latest conversation; one with none yet says *No conversation yet: click to write* and opens a new message. Your favorites also appear in a row above the conversation list, and the list's search narrows them too.
 
 Your favorites are your own, up to 100 customers; other agents do not see them.
@@ -143,9 +149,9 @@ Who can transfer and to whom:
 
 ## Start a new conversation
 
-<YouTube video="messaging-inbox" title="Video of starting a new conversation" start={271} end={302} />
+<YouTube video="messaging-inbox" title="Video of starting a new conversation" start={321} end={357} />
 
-1. Click the **New conversation** (pencil) button.
+1. Click the **New Conversation** (pencil) button.
 2. Pick **From**, the number you send from (it decides the channel).
 3. In **To**, search for contacts reachable on that channel; add other numbers under **Other**, separated by commas.
 4. Write your message and click **Send**.
@@ -154,7 +160,7 @@ When **From** is an email address, **New message** also shows a **Subject** line
 
 <YouTube video="messaging-email-inbox" title="Video of starting an email conversation" start={212} end={248} />
 
-One recipient starts a conversation; several get their own private conversation each. More than one recipient needs the *Send group messages* permission and is sent as a group message in the background.
+One recipient starts a conversation; several each get the message on their own, and a conversation opens when one of them replies. More than one recipient needs the *Send group messages* permission and is sent as a group message in the background.
 
 You can also click the **Send SMS** button beside any phone field on admin pages, such as a contact's phone number. It opens the customer's existing SMS conversation, or a new message when there is none.
 

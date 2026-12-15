@@ -5,14 +5,14 @@
 var SIP = (function() {
 	// \0rolldown/runtime.js
 	var __defProp = Object.defineProperty;
-	var __exportAll = (all, no_symbols) => {
-		let target = {};
+	var __exportAll = (all, flags) => {
+		let target = Object.setPrototypeOf({}, null);
 		for (var name in all) __defProp(target, name, {
 			get: all[name],
 			enumerable: true
 		});
-		if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
-		return target;
+		if (!(flags & 1)) __defProp(target, Symbol.toStringTag, { value: "Module" });
+		return flags & 2 ? target : Object.preventExtensions(target);
 	};
 	// node_modules/sip.js/lib/version.js
 	var LIBRARY_VERSION = "0.21.1";
@@ -6138,35 +6138,35 @@ var SIP = (function() {
 			d = (d << 12 | d >>> 20) + a | 0;
 			c += (d & a | ~d & b) + k[2] + 606105819 | 0;
 			c = (c << 17 | c >>> 15) + d | 0;
-			b += (c & d | ~c & a) + k[3] - 1044525330 | 0;
+			b += (c & d | ~c & a) + k[3] - 0x3e423112 | 0;
 			b = (b << 22 | b >>> 10) + c | 0;
-			a += (b & c | ~b & d) + k[4] - 176418897 | 0;
+			a += (b & c | ~b & d) + k[4] - 0xa83f051 | 0;
 			a = (a << 7 | a >>> 25) + b | 0;
-			d += (a & b | ~a & c) + k[5] + 1200080426 | 0;
+			d += (a & b | ~a & c) + k[5] + 0x4787c62a | 0;
 			d = (d << 12 | d >>> 20) + a | 0;
-			c += (d & a | ~d & b) + k[6] - 1473231341 | 0;
+			c += (d & a | ~d & b) + k[6] - 0x57cfb9ed | 0;
 			c = (c << 17 | c >>> 15) + d | 0;
 			b += (c & d | ~c & a) + k[7] - 45705983 | 0;
 			b = (b << 22 | b >>> 10) + c | 0;
-			a += (b & c | ~b & d) + k[8] + 1770035416 | 0;
+			a += (b & c | ~b & d) + k[8] + 0x698098d8 | 0;
 			a = (a << 7 | a >>> 25) + b | 0;
-			d += (a & b | ~a & c) + k[9] - 1958414417 | 0;
+			d += (a & b | ~a & c) + k[9] - 0x74bb0851 | 0;
 			d = (d << 12 | d >>> 20) + a | 0;
 			c += (d & a | ~d & b) + k[10] - 42063 | 0;
 			c = (c << 17 | c >>> 15) + d | 0;
-			b += (c & d | ~c & a) + k[11] - 1990404162 | 0;
+			b += (c & d | ~c & a) + k[11] - 0x76a32842 | 0;
 			b = (b << 22 | b >>> 10) + c | 0;
-			a += (b & c | ~b & d) + k[12] + 1804603682 | 0;
+			a += (b & c | ~b & d) + k[12] + 0x6b901122 | 0;
 			a = (a << 7 | a >>> 25) + b | 0;
 			d += (a & b | ~a & c) + k[13] - 40341101 | 0;
 			d = (d << 12 | d >>> 20) + a | 0;
-			c += (d & a | ~d & b) + k[14] - 1502002290 | 0;
+			c += (d & a | ~d & b) + k[14] - 0x5986bc72 | 0;
 			c = (c << 17 | c >>> 15) + d | 0;
-			b += (c & d | ~c & a) + k[15] + 1236535329 | 0;
+			b += (c & d | ~c & a) + k[15] + 0x49b40821 | 0;
 			b = (b << 22 | b >>> 10) + c | 0;
-			a += (b & d | c & ~d) + k[1] - 165796510 | 0;
+			a += (b & d | c & ~d) + k[1] - 0x9e1da9e | 0;
 			a = (a << 5 | a >>> 27) + b | 0;
-			d += (a & c | b & ~c) + k[6] - 1069501632 | 0;
+			d += (a & c | b & ~c) + k[6] - 0x3fbf4cc0 | 0;
 			d = (d << 9 | d >>> 23) + a | 0;
 			c += (d & b | a & ~b) + k[11] + 643717713 | 0;
 			c = (c << 14 | c >>> 18) + d | 0;
@@ -6182,35 +6182,35 @@ var SIP = (function() {
 			b = (b << 20 | b >>> 12) + c | 0;
 			a += (b & d | c & ~d) + k[9] + 568446438 | 0;
 			a = (a << 5 | a >>> 27) + b | 0;
-			d += (a & c | b & ~c) + k[14] - 1019803690 | 0;
+			d += (a & c | b & ~c) + k[14] - 0x3cc8f82a | 0;
 			d = (d << 9 | d >>> 23) + a | 0;
-			c += (d & b | a & ~b) + k[3] - 187363961 | 0;
+			c += (d & b | a & ~b) + k[3] - 0xb2af279 | 0;
 			c = (c << 14 | c >>> 18) + d | 0;
-			b += (c & a | d & ~a) + k[8] + 1163531501 | 0;
+			b += (c & a | d & ~a) + k[8] + 0x455a14ed | 0;
 			b = (b << 20 | b >>> 12) + c | 0;
-			a += (b & d | c & ~d) + k[13] - 1444681467 | 0;
+			a += (b & d | c & ~d) + k[13] - 0x561c16fb | 0;
 			a = (a << 5 | a >>> 27) + b | 0;
 			d += (a & c | b & ~c) + k[2] - 51403784 | 0;
 			d = (d << 9 | d >>> 23) + a | 0;
-			c += (d & b | a & ~b) + k[7] + 1735328473 | 0;
+			c += (d & b | a & ~b) + k[7] + 0x676f02d9 | 0;
 			c = (c << 14 | c >>> 18) + d | 0;
-			b += (c & a | d & ~a) + k[12] - 1926607734 | 0;
+			b += (c & a | d & ~a) + k[12] - 0x72d5b376 | 0;
 			b = (b << 20 | b >>> 12) + c | 0;
 			a += (b ^ c ^ d) + k[5] - 378558 | 0;
 			a = (a << 4 | a >>> 28) + b | 0;
-			d += (a ^ b ^ c) + k[8] - 2022574463 | 0;
+			d += (a ^ b ^ c) + k[8] - 0x788e097f | 0;
 			d = (d << 11 | d >>> 21) + a | 0;
-			c += (d ^ a ^ b) + k[11] + 1839030562 | 0;
+			c += (d ^ a ^ b) + k[11] + 0x6d9d6122 | 0;
 			c = (c << 16 | c >>> 16) + d | 0;
 			b += (c ^ d ^ a) + k[14] - 35309556 | 0;
 			b = (b << 23 | b >>> 9) + c | 0;
-			a += (b ^ c ^ d) + k[1] - 1530992060 | 0;
+			a += (b ^ c ^ d) + k[1] - 0x5b4115bc | 0;
 			a = (a << 4 | a >>> 28) + b | 0;
-			d += (a ^ b ^ c) + k[4] + 1272893353 | 0;
+			d += (a ^ b ^ c) + k[4] + 0x4bdecfa9 | 0;
 			d = (d << 11 | d >>> 21) + a | 0;
-			c += (d ^ a ^ b) + k[7] - 155497632 | 0;
+			c += (d ^ a ^ b) + k[7] - 0x944b4a0 | 0;
 			c = (c << 16 | c >>> 16) + d | 0;
-			b += (c ^ d ^ a) + k[10] - 1094730640 | 0;
+			b += (c ^ d ^ a) + k[10] - 0x41404390 | 0;
 			b = (b << 23 | b >>> 9) + c | 0;
 			a += (b ^ c ^ d) + k[13] + 681279174 | 0;
 			a = (a << 4 | a >>> 28) + b | 0;
@@ -6228,33 +6228,33 @@ var SIP = (function() {
 			c = (c << 16 | c >>> 16) + d | 0;
 			b += (c ^ d ^ a) + k[2] - 995338651 | 0;
 			b = (b << 23 | b >>> 9) + c | 0;
-			a += (c ^ (b | ~d)) + k[0] - 198630844 | 0;
+			a += (c ^ (b | ~d)) + k[0] - 0xbd6ddbc | 0;
 			a = (a << 6 | a >>> 26) + b | 0;
-			d += (b ^ (a | ~c)) + k[7] + 1126891415 | 0;
+			d += (b ^ (a | ~c)) + k[7] + 0x432aff97 | 0;
 			d = (d << 10 | d >>> 22) + a | 0;
-			c += (a ^ (d | ~b)) + k[14] - 1416354905 | 0;
+			c += (a ^ (d | ~b)) + k[14] - 0x546bdc59 | 0;
 			c = (c << 15 | c >>> 17) + d | 0;
 			b += (d ^ (c | ~a)) + k[5] - 57434055 | 0;
 			b = (b << 21 | b >>> 11) + c | 0;
-			a += (c ^ (b | ~d)) + k[12] + 1700485571 | 0;
+			a += (c ^ (b | ~d)) + k[12] + 0x655b59c3 | 0;
 			a = (a << 6 | a >>> 26) + b | 0;
-			d += (b ^ (a | ~c)) + k[3] - 1894986606 | 0;
+			d += (b ^ (a | ~c)) + k[3] - 0x70f3336e | 0;
 			d = (d << 10 | d >>> 22) + a | 0;
 			c += (a ^ (d | ~b)) + k[10] - 1051523 | 0;
 			c = (c << 15 | c >>> 17) + d | 0;
-			b += (d ^ (c | ~a)) + k[1] - 2054922799 | 0;
+			b += (d ^ (c | ~a)) + k[1] - 0x7a7ba22f | 0;
 			b = (b << 21 | b >>> 11) + c | 0;
-			a += (c ^ (b | ~d)) + k[8] + 1873313359 | 0;
+			a += (c ^ (b | ~d)) + k[8] + 0x6fa87e4f | 0;
 			a = (a << 6 | a >>> 26) + b | 0;
 			d += (b ^ (a | ~c)) + k[15] - 30611744 | 0;
 			d = (d << 10 | d >>> 22) + a | 0;
-			c += (a ^ (d | ~b)) + k[6] - 1560198380 | 0;
+			c += (a ^ (d | ~b)) + k[6] - 0x5cfebcec | 0;
 			c = (c << 15 | c >>> 17) + d | 0;
-			b += (d ^ (c | ~a)) + k[13] + 1309151649 | 0;
+			b += (d ^ (c | ~a)) + k[13] + 0x4e0811a1 | 0;
 			b = (b << 21 | b >>> 11) + c | 0;
-			a += (c ^ (b | ~d)) + k[4] - 145523070 | 0;
+			a += (c ^ (b | ~d)) + k[4] - 0x8ac817e | 0;
 			a = (a << 6 | a >>> 26) + b | 0;
-			d += (b ^ (a | ~c)) + k[11] - 1120210379 | 0;
+			d += (b ^ (a | ~c)) + k[11] - 0x42c50dcb | 0;
 			d = (d << 10 | d >>> 22) + a | 0;
 			c += (a ^ (d | ~b)) + k[2] + 718787259 | 0;
 			c = (c << 15 | c >>> 17) + d | 0;
@@ -6382,7 +6382,7 @@ var SIP = (function() {
 				buf32.set(Md5.buffer32Identity);
 			}
 			dataBitsLen = this._dataLength * 8;
-			if (dataBitsLen <= 4294967295) buf32[14] = dataBitsLen;
+			if (dataBitsLen <= 0xffffffff) buf32[14] = dataBitsLen;
 			else {
 				const matches = dataBitsLen.toString(16).match(/(.*?)(.{0,8})$/);
 				if (matches === null) return;
@@ -6396,9 +6396,9 @@ var SIP = (function() {
 		}
 	};
 	Md5.stateIdentity = new Int32Array([
-		1732584193,
+		0x67452301,
 		-271733879,
-		-1732584194,
+		-0x67452302,
 		271733878
 	]);
 	Md5.buffer32Identity = new Int32Array([

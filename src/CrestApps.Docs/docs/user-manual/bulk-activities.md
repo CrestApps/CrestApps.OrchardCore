@@ -18,7 +18,7 @@ technical_manual:
 
 <AskYourAdmin />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of a manager filtering activities, reassigning two of them to another agent, and raising the urgency of every matching activity" start={720} end={767} />
+<YouTube video="omnichannel-bulk-activities" title="Video overview of managing activities in bulk: filter, reassign, change urgency and purge" />
 
 Each row shows who will handle the activity: **Manual** or **Automated (AI)** work and its source, the **AI profile** of an automated conversation, the **dialer profile** and **campaign** of dialed work, and the user it is **assigned to**.
 

@@ -22,7 +22,7 @@ When it is done:
 - when the customer asks for a person, looks like a qualified lead, or is frustrated, the AI can hand them to an agent in a queue;
 - you can read every conversation afterwards.
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of opening a contact's completed AI call and reading its transcript with Review AI conversation" start={695} end={717} />
+<YouTube video="contact-center-ai-outbound-calls" title="Video of a completed AI call on a contact and its transcript opened with Review AI conversation" start={315} end={362} />
 
 ## Before you start
 

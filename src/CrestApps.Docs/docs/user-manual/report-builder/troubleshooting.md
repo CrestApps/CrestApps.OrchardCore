@@ -19,7 +19,7 @@ This page lists the problems people most often meet in the Report Builder, and w
 
 ## Menus, data and buttons
 
-<YouTube video="report-builder-administration" title="Video of the common Report Builder problems and their fixes" start={187} end={234} />
+<YouTube video="report-builder-administration" title="Video of the common Report Builder problems and their fixes" start={262} end={309} />
 
 | Problem | What to do |
 | --- | --- |
@@ -34,6 +34,7 @@ This page lists the problems people most often meet in the Report Builder, and w
 | A recipient cannot open a share link | They must sign in with the account the link was made for: a link opens for its recipients only. A link that expired, was used as many times as allowed, or was revoked no longer opens; create a new one. |
 | You want everyone to see a report without a link | Share it with the **Anonymous** role on the **Sharing** tab. Share links are always for named people. |
 | **Edit** or **Delete** is missing on a report | You may change only your own reports, unless you have *Manage all custom reports and views*. Use **Actions** → **Clone** to make your own copy. |
+| A report opens with no data | The report is set to wait to be run (**Wait for viewers to run the report** on its **Settings** tab). Choose your filters and click **Run Report**. |
 | The export button is missing | The report's owner turned off **Let people the report is shared with export it**, or the share link does not allow export. |
 
 ## Reports that do not run

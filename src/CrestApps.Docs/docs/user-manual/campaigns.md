@@ -20,8 +20,6 @@ A **campaign** is a named push of work, such as *Spring lead drive*. Every activ
 
 <YouTube video="contact-center-campaigns" title="Video overview of campaigns and campaign groups: why they exist, creating them, giving agents the campaign, and where a campaign is used" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a campaign group and a campaign" start={960} end={998} />
-
 ## Create a campaign group (optional)
 
 <YouTube video="contact-center-campaigns" title="Video of creating a campaign group" start={57} end={80} />

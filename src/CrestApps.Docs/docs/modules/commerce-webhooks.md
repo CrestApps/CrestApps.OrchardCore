@@ -206,15 +206,15 @@ Keep the signing secret in the receiver's settings or secret store, never in a w
 
 ## Admin
 
-- **Commerce** → **Webhooks** (`commerce/webhooks`, `WebhooksAdminController`) lists the subscriptions through the `AdminList` shape, with **Add webhook**.
-- A subscription's editor sets its name, URL, whether it's on, and its events, grouped by each event's group. `IsAllowedUrl` takes an absolute `https` URL without user info, and refuses a loopback, private or link-local IP address; plain `http` only to a loopback host when the host environment is Development. Deleting a subscription deletes its deliveries. Saved, it shows the **Signing secret**, with **New secret** (`RotateSecret`).
-- **Deliveries** (`commerce/webhooks/Deliveries/{itemId}`) lists a subscription's deliveries, newest first, with a status filter, **Send again** per delivery, and **Send a test event** (`Ping`), which sends `webhook.ping` to that subscription in the request.
+- **Settings** → **Webhooks** (`WebhooksAdminController`) lists the subscriptions through the `AdminList` shape, with **Add Webhook**.
+- A subscription's editor sets its name, URL, whether it's on, and its events, grouped by each event's group. `IsAllowedUrl` takes an absolute `https` URL without user info, and refuses a loopback, private or link-local IP address; plain `http` only to a loopback host when the host environment is Development. Deleting a subscription deletes its deliveries. Saved, it shows the **Signing Secret** card, with **New Secret** (`RotateSecret`).
+- **Deliveries** (`webhooks/Deliveries/{itemId}`) lists a subscription's deliveries, newest first, with a status filter, **Send Again** per delivery, and **Send a Test Event** (`Ping`), which sends `webhook.ping` to that subscription in the request.
 
 ## Permissions
 
 | Permission | Allows |
 | --- | --- |
-| **Manage commerce webhooks** (`ManageCommerceWebhooks`) | Everything under **Commerce** → **Webhooks**, including reading the signing secrets. |
+| **Manage webhooks** (`ManageCommerceWebhooks`) | Everything under **Settings** → **Webhooks**, including reading the signing secrets. |
 
 Administrators have it by default.
 

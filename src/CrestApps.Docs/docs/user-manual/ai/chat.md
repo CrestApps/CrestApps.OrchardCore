@@ -86,7 +86,7 @@ Deleting a chat also deletes the files you attached to it.
 
 When the assistant allows it, you can attach documents or pictures and ask about them, for example "What is the cancellation fee in this contract?".
 
-<YouTube video="ai-walkthroughs" title="Video of uploading a PDF to a chat and receiving an answer that cites the file" start={133} end={201} />
+<YouTube video="ai-documents" title="Video of attaching a file to a chat with Attach files and getting an answer from it" start={179} end={208} />
 
 1. Click **Attach files** (the paperclip) above the message box, or drag files onto the message box.
 2. Each file shows as a small label while it uploads. Click the **x** on a label to remove that file.

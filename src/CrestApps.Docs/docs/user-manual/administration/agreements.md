@@ -16,16 +16,20 @@ An agreement is what you agreed with an account: a support contract with ten hou
 
 <AskYourAdmin />
 
+<YouTube video="agreements" title="Video overview of agreements: the list, adding an agreement, covered hours, the account page, copying and deleting, reports and warnings" />
+
 ## Add an agreement
 
-1. Go to **Content** → **Agreements** and select **Add agreement**, or select **New agreement** on the account's page.
+<YouTube video="agreements" title="Video of adding an agreement and its covered hours" start={96} end={180} />
+
+1. Go to **Content** → **Agreements** and select **Add Agreement**, or select **New Agreement** on the account's page.
 2. Enter a name, choose the account, the days it starts and ends (leave the end empty when it runs until canceled), the notice you want before the end and the time zone its days and months are counted in.
 3. Under **Entitlements**, add what the agreement gives (see [What an agreement gives](#what-an-agreement-gives)) and what each entry of time is rounded up to (none, 6, 15 or 30 minutes). An agreement made before entitlements shows **Covered hours** instead: a block of hours or an allowance each month.
 4. Under **Tickets**, check **Covers the account's tickets**, and choose the desks and ticket types it covers (none for all of them) and the service level of its tickets.
 5. Under **Visits**, add the recurring visits it covers, if any (see [Work Orders](../field-service/work-orders.md#recurring-visits-with-a-service-agreement)).
-6. Set the status to **Active** and select **Save**.
+6. Set the status to **Active** and select **Save**. Only an **Active** agreement is used for new work; the other statuses are **Draft**, **Paused**, **Expired** and **Canceled**.
 
-Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a draft** starts a new agreement from an existing one.
+Only a draft agreement can be deleted; cancel one that was in force instead. **Copy as a Draft** starts a new agreement from an existing one.
 
 ## Hours used and left
 
@@ -44,6 +48,8 @@ A new ticket of the account on a desk and of a type the agreement covers works u
 
 ## Reports
 
+<YouTube video="agreements" title="Video of the Agreement Usage and Agreement Burn-down reports" start={246} end={289} />
+
 Under **Reports** → **Billing & Usage**, with **View agreements with accounts and their hours**:
 
 | Report | Shows |
@@ -54,6 +60,8 @@ Under **Reports** → **Billing & Usage**, with **View agreements with accounts 
 Both show where each agreement stands on the last day you choose (today at the latest), in the period that holds that day. Choose one agreement in **Agreement** to see only it. **Account Health**, under **Reports** → **Executive**, puts each account's tickets, service levels, satisfaction and agreement hours side by side (see [Service desk reports](../service-desk/reports.md)).
 
 ## Warnings
+
+<YouTube video="agreements" title="Video of the warnings, permissions and deployment step of agreements" start={289} end={334} />
 
 The account's manager (the owner on its account team) gets a notification when an agreement has used 80% and then all of its hours, once each month for an allowance, and when it is about to end. Agreements past their end date become expired.
 

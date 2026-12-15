@@ -23,7 +23,11 @@ The **Webhooks** feature is the one outbound webhooks system of the solution. Co
 shipments) and AI (conversations, alerts) both publish through it; neither keeps subscriptions, signing or retries of
 its own.
 
-This video shows the AI side of it: adding a webhook, the AI events, the deliveries, and changing, moving and removing webhooks.
+This video shows the whole of it for commerce: adding a webhook, its events, how messages are signed and retried, and the deliveries log:
+
+<YouTube video="webhooks" title="Video of webhooks: adding one, events, signing, retries and the deliveries log" />
+
+This one shows the AI side of it: adding a webhook, the AI events, the deliveries, and changing, moving and removing webhooks.
 
 <YouTube video="ai-webhooks" title="Video of AI Webhooks: adding a webhook, the AI events, the deliveries and managing them" />
 
@@ -108,6 +112,8 @@ await _outbox.EnqueueAsync(new WebhookDirectDelivery
 [Agentic Commerce](agentic-commerce.md#order-updates) sends its UCP order webhooks (RFC 9421 signatures with the store's keys) and its ACP order webhooks (`Merchant-Signature`) this way.
 
 ### Recipes and deployment
+
+<YouTube video="webhooks" title="Video of the Webhooks features, the Manage webhooks permission and the Webhook subscriptions deployment step" start={351} end={395} />
 
 Subscriptions travel with the **Webhook subscriptions** deployment step and the `WebhookSubscriptions` recipe step. A
 subscription is matched by its `ItemId`, so running a recipe twice changes nothing. The protected secret is never

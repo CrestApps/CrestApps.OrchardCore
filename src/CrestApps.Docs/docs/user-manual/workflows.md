@@ -23,20 +23,20 @@ Workflows can react to contact center events and act on them without code. For e
 
 The steps below build a workflow that starts recording every call as soon as it connects.
 
-<YouTube video="omnichannel-workflows" title="Video of creating a workflow and opening the event picker" start={35} end={68} />
+<YouTube video="omnichannel-workflows" title="Video of creating a workflow and opening the event picker" start={35} end={64} />
 
 1. Open **Design** → **Workflows** and click **Create Workflow**. Enter a **Name** such as *Record connected calls* and click **Save**.
 2. Click **Add Event**, find **Contact Center Event** and click its **Add** button.
 3. Pick the **Event type** to react to, for example **Call connected** (leave *Any event type* to react to every event), and click **Save**.
-4. Click **Add Task**, open the **Contact Center** category (the contact center tasks, including **Send Text Message**) or **Omnichannel CRM** (**Convert Lead**), find a task such as **Start Call Recording**, and click **Add**. Fill in its fields; for the interaction, use `{{ Workflow.Input.InteractionId }}` to take it from the event. Click **Save**.
+4. Click **Add Task**, open the **Contact Center** category (the contact center tasks, including **Send Text Message**) or **Omnichannel CRM** (**Convert Lead** and **Update Contact**), find a task such as **Start Call Recording**, and click **Add**. Fill in its fields; for the interaction, use `{{ Workflow.Input.InteractionId }}` to take it from the event. Click **Save**.
 5. On the canvas, drag the task away from the event, then drag from the event's **Matched** outcome to the task to connect them.
 6. Click **Save**.
 
-<YouTube video="omnichannel-workflows" title="Video of the Contact Center Event and its Event type list" start={68} end={127} />
+<YouTube video="omnichannel-workflows" title="Video of the Contact Center Event and its Event type list" start={64} end={118} />
 
 The **Event type** list is grouped: Interaction, Activity, Routing & queues, Agent, Offer, Dialer, Callback, Call, Shared voicemail, Recording, Supervision and Secure capture. The event has two outcomes: **Matched** when the event is the type you picked (or you picked *Any event type*), and **Ignored** otherwise.
 
-<YouTube video="omnichannel-workflows" title="Video of adding a Send Text Message task and connecting it to the event" start={127} end={186} />
+<YouTube video="omnichannel-workflows" title="Video of adding a Send Text Message task and connecting it to the event" start={118} end={179} />
 
 ### Values the event passes to the workflow
 
@@ -112,6 +112,8 @@ To retry a busy line after 15 minutes from a workflow:
 
 Every Power, Progressive or Preview call that rings out now sends the text. Use `"Busy"`, `"AnsweringMachine"` or `"Disconnected"` in the condition to text on those outcomes instead. For automated (AI) calls, use **Activity disposition applied** with `input("Data").Outcome == "NoAnswer"`.
 
+<YouTube video="messaging-campaign-routing" title="Video of naming the campaign on a workflow's text" start={86} end={137} />
+
 ### Example: text a customer from the agent's own number after a call
 
 **Find Agent Numbers** looks up the numbers an agent calls and texts from and writes them to the workflow: `{{ Workflow.Output.AgentPhoneNumber }}` and `{{ Workflow.Output.AgentSmsNumber }}`. They come from the Omnichannel Address whose **Agents who dial from this number** or **Agents who text from this number** lists the agent, or else from the [default numbers](contact-center-settings.md#default-numbers). The **User name** field takes Liquid, and a user identifier or email works too. Leave it empty to get the default numbers. The task ends in **NotFound** only when it finds neither number.
@@ -134,7 +136,7 @@ Use **Update Contact** here rather than **Update Content Item**. Update Content 
 
 ## See what a workflow did
 
-<YouTube video="omnichannel-workflows" title="Video of the runs of a workflow" start={337} end={379} />
+<YouTube video="omnichannel-workflows" title="Video of the runs of a workflow" start={354} end={396} />
 
 Open the workflow's editor and click **Instances** (at the top right) to list its runs. Each run shows its status, such as **Finished**, and when it ran. Click a run to see the path it took through the workflow: **Restart** runs it again and **Delete** removes it. The workflow's **Properties** hold **Enabled**, **Single instance** and **Delete successfully completed workflows**.
 
@@ -147,10 +149,10 @@ A task only appears in the **Add Task** list when the feature it needs is on. Ev
 | Activity | Fields | Outcomes | Needs |
 | --- | --- | --- | --- |
 | **Contact Center Event** (event) | Event type | Matched, Ignored | Contact Center |
-| **Place Call or Send Message** | Activity | Done, Already Started, Failed | Contact Center |
+| **Place Call or Send Message** | Activity | Done, Already Started, Declined, Failed | Contact Center |
 | **Set Agent Presence** | User, Status, Reason | Done, Failed | Contact Center Agents |
 | **Find Agent Numbers** | User name | Done, NotFound | Contact Center and Omnichannel Channel Endpoints |
-| **Send Text Message** | From, To, Message, Agent | Done, Failed | SMS Messaging Channel |
+| **Send Text Message** | From, To, Message, Agent, Campaign | Done, Failed | SMS Messaging Channel |
 | **Update Contact** | Contact, Fields to set, Publish a draft | Done, Failed | Omnichannel Activities |
 | **Enqueue Activity** | Activity, Queue, Priority | Done, Failed | Contact Center Work Distribution |
 | **Hand Off to Live Agent** | Activity, Queue, Reason, Summary | Connected, Waiting In Queue, Callback Scheduled, Failed | Contact Center Work Distribution |
@@ -158,13 +160,13 @@ A task only appears in the **Add Task** list when the feature it needs is on. Ev
 | **Schedule Dialer Retry** | Activity, Delay in minutes | Scheduled, Exhausted, Failed | Contact Center Outbound Dialer |
 | **Start Call Recording** / **Stop Call Recording** | Interaction | Done, Indeterminate, Failed | Contact Center Call Recording |
 
-<YouTube video="omnichannel-workflows" title="Video of every outcome a task can end in" start={294} end={337} />
+<YouTube video="omnichannel-workflows" title="Video of every outcome a task can end in" start={308} end={354} />
 
 The [Leads, Accounts and Opportunities](leads-accounts-opportunities.md#automate-with-workflows) page describes the **Lead Converted** event and the **Convert Lead** task of the Omnichannel CRM feature.
 
 ### What each task does
 
-<YouTube video="omnichannel-workflows" title="Video of the settings of every contact center task" start={186} end={268} />
+<YouTube video="omnichannel-workflows" title="Video of the settings of every contact center task" start={179} end={266} />
 
 - **Place Call or Send Message** starts an automated activity right away instead of waiting for the next automatic pass. A Phone activity is dialed; an SMS activity is sent its opening message. It ends in **Already Started** when the activity was already started, so a workflow that fires twice never calls a customer twice. It does not run the checks the automatic pass runs first (opt-out, numbers not in service, do-not-call lists and the calling window), so use it only for contacts you have already cleared.
 - **Set Agent Presence** puts an agent into a status such as a break, with an optional reason. The **Status** list offers *Offline*, *Available*, *Break*, *Requested break*, *Away*, *Do not disturb*, *Meeting*, *Training* and *After-hours unavailable*. It leaves out the reserved, busy and wrap-up states, because the platform sets those itself while an agent is offered or handling work.
@@ -179,7 +181,7 @@ The [Leads, Accounts and Opportunities](leads-accounts-opportunities.md#automate
 
 ### What workflows cannot do
 
-<YouTube video="omnichannel-workflows" title="Video of workflows to start from, and what stays with people" start={379} end={412} />
+<YouTube video="omnichannel-workflows" title="Video of workflows to start from, and what stays with people" start={396} end={429} />
 
 - **Transfer a live call.** A transfer needs the agent or supervisor who asks for it, so it stays an action people take on the call.
 - **Give work to one particular agent.** Routing decides who gets work, taking presence, skills and entitlements into account. Use **Enqueue Activity** to put the work on a queue and let routing pick the agent.

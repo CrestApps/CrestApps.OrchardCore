@@ -20,8 +20,6 @@ A **disposition** is the outcome of an activity: *No answer*, *Call back*, *Lead
 
 <YouTube video="contact-center-dispositions" title="Video overview of dispositions: why they exist, creating them, outcomes, and which disposition the platform uses" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating three dispositions with descriptions" start={567} end={609} />
-
 ## Create a disposition
 
 <YouTube video="contact-center-dispositions" title="Video of creating three dispositions" start={60} end={118} />
@@ -39,6 +37,12 @@ For example, a test-drive campaign might use *Test Drive Booked*, *Call Back Lat
 After it is saved, a disposition's name cannot be changed (the edit page says *The disposition name is fixed after creation*); only its description and its other settings can. Each row of the list has an **Edit** and a **Delete** button. Deleting a disposition does not check whether a subject flow still uses it, so remove it from the flows first.
 
 A disposition only appears on an activity's Complete page when the activity's subject flow has an action for it.
+
+## Ask an assistant
+
+<YouTube video="ai-agents-crm-and-customer-service" title="Video of changing the setup by chat" start={176} end={218} />
+
+The **Omnichannel Setup Agent** lists campaigns and dispositions and adds a disposition. Tick it on the profile; the role needs **Access AI agent - Omnichannel Setup Agent**.
 
 ## Outcomes
 

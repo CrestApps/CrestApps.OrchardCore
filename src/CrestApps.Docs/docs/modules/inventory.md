@@ -130,6 +130,12 @@ With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties
 
 `ExpiredStockHoldsBackgroundTask` releases expired holds every five minutes, up to 500 per run. The cart's **Checkout** commits the order, and what it holds, before the checkout starts, and turns a concurrency conflict into *Someone else is buying the same items right now.* An item's admin page lists the orders holding it.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Inventory Agent about stock" start={162} end={214} />
+
+The **Inventory Agent** tells what is on hand, held and available to sell, adjusts the stock with your reason, moves stock between locations and works purchase orders: ask how many of a product are in stock, or to record a delivery. Tick it on the profile; the role needs **Access AI agent - Inventory Agent**.
+
 ## Reports
 
 With the [Reports](reports) feature on, **Stock on Hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.

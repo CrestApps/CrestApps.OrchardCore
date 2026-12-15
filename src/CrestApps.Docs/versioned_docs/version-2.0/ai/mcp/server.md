@@ -344,9 +344,11 @@ Resources can be exported and imported via recipes:
 
 ### Example
 
-The screencast below shows the admin chat UI interacting with content and tools through the MCP server integration.
+The video below shows a chat that calls the tools of an MCP server.
 
-<YouTube video="ai-walkthroughs" title="Video of the admin chat" start={425} end={500} />
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of a chat that calls the tools of an MCP server (recorded on a later version)" start={218} end={258} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Security considerations
 
