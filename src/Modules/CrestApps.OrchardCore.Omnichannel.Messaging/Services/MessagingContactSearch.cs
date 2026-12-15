@@ -112,6 +112,41 @@ public sealed class MessagingContactSearch
     }
 
     /// <summary>
+    /// Finds the contacts and leads whose name contains the term, on every channel, so the inbox search can match the
+    /// conversations held with them.
+    /// </summary>
+    /// <param name="term">The term the user typed.</param>
+    /// <param name="maxResults">The most contacts to return.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns>The identifiers of the matching contacts.</returns>
+    public async Task<IReadOnlyList<string>> FindContactIdsByNameAsync(string term, int maxResults, CancellationToken cancellationToken)
+    {
+        term = term?.Trim();
+
+        if (string.IsNullOrEmpty(term) || maxResults <= 0)
+        {
+            return [];
+        }
+
+        var contactTypes = (await _contactTypeProvider.GetContactContentTypesAsync(cancellationToken) ?? []).ToArray();
+
+        if (contactTypes.Length == 0)
+        {
+            return [];
+        }
+
+        var indexes = await _session.QueryIndex<ContentItemIndex>(index =>
+                index.Latest && index.ContentType.IsIn(contactTypes) && index.DisplayText.Contains(term))
+            .Take(maxResults)
+            .ListAsync(cancellationToken);
+
+        return indexes
+            .Select(index => index.ContentItemId)
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    /// <summary>
     /// Reads the term as an address on the channel, so a composer can message an address that is not in the contacts.
     /// The term must already be written the way the channel needs a typed address; it is never reshaped into one.
     /// </summary>

@@ -56,6 +56,7 @@ public sealed partial class MessagingWorkspaceBuilder
     private readonly ISession _session;
     private readonly IClock _clock;
     private readonly MessagingAttentionCountCache _attentionCountCache;
+    private readonly MessagingContactSearch _contactSearch;
     private readonly MessagingWorkspaceOptions _options;
     private readonly IStringLocalizer S;
 
@@ -80,6 +81,7 @@ public sealed partial class MessagingWorkspaceBuilder
         ISession session,
         IClock clock,
         MessagingAttentionCountCache attentionCountCache,
+        MessagingContactSearch contactSearch,
         IOptions<MessagingWorkspaceOptions> options,
         IStringLocalizer<MessagingWorkspaceBuilder> stringLocalizer)
     {
@@ -105,6 +107,7 @@ public sealed partial class MessagingWorkspaceBuilder
         _session = session;
         _clock = clock;
         _attentionCountCache = attentionCountCache;
+        _contactSearch = contactSearch;
         _options = options.Value;
         S = stringLocalizer;
     }
@@ -207,6 +210,20 @@ public sealed partial class MessagingWorkspaceBuilder
         viewModel.QueueFilter = _queueManager is null ? null : Normalize(narrowing.QueueId);
         viewModel.CampaignFilter = _campaignCatalog is null ? null : Normalize(narrowing.CampaignId);
 
+        // The search narrows the query itself, so a customer on any page of the list is found, not only one whose row
+        // is already on screen. A term too short to search keeps the list whole, and the page narrows its own rows.
+        viewModel.Search = MessagingInboxSearch.Normalize(narrowing.Search);
+        viewModel.SearchApplied = MessagingInboxSearch.IsSearchable(viewModel.Search);
+
+        IReadOnlyCollection<string> searchContactIds = [];
+        IReadOnlyCollection<string> searchAddressTerms = [];
+
+        if (viewModel.SearchApplied)
+        {
+            searchContactIds = await _contactSearch.FindContactIdsByNameAsync(viewModel.Search, MessagingInboxSearch.MaxContacts, cancellationToken);
+            searchAddressTerms = MessagingInboxSearch.AddressTerms(viewModel.Search);
+        }
+
         if (includeFilterOptions)
         {
             await PopulateFilterOptionsAsync(viewModel, scope, cancellationToken);
@@ -248,6 +265,8 @@ public sealed partial class MessagingWorkspaceBuilder
             HolderAgentId = viewModel.AgentFilter,
             QueueId = viewModel.QueueFilter,
             CampaignId = viewModel.CampaignFilter,
+            SearchContactIds = searchContactIds,
+            SearchAddressTerms = searchAddressTerms,
             Skip = skip,
             Take = take,
         };

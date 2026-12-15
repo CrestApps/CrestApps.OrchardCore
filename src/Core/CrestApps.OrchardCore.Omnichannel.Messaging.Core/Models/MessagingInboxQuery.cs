@@ -67,6 +67,18 @@ public sealed class MessagingInboxQuery
     public bool OpenOnly { get; set; }
 
     /// <summary>
+    /// Gets or sets the contacts whose name matched the inbox search. A thread with one of them as its contact matches
+    /// the search. The search is applied when this or <see cref="SearchAddressTerms"/> holds anything.
+    /// </summary>
+    public IReadOnlyCollection<string> SearchContactIds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets the text the contact's address on the channel must contain for a thread to match the inbox search:
+    /// the term as typed, and its digits alone when it reads as a phone number. At most two are used.
+    /// </summary>
+    public IReadOnlyCollection<string> SearchAddressTerms { get; set; } = [];
+
+    /// <summary>
     /// Gets or sets how many conversations to skip before the page starts.
     /// </summary>
     public int Skip { get; set; }

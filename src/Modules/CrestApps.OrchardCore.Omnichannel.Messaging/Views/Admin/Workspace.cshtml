@@ -63,7 +63,7 @@
             <div class="d-flex gap-1 align-items-center">
                 <div class="has-search flex-grow-1">
                     <i class="fa-solid fa-search form-control-feedback" aria-hidden="true"></i>
-                    <input class="form-control form-control-sm" data-inbox-search placeholder="@T["Search"]" type="search" autocomplete="off" />
+                    <input class="form-control form-control-sm" data-inbox-search placeholder="@T["Search"]" type="search" autocomplete="off" value="@inbox.Search" />
                 </div>
                 <div class="dropdown">
                     <button class="btn btn-sm @(inbox.IsNarrowed ? "btn-primary" : "btn-outline-secondary")" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="@filterLabel">
