@@ -1123,6 +1123,8 @@ The tools check the permissions of the Import and Export pages per content type:
 
 ### Report tools
 
+<YouTube video="report-builder-ai-tools" title="Video of running and exporting a report by asking the assistant" start={130} end={182} />
+
 **Available when:** `CrestApps.OrchardCore.Reports` with `CrestApps.OrchardCore.AI.Agent` on
 
 | Function | Description |
@@ -1132,9 +1134,11 @@ The tools check the permissions of the Import and Export pages per content type:
 | `runReport` | Runs a report for a period (and, for a designed report, filter values) and returns its headline numbers and tables, 200 rows per table by default, at most 1,000, and about 60,000 characters. It echoes the filters it applied (`appliedFilters`) and lists in `notApplied` any it could not apply, such as a period on a designed report with no date filter; a built-in report applies only the period. |
 | `exportReport` | Returns the download link of a CSV, Excel or PDF export with its file name. The file is built when the link is opened. |
 
-One set of tools serves every report a module registers and every designed report. A built-in report needs its own permission, and its export permission to export, as on the Reports page. A designed report must be one the user may view (its owner, the people and roles it is shared with, and **View all custom reports**), and runs with its owner's access, as on its page; exporting it needs the report to allow export or the right to change it. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked again and nothing is stored. Dates in results are in the user's or the site's time zone.
+One set of tools serves every report a module registers and every designed report. A built-in report needs its own permission, and its export permission to export, as on the Reports page. A designed report must be one the user may view (its owner, the people and roles it is shared with, and **View all custom reports**), and runs with its owner's access, as on its page; exporting it needs the report to allow export or the right to change it. A built-in report takes only a period (`from`, `to` as days in the user's time zone, or `allTime` when the report offers it): its other filters, such as an AI profile or a queue, are set on its page, because they bind from the page's form. The download link is the report page's own export address, so whoever opens it is checked again and nothing is stored. For a designed report, `exportReport` refuses a period when the report has no date filter its viewers can change, or when its date filter counts days back from today (a relative date): use `runReport` for a period, or export the report as it is. Dates in results are in the user's or the site's time zone.
 
 ### Report Builder tools
+
+<YouTube video="report-builder-ai-tools" title="Video of querying data, building, sharing and deleting reports by chat" start={182} end={340} />
 
 **Available when:** `CrestApps.OrchardCore.Reports.Builder` with `CrestApps.OrchardCore.AI.Agent` on
 
@@ -1158,6 +1162,8 @@ One set of tools serves every report a module registers and every designed repor
 The data set, query and view tools and creating a report need **Build reports and manage own custom reports and views**; changing, sharing, restoring or deleting a report or view needs **Manage all custom reports and views** on it, which its owner holds; share links also need **Share custom reports publicly and through share links**, and so does sharing with the Anonymous role; the group tools need **Manage report groups**. A report that has unpublished changes in the Report Builder is not published over: the tool names who changed it and asks to publish or discard the draft first. Every user and role a report is shared with must exist. A group is given by its path, such as `Sales / Regional`, and must exist. A share link's address holds a secret token, so `setReportShareLink` emails it to its recipients and returns only its ID, recipients and expiry; the Report Builder shows the address once. A report, view or group changed earlier in the same chat message is changed again only in the next reply, because the change is saved when the reply ends.
 
 ### Report subscription tools
+
+<YouTube video="report-builder-ai-tools" title="Video of creating, sending and deleting a report subscription by chat" start={340} end={380} />
 
 **Available when:** `CrestApps.OrchardCore.Reports.Subscriptions` with `CrestApps.OrchardCore.AI.Agent` on
 
