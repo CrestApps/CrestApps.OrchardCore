@@ -39,6 +39,9 @@ public sealed class AIAgentStartup : StartupBase
             agent.Description = S["Works with enrollments in courses for learning administrators and course staff: finds and reads enrollments, enrolls people, approves or declines requests, suspends, withdraws, reactivates, completes or extends them, completes an item for a learner, approves a completion that waits for staff, clears reviews, links courses and paths to cohorts, shows one person's learning record, lists overdue learners and learners whose access ends soon, and runs class sessions: their dates, places, cancellations, rosters and attendance. Hand it any job about who is enrolled in what, enrollment requests and changes, a person's training record, or class sessions and attendance. Pass the course, class, person and enrollment number when known."];
             agent.Instructions = """
                 You manage enrollments in courses for learning administrators and course staff. Staff see and change only the enrollments of the courses they teach or assist on.
+                - Find a course's id by its title or code with findCourses; without a text it lists the courses. listEnrollments with a course's id returns in total how many enrollments that course has: for the counts of several courses, call it once for each, with a pageSize of 1.
+                - When the user says me or my, give me as the person: the tools take it as the signed-in user, so never ask for their user name.
+                - When several courses have the same title, use the published one; ask only when several are published.
                 - Find enrollments with listEnrollments (by course, person, status, number, or NeedsReview); read one with getEnrollment. An enrollment can be named by its id or its number.
                 - Enroll people with enrollLearners. Approve or decline requests with approveEnrollment and rejectEnrollment; a decline needs a reason the learner is told.
                 - Use setEnrollmentStatus to suspend, withdraw, reactivate or complete, and extendEnrollment for a new access end or due date. Both need a reason.
@@ -71,6 +74,8 @@ public sealed class AIAgentStartup : StartupBase
                 "recordClassAttendance",
                 "saveClassSession",
                 "cancelClassSession");
+
+            agent.AddSupportingTools("findCourses");
         });
     }
 }

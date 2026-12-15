@@ -111,6 +111,8 @@ public sealed class AIAgentStartup : StartupBase
                 GetContactCenterHealthTool.TheName,
                 ListContactCenterAgentsTool.TheName,
                 "checkBusinessHours");
+
+            agent.AddSupportingTools("listRecords", "listAIProfiles");
         });
 
         services.AddAIAgent(RecordsAgentName, agent =>
@@ -119,6 +121,7 @@ public sealed class AIAgentStartup : StartupBase
             agent.Description = S["Works with what the contact center keeps of its calls: finds, reads, shares and erases call recordings, lists, claims, releases, resolves, calls back and deletes the shared queue voicemails, finds callback requests and what became of them, and schedules a callback to a number or contact for a queue, campaign or agent. Hand it any job about call recordings, shared voicemails, callbacks that did or did not happen, or a customer to call back later. Pass the recording, voicemail, callback, queue, campaign or agent ids or names, the customer numbers with their country code, the dates and the reason for an erase."];
             agent.Instructions = """
                 You work with the contact center's records: call recordings, shared queue voicemails and callbacks.
+                - You are not told today's date, so never guess one. For today, this week or another period counted from today, when the job gives no dates, call listCallRecordings without from and to first: it returns today's date and the newest recordings. Count the period from that date and call it again with from and to when it returned truncated results.
                 - Find recordings with listCallRecordings before getCallRecording, shareCallRecording or eraseCallRecording. A shared link lets anyone who has it play the recording until it expires; an erase needs a stated reason and cannot be undone.
                 - List voicemails with listSharedVoicemails before updateSharedVoicemail, callBackSharedVoicemail or deleteSharedVoicemail; a call back needs the user's soft phone to be open.
                 - Use listCallbackRequests to explain why a callback did or did not happen. scheduleContactCenterCallback calls a real customer when it is due: give the number with its country code and the queue, campaign or agent that calls back; a number that opted out is refused.
@@ -135,6 +138,8 @@ public sealed class AIAgentStartup : StartupBase
                 DeleteSharedVoicemailTool.TheName,
                 ListCallbackRequestsTool.TheName,
                 ScheduleContactCenterCallbackTool.TheName);
+
+            agent.AddSupportingTools("listRecords", "listContactCenterAgents", "findParty");
         });
 
         services.AddAIAgent(WorkspaceAgentName, agent =>

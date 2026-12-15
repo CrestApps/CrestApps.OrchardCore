@@ -153,7 +153,7 @@ public sealed class AIToolsStartup : StartupBase
         services.AddAIAgent("payroll-setup-agent", agent =>
         {
             agent.DisplayText = S["Payroll Setup Agent"];
-            agent.Description = S["Manages pay profiles and garnishment orders within the caller's employer permissions."];
+            agent.Description = S["Works with how payroll is set up: shows the payroll employers, pay schedules and pay codes and what is missing before payroll can run, reads, saves and deletes employees' pay profiles, previews what a person would be paid, and keeps recurring earnings and deductions, garnishment orders and their payments, and an employer's assigned tax rates. Hand it any job about the payroll setup, payroll employers, pay schedules, pay codes, pay profiles, deductions or garnishments. Pass the employer, the person, the dates and the amounts the user gave."];
             agent.Instructions = """
                 Use payrollEmployer records to look up employers and assigned rates. Change one dated rate with setEmployerTaxRate.
                 Save payroll records with saveRecordWithApproval. Use payItem records for recurring earnings and deductions, garnishmentOrder for withholding, and payCode and paySchedule for setup.
@@ -164,14 +164,16 @@ public sealed class AIToolsStartup : StartupBase
             agent.AddTools(ListPayProfilesTool.ToolName, GetPayProfileTool.ToolName, PreviewPayTool.ToolName,
                 ReleaseGarnishmentTool.ToolName, RetryGarnishmentPaymentTool.ToolName, DeletePayProfileTool.ToolName, SavePayProfileTool.ToolName, SetEmployerTaxRateTool.ToolName,
                 "listRecords", "getRecord", "saveRecord", "saveRecordWithApproval", "deleteRecord");
+
+            agent.AddSupportingTools("staffFind");
         });
 
         services.AddAIAgent("payroll-agent", agent =>
         {
             agent.DisplayText = S["Payroll Agent"];
-            agent.Description = S["Reads pay runs and statements, compares runs, calculates and submits payroll, processes approved runs and handles cancellations, voids and replacement payments."];
+            agent.Description = S["Works with payroll and pay runs: lists the pay runs with their status and pay dates, reads a run and its pay statements, shows what changed since the run before, starts a pay run, adds its hours, bonuses and other inputs, calculates it, submits it for approval, processes an approved run and pays it, cancels a run, voids a statement and sends a replacement payment. Hand it any job about running payroll, the latest pay run, paychecks, wages, or how much everyone was paid in a month or year. Pass the employer, the pay period or pay date, the status and the people the user named."];
             agent.Instructions = """
-                Find the employer and run with listPayRuns. Use getPayRun to check totals, blockers, approval and staff questions.
+                Find the employer and run with listPayRuns, which lists every run the caller may view, newest first, so no employer is needed for the latest run. Use getPayRun to check totals, blockers, approval and staff questions.
                 Use statement ids from that run. Before processing or replacing a payment, state who will be paid and how much.
                 Never request account numbers, tax ids or passwords. Give the confirmation link when asked to confirm a password.
                 Report a payment as successful only when the service confirms it. Check the current state before retrying.
@@ -193,6 +195,8 @@ public sealed class AIToolsStartup : StartupBase
                 VoidPayStatementTool.ToolName,
                 ReissuePayStatementPaymentTool.ToolName,
                 PayRunChangesTool.ToolName);
+
+            agent.AddSupportingTools("listRecords", "staffFind");
         });
 
         services.AddCoreAITool<MyPayStatementTool>(MyPayStatementTool.ToolName)
@@ -273,12 +277,12 @@ public sealed class MyPayToolsStartup(IStringLocalizer<MyPayToolsStartup> S) : S
         services.AddAIAgent("my-pay-agent", agent =>
         {
             agent.DisplayText = S["My Pay Agent"];
-            agent.Description = S["Helps the signed-in person with their own pay statements, payroll questions, tax forms and bank accounts."];
+            agent.Description = S["Works with the signed-in person's own pay: lists their pay statements (pay stubs), explains one and what changed since the pay before, confirms coming pay or sends payroll a question, lists their tax forms, changes their tax elections, and lists or closes their bank accounts. Hand it any job where the user asks about my pay, my paycheck, my tax forms or my bank account. Pass the pay date or statement number and the question in the user's words."];
             agent.Instructions = """
                 Use listMyPayStatements to find a statement and payrollMyPayStatement to explain it.
                 Review coming pay only when the person explicitly confirms it or supplies a question for payroll.
                 Use listMyTaxForms for filed forms. Direct the person to My Pay for the documents.
-                If password confirmation is needed, give the person the link. Never ask for passwords, tax ids or account numbers.
+                When a tool asks for a password confirmation first, your answer is the whole link as a Markdown link, with what to do after it; naming the link without giving it is no help. Never ask for passwords, tax ids or account numbers.
                 Close an account only when the person identifies it and asks to close it.
                 """;
             agent.AddTools(MyPayStatementTool.ToolName, ListMyPayStatementsTool.ToolName, ReviewMyPayStatementTool.ToolName,

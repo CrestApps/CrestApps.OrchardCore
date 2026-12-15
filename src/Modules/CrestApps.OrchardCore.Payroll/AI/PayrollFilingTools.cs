@@ -19,6 +19,24 @@ internal abstract class PayrollFilingTool : PayrollAIToolBase
     {
         var employerId = Read(arguments, "employerId");
 
+        if (employerId is null && EmployerIsOptional)
+        {
+            var scope = await services.GetRequiredService<IPayrollScopeService>().GetScopeAsync(user, PayrollPermissions.ManagePayrollFilings, cancellationToken);
+            var employers = (await services.GetRequiredService<EmployerStore>().ListAsync(cancellationToken)).Where(item => scope.Allows(item.ItemId)).ToList();
+
+            if (employers.Count == 0)
+            {
+                return "There is no employer whose filings you may manage. An employer is set up on the payroll pages.";
+            }
+
+            if (employers.Count > 1)
+            {
+                return JsonSerializer.Serialize(new { message = "Choose an employer, and call again with its employerId.", employers = employers.Select(item => new { employerId = item.ItemId, item.Name }) }, JsonOptions);
+            }
+
+            employerId = employers[0].ItemId;
+        }
+
         if (employerId is null || !await services.GetRequiredService<IPayrollScopeService>().AuthorizeAsync(user, PayrollPermissions.ManagePayrollFilings, employerId)
             || await services.GetRequiredService<EmployerStore>().FindByIdAsync(employerId, cancellationToken) is not { } employer)
         {
@@ -28,10 +46,22 @@ internal abstract class PayrollFilingTool : PayrollAIToolBase
         return await ExecuteAsync(employer, user, arguments, services, cancellationToken);
     }
 
+    /// <summary>
+    /// Gets whether the tool may be called with no employer: it then uses the only employer the caller may manage, or
+    /// lists them to choose from. Only for the tools that change nothing.
+    /// </summary>
+    protected virtual bool EmployerIsOptional => false;
+
     protected abstract Task<object> ExecuteAsync(Employer employer, ClaimsPrincipal user, AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken);
 
     protected static object Summary(PayrollFiling filing)
         => new { id = filing.ItemId, filing.Form, filing.Year, filing.Quarter, status = filing.Status.ToString(), filing.FiledOn, filing.AmendsId };
+
+    /// <summary>
+    /// Gets today's date in the caller's or the site's time zone.
+    /// </summary>
+    protected static async Task<DateOnly> TodayAsync(IServiceProvider services)
+        => DateOnly.FromDateTime((await services.GetRequiredService<ILocalClock>().GetLocalNowAsync()).DateTime);
 
     protected static string Result(PayrollFilingResult result)
         => JsonSerializer.Serialize(new { result.Succeeded, result.Errors, filing = result.Filing is null ? null : Summary(result.Filing) }, JsonOptions);
@@ -41,10 +71,12 @@ internal sealed class ListPayrollFilingsTool : PayrollFilingTool
 {
     public const string ToolName = "listPayrollFilings";
     public override string Name => ToolName;
-    public override string Description => "Lists filings for an employer, optionally filtered by form and year.";
+    public override string Description => "Lists an employer's payroll filings with their form, quarter and status, optionally filtered by form and year. Without an employerId it uses the only employer, or returns the employers to choose from.";
     public override JsonElement JsonSchema { get; } = Schema("""
-        {"type":"object","properties":{"employerId":{"type":"string"},"year":{"type":"integer"},"form":{"type":"string"}},"required":["employerId"],"additionalProperties":false}
+        {"type":"object","properties":{"employerId":{"type":"string","description":"Optional. Leave it out to use the only employer, or to list the employers."},"year":{"type":"integer"},"form":{"type":"string"}},"required":[],"additionalProperties":false}
         """);
+
+    protected override bool EmployerIsOptional => true;
 
     protected override async Task<object> ExecuteAsync(Employer employer, ClaimsPrincipal user, AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
@@ -52,10 +84,16 @@ internal sealed class ListPayrollFilingsTool : PayrollFilingTool
         var year = Read(arguments, "year");
         var filings = await services.GetRequiredService<IPayrollFilingManager>().ListByEmployersAsync([employer.ItemId], cancellationToken);
 
-        return JsonSerializer.Serialize(filings.Where(item => item.EmployerId == employer.ItemId
-                && (form is null || string.Equals(item.Form, form, StringComparison.OrdinalIgnoreCase))
-                && (year is null || item.Year.ToString(CultureInfo.InvariantCulture) == year))
-            .OrderByDescending(item => item.Year).ThenByDescending(item => item.Quarter).Select(Summary), JsonOptions);
+        return JsonSerializer.Serialize(new
+        {
+            today = await TodayAsync(services),
+            employer = employer.Name,
+            employerId = employer.ItemId,
+            filings = filings.Where(item => item.EmployerId == employer.ItemId
+                    && (form is null || string.Equals(item.Form, form, StringComparison.OrdinalIgnoreCase))
+                    && (year is null || item.Year.ToString(CultureInfo.InvariantCulture) == year))
+                .OrderByDescending(item => item.Year).ThenByDescending(item => item.Quarter).Select(Summary),
+        }, JsonOptions);
     }
 }
 
@@ -241,17 +279,33 @@ internal sealed class ListPayrollLiabilitiesTool : PayrollFilingTool
 {
     public const string ToolName = "listPayrollLiabilities";
     public override string Name => ToolName;
-    public override string Description => "Lists payroll taxes, due dates, deposits and outstanding balances for a date range.";
+    public override string Description => "Lists payroll taxes, due dates, deposits and outstanding balances for a date range, or for the current quarter without dates. Without an employerId it uses the only employer, or returns the employers to choose from.";
     public override JsonElement JsonSchema { get; } = Schema("""
-        {"type":"object","properties":{"employerId":{"type":"string"},"from":{"type":"string"},"to":{"type":"string"}},"required":["employerId","from","to"],"additionalProperties":false}
+        {"type":"object","properties":{"employerId":{"type":"string","description":"Optional. Leave it out to use the only employer, or to list the employers."},"from":{"type":"string","description":"The first day, as yyyy-MM-dd. Leave out both dates for the current quarter."},"to":{"type":"string","description":"The last day, as yyyy-MM-dd."}},"required":[],"additionalProperties":false}
         """);
+
+    protected override bool EmployerIsOptional => true;
 
     protected override async Task<object> ExecuteAsync(Employer employer, ClaimsPrincipal user, AIFunctionArguments arguments, IServiceProvider services, CancellationToken cancellationToken)
     {
-        if (!CreatePayRunTool.TryDay(arguments, "from", out var from) || !CreatePayRunTool.TryDay(arguments, "to", out var to)
-            || from is null || to is null || to < from)
+        const string invalidDates = "Give the first and last dates in order as yyyy-MM-dd.";
+
+        if (!CreatePayRunTool.TryDay(arguments, "from", out var from) || !CreatePayRunTool.TryDay(arguments, "to", out var to))
         {
-            return "Give the first and last dates in order as yyyy-MM-dd.";
+            return invalidDates;
+        }
+
+        var today = await TodayAsync(services);
+
+        if (from is null && to is null)
+        {
+            from = new DateOnly(today.Year, (today.Month - 1) / 3 * 3 + 1, 1);
+            to = from.Value.AddMonths(3).AddDays(-1);
+        }
+
+        if (from is null || to is null || to < from)
+        {
+            return invalidDates;
         }
 
         var periods = await services.GetRequiredService<ITaxLiabilityService>().ListAsync(employer.ItemId, from.Value, to.Value, cancellationToken);
@@ -259,6 +313,11 @@ internal sealed class ListPayrollLiabilitiesTool : PayrollFilingTool
 
         return JsonSerializer.Serialize(new
         {
+            today,
+            employer = employer.Name,
+            employerId = employer.ItemId,
+            from,
+            to,
             periods = periods.Select(item => new { item.Jurisdiction, item.Group, item.PeriodStart, item.PeriodEnd, item.DueDate, item.Currency, item.Owed, item.Deposited, item.Balance }),
             deposits = deposits.Select(item => new { id = item.ItemId, item.Jurisdiction, item.Group, item.PeriodStart, item.PeriodEnd, item.PaidOn, item.Amount }),
         }, JsonOptions);
@@ -427,12 +486,13 @@ public sealed class PayrollFilingToolsStartup : StartupBase
         services.AddAIAgent("payroll-filings-agent", agent =>
         {
             agent.DisplayText = S["Payroll Filings Agent"];
-            agent.Description = S["Handles employer payroll filings, tax liabilities, deposits and year-end checks. Pass the employer, form and period."];
+            agent.Description = S["Works with an employer's payroll taxes: lists the payroll tax filings of a quarter or year and the taxes that are due with their due dates, deposits and balances, prepares, amends and deletes returns such as Form 941, Form 940 and the W-2 forms, marks a return as filed, records tax deposits, and checks and closes the payroll year. Hand it any job about payroll tax filings, returns, deposits or liabilities that are due, or the payroll year end. Pass the form and the period when the user named them, and the employer when there are several."];
             agent.Instructions = """
-                Check the employer and period first. Use listPayrollFilings to find filing ids and listPayrollLiabilities for deposit ids.
+                Start with listPayrollFilings and listPayrollLiabilities; don't ask for an employer or a period first. Without an employerId they use the only employer or list the employers to choose from, and listPayrollLiabilities without dates covers the current quarter. Both return today's date: count quarters and due dates from it.
+                Use listPayrollFilings to find filing ids and listPayrollLiabilities for deposit ids. Ask for the employer only when there are several and the job doesn't say which.
                 Preparing or amending a return makes a draft for review. Mark a filing as filed only after the caller confirms filing outside the site.
                 Record deposits only after payment. Never request tax ids, bank details or passwords.
-                Check year-end blockers before closing a year. Give the confirmation link if a password check is required.
+                Check year-end blockers before closing a year. When a tool asks for a password confirmation first, give the whole link as a Markdown link.
                 """;
             agent.AddTools(
                 ListPayrollFilingsTool.ToolName,

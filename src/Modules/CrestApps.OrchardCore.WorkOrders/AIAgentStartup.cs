@@ -73,7 +73,7 @@ public sealed class AIAgentStartup : StartupBase
                 "getServiceLevelTimers",
                 "listServiceLevelRisks");
 
-            agent.AddSupportingTools("staffFind");
+            agent.AddSupportingTools("staffFind", "findParty");
         });
 
         services.AddAIAgent(FieldServiceSetupAgentName, agent =>
@@ -112,7 +112,8 @@ public sealed class AIAgentStartup : StartupBase
             agent.AddSupportingTools(
                 "listSiteSettingsGroups",
                 "getSiteSettings",
-                "updateSiteSettings");
+                "updateSiteSettings",
+                "findParty");
         });
     }
 }

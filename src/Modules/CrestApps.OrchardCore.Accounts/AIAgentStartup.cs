@@ -69,6 +69,8 @@ public sealed class AIAgentStartup : StartupBase
                 "deletePriceList",
                 "listRecords",
                 "getRecord");
+
+            agent.AddSupportingTools("staffFind");
         });
     }
 }

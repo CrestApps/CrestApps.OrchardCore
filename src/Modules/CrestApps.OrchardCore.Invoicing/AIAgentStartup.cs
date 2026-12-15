@@ -127,6 +127,8 @@ public sealed class EstimatesAgentStartup : StartupBase
                 ConvertEstimateToInvoiceTool.TheName,
                 "listRecords",
                 "getRecord");
+
+            agent.AddSupportingTools("findParty");
         });
     }
 }
@@ -193,6 +195,8 @@ public sealed class BillingAgentStartup : StartupBase
                 "getRecord",
                 "saveRecord",
                 "deleteRecord");
+
+            agent.AddSupportingTools("findParty");
         });
     }
 }

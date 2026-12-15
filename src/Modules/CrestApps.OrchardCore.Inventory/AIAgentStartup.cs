@@ -67,6 +67,8 @@ public sealed class AIAgentStartup : StartupBase
                 ReceivePurchaseOrderTool.TheName,
                 CancelPurchaseOrderTool.TheName,
                 DeletePurchaseOrderTool.TheName);
+
+            agent.AddSupportingTools("listProducts");
         });
     }
 }

@@ -193,9 +193,13 @@ public sealed class ListTicketOptionsTool : TicketAITool
             }
         }
 
+        var categoryTaxonomyId = services.GetService<IContentDefinitionManager>() is { } typeDefinitions
+            ? (await typeDefinitions.GetTypeDefinitionAsync(type))?.Parts.FirstOrDefault(part => part.PartDefinition.Name == TicketsConstants.PartName)?.GetSettings<TicketPartSettings>().CategoryTaxonomyId
+            : null;
+
         return Json(new
         {
-            desks, statuses, priorities, categories, teams, types, views, actions,
+            desks, statuses, priorities, categories, categoryTaxonomyId, teams, types, views, actions,
             replyTemplates = templates.Select(t => new { t.Id, t.Name, t.Body, t.StatusId, t.PriorityId, t.TeamId }),
             sorts = Enum.GetNames<TicketSort>(),
         });

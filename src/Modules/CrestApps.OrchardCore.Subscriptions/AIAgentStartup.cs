@@ -69,6 +69,8 @@ public sealed class AIAgentStartup : StartupBase
                 ResolveSiteProvisioningJobTool.TheName,
                 "listMemberships",
                 "endMembership");
+
+            agent.AddSupportingTools("searchForUsers");
         });
     }
 }

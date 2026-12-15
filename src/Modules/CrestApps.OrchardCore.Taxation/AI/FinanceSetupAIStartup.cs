@@ -271,6 +271,8 @@ public sealed class FinanceSetupAgentStartup : StartupBase
                 "getRecord",
                 "saveRecord",
                 "deleteRecord");
+
+            agent.AddSupportingTools("listProducts");
         });
     }
 }

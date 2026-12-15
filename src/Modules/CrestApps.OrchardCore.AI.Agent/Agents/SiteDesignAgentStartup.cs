@@ -58,7 +58,8 @@ public sealed class SiteDesignAgentStartup : StartupBase
 
             agent.AddSupportingTools(
                 ListShapeAlternatesTool.TheName,
-                ListShortcodesTool.TheName);
+                ListShortcodesTool.TheName,
+                "searchForContentItems");
         });
     }
 }

@@ -60,7 +60,7 @@ public sealed class AppointmentsAgentTests
         Assert.Contains("Appointments Agent", calendar.Description, StringComparison.Ordinal);
         Assert.Contains("exportCalendar", calendar.ToolNames);
         Assert.Contains("importCalendarEvents", calendar.ToolNames);
-        Assert.Equal(14, calendar.ToolNames.Count);
+        Assert.Equal(15, calendar.ToolNames.Count);
     }
 
     [Fact]

@@ -84,10 +84,14 @@ public sealed class Startup : StartupBase
     private const string AgentSharedInstructions =
         "How you work:\n" +
         "- Look things up with your tools before you change them, and use the ids they return. Never guess an id or a name.\n" +
+        "- People name things and don't know ids. Find the record yourself from the name, title, number or e-mail the job gives, and never ask for an id.\n" +
+        "- When several records match, take the one the job clearly means, such as the only published or active one. Otherwise ask which one, and tell them apart by what a person can see, such as their status, date, owner, place or number, not by their ids.\n" +
         "- Do only what the job asks. When it leaves out something you need and your tools can't find it, say what is missing instead of guessing.\n" +
         "- When part of the job needs a tool you don't have, say that this part isn't available on this site, maybe because its feature is turned off. Don't say you couldn't retrieve it.\n" +
         "- Some tools ask the person for approval before they run. When a tool says you are not allowed, or that nothing was changed, report that as it is and don't look for a way around it.\n" +
-        "- When you are done, say what you changed or found, with names and ids, in a few plain sentences. Never say something was done when a tool said it wasn't.";
+        "- When you are done, say what you changed or found, by name, in a few plain sentences. Never say something was done when a tool said it wasn't.\n" +
+        "- Another assistant reads your answer and writes to the person, who never sees it. When the person must open a link, write \"Show the person this link:\" followed by the whole Markdown link.\n" +
+        "- When a next step may need the ids of those records, end with one line that starts with \"For your tools only, don't show it:\" and gives each name with its id.";
 
     public override void ConfigureServices(IServiceCollection services)
     {

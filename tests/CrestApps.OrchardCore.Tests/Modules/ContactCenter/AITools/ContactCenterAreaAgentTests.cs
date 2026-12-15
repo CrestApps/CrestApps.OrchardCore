@@ -32,10 +32,11 @@ public sealed class ContactCenterAreaAgentTests
             "deleteSharedVoicemail",
             "listCallbackRequests",
             "scheduleContactCenterCallback",
-        ], records.ToolNames);
-        Assert.DoesNotContain(supervisor.ToolNames, records.ToolNames.Contains);
+        ], records.ToolNames.Except(records.SupportingToolNames));
+        Assert.Equal(["listRecords", "listContactCenterAgents", "findParty"], records.SupportingToolNames);
+        Assert.DoesNotContain(supervisor.ToolNames, records.ToolNames.Except(records.SupportingToolNames).Contains);
         Assert.Contains("controlLiveAIVoiceCall", supervisor.ToolNames);
-        Assert.Equal(9, supervisor.ToolNames.Count);
+        Assert.Equal(11, supervisor.ToolNames.Count);
     }
 
     [Fact]

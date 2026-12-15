@@ -333,6 +333,17 @@ public abstract class LearningToolBase : AIFunction
         => LearningLocalTime.TimeZoneAsync(services.GetRequiredService<ILocalClock>());
 
     /// <summary>
+    /// Finds one person by user id, user name or e-mail address, or the caller when the person is "me".
+    /// </summary>
+    /// <param name="services">The services.</param>
+    /// <param name="user">The signed-in caller.</param>
+    /// <param name="person">The user id, user name or e-mail address, or "me".</param>
+    /// <param name="cancellationToken">A token to cancel the call.</param>
+    /// <returns>The person, or <see langword="null"/> when no one or more than one matches.</returns>
+    protected static Task<UserSearchResult> FindPersonAsync(IServiceProvider services, ClaimsPrincipal user, string person, CancellationToken cancellationToken)
+        => FindPersonAsync(services, string.Equals(person?.Trim(), "me", StringComparison.OrdinalIgnoreCase) ? UserIdOf(user) : person, cancellationToken);
+
+    /// <summary>
     /// Finds one person by user id, user name or e-mail address.
     /// </summary>
     /// <param name="services">The services.</param>

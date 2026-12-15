@@ -120,7 +120,7 @@ public sealed class GradingRegistrationTests
         // Assert
         Assert.Equal("learning-grading-agent", agent.Name);
         Assert.Equal("Learning Grading Agent", agent.DisplayText);
-        Assert.Equal(18, agent.ToolNames.Count);
+        Assert.Equal(20, agent.ToolNames.Count);
         Assert.Equal(AssessmentsConstants.Features.Assessments, GetFeatures(typeof(CrestApps.OrchardCore.Learning.Assessments.AIAgentStartup)).Feature);
 
         foreach (var name in new[]

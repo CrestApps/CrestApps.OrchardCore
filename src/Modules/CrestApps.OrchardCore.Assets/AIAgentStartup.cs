@@ -56,7 +56,8 @@ public sealed class AIAgentStartup : StartupBase
 
             agent.AddSupportingTools(
                 "listRecords",
-                "getRecord");
+                "getRecord",
+                "findParty");
         });
     }
 }

@@ -146,6 +146,10 @@ public sealed class PayrollAIToolsTests
             var visible = JsonElement.Parse(await InvokeAsync(new ListPayRunsTool(), services, viewer));
             Assert.Contains(visible.GetProperty("runs").EnumerateArray(), run => run.GetProperty("id").GetString() == setup.RunId);
 
+            // Someone who may view every employer's runs names no employer, and sees them too.
+            var all = JsonElement.Parse(await InvokeAsync(new ListPayRunsTool(), services, CalendarTestHarness.User("accountant", PayrollPermissions.ViewPayRuns.Name)));
+            Assert.Contains(all.GetProperty("runs").EnumerateArray(), run => run.GetProperty("id").GetString() == setup.RunId);
+
             var run = JsonElement.Parse(await InvokeAsync(new GetPayRunTool(), services, viewer, ("runId", setup.RunId)));
             var statement = Assert.Single(run.GetProperty("statements").EnumerateArray());
             var statementId = statement.GetProperty("id").GetString();

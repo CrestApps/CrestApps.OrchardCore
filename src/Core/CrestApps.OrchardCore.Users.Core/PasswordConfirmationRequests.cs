@@ -69,6 +69,6 @@ public static class PasswordConfirmationRequests
         var link = confirmation.GetConfirmationUrl(ForReferrer(httpContext.Request));
         var minutes = (int)Math.Round(confirmation.Window.TotalMinutes);
 
-        return $"{what} is private: the user must confirm their password first. Give them this link: {link} . It comes back to this page; then they can ask again within {minutes} minutes.";
+        return $"{what} is private: the user must confirm their password first. Give them this link: {link} . After that they can come back to the chat and ask again within {minutes} minutes.";
     }
 }

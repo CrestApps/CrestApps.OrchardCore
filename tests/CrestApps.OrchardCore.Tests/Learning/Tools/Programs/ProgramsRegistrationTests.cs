@@ -91,7 +91,8 @@ public sealed class ProgramsRegistrationTests
 
         // Assert
         Assert.Equal("Learning Programs Agent", agent.DisplayText);
-        Assert.Equal(13, agent.ToolNames.Count);
+        Assert.Equal(14, agent.ToolNames.Count);
+        Assert.Contains("findCourses", agent.ToolNames);
         Assert.All(ProgramsToolsTests.Tools.Where(tool => tool.Name is not GetMyRequiredLearningTool.TheName and not StartMyLearningPathTool.TheName), tool => Assert.Contains(tool.Name, agent.ToolNames));
         Assert.All(["listRecords", "getRecord", "saveRecord", "deleteRecord"], name => Assert.Contains(name, agent.ToolNames));
         Assert.Contains(LearningRequirementRecordKind.Name, agent.Instructions, StringComparison.Ordinal);

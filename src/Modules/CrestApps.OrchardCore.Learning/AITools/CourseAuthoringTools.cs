@@ -107,7 +107,7 @@ internal sealed class FindCoursesTool : CourseAuthoringToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Finds courses by words in the title or by code, among the courses the user may manage or teaches, with their id, code, whether they are published or have a draft, and the enrollment mode.";
+    public override string Description => "Finds courses by words in the title or by code, among the courses the user may manage or teaches, with their id, code, whether they are published or have a draft, the enrollment mode, who created them and when they were created and last changed, which tells courses with the same title apart.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -153,11 +153,11 @@ internal sealed class FindCoursesTool : CourseAuthoringToolBase
             .Where(course => scope is null || scope.Contains(course.ContentItemId))
             .ToList();
 
-        return Json(new
+        var rows = new List<object>();
+
+        foreach (var course in courses.Take(take))
         {
-            total = courses.Count,
-            truncated = courses.Count > take,
-            courses = courses.Take(take).Select(course => new
+            rows.Add(new
             {
                 id = course.ContentItemId,
                 title = course.DisplayText,
@@ -165,7 +165,17 @@ internal sealed class FindCoursesTool : CourseAuthoringToolBase
                 published = course.Published,
                 hasDraft = !course.Published,
                 enrollmentMode = part?.EnrollmentMode.ToString(),
-            }),
+                createdBy = course.Author,
+                created = await LocalAsync(services, course.CreatedUtc),
+                lastChanged = await LocalAsync(services, course.ModifiedUtc),
+            });
+        }
+
+        return Json(new
+        {
+            total = courses.Count,
+            truncated = courses.Count > take,
+            courses = rows,
         });
     }
 }

@@ -60,8 +60,13 @@ internal sealed class ListPayRunsTool : PayRunTool
             return "Give a positive page number.";
         }
 
-        var runs = await services.GetRequiredService<IPayRunManager>().ListByEmployersAsync(
-            employer is not null ? [employer] : scope.All ? null : [.. scope.EmployerIds], cancellationToken);
+        // Pay runs are listed for named employers only, so someone who may view every employer's runs names them all.
+        string[] employers = employer is not null
+            ? [employer]
+            : scope.All
+                ? [.. (await services.GetRequiredService<EmployerStore>().ListAsync(cancellationToken)).Select(item => item.ItemId)]
+                : [.. scope.EmployerIds];
+        var runs = await services.GetRequiredService<IPayRunManager>().ListByEmployersAsync(employers, cancellationToken);
         var matches = runs.Where(item => scope.Allows(item.EmployerId)
             && (employer is null || item.EmployerId == employer)
             && (status is null || string.Equals(item.Status.ToString(), status, StringComparison.OrdinalIgnoreCase)))

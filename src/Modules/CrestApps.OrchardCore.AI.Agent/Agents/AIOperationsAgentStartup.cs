@@ -65,6 +65,8 @@ public sealed class AIOperationsAgentStartup : StartupBase
                 QueryChatSessionMetricsTool.TheName,
                 ListAIProfilesTool.TheName,
                 ViewAIProfileTool.TheName);
+
+            agent.AddSupportingTools("findParty");
         });
     }
 }

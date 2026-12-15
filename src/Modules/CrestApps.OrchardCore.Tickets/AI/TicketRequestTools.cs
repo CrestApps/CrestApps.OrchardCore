@@ -223,7 +223,7 @@ public sealed class OpenMyTicketRequestTool : TicketAITool
     public const string TheName = "openMyTicketRequest";
 
     public OpenMyTicketRequestTool()
-        : base(""" "deskId": {"type": "string"}, "contentType": {"type": "string"}, "subject": {"type": "string"}, "body": {"type": "string"}, "categoryId": {"type": "string"}""")
+        : base(""" "deskId": {"type": "string", "description": "The desk, from the choices this tool returns without one."}, "contentType": {"type": "string", "description": "The request type, one of the desk's types."}, "subject": {"type": "string", "description": "A short summary of the request."}, "body": {"type": "string", "description": "What the requester needs, in their words."}, "categoryId": {"type": "string", "description": "Only an id this tool returned under choices. Leave it out otherwise."}""")
     {
     }
 
@@ -247,12 +247,14 @@ public sealed class OpenMyTicketRequestTool : TicketAITool
                 part.GetSettings<TicketPartSettings>().CustomerSubmittable)).ToArray();
         if (Text(arguments, "deskId") is not { } deskId || Text(arguments, "contentType") is not { } contentType)
         {
-            return Json(desks.Select(desk => new
-            {
-                deskId = desk.ItemId,
-                desk.Name,
-                types = types.Where(type => TicketPortalRules.Takes(desk, type.Name)).Select(type => type.Name),
-            }));
+            var choices = desks
+                .Select(desk => new { deskId = desk.ItemId, desk.Name, types = types.Where(type => TicketPortalRules.Takes(desk, type.Name)).Select(type => type.Name).ToArray() })
+                .Where(desk => desk.types.Length > 0)
+                .ToArray();
+
+            return choices.Length > 0
+                ? Json(choices)
+                : "No request was opened: this site takes no requests from the portal yet. An administrator turns on 'Customers can submit it' in the Ticket part settings of a ticket type, and needs a desk that serves customers and takes the type.";
         }
 
         var desk = desks.FirstOrDefault(item => item.ItemId == deskId);
@@ -271,7 +273,9 @@ public sealed class OpenMyTicketRequestTool : TicketAITool
         if (category is null && (categoryId is not null || settings.CategoryRequired))
         {
             var choices = TicketCategoryForm.Items(await categories.ListAsync(contentType, customersOnly: true, cancellationToken: cancellationToken), settings.CategoryLeavesOnly);
-            if (categoryId is not null || choices.Count > 0)
+
+            // With no category to choose, one the model made up must not stop the request: it is opened without one.
+            if (choices.Count > 0)
             {
                 return Json(new { error = "Choose a category.", choices });
             }

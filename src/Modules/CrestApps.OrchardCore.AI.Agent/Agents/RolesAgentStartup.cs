@@ -56,6 +56,8 @@ public sealed class RolesAgentStartup : StartupBase
                 ChangeContentItemOwnerTool.TheName,
                 "getContentItemAccessRoles",
                 "setContentItemAccessRoles");
+
+            agent.AddSupportingTools("searchForContentItems");
         });
     }
 }

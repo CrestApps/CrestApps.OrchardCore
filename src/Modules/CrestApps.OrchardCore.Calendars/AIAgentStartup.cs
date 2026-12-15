@@ -68,6 +68,8 @@ public sealed class AIAgentStartup : StartupBase
                 "listCalendarCategories",
                 "exportCalendar",
                 "importCalendarEvents");
+
+            agent.AddSupportingTools("searchForUsers");
         });
 
         services.AddAIAgent(CalendarSetupAgentName, agent =>
@@ -104,6 +106,8 @@ public sealed class AIAgentStartup : StartupBase
                 "getRecord",
                 "saveRecord",
                 "deleteRecord");
+
+            agent.AddSupportingTools("searchForUsers");
         });
     }
 }

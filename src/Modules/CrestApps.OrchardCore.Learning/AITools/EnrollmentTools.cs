@@ -23,7 +23,7 @@ internal sealed class ListEnrollmentsTool : EnrollmentToolBase
     public override string Name => TheName;
 
     /// <inheritdoc />
-    public override string Description => "Lists enrollments, newest first, filtered by course, person, status, number or 'needs review' (a completed enrollment whose result changed after completion). Only enrollments the user may see are listed: every one with View enrollments, otherwise those of the courses the user teaches or assists on.";
+    public override string Description => "Lists enrollments, newest first, filtered by course, person, status, number or 'needs review' (a completed enrollment whose result changed after completion), with their total: the total for a courseId is how many enrollments that course has. Only enrollments the user may see are listed: every one with View enrollments, otherwise those of the courses the user teaches or assists on.";
 
     /// <inheritdoc />
     protected override string SchemaText => """
@@ -31,7 +31,7 @@ internal sealed class ListEnrollmentsTool : EnrollmentToolBase
           "type": "object",
           "properties": {
             "courseId": { "type": "string", "description": "Optional. The course's content item id (findCourses returns it)." },
-            "person": { "type": "string", "description": "Optional. The learner's user name, e-mail or user id." },
+            "person": { "type": "string", "description": "Optional. The learner's user name, e-mail or user id, or 'me' for the signed-in user." },
             "status": { "type": "string", "enum": ["Pending", "Active", "Suspended", "Completed", "Expired", "Withdrawn", "NeedsReview"], "description": "Optional. Pending is waiting for approval; Expired is access ended; NeedsReview lists completed enrollments whose result changed." },
             "number": { "type": "string", "description": "Optional. One enrollment number." },
             "page": { "type": "integer", "description": "Optional. The page, from 1." },
@@ -69,7 +69,7 @@ internal sealed class ListEnrollmentsTool : EnrollmentToolBase
 
         if (Read(arguments, "person") is { } person)
         {
-            var found = await FindPersonAsync(services, person, cancellationToken);
+            var found = await FindPersonAsync(services, user, person, cancellationToken);
 
             if (found is null)
             {
@@ -284,7 +284,7 @@ internal sealed class EnrollLearnersTool : EnrollmentToolBase
           "type": "object",
           "properties": {
             "courseId": { "type": "string", "description": "The course's content item id." },
-            "people": { "type": "array", "items": { "type": "string" }, "description": "The learners: user names, e-mails or user ids." },
+            "people": { "type": "array", "items": { "type": "string" }, "description": "The learners: user names, e-mails or user ids, or 'me' for the signed-in user." },
             "accessEnds": { "type": "string", "description": "Optional. When access ends, 'yyyy-MM-ddTHH:mm' in the user's time zone; a day alone means the end of that day." },
             "due": { "type": "string", "description": "Optional. The due date, 'yyyy-MM-ddTHH:mm' in the user's time zone; a day alone means the end of that day." },
             "ignorePrerequisites": { "type": "boolean", "description": "Optional. Enroll even when a person does not meet the course's prerequisites (courses, certifications or skills)." }
@@ -343,7 +343,7 @@ internal sealed class EnrollLearnersTool : EnrollmentToolBase
 
         foreach (var person in people)
         {
-            var found = await FindPersonAsync(services, person, cancellationToken);
+            var found = await FindPersonAsync(services, user, person, cancellationToken);
 
             if (found is null)
             {

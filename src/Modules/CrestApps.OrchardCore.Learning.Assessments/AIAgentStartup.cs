@@ -69,6 +69,8 @@ public sealed class AIAgentStartup : StartupBase
                 "deleteRecord",
                 "listLearningStatements",
                 "getLearningStatement");
+
+            agent.AddSupportingTools("findCourses", "getCourse");
         });
     }
 }

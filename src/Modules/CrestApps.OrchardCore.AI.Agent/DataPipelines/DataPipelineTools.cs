@@ -7,6 +7,7 @@ using CrestApps.Core.AI.Extensions;
 using CrestApps.OrchardCore.AI.Core;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OrchardCore;
 using OrchardCore.DataPipelines;
@@ -498,8 +499,14 @@ public sealed class PreviewDataPipelineTool : DataPipelineToolBase
             {
                 Directory.Delete(directory, recursive: true);
             }
-            catch (IOException)
+            catch (IOException exception)
             {
+                var logger = services.GetService<ILogger<PreviewDataPipelineTool>>();
+
+                if (logger?.IsEnabled(LogLevel.Debug) == true)
+                {
+                    logger.LogDebug(exception, "The data pipeline preview folder '{Directory}' could not be deleted.", directory);
+                }
             }
         }
     }

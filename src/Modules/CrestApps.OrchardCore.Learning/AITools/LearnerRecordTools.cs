@@ -29,7 +29,7 @@ internal sealed class GetLearnerRecordTool : LearningToolBase
         {
           "type": "object",
           "properties": {
-            "person": { "type": "string", "description": "The person's user name, e-mail or user id." }
+            "person": { "type": "string", "description": "The person's user name, e-mail or user id, or 'me' for the signed-in user." }
           },
           "required": ["person"],
           "additionalProperties": false
@@ -43,7 +43,7 @@ internal sealed class GetLearnerRecordTool : LearningToolBase
     protected override async Task<object> InvokeAsync(AIFunctionArguments arguments, IServiceProvider services, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         var person = Read(arguments, "person");
-        var found = await FindPersonAsync(services, person, cancellationToken);
+        var found = await FindPersonAsync(services, user, person, cancellationToken);
 
         if (found is null)
         {

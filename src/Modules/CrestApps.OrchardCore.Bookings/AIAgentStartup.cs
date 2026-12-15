@@ -59,6 +59,8 @@ public sealed class AIAgentStartup : StartupBase
                 SaveBookingDateTool.TheName,
                 SetProductBookingTool.TheName,
                 SyncBookingCalendarTool.TheName);
+
+            agent.AddSupportingTools("listProducts");
         });
     }
 }

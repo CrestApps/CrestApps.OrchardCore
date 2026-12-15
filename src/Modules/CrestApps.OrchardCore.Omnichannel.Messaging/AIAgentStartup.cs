@@ -66,6 +66,8 @@ public sealed class AIAgentStartup : StartupBase
                 "listMailingLists",
                 "searchKnowledgeBase",
                 "getKnowledgeArticle");
+
+            agent.AddSupportingTools("listRecords", "findParty");
         });
 
         services.AddAIAgent(SetupAgentName, agent =>

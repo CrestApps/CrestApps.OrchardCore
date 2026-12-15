@@ -115,7 +115,7 @@ public sealed class BookingSetupAndShopperAIToolTests
         var agent = provider.GetRequiredService<IOptions<AIAgentOptions>>().Value.Agents[CrestApps.OrchardCore.Bookings.AIAgentStartup.AgentName];
 
         // Assert
-        Assert.Equal(9, agent.ToolNames.Count);
+        Assert.Equal(10, agent.ToolNames.Count);
         Assert.Contains(SetProductBookingTool.TheName, agent.ToolNames);
         Assert.Contains(SyncBookingCalendarTool.TheName, agent.ToolNames);
         Assert.DoesNotContain(AddBookingToCartTool.TheName, agent.ToolNames);

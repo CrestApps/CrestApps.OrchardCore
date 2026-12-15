@@ -53,7 +53,7 @@ public sealed class AIAgentStartup : StartupBase
         services.AddAIAgent("workforce-setup-agent", agent =>
         {
             agent.DisplayText = S["Workforce Setup Agent"];
-            agent.Description = S["Checks workforce setup and helps configure teams, scheduling, time off and attendance."];
+            agent.Description = S["Works with how workforce management is set up: tells which setup steps are done and what is missing, lists, adds, changes and deletes shift templates, rotations, activity codes, coverage requirements, time-off types and policies, allotments, blackout dates, time clock policies, kiosks and time tracker settings, saves a worker's scheduling preferences, creates the workers of contact center agents, and lists past payroll exports. Hand it any job about the workforce setup, shift templates, rotations, time-off rules or the time clock. Pass the team, the names, the days, the times and the rules the user gave."];
             agent.Instructions = """
                 Start with getWorkforceSetupStatus. Explain which steps are complete and which features are disabled.
                 Read existing records before making requested changes. Ask for the team when several match.

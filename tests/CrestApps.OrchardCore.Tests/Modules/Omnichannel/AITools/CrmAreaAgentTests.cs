@@ -72,7 +72,7 @@ public sealed class CrmAreaAgentTests
         var service = GetAgent<global::CrestApps.OrchardCore.Omnichannel.Messaging.AIAgentStartup>(global::CrestApps.OrchardCore.Omnichannel.Messaging.AIAgentStartup.AgentName);
         var setup = GetAgent<global::CrestApps.OrchardCore.Omnichannel.Messaging.AIAgentStartup>(global::CrestApps.OrchardCore.Omnichannel.Messaging.AIAgentStartup.SetupAgentName);
 
-        Assert.Equal(12, service.ToolNames.Count);
+        Assert.Equal(14, service.ToolNames.Count);
         Assert.Contains("setMessagingAvailability", service.ToolNames);
         Assert.Contains("listMailingLists", service.ToolNames);
         Assert.Contains("listMessagingReplyTemplates", service.ToolNames);

@@ -149,6 +149,7 @@ internal sealed class ListCallRecordingsTool : ContactCenterSetupToolBase
 
         return Json(new
         {
+            today = DateOnly.FromDateTime((await localClock.GetLocalNowAsync()).DateTime),
             items,
             total = recordings.Count,
             page,
