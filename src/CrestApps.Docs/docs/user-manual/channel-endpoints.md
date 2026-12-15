@@ -19,7 +19,7 @@ An **omnichannel address** is an address the business owns, such as a phone numb
 
 <AskYourAdmin />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of adding a phone number used for calls and texts, with the agents who dial and text from it" start={115} end={165} />
+<YouTube video="omnichannel-addresses" title="Video overview of omnichannel addresses: adding a number for texts and calls, and the agents who use it" />
 
 ## Add an address
 

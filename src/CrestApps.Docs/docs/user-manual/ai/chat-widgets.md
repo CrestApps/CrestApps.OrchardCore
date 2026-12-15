@@ -31,12 +31,14 @@ Both widgets chat with an [AI profile](profiles.md) of type **Chat**. Create the
 | Field | What it does |
 | --- | --- |
 | **Chat profile** | The chat profile the widget talks to. Choose **No profile (disabled)** to hide the widget completely. |
-| **Display style** | **Floating window** (the default) opens a small window above the page, next to the round button. **Side panel (offcanvas)** opens a full-height panel on the right edge of the screen (the left edge in right-to-left languages), which leaves more room for the conversation. |
+| **Display style** | **Floating window** (the default) opens a small window above the page, next to the round button. **Side panel (offcanvas)** opens a full-height panel on the right edge of the screen (the left edge in right-to-left languages), which leaves more room for the conversation. **Display style** is a site setting, so it applies to everyone who uses the widget; the panel's width and whether it is open are kept in each person's browser. |
 | **Max history sessions** | How many past chats the widget's history list shows, from 1 to 50. Default 10. |
 | **Primary color** | The color of the widget's header and button. Default `#41b670`. |
 | **Tell the AI which page the user is on** | Sends the page's title and address, the text you selected, the content item you are editing and the site with each message, so you can ask "summarize this item" or "what can I do here?". On by default. |
 
 **Display style**, **Max history sessions**, **Primary color** and **Tell the AI which page the user is on** appear once you pick a profile.
+
+<YouTube video="ai-admin-assistant-side-panel" title="Video of choosing the side panel for the admin assistant" start={79} end={120} />
 
 <YouTube video="ai-chat-approvals-and-page-context" title="Video of the page context setting and of asking about the item you are editing" start={215} end={260} />
 
@@ -52,9 +54,11 @@ An admin assistant becomes much more useful when it can act on the site, for exa
 
 - Click the round robot button (**Open AI Assistant**) in the bottom-right corner to open the chat. Click the **x** to close it.
 - Type your question and press **Enter**. The widget has the same message box as the chat page, including attachments, voice, read-aloud, copy and ratings when the profile allows them. See [Chat with an AI assistant](chat.md).
-- In the header, click **New chat** to start over, or **Chat history** to list your recent chats and reopen one.
-- Drag the header to move the window, and drag its edge to resize it. **Restore size** puts it back to its normal size. You can drag the round button too.
-- As a side panel, the widget fills the height of the screen and the round button hides while it is open. Drag the panel's inner edge to make it wider, or focus that edge and use the arrow keys. **Restore size** puts it back to its normal width. On a wider screen the page makes room for the panel, so the page and its **Save** and **Publish** buttons stay usable while you chat. On a phone it takes the whole screen.
+- In the header, click **New Chat** to start over, or **Chat History** to list your recent chats and reopen one.
+- Drag the header to move the window, and drag its edge to resize it. **Restore Size** puts it back to its normal size. You can drag the round button too.
+- As a side panel, the widget fills the height of the screen and the round button hides while it is open. Drag the panel's inner edge to make it wider, or focus that edge and use the arrow keys. **Restore Size** puts it back to its normal width. On a screen at least 768 pixels wide the page makes room for the panel, so the page and its **Save** and **Publish** buttons stay usable while you chat. Below that the page does not make room: on a phone the panel takes the whole screen, and on a small tablet (576 to 768 pixels wide) it covers the page at its own width.
+
+<YouTube video="ai-admin-assistant-side-panel" title="Video of sizing the side panel and working beside the page" start={120} end={223} />
 
 The widget remembers its position, its size, whether it was open and your current chat in your browser, so it looks the same on the next page. A side panel remembers its width separately, so switching between the two styles keeps each one's layout.
 

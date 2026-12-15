@@ -18,8 +18,6 @@ Time zone menus normally list hundreds of technical names such as *America/New_Y
 
 <YouTube video="time-zones" title="Video overview of friendly time zone names" />
 
-<YouTube video="site-administration-walkthroughs" title="Video of creating a time zone map and selecting it as the site default" start={190} end={218} />
-
 ## How the list works
 
 Each entry on **Tools** → **Time Zones** is a **time zone map**: a friendly name linked to one real time zone. When the feature is on, the time zone menus show **only** the names on this list, in alphabetical order. That includes:

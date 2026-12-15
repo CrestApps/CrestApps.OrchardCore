@@ -144,7 +144,7 @@ This video follows a day at the till, step by step, and shows what each step lea
 
 ## A day at the till
 
-<YouTube video="point-of-sale-till" title="Video of a day at the till, step by step" start={51} end={112} />
+<YouTube video="point-of-sale-till" title="Video of a day at the till, step by step" start={59} end={113} />
 
 Here is a shift as staff work it in the till app. Each step is a call the till app makes to your site; the Technical Manual walks through the same day [call by call](../../modules/point-of-sale.md#a-shift-call-by-call). A till app built as the Technical Manual describes never rings a sale up, or takes a payment, twice, even when its connection drops.
 
@@ -207,7 +207,9 @@ While a shift is open, the till app can show the same at any time, so staff can 
 
 ## The cash drawer
 
-<YouTube video="point-of-sale-till" title="Video of the register, the open shift and closing a shift" start={112} end={170} />
+<YouTube video="point-of-sale-till" title="Video of the register and its open shift" start={113} end={165} />
+
+<YouTube video="point-of-sale-till" title="Video of closing a shift and its cash difference" start={165} end={205} />
 
 The drawer should hold:
 
@@ -218,8 +220,6 @@ The drawer should hold:
 That's the **expected** cash. At the close, the counted cash less the expected cash is the **difference**: negative when the drawer is short, positive when it's over.
 
 ## Shifts
-
-<YouTube video="point-of-sale" title="Video of reading a shift" start={279} end={342} />
 
 <YouTube video="point-of-sale-web-register" title="Video of what the manager sees" start={320} end={350} />
 <YouTube video="point-of-sale-departments" title="Video of where department sales show" start={286} end={316} />
@@ -242,13 +242,16 @@ Click **View** to open a shift:
 | **Expected** | What the drawer should hold. |
 | **Counted** and **Difference** | For a closed shift: the cash counted, and how far off it was. Negative is shown in red. |
 
-**Departments** lists what each department rang up in the shift: how many, and what they came to before tax. The note given at the close is shown with it.
+**Departments** lists what each department rang up in the shift: how many, and what they came to before tax. The note given at the close is in the last card, after the cash movements.
 
-**Tips** on a closed shift holds the tips the cashier declared: **Added on card** (tips customers added to card payments) and **Cash tips kept**. The till app sends them when it closes the shift, and **Save tips** on the shift page corrects them. With Payroll and Staff on, card tips are paid to the cashier on their next pay run and cash tips are reported for tax; once payroll took them, they can't change.
+
+<YouTube video="point-of-sale-till" title="Video of the tips a cashier declared for a shift" start={205} end={245} />
+
+**Tips** on a closed shift holds the tips the cashier declared: **Added on card** (tips customers added to card payments) and **Cash tips kept**. The till app sends them when it closes the shift, and **Save Tips** on the shift page corrects them. With Payroll and Staff on, card tips are paid to the cashier on their next pay run and cash tips are reported for tax; once payroll took them, they can't change.
 
 ## What a register sale does differently
 
-<YouTube video="point-of-sale-till" title="Video of register sales and returns as orders" start={170} end={199} />
+<YouTube video="point-of-sale-till" title="Video of register sales and returns as orders" start={245} end={288} />
 
 A register sale is an order, like an online one, so it's under **Commerce** → **Orders**, in your reports, and in the buyer's account when you named a customer with an account. It differs in these ways:
 

@@ -52,9 +52,11 @@ Once enabled, the main AI screens are available under **Artificial Intelligence*
 
 Site-wide settings are available under **Settings** → **Artificial Intelligence**.
 
-The screencast below tours those admin surfaces in order — provider connections, the deployments they expose, and the AI profiles built on top of them.
+The video below is an overview of the AI features: connections, deployments, profiles, chat and knowledge.
 
-<YouTube video="ai-walkthroughs" title="Screen cast touring the AI provider connections, deployments, and profiles admin screens" start={7} end={23} />
+<YouTube video="ai-overview" title="Video overview of the AI features: connections, deployments, profiles, chat and knowledge (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Common module combinations
 

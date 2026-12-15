@@ -76,7 +76,7 @@ Each event can be limited to some teams; a parent team doesn't include its sub-t
 
 <YouTube video="workforce-reports-and-automation" title="Video of the Workforce tools of an AI profile" start={282} end={347} />
 
-With **AI** on, these tools can be chosen for an AI profile, under **Workforce**. They run as the person chatting, with the same permissions and teams as in the admin:
+With **AI** and **Orchard Core AI Agent** on, these tools can be chosen for an AI profile, under **Workforce** on its **Capabilities** tab. They run as the person chatting, with the same permissions and teams as in the admin:
 
 | Tool | Ask it |
 | --- | --- |
@@ -86,6 +86,18 @@ With **AI** on, these tools can be chosen for an AI profile, under **Workforce**
 | **Request time off** | "Book me Friday off as vacation." The request follows the same rules and approvals as one made in My Work. |
 | **Find cover** | "Who can cover Sam's shift on Tuesday?" Lists colleagues in the same team who can take it, and why the others can't. It doesn't change the schedule. |
 | **Explain schedule problems** | "What's wrong with next week's front desk schedule?" Lists the labor rule problems of the draft. |
+
+Instead of choosing tools one by one, tick an agent under **Agents**. The **Workforce Scheduling Agent** plans, publishes and changes shifts, finds cover and handles open shifts. The **Workforce Requests Agent** decides time-off requests, reads and adjusts balances and policies, and handles shift trades. Each asks you to **Allow** an action that changes something, such as publishing a schedule or approving a request. A tool that a ticked agent already has is hidden from the list of tools. Who may use an agent is set with the permission **Access AI agent** followed by its name, in the role editor.
+
+Here is how an assistant is given the Workforce Scheduling Agent:
+
+<YouTube video="workforce-scheduling-agent" title="Video of giving an assistant the Workforce Scheduling Agent" start={86} end={117} />
+
+See [Ask an assistant](./shift-planning.md#ask-an-assistant) for what the Workforce Scheduling Agent does and [Ask an assistant](./time-off.md#ask-an-assistant) for the Workforce Requests Agent:
+
+<YouTube video="workforce-scheduling-agent" title="Video overview of the Workforce Scheduling Agent: planning and publishing shifts from the chat" />
+
+<YouTube video="workforce-requests-agent" title="Video overview of the Workforce Requests Agent: time off and shift trades from the chat" />
 
 ## Moving settings between sites
 

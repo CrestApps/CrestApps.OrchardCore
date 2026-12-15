@@ -22,9 +22,11 @@ Bulk import and export Orchard Core content by using the enabled transfer file f
 
 By default, content types appear in the import and export screens automatically. Set **Allow Bulk Import** or **Allow Bulk Export** to `false` on a content type when that type should opt out.
 
-The screencast below enables **Content Transfer** and the optional **OpenXml** format, configures a bulk export for the Blog Post type as an Excel workbook, and opens the bulk import screen with its upload form, template downloads, and column requirements.
+The video below is an overview of bulk import and export.
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Content Transfer, exporting a content type, and starting a bulk import" start={221} end={257} />
+<YouTube video="content-transfer" title="Video overview of bulk import and export (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Supported file formats
 

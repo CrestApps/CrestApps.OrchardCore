@@ -8,6 +8,8 @@ user_manual:
 
 The **Calendars** module is a calendar foundation that other modules build on. It stores calendars and their events, expands repeating events, works out free/busy time, enforces overlap limits for rooms, equipment and desks, and tells other features about changes once they are committed. What a calendar is for comes from its **calendar type**, which a feature registers in code: the module itself never switches on a type name. The admin screens are described in the [User Manual](../user-manual/calendars/calendars.md).
 
+<YouTube video="calendars-getting-started" title="Video of opening the calendar, adding events and seeing schedules" />
+
 | | |
 | --- | --- |
 | **Module** | `CrestApps.OrchardCore.Calendars` |
