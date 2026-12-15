@@ -107,6 +107,15 @@
     </div>
 </div>
 
+<div class="ocat-wrapper" asp-validation-class-for="AnsweringMachineDetectionSeconds" data-dialer-modes="Power Progressive Predictive">
+    <label asp-for="AnsweringMachineDetectionSeconds" class="ocat-label">@T["Longest screening time (seconds)"]</label>
+    <div class="ocat-end">
+        <input asp-for="AnsweringMachineDetectionSeconds" type="number" min="@DialerAbandonment.MinimumAnsweringMachineDetectionSeconds" max="@DialerAbandonment.MaximumAnsweringMachineDetectionSeconds" class="form-control" />
+        <span asp-validation-for="AnsweringMachineDetectionSeconds" class="text-danger"></span>
+        <span class="hint">@T["When answering machines are screened out, the most time the provider may take to decide, from {0} to {1} seconds. The person who answers hears silence until then, so keep it short: when the time is up and the provider is still unsure, the agent is connected. Without a limit the provider may listen for up to thirty seconds.", DialerAbandonment.MinimumAnsweringMachineDetectionSeconds, DialerAbandonment.MaximumAnsweringMachineDetectionSeconds]</span>
+    </div>
+</div>
+
 <div class="ocat-wrapper" asp-validation-class-for="ShowDialProgressToAgent" data-dialer-modes="Power Progressive Predictive">
     <div class="ocat-end-offset">
         <div class="form-check">

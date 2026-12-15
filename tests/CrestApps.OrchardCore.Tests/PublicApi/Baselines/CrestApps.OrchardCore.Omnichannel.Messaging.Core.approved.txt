@@ -441,6 +441,8 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Core.Models
         public bool OpenOnly { get; set; }
         public string QueueId { get; set; }
         public System.Collections.Generic.IReadOnlyCollection<string> QueueIds { get; set; }
+        public System.Collections.Generic.IReadOnlyCollection<string> SearchAddressTerms { get; set; }
+        public System.Collections.Generic.IReadOnlyCollection<string> SearchContactIds { get; set; }
         public int Skip { get; set; }
         public int Take { get; set; }
         public bool UnreadOnly { get; set; }

@@ -81,6 +81,33 @@ export function rowMatchesFilter(filterValue, term) {
     return terms.every(function (part) { return value.indexOf(part) >= 0; });
 }
 
+// Whether the server already narrowed the list to the search box's term, so every row it sent is a match: a customer
+// found by their address digits or by a contact name the row does not spell out must not be hidden again here.
+export function isSearchAppliedByServer(term, appliedTerm) {
+    var typed = (term || '').trim().toLowerCase();
+
+    return typed.length > 0 && typed === (appliedTerm || '').trim().toLowerCase();
+}
+
+// The address the customer list is re-read from: the page's own list address with the search box's term. A new term
+// starts again from the first page of matches; the term the page was opened with keeps the page it was opened on.
+export function inboxListUrl(inboxUrl, baseUrl, term, loadedTerm) {
+    var url = new URL(String(inboxUrl), String(baseUrl));
+    var typed = (term || '').trim();
+
+    if (typed) {
+        url.searchParams.set('q', typed);
+    } else {
+        url.searchParams.delete('q');
+    }
+
+    if (typed !== (loadedTerm || '').trim()) {
+        url.searchParams.set('page', '1');
+    }
+
+    return url.pathname + url.search;
+}
+
 // Picks the incoming bubbles that are not on screen yet. A bubble is recognised by its message id, or by its
 // creation ticks when it has none, and the batch itself cannot add the same bubble twice.
 export function selectNewBubbles(existing, incoming) {

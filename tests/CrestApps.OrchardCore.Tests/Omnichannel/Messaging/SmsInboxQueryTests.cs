@@ -496,6 +496,124 @@ public sealed class SmsInboxQueryTests
         Assert.Null(inbox.UnreadRouteValue);
     }
 
+    // The search box used to narrow only the rows already on screen, so a customer whose conversation had slid onto an
+    // older page could not be found at all.
+    [Fact]
+    public async Task BuildInboxAsync_Search_FindsACustomerBeyondTheFirstPage()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(SearchSeed());
+
+        var (builder, _) = CreateBuilder(harness.Store, null, MessagingPermissions.ViewAllConversations);
+        var agent = new AgentProfile { ItemId = "agent-1", UserId = "user-1" };
+
+        var unsearched = await builder.BuildInboxAsync(User(), agent, null, null, unreadOnly: false, 1, null, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(unsearched.Rows, row => row.Conversation.ItemId == "old-customer");
+        Assert.True(unsearched.HasNextPage);
+
+        var inbox = await builder.BuildInboxAsync(
+            User(), agent, null, null, unreadOnly: false, 1, null,
+            new MessagingInboxNarrowing(null, null, null) { Search = " (702) 555-0199 " },
+            includeFilterOptions: false,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["old-customer"], inbox.Rows.Select(row => row.Conversation.ItemId));
+        Assert.Equal(1, inbox.TotalCount);
+        Assert.False(inbox.HasNextPage);
+        Assert.True(inbox.SearchApplied);
+        Assert.Equal("(702) 555-0199", inbox.Search);
+        Assert.Equal("(702) 555-0199", inbox.NarrowingRouteValues()["q"]);
+    }
+
+    [Fact]
+    public async Task BuildInboxAsync_SearchTooShort_KeepsTheWholeList()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(SearchSeed());
+
+        var (builder, _) = CreateBuilder(harness.Store, null, MessagingPermissions.ViewAllConversations);
+        var agent = new AgentProfile { ItemId = "agent-1", UserId = "user-1" };
+
+        var inbox = await builder.BuildInboxAsync(
+            User(), agent, null, null, unreadOnly: false, 1, null,
+            new MessagingInboxNarrowing(null, null, null) { Search = "7" },
+            includeFilterOptions: false,
+            TestContext.Current.CancellationToken);
+
+        Assert.False(inbox.SearchApplied);
+        Assert.Equal(SearchSeed().Length, inbox.TotalCount);
+    }
+
+    [Fact]
+    public async Task QueryAsync_Search_MatchesTheContactOrTheAddressOnAnyPage()
+    {
+        await using var harness = await Harness.CreateAsync();
+        await harness.SeedAsync(SearchSeed());
+
+        var byContact = new MessagingInboxQuery { IncludeAll = true, SearchContactIds = ["contact-old"], Take = 10 };
+        var byAddress = new MessagingInboxQuery { IncludeAll = true, SearchAddressTerms = ["5550199"], Take = 10 };
+        var noMatch = new MessagingInboxQuery { IncludeAll = true, SearchContactIds = ["nobody"], SearchAddressTerms = ["0000000"], Take = 10 };
+
+        Assert.Equal(["old-customer"], (await harness.Store.QueryAsync(byContact, TestContext.Current.CancellationToken)).Select(item => item.ItemId));
+        Assert.Equal(["old-customer"], (await harness.Store.QueryAsync(byAddress, TestContext.Current.CancellationToken)).Select(item => item.ItemId));
+        Assert.Equal(1, await harness.Store.CountAsync(byAddress, TestContext.Current.CancellationToken));
+        Assert.Empty(await harness.Store.QueryAsync(noMatch, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task QueryAsync_Search_StillHonorsWhatTheAgentMaySee()
+    {
+        await using var harness = await Harness.CreateAsync();
+
+        var colleagues = Personal("colleagues-customer", ownerId: "agent-2");
+        colleagues.ContactAddress = "+17025550199";
+        await harness.SeedAsync(colleagues);
+
+        var results = await harness.Store.QueryAsync(
+            new MessagingInboxQuery { AgentId = "agent-1", SearchAddressTerms = ["7025550199"], Take = 10 },
+            TestContext.Current.CancellationToken);
+
+        Assert.Empty(results);
+    }
+
+    [Theory]
+    [InlineData("john", new[] { "john" })]
+    [InlineData("7025550199", new[] { "7025550199" })]
+    [InlineData("(702) 555-0199", new[] { "(702) 555-0199", "7025550199" })]
+    [InlineData("+1 702.555.0199", new[] { "+1 702.555.0199", "17025550199" })]
+    [InlineData("jane@example.com", new[] { "jane@example.com" })]
+    [InlineData("Room 4", new[] { "Room 4" })]
+    public void AddressTerms_AddsTheDigitsOfAPhoneNumber(string term, string[] expected)
+    {
+        Assert.Equal(expected, MessagingInboxSearch.AddressTerms(term));
+    }
+
+    // Sixty customers, newest first; the one searched for wrote first, so their row sits on the last page.
+    private static MessagingConversation[] SearchSeed()
+    {
+        var conversations = Enumerable.Range(0, 60)
+            .Select(index =>
+            {
+                var conversation = Personal($"customer-{index:D2}", ownerId: "agent-1");
+                conversation.ContactAddress = $"+1310555{index:D4}";
+                conversation.LastMessageUtc = _now.AddMinutes(index);
+                conversation.LastActivityUtc = _now.AddMinutes(index);
+
+                return conversation;
+            })
+            .ToList();
+
+        var old = Personal("old-customer", ownerId: "agent-1");
+        old.ContactAddress = "+17025550199";
+        old.ContactContentItemId = "contact-old";
+        old.LastMessageUtc = _now.AddDays(-30);
+        old.LastActivityUtc = _now.AddDays(-30);
+        conversations.Add(old);
+
+        return conversations.ToArray();
+    }
+
     [Fact]
     public async Task QueryAsync_NarrowedToAPerson_ListsOnlyTheConversationsTheyHold()
     {
@@ -684,6 +802,7 @@ public sealed class SmsInboxQueryTests
             Mock.Of<ISession>(),
             clock.Object,
             new MessagingAttentionCountCache(clock.Object),
+            new MessagingContactSearch(MessagingTestChannels.Resolver(MessagingTestChannels.AcceptingDispatcher().Object), Mock.Of<IOmnichannelContactTypeProvider>(), Mock.Of<IContentManager>(), Mock.Of<ISession>()),
             new OptionsWrapper<MessagingWorkspaceOptions>(new MessagingWorkspaceOptions()),
             Mock.Of<IStringLocalizer<MessagingWorkspaceBuilder>>());
 

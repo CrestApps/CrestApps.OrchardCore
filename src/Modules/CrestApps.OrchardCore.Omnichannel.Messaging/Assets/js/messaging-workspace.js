@@ -13,6 +13,8 @@ import {
     composerDraftKey,
     createLeaveGuard,
     createRecentNotifications,
+    inboxListUrl,
+    isSearchAppliedByServer,
     isThreadInView,
     maxTicks,
     notificationKey,
@@ -86,15 +88,22 @@ import {
 
     // ---- The customer list ------------------------------------------------------------------------------------
 
+    // The term the page was opened with, so re-reading the list for it keeps the page the agent was on.
+    var loadedSearch = search ? search.value.trim() : '';
+
+    // Narrows the rows on screen at once while the agent types. The server then searches every page of the list, and
+    // once it has, every row it sent is a match and stays visible.
     function applySearch() {
         if (!list) { return; }
 
         var term = search ? search.value : '';
+        var applied = list.querySelector('[data-inbox-search-applied]');
+        var searchedByServer = isSearchAppliedByServer(term, applied ? applied.getAttribute('data-inbox-search-applied') : '');
         var rows = list.querySelectorAll('[data-customer-key]');
         var visible = 0;
 
         rows.forEach(function (row) {
-            var match = rowMatchesFilter(row.getAttribute('data-filter-value') + ' ' + row.textContent, term);
+            var match = searchedByServer || rowMatchesFilter(row.getAttribute('data-filter-value') + ' ' + row.textContent, term);
 
             row.classList.toggle('d-none', !match);
 
@@ -125,8 +134,16 @@ import {
         }
     }
 
+    var searchTimer = null;
+
     if (search) {
-        search.addEventListener('input', applySearch);
+        search.addEventListener('input', function () {
+            applySearch();
+
+            // The server is asked once the agent pauses, rather than on every key.
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(refreshInbox, 300);
+        });
     }
 
     var refreshingInbox = null;
@@ -143,7 +160,9 @@ import {
             return;
         }
 
-        refreshingInbox = fetch(inboxUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        var url = inboxListUrl(inboxUrl, root.location.href, search ? search.value : '', loadedSearch);
+
+        refreshingInbox = fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
             .then(function (response) { return response.ok ? response.text() : null; })
             .then(function (html) {
                 if (html === null) { return; }

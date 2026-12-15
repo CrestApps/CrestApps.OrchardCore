@@ -126,6 +126,7 @@ internal sealed class MessagingToolHarness
             session.Object,
             clock.Object,
             new MessagingAttentionCountCache(clock.Object),
+            new MessagingContactSearch(channels, Mock.Of<IOmnichannelContactTypeProvider>(), Mock.Of<IContentManager>(), Mock.Of<YesSqlSession>()),
             new OptionsWrapper<MessagingWorkspaceOptions>(new MessagingWorkspaceOptions()),
             new NullStringLocalizer<MessagingWorkspaceBuilder>());
 

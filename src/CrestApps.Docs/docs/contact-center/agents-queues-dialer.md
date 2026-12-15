@@ -460,6 +460,8 @@ These mechanisms support the common abandoned-call rules for automated dialing (
 
 Answering-machine detection (AMD) outcomes reported by the provider are mapped to a provider-neutral `AnswerClassification` (`Human`, `Machine`, `Fax`, `Unknown`) and stored on the call session and interaction technical metadata under the stable `amd_answer_classification` key for downstream pacing and analytics.
 
+The person who answers a screened call hears silence until the provider decides, and the agent is connected only then. `DialerProfile.AnsweringMachineDetectionSeconds` (**Longest screening time** on the **Dialing** tab, 2 to 30 seconds, default 4) bounds that wait: the dialer sends it with the dial request, Telnyx receives it as `answering_machine_detection_config.total_analysis_time_millis`, and a verdict still unsure when the time is up (`not_sure`, classified `Unknown`) connects the agent as for a person. Without the bound Telnyx listens for up to thirty seconds. A shorter time means less silence for the person who answered and more voicemail greetings reaching agents; turning screening off connects the agent as soon as the call is answered.
+
 Do-not-call, registry, missing-destination, and maximum-attempt suppressions are terminal and remove the queue item so the dialer cannot retry them forever. Calling-window, abandonment, cool-down, and unavailable-screening suppressions release the reservation and leave the activity available for a later cycle. Terminal provider dial failures also remove the queue item, while retryable failures remain available according to the configured retry policy.
 
 ### Manual soft-phone screening
