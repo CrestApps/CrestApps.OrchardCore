@@ -363,10 +363,11 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound
         public CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundStatus Status { get; set; }
         public static CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundResult Of(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.EmailInboundStatus status, string reason = null) { }
     }
-    public sealed class EmailInboundSenderWindowStore : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundSenderWindowStore
+    public sealed class EmailInboundSenderWindowStore : CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound.IEmailInboundSenderWindowStore, System.IAsyncDisposable
     {
-        public EmailInboundSenderWindowStore(YesSql.ISession session) { }
+        public EmailInboundSenderWindowStore(YesSql.ISession session, YesSql.IStore store) { }
         public System.Threading.Tasks.Task<int> DeleteOlderThanAsync(System.DateTime beforeUtc, int batchSize, System.Threading.CancellationToken cancellationToken = default) { }
+        public System.Threading.Tasks.ValueTask DisposeAsync() { }
         public System.Threading.Tasks.Task<CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow> FindAsync(string id, System.Threading.CancellationToken cancellationToken = default) { }
         public System.Threading.Tasks.Task SaveAsync(CrestApps.OrchardCore.Omnichannel.Messaging.Email.Models.EmailInboundSenderWindow window, System.Threading.CancellationToken cancellationToken = default) { }
     }
@@ -398,6 +399,7 @@ namespace CrestApps.OrchardCore.Omnichannel.Messaging.Email.Inbound
     public interface IEmailInboundConsumer
     {
         System.Threading.Tasks.Task<bool> ConsumeAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, System.Threading.CancellationToken cancellationToken = default);
+        System.Threading.Tasks.Task<bool> TakesAsync(CrestApps.OrchardCore.Omnichannel.Core.Models.OmnichannelMessage message, System.Threading.CancellationToken cancellationToken = default);
     }
     public interface IEmailInboundReceiver
     {

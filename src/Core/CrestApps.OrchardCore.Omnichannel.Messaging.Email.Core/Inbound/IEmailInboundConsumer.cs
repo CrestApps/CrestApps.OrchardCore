@@ -17,4 +17,14 @@ public interface IEmailInboundConsumer
     /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
     /// <returns><see langword="true"/> when the consumer took the email.</returns>
     Task<bool> ConsumeAsync(OmnichannelMessage message, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Tells, without taking it or changing anything, whether the consumer takes an email, so other features that react
+    /// to inbound mail, such as the automated (AI) agent, leave alone the mail it takes.
+    /// </summary>
+    /// <param name="message">The email, as the channel stored it.</param>
+    /// <param name="cancellationToken">The token to monitor for cancellation requests.</param>
+    /// <returns><see langword="true"/> when <see cref="ConsumeAsync"/> would take the email.</returns>
+    Task<bool> TakesAsync(OmnichannelMessage message, CancellationToken cancellationToken = default)
+        => Task.FromResult(false);
 }

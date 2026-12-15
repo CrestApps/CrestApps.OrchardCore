@@ -154,6 +154,9 @@ public sealed class Startup : StartupBase
         services.AddScoped<IEmailInboundSenderWindowStore, EmailInboundSenderWindowStore>();
         services.AddScoped<IInboundSenderThrottle, InboundSenderThrottle>();
         services.AddScoped<IEmailQuarantine, EmailQuarantine>();
+
+        // The e-mails held from a person's addresses are exported and erased with the rest of their data.
+        services.AddPersonalDataContributor<EmailQuarantinePersonalDataContributor>();
         services.AddScoped(sp => new Lazy<IEmailInboundReceiver>(sp.GetRequiredService<IEmailInboundReceiver>));
         services.AddScoped<IEmailQuarantineReleaseHandler, ReceiverQuarantineReleaseHandler>();
         services.AddSingleton<IBackgroundTask, EmailQuarantinePruningBackgroundTask>();
