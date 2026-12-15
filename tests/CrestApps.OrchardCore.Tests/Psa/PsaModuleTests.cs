@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Psa;
@@ -132,6 +133,58 @@ public sealed class PsaModuleTests
         Assert.Contains(global::CrestApps.OrchardCore.Users.UsersConstants.Feature.AccessReview, features);
         Assert.True(retention >= 366, $"The Audit Trail keeps events {retention} days; an access review needs more than a year.");
         Assert.Contains(global::CrestApps.OrchardCore.Users.Core.UserPermissions.ViewAccessReview.Name, administrator["Permissions"].AsArray().Select(permission => permission.GetValue<string>()));
+    }
+
+    [Fact]
+    public void PsaRecipe_SetsPasswordAndLockoutRules_ThatIdentityApplies()
+    {
+        // Arrange: the recipe's session policy, read as the Settings step stores it.
+        var recipe = ReadRecipe();
+        var settings = Step(recipe, "Settings")["SessionPolicySettings"].Deserialize<global::CrestApps.OrchardCore.Users.Models.SessionPolicySettings>();
+        var options = new global::Microsoft.AspNetCore.Identity.IdentityOptions();
+
+        // Act
+        global::CrestApps.OrchardCore.Users.Services.SessionPolicyIdentityOptions.Apply(settings, options);
+
+        // Assert: longer passwords than Identity's six characters and a longer lockout than its five minutes, with the
+        // composition rules Identity asks for by default kept.
+        Assert.Equal(10, options.Password.RequiredLength);
+        Assert.Equal(4, options.Password.RequiredUniqueChars);
+        Assert.True(options.Password.RequireDigit && options.Password.RequireUppercase && options.Password.RequireLowercase && options.Password.RequireNonAlphanumeric);
+        Assert.Equal(5, options.Lockout.MaxFailedAccessAttempts);
+        Assert.Equal(TimeSpan.FromMinutes(15), options.Lockout.DefaultLockoutTimeSpan);
+        Assert.True(options.Lockout.AllowedForNewUsers);
+    }
+
+    [Fact]
+    public void ThePasswordPolicy_NeverLowersIdentitysDefaults()
+    {
+        var options = new global::Microsoft.AspNetCore.Identity.IdentityOptions();
+
+        global::CrestApps.OrchardCore.Users.Services.SessionPolicyIdentityOptions.Apply(new global::CrestApps.OrchardCore.Users.Models.SessionPolicySettings { PasswordMinLength = 3, PasswordMinUniqueChars = 0 }, options);
+
+        Assert.Equal(6, options.Password.RequiredLength);
+        Assert.Equal(1, options.Password.RequiredUniqueChars);
+    }
+
+    [Fact]
+    public void PsaRecipe_TurnsOnTheSecurityHeaders()
+    {
+        // Arrange
+        var recipe = ReadRecipe();
+
+        // Act
+        var features = Step(recipe, "feature")["enable"].AsArray().Select(feature => feature.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var security = Step(recipe, "Settings")["SecuritySettings"].AsObject();
+        var policy = security["ContentSecurityPolicy"].AsObject();
+
+        // Assert: Orchard Core's Security feature sends these on every response; the integration test reads them.
+        Assert.Contains("OrchardCore.Security", features);
+        Assert.Equal("'self'", policy["frame-ancestors"].GetValue<string>());
+        Assert.Equal("'self'", policy["base-uri"].GetValue<string>());
+        Assert.Equal("'none'", policy["object-src"].GetValue<string>());
+        Assert.Equal("nosniff", security["ContentTypeOptions"].GetValue<string>());
+        Assert.Equal("no-referrer", security["ReferrerPolicy"].GetValue<string>());
     }
 
     [Fact]

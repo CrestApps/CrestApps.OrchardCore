@@ -256,7 +256,7 @@ Adds **Email me a sign-in code** to the login form (`EmailCodeLoginFormDisplayDr
 | **Feature Name** | Session Policy |
 | **Feature ID** | `CrestApps.OrchardCore.Users.SessionPolicy` |
 
-Ends sessions that sit idle or last too long, and has the holders of chosen permissions and roles sign in with two factors. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission. It depends on Orchard Core Users, Roles and Two-Factor Authentication.
+Ends sessions that sit idle or last too long, has the holders of chosen permissions and roles sign in with two factors, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission. It depends on Orchard Core Users, Roles and Two-Factor Authentication.
 
 | Setting | What it does |
 | --- | --- |
@@ -264,8 +264,10 @@ Ends sessions that sit idle or last too long, and has the holders of chosen perm
 | **Absolute hours** | After this many hours since signing in, people sign in again, however active they were. 0 for no limit. |
 | **Permissions** | People who hold one of these permissions, through any of their roles, must sign in with two factors. An administrator holds them all. |
 | **Roles** | Members of these roles must sign in with two factors. |
+| **Minimum password length**, **Different characters** | The fewest characters, and different characters, a new password may have. A value below ASP.NET Core Identity's default (6 and 1) keeps the default, as does 0; Identity's digit, case and symbol rules stay on. |
+| **Failed sign-ins before a lockout**, **Lockout minutes** | After this many wrong passwords in a row, the next one locks the account for this long. 0 keeps Identity's default (5 tries, 5 minutes). |
 
-The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued. Two-factor sign-in goes through Orchard Core's own feature: the policy is an `ITwoFactorAuthenticationHandler`, so a person it names who has no second factor yet is sent to the security page to set one up before going on. Other modules add handlers of their own; [Account Members](./accounts.md#account-members) adds **Require two-factor sign-in for this account's portal users** on the account.
+Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued. Two-factor sign-in goes through Orchard Core's own feature: the policy is an `ITwoFactorAuthenticationHandler`, so a person it names who has no second factor yet is sent to the security page to set one up before going on. Other modules add handlers of their own; [Account Members](./accounts.md#account-members) adds **Require two-factor sign-in for this account's portal users** on the account.
 
 The `Settings` recipe step sets the policy:
 
@@ -276,7 +278,11 @@ The `Settings` recipe step sets the policy:
     "IdleMinutes": 30,
     "AbsoluteHours": 12,
     "TwoFactorPermissions": [ "ManageRates", "ViewCostRates" ],
-    "TwoFactorRoles": [ "Portal Administrator" ]
+    "TwoFactorRoles": [ "Portal Administrator" ],
+    "PasswordMinLength": 10,
+    "PasswordMinUniqueChars": 4,
+    "MaxFailedSignIns": 5,
+    "LockoutMinutes": 15
   }
 }
 ```
@@ -297,6 +303,8 @@ Gives a reviewer what an access review needs, as the **Access review** data sour
 | **Memberships** | User and scope | The teams, accounts, projects and other records a user belongs to, with their role in each |
 
 It never holds a password hash, a security stamp, an authenticator key or any other token. **Last sign-in** comes from the Audit Trail's sign-in events (turn on Orchard Core's **Users Audit Trail**); without the Audit Trail it stays empty.
+
+With the Access Review and Orchard Core's Audit Trail on, a **Security configuration** Audit Trail category records roles added, changed (with the permissions they grant) and removed, features turned on and off, and each valid save of a group of site settings, as the person who did it. Orchard Core's own Audit Trail features record content and user events only. Settings a recipe or code writes outside the settings editor are not recorded.
 
 A module that owns a kind of membership adds it with `IAccessReviewSource` (Users.Abstractions): `Name` labels the rows, and `ListAsync(userIds)` returns the memberships of one page of users as `AccessReviewMembership` records (user, scope kind, scope id, scope name, role). Teams, Account Members and Projects register theirs. Register a source with `services.AddScoped<IAccessReviewSource, MySource>()` in a startup that runs only with your feature.
 

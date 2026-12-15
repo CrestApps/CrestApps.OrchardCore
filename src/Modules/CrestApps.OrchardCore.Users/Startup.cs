@@ -15,8 +15,11 @@ using CrestApps.OrchardCore.Users.Navigation;
 using CrestApps.OrchardCore.Users.Recipes;
 using CrestApps.OrchardCore.Users.Schemas;
 using CrestApps.OrchardCore.Users.Services;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -279,6 +282,17 @@ public sealed class SessionPolicyStartup : StartupBase
         services.AddNavigationProvider<SessionPolicyAdminMenu>();
         services.AddScoped<ITwoFactorAuthenticationHandler, SessionPolicyTwoFactorHandler>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, SessionPolicyCookieOptions>();
+        services.AddTransient<IConfigureOptions<IdentityOptions>, SessionPolicyIdentityOptions>();
+
+        // ASP.NET Core never marks the antiforgery cookie Secure; mark it Secure whenever the request is HTTPS, as the
+        // sign-in cookie is (PSA lane hardening-2, ASVS 3.3.1).
+        services.Configure<AntiforgeryOptions>(options =>
+        {
+            if (options.Cookie.SecurePolicy == CookieSecurePolicy.None)
+            {
+                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+            }
+        });
     }
 }
 

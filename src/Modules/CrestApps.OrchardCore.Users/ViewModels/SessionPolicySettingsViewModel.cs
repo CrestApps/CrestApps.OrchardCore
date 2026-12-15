@@ -16,6 +16,14 @@ public class SessionPolicySettingsViewModel
 
     public string[] TwoFactorRoles { get; set; } = [];
 
+    public int PasswordMinLength { get; set; }
+
+    public int PasswordMinUniqueChars { get; set; }
+
+    public int MaxFailedSignIns { get; set; }
+
+    public int LockoutMinutes { get; set; }
+
     [BindNever]
     public IList<SelectListItem> Permissions { get; set; } = [];
 
