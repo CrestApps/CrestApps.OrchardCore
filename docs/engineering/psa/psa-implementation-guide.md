@@ -789,4 +789,4 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 | WP13 Billing review and expenses | P7 | WP08, WP09 | Done | — |
 | WP14 Accounting and portal v2 | P7 | WP13 | Done | — |
 | WP15 Analytics, AI, RMM | P8 | WP14, WP10, WP11 | Done | T01–T05 merged; golden kpis.json passes |
-| WP16 Enterprise readiness | P9 | WP15 | In progress | T01, T02, T06 done; T03 and T05 runbooks written, not executed |
+| WP16 Enterprise readiness | P9 | WP15 | Done | T01–T10 done. T03 and T05 runbooks written, not executed; budgets that need SQL Server or production scale not measured (performance.md); upstream accessibility findings listed in accessibility.md |

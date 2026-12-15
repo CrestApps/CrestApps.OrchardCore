@@ -13,6 +13,7 @@ using CrestApps.OrchardCore.AccountingSync.Reports;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.AccountingSync.Workflows;
 using CrestApps.OrchardCore.Core.Deployments;
+using CrestApps.OrchardCore.DataConnectors;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Webhooks.Core;
@@ -51,6 +52,7 @@ public sealed class Startup : StartupBase
         // The mappings' rules, in the feature that carries their recipe step, so recipes and the editor enforce the same set.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ICatalogEntryHandler<AccountingMapping>, AccountingMappingHandler>());
         services.AddHttpContextAccessor();
+        services.AddIntegrationPermissions();
         services.AddPermissionProvider<AccountingSyncPermissionsProvider>();
         services.AddIndexProvider<AccountingMappingIndexProvider>();
         services.AddIndexProvider<AccountingSyncEntryIndexProvider>();
@@ -159,7 +161,6 @@ internal sealed class AccountingSyncPermissionsProvider : IPermissionProvider
 {
     private readonly IEnumerable<Permission> _allPermissions =
     [
-        AccountingSyncPermissions.ManageIntegrations,
         AccountingSyncPermissions.ManageAccountingSync,
         AccountingSyncPermissions.ViewAccountingSyncLog,
         AccountingSyncPermissions.ViewAccountingFinancials,

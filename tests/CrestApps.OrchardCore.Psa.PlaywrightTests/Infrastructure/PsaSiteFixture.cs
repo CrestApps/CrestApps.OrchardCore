@@ -8,6 +8,11 @@ using OrchardCore.Environment.Shell;
 
 [assembly: AssemblyFixture(typeof(PsaSiteFixture))]
 
+// The workflows share one site on SQLite, which has a single writer: two classes writing at once could each wait on the
+// other (one holding the write transaction, the other a number series lock) until the 10-second series lock timed out,
+// which failed whichever test lost (WP16-T10). All the classes are one collection, so they run one after another.
+[assembly: CollectionBehavior(CollectionBehavior.CollectionPerAssembly)]
+
 namespace CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 
 /// <summary>
@@ -107,6 +112,11 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         CrestApps.OrchardCore.Users.UsersConstants.Feature.AccessReview,
         // WP15-T03: the PSA KPIs, their reports and the nightly snapshots.
         global::CrestApps.OrchardCore.Psa.Analytics.PsaAnalyticsConstants.Feature,
+        // WP16-T10: W6, work orders made from tickets, dispatched to technicians and billed through Invoicing.
+        CrestApps.OrchardCore.WorkOrders.WorkOrdersConstants.Features.WorkOrders,
+        CrestApps.OrchardCore.Dispatch.DispatchConstants.Features.Dispatch,
+        // Dispatch books technicians inside their published shifts.
+        CrestApps.OrchardCore.Workforce.WorkforceConstants.Features.ShiftPlanning,
     ];
 
     private IPlaywright _playwright;

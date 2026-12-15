@@ -320,7 +320,7 @@
             <a class="btn btn-secondary cancel" role="button" asp-action="Mine">@T["Back to My Expenses"]</a>
             @if (report.Status == ExpenseReportStatus.Draft)
             {
-                <button type="submit" class="btn btn-danger action-bar-secondary" formaction="@Url.Action("Delete", new { id = report.ItemId })" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this report and its receipts? This can't be undone."]">@T["Delete Report"]</button>
+                <a class="btn btn-danger action-bar-secondary" role="button" href="@Url.Action("Delete", new { id = report.ItemId })" data-url-af="RemoveUrl UnsafeUrl" data-title="@T["Delete"]" data-message="@T["Delete this report and its receipts? This can't be undone."]">@T["Delete Report"]</a>
             }
         </div>
     </form>
