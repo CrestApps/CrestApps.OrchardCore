@@ -51,6 +51,8 @@ To change or remove an action, use **Edit** or **Delete** on its row. Subjects w
 
 <YouTube video="omnichannel-subject-flows" title="Video of adding a Try Again action and a New Activity action" start={93} end={160} />
 
+The follow-up settings of **Try Again** and **New Activity** have changed since this video was made: it speaks of an assignment type and an **Assign to user** field. See [Campaign, dialer and owner of the follow-up](#campaign-dialer-and-owner-of-the-follow-up) for the fields as they are now.
+
 | Type | What it does |
 | --- | --- |
 | **Finish** | Completes the task. Nothing else happens. |
@@ -80,13 +82,19 @@ Extra fields on **Try Again** and **New Activity**:
 
 ### Campaign, dialer and owner of the follow-up
 
+<YouTube video="omnichannel-subject-flow-follow-ups" title="Video overview of the follow-up settings of a subject flow: Campaign, Dial with and Assign to" />
+
 Below those fields, **Try Again** and **New Activity** have a follow-up section, in this order:
 
 | Field | What it does |
 | --- | --- |
 | **Campaign** | The campaign the follow-up belongs to. **Keep its campaign** leaves it as it is. A dialer queues the follow-up on this campaign's dialer queue. |
-| **Dial with** | **Same as before** (the default): a dialer activity goes back to the dialer under the same profile, and other work stays manual. **Manual: an agent works it**: an agent works and completes the follow-up by hand, and the dialer never calls it, even when the activity it follows was a dialer call. **A dialer profile by name**: the dialer calls the follow-up under that profile and offers it to whichever agent signed in to the campaign is free, so **Assign to** is hidden. |
-| **Assign to** | Who owns the follow-up, shown unless a dialer profile is picked: **The user who completed the activity**, such as the agent who chose the disposition; when the dialer completed it (nobody answered, or a machine did) and an agent works the follow-up by hand, the agent the dialer called for. **The agent the dialer called for**: the agent a dialer call was placed or connected for (the agent a Power or Progressive dial reserved, or the one a Predictive call was connected to), even when the system applied the disposition because nobody answered; with no such agent, the user who completed the activity. **A specific user**: the **User** you pick. **A pool of agents**: one user of a team, roles or a list of users, picked by **Round robin** (the user given an activity longest ago) or **Fewest open activities** (needs the Teams feature). When nobody is found, for example a call the system completed, any agent can take the follow-up. |
+| **Dial with** | **Same as before** (the default): a dialer activity goes back to the dialer under the same profile, and other work stays manual. **Manual: an agent works it**: an agent works and completes the follow-up by hand, and the dialer never calls it, even when the activity it follows was a dialer call. **A dialer profile**, chosen from the group **Dialer profiles** by its name: the dialer calls the follow-up under that profile and offers it to whichever agent signed in to the campaign is free, so **Assign to** is hidden. |
+| **Assign to** | Who owns the follow-up, shown unless a dialer profile is picked: **The user who completed the activity**, such as the agent who chose the disposition; when the dialer completed it (nobody answered, or a machine did) and an agent works the follow-up by hand, the agent the dialer called for. **The agent the dialer called for**: the agent a dialer call was placed or connected for (the agent a Power or Progressive dial reserved, or the one a Predictive call was connected to), even when the system applied the disposition because nobody answered; with no such agent, the user who completed the activity. **A specific user**: the **User** you pick. **A pool of agents**: one user of a team, roles or a list of users, chosen with **Pool** (**Members of a team**, **Users in roles** or **Specific users**), and picked by **Round robin: the user given an activity longest ago** or **Fewest open activities** (needs the Teams feature). When nobody is found, for example a call the system completed, any agent can take the follow-up. |
+
+<YouTube video="omnichannel-subject-flow-follow-ups" title="Video of Campaign and Dial with" start={111} end={159} />
+
+<YouTube video="omnichannel-subject-flow-follow-ups" title="Video of Assign to and the pool of agents" start={159} end={215} />
 
 **Dial with** decides whether the dialer or an agent works the follow-up, and **Assign to** decides which agent when an agent does:
 
