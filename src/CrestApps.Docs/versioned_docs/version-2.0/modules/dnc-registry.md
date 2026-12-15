@@ -12,9 +12,11 @@ description: Configure national do-not-call registry providers and global import
 
 The **DNC Registry** module provides a shared compliance layer for Omnichannel contact imports. It lets site owners configure national do-not-call registry providers, enforce registry checks globally, and expose additional registry choices during bulk imports.
 
-The screencast below enables the **Local Do Not Call Registry** feature, opens it from the **Interaction Center** menu, and uploads a CSV list of phone numbers for a country.
+The video below is an overview of do-not-call lists.
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling the Local Do Not Call Registry and uploading a CSV list" start={260} end={286} />
+<YouTube video="do-not-call-lists" title="Video overview of do-not-call lists (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Built-in registry integrations
 
@@ -107,9 +109,11 @@ Navigate to **Interaction Center** → **Local DNC Registry** to:
 
 After upload, the request returns immediately and the import continues in the background. The list grid shows whether a list is **Pending**, **Processing**, **Completed**, or **Failed**, together with row progress, success counts, and error counts.
 
-The screencast below uploads a suppression list to the Local DNC Registry and then turns on global enforcement. It opens **Local DNC Registry**, uploads a named CSV list for the United States, then visits **Settings** → **Content Import** to enable **Enforce do-not-call registry checks globally** and select the **Local Do Not Call Registry** so every contact import automatically scrubs numbers that appear on the list.
+The video below shows making every import check the lists.
 
-<YouTube video="site-administration-walkthroughs" title="Video of uploading a local DNC list and enforcing it globally" start={289} end={310} />
+<YouTube video="do-not-call-lists" title="Video of making every import check the lists (recorded on a later version)" start={265} end={299} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ### CSV file format
 

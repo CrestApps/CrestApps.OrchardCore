@@ -66,10 +66,10 @@ When your site uses the GitHub Copilot or Claude engine, its model and **Effort 
 
 Ask questions about your own files or knowledge base.
 
-<YouTube video="ai-walkthroughs" title="Video of uploading a PDF to a chat interaction and receiving a grounded answer that cites the file" start={133} end={201} />
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of adding a file on the Knowledge tab of a chat interaction and asking about it" start={99} end={147} />
 
 1. Open the **Knowledge** tab.
-2. Drag files onto **Drag and drop files here**, or click **Browse files**. **Supported formats** lists the file types you can use.
+2. Drag files onto **Drag and drop files here**, or click **Browse Files**. **Supported formats** lists the file types you can use.
 3. Wait until the file is processed, then ask your question in the chat.
 
 The answer cites your file as a numbered source. Files you attach belong to this interaction only.
@@ -79,7 +79,11 @@ The answer cites your file as a numbered source. Files you attach belong to this
 | **Data source** | A knowledge base to answer from. **No data source** for none. |
 | **Filter**, **Restrict answers to retrieved data only**, **Strictness**, **Retrieved documents** | How the data source is searched. See [Knowledge](knowledge.md#use-a-data-source-in-a-profile). |
 | **Document retrieval mode** | **Chunk** (only matching passages of your files) or **Hierarchical** (whole files). **Use site default** keeps the site's choice. |
-| **Attached files** | Your uploaded files. Use **Download file** or **Remove file** on each. |
+| **Attached files** | Your uploaded files. Use **Download File** or **Remove File** on each. |
+
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of the files of a chat interaction: download, remove, the document retrieval mode and Clear History" start={147} end={182} />
+
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of answering from a data source in a chat interaction and restricting the answers to it" start={182} end={218} />
 
 If the **Knowledge** tab has no upload area, your administrator has not set up document storage or has turned off uploads for chat interactions.
 
@@ -87,11 +91,13 @@ If the **Knowledge** tab has no upload area, your administrator has not set up d
 
 <YouTube video="ai-chat-interactions" title="Video of letting the AI use tools in a chat interaction" start={215} end={255} />
 
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of ticking an MCP connection in a chat interaction and asking a question that needs its tool" start={218} end={258} />
+
 Let the AI use tools in this interaction. Tick what you need. In **Tools**, type in **Search tools...** to find a tool by name or description, and use **Select All Tools** or **Select All** in a category to tick several at once:
 
 | Section | What it does |
 | --- | --- |
-| **Connections** | External MCP tool servers. |
+| **MCP Connections** | External MCP tool servers. |
 | **A2A Connections** | Remote AI agents. |
 | **Agents** | Agent profiles on this site. |
 | **Tools** | Built-in actions, grouped by category. |
@@ -112,6 +118,8 @@ How these buttons work is described in [Chat with an AI assistant](chat.md#talk-
 ## Site settings for chat interactions (administrators)
 
 <YouTube video="ai-chat-interactions" title="Video of the site settings for chat interactions" start={306} end={342} />
+
+<YouTube video="ai-chat-interactions-knowledge-and-mcp" title="Video of the Documents card of the AI settings: the index profile and uploads in chat interactions" start={74} end={99} />
 
 Open **Settings** → **Artificial Intelligence**:
 

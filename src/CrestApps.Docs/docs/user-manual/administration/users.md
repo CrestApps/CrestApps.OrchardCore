@@ -18,8 +18,6 @@ Everyone who signs in has a **user account**. Orchard Core gives you the user li
 
 <YouTube video="users-roles" title="Video overview of users, roles, names and avatars" />
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling User Display Name, choosing a format, and editing a user" start={105} end={135} />
-
 ## Add a user and give them access
 
 <YouTube video="users-roles" title="Video of reading the user list and adding a person" start={97} end={163} />
@@ -55,10 +53,6 @@ Open **Settings** → **User Display Name**. It decides how a person's name is b
 Click **Save**. When a person has no name filled in, the site shows their user name instead.
 
 Use this when you want full names everywhere: pick **First Middle Last name** and set **First name** and **Last name** to **Required**, so every account you add or edit must carry a full name.
-
-<YouTube video="site-administration-walkthroughs" title="Video of configuring the display name, setting a profile, and the content item author badge showing the full name" start={138} end={187} />
-
-The screencast sets the format to *First Middle Last name*, fills in the names on a user, and then shows the author badge in the content list changing from the user name to the full name.
 
 ### Where the name appears
 

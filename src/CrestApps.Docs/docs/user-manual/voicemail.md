@@ -29,8 +29,6 @@ Your greeting is what callers hear before they leave you a message.
 
 <AskYourAdmin />
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the My voicemail greeting page with record, upload and preview controls" start={266} end={285} />
-
 1. Open **Interaction Center** → **My Voicemail Greeting**.
 2. Choose how to add the greeting:
    - **Record with microphone** (the default): click **Record**, speak, then click **Stop** (the same button). The page says *Recorded. Review it below, then Save.* If your browser cannot record, it says so; upload a file instead.
@@ -79,8 +77,6 @@ A queue's shared voicemail box lets a team share the messages left on a line: an
 | **Feature** | Contact Center Inbound Voice |
 
 <AskYourAdmin />
-
-<YouTube video="contact-center-agent-walkthroughs" title="Video of the shared voicemail list with queue and status filters and the claim, call back and mark done actions" start={288} end={322} />
 
 1. Open **Interaction Center** → **Shared Voicemail**.
 2. Filter by queue (*All my queues* by default) and status: **Open (new and claimed)**, **New**, **Claimed**, **Done** or **All**, then click **Filter**.

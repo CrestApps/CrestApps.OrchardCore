@@ -18,8 +18,6 @@ When it is done:
 - if you want, an assistant that answers **only** from your knowledge and says so when it cannot find the answer;
 - the same knowledge available wherever that profile is used: the admin chat, the website widget, or an AI agent answering customers.
 
-<YouTube video="ai-walkthroughs" title="Video of creating an AI data source from a site content index, restricting a profile to the indexed data and asking it a question" start={260} end={351} />
-
 <YouTube video="ai-knowledge-assistant" title="Video of building an AI knowledge assistant: upload a document, connect a data source, restrict answers and test" />
 
 The video above builds this assistant from start to finish, in the order of the steps below.

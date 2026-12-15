@@ -7,6 +7,8 @@ user_manual: user-manual/administration/business-hours-schedules
 
 **Business Hours** is the one place a module asks "are we open?". Queues, entry points and the dialer, automated SMS sends, the Omnichannel load editor and work-order service levels all read hours through it, so a holiday entered once closes every one of them.
 
+<YouTube video="contact-center-business-hours" title="Video of creating a business hours calendar and where it is used" />
+
 It is three projects:
 
 | Project | Holds |

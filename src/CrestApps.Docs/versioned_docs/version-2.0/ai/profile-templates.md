@@ -25,9 +25,11 @@ After enabling the base AI module, Orchard adds:
 
 This screen is backed by the Orchard profile-template manager and related display drivers contributed by enabled AI features.
 
-The screencast below adds a Profile template and captures reusable defaults — profile type, the `gpt-4.1-mini` deployment, and a welcome message — that new profiles can be stamped from.
+The video below shows creating a profile template and starting a profile from it.
 
-<YouTube video="ai-walkthroughs" title="Video of creating an AI profile template with reusable defaults" start={204} end={226} />
+<YouTube video="ai-profiles-personas-templates" title="Video of creating a profile template and starting a profile from it (recorded on a later version)" start={440} end={525} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## What can be templated in Orchard
 
