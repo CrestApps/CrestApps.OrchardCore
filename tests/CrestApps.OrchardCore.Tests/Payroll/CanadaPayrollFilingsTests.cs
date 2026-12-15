@@ -376,7 +376,7 @@ public sealed class CanadaPayrollFilingsTests
             .ToList();
 
         // So the packages of the Payroll feature's dependencies come along with Payroll's.
-        Assert.Equal(["CrestApps.OrchardCore.Addresses", "CrestApps.OrchardCore.Approvals", "CrestApps.OrchardCore.Staff", "CrestApps.OrchardCore.Taxation"], modules.Order(StringComparer.Ordinal));
+        Assert.Equal(["CrestApps.OrchardCore.Addresses", "CrestApps.OrchardCore.Approvals", "CrestApps.OrchardCore.Resources", "CrestApps.OrchardCore.Staff", "CrestApps.OrchardCore.Taxation"], modules.Order(StringComparer.Ordinal));
     }
 
     [Theory]
