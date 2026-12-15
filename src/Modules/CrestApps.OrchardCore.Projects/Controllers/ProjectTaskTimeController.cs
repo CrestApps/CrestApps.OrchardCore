@@ -67,15 +67,15 @@ public sealed class ProjectTaskTimeController : Controller
             return Forbid();
         }
 
-        var now = (await _localClock.GetLocalNowAsync()).DateTime;
+        var start = DefaultStart((await _localClock.GetLocalNowAsync()).DateTime);
 
         return View(new ProjectTaskTimeViewModel
         {
             Task = found.Task,
             Project = found.Project,
-            Date = DateOnly.FromDateTime(now),
-            StartTime = new TimeOnly(9, 0),
-            Hours = 1,
+            Date = DateOnly.FromDateTime(start),
+            StartTime = TimeOnly.FromDateTime(start),
+            Hours = DefaultHours,
             Stages = await StagesAsync(stages, null),
         });
     }
@@ -154,6 +154,27 @@ public sealed class ProjectTaskTimeController : Controller
         }
 
         return (task, project);
+    }
+
+    private const int DefaultHours = 1;
+
+    /// <summary>
+    /// The start the page offers: 9:00 today once that hour has passed, otherwise the last whole hour before now, rounded
+    /// down to the quarter hour, so the offered time is never in the future (time can't be recorded ahead).
+    /// </summary>
+    /// <param name="now">The user's local time now.</param>
+    internal static DateTime DefaultStart(DateTime now)
+    {
+        var nine = now.Date.AddHours(9);
+
+        if (nine.AddHours(DefaultHours) <= now)
+        {
+            return nine;
+        }
+
+        var start = now.AddHours(-DefaultHours);
+
+        return new DateTime(start.Year, start.Month, start.Day, start.Hour, start.Minute / 15 * 15, 0, start.Kind);
     }
 
     private static async Task<IList<SelectListItem>> StagesAsync(ITimeStageManager stages, string selected)
