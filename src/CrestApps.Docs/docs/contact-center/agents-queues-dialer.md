@@ -321,7 +321,7 @@ A campaign's card also says **what is loaded in its queue**, which the queue til
 
 The breakdown reads each campaign's pending records, so the dashboard asks for it every thirty seconds rather than with the live poll, and every supervisor's request shares one reading for twenty seconds. A campaign with more than 2,000 pending records explains the first 2,000 by schedule order and says so. It needs the same permission and queue scope as the rest of the dashboard.
 
-The **Campaign summary** report splits each campaign's *Pending* into dialable now, held back (with the reasons), scheduled for later, not in any queue and assigned to a user, and adds *Why pending records are not dialing*. It uses the dialer queue inventory's computation (see [Campaign summary split](#campaign-summary-split)).
+The **Campaign Summary** report splits each campaign's *Pending* into dialable now, held back (with the reasons), scheduled for later, not in any queue and assigned to a user, and adds *Why pending records are not dialing*. It uses the dialer queue inventory's computation (see [Campaign summary split](#campaign-summary-split)).
 
 A pending record that is not in its campaign's queue but is assigned to a user is reported as **assigned to a user for manual work** (`DispatchBlocker.AssignedToUser`) rather than as not queued, because a user works it from their own list.
 
@@ -331,7 +331,7 @@ When a campaign queue's head item is stamped with a turned-off or deleted profil
 
 ### Dialer queue inventory
 
-The **Dialer queue inventory** report (*CRM & Campaigns*, `contact-center-dialer-queue-inventory`) is the exportable form of what the dispatch card shows for campaigns. It is read live when it runs: the date range does not apply, and its times are in the tenant's time zone. It is available whenever Work Distribution and Reports are on and needs **View Contact Center reports**. It filters by **Campaign group** and **Campaign**. See the [User Manual page](../user-manual/reports.md#dialer-queue-inventory) for the columns.
+The **Dialer Queue Inventory** report (*CRM & Campaigns*, `contact-center-dialer-queue-inventory`) is the exportable form of what the dispatch card shows for campaigns. It is read live when it runs: the date range does not apply, and its times are in the tenant's time zone. It is available whenever Work Distribution and Reports are on and needs **View Contact Center reports**. It filters by **Campaign group** and **Campaign**. See the [User Manual page](../user-manual/reports.md#dialer-queue-inventory) for the columns.
 
 It has one row per campaign queue and the dialer profile stamped on its items, plus one row per campaign for its pending records that are not in its queue. Each row carries the waiting, reserved and assigned item counts and the oldest waiting item; the stamped profile's name, mode and on/off state, and the profiles the row's pending activities carry; the pending activities' source, interaction type and channel; how many are dialable now and why the rest are held back; the queue's pacing; the time the queue last placed a call (the newest outbound interaction under the queue id); and three flags: items stamped with a different profile than their activity, pending activities that have no item in any queue, and a stamped profile that no longer exists.
 
@@ -346,7 +346,7 @@ How it is computed (`IDialerQueueInventoryService`, the default `DialerQueueInve
 
 ### Campaign summary split
 
-The **Campaign summary** report (`contact-center-campaign-summary`) counts the activities created in the period, as before, and splits their pending ones by where they stand with the dialer now. It reads the period's activities through `IContactCenterReportingService.GetCampaignActivitiesAsync`, classifies them with `IDialerQueueInventoryService.GetInventoryAsync` (passing them as `PendingActivities`, without the queue rows), narrows them by the **Dialer profile** and **Queue state** filters, builds the progress counts with `BuildCampaignSummaryAsync`, and splits the narrowed records with `IDialerQueueInventoryService.Summarize` — the same method that splits the dialer queue inventory's campaigns. Each explained pending record is in exactly one `DialerQueueState`, so per campaign:
+The **Campaign Summary** report (`contact-center-campaign-summary`) counts the activities created in the period, as before, and splits their pending ones by where they stand with the dialer now. It reads the period's activities through `IContactCenterReportingService.GetCampaignActivitiesAsync`, classifies them with `IDialerQueueInventoryService.GetInventoryAsync` (passing them as `PendingActivities`, without the queue rows), narrows them by the **Dialer profile** and **Queue state** filters, builds the progress counts with `BuildCampaignSummaryAsync`, and splits the narrowed records with `IDialerQueueInventoryService.Summarize` — the same method that splits the dialer queue inventory's campaigns. Each explained pending record is in exactly one `DialerQueueState`, so per campaign:
 
 *Pending* = *Dialable now* + *Held back* + *Scheduled for later* + *Not in any queue* + *Assigned to a user* + *Not explained*
 
@@ -358,7 +358,7 @@ and, over a period that covers every record, each term equals the dialer queue i
 
 ### Dialer decision log
 
-Every `RoutingDecisionMade` and `DialSuppressed` event is indexed as it is written, so the decisions can be filtered and counted without parsing event payloads at query time. The **Dialer decision log** report (see the [report catalog](report-catalog.md#call-quality-call-handling-and-audit-reports) and [Reports](../user-manual/reports.md#dialer-decision-log) in the User Manual) and the *Why isn't this dialing?* card read it through `IDialerDecisionLog`.
+Every `RoutingDecisionMade` and `DialSuppressed` event is indexed as it is written, so the decisions can be filtered and counted without parsing event payloads at query time. The **Dialer Decision Log** report (see the [report catalog](report-catalog.md#call-quality-call-handling-and-audit-reports) and [Reports](../user-manual/reports.md#dialer-decision-log) in the User Manual) and the *Why isn't this dialing?* card read it through `IDialerDecisionLog`.
 
 The base **Contact Center** feature registers the log: the `DialerDecisionIndexProvider`, the `DialerDecisionIndexMigrations` migration and `IDialerDecisionLog`. It adds two map indexes over interaction events in the `ContactCenter` collection; `InteractionEventIndex` is not changed.
 
@@ -425,7 +425,7 @@ A pacing cycle used to leave no trace of its own: its `RoutingDecisionMade` even
 The same state drives three surfaces:
 
 - The **`contactcenter-dialer-pacing`** health check (registered by Paced Dialing when `OrchardCore.HealthChecks` is enabled, tagged as a dependency check) fails with the registration's failure status and the description *Due work is waiting but no pacing cycle has completed for N minutes in K campaign queue(s).* when any queue is stalled. It is healthy otherwise and reports the count of queues in each state in its `Data`. Every node reads the same records, so it never gates readiness. See [Health checks](production-support.md#health-checks).
-- The **Dialer activity and health** report (Paced Dialing with Reports): see the [report catalog](report-catalog.md#dialer-activity-and-health).
+- The **Dialer Activity and Health** report (Paced Dialing with Reports): see the [report catalog](report-catalog.md#dialer-activity-and-health).
 - The **live dashboard banner**: the supervisor dashboard renders the banner with the page and refreshes it every thirty seconds from `GET Admin/contact-center/dashboard/dialer` (permission `MonitorContactCenter`, limited to the campaign queues the supervisor may see; `204 No Content` when Paced Dialing is off). See [Live dashboard](../user-manual/live-dashboard.md#dialer-banner).
 
 ### Agents stuck on work that is already over

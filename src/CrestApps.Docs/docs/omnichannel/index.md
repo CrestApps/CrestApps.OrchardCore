@@ -81,11 +81,11 @@ to Excel (`.xlsx`) when the **Reports (OpenXml)** feature is enabled.
 
 Examples include:
 
-- **Activity summary** - activity volume and completion, broken down by source, channel, and status,
+- **Activity Summary** - activity volume and completion, broken down by source, channel, and status,
   with a daily created-activity trend.
-- **Campaign performance** - per-campaign *completed vs pending* progress across the CRM activity
+- **Campaign Performance** - per-campaign *completed vs pending* progress across the CRM activity
   inventory.
-- **Disposition breakdown** - how completed activities were dispositioned in the period.
+- **Disposition Breakdown** - how completed activities were dispositioned in the period.
 - **Activity backlog** and **Activity aging** - open workload, assignment, reservation, and overdue work.
 - **Campaign source, channel, disposition, and attempt mixes**, **Channel endpoint usage**, and per-user
   productivity and completion-time reports.

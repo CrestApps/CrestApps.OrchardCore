@@ -65,5 +65,10 @@ public static class PsaPortalConstants
         /// The estimates sent to the account (Invoicing Estimates).
         /// </summary>
         public const string Quotes = "Quotes";
+
+        /// <summary>
+        /// The user's account on the site (<c>/account</c>, Users My Account), with every page the modules add to it.
+        /// </summary>
+        public const string Account = "Account";
     }
 }

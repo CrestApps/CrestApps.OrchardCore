@@ -280,9 +280,9 @@ The **Enroll learners** pipeline step (`LearningEnrollLearners`) enrolls the use
 
 Coded reports, under **Reports**, need **View learning reports**; exporting one needs **Export learner records**:
 
-- **Course completion** (`learning-course-completion`): per course, people who enrolled in the period, in progress, completed, expired or withdrawn, the completion rate and the average grade.
-- **Learner transcript** (`learning-transcript`): completions in the period, for one learner (by user name) or everyone.
-- **Inactive learners** (`learning-inactive-learners`): active enrollments with no activity for longer than the inactive period.
+- **Course Completion** (`learning-course-completion`): per course, people who enrolled in the period, in progress, completed, expired or withdrawn, the completion rate and the average grade.
+- **Learner Transcript** (`learning-transcript`): completions in the period, for one learner (by user name) or everyone.
+- **Inactive Learners** (`learning-inactive-learners`): active enrollments with no activity for longer than the inactive period.
 
 ## Recipe and deployment step
 

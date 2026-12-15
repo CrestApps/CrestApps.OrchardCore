@@ -62,7 +62,7 @@ When it is done:
     <YouTube video="use-case-inbound-call-center" title="Video of what agents and supervisors do" start={288} end={332} />
 12. **Train agents on calls and wrap-up.** Agents answer, transfer and conference in the soft phone, then complete the activity with a disposition. See [Placing and handling calls](../calls.md), [Activities](../activities.md) and [Dispositions](../dispositions.md).
 13. **Supervise.** Supervisors watch the queues and agents, step into calls, and work the shared voicemail. See [Live dashboard](../live-dashboard.md) and [Voicemail](../voicemail.md).
-14. **Measure.** Use **Call insights**, **Queue usage** and **Agent productivity** to see how the line performs. See [Reports](../reports.md).
+14. **Measure.** Use **Call Insights**, **Queue Usage** and **Agent Productivity** to see how the line performs. See [Reports](../reports.md).
 
 ## Check that it works
 
@@ -74,7 +74,7 @@ When it is done:
 4. While the call waits or is connected, a supervisor sees it on the **Live dashboard**.
 5. Call again with no agent available, and check that callers hear hold music and the announcements you set.
 6. To test after-hours handling, call outside the calendar's hours, or add today's date to a test calendar's holidays. You should hear the closed message, then the closed action.
-7. Open the **Call insights** report under **Reports** with today's date range, and find your test calls.
+7. Open the **Call Insights** report under **Reports** with today's date range, and find your test calls.
 
 ## Tips
 

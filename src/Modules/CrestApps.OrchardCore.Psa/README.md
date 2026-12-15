@@ -7,8 +7,9 @@ module holds no logic another product could need; it adds no admin menu group.
   Incident, Service Request and Problem ticket types, business hours, Gold, Silver and Bronze service levels, Time
   Tracker stages with Billable and Payable categories, work roles, a default rate card, 13 role templates and the
   session policy.
-- **Settings > PSA** (`ManagePsaSettings`): the default Time Tracker stage per desk and the default time approval
-  period (`PsaSettings`).
+- **Settings > PSA** (`ManagePsaSettings`): the **Time Approval** card (the default time approval period), the
+  **Default Stage per Desk** card (the default Time Tracker stage per desk), both kept in `PsaSettings`, and, with
+  Invoicing Billing, the **Billing** card (the default invoice grouping of billing review).
 - **Get Started** (`/Admin/psa/get-started`, not in the menu): a checklist of what to set up, each step an
   `IPsaChecklistStep` that links to its page and says whether its record exists.
 - **Migration templates** (`wwwroot/migration/*.csv`): CSV templates for accounts, contacts, assets, agreements, open

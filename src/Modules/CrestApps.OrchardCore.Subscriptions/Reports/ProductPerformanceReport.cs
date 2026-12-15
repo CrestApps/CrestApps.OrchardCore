@@ -40,7 +40,7 @@ public sealed class ProductPerformanceReport : SubscriptionReportBase, IReport
     public static string Name => "product-performance";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ProductPerformanceReport>("Product performance");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ProductPerformanceReport>("Product Performance");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ProductPerformanceReport>("Revenue, transaction volume, and tax grouped by subscription product, highlighting the top products by revenue.");

@@ -76,7 +76,7 @@ public sealed class CallQualityReportProvider : ContactCenterReportBase, IReport
     public static string Name => "contact-center-call-quality";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CallQualityReportProvider>("Call quality");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CallQualityReportProvider>("Call Quality");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CallQualityReportProvider>("How calls rated, the agents and network paths poor calls cluster on, their likely cause, and each poor call's measurements.");

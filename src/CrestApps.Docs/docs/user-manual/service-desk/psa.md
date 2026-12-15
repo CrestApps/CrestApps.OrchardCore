@@ -39,7 +39,11 @@ Go to **Settings** → **PSA** and open **Get Started**. Each step opens the pag
 
 ## PSA settings
 
-On **Settings** → **PSA**, choose the stage time on each desk's tickets starts in (it decides the rate the time is billed at) and the period time is approved for.
+**Settings** → **PSA** has a card for each setting:
+
+- **Time Approval**: the period people's time is approved for (weekly, every two weeks, twice a month or monthly), unless their team says otherwise. A link at the top of the card opens **Get Started**.
+- **Default Stage per Desk**: one line per desk, with the Time Tracker stage that time logged on the desk's tickets starts in. The stage decides the rate the time is billed at.
+- **Billing**: how Billing Review groups an account's work into draft invoices when the account chooses no grouping, with Invoicing Billing on.
 
 ## Roles
 
@@ -51,10 +55,12 @@ The recipe signs people out after 30 minutes without activity and after 12 hours
 
 ## Review who has access
 
-The recipe keeps a record of sign-ins and changes for 400 days: open **Audit Trail** in the menu to see who signed in, what they changed and when. To review access, build a report in the Report Builder on the **Access review** data source (PSA Administrators may read it):
+The recipe keeps a record of sign-ins and changes for 400 days: open **Audit Trail** in the menu to see who signed in, what they changed and when. To review access, open **Reports** → **Security**. The recipe adds three reports there, shared with **PSA Administrator**:
 
-- **Users to review**: each person, whether they may sign in, whether they use two-factor sign-in, when they last signed in and their roles. Filter on the last sign-in to find accounts nobody uses.
-- **Role permissions**: what each role may do. Filter on **Security critical** to review who may change money, rates and security settings.
-- **Memberships**: the teams, accounts and projects each person belongs to, and their role in each.
+- **User Access Review**: each person, whether they may sign in, whether they use two-factor sign-in or passkeys, when they last signed in, their roles and what gave them. Filter on the last sign-in to find accounts nobody uses.
+- **Role Permissions Review**: what each role may do. Filter on **Security critical** to review who may change money, rates and security settings.
+- **Membership Review**: the teams, accounts and projects each person belongs to, and their role in each.
+
+They are built in the Report Builder on the **Access review** data source, so you can open one in the builder, change it and save your own. A site that was set up before these reports came, or without the PSA recipe, adds them with the **Reports: access review reports** recipe under **Tools** → **Recipes**.
 
 Export the reports to Excel or PDF for your records, or subscribe to them to receive them each quarter.

@@ -162,7 +162,7 @@ Calls abandoned with reason `agent_leg_timeout` were claimed for an agent whose 
 
 ## The dialer stops dialing
 
-**Detection.** The `contactcenter-dialer-pacing` dependency check fails with *Due work is waiting but no pacing cycle has completed for N minutes*, the live dashboard shows a red **Dialer stalled** banner, and the **Dialer activity and health** report lists the campaign as *Stalled* with an old **Last cycle completed**. A campaign whose cycles keep completing and say *No agents* or *Nothing due* is idle, not stalled, and does not alert.
+**Detection.** The `contactcenter-dialer-pacing` dependency check fails with *Due work is waiting but no pacing cycle has completed for N minutes*, the live dashboard shows a red **Dialer stalled** banner, and the **Dialer Activity and Health** report lists the campaign as *Stalled* with an old **Last cycle completed**. A campaign whose cycles keep completing and say *No agents* or *Nothing due* is idle, not stalled, and does not alert.
 
 **Impact.** No calls are placed for the stalled campaigns although work is waiting.
 

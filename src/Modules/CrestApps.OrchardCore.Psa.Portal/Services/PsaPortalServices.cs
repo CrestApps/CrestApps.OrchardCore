@@ -56,6 +56,12 @@ public sealed class PsaPortalSection
     /// Gets or sets its position in the portal.
     /// </summary>
     public double Position { get; set; }
+
+    /// <summary>
+    /// Gets or sets its position in the account menu (<c>/account</c>), or <see langword="null"/> to leave it out of the
+    /// menu, when the module that owns the page already adds it there (Requests, Invoices, Account members).
+    /// </summary>
+    public string AccountMenuPosition { get; set; }
 }
 
 /// <summary>

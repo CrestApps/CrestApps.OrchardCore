@@ -207,23 +207,23 @@ With the **Reports** feature on, **Reports** → **Commerce** answers what the s
 | Report | Shows |
 | --- | --- |
 | **Sales** | The orders paid in the period: how many, the average order value, items per order, what the items came to, discounts, shipping, tax, the total charged, what was refunded and what you kept, day by day with a chart. |
-| **Sales by product** | How many of each product and variant sold, and for how much before discounts, and the same for goods, digital products and services. |
-| **Sales by category** | What each category sold. A product in two categories counts in both. |
+| **Sales by Product** | How many of each product and variant sold, and for how much before discounts, and the same for goods, digital products and services. |
+| **Sales by Category** | What each category sold. A product in two categories counts in both. |
 | **Customers** | Who bought: first-time and returning buyers, how many have bought more than once, what buyers have spent in all on average, and your top buyers. |
-| **Cohorts and retention** | Buyers grouped by the month of their first order, and how many of each month's buyers came back in each of the six months after. |
+| **Cohorts and Retention** | Buyers grouped by the month of their first order, and how many of each month's buyers came back in each of the six months after. |
 | **Checkouts** | The checkouts buyers started and how they ended: paid, payment failed, left or expired, or still open, with the share that were paid. |
-| **Sales by country** | Orders and totals for each country they ship to. |
-| **Tax on orders** | The tax orders charged, day by day. |
-| **VAT one-stop shop (OSS)** | The VAT charged on orders to other EU countries, by country and rate, refunds taken off: the figures of the EU one-stop-shop return. See [Taxes](taxes.md#vat-one-stop-shop-oss-report). |
-| **Discounts on orders** | How many orders used each promotion code, and what it took off. |
+| **Sales by Country** | Orders and totals for each country they ship to. |
+| **Tax on Orders** | The tax orders charged, day by day. |
+| **VAT One-Stop Shop (OSS)** | The VAT charged on orders to other EU countries, by country and rate, refunds taken off: the figures of the EU one-stop-shop return. See [Taxes](taxes.md#vat-one-stop-shop-oss-report). |
+| **Discounts on Orders** | How many orders used each promotion code, and what it took off. |
 | **Refunds** | Each refund given in the period, with its order and reason. |
 | **Disputes** | The payments buyers disputed with their bank in the period, open ones first: why, their status, and how many were won and lost. |
-| **Orders to ship** | Paid orders that haven't shipped in full, oldest first, and how many days each has waited. |
-| **Stock on hand** | With Inventory on: every counted item's stock, out of stock and low first. |
-| **Stock movements** | With Inventory on: what each item received, sold, got back and was corrected by, and how many days its stock lasts at the rate it sold. |
-| **Shipping times** | With Shipping on: how long orders waited from payment to shipping, how long deliveries took, by carrier, and the slowest shipments. |
+| **Orders to Ship** | Paid orders that haven't shipped in full, oldest first, and how many days each has waited. |
+| **Stock on Hand** | With Inventory on: every counted item's stock, out of stock and low first. |
+| **Stock Movements** | With Inventory on: what each item received, sold, got back and was corrected by, and how many days its stock lasts at the rate it sold. |
+| **Shipping Times** | With Shipping on: how long orders waited from payment to shipping, how long deliveries took, by carrier, and the slowest shipments. |
 | **Downloads** | With Digital Downloads on: the download links buyers got, and how many were used, never used, used up, expired or taken back. |
-| **Product reviews** | With Product Reviews on: the reviews written, how many wait for approval, the stars given, and each product's rating. |
+| **Product Reviews** | With Product Reviews on: the reviews written, how many wait for approval, the stars given, and each product's rating. |
 
 Amounts in different currencies are never added together: each currency gets its own summary. Days follow your site's time zone, and a period longer than two months is shown by month. Reports count orders by the day they were paid, including orders canceled since, so a refund shows as a refund rather than making a sale disappear.
 
@@ -252,7 +252,7 @@ A signed-in buyer opens **Account** from the user menu, on your site's pages or 
 | **Orders** | Their orders, newest first, with the status and total. Each opens the order's page, with an **Invoice** to print; an order awaiting payment has **Pay now**, and with Returns on, a paid order has **Return items**. | Orders |
 | **Downloads** | The files of their paid orders, with the downloads left and the date each link expires, and why a link stopped working. | Digital Downloads |
 | **Subscriptions** | Their subscriptions, with **Cancel** at the end of the period. | Subscriptions |
-| **Balances and invoices** | What they owe and their invoices and receipts. | Transactions |
+| **Balances and invoices** | What they owe and their invoices and receipts. With Invoicing on, **Invoices** takes its place, and its **Balance and Receipts** button opens this page. | Transactions |
 | **Addresses** | Their address book: add, edit, delete, and pick the default billing and shipping addresses. | Customers |
 | **Account details** | Whether they buy for themselves or a business, their name, phone and marketing consent, and a link to change their password. | Customers |
 | **Payment methods** | The cards they saved at checkout, to remove one, and the cards kept for automatic payments such as installments, to pick the default one or remove one. | Stripe |

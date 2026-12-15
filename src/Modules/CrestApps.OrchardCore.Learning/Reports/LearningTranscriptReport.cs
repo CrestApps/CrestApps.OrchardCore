@@ -38,7 +38,7 @@ internal sealed class LearningTranscriptReport : IReport
 
     public static string Name => "learning-transcript";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningTranscriptReport>("Learner transcript");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<LearningTranscriptReport>("Learner Transcript");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<LearningTranscriptReport>("The courses completed in the period, with grade and cycle, for one learner or for everyone.");
 

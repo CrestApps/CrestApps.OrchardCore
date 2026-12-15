@@ -33,7 +33,7 @@ public sealed class QueueUsageReportProvider : ContactCenterReportBase, IReport
     public static string Name => "contact-center-queue-usage";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<QueueUsageReportProvider>("Queue usage");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<QueueUsageReportProvider>("Queue Usage");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<QueueUsageReportProvider>("Per-queue handled, answered, and abandoned volume, handle time, and current waiting depth.");

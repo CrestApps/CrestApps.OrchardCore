@@ -9,19 +9,24 @@ The **PSA Portal** feature (`CrestApps.OrchardCore.Psa.Portal`, module `CrestApp
 
 ## The portal page
 
-`/portal` (route `PsaPortal`, signed-in users) shows the sections a user may open, in order. A section is registered with `AddPsaPortalSection(name, title, description, icon, url, position, administratorsOnly)`, which also adds it as a page section of the `PsaPortal` page (`AddPageSection`):
+`/portal` (route `PsaPortal`, signed-in users) shows the sections a user may open, in order. A section is registered with `AddPsaPortalSection(name, title, description, icon, url, position, administratorsOnly, accountMenuPosition)`, which also adds it as a page section of the `PsaPortal` page (`AddPageSection`):
 
-| Section | Leads to | Who |
-| --- | --- | --- |
-| **My Requests** | `~/account/requests` (Tickets Portal: one's own requests, and the account's for its administrators or when the account shares them) | Everyone |
-| **Request a Service** | `~/account/requests/new` (the service catalog: ticket types, then categories offered to the account) | Everyone |
-| **Help Center** | `~/help` (Knowledge Base, when it is on) | Everyone |
-| **Approvals** | `~/portal/approvals` | Portal administrators |
-| **People** | `~/account/members` (Accounts: invite people, change their role, remove them) | Portal administrators |
-| **My Invoices** | `~/my-invoices` (Invoicing: the invoices billed to the account, to read, download and pay) | Portal administrators |
-| **Agreements** | `~/account/agreements` (Agreements: the account's agreements and the balance of each entitlement in its current period) | Everyone, with Agreements on |
-| **Projects** | `~/account/projects` (Project Portal: status, dates, milestones and change orders, which administrators approve or reject) | Everyone, with the Project Portal on |
-| **Quotes** | `~/my-estimates` (Invoicing Estimates: the estimates sent to the account; each opens on its signed page to accept, sign or decline) | Portal administrators, with Estimates on |
+| Section | Leads to | Who | Account menu |
+| --- | --- | --- | --- |
+| **My Requests** | `~/account/requests` (Tickets Portal: one's own requests, and the account's for its administrators or when the account shares them) | Everyone | **Requests**, from the Tickets Portal |
+| **Request a Service** | `~/account/requests/new` (the service catalog: ticket types, then categories offered to the account) | Everyone | On the Requests page |
+| **Help Center** | `~/help` (Knowledge Base, when it is on) | Everyone | 45 |
+| **Approvals** | `~/portal/approvals` | Portal administrators | 41 |
+| **People** | `~/account/members` (Accounts: invite people, change their role, remove them) | Portal administrators | **Account members**, from Accounts |
+| **My Invoices** | `~/my-invoices` (Invoicing: the invoices billed to the account, to read, download and pay) | Portal administrators | **Invoices**, from Invoicing |
+| **Agreements** | `~/account/agreements` (Agreements: the account's agreements and the balance of each entitlement in its current period) | Everyone, with Agreements on | 42 |
+| **Projects** | `~/account/projects` (Project Portal: status, dates, milestones and change orders, which administrators approve or reject) | Everyone, with the Project Portal on | 43 |
+| **Quotes** | `~/my-estimates` (Invoicing Estimates: the estimates sent to the account; each opens on its signed page to accept, sign or decline) | Portal administrators, with Estimates on | 44 |
+| **Your Account** | `~/account` (Users My Account: the account's overview, with every page the modules add to it) | Everyone | Is the account |
+
+## The portal in the account
+
+The portal and the storefront account (`/account`, Users **My Account**) are one set of pages with two ways in. `PsaPortalAccountMenu`, a navigation provider of the account menu (`UsersConstants.Account.MenuName`), adds **Client Portal** (`~/portal`, position 1, id `account-portal`) for signed-in users, and each section with an `AccountMenuPosition` (id `account-portal-{name}`), shown to the same people as on the portal: an administrators' section only when `PsaPortalAccess.GetViewerAsync` says the user administers their account. A section whose page another module already adds to the account menu (Requests, Invoices, Account members) has no position, so the account never lists a page twice. The account's overview shows every item as a tile, and the account pages list them beside each page. The portal's **Your Account** section leads back to `/account`.
 
 The last four sections are registered by the portal's own startups when their feature is on (`[RequireFeatures]`); the pages belong to their modules: `MyAgreementsController` with `AgreementPortalService` (Agreements.Core), `ProjectPortalController` with `ProjectPortalService` (Projects.Core, feature `CrestApps.OrchardCore.Projects.Portal`), and `MyEstimatesController` with `EstimatePortalService` (Invoicing.Core). Each service reads the user's parties through `IPartyMembershipService`: agreements and projects of the accounts the user is a member of, estimates and change-order decisions only for billing access (an account's administrators). A record of another account is not found (404), drafts are never shown, and the portal models carry only what a customer may read: no prices of additions, costs, budget amounts, health comments, team or usage entries.
 

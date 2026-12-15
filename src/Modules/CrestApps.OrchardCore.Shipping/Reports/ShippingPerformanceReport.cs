@@ -44,7 +44,7 @@ public sealed class ShippingPerformanceReport : IReport
 
     public static string Name => "shipping-performance";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ShippingPerformanceReport>("Shipping times");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ShippingPerformanceReport>("Shipping Times");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ShippingPerformanceReport>("The shipments sent in the period: how long orders waited from payment to shipping, how long carriers took to deliver, by carrier, and the slowest shipments.");
 

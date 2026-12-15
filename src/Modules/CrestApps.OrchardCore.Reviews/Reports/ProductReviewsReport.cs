@@ -35,7 +35,7 @@ public sealed class ProductReviewsReport : IReport
 
     public static string Name => "product-reviews";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ProductReviewsReport>("Product reviews");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ProductReviewsReport>("Product Reviews");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ProductReviewsReport>("The reviews written in the period: how many wait for approval, the stars given, and each product's average rating from its approved reviews.");
 

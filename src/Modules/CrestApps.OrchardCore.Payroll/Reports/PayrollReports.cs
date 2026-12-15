@@ -423,7 +423,7 @@ public sealed class YearToDateEarningsReport : PayrollReportBase, IReport
 
     public static string Name => "payroll-year-to-date-earnings";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<YearToDateEarningsReport>("Year-to-date Earnings");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<YearToDateEarningsReport>("Year-to-Date Earnings");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<YearToDateEarningsReport>("Per person and employer, the year's gross pay, taxes, deductions and net pay up to the end of the period.");
 

@@ -34,6 +34,12 @@ A portal administrator also sees:
 
 Customers never see your prices on agreements, your costs, a project's budget or a change order's amount, or anything of another account.
 
+## The portal and the customer's account
+
+The portal and the customer's account (**Account** in the user menu, `/account`) lead to the same pages. The portal's last tile, **Your Account**, opens the account, with the customer's notifications and invoices. The account's menu starts with **Client Portal**, which opens the portal, and lists **Help Center**, **Agreements** and **Projects** next to **Requests** and **Invoices**; a portal administrator also finds **Approvals**, **Account members** and **Quotes** there.
+
+In the user menu on your site's pages, **Profile** opens a person's profile in the admin, so it shows only to people who may open the admin. A customer uses **Account** instead.
+
 ## Set up an account
 
 1. Open the account under **Accounts**.

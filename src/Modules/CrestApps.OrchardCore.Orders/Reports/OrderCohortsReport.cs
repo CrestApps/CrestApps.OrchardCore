@@ -28,7 +28,7 @@ public sealed class OrderCohortsReport : OrderReportBase, IReport
 
     public static string Name => "order-cohorts";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderCohortsReport>("Cohorts and retention");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderCohortsReport>("Cohorts and Retention");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OrderCohortsReport>("Buyers by the month of their first order, and how many of them bought again in each of the six months after.");
 

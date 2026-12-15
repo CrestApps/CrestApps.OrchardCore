@@ -261,6 +261,6 @@ Three reports appear under **Reports** → **CRM & Campaigns**. Each one is filt
 
 | Report | Shows |
 | --- | --- |
-| **Lead funnel** | The leads created in the period, by their current status, with the share converted. |
-| **Lead conversion by source and list** | Leads, conversions, conversion rate and average time to convert, by lead source and by list. |
-| **Opportunity pipeline** | Open opportunities by stage with their amount and weighted amount, and the win rate of those closed in the period. |
+| **Lead Funnel** | The leads created in the period, by their current status, with the share converted. |
+| **Lead Conversion by Source and List** | Leads, conversions, conversion rate and average time to convert, by lead source and by list. |
+| **Opportunity Pipeline** | Open opportunities by stage with their amount and weighted amount, and the win rate of those closed in the period. |

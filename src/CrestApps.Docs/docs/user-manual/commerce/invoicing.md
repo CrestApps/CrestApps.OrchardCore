@@ -268,11 +268,11 @@ The plan's page shows its next runs and every run it made, with a link to each i
 
 With **Reports** enabled, **Reports** → **Commerce** has six invoicing reports. Each shows amounts per currency.
 
-- **Receivables aging**: what customers still owe today and how late it is, from not due yet to over 90 days.
-- **Invoice register**: every invoice issued in a period, with what was paid and what is still due.
-- **Payments collected**: the payments received toward invoices in a period, by method, and the refunds.
-- **Invoiced sales by customer** and **Invoiced sales by item**: what was invoiced in a period, less credit notes.
-- **Invoiced tax summary**: the tax invoiced per tax and rate, less what credit notes gave back.
+- **Receivables Aging**: what customers still owe today and how late it is, from not due yet to over 90 days.
+- **Invoice Register**: every invoice issued in a period, with what was paid and what is still due.
+- **Payments Collected**: the payments received toward invoices in a period, by method, and the refunds.
+- **Invoiced Sales by Customer** and **Invoiced Sales by Item**: what was invoiced in a period, less credit notes.
+- **Invoiced Tax Summary**: the tax invoiced per tax and rate, less what credit notes gave back.
 
 Pick the period at the top of a report; it starts on the last 30 days. To build your own report or export, use the **Invoicing** data source in the Report Builder or a data pipeline.
 

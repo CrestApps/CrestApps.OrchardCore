@@ -1040,7 +1040,7 @@ The `MerchantTaxRegistration` step (`MerchantTaxRegistrations` array) imports th
 
 When a cart's checkout completes, `OrderCheckoutHandler` copies the invoice's tax lines to `Order.TaxLines` (`List<TaxLine>`), so an order keeps every tax it was charged: its name, type, jurisdiction, rate, taxable amount, amount and whether it was included in the price. The Orders API shows them as the order's `taxes`; see [Carts and Orders](carts-and-orders.md#taxes-and-culture-on-the-order).
 
-The **VAT one-stop shop (OSS)** report (`OrderVatOssReport`, name `order-vat-oss`, registered by the Orders module when Reports is on, permission `ManageOrders`) adds them up for the EU one-stop-shop return. `OrderVatOss.Summarize(orders, originCountry)`:
+The **VAT One-Stop Shop (OSS)** report (`OrderVatOssReport`, name `order-vat-oss`, registered by the Orders module when Reports is on, permission `ManageOrders`) adds them up for the EU one-stop-shop return. `OrderVatOss.Summarize(orders, originCountry)`:
 
 - reads the orders paid in the period;
 - takes each order's country from its shipping address, else its billing address, and keeps only EU member states (`OrderVatOss.EuCountries`, Greece as `GR`) other than the origin country (`TaxOriginSettings.Origin.Country`);

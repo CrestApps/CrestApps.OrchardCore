@@ -47,7 +47,7 @@ internal sealed class CertificationComplianceReport : IReport
 
     public static string Name => "learning-certification-compliance";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CertificationComplianceReport>("Certification compliance");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<CertificationComplianceReport>("Certification Compliance");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<CertificationComplianceReport>("Who holds each certification earned through learning, whose renewal is open, whose certificate expires within 30 days, and who lapsed.");
 

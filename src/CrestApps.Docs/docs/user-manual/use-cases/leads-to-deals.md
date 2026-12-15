@@ -40,14 +40,14 @@ When it is done:
 6. **Move leads along.** On the subject flow, set **Set lead status** on each action, so a *No answer* moves the lead to *Working - Contacted* on its own. See [Subject flows](../subject-flows.md).
 7. **Convert the ones that qualify.** Open the lead and click **Convert Lead**: pick or create the contact, the account, and tick **Create an opportunity** to record the deal. You can also convert from a disposition with the **Convert Lead** flow action, or let the AI convert qualified leads on an automatic load. See [Leads, accounts and opportunities](../leads-accounts-opportunities.md).
 8. **Work the deals.** Track opportunities under **Interaction Center** → **Opportunities**, moving each one through its stages, and see each company's contacts and deals under **Interaction Center** → **Accounts**. See [Leads, accounts and opportunities](../leads-accounts-opportunities.md).
-9. **Measure.** Use **Lead funnel**, **Lead conversion by source and list** and **Opportunity pipeline** under **Reports**. See [Reports](../reports.md).
+9. **Measure.** Use **Lead Funnel**, **Lead Conversion by Source and List** and **Opportunity Pipeline** under **Reports**. See [Reports](../reports.md).
 
 ## Check that it works
 
 1. Import a small test list of two or three leads, with your own number on one of them.
 2. Open **Interaction Center** → **Leads** and find them by their list name.
 3. Convert one lead with **Create an opportunity** ticked. The lead leaves the Leads list, shows a *Converted* banner that links to the new contact, and the opportunity appears under **Interaction Center** → **Opportunities**.
-4. Run the **Lead funnel** report for today: it counts the converted lead.
+4. Run the **Lead Funnel** report for today: it counts the converted lead.
 
 ## Tips
 

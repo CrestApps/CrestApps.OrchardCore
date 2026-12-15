@@ -134,6 +134,21 @@ public sealed class PortalSectionsTests
         Assert.Equal(HttpStatusCode.Redirect, ownQuote.Status);
         Assert.Contains("/estimates/view/", ownQuote.Location, StringComparison.Ordinal);
 
+        // The account and the portal lead to each other, and the account lists the portal's sections too.
+        var accountPage = await GetAsync(tenant, "ann", "account");
+        Assert.True(accountPage.Status == HttpStatusCode.OK, $"account answered {accountPage.Status} {accountPage.Location}");
+        Assert.Contains("/portal\"", accountPage.Body, StringComparison.Ordinal);
+        Assert.Contains("/account/agreements\"", accountPage.Body, StringComparison.Ordinal);
+        Assert.Contains("/account/projects\"", accountPage.Body, StringComparison.Ordinal);
+        Assert.Contains("/my-estimates\"", accountPage.Body, StringComparison.Ordinal);
+
+        var portalPage = await GetAsync(tenant, "ann", "portal");
+        Assert.True(portalPage.Status == HttpStatusCode.OK, $"portal answered {portalPage.Status} {portalPage.Location}");
+        Assert.Contains("/account\"", portalPage.Body, StringComparison.Ordinal);
+
+        // A plain member's account lists no administrators' section.
+        Assert.DoesNotContain("/my-estimates\"", (await GetAsync(tenant, "cam", "account")).Body, StringComparison.Ordinal);
+
         // Guessing Fabrikam's ids finds nothing.
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(tenant, "ann", $"account/agreements/{b.AgreementId}")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(tenant, "ann", $"account/projects/{b.ProjectId}")).Status);

@@ -63,7 +63,7 @@ public sealed class DialerQueueInventoryReportProvider : ContactCenterReportBase
     public static string Name => "contact-center-dialer-queue-inventory";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerQueueInventoryReportProvider>("Dialer queue inventory");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerQueueInventoryReportProvider>("Dialer Queue Inventory");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<DialerQueueInventoryReportProvider>("What each campaign queue holds right now, by the dialer profile its items are stamped with, and why the records that are not being dialed are held back.");

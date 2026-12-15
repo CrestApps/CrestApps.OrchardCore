@@ -44,27 +44,30 @@ internal sealed class PsaSettingsDisplayDriver : SiteDisplayDriver<PsaSettings>
         => PsaConstants.SettingsGroupId;
 
     public override IDisplayResult Edit(ISite site, PsaSettings settings, BuildEditorContext context)
-        => Initialize<PsaSettingsViewModel>("PsaSettings_Edit", async model =>
-        {
-            var stages = (await _stages.GetAllAsync())
-                .Where(stage => stage.Enabled)
-                .OrderBy(stage => stage.Position)
-                .Select(stage => new SelectListItem(stage.Name, stage.ItemId))
-                .ToList();
-
-            model.TimeApprovalPeriod = settings.TimeApprovalPeriod;
-            model.Stages = stages;
-            model.Desks = [.. (await _desks.GetAllAsync())
-                .OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(desk => new PsaDeskStageViewModel
-                {
-                    DeskId = desk.ItemId,
-                    DeskName = desk.Name,
-                    StageId = settings.DefaultStageByDesk.GetValueOrDefault(desk.ItemId),
-                })];
-        }).Location(l => l.Zone("Content", "1").Card(S["PSA"], "1"))
-        .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PsaPermissions.ManagePsaSettings))
-        .OnGroup(SettingsGroupId);
+        => Combine(
+            Initialize<PsaSettingsViewModel>("PsaSettings_Edit", model =>
+            {
+                model.TimeApprovalPeriod = settings.TimeApprovalPeriod;
+            }).Location(l => l.Zone("Content", "1").Card(S["Time Approval"], "1"))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PsaPermissions.ManagePsaSettings))
+            .OnGroup(SettingsGroupId),
+            Initialize<PsaSettingsViewModel>("PsaDeskStages_Edit", async model =>
+            {
+                model.Stages = [.. (await _stages.GetAllAsync())
+                    .Where(stage => stage.Enabled)
+                    .OrderBy(stage => stage.Position)
+                    .Select(stage => new SelectListItem(stage.Name, stage.ItemId))];
+                model.Desks = [.. (await _desks.GetAllAsync())
+                    .OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(desk => new PsaDeskStageViewModel
+                    {
+                        DeskId = desk.ItemId,
+                        DeskName = desk.Name,
+                        StageId = settings.DefaultStageByDesk.GetValueOrDefault(desk.ItemId),
+                    })];
+            }).Location(l => l.Zone("Content", "2").Card(S["Default Stage per Desk"], "2"))
+            .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, PsaPermissions.ManagePsaSettings))
+            .OnGroup(SettingsGroupId));
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, PsaSettings settings, UpdateEditorContext context)
     {

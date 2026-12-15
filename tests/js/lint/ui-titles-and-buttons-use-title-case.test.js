@@ -119,6 +119,15 @@ function candidates(text) {
         add('card, tab or column name', name, 6);
     }
 
+    // A report's name is its item in the Reports menu and its page title.
+    for (const [, name] of text.matchAll(/\bDisplayName\s*\{\s*get;\s*\}\s*=\s*LocalizationSource\.Create<\w+(?:Report|ReportProvider)>\(\s*"((?:[^"\\]|\\.)*)"/g)) {
+        add('report name', `S["${name}"`, 8);
+    }
+
+    for (const [, name] of text.matchAll(/\bAdd\w*\(\s*"[a-z0-9-]+",\s*LocalizationSource\.Create<\w+ReportCatalog>\(\s*"((?:[^"\\]|\\.)*)"/g)) {
+        add('report name', `S["${name}"`, 8);
+    }
+
     for (const [, tag, attributes, content] of text.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
         if (tag === 'button' || /class="[^"]*\b(btn|dropdown-item)\b/.test(attributes)) {
             add('button', content.replace(/<[^>]*>/g, ' '), 6);
@@ -167,6 +176,7 @@ describe('page titles, breadcrumb items and buttons', () => {
         expect(used.filter(({ kind }) => kind === 'button').length).toBeGreaterThan(1500);
         expect(used.filter(({ kind }) => kind === 'list column').length).toBeGreaterThan(100);
         expect(used.filter(({ kind }) => kind === 'card, tab or column name').length).toBeGreaterThan(500);
+        expect(used.filter(({ kind }) => kind === 'report name').length).toBeGreaterThan(50);
     });
 
     it('are written in Title Case', () => {

@@ -132,7 +132,7 @@ With Orders enabled, `InventoryOrderEventHandler` (an `IOrderEventHandler`) ties
 
 ## Reports
 
-With the [Reports](reports) feature on, **Stock on hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
+With the [Reports](reports) feature on, **Stock on Hand** (under **Reports** → **Commerce**, permission `ViewInventory`) lists every counted item with its units on hand, held and available, out of stock and low first, with totals. It shows stock as it is when it runs.
 
 ## Report Builder data source
 
@@ -270,7 +270,7 @@ The **Reports: inventory reports to adapt** recipe (`InventoryReportBuilderRepor
 | Stock on hand | **Stock items** that are not archived, the fewest units available first | Stock on hand |
 | Stock movements | **Stock movements** of the last 30 days, joined to **Stock items** and grouped by item, with calculated fields for the units received, sold, returned and corrected | Stock movements |
 
-The built-in **Stock on hand** report also counts the items, and the items that are out of stock or low. The built-in **Stock movements** report also counts the items that moved and the items that run out within 14 days, and shows the days of stock left at the period's rate of sale. A designed report that lists each item does not also count the items, and it does not know the length of its period, so these figures stay built-in only.
+The built-in **Stock on Hand** report also counts the items, and the items that are out of stock or low. The built-in **Stock Movements** report also counts the items that moved and the items that run out within 14 days, and shows the days of stock left at the period's rate of sale. A designed report that lists each item does not also count the items, and it does not know the length of its period, so these figures stay built-in only.
 
 ## Availability
 
