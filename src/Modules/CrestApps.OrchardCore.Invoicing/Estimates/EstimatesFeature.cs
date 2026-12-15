@@ -47,6 +47,7 @@ public sealed class EstimatesStartup : StartupBase
         services
             .AddInvoicingEstimates()
             .AddIndexProvider<EstimateIndexProvider>()
+            .AddScoped<CrestApps.OrchardCore.Customers.PersonalData.ICommercePersonalDataContributor, EstimatePersonalDataContributor>()
             .AddDataMigration<EstimatesMigrations>()
             .AddRecipeExecutionStep<EstimatesStep>()
             .AddDisplayDriver<Estimate, EstimateDisplayDriver>()

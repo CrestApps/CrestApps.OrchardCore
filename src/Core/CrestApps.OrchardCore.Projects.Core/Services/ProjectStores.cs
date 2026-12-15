@@ -353,4 +353,27 @@ public sealed class ChangeOrderStore : DocumentCatalog<ChangeOrder, ChangeOrderI
                 .OrderByDescending(index => index.CreatedUtc)
                 .ThenByDescending(index => index.Id)
                 .ListAsync(cancellationToken));
+
+    /// <summary>
+    /// Lists the decided change orders (approved, applied or rejected), oldest first, such as to find the ones a person
+    /// decided for a personal data request.
+    /// </summary>
+    /// <param name="take">How many at most.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The change orders.</returns>
+    public async Task<IReadOnlyList<ChangeOrder>> ListDecidedAsync(int take, CancellationToken cancellationToken = default)
+    {
+        if (take <= 0)
+        {
+            return [];
+        }
+
+        var decided = new[] { nameof(ChangeOrderStatus.Approved), nameof(ChangeOrderStatus.Applied), nameof(ChangeOrderStatus.Rejected) };
+
+        return await LoadedAsync(await Session.Query<ChangeOrder, ChangeOrderIndex>(index => index.Status.IsIn(decided), collection: CollectionName)
+            .OrderBy(index => index.CreatedUtc)
+            .ThenBy(index => index.Id)
+            .Take(take)
+            .ListAsync(cancellationToken));
+    }
 }

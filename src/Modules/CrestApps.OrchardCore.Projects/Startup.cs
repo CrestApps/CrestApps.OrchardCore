@@ -3,6 +3,7 @@ using CrestApps.OrchardCore.Attachments;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Services;
+using CrestApps.OrchardCore.PersonalData.Core;
 using CrestApps.OrchardCore.Projects.Core.Indexes;
 using CrestApps.OrchardCore.Projects.Deployments;
 using CrestApps.OrchardCore.Projects.Drivers;
@@ -50,6 +51,7 @@ public sealed class Startup : StartupBase
         services.AddIndexProvider<ProjectIndexProvider>();
         services.AddIndexProvider<ProjectMemberIndexProvider>();
         services.AddScoped<IAccessReviewSource, ProjectAccessReviewSource>();
+        services.AddPersonalDataContributor<ProjectPersonalDataContributor>();
         services.AddIndexProvider<ProjectTaskIndexProvider>();
         services.AddIndexProvider<ProjectTypeIndexProvider>();
         services.AddIndexProvider<ProjectTemplateIndexProvider>();

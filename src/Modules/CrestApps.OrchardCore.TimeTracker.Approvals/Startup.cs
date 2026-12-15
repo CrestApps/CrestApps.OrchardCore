@@ -2,6 +2,8 @@ using CrestApps.Core.Services;
 using CrestApps.OrchardCore.Agreements;
 using CrestApps.OrchardCore.Approvals;
 using CrestApps.OrchardCore.Payroll;
+using CrestApps.OrchardCore.PersonalData.Core;
+using CrestApps.OrchardCore.TimeTracker.Approvals.PersonalData;
 using CrestApps.OrchardCore.TimeTracker.Approvals.Payroll;
 using CrestApps.OrchardCore.Workforce;
 using CrestApps.OrchardCore.Workforce.Services;
@@ -64,6 +66,7 @@ public sealed class Startup : StartupBase
         services.TryAddScoped<ITimeApprovalAccessService, TimeApprovalAccessService>();
         services.TryAddScoped<TimeApprovalPolicySeeder>();
         services.AddTimeEntryLock<TimeApprovalEntryLock>();
+        services.AddPersonalDataContributor<TimeApprovalPersonalDataContributor>();
         services.AddApprovalType<TimeApprovalTypeHandler>(TimeTrackerConstants.ApprovalSubjectKind, type =>
         {
             type.DisplayName = LocalizationSource.Create<TimeApprovalTypeHandler>("Time");
