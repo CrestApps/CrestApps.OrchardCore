@@ -11,9 +11,9 @@
     string LevelClass(string level) => level switch
     {
         "off" => "bg-body-tertiary text-body-secondary",
-        "light" => "bg-info-subtle",
-        "busy" => "bg-success-subtle",
-        "full" => "bg-warning-subtle",
+        "light" => "bg-info-subtle text-info-emphasis",
+        "busy" => "bg-success-subtle text-success-emphasis",
+        "full" => "bg-warning-subtle text-warning-emphasis",
         "over" => "bg-danger-subtle text-danger-emphasis fw-semibold",
         _ => string.Empty,
     };
@@ -131,9 +131,9 @@
 
 <p class="hint mb-2">
     @T["Each cell shows the hours booked or scheduled over the hours the person can work, in their own time zone. Work you may not see shows as busy."]
-    <span class="badge ta-badge fw-normal bg-info-subtle">@T["Under 50%"]</span>
-    <span class="badge ta-badge fw-normal bg-success-subtle">@T["50 to 85%"]</span>
-    <span class="badge ta-badge fw-normal bg-warning-subtle">@T["85 to 100%"]</span>
+    <span class="badge ta-badge fw-normal bg-info-subtle text-info-emphasis">@T["Under 50%"]</span>
+    <span class="badge ta-badge fw-normal bg-success-subtle text-success-emphasis">@T["50 to 85%"]</span>
+    <span class="badge ta-badge fw-normal bg-warning-subtle text-warning-emphasis">@T["85 to 100%"]</span>
     <span class="badge ta-badge fw-normal bg-danger-subtle text-danger-emphasis">@T["Over capacity"]</span>
 </p>
 
