@@ -42,6 +42,8 @@ The **Agreements** background task (hourly) runs `AgreementLifecycle`: an active
 
 **Content** → **Agreements** in the admin menu (under Orchard's `content` menu item, with a copy of Orchard's `NavigationItemText-content.Id.cshtml` so a site without the Contents feature still shows its icon) lists the agreements (the admin list's List and Grid layouts) with their status and hours; the editor has the general values, the **Covered hours** panel with how the hours stand now, and the panels other modules add through display drivers on `Agreement`. An account's page lists its agreements with the hours used, and links to a new agreement for it.
 
+Agreements registers the record source `Agreement` (`AgreementsConstants.RecordKind`), so other modules pick an agreement with the `RecordPicker` view component, such as a project's **Agreement**. The picker searches agreement numbers and names, newest number first, and offers only the agreements of the accounts the user may see (`IAgreementAccessService`); each choice shows the number and name, with the status as its description.
+
 ## Reports
 
 With Reports on, two reports under **Reports** → **Billing & Usage** need `ViewAgreements` (`AgreementReportsStartup`). Both read each active agreement with covered hours, or the one chosen in their **Agreement** filter, as of the last day of the chosen days (today at the latest), in the period that holds that day: the whole agreement for a block, the month for an allowance.

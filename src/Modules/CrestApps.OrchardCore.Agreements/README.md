@@ -18,6 +18,8 @@ what they bill each period, and how they renew.
   amendments, top-ups, milestones; observers, workflow events and tasks.
 - **Agreements Billing** (feature `CrestApps.OrchardCore.Agreements.Billing`): one Invoicing recurring plan per agreement
   with recurring lines, and overage, milestones and top-ups as billable items, each once.
+- The `Agreement` record source, so other modules pick an agreement with the `RecordPicker` view component; it offers
+  only the agreements of the accounts the user may see.
 - Account health signals, a profitability read model, the **Agreements** Data Pipelines source (register, types,
   amendments, entitlement balances and recurring lines), and the `Agreements`,
   `AgreementTypes` and `AgreementAmendments` recipe and deployment steps.
