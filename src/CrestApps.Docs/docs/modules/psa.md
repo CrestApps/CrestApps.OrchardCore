@@ -24,8 +24,9 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - the work roles **Technician**, **Senior Engineer** and **Project Manager**, and a **Standard rates** card, with after-hours work at one and a half times the rate;
 - the role templates below;
 - a dashboard for each role on the admin dashboard (see [Role dashboards](#role-dashboards));
-- [PSA Analytics](./psa-analytics.md): the KPI reports, a snapshot every night, *View PSA KPIs* for the managers and *View PSA financial KPIs* for Finance and Executive (a permission that asks for two-factor sign-in);
-- the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, and two-factor sign-in for the holders of rate, cost, finance, security and cross-account permissions and for portal administrators.
+- [PSA Analytics](./psa-analytics.md): the KPI reports, a snapshot every night, *View PSA KPIs* for the managers and *View PSA financial KPIs* for Finance and Executive;
+- the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, passwords of 10 characters and a 15-minute lockout after repeated wrong passwords;
+- Orchard Core's two-factor sign-in (`RoleLoginSettings`, **Settings > Security > User Login**, Two-Factor Authentication tab) required of the Service Manager, Dispatcher, Account Manager, Finance, Executive, PSA Administrator and Portal Administrator roles, which see rates, costs, finance, security settings or every account's tickets (not of the Administrator role);
 - the Orchard Core **Audit Trail** with the **Users Audit Trail**, keeping events 400 days, so sign-ins and changes can be reviewed for a year;
 - the [Access Review](./users.md#access-review) data source, readable by the PSA Administrator role, for reports of who has access to what.
 - the asset types **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**;

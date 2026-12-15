@@ -1,8 +1,5 @@
 using System.Net;
 using CrestApps.OrchardCore.AccountingSync;
-using CrestApps.OrchardCore.Users;
-using Microsoft.Extensions.DependencyInjection;
-using OrchardCore.Environment.Shell;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
@@ -24,19 +21,9 @@ public sealed class AccountingSyncSettingsPageTests
     [Fact]
     public async Task SettingsPages_OpenWithAccountingSyncOn()
     {
-        // Arrange: Accounting Sync on top of the Psa recipe; the pages are asked for with a password-only cookie.
+        // Arrange: Accounting Sync on top of the Psa recipe; the pages are asked for with a password-only cookie of the
+        // administrator, whom the recipe does not ask for a second factor.
         var tenant = await _host.CreateTenantAsync(AccountingSyncConstants.Features.AccountingSync);
-
-        await _host.InTenantAsync(tenant, async services =>
-        {
-            var features = services.GetRequiredService<IShellFeaturesManager>();
-            var sessionPolicy = (await features.GetEnabledFeaturesAsync()).Where(feature => feature.Id == UsersConstants.Feature.SessionPolicy).ToList();
-
-            if (sessionPolicy.Count > 0)
-            {
-                await features.DisableFeaturesAsync(sessionPolicy, force: true);
-            }
-        });
 
         // Act
         var general = await PsaAdminPages.GetAsync(_host, tenant, "Admin/Settings/general");

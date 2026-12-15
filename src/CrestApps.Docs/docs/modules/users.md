@@ -258,18 +258,18 @@ Adds **Email me a sign-in code** to the login form (`EmailCodeLoginFormDisplayDr
 | **Feature Name** | Session Policy |
 | **Feature ID** | `CrestApps.OrchardCore.Users.SessionPolicy` |
 
-Ends sessions that sit idle or last too long, has the holders of chosen permissions and roles sign in with two factors, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission. It depends on Orchard Core Users, Roles and Two-Factor Authentication.
+Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under **Settings > Security > Session Policy**, with the `ManageSessionPolicy` permission. It depends on Orchard Core Users.
 
 | Setting | What it does |
 | --- | --- |
 | **Idle minutes** | After this many minutes without a request, people sign in again. 0 for no limit. |
 | **Absolute hours** | After this many hours since signing in, people sign in again, however active they were. 0 for no limit. |
-| **Permissions** | People who hold one of these permissions, through any of their roles, must sign in with two factors. An administrator holds them all. |
-| **Roles** | Members of these roles must sign in with two factors. |
 | **Minimum password length**, **Different characters** | The fewest characters, and different characters, a new password may have. A value below ASP.NET Core Identity's default (6 and 1) keeps the default, as does 0; Identity's digit, case and symbol rules stay on. |
 | **Failed sign-ins before a lockout**, **Lockout minutes** | After this many wrong passwords in a row, the next one locks the account for this long. 0 keeps Identity's default (5 tries, 5 minutes). |
 
-Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued. Two-factor sign-in goes through Orchard Core's own feature: the policy is an `ITwoFactorAuthenticationHandler`, so a person it names who has no second factor yet is sent to the security page to set one up before going on.
+Identity reads the password and lockout rules once per tenant, so saving a change to them reloads the tenant. The limits are kept in the sign-in cookie: it records when the person signed in, which a sliding renewal does not move, and when the session was last used (written at most once a minute). A cookie issued before the policy was turned on counts from when it was issued.
+
+The policy does not decide who signs in with two factors: Orchard Core does. With its **Two-Factor Authentication** feature (`OrchardCore.Users.2FA`) and a method such as **Authenticator App** on, open **Settings > Security > User Login**, **Two-Factor Authentication** tab, and require a second factor of every user or of chosen roles (`TwoFactorLoginSettings` and `RoleLoginSettings`). A person it applies to who has no second factor yet is sent to the security page to set one up before going on.
 
 The `Settings` recipe step sets the policy:
 
@@ -279,15 +279,19 @@ The `Settings` recipe step sets the policy:
   "SessionPolicySettings": {
     "IdleMinutes": 30,
     "AbsoluteHours": 12,
-    "TwoFactorPermissions": [ "ManageRates", "ViewCostRates" ],
-    "TwoFactorRoles": [ "Portal Administrator" ],
     "PasswordMinLength": 10,
     "PasswordMinUniqueChars": 4,
     "MaxFailedSignIns": 5,
     "LockoutMinutes": 15
+  },
+  "RoleLoginSettings": {
+    "RequireTwoFactorAuthenticationForSpecificRoles": true,
+    "Roles": [ "Finance" ]
   }
 }
 ```
+
+`RoleLoginSettings` is Orchard Core's own setting; it is shown here because a recipe usually sets both.
 
 ## Access Review
 

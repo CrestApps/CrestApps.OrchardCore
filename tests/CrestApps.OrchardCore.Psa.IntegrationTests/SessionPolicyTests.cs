@@ -5,15 +5,18 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using OrchardCore.ContentManagement;
+using OrchardCore.Settings;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
-/// The session and sign-in policy the Psa recipe turns on: 30 minutes idle, 12 hours at most, and two-factor sign-in for
-/// the holders of finance, security and cross-account permissions and for portal administrators. Each test signs in over
-/// HTTP with a sign-in cookie made for the case.
+/// The session and sign-in policy the Psa recipe turns on: 30 minutes idle, 12 hours at most, the password and lockout
+/// rules, and Orchard Core's own two-factor sign-in for the recipe's privileged roles (Orchard Core's
+/// <see cref="RoleLoginSettings"/>, not a rule of the session policy). Each sign-in test signs in over HTTP with a
+/// sign-in cookie made for the case.
 /// </summary>
 [Collection(PsaCollection.Name)]
 public sealed class SessionPolicyTests
@@ -107,7 +110,32 @@ public sealed class SessionPolicyTests
     }
 
     [Fact]
-    public async Task PermissionHolderWithout2fa_RedirectedToEnrolment()
+    public async Task ThePsaTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync();
+        await CreateUserAsync(tenant, "fran", FinanceRole);
+        await CreateUserAsync(tenant, "pat", AgentRole);
+
+        // Act
+        var settings = await _host.InTenantAsync(tenant, services => services.GetRequiredService<ISiteService>().GetSettingsAsync<RoleLoginSettings>());
+        var finance = await IsTwoFactorRequiredAsync(tenant, "fran");
+        var agent = await IsTwoFactorRequiredAsync(tenant, "pat");
+        var administrator = await IsTwoFactorRequiredAsync(tenant, PsaTestHost.AdminUserName);
+
+        // Assert: the recipe's roles that see finance, security or every account's data; the site's administrator is
+        // left out so a new site can be signed in to with a password.
+        Assert.True(settings.RequireTwoFactorAuthenticationForSpecificRoles);
+        Assert.Equal(
+            ["Account Manager", "Dispatcher", "Executive", FinanceRole, "Portal Administrator", "PSA Administrator", "Service Manager"],
+            settings.Roles.Order(StringComparer.OrdinalIgnoreCase));
+        Assert.True(finance);
+        Assert.False(agent);
+        Assert.False(administrator);
+    }
+
+    [Fact]
+    public async Task RequiredRoleMemberWithout2fa_RedirectedToEnrolment()
     {
         // Arrange
         var tenant = await _host.CreateTenantAsync();
@@ -119,7 +147,7 @@ public sealed class SessionPolicyTests
         var finance = await GetAdminAsync(tenant, "fran", now.AddMinutes(-2), now.AddMinutes(-1));
         var agent = await GetAdminAsync(tenant, "pat", now.AddMinutes(-2), now.AddMinutes(-1));
 
-        // Assert
+        // Assert: Orchard Core sends a member of a required role without a second factor to set one up.
         var securityPath = await _host.InTenantAsync(tenant, services => Task.FromResult(services.GetRequiredService<IOptions<global::OrchardCore.Users.UserOptions>>().Value.SecurityPath));
 
         Assert.Equal(HttpStatusCode.Redirect, finance.StatusCode);

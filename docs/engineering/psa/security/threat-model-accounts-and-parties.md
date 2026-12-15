@@ -39,7 +39,7 @@ Account content items with `AccountMemberIndex` (member user ids, published and 
 | Invitations: signed single-use token, expiry, revocation, the invited address must be the confirmed address of the user | `DefaultAccountInvitationService.cs`; `AccountInvitationsController.cs` sets `Referrer-Policy: no-referrer` and accepts by POST with antiforgery |
 | Party search: each kind needs its own search permission | `PartySearchEndpoints.cs` |
 | Roll-up hides children the viewer may not see | `AccountRollUpService.cs` |
-| Account MFA flag: members of a flagged account must use two-factor sign-in | `src/Modules/CrestApps.OrchardCore.Accounts/Services/AccountTwoFactorAuthenticationHandler.cs`, `src/Modules/CrestApps.OrchardCore.Users/Services/SessionPolicyTwoFactorHandler.cs` |
+| Account MFA flag: members of a flagged account must use two-factor sign-in | `src/Modules/CrestApps.OrchardCore.Accounts/Services/AccountTwoFactorAuthenticationHandler.cs` |
 | AI tools act as the signed-in user and check the permission inline | `AccountsAIToolBase.cs` |
 
 ## Threats
@@ -60,7 +60,7 @@ Account content items with `AccountMemberIndex` (member user ids, published and 
 | ACC-D1 | Denial of service | Invitation acceptance is hammered | Signed token checked before any write; Orchard Core global rate-limit policy | **Open risk**: no endpoint-specific limit |
 | ACC-E1 | Elevation of privilege | A plain member pays or manages billing for the account | Billing access is for account administrators only | `CrestApps.OrchardCore.Tests.Parties.PartyMembershipServiceTests.BillingAccess_OfAnAccount_IsForItsAdminsOnly_WhilePlainMembershipCoversEveryMember`, `CrestApps.OrchardCore.Tests.Parties.PartyMembershipServiceTests.BillingAccess_FromASourceThatDoesNotGrantIt_IsNobodys` |
 | ACC-E2 | Elevation of privilege | An AI tool runs for a caller without the permission | Inline caller check | `CrestApps.OrchardCore.Tests.Modules.Accounts.AI.AccountToolTests.Tool_RefusesACallerWhoIsNotSignedIn`, `CrestApps.OrchardCore.Tests.Modules.Accounts.AI.AccountToolTests.Tool_RefusesACallerWithoutThePermission` |
-| ACC-E3 | Elevation of privilege | A staff user without MFA uses a permission that needs it | Session policy sends permission holders without two-factor sign-in to enrolment | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.PermissionHolderWithout2fa_RedirectedToEnrolment` |
+| ACC-E3 | Elevation of privilege | A staff user without MFA uses a permission that needs it | Orchard Core's role setting, set by the `Psa` recipe, sends members of the roles that see finance, security or every account's data without two-factor sign-in to enrolment | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.RequiredRoleMemberWithout2fa_RedirectedToEnrolment` |
 
 ## Gaps and follow-ups
 

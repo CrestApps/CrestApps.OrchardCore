@@ -38,7 +38,7 @@ All PSA records through their portal services; the user's party memberships (`IP
 | Sections show only to whom they apply; administrator sections only to administrators | `PsaPortalServices.cs` (`PsaPortalSection.AdministratorsOnly`) |
 | Ticket portal access (own requests, account sharing, internal desks) | `src/Modules/CrestApps.OrchardCore.Tickets/Portal/TicketPortalAccess.cs` |
 | Invoice visibility (issued, billed to a party the user may pay for) | `src/Core/CrestApps.OrchardCore.Invoicing.Core/Services/DefaultInvoiceVisibilityService.cs` |
-| MFA for portal administrators and members of flagged accounts | `src/Modules/CrestApps.OrchardCore.Psa.Portal/Services/PsaPortalServices.cs` (two-factor handler), `src/Modules/CrestApps.OrchardCore.Users/Services/SessionPolicyTwoFactorHandler.cs` |
+| MFA for portal administrators and members of flagged accounts | `src/Modules/CrestApps.OrchardCore.Psa.Portal/Services/PsaPortalServices.cs` (two-factor handler); Orchard Core `RoleTwoFactorAuthenticationHandler` with the `RoleLoginSettings` of `src/Modules/CrestApps.OrchardCore.Psa/Recipes/psa.recipe.json` (the Portal Administrator role) |
 | Knowledge base: articles filtered by the reader's roles; internal articles never anonymous | Knowledge Base module with Content Access Control |
 | Rate limits on anonymous portal posts | `src/Modules/CrestApps.OrchardCore.Tickets/Portal/RateLimitsStartup.cs` |
 

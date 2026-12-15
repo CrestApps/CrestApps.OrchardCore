@@ -1,8 +1,9 @@
 namespace CrestApps.OrchardCore.Users.Models;
 
 /// <summary>
-/// The session and sign-in policy of the site: how long a session may sit idle, how long it may last at all, who must
-/// sign in with two factors, how long a password must be, and how many failed sign-ins lock an account out.
+/// The session and sign-in policy of the site: how long a session may sit idle, how long it may last at all, how long
+/// a password must be, and how many failed sign-ins lock an account out. Who must sign in with two factors is set in
+/// Orchard Core's login settings (<c>TwoFactorLoginSettings</c> and <c>RoleLoginSettings</c>).
 /// </summary>
 public sealed class SessionPolicySettings
 {
@@ -40,16 +41,6 @@ public sealed class SessionPolicySettings
     /// Gets or sets the hours after signing in after which a person signs in again, however active; 0 for no limit.
     /// </summary>
     public int AbsoluteHours { get; set; }
-
-    /// <summary>
-    /// Gets or sets the names of the permissions whose holders must sign in with two factors.
-    /// </summary>
-    public List<string> TwoFactorPermissions { get; set; } = [];
-
-    /// <summary>
-    /// Gets or sets the names of the roles whose members must sign in with two factors.
-    /// </summary>
-    public List<string> TwoFactorRoles { get; set; } = [];
 
     /// <summary>
     /// Gets or sets the fewest characters a new password may have; 0 keeps ASP.NET Core Identity's default.

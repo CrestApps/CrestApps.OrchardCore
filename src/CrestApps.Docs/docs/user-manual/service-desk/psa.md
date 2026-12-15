@@ -18,7 +18,7 @@ The **PSA** setup recipe starts a site for a managed service provider with a ser
 
 ## Start the site
 
-Choose the **PSA** recipe when you set up the site. Sign in as the administrator. Because the recipe asks people who manage rates, costs and security to sign in with two factors, you are asked to set up an authenticator app first.
+Choose the **PSA** recipe when you set up the site, and sign in as the administrator.
 
 ## Try it with sample data
 
@@ -48,6 +48,8 @@ The recipe adds roles such as **Service Desk Agent**, **Service Manager**, **Dis
 ## Sessions and two-factor sign-in
 
 The recipe signs people out after 30 minutes without activity and after 12 hours in any case. New passwords need at least 10 characters, and a sixth wrong password in a row locks an account for 15 minutes. Change this under **Settings** → **Security** → **Session Policy**.
+
+The recipe also asks the people in the **Service Manager**, **Dispatcher**, **Account Manager**, **Finance**, **Executive**, **PSA Administrator** and **Portal Administrator** roles to sign in with two factors: the roles that see money, security settings or every account's tickets. Each of them sets up an authenticator app the next time they sign in. The site's administrator is not asked. Change the roles under **Settings** → **Security** → **User Login**, on the **Two-Factor Authentication** tab.
 
 ## Review who has access
 
