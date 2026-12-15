@@ -96,13 +96,11 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Name = "Session Policy",
     Category = "Users",
-    Description = "Ends sessions that sit idle or last too long, and has the holders of chosen permissions and roles sign in with two factors. Set it under Settings > Security > Session Policy.",
+    Description = "Ends sessions that sit idle or last too long, and sets the password length and the lockout after failed sign-ins. Set it under Settings > Security > Session Policy.",
     Id = UsersConstants.Feature.SessionPolicy,
     Dependencies =
     [
         OrchardCoreFeatureIds.Users,
-        OrchardCoreFeatureIds.Users2FA,
-        OrchardCoreFeatureIds.Roles,
         UsersConstants.Feature.Area,
     ]
 )]

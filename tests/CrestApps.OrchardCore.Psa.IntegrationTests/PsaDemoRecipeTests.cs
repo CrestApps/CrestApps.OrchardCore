@@ -6,11 +6,9 @@ using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
-using CrestApps.OrchardCore.Users;
 using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
-using OrchardCore.Environment.Shell;
 using YesSql;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
@@ -34,19 +32,9 @@ public sealed class PsaDemoRecipeTests
     [Fact]
     public async Task DemoTenant_HasSampleRecordsAndMainPagesOpen()
     {
-        // Arrange: a fresh tenant from the demo recipe; the session policy is turned off so a cookie signs in.
+        // Arrange: a fresh tenant from the demo recipe; the administrator is not asked for a second factor, so a cookie
+        // signs in.
         var tenant = await _host.CreateTenantFromRecipeAsync(DemoRecipeName);
-
-        await _host.InTenantAsync(tenant, async services =>
-        {
-            var features = services.GetRequiredService<IShellFeaturesManager>();
-            var sessionPolicy = (await features.GetEnabledFeaturesAsync()).Where(feature => feature.Id == UsersConstants.Feature.SessionPolicy).ToList();
-
-            if (sessionPolicy.Count > 0)
-            {
-                await features.DisableFeaturesAsync(sessionPolicy, force: true);
-            }
-        });
 
         // Act
         var counts = await _host.InTenantAsync(tenant, async services =>

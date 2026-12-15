@@ -398,7 +398,7 @@ public sealed class PsaLoadTests
             var tenant = await _host.CreateTenantAsync(AgreementsConstants.Features.Billing, TimeTrackerConstants.Features.Approvals, global::CrestApps.OrchardCore.Dispatch.DispatchConstants.Features.Dispatch);
             var watch = Stopwatch.StartNew();
 
-            // The session policy asks for two-factor sign-in; the pages are asked for with a cookie.
+            // The load run measures pages, not the session policy, so its idle and absolute limits are turned off.
             await _host.InTenantAsync(tenant, async services =>
             {
                 var features = services.GetRequiredService<IShellFeaturesManager>();

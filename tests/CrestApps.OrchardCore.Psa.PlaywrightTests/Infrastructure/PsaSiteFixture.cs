@@ -195,9 +195,9 @@ public sealed class PsaSiteFixture : IAsyncLifetime
         await _host.InitializeAsync();
         Tenant = await _host.SetupTenantAsync(ShellSettings.DefaultShellName, _features);
 
-        // The Psa recipe turns on the Session Policy feature, which asks administrators to enrol a second sign-in factor
-        // before they reach the admin. The browser tests sign in with a password only, so the hosted site turns it off,
-        // before any browser reaches it; SessionPolicyTests in the integration tests cover the policy itself.
+        // The browser tests exercise pages, not the session policy (SessionPolicyTests in the integration tests cover it),
+        // so the hosted site turns it off before any browser reaches it and its idle and absolute limits never sign a run
+        // out. The administrator the tests sign in as is not asked for a second factor.
         await _host.InTenantAsync(Tenant, async services =>
         {
             var features = services.GetRequiredService<IShellFeaturesManager>();

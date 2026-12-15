@@ -51,4 +51,3 @@ Each checklist has its own *Unproven* section. The items that matter most across
 | Rate limit on the approval decision link and on AI suggestion requests | `v5.0.0-2.4.1` | Rate-limit groups (G9, G13) |
 | Inbound e-mail HTML shown to agents | `v5.0.0-1.3.1` | A test that a ticket entry from an HTML e-mail is sanitized on display |
 | Expense rules beyond receipts and policy | `v5.0.0-2.2.1` | Expense access-service tests (the isolation probes of G12 are in place) |
-| Password, MFA and lockout settings are Orchard Core's with no PSA test | `v5.0.0-6.2.x`, `v5.0.0-6.3.1` | Assert the PSA recipe's login settings; the penetration test checks them live |

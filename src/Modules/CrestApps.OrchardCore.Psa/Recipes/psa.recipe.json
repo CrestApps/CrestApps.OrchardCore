@@ -1,7 +1,7 @@
 {
   "name": "Psa",
   "displayName": "PSA",
-  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, approvals, agreements, invoicing and billing, the knowledge base, ticket templates and recurring tickets, assets as configuration items with change management, reports, workflows, the client portal as the home page, the PSA role templates, and the session and sign-in policy (30 minutes idle, 12 hours at most, two-factor sign-in for finance, security and cross-account permissions). After setup, open Settings > PSA and follow the Get Started checklist.",
+  "description": "A new site for a managed service provider: a service desk with incident, service request and problem tickets, priorities from impact and urgency, business hours, Gold, Silver and Bronze service levels, Time Tracker stages with Billable and Payable categories, work roles, a default rate card, approvals, agreements, invoicing and billing, the knowledge base, ticket templates and recurring tickets, assets as configuration items with change management, reports, workflows, the client portal as the home page, the PSA role templates, the session and sign-in policy (30 minutes idle, 12 hours at most), and Orchard Core's two-factor sign-in for the roles that see finance, security or every account's data. After setup, open Settings > PSA and follow the Get Started checklist.",
   "author": "CrestApps",
   "website": "https://crestapps.com",
   "version": "1.0.0",
@@ -140,22 +140,17 @@
         "PasswordMinLength": 10,
         "PasswordMinUniqueChars": 4,
         "MaxFailedSignIns": 5,
-        "LockoutMinutes": 15,
-        "TwoFactorPermissions": [
-          "ManageRates",
-          "ViewCostRates",
-          "ViewPsaFinancials",
-          "ManageExchangeRates",
-          "ManageStaffPay",
-          "ViewSensitiveStaffData",
-          "ManageUsers",
-          "ManageRoles",
-          "ManageSessionPolicy",
-          "ManagePsaSettings",
-          "ManageAccountMembers",
-          "ViewAllTickets"
-        ],
-        "TwoFactorRoles": [
+        "LockoutMinutes": 15
+      },
+      "RoleLoginSettings": {
+        "RequireTwoFactorAuthenticationForSpecificRoles": true,
+        "Roles": [
+          "Service Manager",
+          "Dispatcher",
+          "Account Manager",
+          "Finance",
+          "Executive",
+          "PSA Administrator",
           "Portal Administrator"
         ]
       }

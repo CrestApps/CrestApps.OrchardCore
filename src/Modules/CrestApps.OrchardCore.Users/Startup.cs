@@ -268,8 +268,8 @@ public sealed class EmailCodeSignInStartup : StartupBase
 }
 
 /// <summary>
-/// The session and sign-in policy: idle and absolute session limits on the sign-in cookie, and two-factor sign-in for
-/// the holders of chosen permissions and roles.
+/// The session and sign-in policy: idle and absolute session limits on the sign-in cookie, password rules and the
+/// lockout after failed sign-ins. Who must sign in with two factors is Orchard Core's own login setting.
 /// </summary>
 [Feature(UsersConstants.Feature.SessionPolicy)]
 public sealed class SessionPolicyStartup : StartupBase
@@ -280,7 +280,6 @@ public sealed class SessionPolicyStartup : StartupBase
         services.AddSiteDisplayDriver<SessionPolicySettingsDisplayDriver>();
         services.AddSiteSettingsPermission(SessionPolicySettingsDisplayDriver.GroupId, UserPermissions.ManageSessionPolicy);
         services.AddNavigationProvider<SessionPolicyAdminMenu>();
-        services.AddScoped<ITwoFactorAuthenticationHandler, SessionPolicyTwoFactorHandler>();
         services.AddTransient<IPostConfigureOptions<CookieAuthenticationOptions>, SessionPolicyCookieOptions>();
         services.AddTransient<IConfigureOptions<IdentityOptions>, SessionPolicyIdentityOptions>();
 

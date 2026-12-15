@@ -157,6 +157,37 @@ public sealed class PsaModuleTests
     }
 
     [Fact]
+    public async Task PsaRecipe_RequiresTwoFactorSignIn_OfItsPrivilegedRoles_ThroughOrchardCore()
+    {
+        // Arrange
+        var recipe = ReadRecipe();
+        var settingsStep = Step(recipe, "Settings");
+        var features = Step(recipe, "feature")["enable"].AsArray().Select(feature => feature.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var roleNames = Step(recipe, "Roles")["Roles"].AsArray().Select(role => role["Name"].GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var roleLogin = settingsStep["RoleLoginSettings"].AsObject();
+        var schema = (await new global::CrestApps.OrchardCore.Recipes.Core.Schemas.SiteSettings.RoleLoginSettingsSchema().GetSchemaAsync(TestContext.Current.CancellationToken)).Build();
+
+        // Act
+        var settings = roleLogin.Deserialize<global::OrchardCore.Users.Models.RoleLoginSettings>();
+        using var document = JsonDocument.Parse(roleLogin.ToJsonString());
+        var valid = schema.Evaluate(document.RootElement, new global::Json.Schema.EvaluationOptions { OutputFormat = global::Json.Schema.OutputFormat.Flag }).IsValid;
+
+        // Assert: Orchard Core's own role setting, with the features it needs; the session policy names no one.
+        Assert.True(valid);
+        Assert.Contains("OrchardCore.Roles", features);
+        Assert.Contains("OrchardCore.Users.2FA", features);
+        Assert.Contains("OrchardCore.Users.2FA.AuthenticatorApp", features);
+        Assert.True(settings.RequireTwoFactorAuthenticationForSpecificRoles);
+        Assert.Equal(
+            ["Account Manager", "Dispatcher", "Executive", "Finance", "Portal Administrator", "PSA Administrator", "Service Manager"],
+            settings.Roles.Order(StringComparer.OrdinalIgnoreCase));
+        Assert.All(settings.Roles, role => Assert.Contains(role, roleNames));
+        Assert.DoesNotContain("Administrator", settings.Roles);
+        Assert.False(settingsStep["SessionPolicySettings"].AsObject().ContainsKey("TwoFactorPermissions"));
+        Assert.False(settingsStep["SessionPolicySettings"].AsObject().ContainsKey("TwoFactorRoles"));
+    }
+
+    [Fact]
     public void ThePasswordPolicy_NeverLowersIdentitysDefaults()
     {
         var options = new global::Microsoft.AspNetCore.Identity.IdentityOptions();

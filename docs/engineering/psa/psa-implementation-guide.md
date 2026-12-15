@@ -501,6 +501,7 @@ How it reads: October uses 200 of 600; 400 is unused, capped at 300 carried. Nov
 - **Psa recipe:** enables the feature with 30 minutes idle, 12 hours absolute, and requires two-factor for `ManageRates`, `ViewCostRates`, finance and security permissions, every permission that reaches all accounts, and the Portal Administrator role.
 - **Tests first (integration):** `Idle31Minutes_RequiresSignIn`; `IssuedThirteenHoursAgo_RequiresSignIn`; `PermissionHolderWithout2fa_RedirectedToEnrolment`; `PortalUserOfFlaggedAccount_Requires2fa`; `PortalUserOfUnflaggedAccount_NotRequired`.
 - **Commit:** `WP03-T07 Session and MFA policy`.
+- **Changed after review:** the session policy no longer has two-factor rules of its own; Orchard Core's login settings decide who signs in with two factors. The `Psa` recipe sets Orchard Core's `RoleLoginSettings` for the Service Manager, Dispatcher, Account Manager, Finance, Executive, PSA Administrator and Portal Administrator roles (the roles that held a permission of the old list), and `PermissionHolderWithout2fa_RedirectedToEnrolment` became `RequiredRoleMemberWithout2fa_RedirectedToEnrolment` and `ThePsaTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting`.
 
 ### T08 Get Started page (M21)
 
