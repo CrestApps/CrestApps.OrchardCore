@@ -8,6 +8,7 @@ using CrestApps.OrchardCore.Tests.Doubles;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Tests.Approvals;
@@ -99,6 +100,60 @@ public sealed class ApprovalDelegationAndLinkTests
         Assert.Contains("already used", Assert.Single(second.Errors), StringComparison.Ordinal);
         Assert.Single(request.Decisions);
         Assert.Equal(ApprovalStatus.Pending, request.Status);
+    }
+
+    [Fact]
+    public async Task DecisionLink_ClickedTwiceAtOnce_DecidesOnce()
+    {
+        // Arrange: two stages pat may both decide, so only the link's single use stops a second click from deciding the
+        // next stage. The first click waits inside the decision until the second click has come in.
+        var (context, links, _) = LinkContext();
+        var policy = context.Policy();
+        policy.Approvers = [];
+        policy.AllowSamePersonAcrossStages = true;
+        policy.Stages =
+        [
+            new ApprovalStage { Title = "Manager", RequiredApprovals = 1, Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Permission, Value = "Finance" }] },
+            new ApprovalStage { Title = "Finance", RequiredApprovals = 1, Approvers = [new ApproverRule { Kind = ApproverRuleKinds.Permission, Value = "Finance" }] },
+        ];
+        var gate = new GateHandler();
+        context.Handlers.Add(gate);
+        var request = await context.RequestAsync();
+        var token = await links.CreateTokenAsync(request, "pat-id", ApprovalDecisionKind.Approve);
+
+        // Act
+        var first = links.DecideAsync(token, TestSecurity.User("pat"), null, TestContext.Current.CancellationToken);
+        await gate.Entered.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var second = links.DecideAsync(token, TestSecurity.User("pat"), null, TestContext.Current.CancellationToken);
+        gate.Release.SetResult();
+        var results = await Task.WhenAll(first, second);
+
+        // Assert
+        Assert.Single(results, result => result.Succeeded);
+        Assert.Single(request.Decisions);
+        Assert.Equal(ApprovalStatus.Pending, request.Status);
+        Assert.Equal(1, request.CurrentStage);
+    }
+
+    [Fact]
+    public async Task DecisionLink_DecisionRefused_LinkCanBeUsedAgain()
+    {
+        // Arrange: the type refuses the first decision, as when a rule of the record isn't met yet.
+        var (context, links, _) = LinkContext();
+        context.Policy();
+        var refuse = new RefuseOnceHandler();
+        context.Handlers.Add(refuse);
+        var request = await context.RequestAsync();
+        var token = await links.CreateTokenAsync(request, "pat-id", ApprovalDecisionKind.Approve);
+
+        // Act
+        var refused = await links.DecideAsync(token, TestSecurity.User("pat"), null, TestContext.Current.CancellationToken);
+        var again = await links.DecideAsync(token, TestSecurity.User("pat"), null, TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.False(refused.Succeeded);
+        Assert.True(again.Succeeded, string.Join(" ", again.Errors));
+        Assert.Equal(ApprovalStatus.Approved, request.Status);
     }
 
     [Fact]
@@ -235,14 +290,16 @@ public sealed class ApprovalDelegationAndLinkTests
         // Tokens carry real expiry times, so the links work with a clock near the real one.
         var clock = new MutableClock { Now = DateTime.UtcNow };
         var context = new ApprovalsTestContext { Now = clock.Now };
-        var links = new ApprovalDecisionLinks(
-            new SignedTokenService(new EphemeralDataProtectionProvider(), clock),
-            context.Service,
-            context.Manager,
-            new NoopApprovalCommitter(),
-            context.Types,
-            new ServiceCollection().BuildServiceProvider(),
-            RecipeRoundTrip.Localizer<ApprovalDecisionLinks>());
+        var services = new ServiceCollection()
+            .AddSingleton(new SignedTokenService(new EphemeralDataProtectionProvider(), clock))
+            .AddSingleton<IApprovalService>(context.Service)
+            .AddSingleton<IApprovalRequestManager>(context.Manager)
+            .AddSingleton<IApprovalCommitter>(new NoopApprovalCommitter())
+            .AddSingleton<IApprovalTypeCatalog>(context.Types)
+            .AddSingleton<IDistributedLock>(context.Locks)
+            .AddSingleton(RecipeRoundTrip.Localizer<ApprovalDecisionLinks>())
+            .BuildServiceProvider();
+        var links = ActivatorUtilities.CreateInstance<ApprovalDecisionLinks>(services);
 
         return (context, links, clock);
     }
@@ -304,6 +361,40 @@ public sealed class ApprovalDelegationAndLinkTests
 
         public DateTimeOffset ConvertToTimeZone(DateTimeOffset dateTimeOffset, ITimeZone timeZone)
             => dateTimeOffset;
+    }
+
+    // Holds the first decision until released, after saying it came in.
+    private sealed class GateHandler : CrestApps.OrchardCore.Approvals.Services.ApprovalTypeHandlerBase
+    {
+        private int _calls;
+
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _calls) == 1)
+            {
+                Entered.SetResult();
+                await Release.Task;
+            }
+        }
+    }
+
+    private sealed class RefuseOnceHandler : CrestApps.OrchardCore.Approvals.Services.ApprovalTypeHandlerBase
+    {
+        private int _calls;
+
+        public override Task DecidingAsync(ApprovalDecidingContext context, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _calls) == 1)
+            {
+                context.Refuse("Not yet.");
+            }
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class InMemoryDelegationStore : InMemoryCatalog<ApprovalDelegation>, IApprovalDelegationStore

@@ -5,6 +5,7 @@ using CrestApps.OrchardCore.Approvals.Services;
 using CrestApps.OrchardCore.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
+using OrchardCore.Locking.Distributed;
 using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.Approvals.Core.Services;
@@ -22,8 +23,9 @@ public sealed record ApprovalDecisionLink(string RequestId, string UserId, Appro
 /// <summary>
 /// Signed, single-use links that decide a request from an e-mail: one per approver and decision, made with the tenant's
 /// data protection keys for this purpose only, working for the hours the Approvals settings say. The link opens a page
-/// that asks to confirm; the decision is the approval service's, with every rule it keeps, and the link is spent once
-/// it decided. An approval type may require the approver to be signed in as well.
+/// that asks to confirm; the decision is the approval service's, with every rule it keeps. The link is spent, under the
+/// request's lock, before it decides, so it decides once however many times it is clicked.
+/// An approval type may require the approver to be signed in as well.
 /// </summary>
 public sealed class ApprovalDecisionLinks
 {
@@ -38,6 +40,9 @@ public sealed class ApprovalDecisionLinks
     private readonly IApprovalCommitter _committer;
     private readonly IApprovalTypeCatalog _types;
     private readonly IServiceProvider _services;
+    private readonly IDistributedLock _locks;
+    private static readonly TimeSpan _lockTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _lockExpiration = TimeSpan.FromSeconds(60);
 
     internal readonly IStringLocalizer S;
 
@@ -51,8 +56,10 @@ public sealed class ApprovalDecisionLinks
         IApprovalCommitter committer,
         IApprovalTypeCatalog types,
         IServiceProvider services,
+        IDistributedLock locks,
         IStringLocalizer<ApprovalDecisionLinks> stringLocalizer)
     {
+        _locks = locks;
         _tokens = tokens;
         _approvals = approvals;
         _requests = requests;
@@ -166,20 +173,99 @@ public sealed class ApprovalDecisionLinks
             return new ApprovalResult { Request = request, Errors = [S["The link was sent to someone else. Sign in as yourself and open the request."]] };
         }
 
-        var result = await _approvals.DecideAsync(request, approver, link.Kind, note, cancellationToken);
+        if (link.Kind == ApprovalDecisionKind.Reject && string.IsNullOrWhiteSpace(note))
+        {
+            return new ApprovalResult { Request = request, Errors = [S["Say why you reject it."]] };
+        }
+
+        // The link is spent before it decides, under the request's lock and on the stored request, so two clicks at
+        // once never both decide: the second finds it spent. A decision that then fails gives the link back.
+        var (spent, spendError) = await SpendAsync(request, link, cancellationToken);
+
+        if (spendError is not null)
+        {
+            return new ApprovalResult { Request = spent ?? request, Errors = [spendError] };
+        }
+
+        var result = await _approvals.DecideAsync(spent, approver, link.Kind, note, cancellationToken);
 
         if (!result.Succeeded)
         {
-            return result;
+            await GiveBackAsync(spent, link, cancellationToken);
         }
 
-        // The decision is committed; the link is spent on the request as it is now. A second click can't decide again
-        // anyway (the request's saves are concurrency-checked and an approver decides a stage once), so a conflict here,
-        // from another approver saving the request in between, only leaves the link unmarked: never an error for a
-        // decision that was made.
-        if (await _requests.FindCommittedAsync(request, cancellationToken) is { } current)
+        return result;
+    }
+
+    private async Task<(ApprovalRequest Request, string Error)> SpendAsync(ApprovalRequest request, ApprovalDecisionLink link, CancellationToken cancellationToken)
+    {
+        var (locker, locked) = await _locks.TryAcquireLockAsync(ApprovalService.RequestLockKey(request.ItemId), _lockTimeout, _lockExpiration);
+
+        if (!locked)
         {
+            return (request, S["Someone else is deciding this request. Try again in a moment."]);
+        }
+
+        await using (locker)
+        {
+            if (await _requests.FindCommittedAsync(request, cancellationToken) is not { } current)
+            {
+                return (null, S["The request no longer exists."]);
+            }
+
+            if (current.UsedDecisionLinks.Contains(link.LinkId, StringComparer.Ordinal))
+            {
+                return (current, S["The link was already used."]);
+            }
+
+            if (current.Status != ApprovalStatus.Pending)
+            {
+                return (current, S["The request is already {0}.", current.Status.ToString()]);
+            }
+
+            if (current.CurrentStage != link.Stage)
+            {
+                return (current, S["The request moved to another stage since the link was sent. Open it to decide."]);
+            }
+
             current.UsedDecisionLinks.Add(link.LinkId);
+            await _requests.UpdateAsync(current, cancellationToken: cancellationToken);
+
+            try
+            {
+                await _committer.CommitAsync(cancellationToken);
+            }
+            catch (global::YesSql.ConcurrencyException)
+            {
+                // Another unit of work saved the request since it was read: maybe the other click. Never decide twice.
+                return (current, S["Someone else decided this request at the same time. Reload it."]);
+            }
+
+            return (current, null);
+        }
+    }
+
+    // Best effort: a link whose decision failed (a lock held too long, a rule that refused) may be used again. When the
+    // request moved on meanwhile, the link stays spent, which only asks the approver to open the request.
+    private async Task GiveBackAsync(ApprovalRequest request, ApprovalDecisionLink link, CancellationToken cancellationToken)
+    {
+        var (locker, locked) = await _locks.TryAcquireLockAsync(ApprovalService.RequestLockKey(request.ItemId), _lockTimeout, _lockExpiration);
+
+        if (!locked)
+        {
+            return;
+        }
+
+        await using (locker)
+        {
+            if (await _requests.FindCommittedAsync(request, cancellationToken) is not { } current
+                || current.Status != ApprovalStatus.Pending
+                || current.CurrentStage != link.Stage
+                || current.UsedDecisionLinks.RemoveAll(entry => string.Equals(entry, link.LinkId, StringComparison.Ordinal)) == 0)
+            {
+                return;
+            }
+
             await _requests.UpdateAsync(current, cancellationToken: cancellationToken);
 
             try
@@ -190,8 +276,6 @@ public sealed class ApprovalDecisionLinks
             {
             }
         }
-
-        return result;
     }
 
     private async Task<int> GetLinkHoursAsync()

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using OrchardCore.RateLimits;
 using OrchardCore.Users;
 using OrchardCore.Users.Models;
 
@@ -19,6 +20,17 @@ namespace CrestApps.OrchardCore.Approvals.Controllers;
 [AllowAnonymous]
 public sealed class ApprovalDecisionLinkController : Controller
 {
+    /// <summary>
+    /// The rate-limit group of the decision page, held per visitor address by <see cref="RateLimitsStartup"/>.
+    /// </summary>
+    internal const string RateLimitGroup = "approvals-decision-links";
+
+    /// <summary>
+    /// The decision pages one address may open or post in ten minutes: an approver opens a page and confirms, so a
+    /// flood of guessed or replayed links is held before any token or request work.
+    /// </summary>
+    internal const int RequestsPerTenMinutes = 60;
+
     private readonly ApprovalDecisionLinks _links;
     private readonly UserManager<IUser> _userManager;
     private readonly IUserClaimsPrincipalFactory<IUser> _principalFactory;
@@ -38,6 +50,7 @@ public sealed class ApprovalDecisionLinkController : Controller
     }
 
     [HttpGet("approvals/decision/{token}", Name = ApprovalsConstants.DecisionLinkRouteName)]
+    [RateLimitGroup(RateLimitGroup)]
     public async Task<IActionResult> Index(string token)
     {
         var (link, request, error) = await _links.OpenAsync(token, HttpContext.RequestAborted);
@@ -58,6 +71,7 @@ public sealed class ApprovalDecisionLinkController : Controller
     }
 
     [HttpPost("approvals/decision/{token}")]
+    [RateLimitGroup(RateLimitGroup)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> IndexPost(string token, ApprovalDecisionLinkViewModel model)
     {

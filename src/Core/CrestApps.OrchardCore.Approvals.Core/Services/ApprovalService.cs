@@ -105,6 +105,10 @@ public sealed class ApprovalService : IApprovalService
         S = stringLocalizer;
     }
 
+    // The lock of one request: decisions, cancellations and decision links take it, one at a time.
+    internal static string RequestLockKey(string requestId)
+        => "Approvals:Request:" + requestId;
+
     /// <inheritdoc />
     public async Task<ApprovalResult> RequestAsync(ApprovalSubmission submission, ClaimsPrincipal requester, CancellationToken cancellationToken = default)
     {
@@ -361,7 +365,7 @@ public sealed class ApprovalService : IApprovalService
         ArgumentNullException.ThrowIfNull(request);
 
         // One decision at a time per request, on a fresh read, so two approvers at once both count.
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Approvals:Request:" + request.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(RequestLockKey(request.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
@@ -478,7 +482,7 @@ public sealed class ApprovalService : IApprovalService
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var (locker, locked) = await _locks.TryAcquireLockAsync("Approvals:Request:" + request.ItemId, _lockTimeout, _lockExpiration);
+        var (locker, locked) = await _locks.TryAcquireLockAsync(RequestLockKey(request.ItemId), _lockTimeout, _lockExpiration);
 
         if (!locked)
         {
