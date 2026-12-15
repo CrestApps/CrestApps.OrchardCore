@@ -7,9 +7,10 @@
 *@
 
 @* The toolbar's filter column may shrink to the list's width and wrap its filters onto more lines, so a list with many
-   filters never makes the page wider than the screen. *@
+   filters never makes the page wider than the screen. Each filter is its own button group, as the ticket list's are, so
+   a picker keeps the width of its choice on a wide screen and the admin theme stacks them full width on a narrow one. *@
 <style>
-    .col-auto:has(> .commerce-admin-list-filters) {
+    .col-auto:has(> .commerce-admin-list-filter) {
         flex: 0 1 auto;
         min-width: 0;
         max-width: 100%;
@@ -18,9 +19,9 @@
     }
 </style>
 
-<div class="filter commerce-admin-list-filters d-flex flex-wrap justify-content-end gap-2">
-    @foreach (var filter in Model.Filters)
-    {
+@foreach (var filter in Model.Filters)
+{
+    <div class="btn-group filter commerce-admin-list-filter">
         <select name="@filter.Name" asp-items="filter.Items" form="@Model.FormId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@filter.Header" data-dropdown-align-right="auto" data-commerce-list-filter aria-label="@filter.Label"></select>
-    }
-</div>
+    </div>
+}

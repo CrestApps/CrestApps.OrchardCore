@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Accounts;
 using CrestApps.OrchardCore.Accounts.Models;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Models;
@@ -168,7 +169,10 @@ public sealed class AccountInvoiceGroupingDisplayDriver : ContentDisplayDriver
 
             model.InvoiceGroupingPolicy = current;
             model.Policies = InvoiceGroupingChoices.Of(_policies, S, current, withDefault: true);
-        }).Location(l => l.Zone("Content", "50").Card(S["Invoicing"], "50"))
+        }).Location(l => l
+            .Zone("Parts", "1")
+            .Tab(AccountPageTabs.Invoices, AccountPageTabs.GetPosition(AccountPageTabs.Invoices).ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Card(S["Invoicing"], "1"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, InvoicingPermissions.ReviewBilling));
 
     /// <inheritdoc/>

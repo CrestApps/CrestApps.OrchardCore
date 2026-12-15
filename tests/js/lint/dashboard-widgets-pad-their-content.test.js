@@ -36,7 +36,8 @@ function files(dir, extension, found = []) {
 }
 
 describe('Dashboard widgets', () => {
-    it('are all listed here with their part view', () => {
+    // Reads every C# file under src, which takes longer than the default 5 seconds on a cold disk.
+    it('are all listed here with their part view', { timeout: 30000 }, () => {
         const definers = [];
 
         for (const folder of ['Abstractions', 'Core', 'Modules']) {

@@ -25,7 +25,17 @@
     }
 }
 
-/* More Filters is a plain small button, as the select pickers beside it render theirs (data-style="btn-sm"). */
+/* More Filters is a plain small button, as the select pickers beside it render theirs (data-style="btn-sm"), and takes
+   the toolbar's text and control border colors from the admin theme, as those pickers do. */
+.tickets-list .admin-list > .text-bg-theme .tickets-more-filters {
+    --bs-btn-color: var(--ta-toolbar-fg);
+    --bs-btn-hover-color: var(--ta-toolbar-fg);
+    --bs-btn-active-color: var(--ta-toolbar-fg);
+    --bs-btn-border-color: var(--ta-control-border);
+    --bs-btn-hover-border-color: var(--ta-control-border);
+    font-weight: var(--ta-font-weight-normal);
+}
+
 .tickets-list .tickets-more-filters-menu {
     min-width: 18rem;
 }
