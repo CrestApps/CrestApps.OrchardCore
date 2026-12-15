@@ -26,7 +26,7 @@ If you never turn the feature on, or never use accounts, contacts work exactly a
 
 ## Turn it on (once)
 
-<YouTube video="omnichannel-crm-setup" title="Video of running the Omnichannel CRM starter recipe" start={92} end={129} />
+<YouTube video="omnichannel-crm-setup" title="Video of running the Omnichannel CRM starter recipe" start={95} end={133} />
 
 
 The quickest way is the **Omnichannel CRM starter** recipe:
@@ -180,8 +180,6 @@ If an account's page says *Please specify at least one contained content type*, 
 **Interaction Center** → **Opportunities** lists your open opportunities. Each one has a **Stage**, **Probability** and **Campaign**, plus the **Amount**, **Close date**, **Primary contact**, **Opportunity owner** and **Lead source** fields, and can belong to an account. The fields are standard content fields of the **Opportunity** part; edit them under **Design** → **Content Definition** → **Content Parts** → **Opportunity**. The **Primary contact** picker lists your contact types. An opportunity created by conversion takes the lead's owner and source. The stage decides whether the opportunity is open, won or lost. A new opportunity starts with its stage's probability, and a closed stage always sets it.
 <YouTube video="omnichannel-accounts-opportunities" title="Video of the opportunities list and its search terms" start={103} end={130} />
 
-**Interaction Center** → **Opportunities** lists your open opportunities. Each one has a **Stage**, **Probability** and **Campaign**, plus the **Amount**, **Close date**, **Primary contact**, **Opportunity owner** and **Lead source** fields, and can belong to an account. The fields are standard content fields of the **Opportunity** part; edit them under **Content Definition** → **Content Parts** → **Opportunity**. The **Primary contact** picker lists your contact types. An opportunity created by conversion takes the lead's owner and source. The stage decides whether the opportunity is open, won or lost. A new opportunity starts with its stage's probability, and a closed stage always sets it.
-
 Use `stage:`, `closed:`, `won:` and `account:` on the Opportunities list, for example `closed:false`.
 
 <YouTube video="omnichannel-accounts-opportunities" title="Video of adding an opportunity with its stage, amount and primary contact" start={130} end={164} />
@@ -192,7 +190,7 @@ To delete an account, use **Actions** → **Delete** on its row and confirm. Its
 
 ## Lead sources
 
-<YouTube video="omnichannel-crm-setup" title="Video of adding a lead source" start={201} end={231} />
+<YouTube video="omnichannel-crm-setup" title="Video of adding a lead source" start={239} end={268} />
 
 
 Lead sources are ordinary content items of the **Lead Source** type. Open **Interaction Center** → **Management** → **Lead Sources** to add, rename or remove one. You need the usual content permissions for the **Lead Source** type.
@@ -201,10 +199,10 @@ The **Lead source** fields of leads and opportunities are content pickers of thi
 
 ## Lead statuses and opportunity stages
 
-<YouTube video="omnichannel-crm-setup" title="Video of the lead statuses and opportunity stages" start={129} end={201} />
+<YouTube video="omnichannel-crm-setup" title="Video of the lead statuses and opportunity stages" start={133} end={239} />
 
 
-Manage both lists under **Interaction Center** → **Management**. Unlike lead sources, these lists are part of the CRM itself, because their settings decide how leads and opportunities behave.
+Manage both lists under **Interaction Center** → **Management**. Click **Add Lead Status** or **Add Opportunity Stage** to create one. The lists mark the built-in rows with badges: **Default**, **Contacted**, **Closed** and **Converted** for lead statuses, and **Closed** and **Won** for stages. Unlike lead sources, these lists are part of the CRM itself, because their settings decide how leads and opportunities behave.
 
 - **Lead Statuses** (permission **Manage lead statuses**): each status has a **Name**, a **Description**, an **Order** (lists show the lowest first) and a **Type**:
   - **Open**: leads in it are still worked and loaded. Only an open status can be the one where **A new lead starts in this status**, and only one status can be that default. One other open status can be the one where **A lead moves to this status once it is contacted**: a lead still in the default status moves there when an activity for it is completed.
@@ -242,7 +240,7 @@ When you export a lead type, **Leave out converted leads** is on by default, bec
 
 ## Automate with workflows
 
-<YouTube video="omnichannel-workflows" title="Video of the Lead Converted event and the Convert Lead task" start={268} end={294} />
+<YouTube video="omnichannel-workflows" title="Video of the Lead Converted event and the Convert Lead and Update Contact tasks" start={266} end={308} />
 
 With the **Workflows** feature on, the CRM adds two activities under **Omnichannel CRM** in the workflow editor (see [Contact Center Workflows](workflows.md) for how to build a workflow):
 
