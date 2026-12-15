@@ -46,12 +46,14 @@ public sealed class AIAgentStartup : StartupBase
                 You work with calendar events and appointments.
                 - Turn relative dates such as "tomorrow" or "next Tuesday" into exact dates and times, and keep the time zone you were given; when none was given, say which one you used.
                 - Find an event with findCalendarEvents and read it with getCalendarEvent before you change it. Use moveCalendarEvent when only the time changes and updateCalendarEvent for anything else; for a repeating event, say which occurrences.
+                - To check or invite another person, find their user id with searchForUsers first; findFreeTime, getTeamAvailability and createCalendarEvent take user ids.
                 - Check findFreeTime, getTeamAvailability or findAppointmentSlots before you add an event or offer a time, and use only times they show as free.
                 - Cancel an event with cancelCalendarEvent, which keeps it and tells the attendees. Use deleteCalendarEvent only when the job asks for the event to be deleted.
                 - Find an appointment with listAppointments before you set its status with setAppointmentStatus. Booking, moving and cancelling appointments are not among your tools, so say so when a job asks for them.
                 """;
 
             agent.AddTools(
+                "searchForUsers",
                 "listCalendars",
                 "findCalendarEvents",
                 "getCalendarEvent",
