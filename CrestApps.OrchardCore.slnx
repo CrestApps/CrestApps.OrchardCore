@@ -251,6 +251,7 @@
     <Project Path="src/Modules/CrestApps.OrchardCore.Reports.Pdf/CrestApps.OrchardCore.Reports.Pdf.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Reports/CrestApps.OrchardCore.Reports.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Psa/CrestApps.OrchardCore.Psa.csproj" />
+    <Project Path="src/Modules/CrestApps.OrchardCore.Psa.Analytics/CrestApps.OrchardCore.Psa.Analytics.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Psa.Portal/CrestApps.OrchardCore.Psa.Portal.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Projects/CrestApps.OrchardCore.Projects.csproj" />
     <Project Path="src/Modules/CrestApps.OrchardCore.Rates/CrestApps.OrchardCore.Rates.csproj" />

@@ -24,6 +24,7 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - the work roles **Technician**, **Senior Engineer** and **Project Manager**, and a **Standard rates** card, with after-hours work at one and a half times the rate;
 - the role templates below;
 - a dashboard for each role on the admin dashboard (see [Role dashboards](#role-dashboards));
+- [PSA Analytics](./psa-analytics.md): the KPI reports, a snapshot every night, *View PSA KPIs* for the managers and *View PSA financial KPIs* for Finance and Executive (a permission that asks for two-factor sign-in);
 - the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, and two-factor sign-in for the holders of rate, cost, finance, security and cross-account permissions and for portal administrators.
 
 ## Role templates
@@ -52,6 +53,8 @@ The recipe turns on Orchard Core's **Admin Dashboard** and gives each staff role
 
 | Widget | Report | Shown to |
 | --- | --- | --- |
+| PSA KPIs | [PSA KPIs](./psa-analytics.md), this month, figures | Service Manager, Project Manager, Resource Manager, Account Manager, Executive |
+| Financial KPIs | PSA financial KPIs, this month, figures | Finance, Executive |
 | SLA Attainment | Ticket service level attainment, last 30 days, figures | Service Manager, Executive |
 | Ticket Backlog Trend | Ticket volume and backlog, last 30 days, chart | Service Manager, Executive |
 | Response Times | Ticket response times, last 30 days, figures | Service Manager |
