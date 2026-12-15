@@ -71,23 +71,34 @@ internal sealed class ChangeOrderApprovalTypeHandler : ApprovalTypeHandlerBase
 
 /// <summary>
 /// Asks Approvals for a decision when a change order is submitted. Without a matching policy, someone with
-/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page.
+/// <see cref="ProjectsPermissions.ApproveChangeOrders"/> decides it on the project's page. A change order decided
+/// anywhere else (the project's page, or the customer in the portal) withdraws its pending request through Approvals,
+/// so no approver is left deciding something already decided.
 /// </summary>
 internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
 {
     private readonly IApprovalService _approvals;
+    private readonly IApprovalRequestManager _requests;
     private readonly IHttpContextAccessor _httpContextAccessor;
     private readonly ILogger _logger;
 
-    public ChangeOrderApprovalRequestObserver(IApprovalService approvals, IHttpContextAccessor httpContextAccessor, ILogger<ChangeOrderApprovalRequestObserver> logger)
+    public ChangeOrderApprovalRequestObserver(IApprovalService approvals, IApprovalRequestManager requests, IHttpContextAccessor httpContextAccessor, ILogger<ChangeOrderApprovalRequestObserver> logger)
     {
         _approvals = approvals;
+        _requests = requests;
         _httpContextAccessor = httpContextAccessor;
         _logger = logger;
     }
 
     public async Task OnChangeOrderChangedAsync(Project project, ChangeOrder changeOrder, CancellationToken cancellationToken = default)
     {
+        if (changeOrder.Status is ChangeOrderStatus.Approved or ChangeOrderStatus.Applied or ChangeOrderStatus.Rejected)
+        {
+            await WithdrawAsync(changeOrder, cancellationToken);
+
+            return;
+        }
+
         if (changeOrder.Status != ChangeOrderStatus.Submitted)
         {
             return;
@@ -106,6 +117,26 @@ internal sealed class ChangeOrderApprovalRequestObserver : IProjectObserver
         if (!result.Succeeded && _logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation("No approval request was made for the change order {ChangeOrderId}: {Errors}. Someone with the Approve change orders permission can decide it on the project's page.", changeOrder.ItemId, string.Join(" ", result.Errors));
+        }
+    }
+
+    // A request the approvers decided is no longer pending, so only a change order decided elsewhere withdraws one. The
+    // request is canceled by the system, not by the person who decided the change order.
+    private async Task WithdrawAsync(ChangeOrder changeOrder, CancellationToken cancellationToken)
+    {
+        if (await _requests.FindPendingAsync(ProjectsConstants.ApprovalTypes.ChangeOrder, changeOrder.ItemId, cancellationToken: cancellationToken) is not { } pending)
+        {
+            return;
+        }
+
+        var decision = changeOrder.Status == ChangeOrderStatus.Rejected ? "rejected" : "approved";
+        var reason = string.IsNullOrWhiteSpace(changeOrder.DecidedBy)
+            ? $"The change order was {decision} outside this request."
+            : $"The change order was {decision} by {changeOrder.DecidedBy} outside this request.";
+
+        if (!await _approvals.CancelAsync(pending, reason, cancellationToken) && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("The approval request {RequestId} of the change order {ChangeOrderId} wasn't withdrawn: it was decided or changed at the same time.", pending.ItemId, changeOrder.ItemId);
         }
     }
 }
