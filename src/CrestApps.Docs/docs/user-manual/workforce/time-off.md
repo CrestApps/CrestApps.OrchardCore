@@ -14,6 +14,8 @@ Watch how types, policies and balances are set up, and how requests are made and
 
 <YouTube video="workforce-time-off-requests" title="Video of time-off requests, allotments and blackout dates" />
 
+<YouTube video="workforce-time-off-outcomes" title="Video overview of time-off outcomes: refused requests, the waitlist and removed shifts" />
+
 | | |
 | --- | --- |
 | **Menu** | **Workforce** → **Time Management** → **Time-Off Requests**, Time-Off Types, Time-Off Policies, Time-Off Allotments, Blackout Dates |
@@ -88,6 +90,10 @@ Here is how a person's balances are read and changed:
 
 <YouTube video="workforce-time-off" title="Video of a person's balances and changing a balance" start={248} end={351} />
 
+An assistant with the **Workforce Requests Agent** can show a person's balances, adjust one and give a policy:
+
+<YouTube video="workforce-requests-agent" title="Video of balances and policies from the chat" start={195} end={239} />
+
 | Column | What it means |
 | --- | --- |
 | **Balance** | The sum of the ledger up to today. |
@@ -125,11 +131,15 @@ Here is how a request is made:
 
 Choose **Check First** to see what each day counts, the balance on the first day and after the request, how many published shifts it overlaps, the days on which the allotment is full (marked **Full**), and what submitting would do. Choose **Submit** to make the request; its own page opens, with its status. It is refused when:
 
-- a day falls in [blackout dates](#blackout-dates) of the worker's team;
+- a day falls in [blackout dates](#blackout-dates) of the worker's team (the refusal shows the blackout's own **Message** when it has one, and otherwise a sentence with the dates and the blackout's name);
 - the type needs a balance and the worker doesn't have enough on the first day (see [Balances](#balances));
 - the worker already has time off or a request on one of the days;
 - the type needs a reason and none is given;
 - the days count nothing, because they fall on a weekend and the worker has no shifts then.
+
+Here is how each refusal reads:
+
+<YouTube video="workforce-time-off-outcomes" title="Video of the refusals of a time-off request" start={84} end={131} />
 
 A request that is accepted is approved at once when it fits an allotment that approves on its own, put on the waitlist when the allotment is full, and otherwise waits for a manager.
 
@@ -140,6 +150,16 @@ A request that is accepted is approved at once when it fits an allotment that ap
 Here is how requests are decided:
 
 <YouTube video="workforce-time-off-requests" title="Video of deciding on time-off requests" start={144} end={211} />
+
+An assistant with the **Workforce Requests Agent** can decide requests from the chat, asking you first:
+
+<YouTube video="workforce-requests-agent" title="Video of deciding on time-off requests from the chat" start={117} end={195} />
+
+Time off that an allotment approved carries the badge **Approved by the allotment** on its page and **Within allotment** in the list.
+
+Here is how a request is declined or withdrawn:
+
+<YouTube video="workforce-time-off-outcomes" title="Video of declining and withdrawing a time-off request" start={303} end={349} />
 
 Choose **View** to open a request. It shows each day and what it counts, the worker's balance on the first day, the worker's published shifts on those days, and who else on the team is off or has asked to be off then. Add an optional note to the worker and choose:
 
@@ -158,10 +178,14 @@ Here is where the setting is, and how the approved time off shows in the list an
 
 <YouTube video="workforce-time-off-requests" title="Video of shifts under approved time off and the team calendar" start={211} end={256} />
 
-- **Keep them, flagged for cover** (the default): the shifts stay, and the request and the queue show how many need cover.
-- **Take them off the schedule**: the shifts are removed from the calendar and the schedule, so the next publish doesn't put them back, and the change log shows **Removed** as the worker's request.
+Here is how the shifts leave the schedule and come back:
 
-When the time off is canceled, the removed shifts that are still to come are put back on the schedule, with their drafts, and the change log shows them **Added**, unless the worker has been given another shift at that time since.
+<YouTube video="workforce-time-off-outcomes" title="Video of shifts taken off the schedule and put back" start={230} end={303} />
+
+- **Keep them, flagged for cover** (the default): the shifts stay, and the request and the queue show how many need cover.
+- **Take them off the schedule**: the shifts are removed from the calendar and the schedule, so the next publish doesn't put them back, and the change log shows **Removed** as the worker's request, with the reason **Approved time off**.
+
+When the time off is canceled, the removed shifts that are still to come are put back on the schedule, with their drafts, and the change log shows them **Added** with the reason **Time off canceled**, unless the worker has been given another shift at that time since.
 
 ### On the calendar
 
@@ -174,6 +198,14 @@ An allotment says how many people of a team, and the teams under it, may be off 
 Here is how an allotment is made, and how it puts a request on the waitlist:
 
 <YouTube video="workforce-time-off-requests" title="Video of time-off allotments" start={256} end={317} />
+
+Here is how a request that fits is approved at once:
+
+<YouTube video="workforce-time-off-outcomes" title="Video of a request that an allotment approves at once" start={131} end={169} />
+
+Here is how the waitlist moves up:
+
+<YouTube video="workforce-time-off-outcomes" title="Video of the waitlist moving up when time off is canceled" start={169} end={230} />
 
 | Field | What it does |
 | --- | --- |
@@ -215,3 +247,9 @@ In the role editor under **Access Control** → **Roles**, the permissions are i
 | **Adjust time-off balances** | Changing the balances of the workers of the teams you manage. |
 | **Manage time-off policies** | Types, policies, allotments and blackout dates, and giving a worker a policy of their own. |
 | **Request time off** | Requesting one's own time off, in the [My Work portal](./my-work-portal.md). |
+
+## Ask an assistant
+
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce Requests Agent**. Open **Artificial Intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A manager can then ask the chat which requests wait, approve or decline them with a note, see a person's balances, add to or take from a balance, give a worker a policy, and offer, accept and approve shift trades. It keeps to the teams the person manages. It asks you to **Allow** the action before it decides a request or changes a balance. Who may use it is set with the permission **Access AI agent - Workforce Requests Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
+
+<YouTube video="workforce-requests-agent" title="Video overview of the Workforce Requests Agent: time off and shift trades from the chat" />

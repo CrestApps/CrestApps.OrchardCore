@@ -151,7 +151,15 @@ After the first publish, the button reads **Publish Changes**. Publishing again 
 
 To change one shift now, without publishing the whole schedule, open it from the board. Under **On the published schedule**, enter a reason, then choose **Change the Hours Now**, **Give It to Them Now** or **Take It Off the Schedule Now**. Each change is checked against the labor rules, logged, and counts for predictability pay, unless you tick **The worker asked for it**. The draft follows, so the next publish keeps the change.
 
+An assistant with the **Workforce Scheduling Agent** can find who can cover a shift and give it to them, asking you first:
+
+<YouTube video="workforce-scheduling-agent" title="Video of finding cover for a shift from the chat" start={215} end={268} />
+
 **Change Log** lists every shift added, moved, reassigned, swapped, filled from an open shift, removed or whose breaks changed after the first publish, newest first, with the version, who made the change and when. Changes a worker asked for, through a trade or a claim, are marked **Worker's request**. A schedule that was never published can be deleted from its **Actions** menu. A published one can't: remove its shifts and publish again instead.
+
+Here is what a swap leaves in the change log:
+
+<YouTube video="workforce-open-shift-rules-and-swaps" title="Video of what a swap leaves in the change log" start={309} end={340} />
 
 ## Open shifts
 
@@ -171,7 +179,21 @@ How a shift is given depends on the team's **Open shifts go to** setting (see [T
 | **The first eligible worker to claim** | The first worker who claims it and can take it gets it at once. |
 | **The most senior claimant, after a day** | Claims are taken for a day (or until the shift starts, if sooner). Then the claimant with the earliest seniority date, or hire date, who can still take it gets it. If none can, a manager decides. |
 
+Here is how the first-to-claim rule gives a shift:
+
+<YouTube video="workforce-open-shift-rules-and-swaps" title="Video of the first-to-claim rule for an open shift" start={87} end={140} />
+
+Here is how the seniority rule gives a shift:
+
+<YouTube video="workforce-open-shift-rules-and-swaps" title="Video of the seniority rule for an open shift" start={140} end={201} />
+
+On a shift's page, each claim shows when it was made and its **Seniority** date, and a shift given by seniority carries the badge **Awarded** with the date and time.
+
 A filled shift goes on the team's calendar and into its schedule, so publishing again leaves it alone, and the change log shows **Open shift filled**. **Record a Claim** claims for a worker who asked you, and **Stop Offering** takes a shift off the list.
+
+An assistant with the **Workforce Scheduling Agent** can post an open shift and give it to a worker from the chat, asking you first:
+
+<YouTube video="workforce-scheduling-agent" title="Video of posting and filling an open shift from the chat" start={268} end={305} />
 
 ## Shift trades
 
@@ -192,6 +214,18 @@ Here is how a trade is offered, accepted and approved:
 
 <YouTube video="workforce-open-shifts-and-trades" title="Video of offering, accepting and approving a shift trade" start={227} end={300} />
 
+Here is how two shifts are swapped:
+
+<YouTube video="workforce-open-shift-rules-and-swaps" title="Video of swapping two shifts" start={201} end={259} />
+
+Here is how a trade is turned down or taken back:
+
+<YouTube video="workforce-open-shift-rules-and-swaps" title="Video of turning down and taking back a shift trade" start={259} end={309} />
+
+An assistant with the **Workforce Requests Agent** can offer a trade for a worker, accept it for the colleague and approve it, asking you first:
+
+<YouTube video="workforce-requests-agent" title="Video of offering, accepting and approving a shift trade from the chat" start={239} end={284} />
+
 Workers claim open shifts and trade their own shifts on the **Shifts** page of [My Work](./my-work-portal.md):
 
 <YouTube video="workforce-my-work" title="Video of claiming and trading shifts in My Work" start={219} end={264} />
@@ -211,3 +245,11 @@ When Shift Planning is on, a team's editor under **Teams** has two more settings
 Watch the settings being chosen:
 
 <YouTube video="workforce-open-shifts-and-trades" title="Video of the open shift and shift trade settings of a team" start={92} end={138} />
+
+<YouTube video="workforce-open-shift-rules-and-swaps" title="Video overview of open shift rules and swaps: first to claim, seniority, swapping shifts and turning trades down" />
+
+## Ask an assistant
+
+With **AI** and **Orchard Core AI Agent** on, an AI profile can use the **Workforce Scheduling Agent**. Open **Artificial Intelligence** → **Profiles**, edit the profile, and on its **Capabilities** tab tick the agent under **Agents**. A planner can then ask the chat to list a team's schedules, templates and coverage requirements, start a draft, add or remove draft shifts, fill it from rotations or the auto-scheduler, check it against the labor rules, publish it, find cover for a shift, and post or fill open shifts. It keeps to the teams the person manages, as the pages do. It asks you to **Allow** the action before it publishes a schedule, changes a published shift or posts an open shift. Who may use it is set with the permission **Access AI agent - Workforce Scheduling Agent** in the role editor. See [AI tools and agents](../ai/tools-and-agents.md).
+
+<YouTube video="workforce-scheduling-agent" title="Video overview of the Workforce Scheduling Agent: planning and publishing shifts from the chat" />
