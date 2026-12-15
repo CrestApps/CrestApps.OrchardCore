@@ -127,7 +127,7 @@ Presets are computed in the browser using the supplied first day of the week; th
 
 ## Repeater
 
-`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors and Contact Center's queue and agent entitlement editors use it.
+`crestapps-repeater` gives a list of things edited in a form (rates, registrations, skill requirements) **Add** and **Remove** buttons, so an editor never draws blank rows for the user to fill or asks them to save to get more. It has no dependencies and binds every `[data-repeater]` on the page once, however many views of one editor include it. Payroll's employer editors, Contact Center's queue and agent entitlement editors, and the service desk's list editors (ticket template child tickets, escalation steps, approval steps, change risk questions and points, asset type attributes and meters) use it.
 
 ### Markup contract
 
