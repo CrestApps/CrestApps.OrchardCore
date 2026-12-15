@@ -31,6 +31,7 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
     private readonly IEnumerable<IPermissionProvider> _permissionProviders;
     private readonly IRoleService _roleService;
     private readonly IShellReleaseManager _shellReleaseManager;
+    private readonly IStringLocalizerFactory _localizerFactory;
 
     internal readonly IStringLocalizer S;
 
@@ -40,6 +41,7 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
         IEnumerable<IPermissionProvider> permissionProviders,
         IRoleService roleService,
         IShellReleaseManager shellReleaseManager,
+        IStringLocalizerFactory localizerFactory,
         IStringLocalizer<SessionPolicySettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
@@ -47,6 +49,7 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
         _permissionProviders = permissionProviders;
         _roleService = roleService;
         _shellReleaseManager = shellReleaseManager;
+        _localizerFactory = localizerFactory;
         S = stringLocalizer;
     }
 
@@ -72,7 +75,10 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
                 {
                     foreach (var permission in await provider.GetPermissionsAsync())
                     {
-                        permissions.TryAdd(permission.Name, new SelectListItem($"{permission.Name}: {permission.Description}", permission.Name, chosen.Contains(permission.Name)));
+                        var description = permission.Description is null ? null : _localizerFactory.Localize(permission.Description).Value;
+                        var text = string.IsNullOrWhiteSpace(description) ? permission.Name : $"{permission.Name}: {description}";
+
+                        permissions.TryAdd(permission.Name, new SelectListItem(text, permission.Name, chosen.Contains(permission.Name)));
                     }
                 }
 
