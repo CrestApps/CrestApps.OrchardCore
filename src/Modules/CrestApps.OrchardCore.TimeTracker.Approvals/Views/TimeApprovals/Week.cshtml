@@ -7,7 +7,11 @@
     var status = Model.Approval?.Status ?? TimeApprovalStatus.Open;
 }
 
-<zone Name="Title"><breadcrumb name="TimeTrackerMyWeek" title="@T["My Week"]" /></zone>
+<zone Name="Title">
+    <breadcrumb name="TimeTrackerMyWeek" title="@T["My Week"]">
+        <breadcrumb-item id="TimeTrackerMine" action="Index" controller="MyTime" area="CrestApps.OrchardCore.TimeTracker" permission="@TimeTrackerPermissions.TrackOwnTime.Name">@T["My Time"]</breadcrumb-item>
+    </breadcrumb>
+</zone>
 
 <div class="card text-bg-theme mb-3 position-sticky action-bar">
     <div class="card-body">
@@ -34,7 +38,7 @@
 <div class="card mb-3">
     <div class="card-header">@T["Time"]</div>
     <div class="card-body">
-        <p class="mb-2">@T["{0} h in the period, {1} h billable.", (Model.TotalMinutes / 60m).ToString("0.00", CultureInfo.CurrentCulture), (Model.BillableMinutes / 60m).ToString("0.00", CultureInfo.CurrentCulture)]</p>
+        <p class="mb-2">@T["{0} h in the period, {1} h billable.", TimeTrackerFormats.Hours(Model.TotalMinutes), TimeTrackerFormats.Hours(Model.BillableMinutes)]</p>
         @await DisplayAsync(await New.TimeApprovalDays(Days: Model.Days, TimeZoneId: Model.TimeZoneId))
     </div>
 </div>

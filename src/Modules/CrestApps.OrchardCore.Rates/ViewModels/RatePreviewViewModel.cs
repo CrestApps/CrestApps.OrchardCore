@@ -41,4 +41,7 @@ public class RatePreviewViewModel
 
     [BindNever]
     public IList<SelectListItem> StaffMembers { get; set; } = [];
+
+    [BindNever]
+    public IReadOnlyList<SelectListItem> Currencies { get; set; }
 }

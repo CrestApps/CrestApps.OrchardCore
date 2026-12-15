@@ -10,6 +10,7 @@ using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.Timeline;
 using CrestApps.OrchardCore.Timeline.Models;
 using CrestApps.OrchardCore.Timeline.Services;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Localization;
 
 namespace CrestApps.OrchardCore.Projects.Services;
@@ -22,12 +23,14 @@ internal sealed class ProjectRecordSource : IRecordSource
     private readonly IProjectAccessService _access;
     private readonly IProjectService _projects;
     private readonly ProjectStore _store;
+    private readonly IStringLocalizer S;
 
-    public ProjectRecordSource(IProjectAccessService access, IProjectService projects, ProjectStore store)
+    public ProjectRecordSource(IProjectAccessService access, IProjectService projects, ProjectStore store, IStringLocalizer<ProjectStatusNames> stringLocalizer)
     {
         _access = access;
         _projects = projects;
         _store = store;
+        S = stringLocalizer;
     }
 
     public string Kind => ProjectsConstants.RecordKinds.Project;
@@ -56,12 +59,12 @@ internal sealed class ProjectRecordSource : IRecordSource
     public async Task<bool> CanViewAsync(ClaimsPrincipal user, string id, CancellationToken cancellationToken = default)
         => !string.IsNullOrEmpty(id) && await _store.FindByIdAsync(id, cancellationToken) is { } project && await _access.CanViewAsync(user, project, cancellationToken);
 
-    private static RecordSummary Summary(Project project)
+    private RecordSummary Summary(Project project)
         => new()
         {
             Id = project.ItemId,
             Title = $"{project.Number} {project.Name}".Trim(),
-            Description = project.Status.ToString(),
+            Description = ProjectStatusNames.Of(S, project.Status),
             AdminUrl = $"~/Admin/projects/detail/{project.ItemId}",
         };
 }
@@ -74,12 +77,14 @@ internal sealed class ProjectTaskRecordSource : IRecordSource
     private readonly IProjectAccessService _access;
     private readonly ProjectStore _projects;
     private readonly ProjectTaskStore _tasks;
+    private readonly IStringLocalizer S;
 
-    public ProjectTaskRecordSource(IProjectAccessService access, ProjectStore projects, ProjectTaskStore tasks)
+    public ProjectTaskRecordSource(IProjectAccessService access, ProjectStore projects, ProjectTaskStore tasks, IStringLocalizer<ProjectStatusNames> stringLocalizer)
     {
         _access = access;
         _projects = projects;
         _tasks = tasks;
+        S = stringLocalizer;
     }
 
     public string Kind => ProjectsConstants.RecordKinds.ProjectTask;
@@ -116,12 +121,12 @@ internal sealed class ProjectTaskRecordSource : IRecordSource
             && await _projects.FindByIdAsync(task.ProjectId, cancellationToken) is { } project
             && await _access.CanViewAsync(user, project, cancellationToken);
 
-    private static RecordSummary Summary(ProjectTask task)
+    private RecordSummary Summary(ProjectTask task)
         => new()
         {
             Id = task.ItemId,
             Title = $"{task.Number} {task.Title}".Trim(),
-            Description = task.Status.ToString(),
+            Description = ProjectStatusNames.Of(S, task.Status),
             AdminUrl = $"~/Admin/projects/tasks/{task.ItemId}/edit",
         };
 }

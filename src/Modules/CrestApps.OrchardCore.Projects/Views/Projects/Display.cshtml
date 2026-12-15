@@ -1,5 +1,6 @@
 @model ProjectPageViewModel
 @inject OrchardCore.Modules.ILocalClock LocalClock
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
 
 @{
     var project = Model.Project;
@@ -52,7 +53,7 @@
                             <ul class="dropdown-menu dropdown-menu-end">
                                 @foreach (var status in Model.NextStatuses)
                                 {
-                                    <li><a asp-action="ChangeStatus" asp-route-id="@project.ItemId" asp-route-status="@status" class="dropdown-item" data-title="@T["Change Status"]" data-message="@T["Move the project to {0}?", status]" data-url-af="RemoveUrl UnsafeUrl">@status</a></li>
+                                    <li><a asp-action="ChangeStatus" asp-route-id="@project.ItemId" asp-route-status="@status" class="dropdown-item" data-title="@T["Change Status"]" data-message="@T["Move the project to {0}?", ProjectStatusNames.Of(StatusNames, status)]" data-url-af="RemoveUrl UnsafeUrl">@ProjectStatusNames.MoveTo(StatusNames, status)</a></li>
                                 }
                             </ul>
                         </div>

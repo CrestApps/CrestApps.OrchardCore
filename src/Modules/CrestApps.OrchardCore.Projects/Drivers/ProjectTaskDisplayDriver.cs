@@ -20,9 +20,6 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
 {
-    // The dependencies card shows this many empty rows to add dependencies in.
-    private const int EmptyDependencyRows = 2;
-
     private readonly ProjectStore _projects;
     private readonly ProjectTaskStore _tasks;
     private readonly ICatalog<WorkRole> _workRoles;
@@ -101,11 +98,6 @@ internal sealed class ProjectTaskDisplayDriver : DisplayDriver<ProjectTask>
                 Type = dependency.Type,
                 LagHours = Hours(dependency.LagMinutes),
             })];
-
-            for (var row = 0; row < EmptyDependencyRows; row++)
-            {
-                model.Dependencies.Add(new ProjectDependencyRow());
-            }
         }).Location(l => l.Zone("Content", "1").Card(S["Task"], "10"));
 
     public override async Task<IDisplayResult> UpdateAsync(ProjectTask task, UpdateEditorContext context)

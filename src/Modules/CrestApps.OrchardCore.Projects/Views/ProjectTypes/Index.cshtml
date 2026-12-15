@@ -1,7 +1,9 @@
 @model ListCatalogEntryViewModel<CatalogEntryViewModel<ProjectType>>
 
 <zone Name="Title">
-    <breadcrumb name="ProjectTypes" title="@T["Project Types"]" />
+    <breadcrumb name="ProjectTypes" title="@T["Project Types"]">
+        <breadcrumb-item id="ProjectsIndex" action="Index" controller="Projects" area="CrestApps.OrchardCore.Projects" permission="@ProjectsPermissions.ViewOwnProjects.Name">@T["Projects"]</breadcrumb-item>
+    </breadcrumb>
 </zone>
 
 @* The form is necessary to generate an antiforgery token for delete actions. *@
@@ -24,7 +26,7 @@
 
     <admin-list name="ProjectTypes" context="Model.List"
                 show-select-all="false"
-                empty-message="@T["<strong>Nothing here!</strong> No project type has been added yet. A type, such as Customer onboarding or Migration, groups projects and names the template they start from."]">
+                empty-message="@T["<strong>Nothing here!</strong> No project type has been added yet. A type, such as Customer onboarding or Migration, groups projects and names the template they start from. Use Add Project Type to add one."]">
         <admin-list-list item-css-class="list-group-item" />
         <admin-list-grid>
             <admin-list-column name="Name" position="20" title="@T["Name"]" />

@@ -17,8 +17,6 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTemplate>
 {
-    private const int EmptyRows = 3;
-
     private readonly ICatalog<ProjectType> _types;
     private readonly ICatalog<WorkRole> _workRoles;
 
@@ -72,11 +70,6 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
             Initialize<ProjectPhasesViewModel>("ProjectPhases_Edit", model =>
             {
                 model.Phases = [.. (template.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new ProjectPhaseRow { Id = phase.Id, Name = phase.Name, ParentPhaseId = phase.ParentPhaseId, Order = phase.Order })];
-
-                for (var row = 0; row < EmptyRows; row++)
-                {
-                    model.Phases.Add(new ProjectPhaseRow { Order = model.Phases.Count + 1 });
-                }
             }).Location(l => l.Zone("Content", "2").Card(S["Phases"], "20")),
             Initialize<ProjectTemplateTasksViewModel>("ProjectTemplateTasks_Edit", async model =>
             {
@@ -95,16 +88,11 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
                     DependencyType = task.Dependencies?.FirstOrDefault()?.Type ?? ProjectDependencyType.FinishToStart,
                     LagHours = Math.Round((task.Dependencies?.FirstOrDefault()?.LagMinutes ?? 0) / 60m, 2),
                 })];
-
-                for (var row = 0; row < EmptyRows; row++)
-                {
-                    model.Tasks.Add(new ProjectTemplateTaskRow { DurationHours = 8, EstimateHours = 8 });
-                }
             }).Location(l => l.Zone("Content", "3").Card(S["Tasks"], "30")),
             Initialize<ProjectBudgetLinesViewModel>("ProjectBudgetLines_Edit", model =>
             {
                 model.Phases = [.. (template.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
-                model.Lines = ProjectBudgetRows.From(template.BudgetLines, EmptyRows);
+                model.Lines = ProjectBudgetRows.From(template.BudgetLines);
             }).Location(l => l.Zone("Content", "4").Card(S["Budget"], "40")));
 
     public override async Task<IDisplayResult> UpdateAsync(ProjectTemplate template, UpdateEditorContext context)
@@ -165,9 +153,8 @@ internal sealed class ProjectTemplateDisplayDriver : DisplayDriver<ProjectTempla
 /// </summary>
 internal static class ProjectBudgetRows
 {
-    public static List<ProjectBudgetRow> From(IEnumerable<ProjectBudgetLine> lines, int emptyRows)
-    {
-        var rows = (lines ?? []).Select(line => new ProjectBudgetRow
+    public static List<ProjectBudgetRow> From(IEnumerable<ProjectBudgetLine> lines)
+        => [.. (lines ?? []).Select(line => new ProjectBudgetRow
         {
             Id = line.Id,
             PhaseId = line.PhaseId,
@@ -176,15 +163,7 @@ internal static class ProjectBudgetRows
             Hours = line.Hours,
             Amount = line.Amount,
             ChangeOrderId = line.ChangeOrderId,
-        }).ToList();
-
-        for (var row = 0; row < emptyRows; row++)
-        {
-            rows.Add(new ProjectBudgetRow());
-        }
-
-        return rows;
-    }
+        })];
 
     public static List<ProjectBudgetLine> To(IEnumerable<ProjectBudgetRow> rows)
         => [.. (rows ?? [])

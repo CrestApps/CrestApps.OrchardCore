@@ -1,5 +1,6 @@
 using CrestApps.Core.Services;
 using CrestApps.OrchardCore.BusinessHours.Services;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Projects.Models;
 using CrestApps.OrchardCore.Projects.Services;
 using CrestApps.OrchardCore.Projects.ViewModels;
@@ -20,14 +21,12 @@ namespace CrestApps.OrchardCore.Projects.Drivers;
 /// </summary>
 internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
 {
-    // A new project's phases card shows this many empty rows to add phases in.
-    private const int EmptyPhaseRows = 3;
-
     private readonly ICatalog<ProjectType> _types;
     private readonly IOpenHoursService _hours;
     private readonly IContentManager _contentManager;
     private readonly IAuthorizationService _authorizationService;
     private readonly IHttpContextAccessor _httpContextAccessor;
+    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
 
@@ -37,6 +36,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
         IContentManager contentManager,
         IAuthorizationService authorizationService,
         IHttpContextAccessor httpContextAccessor,
+        IEnumerable<IProductCurrencyProvider> currencies,
         IStringLocalizer<ProjectDisplayDriver> stringLocalizer)
     {
         _types = types;
@@ -44,6 +44,9 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
         _contentManager = contentManager;
         _authorizationService = authorizationService;
         _httpContextAccessor = httpContextAccessor;
+
+        // The managed currencies come from Products, when it is on.
+        _currencies = currencies.LastOrDefault();
         S = stringLocalizer;
     }
 
@@ -83,7 +86,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                     model.BudgetThresholdPercent = project.BudgetThresholdPercent;
                     model.Currency = project.Currency;
                     model.Phases = [.. (project.Phases ?? []).OrderBy(phase => phase.Order).Select(phase => new SelectListItem(phase.Name, phase.Id))];
-                    model.Lines = ProjectBudgetRows.From(project.BudgetLines, 3);
+                    model.Lines = ProjectBudgetRows.From(project.BudgetLines);
                 }).Location(l => l.Zone("Content", "4").Card(S["Budget"], "40"))
                 : null);
 
@@ -98,6 +101,7 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                 model.AccountId = project.AccountId;
                 model.BillingMethod = project.BillingMethod;
                 model.Currency = project.Currency;
+                model.Currencies = await _currencies.GetSelectListAsync(project.Currency);
                 model.AgreementId = project.AgreementId;
                 model.Health = project.Health;
                 model.HealthComment = project.HealthComment;
@@ -132,11 +136,6 @@ internal sealed class ProjectDisplayDriver : DisplayDriver<Project>
                         Order = phase.Order,
                         Completed = phase.Completed,
                     })];
-
-                for (var row = 0; row < EmptyPhaseRows && model.Phases.Count < ProjectsConstants.MaxPhases; row++)
-                {
-                    model.Phases.Add(new ProjectPhaseRow { Order = model.Phases.Count + 1 });
-                }
             }).Location(l => l.Zone("Content", "3").Card(S["Phases"], "30")));
 
     public override async Task<IDisplayResult> UpdateAsync(Project project, UpdateEditorContext context)

@@ -1,4 +1,5 @@
 @model ShapeViewModel<ProjectTask>
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
 
 @if (!Model.Value.IsMilestone && Context.RequestServices.GetService(typeof(CrestApps.OrchardCore.TimeTracker.Services.ITimeStageManager)) is not null)
 {
@@ -10,6 +11,6 @@
 }
 @foreach (var status in Enum.GetValues<ProjectTaskStatus>().Where(status => status != Model.Value.Status))
 {
-    <a asp-action="SetStatus" asp-controller="ProjectTasks" asp-route-id="@Model.Value.ItemId" asp-route-status="@status" class="dropdown-item" data-title="@T["Status"]" data-message="@T["Move the task to {0}?", status]" data-url-af="RemoveUrl UnsafeUrl">@T["Mark {0}", status]</a>
+    <a asp-action="SetStatus" asp-controller="ProjectTasks" asp-route-id="@Model.Value.ItemId" asp-route-status="@status" class="dropdown-item" data-title="@T["Status"]" data-message="@T["Move the task to {0}?", ProjectStatusNames.Of(StatusNames, status)]" data-url-af="RemoveUrl UnsafeUrl">@ProjectStatusNames.MarkAs(StatusNames, status)</a>
 }
 <a asp-action="Delete" asp-controller="ProjectTasks" asp-route-id="@Model.Value.ItemId" class="dropdown-item text-danger" data-title="@T["Delete"]" data-message="@T["Delete the task? The tasks that depend on it lose that dependency."]" data-url-af="RemoveUrl UnsafeUrl">@T["Delete"]</a>

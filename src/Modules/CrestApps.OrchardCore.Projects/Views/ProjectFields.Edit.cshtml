@@ -1,4 +1,5 @@
 @using CrestApps.OrchardCore.Accounts
+@using CrestApps.OrchardCore.Agreements
 @model ProjectViewModel
 
 @{
@@ -80,16 +81,32 @@
 <div class="ocat-limited-wrapper">
     <label asp-for="Currency" class="ocat-label">@T["Currency"]</label>
     <div class="ocat-limited">
-        <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" placeholder="USD" />
-        <span class="hint">@T["The currency of the budget, such as USD."]</span>
+        @if (Model.Currencies is { Count: > 0 })
+        {
+            <select asp-for="Currency" asp-items="Model.Currencies" class="form-select">
+                <option value="">@T["None"]</option>
+            </select>
+            <span class="hint">@T["The currency of the budget."]</span>
+        }
+        else
+        {
+            <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" placeholder="USD" />
+            <span class="hint">@T["The currency of the budget, such as USD."]</span>
+        }
     </div>
 </div>
 
 <div class="ocat-wrapper">
-    <label asp-for="AgreementId" class="ocat-label">@T["Agreement"]</label>
+    <span class="ocat-label">@T["Agreement"]</span>
     <div class="ocat-end">
-        <input asp-for="AgreementId" class="form-control" />
-        <span class="hint">@T["The agreement the project's work is charged to, by its id. Time on the project's tasks counts against it."]</span>
+        @await Component.InvokeAsync("RecordPicker", new
+        {
+            name = Html.NameFor(m => m.AgreementId).ToString(),
+            kind = AgreementsConstants.RecordKind,
+            selectedValues = string.IsNullOrEmpty(Model.AgreementId) ? Array.Empty<string>() : new[] { Model.AgreementId },
+            buttonText = T["Choose an agreement"].Value,
+        })
+        <span class="hint">@T["The agreement the project's work is charged to. Time on the project's tasks counts against it."]</span>
     </div>
 </div>
 

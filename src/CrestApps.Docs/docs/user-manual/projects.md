@@ -20,14 +20,14 @@ A project plans fixed-scope work, such as onboarding a customer or a migration, 
 
 1. Go to **Projects** → **All Projects**.
 2. Select **Add Project**, or **Add From Template** and a template to start from its phases, tasks, work roles and budget.
-3. Enter a **Name**, the **Account** the project is for (leave it empty for an internal project), how it is billed, and its **Agreement** when its time is charged to one.
+3. Enter a **Name**, the **Account** the project is for (leave it empty for an internal project), how it is billed, and, when its time is charged to an agreement, select **Choose an agreement** and search for it by number or name. When Products manages currencies, pick the project's **Currency** from the list.
 4. On the **Schedule and Team** card, choose the day it **Starts**, the **Working hours** it follows, the **Project manager** and the **Team**.
-5. Add **Phases** to group the tasks, and on the **Budget** card the hours and amounts by phase and category.
+5. Select **Add Phase** for each phase that groups the tasks, and on the **Budget** card **Add Budget Line** for the hours and amounts by phase and category. The trash button on a row removes it.
 6. Select **Save**. The project gets a number, such as PRJ-00001, and starts in **Planning**.
 
 ## Tasks, milestones and the schedule
 
-On the project's **Tasks** tab, select **Add Task** or **Add Milestone**. A task has a duration in working hours, the effort it is estimated to take, an assignee or the work role it needs, and the tasks it depends on:
+On the project's **Tasks** tab, select **Add Task** or **Add Milestone**. A task has a duration in working hours, the effort it is estimated to take, an assignee or the work role it needs, and the tasks it depends on, one **Add Dependency** each:
 
 - **Starts after it finishes**, **Starts after it starts**, **Finishes after it finishes** or **Finishes after it starts**;
 - a **lag** in working hours, or a negative lag to let it overlap.
@@ -36,7 +36,7 @@ A milestone takes no time; it marks a point, such as sign-off. Each time a task 
 
 The **Schedule** tab shows the tasks as a Gantt chart, with critical tasks in red and milestones as diamonds.
 
-To work on a task, move it through **Not started**, **In progress**, **Blocked** and **Completed** from its row's menu, or on a board of project tasks (see [Boards](./boards.md)). Select **Log Time** to record the time you spent on it; it is charged to the project's agreement and approved with your time.
+To work on a task, move it through **Not started**, **In progress**, **Blocked** and **Completed** from its row's menu (**Mark In Progress**, **Mark Blocked**, **Mark Completed**), or on a board of project tasks (see [Boards](./boards.md)). Select **Log Time** to record the time you spent on it; it is charged to the project's agreement and approved with your time.
 
 ## Budget, baselines and change orders
 
@@ -54,4 +54,4 @@ A completed project shows **Close the Project**. If tasks are still open, time i
 
 ## Templates and types
 
-Under **Projects** → **Project Templates**, a template holds phases, tasks with the work role each needs (people are chosen on each project), dependencies and a budget. Under **Projects** → **Project Types**, a type names the template its projects start from. When a quote is accepted, its labor section can become a project, from the template with the same name as the section.
+Under **Projects** → **Project Templates**, a template holds phases, tasks with the work role each needs (people are chosen on each project), dependencies and a budget, each added with its card's **Add Phase**, **Add Task** or **Add Budget Line** button. Under **Projects** → **Project Types**, a type names the template its projects start from. When a quote is accepted, its labor section can become a project, from the template with the same name as the section.

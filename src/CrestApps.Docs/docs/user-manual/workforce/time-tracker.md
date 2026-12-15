@@ -22,7 +22,7 @@ Time Tracker records what people do through their working day, such as Work, Bre
 
 <YouTube video="time-tracker" title="Video of setting up categories and stages" start={103} end={166} />
 
-1. Go to **Time Tracker** → **Categories** and select **Add category** for each total you want in the report, such as *Payable*, *Billable* and *Break*. **Each minute counts** is 1 for most; 1.5 counts the time half again, such as for an overtime premium.
+1. Go to **Time Tracker** → **Categories** and select **Add Category** for each total you want in the report, such as *Payable*, *Billable* and *Break*. **Each minute counts** is 1 for most; 1.5 counts the time half again, such as for an overtime premium.
 2. Go to **Time Tracker** → **Stages** and select **Add stage** for each thing people do, such as *Work*, *Lunch* or *Training*. Under **How its time counts**, tick the categories its time adds to: *Work* to both *Payable* and *Billable*, *Lunch* to *Break*.
 3. Untick **People pick it on their clock** for stages that only come from somewhere else, such as *On a call* from the Contact Center.
 
@@ -34,13 +34,13 @@ Go to **Time Tracker** → **My Time**. Choose a stage in the list and select **
 
 **Track one's own time** is not given to any role by default, so give it to the roles whose people use **My Time**. **Use the My Work portal**, **Request time off** and **Clock in and out**, by contrast, come with the Authenticated role.
 
-**Today** shows the day's stages as a bar and a list, and **This week** your hours in each category by day. An entry a manager changed says so.
+**Today** shows the day's stages as a bar and a list, and **This week** your hours in each category by day. An entry a manager changed says so. Times of day follow your language's short time, such as 9:00 AM, and hours are written as decimal hours, such as 7.50 for seven and a half hours, on every time page.
 
 ## Correct someone's time
 
 <YouTube video="time-tracker" title="Video of correcting someone's time with a reason" start={218} end={269} />
 
-Go to **Time Tracker** → **Time Entries**, find the entry by user name, stage or day, and select **Edit**. Change the stage, the start or the end, and enter the **Reason**. The entry keeps what it was, who changed it and why, and the Audit Trail records it when it is on. To add time that wasn't recorded, select **Add time**; to remove an entry, enter a reason under **Remove this time**. Time can't overlap other time of the same person.
+Go to **Time Tracker** → **Time Entries**, find the entry by user name with the search box, or by stage or day with the filters, and select **Edit**. Time logged on something, such as a project task or a ticket, names it on its row and links to it; when you may not open it, such as a task of a project you aren't on, the row says only what kind of record it is. Change the stage, the start or the end, and enter the **Reason**. The start and end are in the site's time zone; when yours is another, the editor names the site's zone, such as *Eastern Time (US & Canada)*. The entry keeps what it was, who changed it and why, and the Audit Trail records it when it is on. To add time that wasn't recorded, select **Add Time**; to remove an entry, enter a reason under **Remove this time**. Time can't overlap other time of the same person.
 
 With Rates on, an entry has a **Work role**, the kind of work it is billed as. New time gets the person's default work role from their staff record; choose another on the entry, or **The person's default**. Filter the list by work role, and with Time Approval on, by approval (Open, Submitted, Approved or Posted). Submitted time can't be changed until its period is recalled, and a change to approved time is recorded as a reversal: see [Time Approval](./time-approval.md).
 
@@ -68,7 +68,7 @@ With Workforce Time Off on, every day of approved time off is kept here once the
 
 <YouTube video="time-tracker" title="Video of the hours by category report" start={308} end={345} />
 
-**Reports** → **Workforce & Payroll** → **Hours by Category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is, and the report's heading names it. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
+**Reports** → **Workforce & Payroll** → **Hours by Category** shows a row for each person, with a column for each category and the total, for the date range you choose (this week, Monday to Sunday, at first). Days are counted in the site's time zone, whatever your own time zone is. Search by user name with **Person**, and tick **A row per day** to see each day apart, such as *Mon 2 Nov* (an export writes the date as `2026-11-02`). It is a report of the **Reports** feature, so it needs Reports on, and it exports as CSV (and Excel with **Reports (OpenXml)**). A stage's time adds to each of its categories, so the columns don't add up to the total.
 
 ## Moving the setup
 

@@ -430,7 +430,7 @@ public sealed class TimeTrackerTests
         var export = await kit.ReportAsync(_nine.Date, _nine.Date.AddDays(1).AddTicks(-1), mode: ReportRunMode.Export);
 
         var section = Assert.Single(document.Sections);
-        Assert.Equal("Hours by category (America/New_York)", section.Title);
+        Assert.Equal("Hours by category", section.Title);
         Assert.Equal("No time in these days.", section.EmptyMessage);
         Assert.False(export.HasContent);
     }
@@ -455,9 +455,10 @@ public sealed class TimeTrackerTests
         var table = document.Sections.Single(section => section.Rows.Count > 0);
         // Categories at the same position are ordered by name.
         Assert.Equal(["Person", "Break", "Payable", "Total"], table.Columns.Select(column => column.Label));
-        Assert.Equal(["ana", "0:30", "7:30", "8:00"], table.Rows[0].Cells);
+        Assert.Equal(["ana", Hours(0.5m), Hours(7.5m), Hours(8m)], table.Rows[0].Cells);
+        Assert.Equal("Hours by category", table.Title);
         Assert.Equal(ReportRowKind.GrandTotal, table.Rows[^1].Kind);
-        Assert.Equal("8:00", table.Rows[^1].Cells[^1]);
+        Assert.Equal(Hours(8m), table.Rows[^1].Cells[^1]);
     }
 
     [Fact]
@@ -512,9 +513,13 @@ public sealed class TimeTrackerTests
         var monday = await kit.ReportAsync(_nine.Date, _nine.Date.AddDays(1).AddTicks(-1), personTimeZone: TimeZoneInfo.Utc);
         var tuesday = await kit.ReportAsync(_nine.Date.AddDays(1), _nine.Date.AddDays(2).AddTicks(-1), personTimeZone: TimeZoneInfo.Utc);
 
-        Assert.Equal("1:00", monday.Sections.Single(section => section.Rows.Count > 0).Rows[0].Cells[^1]);
+        Assert.Equal(Hours(1m), monday.Sections.Single(section => section.Rows.Count > 0).Rows[0].Cells[^1]);
         Assert.Empty(tuesday.Sections.SelectMany(section => section.Rows));
     }
+
+    // Hours as every time page writes them: a decimal number in the current culture.
+    private static string Hours(decimal hours)
+        => hours.ToString("0.00", CultureInfo.CurrentCulture);
 
     private sealed class Kit : IAsyncDisposable
     {

@@ -15,9 +15,6 @@ namespace CrestApps.OrchardCore.ResourcePlanning.Drivers;
 /// </summary>
 internal sealed class CapacityProfileDisplayDriver : DisplayDriver<CapacityProfile>
 {
-    // The empty shift rows the editor offers after the profile's own.
-    private const int EmptyShiftRows = 3;
-
     private readonly IStaffDirectory _staff;
 
     internal readonly IStringLocalizer S;
@@ -66,7 +63,6 @@ internal sealed class CapacityProfileDisplayDriver : DisplayDriver<CapacityProfi
                 model.HoursPerWeek = Hours(profile.WeeklyMinutes);
                 model.WorkDays = [.. profile.WorkDays];
                 model.Shifts = [.. profile.Shifts.Select(shift => new CapacityShiftRowViewModel { Days = [.. shift.Days], Start = shift.Start, End = shift.End, BreakMinutes = shift.BreakMinutes })];
-                model.Shifts.AddRange(Enumerable.Range(0, EmptyShiftRows).Select(_ => new CapacityShiftRowViewModel()));
 
                 if (!string.IsNullOrEmpty(profile.StaffMemberId) && (await _staff.GetAsync([profile.StaffMemberId])).TryGetValue(profile.StaffMemberId, out var member))
                 {

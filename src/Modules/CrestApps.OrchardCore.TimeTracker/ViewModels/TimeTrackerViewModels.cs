@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -91,6 +92,17 @@ public sealed class TimeEntryRow
     /// Gets or sets the name of the clock that keeps the entry, if another one does.
     /// </summary>
     public string KeptBy { get; set; }
+
+    /// <summary>
+    /// Gets or sets the record the time was logged on (its source ref), such as a project task, when its module names it.
+    /// </summary>
+    public RecordSummary SourceRecord { get; set; }
+
+    /// <summary>
+    /// Gets or sets the kind of record the time was logged on, such as a project task, when the viewer may not open the
+    /// record itself.
+    /// </summary>
+    public string SourceName { get; set; }
 }
 
 /// <summary>

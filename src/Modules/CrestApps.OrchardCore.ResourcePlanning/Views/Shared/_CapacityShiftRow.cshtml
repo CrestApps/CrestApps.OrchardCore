@@ -1,0 +1,43 @@
+@model CapacityShiftRowEditor
+@using System.Globalization
+
+@*
+    One shift of a capacity profile's shift pattern. The editor draws the saved shifts with it, and the add button's
+    template with the key __KEY__. A shift without days or times is left out when saved.
+*@
+@{
+    var culture = CultureInfo.CurrentUICulture;
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var row = Model.Row;
+    var id = Html.GenerateIdFromName(name + "Days");
+}
+
+<div class="border rounded p-2 mb-2" data-repeater-row>
+    <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+    <div class="d-flex align-items-start gap-2 mb-2">
+        <div class="flex-grow-1">
+            @foreach (var day in WeekDays.MondayFirst)
+            {
+                <div class="form-check form-check-inline">
+                    <input type="checkbox" class="form-check-input" name="@(name)Days" value="@day" id="@id-@day" checked="@row.Days.Contains(day)" />
+                    <label class="form-check-label" for="@id-@day">@culture.DateTimeFormat.GetAbbreviatedDayName(day)</label>
+                </div>
+            }
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>
+    <div class="row g-2">
+        <div class="col-sm-4">
+            <label class="form-label" for="@(id)-start">@T["Start"]</label>
+            <input name="@(name)Start" id="@(id)-start" value="@row.Start?.ToString("HH:mm", CultureInfo.InvariantCulture)" type="time" class="form-control" />
+        </div>
+        <div class="col-sm-4">
+            <label class="form-label" for="@(id)-end">@T["End"]</label>
+            <input name="@(name)End" id="@(id)-end" value="@row.End?.ToString("HH:mm", CultureInfo.InvariantCulture)" type="time" class="form-control" />
+        </div>
+        <div class="col-sm-4">
+            <label class="form-label" for="@(id)-break">@T["Break (minutes)"]</label>
+            <input name="@(name)BreakMinutes" id="@(id)-break" value="@row.BreakMinutes.ToString(CultureInfo.InvariantCulture)" type="number" min="0" step="5" class="form-control" />
+        </div>
+    </div>
+</div>

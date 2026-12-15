@@ -88,7 +88,7 @@ Setting **Last day worked** terminates the person the day after it.
 
 **Teams**
 
-Each row is one team the worker belongs to, with their **Role** (**Member**, **Lead**, **Scheduler** or **Manager**) and, optionally, the days the membership starts and ends. The first team is the worker's main team. Leave a row on **(none)** to skip it. Save to get more empty rows.
+Each row is one team the worker belongs to, with their **Role** (**Member**, **Lead**, **Scheduler** or **Manager**) and, optionally, the days the membership starts and ends. The first team is the worker's main team. Select **Add Team** to add one, and the trash button to remove one.
 
 <YouTube video="teams" title="Video of members and managers" start={192} end={236} />
 

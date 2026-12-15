@@ -1,4 +1,5 @@
 @model IReadOnlyList<CrestApps.OrchardCore.Projects.Core.Services.PortalProject>
+@inject IStringLocalizer<ProjectStatusNames> StatusNames
 
 @{
     ViewLayout = "Layout";
@@ -22,7 +23,7 @@ else
             <a class="list-group-item list-group-item-action" data-number="@project.Number" href="@Url.Action("Show", "ProjectPortal", new { area = "CrestApps.OrchardCore.Projects", projectId = project.Id })">
                 <div class="d-flex justify-content-between">
                     <span class="fw-semibold">@project.Number @project.Name</span>
-                    <span class="badge text-bg-secondary">@project.Status</span>
+                    <span class="badge text-bg-secondary">@ProjectStatusNames.Of(StatusNames, project.Status)</span>
                 </div>
                 <div class="text-body-secondary small">
                     @if (project.TargetEndDate is { } end)

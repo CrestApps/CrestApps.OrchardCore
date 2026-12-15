@@ -29,96 +29,97 @@
 <form asp-action="Index" method="get" id="resource-planning-filter" class="no-multisubmit">
     <div class="card text-bg-theme mb-3 position-sticky action-bar">
         <div class="card-body">
-            <div class="row gx-2 gy-2 align-items-center">
-                <div class="col-auto">
-                    <label class="visually-hidden" asp-for="Start">@T["Week of"]</label>
-                    <input asp-for="Start" type="date" class="form-control form-control-sm" title="@T["Week of"]" onchange="this.form.submit()" />
-                </div>
-                <div class="col-auto">
-                    <select asp-for="Weeks" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Weeks"]" aria-label="@T["Weeks"]" onchange="this.form.submit()">
-                        @foreach (var weeks in new[] { 1, 2, 4, 8, 12 })
+            <div class="row gx-2 gy-2 align-items-start">
+                <div class="col">
+                    <div class="row gx-2 gy-2 align-items-center">
+                        <div class="col-auto">
+                            <label class="visually-hidden" asp-for="Start">@T["Week of"]</label>
+                            <input asp-for="Start" type="date" class="form-control form-control-sm" title="@T["Week of"]" onchange="this.form.submit()" />
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="Weeks" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Weeks"]" aria-label="@T["Weeks"]" onchange="this.form.submit()">
+                                @foreach (var weeks in new[] { 1, 2, 4, 8, 12 })
+                                {
+                                    <option value="@weeks" selected="@(Model.Weeks == weeks)">@T.Plural(weeks, "1 week", "{0} weeks")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="Granularity" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Columns"]" aria-label="@T["Columns"]" onchange="this.form.submit()">
+                                <option value="@BoardGranularity.Day" selected="@(Model.Granularity == BoardGranularity.Day)">@T["By day"]</option>
+                                <option value="@BoardGranularity.Week" selected="@(Model.Granularity == BoardGranularity.Week)">@T["By week"]</option>
+                                <option value="@BoardGranularity.Month" selected="@(Model.Granularity == BoardGranularity.Month)">@T["By month"]</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="TeamId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Team"]" aria-label="@T["Team"]" onchange="this.form.submit()">
+                                <option value="">@T["Every team"]</option>
+                                @foreach (var team in Model.Teams)
+                                {
+                                    <option value="@team.Value" selected="@team.Selected">@team.Text</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <select asp-for="SkillId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Skill"]" aria-label="@T["Skill"]" onchange="this.form.submit()">
+                                <option value="">@T["Any skill"]</option>
+                                @foreach (var skill in Model.Skills)
+                                {
+                                    <option value="@skill.Value" selected="@skill.Selected">@skill.Text</option>
+                                }
+                            </select>
+                        </div>
+                        @if (Model.WorkRoles.Count > 0)
                         {
-                            <option value="@weeks" selected="@(Model.Weeks == weeks)">@T.Plural(weeks, "1 week", "{0} weeks")</option>
+                            <div class="col-auto">
+                                <select asp-for="WorkRoleId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Work role"]" aria-label="@T["Work role"]" onchange="this.form.submit()">
+                                    <option value="">@T["Any work role"]</option>
+                                    @foreach (var role in Model.WorkRoles)
+                                    {
+                                        <option value="@role.Value" selected="@role.Selected">@role.Text</option>
+                                    }
+                                </select>
+                            </div>
                         }
-                    </select>
-                </div>
-                <div class="col-auto">
-                    <select asp-for="Granularity" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-header="@T["Columns"]" aria-label="@T["Columns"]" onchange="this.form.submit()">
-                        <option value="@BoardGranularity.Day" selected="@(Model.Granularity == BoardGranularity.Day)">@T["By day"]</option>
-                        <option value="@BoardGranularity.Week" selected="@(Model.Granularity == BoardGranularity.Week)">@T["By week"]</option>
-                        <option value="@BoardGranularity.Month" selected="@(Model.Granularity == BoardGranularity.Month)">@T["By month"]</option>
-                    </select>
-                </div>
-                <div class="col-auto">
-                    <select asp-for="TeamId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Team"]" aria-label="@T["Team"]" onchange="this.form.submit()">
-                        <option value="">@T["Every team"]</option>
-                        @foreach (var team in Model.Teams)
+                        @if (!string.IsNullOrEmpty(accountSearch))
                         {
-                            <option value="@team.Value" selected="@team.Selected">@team.Text</option>
+                            <div class="col-auto">
+                                @await Component.InvokeAsync("ItemSelector", new
+                                {
+                                    id = "resource-planning-account",
+                                    inputName = Html.NameFor(m => m.AccountId).ToString(),
+                                    endpoint = accountSearch,
+                                    initialItemsJson = string.IsNullOrEmpty(Model.AccountId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountId, selected = true } }),
+                                    multiple = false,
+                                    enableSearch = true,
+                                    buttonText = T["Any account"].Value,
+                                    searchPlaceholder = T["Search accounts"].Value,
+                                    emptyResultsText = T["No accounts found."].Value,
+                                    noSelectionText = T["Any account"].Value,
+                                    selectedItemsLabel = T["Account"].Value,
+                                    availableItemsLabel = T["Accounts"].Value,
+                                    smallButton = true,
+                                })
+                            </div>
                         }
-                    </select>
-                </div>
-                <div class="col-auto">
-                    <select asp-for="SkillId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Skill"]" aria-label="@T["Skill"]" onchange="this.form.submit()">
-                        <option value="">@T["Any skill"]</option>
-                        @foreach (var skill in Model.Skills)
+                        @foreach (var (kind, name) in Model.ParentKinds)
                         {
-                            <option value="@skill.Value" selected="@skill.Selected">@skill.Text</option>
+                            <div class="col-auto">
+                                @await Component.InvokeAsync("RecordPicker", new { name = Html.NameFor(m => m.Parents).ToString(), kind, valueType = "reference", selectedValues = Model.Parents.Where(value => value.StartsWith(kind + ":", StringComparison.Ordinal)), buttonText = T.GetString("Any {0}", culture.TextInfo.ToLower(name)).Value, smallButton = true })
+                            </div>
                         }
-                    </select>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" title="@T["Show"]" aria-label="@T["Show"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
                 </div>
-                @if (Model.WorkRoles.Count > 0)
-                {
-                    <div class="col-auto">
-                        <select asp-for="WorkRoleId" class="selectpicker show-tick" data-style="btn-sm" data-width="fit" data-live-search="true" data-header="@T["Work role"]" aria-label="@T["Work role"]" onchange="this.form.submit()">
-                            <option value="">@T["Any work role"]</option>
-                            @foreach (var role in Model.WorkRoles)
-                            {
-                                <option value="@role.Value" selected="@role.Selected">@role.Text</option>
-                            }
-                        </select>
-                    </div>
-                }
-                @if (!string.IsNullOrEmpty(accountSearch))
-                {
-                    <div class="col-auto">
-                        @await Component.InvokeAsync("ItemSelector", new
-                        {
-                            id = "resource-planning-account",
-                            inputName = Html.NameFor(m => m.AccountId).ToString(),
-                            endpoint = accountSearch,
-                            initialItemsJson = string.IsNullOrEmpty(Model.AccountId) ? "[]" : System.Text.Json.JsonSerializer.Serialize(new[] { new { value = Model.AccountId, text = Model.AccountId, selected = true } }),
-                            multiple = false,
-                            enableSearch = true,
-                            buttonText = T["Any account"].Value,
-                            searchPlaceholder = T["Search accounts"].Value,
-                            emptyResultsText = T["No accounts found."].Value,
-                            noSelectionText = T["Any account"].Value,
-                            selectedItemsLabel = T["Account"].Value,
-                            availableItemsLabel = T["Accounts"].Value,
-                            smallButton = true,
-                        })
-                    </div>
-                }
-                @foreach (var (kind, name) in Model.ParentKinds)
-                {
-                    <div class="col-auto">
-                        @await Component.InvokeAsync("RecordPicker", new { name = Html.NameFor(m => m.Parents).ToString(), kind, valueType = "reference", selectedValues = Model.Parents.Where(value => value.StartsWith(kind + ":", StringComparison.Ordinal)), buttonText = T.GetString("Any {0}", name).Value, smallButton = true })
-                    </div>
-                }
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="@T["Show"]" aria-label="@T["Show"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
+                <div class="col-auto d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary text-nowrap" asp-controller="Allocations" asp-action="Index">@T["Allocations"]</a>
+                    @if (Model.CanBook)
+                    {
+                        <a class="btn btn-sm btn-secondary text-nowrap" asp-controller="Allocations" asp-action="Create" asp-route-start="@Model.Start" asp-route-returnUrl="@returnUrl">@T["Book Hours"]</a>
+                    }
                 </div>
-                <div class="col"></div>
-                <div class="col-auto">
-                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Allocations" asp-action="Index">@T["Allocations"]</a>
-                </div>
-                @if (Model.CanBook)
-                {
-                    <div class="col-auto">
-                        <a class="btn btn-sm btn-secondary" asp-controller="Allocations" asp-action="Create" asp-route-start="@Model.Start" asp-route-returnUrl="@returnUrl">@T["Book Hours"]</a>
-                    </div>
-                }
             </div>
         </div>
     </div>
@@ -159,7 +160,7 @@
             <tbody>
                 @if (board.People.Count == 0)
                 {
-                    <tr><td colspan="@(board.Columns.Count + 2)" class="text-center text-body-secondary">@T["Nobody matches. You see your own plan and the people you manage."]</td></tr>
+                    <tr><td colspan="@(board.Columns.Count + 2)" class="text-center text-body-secondary">@T["Nobody matches. Clear the filters, or add people under Staff: you see your own plan and the plans of the people you manage."]</td></tr>
                 }
                 @foreach (var person in board.People)
                 {

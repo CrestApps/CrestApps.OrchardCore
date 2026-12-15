@@ -5,4 +5,4 @@
     var zone = Model.Value.TimeZoneId;
 }
 <span class="fw-semibold">@entry.UserName</span>
-<span class="text-muted">@TimeTrackerTimeZone.Format(entry.StartUtc, zone)–@(entry.EndUtc is null ? T["now"].Value : TimeTrackerTimeZone.Format(entry.EndUtc, zone, entry.EndUtc.Value.Date == entry.StartUtc.Date ? "HH:mm" : "ddd d MMM, HH:mm"))</span>
+<span class="text-muted">@TimeTrackerTimeZone.Format(entry.StartUtc, zone)–@(entry.EndUtc is null ? T["now"].Value : (TimeTrackerTimeZone.ToLocal(entry.EndUtc.Value, zone).Date == TimeTrackerTimeZone.ToLocal(entry.StartUtc, zone).Date ? TimeTrackerTimeZone.FormatTime(entry.EndUtc, zone) : TimeTrackerTimeZone.Format(entry.EndUtc, zone)))</span>

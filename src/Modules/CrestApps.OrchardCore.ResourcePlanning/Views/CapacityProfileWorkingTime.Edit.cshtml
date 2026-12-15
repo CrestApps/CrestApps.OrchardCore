@@ -1,6 +1,8 @@
 @model CapacityProfileWorkingTimeViewModel
 @{
     var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    var shiftPrefix = Html.NameFor(m => m.Shifts).ToString();
+    var shiftTemplate = new CapacityShiftRowEditor(shiftPrefix, "__KEY__", new CapacityShiftRowViewModel(), Model);
 }
 
 <div class="ocat-limited-wrapper">
@@ -61,35 +63,22 @@
 
 <div class="ocat-wrapper">
     <label class="ocat-label">@T["Shift pattern"]</label>
-    <div class="ocat-end">
-        @for (var index = 0; index < Model.Shifts.Count; index++)
-        {
-            <div class="border rounded p-2 mb-2">
-                <div class="mb-2">
-                    @foreach (var day in WeekDays.MondayFirst)
-                    {
-                        <div class="form-check form-check-inline">
-                            <input type="checkbox" class="form-check-input" name="@Html.NameFor(m => m.Shifts[index].Days)" value="@day" id="@(Html.IdFor(m => m.Shifts[index].Days))-@day" checked="@Model.Shifts[index].Days.Contains(day)" />
-                            <label class="form-check-label" for="@(Html.IdFor(m => m.Shifts[index].Days))-@day">@culture.DateTimeFormat.GetAbbreviatedDayName(day)</label>
-                        </div>
-                    }
-                </div>
-                <div class="row g-2">
-                    <div class="col-sm-4">
-                        <label asp-for="Shifts[index].Start" class="form-label">@T["Start"]</label>
-                        <input asp-for="Shifts[index].Start" type="time" class="form-control" />
-                    </div>
-                    <div class="col-sm-4">
-                        <label asp-for="Shifts[index].End" class="form-label">@T["End"]</label>
-                        <input asp-for="Shifts[index].End" type="time" class="form-control" />
-                    </div>
-                    <div class="col-sm-4">
-                        <label asp-for="Shifts[index].BreakMinutes" class="form-label">@T["Break (minutes)"]</label>
-                        <input asp-for="Shifts[index].BreakMinutes" type="number" min="0" step="5" class="form-control" />
-                    </div>
-                </div>
-            </div>
-        }
-        <span class="hint">@T["Each shift belongs to the day it starts on; one whose end is not after its start ends the next day. Rows without days or times are left out."]</span>
+    <div class="ocat-end" data-repeater>
+        <div data-repeater-rows>
+            @for (var index = 0; index < Model.Shifts.Count; index++)
+            {
+                <partial name="_CapacityShiftRow" model="new CapacityShiftRowEditor(shiftPrefix, index.ToString(System.Globalization.CultureInfo.InvariantCulture), Model.Shifts[index], Model)" />
+            }
+        </div>
+        <p class="text-muted mb-2" data-repeater-empty @(Model.Shifts.Count == 0 ? null : "hidden")>@T["No shifts yet. Add the shifts of a week when the working time follows the shift pattern."]</p>
+
+        <template data-repeater-template>
+            <partial name="_CapacityShiftRow" model="shiftTemplate" />
+        </template>
+
+        <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Shift"]</button>
+        <span class="hint">@T["Each shift belongs to the day it starts on; one whose end is not after its start ends the next day. Shifts without days or times are left out."]</span>
     </div>
 </div>
+
+<script asp-name="crestapps-repeater" at="Foot"></script>

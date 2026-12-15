@@ -1,4 +1,4 @@
 @model ShapeViewModel<TimeApproval>
 
-<span class="badge ta-badge fw-normal" title="@T["Hours submitted"]"><i class="fa-regular fa-clock me-1" aria-hidden="true"></i>@T["{0} h", (Model.Value.TotalMinutes / 60m).ToString("0.##", CultureInfo.CurrentCulture)]</span>
-<span class="badge ta-badge fw-normal" title="@T["Billable hours submitted"]"><i class="fa-solid fa-dollar-sign me-1" aria-hidden="true"></i>@T["{0} h", (Model.Value.BillableMinutes / 60m).ToString("0.##", CultureInfo.CurrentCulture)]</span>
+<span class="badge ta-badge fw-normal" title="@T["Hours submitted"]"><i class="fa-regular fa-clock me-1" aria-hidden="true"></i>@T["{0} h", TimeTrackerFormats.Hours(Model.Value.TotalMinutes)]</span>
+<span class="badge ta-badge fw-normal" title="@T["Billable hours submitted"]"><i class="fa-solid fa-dollar-sign me-1" aria-hidden="true"></i>@T["{0} h", TimeTrackerFormats.Hours(Model.Value.BillableMinutes)]</span>

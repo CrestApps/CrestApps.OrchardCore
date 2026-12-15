@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Records;
 using CrestApps.OrchardCore.TimeTracker.Core.Services;
 using CrestApps.OrchardCore.TimeTracker.Models;
 using CrestApps.OrchardCore.TimeTracker.Services;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
@@ -101,11 +103,19 @@ public sealed class TimeEntriesController : Controller
             ];
         }
         var rows = new List<TimeEntryRow>();
+        var (sourceRecords, sourceNames) = await TimeEntrySourceRecords.ResolveAsync(
+            HttpContext.RequestServices.GetService<IRecordDirectory>(),
+            HttpContext.RequestServices.GetRequiredService<IStringLocalizerFactory>(),
+            User,
+            page,
+            HttpContext.RequestAborted);
 
         foreach (var entry in page)
         {
             rows.Add(new TimeEntryRow
             {
+                SourceRecord = RecordRef.TryParse(entry.SourceRef, out var sourceRef) ? sourceRecords.GetValueOrDefault(sourceRef) : null,
+                SourceName = sourceRef.IsEmpty ? null : sourceNames.GetValueOrDefault(sourceRef.Kind),
                 Entry = entry,
                 Stage = stages.GetValueOrDefault(entry.StageId ?? string.Empty),
                 TimeZoneId = zone,

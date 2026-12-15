@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Rates.Core.Services;
 using CrestApps.OrchardCore.Rates.Services;
 using CrestApps.OrchardCore.Rates.ViewModels;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using OrchardCore.Admin;
+using OrchardCore.Modules;
 
 namespace CrestApps.OrchardCore.Rates.Controllers;
 
@@ -28,6 +30,8 @@ public sealed class RatePreviewController : Controller
     private readonly ITimeStageManager _stages;
     private readonly IStaffDirectory _staff;
     private readonly IEnumerable<IRateScopeProvider> _scopeProviders;
+    private readonly IProductCurrencyProvider _currencies;
+    private readonly ILocalClock _localClock;
 
     public RatePreviewController(
         IAuthorizationService authorizationService,
@@ -36,7 +40,9 @@ public sealed class RatePreviewController : Controller
         WorkRoleStore workRoles,
         ITimeStageManager stages,
         IStaffDirectory staff,
-        IEnumerable<IRateScopeProvider> scopeProviders)
+        IEnumerable<IRateScopeProvider> scopeProviders,
+        IEnumerable<IProductCurrencyProvider> currencies,
+        ILocalClock localClock)
     {
         _authorizationService = authorizationService;
         _resolver = resolver;
@@ -45,6 +51,10 @@ public sealed class RatePreviewController : Controller
         _stages = stages;
         _staff = staff;
         _scopeProviders = scopeProviders;
+
+        // The managed currencies come from Products, when it is on.
+        _currencies = currencies.LastOrDefault();
+        _localClock = localClock;
     }
 
     [Admin("rates/preview", "RatesPreview")]
@@ -81,8 +91,13 @@ public sealed class RatePreviewController : Controller
                 .ToList();
         }
 
+        model.Currencies = await _currencies.GetSelectListAsync(model.Currency, cancellationToken);
+
         if (model.Date is null)
         {
+            // A first visit offers today, in the user's time zone, and waits for Preview.
+            model.Date = DateOnly.FromDateTime((await _localClock.GetLocalNowAsync()).DateTime);
+
             return View(model);
         }
 

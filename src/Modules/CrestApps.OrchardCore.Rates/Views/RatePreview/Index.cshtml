@@ -9,7 +9,9 @@
 }
 
 <zone Name="Title">
-    <breadcrumb name="RatesPreview" title="@T["Rate Preview"]" />
+    <breadcrumb name="RatesPreview" title="@T["Rate Preview"]">
+        <breadcrumb-item id="RateCards" action="Index" controller="RateCards" area="CrestApps.OrchardCore.Rates" permission="@RatesPermissions.ViewBillRates.Name">@T["Rate Cards"]</breadcrumb-item>
+    </breadcrumb>
 </zone>
 
 <form method="get" asp-action="Index" class="card mb-3">
@@ -32,9 +34,16 @@
                 <label asp-for="AccountId" class="form-label">@T["Account"]</label>
                 <select asp-for="AccountId" asp-items="Model.Accounts" class="form-select"><option value="">@T["None"]</option></select>
             </div>
-            <div class="col-sm-6 col-lg-1">
+            <div class="col-sm-6 col-lg-2">
                 <label asp-for="Currency" class="form-label">@T["Currency"]</label>
-                <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" />
+                @if (Model.Currencies is { Count: > 0 })
+                {
+                    <select asp-for="Currency" asp-items="Model.Currencies" class="form-select"><option value="">@T["The card's own"]</option></select>
+                }
+                else
+                {
+                    <input asp-for="Currency" class="form-control text-uppercase" maxlength="3" />
+                }
             </div>
             @if (Model.CanViewCost)
             {

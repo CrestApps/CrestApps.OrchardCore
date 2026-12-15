@@ -24,7 +24,7 @@ Go to **Workforce** → **Resource Planning**. Each row is a person you may see:
 - a red cell is **over capacity**: the work is more than the hours the person can work on one of its days, such as after their time off was approved;
 - work you may not see, such as a task of a project you aren't on, shows as **Busy**: it still takes the person's time.
 
-Use the filters at the top to choose the week the board starts on, how many weeks it shows, whether columns are days, weeks or months, and to narrow it to a team, a skill, a work role, an account or a project. Choosing an account or a project shows only the people with work for it.
+Use the filters at the top to choose the week the board starts on, how many weeks it shows, whether columns are days, weeks or months, and to narrow it to a team, a skill, a work role, an account or a project. Choosing an account or a project shows only the people with work for it. When nobody matches, clear the filters, or add the people under **Staff**: you see your own plan and the plans of the people you manage.
 
 The **Role Demand** card lists the work that needs a work role nobody fills yet, such as a project task that needs a technician, and the hours it needs in each column.
 
@@ -53,7 +53,7 @@ To set a person's working time, go to **Workforce** → **Capacity Profiles** an
 
 - **Working time**: published shifts when there are any (else the contract), the contract below, the shift pattern below, or published shifts only;
 - the contract: **Hours a day**, or **Hours a week** split over the **Work days**;
-- a **Shift pattern**: the days each shift starts on, its start, end and break; a shift that ends after midnight belongs to the day it starts on;
+- a **Shift pattern**, one **Add Shift** per shift: the days each shift starts on, its start, end and break; a shift that ends after midnight belongs to the day it starts on;
 - **Holidays**: the Business Hours schedule whose closed dates the person keeps;
 - **Utilization target (%)**: the share of their capacity planned work should take.
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using CrestApps.OrchardCore.Products.Core.Services;
 using CrestApps.OrchardCore.Rates.Core.Services;
 using CrestApps.OrchardCore.Rates.Models;
 using CrestApps.OrchardCore.Rates.Services;
@@ -31,6 +32,7 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
     private readonly IEnumerable<IRateScopeProvider> _scopeProviders;
     private readonly RateScopeOptions _scopeOptions;
     private readonly IStringLocalizerFactory _localizerFactory;
+    private readonly IProductCurrencyProvider _currencies;
 
     internal readonly IStringLocalizer S;
 
@@ -40,6 +42,7 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
         IEnumerable<IRateScopeProvider> scopeProviders,
         IOptions<RateScopeOptions> scopeOptions,
         IStringLocalizerFactory localizerFactory,
+        IEnumerable<IProductCurrencyProvider> currencies,
         IStringLocalizer<RateCardDisplayDriver> stringLocalizer)
     {
         _workRoles = workRoles;
@@ -47,6 +50,9 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
         _scopeProviders = scopeProviders;
         _scopeOptions = scopeOptions.Value;
         _localizerFactory = localizerFactory;
+
+        // The managed currencies come from Products, when it is on.
+        _currencies = currencies.LastOrDefault();
         S = stringLocalizer;
     }
 
@@ -87,6 +93,7 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
         var stages = await _stages.GetAllAsync();
         var usedRoles = card.Lines.Select(line => line.WorkRoleId).Where(id => id is not null).ToHashSet(StringComparer.Ordinal);
         var usedStages = card.Lines.Select(line => line.TimeStageId).Where(id => id is not null).ToHashSet(StringComparer.Ordinal);
+        var currencies = await _currencies.GetSelectListAsync(card.Currency);
 
         return Combine(
             Initialize<RateCardViewModel>("RateCardFields_Edit", model =>
@@ -94,6 +101,7 @@ internal sealed class RateCardDisplayDriver : DisplayDriver<RateCard>
                 model.Name = card.Name;
                 model.Description = card.Description;
                 model.Currency = card.Currency;
+                model.Currencies = currencies;
                 model.AppliesTo = ToChoice(card.ScopeKind, card.Scope);
                 model.EffectiveFrom = card.EffectiveFrom == default ? null : card.EffectiveFrom;
                 model.EffectiveTo = card.EffectiveTo;
