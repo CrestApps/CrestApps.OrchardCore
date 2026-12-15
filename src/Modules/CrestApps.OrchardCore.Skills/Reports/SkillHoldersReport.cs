@@ -47,7 +47,7 @@ internal sealed class SkillHoldersReport : IReport, IReportFilterMetadata
 
     public static string Name => "skills-skill-holders";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SkillHoldersReport>("Skill holders");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SkillHoldersReport>("Skill Holders");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SkillHoldersReport>("Who holds each skill or competency today, at what level and since when, for one category (competency framework) or all of them.");
 

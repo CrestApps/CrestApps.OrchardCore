@@ -52,7 +52,7 @@ public sealed class OpportunityPipelineReportProvider : OmnichannelReportBase, I
     public static string Name => "omnichannel-opportunity-pipeline";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OpportunityPipelineReportProvider>("Opportunity pipeline");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OpportunityPipelineReportProvider>("Opportunity Pipeline");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OpportunityPipelineReportProvider>("Open opportunities by stage with their amount and weighted amount, and the win rate of the opportunities closed in the period.");

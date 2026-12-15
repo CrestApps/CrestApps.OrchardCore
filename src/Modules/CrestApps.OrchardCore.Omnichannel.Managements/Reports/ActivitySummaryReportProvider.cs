@@ -52,7 +52,7 @@ public sealed class ActivitySummaryReportProvider : OmnichannelReportBase, IRepo
     public static string Name => "omnichannel-activity-summary";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ActivitySummaryReportProvider>("Activity summary");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<ActivitySummaryReportProvider>("Activity Summary");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<ActivitySummaryReportProvider>("CRM activity volume and completion, broken down by source, channel, and status, with a daily trend.");

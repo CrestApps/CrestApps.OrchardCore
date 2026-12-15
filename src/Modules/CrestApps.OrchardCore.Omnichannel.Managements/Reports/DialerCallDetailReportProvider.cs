@@ -89,7 +89,7 @@ public sealed class DialerCallDetailReportProvider : OmnichannelReportBase, IRep
     public static string Name => ReportName;
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerCallDetailReportProvider>("Dialer call detail");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerCallDetailReportProvider>("Dialer Call Detail");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<DialerCallDetailReportProvider>("One row per dialed number with its contact, campaign, last disposition, attempts, completion time, agent and status.");

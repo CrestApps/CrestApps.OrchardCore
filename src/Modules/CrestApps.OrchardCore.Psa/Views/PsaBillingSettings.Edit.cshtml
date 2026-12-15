@@ -1,8 +1,8 @@
 @model CrestApps.OrchardCore.Psa.ViewModels.PsaBillingSettingsViewModel
 
-<div class="ocat-limited-wrapper">
+<div class="ocat-wrapper">
     <label asp-for="DefaultGroupingPolicy" class="ocat-label">@T["Invoice grouping"]</label>
-    <div class="ocat-limited">
+    <div class="ocat-end">
         <select asp-for="DefaultGroupingPolicy" asp-items="Model.Policies" class="form-select"></select>
         <span class="hint">@T["How Billing Review groups an account's work into draft invoices when the account chooses no grouping."]</span>
     </div>

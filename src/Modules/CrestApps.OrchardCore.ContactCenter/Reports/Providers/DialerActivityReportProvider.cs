@@ -107,7 +107,7 @@ public sealed class DialerActivityReportProvider : ContactCenterReportBase, IRep
     public static string Name => "contact-center-dialer-activity";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerActivityReportProvider>("Dialer activity and health");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<DialerActivityReportProvider>("Dialer Activity and Health");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<DialerActivityReportProvider>("Whether the dialer is dialing, idle, holding back, has nothing to call or has stalled; its last pacing cycle and call per campaign and dialer profile; calls and routing decisions per hour; and suppressed attempts by reason.");

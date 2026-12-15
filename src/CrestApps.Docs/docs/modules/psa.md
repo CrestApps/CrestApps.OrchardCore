@@ -82,10 +82,13 @@ The recipe also gives Account Manager *View agreements* and gives Finance and Ex
 
 ## Settings
 
-**Settings > PSA** (permission `ManagePsaSettings`) holds:
+**Settings > PSA** (permission `ManagePsaSettings`) has one card per setting, each a label and field per line with its hint under the field:
 
-- the **default stage per desk**: the Time Tracker stage time logged on a ticket of the desk starts in, which decides the rate it is billed at;
-- the **time approval period** people's time is approved for: weekly, every two weeks, twice a month or monthly.
+- **Time Approval** (`PsaSettings_Edit`): the period people's time is approved for: weekly, every two weeks, twice a month or monthly. Its first line links to Get Started.
+- **Default Stage per Desk** (`PsaDeskStages_Edit`): one line per desk, labelled with the desk's name, with the Time Tracker stage time logged on a ticket of the desk starts in, which decides the rate it is billed at.
+- **Billing** (`PsaBillingSettings_Edit`, with Invoicing Billing on): the default invoice grouping of billing review.
+
+Both PSA cards are shapes of `PsaSettingsDisplayDriver`, bound to the same `PsaSettingsViewModel`, and are saved together.
 
 ## Get Started
 

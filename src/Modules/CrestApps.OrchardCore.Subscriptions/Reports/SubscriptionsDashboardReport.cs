@@ -45,7 +45,7 @@ public sealed class SubscriptionsDashboardReport : SubscriptionReportBase, IRepo
     public static string Name => "subscriptions-dashboard";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SubscriptionsDashboardReport>("Subscriptions dashboard");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<SubscriptionsDashboardReport>("Subscriptions Dashboard");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<SubscriptionsDashboardReport>("Active, new, and expiring subscriptions plus the total number of distinct subscribers.");

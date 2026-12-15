@@ -33,7 +33,7 @@ public sealed class AgentProductivityReportProvider : ContactCenterReportBase, I
     public static string Name => "contact-center-agent-productivity";
 
     /// <inheritdoc/>
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentProductivityReportProvider>("Agent productivity");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<AgentProductivityReportProvider>("Agent Productivity");
 
     /// <inheritdoc/>
     public static LocalizationSource Description { get; } = LocalizationSource.Create<AgentProductivityReportProvider>("Per-agent handled volume, talk time, average handle time, and completed activities.");

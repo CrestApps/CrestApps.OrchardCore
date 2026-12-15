@@ -283,6 +283,30 @@ public sealed class PsaModuleTests
         Assert.Empty(settings.DefaultStageByDesk);
     }
 
+    [Fact]
+    public async Task PsaSettings_Edit_PutsPeriodAndDeskStagesInTheirOwnCards()
+    {
+        // Arrange
+        var settings = new PsaSettings
+        {
+            TimeApprovalPeriod = TimeApprovalPeriod.Monthly,
+            DefaultStageByDesk = new Dictionary<string, string> { ["desk-1"] = "stage-1" },
+        };
+        var driver = Driver(TestSecurity.Granting(PsaPermissions.ManagePsaSettings));
+
+        // Act
+        var models = await DisplayResultModels.BuildAsync<PsaSettingsViewModel>(driver.Edit(new SiteSettings(), settings, null));
+
+        // Assert: one shape per card, the period first, then one label and select per desk.
+        Assert.Equal(2, models.Count);
+        Assert.Equal(TimeApprovalPeriod.Monthly, models[0].TimeApprovalPeriod);
+        Assert.Empty(models[0].Desks);
+        var desk = Assert.Single(models[1].Desks);
+        Assert.Equal("Service Desk", desk.DeskName);
+        Assert.Equal("stage-1", desk.StageId);
+        Assert.Equal("stage-1", Assert.Single(models[1].Stages).Value);
+    }
+
     private static PsaSettingsDisplayDriver Driver(Microsoft.AspNetCore.Authorization.IAuthorizationService authorization)
     {
         var desks = new Mock<ICatalog<TicketDesk>>();

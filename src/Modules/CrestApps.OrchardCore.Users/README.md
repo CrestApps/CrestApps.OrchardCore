@@ -15,6 +15,13 @@ Provides user components core services
 
 Enable a feature under **Configuration > Features**, or with the `Feature` step of a recipe.
 
+The **Reports: access review reports** recipe (`AccessReviewReportBuilderReports`) adds the **User Access Review**,
+**Role Permissions Review** and **Membership Review** reports under **Reports > Security**, built on the Access Review
+data source.
+
+On the site's pages, Orchard Core's **Profile** user menu item (the user's editor in the admin) shows only to people who
+may open the admin; everyone else uses **Account**.
+
 ## Dependencies
 
 Enabling a feature of this module enables the features it depends on:

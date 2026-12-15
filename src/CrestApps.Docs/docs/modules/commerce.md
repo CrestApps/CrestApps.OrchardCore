@@ -147,7 +147,7 @@ An account page keeps its own breadcrumb and renders the `CommerceAccountPage` s
 @await DisplayAsync(await New.CommerceAccountPage(Title: T["Gift cards"], Content: Model))
 ```
 
-A theme overrides `CommerceAccountPage.cshtml` to change the frame of every account page. Orders, Digital Downloads, Subscriptions, Transactions and Customers add **Orders**, **Downloads**, **Subscriptions**, **Balances and invoices**, **Addresses** and **Account details**.
+A theme overrides `CommerceAccountPage.cshtml` to change the frame of every account page. Orders, Digital Downloads, Subscriptions, Transactions and Customers add **Orders**, **Downloads**, **Subscriptions**, **Balances and invoices**, **Addresses** and **Account details**. With Invoicing on, its **Invoices** takes the place of **Balances and invoices**, and links to the statement.
 
 ### The shared admin list UI
 

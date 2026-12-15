@@ -13,7 +13,7 @@ A course or a learning path can grant competencies. When a learner completes it,
 
 | | |
 | --- | --- |
-| **Menu** | **Content** → **Skills (the competencies**, and **Import**, which opens **Content** → **Import)**; the **Competencies** card of a course or learning path; **Reports** → **Skill holders**; My competencies in Your account |
+| **Menu** | **Content** → **Skills (the competencies**, and **Import**, which opens **Content** → **Import)**; the **Competencies** card of a course or learning path; **Reports** → **Skill Holders**; My competencies in Your account |
 | **Permission** | Manage skills and certifications to add and import competencies; Edit the course to choose what it grants; View skills and certifications for the report; Access learning for My competencies |
 | **Feature** | Learning Competencies (turns on Skills); Content Transfer for the import; Reports for the Skill holders report |
 
@@ -56,7 +56,7 @@ A Moodle learning-plan template lists one competency per course. Recreate it as 
 
 ## See who holds which competency
 
-Open **Reports** → **Skill holders**. Pick a **Category (framework)**, or leave **Every category**. The report shows:
+Open **Reports** → **Skill Holders**. Pick a **Category (framework)**, or leave **Every category**. The report shows:
 
 - how many people hold a competency today, and how many competencies were given or changed in the chosen period;
 - each competency with its number of holders and their average level;

@@ -56,7 +56,7 @@ When it is done:
 12. **Watch and adjust.** Supervisors filter the live dashboard by the campaign. Managers reassign, reschedule or move work to another dialer profile in bulk, and review dead numbers. See [Live dashboard](../live-dashboard.md), [Managing activities in bulk](../bulk-activities.md) and [Numbers not in service](../numbers-not-in-service.md).
 
     <YouTube video="use-case-outbound-calling-campaign" title="Video of the live dashboard, Manage Activities and the not-in-service list" start={335} end={368} />
-13. **Measure.** Use **Campaign summary**, **Subject inventory**, **Disposition breakdown** and **Agent productivity**, and **Dialer call detail** for the numbers behind the counts: every number that ended as *No answer*, for example. See [Reports](../reports.md).
+13. **Measure.** Use **Campaign Summary**, **Subject Inventory**, **Disposition Breakdown** and **Agent Productivity**, and **Dialer Call Detail** for the numbers behind the counts: every number that ended as *No answer*, for example. See [Reports](../reports.md).
 
 ## Check that it works
 
@@ -66,7 +66,7 @@ When it is done:
 2. Sign in to the campaign as a test agent and set yourself **Available**.
 3. With a preview profile, an offer appears in the docked agent bar and **My workspace**: click **Dial**. With a power profile, a call is placed as soon as you are **Available**.
 4. Complete the activity with *Call back*, and check on the contact's **List Activities** page that the flow scheduled the next attempt.
-5. Run the **Campaign summary** report for today.
+5. Run the **Campaign Summary** report for today.
 
 ## Tips
 

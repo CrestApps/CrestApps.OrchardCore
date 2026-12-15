@@ -82,4 +82,4 @@ Open **Interaction Center** → **Management** → **Numbers Not In Service**. T
 
 <YouTube video="contact-center-numbers-not-in-service" title="Video of reporting on not-in-service numbers" start={263} end={287} />
 
-The **Campaign summary** and **Subject inventory** [reports](reports.md) have a **Not in service** column. It counts activities that were dialed and found dead, and activities cancelled because their number was already known to be dead. Those activities are also counted under *Completed* or *Cancelled*. Use it to see how clean a campaign's list was, and how much dialing went on dead numbers.
+The **Campaign Summary** and **Subject Inventory** [reports](reports.md) have a **Not in service** column. It counts activities that were dialed and found dead, and activities cancelled because their number was already known to be dead. Those activities are also counted under *Completed* or *Cancelled*. Use it to see how clean a campaign's list was, and how much dialing went on dead numbers.

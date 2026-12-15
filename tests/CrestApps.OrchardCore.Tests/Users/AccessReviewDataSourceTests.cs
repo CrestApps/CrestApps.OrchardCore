@@ -1,8 +1,11 @@
 using System.Security.Claims;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using CrestApps.OrchardCore.Tests.Architecture.Isolation;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
+using CrestApps.OrchardCore.Tests.Modules.Reports.Designer;
+using CrestApps.OrchardCore.Tests.Modules.Reports.Designer.Module;
 using CrestApps.OrchardCore.Users;
 using CrestApps.OrchardCore.Users.AccessReview;
 using CrestApps.OrchardCore.Users.Core;
@@ -209,7 +212,81 @@ public sealed class AccessReviewDataSourceTests
         Assert.Contains(provider.GetDefaultStereotypes(), stereotype => stereotype.Name == "Administrator" && stereotype.Permissions.Contains(UserPermissions.ViewAccessReview));
     }
 
-    private static readonly string[] DataSetNames = [AccessReviewUsersDataSet.DataSetName, AccessReviewRolePermissionsDataSet.DataSetName, AccessReviewMembershipsDataSet.DataSetName];
+    [Fact]
+    public async Task RecipeReports_RunOverTheAccessReview()
+    {
+        // Arrange
+        await using var fixture = await Fixture.CreateAsync();
+
+        await fixture.AddUserAsync("u-bob", roles: [], enabled: false);
+        await fixture.AddUserAsync("u-alice", roles: ["Staff"], twoFactor: true);
+        await fixture.AddSignInAsync("u-alice", Fixture.Now.AddDays(-1));
+
+        var designs = ReportRecipeDesigns.Load("CrestApps.OrchardCore.Users", AccessReviewRecipe);
+
+        // Act
+        var results = await fixture.RunAsync(services => ReportRecipeDesigns.RunAsync(
+            designs,
+            Fixture.Reviewer,
+            Fixture.Now,
+            new TestDataSourceEntry(AccessReviewDataSource.Name, services.GetRequiredService<AccessReviewDataSource>())));
+
+        // Assert: the three reports, pinned to the menu under Reports > Security.
+        Assert.Equal(["access-review-users", "access-review-role-permissions", "access-review-memberships"], designs.Select(design => design.ItemId));
+        Assert.All(designs, design => Assert.True(design.ShowInAdminMenu));
+        Assert.All(ReportRecipeDesigns.GroupPaths("CrestApps.OrchardCore.Users", AccessReviewRecipe), group => Assert.Equal("Security", group));
+
+        // Users in name order, each with whether they may sign in and their second factor.
+        var users = results["access-review-users"];
+        Assert.Equal(2, users.Rows.Count);
+        Assert.Equal("alice", ReportRecipeDesigns.Value(users, 0, "user"));
+        Assert.Equal(true, ReportRecipeDesigns.Value(users, 0, "twofactor"));
+        Assert.Equal("Staff", ReportRecipeDesigns.Value(users, 0, "roles"));
+        Assert.Equal("bob", ReportRecipeDesigns.Value(users, 1, "user"));
+        Assert.Equal(false, ReportRecipeDesigns.Value(users, 1, "enabled"));
+
+        Assert.Contains(results["access-review-role-permissions"].Rows, row => Equals(row[results["access-review-role-permissions"].IndexOf("role")], "Administrator"));
+        Assert.Equal(2, results["access-review-memberships"].Rows.Count);
+    }
+
+    [Fact]
+    public void PsaRecipe_ShipsTheAccessReviewReports_OwnedByTheSuperUser_AndSharedWithPsaAdministrators()
+    {
+        // Arrange
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "CrestApps.OrchardCore.slnx")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+
+        var shipped = JsonNode.Parse(File.ReadAllText(Path.Combine(root.FullName, "src", "Modules", "CrestApps.OrchardCore.Users", "Recipes", AccessReviewRecipe)))["steps"]
+            .AsArray().Single(step => (string)step["name"] == "ReportDesigns")["Reports"].AsArray();
+        var psa = JsonNode.Parse(File.ReadAllText(Path.Combine(root.FullName, "src", "Modules", "CrestApps.OrchardCore.Psa", "Recipes", "psa.recipe.json")))["steps"]
+            .AsArray().Single(step => (string)step["name"] == "ReportDesigns");
+
+        // Act
+        var psaReports = psa["Reports"].AsArray().Select(report => report.DeepClone().AsObject()).ToList();
+        var sharedRoles = psaReports.Select(report => string.Join(",", report["sharedRoles"].AsArray().Select(role => (string)role))).ToList();
+
+        foreach (var report in psaReports)
+        {
+            report.Remove("sharedRoles");
+        }
+
+        // Assert: the setup recipe's copy is the Users recipe's reports, shared with the role that holds View the access
+        // review, so a new PSA site lists them under Reports > Security.
+        Assert.True((bool)psa["OwnedBySuperUser"]);
+        Assert.Equal(shipped.Count, psaReports.Count);
+        Assert.All(shipped.Zip(psaReports), pair => Assert.True(JsonNode.DeepEquals(pair.First, pair.Second), $"{pair.First["itemId"]} differs from the Users recipe."));
+        Assert.All(sharedRoles, roles => Assert.Equal("PSA Administrator", roles));
+    }
+
+    private const string AccessReviewRecipe = "access-review-report-builder-reports.recipe.json";
+
+    private static readonly string[] DataSetNames =[AccessReviewUsersDataSet.DataSetName, AccessReviewRolePermissionsDataSet.DataSetName, AccessReviewMembershipsDataSet.DataSetName];
 
     private static Task<DataRowSet> ReadAsync(AccessReviewDataSource source, string dataSet, ClaimsPrincipal user, int maxRows = 500)
         => source.ReadRowsAsync(new DataSourceQuery

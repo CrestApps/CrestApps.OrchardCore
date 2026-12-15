@@ -227,7 +227,7 @@ public sealed class OrderProductSalesReport : OrderReportBase, IReport
             _ => S["Other"].Value,
         };
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderProductSalesReport>("Sales by product");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderProductSalesReport>("Sales by Product");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OrderProductSalesReport>("The units each product and variant sold in the period, and what they sold for before discounts.");
 
@@ -303,7 +303,7 @@ public sealed class OrderCountrySalesReport : OrderReportBase, IReport
 
     public static string Name => "order-country-sales";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderCountrySalesReport>("Sales by country");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderCountrySalesReport>("Sales by Country");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OrderCountrySalesReport>("Orders paid in the period and what they came to, by the country they ship to, or are billed to when nothing ships.");
 
@@ -356,7 +356,7 @@ public sealed class OrderTaxReport : OrderReportBase, IReport
 
     public static string Name => "order-tax";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderTaxReport>("Tax on orders");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderTaxReport>("Tax on Orders");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OrderTaxReport>("The tax charged on the orders paid in the period, and what it was charged on, day by day.");
 
@@ -434,7 +434,7 @@ public sealed class OrderVatOssReport : OrderReportBase, IReport
 
     public static string Name => "order-vat-oss";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderVatOssReport>("VAT one-stop shop (OSS)");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderVatOssReport>("VAT One-Stop Shop (OSS)");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OrderVatOssReport>("The VAT charged on orders to other EU countries in the period, by country and rate, refunds taken off: the figures of the EU one-stop-shop return. Run it for a quarter.");
 
@@ -563,7 +563,7 @@ public sealed class OrderDiscountsReport : OrderReportBase, IReport
 
     public static string Name => "order-discounts";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderDiscountsReport>("Discounts on orders");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<OrderDiscountsReport>("Discounts on Orders");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<OrderDiscountsReport>("How many orders paid in the period used each promotion code, and what it took off.");
 
@@ -748,7 +748,7 @@ public sealed class UnfulfilledOrdersReport : OrderReportBase, IReport
 
     public static string Name => "unfulfilled-orders";
 
-    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<UnfulfilledOrdersReport>("Orders to ship");
+    public static LocalizationSource DisplayName { get; } = LocalizationSource.Create<UnfulfilledOrdersReport>("Orders to Ship");
 
     public static LocalizationSource Description { get; } = LocalizationSource.Create<UnfulfilledOrdersReport>("Paid orders that haven't shipped in full, oldest first, whatever the period.");
 

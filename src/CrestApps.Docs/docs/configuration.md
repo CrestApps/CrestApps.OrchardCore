@@ -1568,7 +1568,7 @@ changes paces it once. `LockExpiration` bounds the per-campaign pacing lock shou
 campaign is paced; how many calls each cycle places stays with the dialer profile. The minute dialer pacing task stays
 on as the backstop.
 
-`StalledAfter` is how long work may wait in a paced campaign queue without a pacing cycle of that queue completing before the dialer is reported as stalled: on the **Dialer activity and health** report, on the live dashboard's dialer banner, and by the `contactcenter-dialer-pacing` health check. The minute task paces every queue with waiting work, so a healthy dialer completes a cycle at least once a minute. See [Pacing cycle records and dialer health](contact-center/agents-queues-dialer.md#pacing-cycle-records-and-dialer-health).
+`StalledAfter` is how long work may wait in a paced campaign queue without a pacing cycle of that queue completing before the dialer is reported as stalled: on the **Dialer Activity and Health** report, on the live dashboard's dialer banner, and by the `contactcenter-dialer-pacing` health check. The minute task paces every queue with waiting work, so a healthy dialer completes a cycle at least once a minute. See [Pacing cycle records and dialer health](contact-center/agents-queues-dialer.md#pacing-cycle-records-and-dialer-health).
 
 ```text
 OrchardCore__CrestApps__ContactCenter__DialerPacing__StalledAfter=00:10:00
@@ -1673,7 +1673,7 @@ See [Predictive dialing](contact-center/agents-queues-dialer.md#predictive-diali
 | `MaximumWorkforceReportRange` | `TimeSpan` | `31.00:00:00` (31 days) | The widest period an agent workforce report reads when it is shown in the browser: every *Workforce & Payroll* report, the agent presence audit, the agent activity timeline and the reconciled payroll timecard. A longer period is refused with a message, before any event is read. Measured in the tenant's time zone. Must be greater than zero. |
 | `MaximumWorkforceExportRange` | `TimeSpan` | `31.00:00:00` (31 days) | The same limit for an export of those reports, which lists every row. Must be greater than zero. |
 | `AgentTimeSummaryBackfill` | `TimeSpan` | `92.00:00:00` (92 days) | How far back the daily agent time summaries are computed and kept. The time-based workforce reports read whole UTC days inside their period from these summaries. `00:00:00` turns the summaries off, so every report reads the log, and the roller deletes the summaries it kept. Cannot be negative. |
-| `DecisionLogQuietThreshold` | `TimeSpan` | `00:15:00` (15 minutes) | How long a queue with work due now may go without a routing decision before the **Dialer decision log** report says *No routing decision in the last N minutes*. Must be greater than zero. |
+| `DecisionLogQuietThreshold` | `TimeSpan` | `00:15:00` (15 minutes) | How long a queue with work due now may go without a routing decision before the **Dialer Decision Log** report says *No routing decision in the last N minutes*. Must be greater than zero. |
 
 ```json
 {
