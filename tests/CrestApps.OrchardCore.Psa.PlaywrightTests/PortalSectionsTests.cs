@@ -61,7 +61,7 @@ public sealed class PortalSectionsTests
             var created = await users.CreateAsync(user, PsaTestHost.AdminPassword);
             Assert.True(created.Succeeded, string.Join("; ", created.Errors.Select(error => error.Description)));
 
-            // Portal administrators must use a second factor: the user has one, and signs in below with a cookie.
+            // The PSA recipe requires a second factor of some roles: the user has one, and signs in below with a cookie.
             await users.SetTwoFactorEnabledAsync(user, true);
 
             var contentManager = services.GetRequiredService<IContentManager>();

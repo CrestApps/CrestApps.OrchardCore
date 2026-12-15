@@ -13,13 +13,13 @@ using OrchardCore.Data.Migration;
 using OrchardCore.Localization;
 using OrchardCore.Modules;
 using OrchardCore.RateLimits;
-using OrchardCore.Users.Events;
 
 namespace CrestApps.OrchardCore.Psa.Portal;
 
 /// <summary>
 /// Registers the PSA portal: the portal page and its sections from the Tickets Portal, the account setting that shares
-/// requests with members, the approvals of portal administrators and their second sign-in factor.
+/// requests with members and the approvals of portal administrators. Who signs in with a second factor is Orchard Core's
+/// User Login setting.
 /// </summary>
 public sealed class Startup : StartupBase
 {
@@ -31,7 +31,6 @@ public sealed class Startup : StartupBase
             .UseDisplayDriver<PsaPortalAccountPartDisplayDriver>();
         services.TryAddScoped<PsaPortalAccess>();
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ITicketPortalAccountSharing, PsaPortalTicketSharing>());
-        services.AddScoped<ITwoFactorAuthenticationHandler, PortalAdministratorTwoFactorHandler>();
 
         services
             .AddPsaPortalSection(PsaPortalConstants.Sections.MyRequests, LocalizationSource.Create<Startup>("My Requests"), LocalizationSource.Create<Startup>("Follow your requests and your organization's, reply and add files."), "fa-solid fa-ticket", "~/account/requests", position: 10)

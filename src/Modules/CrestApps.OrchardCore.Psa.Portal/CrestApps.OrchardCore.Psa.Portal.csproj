@@ -7,8 +7,7 @@
       $(OCCMSDescription)
 
       The client portal of the PSA: one portal page built from registered sections (my requests, request a service,
-      help center, approvals and people for an account's portal administrators), account-wide request sharing, and
-      two-factor sign-in for portal administrators.
+      help center, approvals and people for an account's portal administrators) and account-wide request sharing.
     </Description>
     <PackageTags>$(PackageTags) CrestApps OrchardCoreCMS PSA Portal ServiceDesk</PackageTags>
   </PropertyGroup>

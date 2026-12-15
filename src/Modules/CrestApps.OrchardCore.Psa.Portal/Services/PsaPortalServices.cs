@@ -6,11 +6,8 @@ using CrestApps.OrchardCore.Accounts.Services;
 using CrestApps.OrchardCore.Psa.Portal.Models;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
-using Microsoft.AspNetCore.Identity;
 using OrchardCore.ContentManagement;
 using OrchardCore.Localization;
-using OrchardCore.Users;
-using OrchardCore.Users.Events;
 
 namespace CrestApps.OrchardCore.Psa.Portal.Services;
 
@@ -194,33 +191,4 @@ internal sealed class PsaPortalTicketSharing : ITicketPortalAccountSharing
             && await _contentManager.GetAsync(accountId, VersionOptions.Published) is { } account
             && account.TryGet<PsaPortalAccountPart>(out var part)
             && part.ShareTicketsWithMembers;
-}
-
-/// <summary>
-/// Requires a second sign-in factor of every portal administrator (an administrator of an account): Orchard Core's
-/// two-factor feature sends one without a factor to set one up.
-/// </summary>
-internal sealed class PortalAdministratorTwoFactorHandler : ITwoFactorAuthenticationHandler
-{
-    private readonly UserManager<IUser> _userManager;
-    private readonly IEnumerable<IAccountMemberService> _members;
-
-    public PortalAdministratorTwoFactorHandler(UserManager<IUser> userManager, IEnumerable<IAccountMemberService> members)
-    {
-        _userManager = userManager;
-        _members = members;
-    }
-
-    public async Task<bool> IsRequiredAsync(IUser user)
-    {
-        ArgumentNullException.ThrowIfNull(user);
-
-        var userId = await _userManager.GetUserIdAsync(user);
-
-        return !string.IsNullOrEmpty(userId)
-            && _members.FirstOrDefault() is { } members
-            && await members.FindAccountAsync(userId) is { } account
-            && account.TryGet<AccountMembersPart>(out var part)
-            && part.FindMember(userId)?.Role == AccountMemberRole.Admin;
-    }
 }

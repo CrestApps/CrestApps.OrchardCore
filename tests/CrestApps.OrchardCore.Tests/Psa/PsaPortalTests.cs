@@ -10,20 +10,16 @@ using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Portal;
 using CrestApps.OrchardCore.Tickets.Services;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using OrchardCore.ContentManagement;
 using OrchardCore.Modules;
-using OrchardCore.Users;
-using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Tests.Psa;
 
 /// <summary>
 /// The PSA portal (WP04-T07): a portal administrator sees the account's requests, a member only their own unless the
-/// account shares them, portal administrators must sign in with a second factor, and an administrator decides only
-/// their own account's requests that wait for them.
+/// account shares them, and an administrator decides only their own account's requests that wait for them.
 /// </summary>
 public sealed class PsaPortalTests
 {
@@ -80,23 +76,6 @@ public sealed class PsaPortalTests
         Assert.Equal(accountRequests, result.Account);
         Assert.Equal(shares, result.SeesAnas);
         Assert.Null(result.AdminAccountId);
-    }
-
-    [Fact]
-    public async Task PortalAdminWithout2fa_SentToEnrolment()
-    {
-        // Arrange: Orchard Core's two-factor sign-in sends a user it is required of, without a factor, to set one up.
-        var handler = new PortalAdministratorTwoFactorHandler(Users(), [Members(adminOf: "u-ana", shares: false)]);
-
-        // Act
-        var admin = await handler.IsRequiredAsync(new User { UserId = "u-ana", UserName = "ana" });
-        var member = await handler.IsRequiredAsync(new User { UserId = "u-ben", UserName = "ben" });
-        var stranger = await handler.IsRequiredAsync(new User { UserId = "u-cy", UserName = "cy" });
-
-        // Assert
-        Assert.True(admin);
-        Assert.False(member);
-        Assert.False(stranger);
     }
 
     [Fact]
@@ -162,15 +141,6 @@ public sealed class PsaPortalTests
             });
 
         return members.Object;
-    }
-
-    private static UserManager<IUser> Users()
-    {
-        var store = new Mock<IUserStore<IUser>>();
-        store.Setup(value => value.GetUserIdAsync(It.IsAny<IUser>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((IUser user, CancellationToken _) => ((User)user).UserId);
-
-        return new UserManager<IUser>(store.Object, null, null, null, null, null, null, null, null);
     }
 
     private static async Task<string> CreateTicketAsync(TicketKit kit, string userId, string accountId)

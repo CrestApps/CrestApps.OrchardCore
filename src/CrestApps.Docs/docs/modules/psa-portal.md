@@ -37,6 +37,6 @@ A service catalog category or ticket type's approval step can name **The account
 
 ## Security
 
-- **Two-factor sign-in:** `PortalAdministratorTwoFactorHandler` (an Orchard Core `ITwoFactorAuthenticationHandler`) requires a second factor of every portal administrator; with Orchard Core's two-factor feature on, one without a factor is sent to set one up.
+- **Two-factor sign-in:** the portal adds no rule of its own. Orchard Core's **Settings > Security > User Login**, **Two-Factor Authentication** tab, decides who signs in with a second factor; the PSA recipe requires it of the **Portal Administrator** role among others.
 - **Scope:** every list and decision is filtered to the user's own account, as the Tickets Portal's lists are; the isolation harness has a probe of the shared account requests.
 - **Rate limits:** the Tickets Portal's own limits apply to its pages; the portal's decisions have the `psa-portal` group.

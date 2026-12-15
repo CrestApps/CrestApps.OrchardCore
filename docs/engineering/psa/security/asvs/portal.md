@@ -4,7 +4,7 @@ WP16-T02. Modules: `CrestApps.OrchardCore.Psa` (the recipe, role templates), `Cr
 
 | Requirement | Status | Proof |
 | --- | --- | --- |
-| `v5.0.0-6.3.3` MFA for portal administrators and flagged accounts | Proven | `CrestApps.OrchardCore.Tests.Psa.PsaPortalTests.PortalAdminWithout2fa_SentToEnrolment`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.PortalUserOfFlaggedAccount_Requires2fa`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.PortalUserOfUnflaggedAccount_NotRequired` |
+| `v5.0.0-6.3.3` MFA for portal administrators | Proven: Orchard Core's role setting, which the `Psa` recipe sets for the Portal Administrator role | `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.PsaRecipe_RequiresTwoFactorSignIn_OfItsPrivilegedRoles_ThroughOrchardCore`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.ThePsaTenant_RequiresTwoFactorOfItsPrivilegedRoles_WithOrchardCoresRoleSetting`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.RequiredRoleMemberWithout2fa_RedirectedToEnrolment` |
 | `v5.0.0-6.5.1`, `v5.0.0-6.5.5`, `v5.0.0-6.6.3` E-mail sign-in codes | Platform | [platform.md](platform.md#v6-authentication) |
 | `v5.0.0-8.1.1` Documented rules | Plan section 16.2; role templates in the recipe | `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.RoleTemplates_NoUnknownPermissions` |
 | `v5.0.0-8.2.1` Function-level access (administrator-only sections and decisions) | Proven | `CrestApps.OrchardCore.Tests.Psa.PsaPortalTests.Administrator_DecidesOnlyTheirAccountsRequestsWaitingForThem`, `CrestApps.OrchardCore.Tests.Parties.PartyMembershipServiceTests.BillingAccess_OfAnAccount_IsForItsAdminsOnly_WhilePlainMembershipCoversEveryMember` |

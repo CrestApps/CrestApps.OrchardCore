@@ -14,7 +14,7 @@ using OrchardCore.Modules.Manifest;
 [assembly: Feature(
     Id = PsaPortalConstants.Feature,
     Name = "PSA Portal",
-    Description = "One client portal at /portal built from registered sections: my requests, request a service, the help center and, for an account's portal administrators, the account's approvals and people. An account can share its requests with all its members, and portal administrators must sign in with a second factor.",
+    Description = "One client portal at /portal built from registered sections: my requests, request a service, the help center and, for an account's portal administrators, the account's approvals and people. An account can share its requests with all its members.",
     Category = "PSA",
     Dependencies =
     [

@@ -241,7 +241,7 @@ public sealed class PortalSectionsTests
 
             Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
 
-            // Portal administrators must use a second factor; the test's users have one, so the portal doesn't send them to set it up.
+            // The PSA recipe requires a second factor of some roles; the test's users have one, so sign-in never stops to set it up.
             await users.SetTwoFactorEnabledAsync(user, true);
         });
 
