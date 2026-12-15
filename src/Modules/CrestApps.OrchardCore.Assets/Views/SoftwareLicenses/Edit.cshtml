@@ -2,7 +2,7 @@
 @model EditCatalogEntryViewModel
 
 <zone Name="Title">
-    <breadcrumb name="SoftwareLicensesEdit" title="@(string.IsNullOrEmpty(Model.DisplayName) ? T["Add a Software License"] : T["Edit {0}", Model.DisplayName])">
+    <breadcrumb name="SoftwareLicensesEdit" title="@(string.IsNullOrEmpty(Model.DisplayName) ? T["Add Software License"] : T["Edit {0}", Model.DisplayName])">
         <breadcrumb-item id="SoftwareLicenses" action="Index" controller="SoftwareLicenses" area="CrestApps.OrchardCore.Assets" permission="@AssetsPermissions.ViewAssets.Name">@T["Software Licenses"]</breadcrumb-item>
     </breadcrumb>
 </zone>

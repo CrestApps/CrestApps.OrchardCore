@@ -34,7 +34,9 @@ own).
 `AddCalendarType`, `ICalendarHandler`, `ICalendarEventHandler`, `ICalendarEventObserver` (after commit),
 `ICalendarBusyTimeSource`, `ICalendarEventSource`, `ICalendarReminderOffsetProvider`, `ICalendarReminderObserver` and
 `ICalendarProvider` (with `IIncrementalCalendarProvider` and `IWritableCalendarProvider` for incremental and two-way
-synchronization). See the `crestapps-calendar-types` and `crestapps-calendar-provider` skills in `.agents/skills`.
+synchronization). A calendar type can name the page it belongs to with `WithParentPage(name, routeName)`: a calendar of that type is then
+titled with the type's name and its breadcrumb leads back to that page (Tickets Changes uses it for the Change Calendar).
+See the `crestapps-calendar-types` and `crestapps-calendar-provider` skills in `.agents/skills`.
 
 ## Dependencies
 

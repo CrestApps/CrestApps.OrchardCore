@@ -53,6 +53,7 @@
     <ProjectReference Include="..\..\Core\CrestApps.OrchardCore.Tickets.Core\CrestApps.OrchardCore.Tickets.Core.csproj" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Approvals\CrestApps.OrchardCore.Approvals.csproj" PrivateAssets="none" />
     <ProjectReference Include="..\CrestApps.OrchardCore.Tickets.Assets\CrestApps.OrchardCore.Tickets.Assets.csproj" PrivateAssets="none" />
+    <ProjectReference Include="..\CrestApps.OrchardCore.Resources\CrestApps.OrchardCore.Resources.csproj" PrivateAssets="none" />
   </ItemGroup>
 
 </Project>

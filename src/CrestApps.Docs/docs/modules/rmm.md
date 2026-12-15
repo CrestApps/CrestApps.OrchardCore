@@ -19,7 +19,7 @@ All in the `Rmm` collection, as catalogs:
 
 - `RmmConnection` (`RmmConnectionIndex`): name, provider, the HTTP API data connection, on or off, the desk of mapped alerts, the triage desk, whether a clear solves the ticket, the asset type of new devices, and the last sync and its error.
 - `RmmAccountMapping` (`RmmAccountMappingIndex`): a connection, the tool's organization id and name, the account, and an optional desk. One mapping per organization.
-- `RmmAlert` (`RmmAlertIndex`): connection, alert key, `Open` or `Cleared`, device, organization, account, severity, title, message, ticket, occurrences, whether the clear solved the ticket, raised, last seen and cleared times.
+- `RmmAlert` (`RmmAlertIndex`, which also indexes the title and device name the alert list searches; migration 2 adds the columns and indexes the alerts kept so far again): connection, alert key, `Open` or `Cleared`, device, organization, account, severity, title, message, ticket, occurrences, whether the clear solved the ticket, raised, last seen and cleared times.
 - `RmmDevice` (`RmmDeviceIndex`): connection, the tool's device id and organization, account, name, class, serial number, manufacturer, model, operating system, asset, last contact, last sync, active.
 
 ## Rules

@@ -269,7 +269,7 @@ public sealed class RmmAlertsController : Controller
         options ??= new RmmAlertListOptions();
 
         var pager = new Pager(pagerParameters, pagerOptions.Value);
-        var (alerts, count) = await _alerts.PageAsync(options.ConnectionId, options.Status, pager.GetStartIndex(), pager.PageSize, HttpContext.RequestAborted);
+        var (alerts, count) = await _alerts.PageAsync(options.ConnectionId, options.Status, pager.GetStartIndex(), pager.PageSize, options.Search, HttpContext.RequestAborted);
         var connections = await _connections.GetAllAsync(HttpContext.RequestAborted);
 
         options.Connections =
@@ -286,6 +286,11 @@ public sealed class RmmAlertsController : Controller
         ];
 
         var routeData = new RouteData();
+
+        if (!string.IsNullOrWhiteSpace(options.Search))
+        {
+            routeData.Values["Options.Search"] = options.Search;
+        }
 
         if (!string.IsNullOrEmpty(options.ConnectionId))
         {
@@ -325,6 +330,7 @@ public sealed class RmmAlertsController : Controller
     public IActionResult IndexFilterPost(RmmAlertListOptions options)
         => RedirectToAction(nameof(Index), new RouteValueDictionary
         {
+            ["Options.Search"] = string.IsNullOrWhiteSpace(options?.Search) ? null : options.Search.Trim(),
             ["Options.ConnectionId"] = options?.ConnectionId,
             ["Options.Status"] = options?.Status?.ToString(),
         });

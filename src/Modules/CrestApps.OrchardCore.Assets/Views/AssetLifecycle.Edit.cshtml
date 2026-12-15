@@ -4,7 +4,7 @@
 <div class="ocat-limited-wrapper">
     <label asp-for="LifecycleState" class="ocat-label">@T["Life cycle state"]</label>
     <div class="ocat-limited">
-        <select asp-for="LifecycleState" asp-items="Html.GetEnumSelectList<AssetLifecycleState>()" class="form-select">
+        <select asp-for="LifecycleState" asp-items="AssetNames.Choices<AssetLifecycleState>(Names, AssetNames.Of)" class="form-select">
             <option value="">@T["Not tracked"]</option>
         </select>
         <span class="hint">@T["Where the asset is in its life as a configuration item. Only deployed assets count toward an agreement's quantities."]</span>

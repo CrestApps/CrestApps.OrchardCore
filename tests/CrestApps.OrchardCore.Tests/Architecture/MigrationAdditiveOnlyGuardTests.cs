@@ -999,6 +999,12 @@ public sealed class MigrationAdditiveOnlyGuardTests
     private static readonly ReviewedDynamicSqlEntry[] _reviewedDynamicSqlSites =
     [
         new ReviewedDynamicSqlEntry(
+            "src/Modules/CrestApps.OrchardCore.Integrations.Rmm/Migrations/RmmMigrations.cs",
+            "RmmMigrations",
+            "ReindexAlertsAsync",
+            "dbd093355925ae49",
+            "Deferred re-index that runs after UpdateFrom1Async adds the Title and DeviceName columns to the RMM alert index through the schema builder. It reads the alerts in pages through YesSql's typed query (a SELECT on the RMM alert index) and saves them again so the index maps the new columns. It reads and rewrites documents only; it creates, alters and drops no schema object."),
+        new ReviewedDynamicSqlEntry(
             "src/Modules/CrestApps.OrchardCore.Omnichannel.Messaging/Migrations/MessagingOutboxBackfill.cs",
             "MessagingOutboxBackfill",
             "RunAsync",

@@ -1,0 +1,17 @@
+@using CrestApps.OrchardCore.Tickets.Changes.Drivers
+@model ChangeRiskQuestionRowEditor
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="text" name="@(name)Key" value="@Model.Row.Key" class="form-control form-control-sm" aria-label="@T["Key"]" />
+    </td>
+    <td><input type="text" name="@(name)Text" value="@Model.Row.Text" class="form-control form-control-sm" aria-label="@T["Question"]" /></td>
+    <td><input type="text" name="@(name)Choices" value="@Model.Row.Choices" class="form-control form-control-sm" aria-label="@T["Answers"]" /></td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

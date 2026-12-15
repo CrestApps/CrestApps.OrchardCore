@@ -109,11 +109,18 @@ public sealed class RmmAlertStore : DocumentCatalog<RmmAlert, RmmAlertIndex>
     /// <param name="status">The status, or <see langword="null"/> for both.</param>
     /// <param name="skip">How many to skip.</param>
     /// <param name="take">How many to list.</param>
+    /// <param name="search">Words of the alert's title, its device's name, its key or its severity; empty for every alert.</param>
     /// <param name="cancellationToken">A token to cancel the work.</param>
     /// <returns>The page and how many match.</returns>
-    public async Task<(IReadOnlyList<RmmAlert> Alerts, int Count)> PageAsync(string connectionId, RmmAlertStatus? status, int skip, int take, CancellationToken cancellationToken = default)
+    public async Task<(IReadOnlyList<RmmAlert> Alerts, int Count)> PageAsync(string connectionId, RmmAlertStatus? status, int skip, int take, string search = null, CancellationToken cancellationToken = default)
     {
         var query = Session.Query<RmmAlert, RmmAlertIndex>(collection: CollectionName);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var text = search.Trim();
+            query = query.Where(index => index.Title.Contains(text) || index.DeviceName.Contains(text) || index.AlertKey.Contains(text) || index.Severity.Contains(text));
+        }
 
         if (!string.IsNullOrEmpty(connectionId))
         {

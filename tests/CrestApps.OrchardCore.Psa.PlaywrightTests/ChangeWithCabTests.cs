@@ -94,7 +94,7 @@ public sealed class ChangeWithCabTests
 
         // Assert
         Assert.Contains("Edge firewall " + suffix, assetsPanel, StringComparison.Ordinal);
-        Assert.Contains("AwaitingApproval", afterSubmit, StringComparison.Ordinal);
+        Assert.Contains("Awaiting approval", afterSubmit, StringComparison.Ordinal);
         Assert.Contains("Approved", afterApproval, StringComparison.Ordinal);
         Assert.Contains("Scheduled", afterSchedule, StringComparison.Ordinal);
         Assert.Contains("Upgrade the edge firewall " + suffix, assetTickets, StringComparison.Ordinal);

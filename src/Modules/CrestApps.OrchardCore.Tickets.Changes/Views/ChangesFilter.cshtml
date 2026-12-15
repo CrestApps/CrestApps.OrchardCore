@@ -1,3 +1,4 @@
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
 @{
     var model = (ChangesListViewModel)Model.ViewModel;
     var formId = (string)Model.FormId;
@@ -10,7 +11,7 @@
         <option value="">@T["Every state"]</option>
         @foreach (var state in Enum.GetValues<ChangeState>())
         {
-            <option value="@state" selected="@(model.State == state.ToString())">@state</option>
+            <option value="@state" selected="@(model.State == state.ToString())">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, state)</option>
         }
     </select>
 </div>
@@ -19,7 +20,7 @@
         <option value="">@T["Every type"]</option>
         @foreach (var type in Enum.GetValues<ChangeType>())
         {
-            <option value="@type" selected="@(model.Type == type.ToString())">@type</option>
+            <option value="@type" selected="@(model.Type == type.ToString())">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, type)</option>
         }
     </select>
 </div>

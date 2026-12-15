@@ -1,3 +1,5 @@
+using CrestApps.OrchardCore.Addresses.Core;
+using CrestApps.OrchardCore.Addresses.Core.Editing;
 using CrestApps.OrchardCore.Assets.Core.Services;
 using CrestApps.OrchardCore.Assets.Drivers;
 using CrestApps.OrchardCore.Assets.Fleet;
@@ -58,6 +60,7 @@ public sealed class AssetEditorDriverTests
         Assert.Equal("Van 3", model.Name);
         Assert.Equal("3", model.AttributeValues["seats"]);
         Assert.Equal($"manuals/van.pdf{Environment.NewLine}certificates/mot.pdf", model.Documents);
+        Assert.Contains("manuals/van.pdf", model.DocumentPaths);
         Assert.Equal("AB12 CDE", model.Plate);
         Assert.True(model.Schedulable);
         Assert.True(model.ShowFleet);
@@ -80,8 +83,7 @@ public sealed class AssetEditorDriverTests
             Number = " ",
             OwnerKind = AssetOwnerKind.Contact,
             OwnerIds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [nameof(AssetOwnerKind.Contact)] = "c1" },
-            AddressLine1 = "2 Main St",
-            City = "Springfield",
+            Location = new AddressEditorViewModel { AddressLine1 = "2 Main St", City = "Springfield", Region = "IL", PostalCode = "62701", Country = "US" },
             AttributeValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["Seats"] = " 5 ", ["Color"] = "Red" },
             Documents = "manuals/van.pdf\r\n\r\n  certificates/mot.pdf ",
             Plate = "XY99",
@@ -220,7 +222,11 @@ public sealed class AssetEditorDriverTests
             services.GetRequiredService<AssetOwnerDirectory>(),
             services.GetRequiredService<ISession>(),
             fleet ? [new FleetFeature()] : [],
+            services.GetService<IAddressEditorService>() ?? _addresses.Value.GetRequiredService<IAddressEditorService>(),
             RecipeRoundTrip.Localizer<AssetDisplayDriver>());
+
+    // The Addresses editor the asset editor enters the place with.
+    private static readonly Lazy<IServiceProvider> _addresses = new(() => new ServiceCollection().AddLogging().AddLocalization().AddAddressesCore().BuildServiceProvider());
 
     private static UpdateEditorContext BuildContext(bool isNew)
         => PostedFormUpdateModel.CreateContext(null, isNew);

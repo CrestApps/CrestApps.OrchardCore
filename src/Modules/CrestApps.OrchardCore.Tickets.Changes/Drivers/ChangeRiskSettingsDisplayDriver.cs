@@ -49,11 +49,6 @@ internal sealed class ChangeRiskSettingsDisplayDriver : SiteDisplayDriver<Change
             model.Questions = [.. effective.Questions.Select(question => new ChangeRiskQuestionRow { Key = question.Key, Text = question.Text, Choices = string.Join(", ", question.Choices) })];
             model.Weights = [.. effective.Weights.Where(IsSimple).Select(weight => new ChangeRiskWeightRow { Question = weight.Rule.Conditions[0].Source, Answer = weight.Rule.Conditions[0].Values[0], Points = weight.Points })];
             model.KeptWeights = effective.Weights.Count(weight => !IsSimple(weight));
-
-            // Blank rows to add a question and two weights.
-            model.Questions.Add(new ChangeRiskQuestionRow());
-            model.Weights.Add(new ChangeRiskWeightRow());
-            model.Weights.Add(new ChangeRiskWeightRow());
         }).Location(l => l.Zone("Content", "6").Card(S["Change Risk"], "70"))
         .RenderWhen(() => _authorizationService.AuthorizeAsync(_httpContextAccessor.HttpContext?.User, TicketsPermissions.ManageTicketSettings))
         .OnGroup(SettingsGroupId);
@@ -191,3 +186,19 @@ public class ChangeRiskWeightRow
     /// </summary>
     public int Points { get; set; }
 }
+
+/// <summary>
+/// A question row of the Change Risk card, as one row of its repeater.
+/// </summary>
+/// <param name="Prefix">The list's field name.</param>
+/// <param name="Key">The row's key, or <c>__KEY__</c> in the repeater's template.</param>
+/// <param name="Row">The row.</param>
+public sealed record ChangeRiskQuestionRowEditor(string Prefix, string Key, ChangeRiskQuestionRow Row);
+
+/// <summary>
+/// A weight row of the Change Risk card, as one row of its repeater.
+/// </summary>
+/// <param name="Prefix">The list's field name.</param>
+/// <param name="Key">The row's key, or <c>__KEY__</c> in the repeater's template.</param>
+/// <param name="Row">The row.</param>
+public sealed record ChangeRiskWeightRowEditor(string Prefix, string Key, ChangeRiskWeightRow Row);
