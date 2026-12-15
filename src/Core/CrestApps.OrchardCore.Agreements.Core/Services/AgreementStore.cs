@@ -1,8 +1,10 @@
 using System.Globalization;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.Core.Models;
 using CrestApps.OrchardCore.YesSql.Core.Services;
 using YesSql;
+using YesSql.Services;
 
 namespace CrestApps.OrchardCore.Agreements.Core.Services;
 
@@ -39,6 +41,20 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
             .FirstOrDefaultAsync(cancellationToken);
 
         return agreement is null ? null : await LoadedAsync(agreement);
+    }
+
+    /// <inheritdoc/>
+    protected override ValueTask PagingAsync<TQuery>(IQuery<Agreement> query, TQuery context)
+    {
+        // A list limited to some accounts (plan 16.2) reads only their agreements.
+        if (context is AgreementListQueryContext { AccountIds: { } accountIds })
+        {
+            var ids = accountIds.ToArray();
+
+            query.With<AgreementIndex>(index => index.AccountId.IsIn(ids));
+        }
+
+        return ValueTask.CompletedTask;
     }
 
     /// <summary>
@@ -84,4 +100,15 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
             ? AgreementsConstants.NumberPrefix + value.ToString("D5", CultureInfo.InvariantCulture)
             : text.ToUpperInvariant();
     }
+}
+
+/// <summary>
+/// The query of a list of agreements limited to some accounts: the accounts a user looks after (plan 16.2).
+/// </summary>
+public sealed class AgreementListQueryContext : QueryContext
+{
+    /// <summary>
+    /// Gets or sets the accounts whose agreements are listed, or <see langword="null"/> for every account.
+    /// </summary>
+    public IReadOnlyCollection<string> AccountIds { get; set; }
 }

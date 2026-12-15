@@ -56,7 +56,8 @@ Tickets adds **Account Health** (see [Tickets](./tickets/data-sets-and-reports.m
 | Permission | Allows |
 | --- | --- |
 | `ManageAgreements` | Create, change, copy and delete agreements |
-| `ViewAgreements` | See agreements and their hours (implied by the one above) |
+| `ViewAgreements` | See the agreements of every account and their hours (implied by the one above) |
+| `ViewAccountAgreements` | See the agreements, and their hours, of the accounts whose account team names the user as owner or member: the list (read only), an account's Agreements tab and the register, amendments, balances and recurring lines data sets (implied by the one above). The accounts come from `IAccountScopeService` of the Account Team feature; `IAgreementAccessService` gives the scope |
 
 ## Recipe and deployment
 
@@ -146,3 +147,6 @@ Agreements gives Accounts two health signals: `AgreementConsumption` (full up to
 
 With Workflows on, the events are Agreement Created, Updated, Deleted, Status Changed, Activated, Suspended, Expiring, Expired, Renewed, Amended, Threshold Reached, Exhausted, Topped Up and Milestone Billable, and Agreement Type Created, Updated and Deleted; the tasks are Change Agreement Status, Renew Agreement and Top Up Agreement. With Data Pipelines on, the **Agreements** data source has the agreement register, agreement types, amendments and entitlement balances (`ViewAgreements`), and the recurring lines (`ViewAgreementFinancials`). The **Agreement balances** data set has one row per entitlement of each active or paused agreement with its current period: allowance, carried in, from purchases, used, left, overage, expired and the percent used, computed by `IAgreementBalanceService` the same way as the agreement's Usage tab. The recipe and deployment steps are `Agreements`, `AgreementTypes` and `AgreementAmendments`.
 
+## Audit Trail
+
+With Orchard Core's Audit Trail on, the **Agreements** category records agreements added, changed and removed, each status change, renewal, amendment and top-up, as the person who made it.

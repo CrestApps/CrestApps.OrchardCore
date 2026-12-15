@@ -78,6 +78,8 @@ internal static class RmmWebhookEndpoint
                 return TypedResults.StatusCode(StatusCodes.Status503ServiceUnavailable);
             case RmmWebhookReceiptStatus.Duplicate:
                 return TypedResults.Ok();
+            case RmmWebhookReceiptStatus.Stale:
+                return TypedResults.BadRequest();
         }
 
         var messageId = receipt.MessageId;

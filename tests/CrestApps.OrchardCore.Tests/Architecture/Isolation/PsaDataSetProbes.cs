@@ -9,11 +9,13 @@ using CrestApps.OrchardCore.Expenses.Reports;
 using CrestApps.OrchardCore.Invoicing;
 using CrestApps.OrchardCore.Invoicing.Core;
 using CrestApps.OrchardCore.Invoicing.Billing;
+using CrestApps.OrchardCore.Invoicing.Reports;
 using CrestApps.OrchardCore.Projects;
 using CrestApps.OrchardCore.Projects.Core.Services;
 using CrestApps.OrchardCore.Projects.Reports;
 using CrestApps.OrchardCore.Rates;
 using CrestApps.OrchardCore.Rates.Reports;
+using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tests.Calendars;
 using CrestApps.OrchardCore.Tests.Doubles;
@@ -37,8 +39,9 @@ namespace CrestApps.OrchardCore.Tests.Architecture.Isolation;
 /// <summary>
 /// The PSA data sets (WP15-T01, PSA lane wp15b), one probe per data set. A data set whose record family is scoped
 /// inside the account (desk, own, managed people, project) is an <see cref="IIsolationProbe"/>: each side's users see
-/// only their side's rows. A data set of a family that only a tenant-wide permission opens (rates, agreements, billing
-/// review, everyone's expenses: finance and account management, plan 16.2) is an
+/// only their side's rows; the agreements and invoices data sets are scoped to the accounts a member of staff looks
+/// after (PSA lane hardening-2, plan 16.2). A data set of a family that only a tenant-wide permission opens (rates,
+/// agreement types, billing review, everyone's expenses: finance, plan 16.2) is an
 /// <see cref="IPermissionScopedProbe"/>: a user without the permission sees nothing, whatever account they belong to.
 /// </summary>
 internal static class PsaDataSetProbes
@@ -63,6 +66,30 @@ internal static class PsaDataSetProbes
         yield return new DataSetProbe("Projects: budget lines data set", ProjectBudgetLinesDataSet.DataSetName, "LineId", Staff(ProjectsPermissions.ViewProjectFinancials), services =>
             new ProjectBudgetLinesDataSet(Session(services), Authorization(services), ProjectAccess(services), RecipeRoundTrip.Localizer<ProjectBudgetLinesDataSet>()));
 
+        // PSA lane hardening-2 (G5): the agreements and invoices of the accounts a member of staff looks after (plan
+        // 16.2). They moved here from the tenant-wide probes: the PSA Account Manager role now holds the narrow
+        // permissions, so each side's account manager must see only their accounts' rows.
+        yield return new DataSetProbe("Agreements: register data set", AgreementRegisterDataSet.DataSetName, AgreementRegisterDataSet.AgreementIdField, Staff(AgreementsPermissions.ViewAccountAgreements), services =>
+            new AgreementRegisterDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementRegisterDataSet>()));
+
+        yield return new DataSetProbe("Agreements: recurring lines data set", AgreementRecurringLinesDataSet.DataSetName, "LineId", Staff(AgreementsPermissions.ViewAccountAgreements, AgreementsPermissions.ViewAgreementFinancials), services =>
+            new AgreementRecurringLinesDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementRecurringLinesDataSet>()));
+
+        yield return new DataSetProbe("Agreements: amendments data set", AgreementAmendmentsDataSet.DataSetName, "AmendmentId", Staff(AgreementsPermissions.ViewAccountAgreements), services =>
+            new AgreementAmendmentsDataSet(Session(services), Authorization(services), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementAmendmentsDataSet>()));
+
+        yield return new DataSetProbe("Agreements: balances data set", AgreementBalancesDataSet.DataSetName, "EntitlementId", Staff(AgreementsPermissions.ViewAccountAgreements), services =>
+            new AgreementBalancesDataSet(Session(services), Authorization(services), Balances(), services.GetRequiredService<IClock>(), IsolationProbes.AgreementAccess(services), RecipeRoundTrip.Localizer<AgreementBalancesDataSet>()));
+
+        yield return new DataSetProbe("Invoicing: invoices data set", CommerceReportDataSets.InvoicingSource.Invoices, CommerceReportDataSets.ItemIdField, Staff(InvoicingPermissions.ViewAccountInvoices), services =>
+            new InvoicesReportDataSet(Session(services), Authorization(services), IsolationProbes.InvoiceAccess(services), RecipeRoundTrip.Localizer<InvoicesReportDataSet>()));
+
+        yield return new DataSetProbe("Invoicing: invoice lines data set", CommerceReportDataSets.InvoicingSource.InvoiceLines, "InvoiceId", Staff(InvoicingPermissions.ViewAccountInvoices), services =>
+            new InvoiceLinesReportDataSet(Session(services), Authorization(services), IsolationProbes.InvoiceAccess(services), RecipeRoundTrip.Localizer<InvoiceLinesReportDataSet>()));
+
+        yield return new DataSetProbe("Invoicing: invoice taxes data set", CommerceReportDataSets.InvoicingSource.InvoiceTaxes, "InvoiceId", Staff(InvoicingPermissions.ViewAccountInvoices), services =>
+            new InvoiceTaxesReportDataSet(Session(services), Authorization(services), IsolationProbes.InvoiceAccess(services), RecipeRoundTrip.Localizer<InvoiceTaxesReportDataSet>()));
+
         yield return new DataSetProbe("Projects: change orders data set", ChangeOrdersDataSet.DataSetName, "ChangeOrderId", Staff(), services =>
             new ChangeOrdersDataSet(Session(services), Authorization(services), ProjectAccess(services), RecipeRoundTrip.Localizer<ChangeOrdersDataSet>()));
     }
@@ -78,20 +105,8 @@ internal static class PsaDataSetProbes
         yield return new PermissionDataSetProbe("Rates: work roles data set", WorkRolesDataSet.DataSetName, WorkRolesDataSet.WorkRoleIdField, [RatesPermissions.ViewBillRates], services =>
             new WorkRolesDataSet(Session(services), Authorization(services), RecipeRoundTrip.Localizer<WorkRolesDataSet>()));
 
-        yield return new PermissionDataSetProbe("Agreements: register data set", AgreementRegisterDataSet.DataSetName, AgreementRegisterDataSet.AgreementIdField, [AgreementsPermissions.ViewAgreements], services =>
-            new AgreementRegisterDataSet(Session(services), Authorization(services), RecipeRoundTrip.Localizer<AgreementRegisterDataSet>()));
-
         yield return new PermissionDataSetProbe("Agreements: types data set", AgreementTypesDataSet.DataSetName, AgreementTypesDataSet.TypeIdField, [AgreementsPermissions.ViewAgreements], services =>
             new AgreementTypesDataSet(Session(services), Authorization(services), RecipeRoundTrip.Localizer<AgreementTypesDataSet>()));
-
-        yield return new PermissionDataSetProbe("Agreements: recurring lines data set", AgreementRecurringLinesDataSet.DataSetName, "LineId", [AgreementsPermissions.ViewAgreementFinancials], services =>
-            new AgreementRecurringLinesDataSet(Session(services), Authorization(services), RecipeRoundTrip.Localizer<AgreementRecurringLinesDataSet>()));
-
-        yield return new PermissionDataSetProbe("Agreements: amendments data set", AgreementAmendmentsDataSet.DataSetName, AgreementRegisterDataSet.AgreementIdField, [AgreementsPermissions.ViewAgreements], services =>
-            new AgreementAmendmentsDataSet(Session(services), Authorization(services), RecipeRoundTrip.Localizer<AgreementAmendmentsDataSet>()));
-
-        yield return new PermissionDataSetProbe("Agreements: balances data set", AgreementBalancesDataSet.DataSetName, "EntitlementId", [AgreementsPermissions.ViewAgreements], services =>
-            new AgreementBalancesDataSet(Session(services), Authorization(services), Balances(), services.GetRequiredService<IClock>(), RecipeRoundTrip.Localizer<AgreementBalancesDataSet>()));
 
         yield return new PermissionDataSetProbe("Invoicing: billing review items data set", BillingReviewItemsReportDataSet.DataSetName, "ItemId", [InvoicingPermissions.ReviewBilling], services =>
             new BillingReviewItemsReportDataSet(Session(services), Authorization(services), RecipeRoundTrip.Localizer<BillingReviewItemsReportDataSet>()));

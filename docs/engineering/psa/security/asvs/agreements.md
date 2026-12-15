@@ -11,14 +11,12 @@ WP16-T02. Module: `CrestApps.OrchardCore.Agreements`. Threat model: [agreements 
 | `v5.0.0-2.3.3` All or nothing, once (billing runs) | Proven | `CrestApps.OrchardCore.Tests.Agreements.AgreementBillingOverageTests.Overage_ItemOnce`, `CrestApps.OrchardCore.Psa.IntegrationTests.AgreementBillingTests.RunTwice_InvoicesOnce`, `CrestApps.OrchardCore.Psa.IntegrationTests.AgreementMigrationTests.EntitlementsStep_RunTwice_WritesEachOnce_ReportMatches` |
 | `v5.0.0-2.2.3` Related data consistent (ticket's agreement is the ticket's account's) | Proven | `CrestApps.OrchardCore.Tests.Tickets.TicketAgreementTests.AnAgent_ChangesOrClearsTheAgreement_OnTheTimeline_AndAnotherAccountsIsRefused`, `CrestApps.OrchardCore.Tests.Tickets.TicketAgreementUsageTests.ChangingATicketsAgreement_LeavesItsPastTimeOnTheOldAgreement` |
 | `v5.0.0-8.2.1` Function-level access | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.GetAgreementBalanceToolTests.ACallerWhoIsNotSignedIn_OrMayNotViewAgreements_IsRefused`, `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.Agreements_AreAReadOnlyKind_ReadWithViewAgreements_OnTheAgreementsFeature` |
-| `v5.0.0-8.2.2` Data-level access | Partly proven: portal and account tab are isolated; staff lists are permission-only | `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.NoUser_SeesAnotherAccountsRecords` (probes `PortalAgreementsProbe`, `AccountAgreementsTabProbe`) |
+| `v5.0.0-8.2.2` Data-level access | Proven: the portal, and staff limited to the accounts they look after (`ViewAccountAgreements`, gap G5) on the list, the account tab and the register, amendments, balances and recurring lines data sets | `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.NoUser_SeesAnotherAccountsRecords` (probes `PortalAgreementsProbe`, `AccountAgreementsTabProbe`, `AgreementsAdminListProbe` and the agreement data sets), `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.AccountScopedDataSet_DoesNotCountAnotherAccountsRecordsInTheDatabase`, `CrestApps.OrchardCore.Tests.Agreements.AgreementAccessServiceTests.AgreementScope_IsEveryAccount_MyAccounts_OrNothing` |
 | `v5.0.0-8.2.3` Field-level access | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.GetAgreementBalanceToolTests.AnAccountsName_IsGivenOnlyForAnAccountTheCallerMayView`, `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.TheProjection_GivesTheAllowListedFields_AndNamesOtherFeaturesTermsWithoutTheirValues` |
 | `v5.0.0-15.3.1` Only the needed fields returned | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.TheProjection_GivesTheAllowListedFields_AndNamesOtherFeaturesTermsWithoutTheirValues` |
 | `v5.0.0-5.x` File handling | N/A: agreements store no files of their own | — |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Agreement changes in the Audit Trail | Proven: added, changed, removed, every status change, renewal, amendment and top-up, as the user who made it (gap G6) | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.Agreements_RecordAddChangeRemoveAndStatus_AsTheSignedInUser` |
 
 ## Unproven
 
-| Requirement | Plan |
-| --- | --- |
-| `v5.0.0-8.2.2` staff with View Agreements read every account's agreements | `IAgreementAccessService` scoped by account manager and team, with an isolation probe for the admin list and the data set (gap G5) |
-| `v5.0.0-16.3.x` activation, renewal and end not in the Audit Trail | Audit Trail event provider for agreement lifecycle (gap G6) |
+None.

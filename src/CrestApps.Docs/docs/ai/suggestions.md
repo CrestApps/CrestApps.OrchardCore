@@ -20,6 +20,8 @@ AI Suggestions is the building block for one AI answer about one record that a p
 - **A draft.** Nothing is applied, sent or published when a suggestion is made. Accepting it applies the (possibly edited) text through the owning module's own service, as the person who accepted it, with that person's permissions checked again.
 - **Auto-apply.** Only ticket triage can apply itself, and only when its desk turns it on and the model's confidence is at least the desk's threshold. The suggestion is then `AutoApplied`, noted on the ticket and can be undone.
 - **Kept.** Each suggestion records its kind, record, user, model, prompt template, confidence, the text, the parsed result, the records it used (`Sources`), and who decided it and when.
+- **Audited.** With Orchard Core's Audit Trail on, each decision (accepted, rejected, undone or applied on its own) is an **AI suggestions** Audit Trail event, as the person who decided, without the suggestion's text.
+- **Limited per user.** With Orchard Core's Rate Limits on, asking for a suggestion is in the per-user rate-limit group `ai-suggestions-suggest`: 30 requests in ten minutes. A failing model gives a message and stores nothing.
 - **Templates.** Every prompt is an AI template (`Templates/Prompts/*.md` of the owning module), rendered with the record's data. Prompts are never string literals.
 - **The model.** `IAISuggestionModel` (`DeploymentAISuggestionModel`) uses the site's utility AI deployment, else its default one. Each call is metered under the `Suggestions` usage purpose.
 

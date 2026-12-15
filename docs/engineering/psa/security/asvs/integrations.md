@@ -19,10 +19,10 @@ WP16-T02. Modules: `CrestApps.OrchardCore.Integrations.Rmm` (with its provider p
 | `v5.0.0-15.3.2` No redirect to another server | Proven | `CrestApps.OrchardCore.Tests.DataConnectors.DataConnectorHttpTests.SendAsync_RefusesARedirectToAnotherServer_SoCredentialsNeverLeave` |
 | `v5.0.0-16.5.1` Errors name no secret | Proven | `CrestApps.OrchardCore.Tests.DataConnectors.DataConnectorHttpTests.ApplyAsync_WithAMissingApiKey_FailsWithAMessageThatNamesNoSecret` |
 | `v5.0.0-16.5.2` Behaviour when a source fails or throttles | Proven | `CrestApps.OrchardCore.Tests.DataConnectors.DataConnectorHttpTests.SendAsync_WithARetryAfterDate_WaitsUntilThatDateOnTheSiteClock`, `CrestApps.OrchardCore.Tests.Modules.ContactCenter.ProviderWebhookInboxTests.DispatchAsync_WhenRetryBudgetIsExhausted_DeadLettersMessage`, `CrestApps.OrchardCore.Tests.Integrations.Rmm.RmmSyncTests.Sync_OfAConnectionWithAMissingProvider_SaysSo` |
+| `v5.0.0-9.2.1`, `v5.0.0-2.4.1` An old RMM delivery is refused by age | Proven: the alert time the tool signs (NinjaOne `activityTime`) goes to the provider webhook inbox, which refuses a delivery outside its freshness window; the endpoint answers 400 (gap G8) | `CrestApps.OrchardCore.Psa.IntegrationTests.RmmIntegrationTests.Webhook_SignedButOlderThanTheFreshnessWindow_IsRefused_AndOpensNoTicket`, `CrestApps.OrchardCore.Tests.Integrations.Rmm.RmmWebhookFreshnessTests`, `CrestApps.OrchardCore.Tests.Modules.Webhooks.ProviderWebhookInboxFreshnessTests` |
 
 ## Unproven
 
 | Requirement | Plan |
 | --- | --- |
-| `v5.0.0-9.2.1` an old RMM delivery is not refused by age | Freshness window where the RMM tool signs a timestamp (gap G8) |
 | `v5.0.0-8.2.1` RMM admin pages refuse users without Manage RMM | Controller tests per action |

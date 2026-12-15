@@ -1,11 +1,14 @@
 using System.Linq.Expressions;
 using CrestApps.OrchardCore.Agreements.Core.Indexes;
 using CrestApps.OrchardCore.Agreements.Models;
+using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Reports.DataSources;
 using CrestApps.OrchardCore.Reports.Designer.DataSources;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Localization;
 using OrchardCore.DataSources;
+using YesSql;
+using YesSql.Services;
 using ISession = YesSql.ISession;
 
 namespace CrestApps.OrchardCore.Agreements.Reports;
@@ -20,17 +23,23 @@ public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementA
     /// </summary>
     public const string DataSetName = "AgreementAmendments";
 
+    private readonly ISession _session;
+    private readonly IAgreementAccessService _access;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementAmendmentsDataSet"/> class.
     /// </summary>
-    public AgreementAmendmentsDataSet(ISession session, IAuthorizationService authorizationService, IStringLocalizer<AgreementAmendmentsDataSet> stringLocalizer)
+    public AgreementAmendmentsDataSet(ISession session, IAuthorizationService authorizationService, IAgreementAccessService access, IStringLocalizer<AgreementAmendmentsDataSet> stringLocalizer)
         : base(
             new DataSetDescriptor(DataSetName, stringLocalizer["Agreement amendments"], stringLocalizer["One row per amendment of an agreement: its number, effective day, reason and changes."]),
             session,
             authorizationService,
             AgreementsConstants.CollectionName,
-            AgreementsPermissions.ViewAgreements)
+            AgreementsPermissions.ViewAccountAgreements)
     {
+        _session = session;
+        _access = access;
+
         var S = stringLocalizer;
         var group = S["Amendment"].Value;
 
@@ -59,4 +68,24 @@ public sealed class AgreementAmendmentsDataSet : IndexedReportDataSet<AgreementA
             ["AmendmentId"] = index => index.ItemId,
             [AgreementRegisterDataSet.AgreementIdField] = index => index.AgreementId,
         };
+
+    /// <inheritdoc/>
+    protected override async Task<Func<IQueryIndex<AgreementAmendmentIndex>, IQueryIndex<AgreementAmendmentIndex>>> RestrictAsync(DataSourceContext context, CancellationToken cancellationToken)
+    {
+        var agreementIds = await AgreementReportScope.GetAgreementIdsAsync(_access, _session, context, cancellationToken);
+
+        if (agreementIds is null)
+        {
+            return rows => rows;
+        }
+
+        if (agreementIds.Count == 0)
+        {
+            return null;
+        }
+
+        var ids = agreementIds.ToArray();
+
+        return rows => rows.Where(index => index.AgreementId.IsIn(ids));
+    }
 }

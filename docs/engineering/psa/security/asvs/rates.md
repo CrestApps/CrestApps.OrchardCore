@@ -12,10 +12,10 @@ WP16-T02. Module: `CrestApps.OrchardCore.Rates` (work roles, rate cards, the rat
 | `v5.0.0-8.2.3` Field-level access (cost rates) | Proven | `CrestApps.OrchardCore.Tests.Rates.RateResolverTests.Api_WithoutViewCostRates_OmitsCost`, `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.RoleTemplates_CostRatesOnlyForFinanceRoles` |
 | `v5.0.0-8.2.1` Function-level access | Platform pattern: every admin action checks a Rates permission | Unproven by a controller test, see below |
 | `v5.0.0-5.x`, `v5.0.0-4.x` | N/A: no uploads and no public API beyond the rate resolver | — |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Work roles and rate cards in the Audit Trail | Proven: added, changed (activation and retirement are changes) and removed, with the rates (gap G10) | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.WorkRolesAndRateCards_RecordAddChangeAndRemove_WithTheRates` |
 
 ## Unproven
 
 | Requirement | Plan |
 | --- | --- |
 | `v5.0.0-8.2.1` admin actions refuse users without Manage Rates | A controller test per action group, like `PurchaseOrdersAdminControllerTests.Delete_WithoutManageInventory_IsForbidden_AndDeletesNothing` |
-| `v5.0.0-16.3.x` rate card activation | The Rates Audit Trail events exist but have no test (gap G10) |

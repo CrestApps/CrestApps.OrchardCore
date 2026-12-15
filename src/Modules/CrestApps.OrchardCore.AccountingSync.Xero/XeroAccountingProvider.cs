@@ -256,7 +256,9 @@ public sealed partial class XeroAccountingProvider : IAccountingProvider
 
             if (string.Equals(item["eventCategory"]?.GetValue<string>(), "INVOICE", StringComparison.Ordinal) && item["resourceId"]?.GetValue<string>() is { Length: > 0 } invoiceId)
             {
-                changes.Add(new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Invoice, invoiceId, item["eventDateUtc"]?.GetValue<string>()));
+                var eventDateUtc = item["eventDateUtc"]?.GetValue<string>();
+
+                changes.Add(new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Invoice, invoiceId, eventDateUtc) { OccurredUtc = AccountingWebhookTimes.Parse(eventDateUtc) });
             }
         }
 

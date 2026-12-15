@@ -8,6 +8,7 @@ using Microsoft.Extensions.Localization;
 using OrchardCore.DisplayManagement.Entities;
 using OrchardCore.DisplayManagement.Handlers;
 using OrchardCore.DisplayManagement.Views;
+using OrchardCore.Environment.Shell;
 using OrchardCore.Security.Permissions;
 using OrchardCore.Security.Services;
 using OrchardCore.Settings;
@@ -29,6 +30,7 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
     private readonly IAuthorizationService _authorizationService;
     private readonly IEnumerable<IPermissionProvider> _permissionProviders;
     private readonly IRoleService _roleService;
+    private readonly IShellReleaseManager _shellReleaseManager;
 
     internal readonly IStringLocalizer S;
 
@@ -37,12 +39,14 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
         IAuthorizationService authorizationService,
         IEnumerable<IPermissionProvider> permissionProviders,
         IRoleService roleService,
+        IShellReleaseManager shellReleaseManager,
         IStringLocalizer<SessionPolicySettingsDisplayDriver> stringLocalizer)
     {
         _httpContextAccessor = httpContextAccessor;
         _authorizationService = authorizationService;
         _permissionProviders = permissionProviders;
         _roleService = roleService;
+        _shellReleaseManager = shellReleaseManager;
         S = stringLocalizer;
     }
 
@@ -88,6 +92,16 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
             })
                 .Location(l => l.Zone("Content", "2").Card(S["Two-Factor Sign-In"], "20"))
                 .RenderWhen(CanManageAsync)
+                .OnGroup(SettingsGroupId),
+            Initialize<SessionPolicySettingsViewModel>("SessionPolicyPasswords_Edit", model =>
+            {
+                model.PasswordMinLength = settings.PasswordMinLength;
+                model.PasswordMinUniqueChars = settings.PasswordMinUniqueChars;
+                model.MaxFailedSignIns = settings.MaxFailedSignIns;
+                model.LockoutMinutes = settings.LockoutMinutes;
+            })
+                .Location(l => l.Zone("Content", "3").Card(S["Passwords and Lockout"], "30"))
+                .RenderWhen(CanManageAsync)
                 .OnGroup(SettingsGroupId));
 
     public override async Task<IDisplayResult> UpdateAsync(ISite site, SessionPolicySettings settings, UpdateEditorContext context)
@@ -111,10 +125,44 @@ internal sealed class SessionPolicySettingsDisplayDriver : SiteDisplayDriver<Ses
             context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.AbsoluteHours)}", S["Enter from 0 to {0} hours.", SessionPolicySettings.MaxAbsoluteHours]);
         }
 
+        if (model.PasswordMinLength is < 0 or > SessionPolicySettings.MaxPasswordLength)
+        {
+            context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.PasswordMinLength)}", S["Enter from 0 to {0} characters.", SessionPolicySettings.MaxPasswordLength]);
+        }
+
+        if (model.PasswordMinUniqueChars < 0 || (model.PasswordMinLength > 0 && model.PasswordMinUniqueChars > model.PasswordMinLength))
+        {
+            context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.PasswordMinUniqueChars)}", S["Enter from 0 to the minimum length."]);
+        }
+
+        if (model.MaxFailedSignIns is < 0 or > SessionPolicySettings.FailedSignInsLimit)
+        {
+            context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.MaxFailedSignIns)}", S["Enter from 0 to {0} sign-ins.", SessionPolicySettings.FailedSignInsLimit]);
+        }
+
+        if (model.LockoutMinutes is < 0 or > SessionPolicySettings.MaxLockoutMinutes)
+        {
+            context.Updater.ModelState.AddModelError($"{Prefix}.{nameof(model.LockoutMinutes)}", S["Enter from 0 to {0} minutes.", SessionPolicySettings.MaxLockoutMinutes]);
+        }
+
         if (!context.Updater.ModelState.IsValid)
         {
             return Edit(site, settings, context);
         }
+
+        // ASP.NET Core Identity reads its options once per tenant, so the tenant reloads to apply new password rules.
+        if (settings.PasswordMinLength != model.PasswordMinLength
+            || settings.PasswordMinUniqueChars != model.PasswordMinUniqueChars
+            || settings.MaxFailedSignIns != model.MaxFailedSignIns
+            || settings.LockoutMinutes != model.LockoutMinutes)
+        {
+            _shellReleaseManager.RequestRelease();
+        }
+
+        settings.PasswordMinLength = model.PasswordMinLength;
+        settings.PasswordMinUniqueChars = model.PasswordMinUniqueChars;
+        settings.MaxFailedSignIns = model.MaxFailedSignIns;
+        settings.LockoutMinutes = model.LockoutMinutes;
 
         settings.IdleMinutes = model.IdleMinutes;
         settings.AbsoluteHours = model.AbsoluteHours;

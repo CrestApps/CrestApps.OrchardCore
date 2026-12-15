@@ -34,7 +34,7 @@ public sealed class AgreementsAdminMenu : AdminNavigationProvider
                 .Add(S["Agreements"], "1", list => list
                     .Id("agreementsList")
                     .Action("Index", "Agreements", AgreementsConstants.Features.Agreements)
-                    .Permission(AgreementsPermissions.ViewAgreements)
+                    .Permission(AgreementsPermissions.ViewAccountAgreements)
                     .LocalNav())
                 .Add(S["Types"], "2", types => types
                     .Id("agreementTypes")

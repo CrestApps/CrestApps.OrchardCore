@@ -4,6 +4,7 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Core.Controllers;
 using CrestApps.OrchardCore.Core.Models;
 using CrestApps.Core.Services;
+using QueryContext = CrestApps.Core.Models.QueryContext;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Localization;
@@ -31,6 +32,7 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
 
     private readonly ILocalClock _localClock;
     private readonly IAgreementTypeManager _types;
+    private readonly IAgreementAccessService _access;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementsController"/> class.
@@ -43,17 +45,41 @@ public sealed class AgreementsController : CatalogAdminController<Agreement>
         INotifier notifier,
         ILocalClock localClock,
         IAgreementTypeManager types,
+        IAgreementAccessService access,
         IHtmlLocalizer<AgreementsController> htmlLocalizer,
         IStringLocalizer<AgreementsController> stringLocalizer)
         : base(manager, authorizationService, updateModelAccessor, displayManager, notifier, htmlLocalizer, stringLocalizer)
     {
         _localClock = localClock;
         _types = types;
+        _access = access;
     }
 
     /// <inheritdoc/>
     protected override Permission ManagePermission
         => AgreementsPermissions.ManageAgreements;
+
+    /// <summary>
+    /// Gets the permission that opens the list: anyone who may see agreements, each user within their scope (plan
+    /// 16.2). Changing an agreement still needs <see cref="AgreementsPermissions.ManageAgreements"/>.
+    /// </summary>
+    protected override Permission ViewPermission
+        => AgreementsPermissions.ViewAccountAgreements;
+
+    /// <inheritdoc/>
+    protected override async Task<QueryContext> CreateListQueryAsync(CatalogEntryOptions options)
+    {
+        if (await _access.GetScopeAsync(User, HttpContext.RequestAborted) is not { } scope)
+        {
+            return null;
+        }
+
+        return new AgreementListQueryContext
+        {
+            Name = options?.Search,
+            AccountIds = scope.All ? null : scope.AccountIds,
+        };
+    }
 
     /// <inheritdoc/>
     protected override LocalizedString CreateDisplayName

@@ -21,8 +21,9 @@ The host is Orchard Core (multi-tenant shells, ASP.NET Core Identity, Data Prote
 | --- | --- | --- |
 | `v5.0.0-3.5.1` CSRF protection | Proven | `CrestApps.OrchardCore.Tests.Architecture.AdminPostAntiforgeryArchitectureTests.NoPostCapableControllerActionOptsOutOfAntiforgery`, `CrestApps.OrchardCore.Tests.Architecture.AdminPostAntiforgeryArchitectureTests.TheKnownCatalogPostActionsAreDiscovered` |
 | `v5.0.0-3.7.2` Redirects only to allowed destinations | Proven for delegated access; Orchard Core's `ReturnUrl` handling uses `Url.IsLocalUrl` | `CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.DelegatedAccessHttpTests.Open_WithAnExternalReturnUrl_DropsIt` |
-| `v5.0.0-3.3.1`, `v5.0.0-3.3.2`, `v5.0.0-3.3.4` Cookie Secure, SameSite, HttpOnly | Orchard Core defaults | Unproven, see below |
-| `v5.0.0-3.4.1` HSTS, `v5.0.0-3.4.3` CSP, `v5.0.0-3.4.4` nosniff, `v5.0.0-3.4.5` Referrer-Policy, `v5.0.0-3.4.6` frame-ancestors | Host configuration (Orchard Core Security feature, HTTPS feature) | Unproven, see below |
+| `v5.0.0-3.3.2`, `v5.0.0-3.3.4` Cookie SameSite, HttpOnly; `v5.0.0-3.3.1` Secure | Proven on a PSA tenant: the sign-in and antiforgery cookies are HTTP-only and same-site, and Secure whenever the request is HTTPS (Secure on every request is hosting: serve the site over HTTPS only) | `CrestApps.OrchardCore.Psa.IntegrationTests.SecurityHeadersTests.ThePsaTenant_SetsHttpOnlySameSiteCookies_SecureOverHttps` |
+| `v5.0.0-3.4.3` CSP, `v5.0.0-3.4.4` nosniff, `v5.0.0-3.4.5` Referrer-Policy, `v5.0.0-3.4.6` frame-ancestors | Proven on a PSA tenant: the `Psa` recipe turns on Orchard Core's Security feature with `frame-ancestors 'self'`, `base-uri 'self'` and `object-src 'none'`, `nosniff` and `no-referrer`; pages with a form also send `X-Frame-Options: SAMEORIGIN`. The policy has no `script-src` yet (the admin and portal use inline scripts) | `CrestApps.OrchardCore.Psa.IntegrationTests.SecurityHeadersTests.ThePsaTenant_SendsTheSecurityHeaders_OnTheSignInPageAndThePortal`, `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.PsaRecipe_TurnsOnTheSecurityHeaders` |
+| `v5.0.0-3.4.1` HSTS | Hosting: Orchard Core's HTTPS feature (Require HTTPS, Enable Strict Transport Security) or the reverse proxy; checked by the go-live checklist | — |
 
 ## V6 Authentication
 
@@ -32,8 +33,9 @@ The host is Orchard Core (multi-tenant shells, ASP.NET Core Identity, Data Prote
 | `v5.0.0-6.3.4` Consistent strength on every pathway | Partly proven: the two-factor handler runs on every sign-in; delegated sign-in into child tenants refuses a password-only session | `CrestApps.OrchardCore.TenantHierarchy.IntegrationTests.SecurityFlowTests.OpenChild_WhenThePolicyRequiresTwoFactor_AndTheUserSignedInWithAPassword_IsRefused` |
 | `v5.0.0-6.5.1` One-time codes used once, `v5.0.0-6.5.5` code lifetime, `v5.0.0-6.6.3` code attempts limited | Proven for e-mail sign-in codes | `CrestApps.OrchardCore.Tests.Customers.EmailSignInCodesTests.TheRightCodeWorksOnce`, `CrestApps.OrchardCore.Tests.Customers.EmailSignInCodesTests.ACodeExpiresAfterTenMinutes`, `CrestApps.OrchardCore.Tests.Customers.EmailSignInCodesTests.FiveWrongTriesUseTheCodeUp` |
 | `v5.0.0-6.6.2` A code is bound to its request | Proven | `CrestApps.OrchardCore.Tests.Customers.EmailSignInCodesTests.ACodeIsForItsEmailAndTenantOnly` |
-| `v5.0.0-6.3.1` Credential stuffing and brute force | Orchard Core lockout and sign-in rate limits; secret attempts limited | `CrestApps.OrchardCore.Tests.Core.Security.SecretAttemptLimiterTests.BeginAttemptAsync_TriesSentTogether_LetNoMoreThanTheLimitThrough_AndLockNobodyOut`; Orchard Core's own lockout is unproven here, see below |
-| `v5.0.0-6.2.1` to `v5.0.0-6.2.12` Password rules | Orchard Core Identity options | Unproven, see below |
+| `v5.0.0-6.3.1` Credential stuffing and brute force | Proven: the `Psa` recipe allows 5 wrong passwords in a row and locks the account for 15 minutes on the next one (Session Policy, Passwords and Lockout; Orchard Core's user store counts one behind Identity, so the lock comes on the sixth); sign-in rate limits; secret attempts limited | `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.ThePsaTenant_RefusesAShortPassword_AndLocksAnAccountAfterRepeatedFailedSignIns`, `CrestApps.OrchardCore.Tests.Core.Security.SecretAttemptLimiterTests.BeginAttemptAsync_TriesSentTogether_LetNoMoreThanTheLimitThrough_AndLockNobodyOut` |
+| `v5.0.0-6.2.1` Password length | Proven: the `Psa` recipe asks for 10 characters and 4 different ones (Session Policy, Passwords and Lockout; never below Identity's defaults), with Identity's default composition rules | `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.PsaRecipe_SetsPasswordAndLockoutRules_ThatIdentityApplies`, `CrestApps.OrchardCore.Tests.Psa.PsaModuleTests.ThePasswordPolicy_NeverLowersIdentitysDefaults`, `CrestApps.OrchardCore.Psa.IntegrationTests.SessionPolicyTests.ThePsaTenant_RefusesAShortPassword_AndLocksAnAccountAfterRepeatedFailedSignIns` |
+| `v5.0.0-6.2.2` to `v5.0.0-6.2.12` Other password rules | Orchard Core Identity (change, paste, breached-password checks) | Unproven, see below |
 | `v5.0.0-6.4.3` Password reset does not bypass MFA | Orchard Core | Unproven, see below |
 
 ## V7 Session management
@@ -114,6 +116,7 @@ The host is Orchard Core (multi-tenant shells, ASP.NET Core Identity, Data Prote
 | Requirement | Status | Proof |
 | --- | --- | --- |
 | `v5.0.0-2.4.1` Anti-automation on anonymous endpoints | Proven for the ticket portal, the web form, and the RMM and accounting webhooks | `CrestApps.OrchardCore.Tests.Tickets.TicketPortalControllerTests.TheFeaturesWithAnonymousPosts_TurnOnRateLimits_SoTheirLimitsAlwaysApply`, `CrestApps.OrchardCore.Tests.PublicForms.TicketFormRateLimitTests.AVisitor_IsHeldToFiveRequestsInTenMinutes_ByTheFormsRateLimitsGroup`, `CrestApps.OrchardCore.Tests.Psa.PsaWebhookRateLimitTests` |
+| `v5.0.0-9.2.1` Old provider deliveries refused | Proven: a delivery that carries its event time is refused outside the inbox's freshness window (`ProviderWebhookInboxOptions.MaxDeliveryAgeHours`, 72 by default and never past the tombstones; `MaxClockSkewMinutes`, 5) | `CrestApps.OrchardCore.Tests.Modules.Webhooks.ProviderWebhookInboxFreshnessTests` |
 | `v5.0.0-2.3.3` All-or-nothing processing of webhook deliveries | Proven | `CrestApps.OrchardCore.Tests.Modules.ContactCenter.ProviderWebhookInboxTests.AcceptAsync_WhenDeliveryIsNew_CommitsPendingMessageBeforeReturning`, `CrestApps.OrchardCore.Tests.Architecture.ProviderWriteIdempotencyArchitectureTests.EveryWebhookInboxHandler_HasATestThatDeliversTheSameEventTwice` |
 
 ## V15 Secure coding and architecture
@@ -142,8 +145,7 @@ The host is Orchard Core (multi-tenant shells, ASP.NET Core Identity, Data Prote
 
 | Requirement | Why | Plan |
 | --- | --- | --- |
-| `v5.0.0-3.3.1`, `v5.0.0-3.3.2`, `v5.0.0-3.3.4`, `v5.0.0-3.4.1`, `v5.0.0-3.4.3` to `v5.0.0-3.4.6` | Cookie flags and security headers come from Orchard Core and host configuration; no test reads a PSA tenant's responses | Add an integration test in `CrestApps.OrchardCore.Psa.IntegrationTests` that requests the sign-in page and a portal page and asserts the cookie flags and headers; the penetration test checks them live |
-| `v5.0.0-6.2.x`, `v5.0.0-6.3.1`, `v5.0.0-6.4.3`, `v5.0.0-11.4.2` | Password rules, lockout, reset and hashing are Orchard Core's; the `Psa` recipe sets no login settings | Set the login and password settings in the `Psa` recipe and assert them in `PsaModuleTests`; rely on Orchard Core's own tests for hashing |
+| `v5.0.0-6.2.2` to `v5.0.0-6.2.12`, `v5.0.0-6.4.3`, `v5.0.0-11.4.2` | Password change, breached-password checks, reset and hashing are Orchard Core's and ASP.NET Core Identity's | Rely on their own tests; a breached-password check would be an `IPasswordValidator` follow-up |
 | `v5.0.0-7.4.1`, `v5.0.0-7.4.2` | Orchard Core signs out and checks the security stamp; no PSA test | Integration test: disable a signed-in user, the next request needs sign-in |
 | `v5.0.0-1.5.2` | No test asserts that no type names are read from input | Architecture test that forbids `TypeNameHandling` and `JsonDerivedType` on types bound from requests |
 | `v5.0.0-5.2.1` per-file size | The attachment policy has a size limit, untested | Add `AFileOverTheSizeLimit_IsRefused` to `AttachmentTests` |

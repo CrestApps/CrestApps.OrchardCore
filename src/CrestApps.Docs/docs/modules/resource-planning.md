@@ -102,3 +102,7 @@ Bookings of a work role nobody fills yet are seen by anyone who may see plans. T
 | Workflow events | Capacity Profile Changed, Allocation Booked, Allocation Changed, Allocation Released, Allocation Deleted, Overallocation Detected |
 | Workflow tasks | Set Capacity Contract, Book Allocation, Move Allocation, Confirm Allocation, Release Allocation |
 | Report data source | **Resource Planning**: **Allocations** (indexed, scoped) and **Capacity by day** (one row per person and day: capacity, demand, confirmed hours, utilization, over capacity; at most 92 days, the next four weeks by default) |
+
+## Audit Trail
+
+With Orchard Core's Audit Trail on, the **Resource planning** category records allocations booked (with an override's reason), changed (with what changed), released and removed.

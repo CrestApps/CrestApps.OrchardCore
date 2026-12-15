@@ -31,6 +31,9 @@ public enum RmmWebhookReceiptStatus
 
     /// <summary>The inbox could not store it; the tool should send it again.</summary>
     Unavailable,
+
+    /// <summary>The alert happened outside the inbox's freshness window, so the webhook was refused as a replay.</summary>
+    Stale,
 }
 
 /// <summary>
@@ -110,6 +113,9 @@ public sealed class RmmWebhookReceiver
                     DeliveryId = connection.ItemId + ":" + (provider.DeliveryId(body) ?? Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(body ?? string.Empty)))),
                     HandlerName = RmmConstants.WebhookHandlerName,
                     Payload = RmmWebhookEnvelope.Write(connection.ItemId, body),
+
+                    // The signed alert time, so a replayed webhook older than the inbox's freshness window is refused.
+                    OccurredUtc = provider.ReadWebhook(body ?? string.Empty)?.OccurredUtc,
                 },
                 cancellationToken);
 
@@ -117,6 +123,7 @@ public sealed class RmmWebhookReceiver
             {
                 ProviderWebhookInboxAcceptanceStatus.Accepted => new RmmWebhookReceipt(RmmWebhookReceiptStatus.Accepted, acceptance.MessageId),
                 ProviderWebhookInboxAcceptanceStatus.Duplicate => new RmmWebhookReceipt(RmmWebhookReceiptStatus.Duplicate),
+                ProviderWebhookInboxAcceptanceStatus.Stale => new RmmWebhookReceipt(RmmWebhookReceiptStatus.Stale),
                 _ => new RmmWebhookReceipt(RmmWebhookReceiptStatus.Unavailable),
             };
         }

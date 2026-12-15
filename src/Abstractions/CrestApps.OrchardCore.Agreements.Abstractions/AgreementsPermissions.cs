@@ -14,9 +14,16 @@ public static class AgreementsPermissions
     public static readonly Permission ManageAgreements = new("ManageAgreements", LocalizationSource.Create("Manage agreements with accounts", typeof(AgreementsPermissions)));
 
     /// <summary>
-    /// Lets a user see agreements and their hours.
+    /// Lets a user see the agreements of every account and their hours.
     /// </summary>
     public static readonly Permission ViewAgreements = new("ViewAgreements", LocalizationSource.Create("View agreements with accounts and their hours", typeof(AgreementsPermissions)), [ManageAgreements]);
+
+    /// <summary>
+    /// Lets a user see the agreements, and their hours, of the accounts they look after: those whose account team names
+    /// them as the account manager or one of the team (plan 16.2, "my accounts"). <see cref="ViewAgreements"/> implies it
+    /// for every account.
+    /// </summary>
+    public static readonly Permission ViewAccountAgreements = new("ViewAccountAgreements", LocalizationSource.Create("View agreements of the accounts one looks after", typeof(AgreementsPermissions)), [ViewAgreements]);
 
     /// <summary>
     /// Lets a user manage the agreement types new agreements are made from.

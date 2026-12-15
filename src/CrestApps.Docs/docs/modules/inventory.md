@@ -378,3 +378,7 @@ A `TrackedUnit` (`Inventory` collection, concurrency-checked, `TrackedUnitIndex`
 The serial number page shows its details, its history and, to those with `ManageInventory`, **Issue** (to a customer). Workflow events: **Serial Number Received**, **Updated** and **Issued**, **Stock Held** and **Stock Hold Released**; task **Issue Stock**. The `TrackedUnits` (`Units` list) and `StockHolds` (`Holds` list, held through the inventory service so only what isn't held yet is held) recipe and deployment steps import and export them; the **Serial numbers and lots** data set reads them, and **Stock reservations** gains `Demand`.
 
 With **Assets** on, `AssetDeliveryObserver` makes each serialized unit issued to a customer into an asset of the product's asset type: `OwnerKind` `Account`, the serial number, the product, `Active`, `Deployed`, installed on the day (in the site's time zone), with the external key `Inventory` and the unit's id, so delivering again never makes a second asset. The asset is linked to the requisition with the record link kind `ProcuredBy` (inverse `Procured`). A product without an asset type makes no asset.
+
+## Audit Trail
+
+With Orchard Core's Audit Trail on, the **Inventory** category records purchase requisitions and purchase orders added, changed and removed, and each change of their status. Purchase Orders and Requisitions each register their part with their feature. Other code can hear about purchase orders through `IPurchaseOrderObserver`.

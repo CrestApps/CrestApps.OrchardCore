@@ -52,7 +52,7 @@ Stock items, levels, movements and reservations; stock locations; purchase requi
 | INV-T5 | Tampering | Requisitions are aggregated into orders twice | Aggregation by supplier once | `CrestApps.OrchardCore.Tests.Inventory.PurchaseRequisitionTests.Requisitions_AggregateIntoPurchaseOrders_BySupplier_Once` |
 | INV-T6 | Tampering | A stock CSV opened in a spreadsheet runs a formula | Cells that start like a formula are guarded | `CrestApps.OrchardCore.Tests.Regression.CsvFormulaInjectionTests.StockCsv_GuardsATitleThatStartsLikeAFormula_AndStillReadsTheCounts` |
 | INV-T7 | Tampering | A license gets more assets than seats | Refused | `CrestApps.OrchardCore.Tests.Assets.AssetLifecycleTests.License_RefusesMoreAssetsThanSeats` |
-| INV-R1 | Repudiation | Who adjusted stock or approved a purchase order is unknown | Stock movements record who and why; purchase orders keep audited fields. No Audit Trail event | **Open risk** (G6) |
+| INV-R1 | Repudiation | Who adjusted stock or approved a purchase order is unknown | Stock movements record who and why; purchase requisitions and orders are Audit Trail events (added, changed, removed, each status change, as the user) | **Partly mitigated** (G6): `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.PurchaseRequisitionsAndOrders_RecordAddChangeRemove_AndAStatusChangeAsItsOwnEvent`; stock adjustments stay in the stock ledger only |
 | INV-I1 | Information disclosure | A requester reads other people's requisitions | Requesters see only their own | `CrestApps.OrchardCore.Tests.Inventory.PurchaseRequisitionTests.Requester_SeesOnlyTheirOwnRequisitions` |
 | INV-I2 | Information disclosure | Inventory data sets reach a user without View Inventory, or a run without a user | Nothing is exposed | `CrestApps.OrchardCore.Tests.Inventory.InventoryReportDataSourceTests.WithoutViewInventory_NothingIsExposed`, `CrestApps.OrchardCore.Tests.Inventory.InventoryReportDataSourceTests.WithoutAUser_NothingIsExposed` |
 | INV-D1 | Denial of service | A PSA tenant with inventory exposes a storefront | Inventory runs without a storefront | `CrestApps.OrchardCore.Psa.IntegrationTests.InventoryWithoutStorefrontTests.PsaTenant_WithInventory_HasNoStorefront` |
@@ -60,5 +60,5 @@ Stock items, levels, movements and reservations; stock locations; purchase requi
 
 ## Gaps and follow-ups
 
-- **INV-R1 (G6):** Audit Trail events for stock adjustments above a threshold, purchase-order approval and cancellation.
+- **INV-R1:** Audit Trail events for stock adjustments above a threshold.
 - Procurement is not scoped by account (purchasing is internal); no account isolation probe is needed. Suppliers are accounts, so the account isolation of the portal does not apply to them.

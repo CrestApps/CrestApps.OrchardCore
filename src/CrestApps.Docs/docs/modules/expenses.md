@@ -79,3 +79,7 @@ The **Expenses** report data source has **Expense reports** (scoped like the pag
 - `IExpenseObserver`: hear a report submitted, approved, rejected or reimbursed, after the save.
 - `IExpensePolicyEvaluator`: replace how expenses are checked.
 - `IExpenseReportService`: create, change, submit, decide and reimburse reports from code.
+
+## Audit Trail
+
+With Orchard Core's Audit Trail on, the **Expenses** category records expense reports added, changed and removed, and each submission, approval, rejection and reimbursement.

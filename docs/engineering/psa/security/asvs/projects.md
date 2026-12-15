@@ -13,9 +13,8 @@ WP16-T02. Module: `CrestApps.OrchardCore.Projects` (projects, phases, tasks, boa
 | `v5.0.0-8.2.3` Field-level access (costs and margins never on the portal) | Proven | `CrestApps.OrchardCore.Psa.IntegrationTests.PortalSectionsTests.PortalSections_ShowTheUsersAccountOnly_AndNoInternalFigures` |
 | `v5.0.0-15.2.2` Resource-demanding work (scheduling large projects) | Proven | `CrestApps.OrchardCore.Psa.IntegrationTests.ProjectsWorkflowTests.Recalculate_2000Tasks_OnTheDatabase` |
 | `v5.0.0-5.x` File handling | Platform (attachments) | [platform.md](platform.md#v5-file-handling-attachments) |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Project changes in the Audit Trail | Proven: added, changed (with the budget), removed, status changes, baselines and change orders (gap G6); capacity overrides are allocation events (see [resource-planning.md](resource-planning.md)) | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.Projects_RecordAddChangeRemoveAndStatus_WithTheBudget` |
 
 ## Unproven
 
-| Requirement | Plan |
-| --- | --- |
-| `v5.0.0-16.3.x` budget changes, closing and capacity overrides not in the Audit Trail | Audit Trail event provider for Projects (gap G6) |
+None.

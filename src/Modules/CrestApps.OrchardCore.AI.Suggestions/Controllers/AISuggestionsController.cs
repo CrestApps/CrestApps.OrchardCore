@@ -17,6 +17,7 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
+using OrchardCore.RateLimits;
 using OrchardCore.Routing;
 using OrchardCore.Users;
 
@@ -182,6 +183,7 @@ public sealed class AISuggestionsController : Controller
     /// <param name="values">Extra values the kind reads, such as a day.</param>
     [HttpPost]
     [Admin("ai/suggestions/suggest", "AISuggestionsSuggest")]
+    [RateLimitGroup(RateLimitsStartup.SuggestGroup)]
     public async Task<IActionResult> Suggest(string kind, string id, Dictionary<string, string> values)
     {
         if (KindOf(kind) is not { } suggestionKind || string.IsNullOrEmpty(id))

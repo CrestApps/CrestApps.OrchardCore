@@ -336,6 +336,9 @@ internal sealed class FakeRmmProvider : IRmmProvider
             ExternalDeviceId = parts[2],
             ExternalOrganizationId = string.IsNullOrEmpty(parts[3]) ? null : parts[3],
             Title = parts[4],
+
+            // A sixth part is the alert's time, as a tool that signs one sends it.
+            OccurredUtc = parts.Length > 5 ? DateTime.Parse(parts[5], System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal) : null,
         };
     }
 

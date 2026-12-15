@@ -1,6 +1,8 @@
 @using CrestApps.OrchardCore.Core.Models
 
+@using Microsoft.AspNetCore.Authorization
 @model ListCatalogEntryViewModel
+@inject IAuthorizationService AuthorizationService
 
 <zone Name="Title">
     <breadcrumb name="AgreementsIndex" title="@T["Agreements"]" />
@@ -18,9 +20,12 @@
                         <button type="submit" name="submit.Filter" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                <div class="col-auto">
-                    <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Agreement"]</a>
-                </div>
+                @if (await AuthorizationService.AuthorizeAsync(User, AgreementsPermissions.ManageAgreements))
+                {
+                    <div class="col-auto">
+                        <a class="btn btn-secondary create" role="button" asp-action="Create">@T["Add Agreement"]</a>
+                    </div>
+                }
             </div>
         </div>
     </div>

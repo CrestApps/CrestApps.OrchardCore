@@ -83,3 +83,7 @@ Recipe and deployment steps: `ProjectTypes`, `ProjectTemplates`, `Projects` (wit
 Workflow events: Project Created, Updated, Deleted, Status Changed and Closed; Project Task Created, Updated, Deleted, Status Changed and Rescheduled; Milestone Achieved; Budget Threshold Reached; Baseline Captured; Change Order Changed and Approved; Project Type Changed; Project Template Changed. Tasks: Change Project Status, Recalculate Project Schedule, Add Project Task, Set Project Task Status, Achieve Milestone, Capture Baseline, Submit Change Order, Decide Change Order, Create Project From Template, Set Project Type Active, Set Project Template Active.
 
 The **Projects** report data source has the data sets **Projects**, **Project tasks**, **Change orders** and **Project budgets**; the budgets need `ViewProjectFinancials`, and every data set reads only the projects the reader may see.
+
+## Audit Trail
+
+With Orchard Core's Audit Trail on, the **Projects** category records projects added, changed (with the budget) and removed, status changes, baselines captured and change orders changed, as the person who made them.

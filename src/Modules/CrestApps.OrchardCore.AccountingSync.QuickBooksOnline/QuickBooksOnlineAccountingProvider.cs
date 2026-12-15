@@ -260,7 +260,9 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider
 
                 if (kind is not null)
                 {
-                    changes.Add(new AccountingWebhookChange(kind, id, entity["lastUpdated"]?.GetValue<string>() ?? operation));
+                    var lastUpdated = entity["lastUpdated"]?.GetValue<string>();
+
+                    changes.Add(new AccountingWebhookChange(kind, id, lastUpdated ?? operation) { OccurredUtc = AccountingWebhookTimes.Parse(lastUpdated) });
                 }
             }
         }

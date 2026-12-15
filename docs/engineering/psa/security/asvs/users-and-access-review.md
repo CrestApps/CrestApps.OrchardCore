@@ -13,10 +13,10 @@ WP16-T02. Module: `CrestApps.OrchardCore.Users` (the Session Policy feature and,
 | `v5.0.0-14.2.4`, `v5.0.0-15.3.1` No secret in the review (no hash, stamp, token or authenticator key) | Proven | `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.Reviewer_ReadsEveryUser_WithRolesGrantsAndLastSignIn_AndNoSecret` |
 | `v5.0.0-16.1.1` Inventory of who has access | Proven | `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.RolePermissions_ListEachGrantedPermission_AndTheAdministratorGrantsEverything`, `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.Reviewer_ReadsUsersPastOnePage` |
 | `v5.0.0-16.3.1` Last sign-in from the Audit Trail | Proven | `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.Reviewer_ReadsEveryUser_WithRolesGrantsAndLastSignIn_AndNoSecret`, `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.WithoutTheAuditTrail_TheLastSignInIsEmpty`, `CrestApps.OrchardCore.Tests.Users.AccessReviewDataSourceTests.TheFeature_RegistersTheDataSource_AndTheAuditTrailSignIns` |
+| `v5.0.0-16.3.x` Role, permission, feature and settings changes in the Audit Trail | Proven: with the Access Review and the Audit Trail on, a role added, changed (with the permissions it grants) or removed, a feature turned on or off, and a valid save of a site settings group are recorded as the user (gap G7). Settings a recipe or code writes without the settings editor are not recorded | `CrestApps.OrchardCore.Tests.Users.SecurityConfigurationAuditTrailTests` |
 
 ## Unproven
 
 | Requirement | Plan |
 | --- | --- |
 | `v5.0.0-7.4.3`, `v5.0.0-7.5.2` users list and end their own sessions on a PSA tenant | Orchard Core has no session list; sign-out everywhere exists only with tenant hierarchy. Follow-up: a "sign out other sessions" action that rotates the security stamp |
-| `v5.0.0-16.3.x` role and permission changes not in the Audit Trail | Gap G7 |

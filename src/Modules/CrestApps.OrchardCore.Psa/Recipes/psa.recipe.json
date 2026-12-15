@@ -46,6 +46,7 @@
         "OrchardCore.Notifications",
         "OrchardCore.AuditTrail",
         "OrchardCore.Users.AuditTrail",
+        "OrchardCore.Security",
         "TheAdmin",
         "TheTheme",
         "CrestApps.OrchardCore.Accounts",
@@ -120,6 +121,15 @@
       "AuditTrailTrimmingSettings": {
         "RetentionDays": 400
       },
+      "SecuritySettings": {
+        "ContentSecurityPolicy": {
+          "frame-ancestors": "'self'",
+          "base-uri": "'self'",
+          "object-src": "'none'"
+        },
+        "ContentTypeOptions": "nosniff",
+        "ReferrerPolicy": "no-referrer"
+      },
       "BillingReviewSettings": {
         "DefaultGroupingPolicy": "Agreement",
         "DefaultCutOffDays": 0
@@ -127,6 +137,10 @@
       "SessionPolicySettings": {
         "IdleMinutes": 30,
         "AbsoluteHours": 12,
+        "PasswordMinLength": 10,
+        "PasswordMinUniqueChars": 4,
+        "MaxFailedSignIns": 5,
+        "LockoutMinutes": 15,
         "TwoFactorPermissions": [
           "ManageRates",
           "ViewCostRates",
@@ -532,7 +546,7 @@
         {
           "Name": "Account Manager",
           "Description": "Looks after accounts: their records, tickets and rates.",
-          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling", "AccessAdminDashboard", "ViewAgreements", "ViewPsaAnalytics" ]
+          "Permissions": [ "AccessAdminPanel", "ListContent", "ViewContent", "EditContent", "PublishContent", "ViewAllTickets", "ViewTicketReports", "ViewBillRates", "SubmitExpenses", "ReviewBilling", "AccessAdminDashboard", "ViewAccountAgreements", "ViewAccountInvoices", "ViewPsaAnalytics" ]
         },
         {
           "Name": "Sales",

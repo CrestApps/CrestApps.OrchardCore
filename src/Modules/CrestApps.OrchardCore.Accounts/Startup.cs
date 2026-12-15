@@ -223,6 +223,10 @@ public sealed class TeamStartup : StartupBase
         // Notices addressed to "the account manager" or "the account team" go to the users of these staff members.
         services.TryAddScoped<IAccountTeamResolver, AccountTeamResolver>();
 
+        // "My accounts" of the record families scoped by account (plan 16.2): the accounts a member of staff looks after.
+        services.AddIndexProvider<AccountTeamIndexProvider>();
+        services.TryAddScoped<IAccountScopeService, AccountScopeService>();
+
         services.AddDataMigration<AccountTeamMigrations>();
     }
 }

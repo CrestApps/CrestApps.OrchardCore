@@ -26,6 +26,7 @@ public sealed partial class IndexDeclarationArchitectureTests
     {
         "AccountEmailDomainIndex",
         "AccountMemberIndex",
+        "AccountTeamIndex",
         "AgentAllowedQueueIndex",
         "AgentQueueMembershipIndex",
         "AgreementCoverageIndex",

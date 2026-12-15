@@ -15,11 +15,10 @@ ASVS 5.0 has no chapter for model output. The rows below map the nearest require
 | `v5.0.0-8.2.2` Accepting writes only what the user may write | Proven | `CrestApps.OrchardCore.Tests.AISuggestions.Evaluation.TimeEntryEvaluationTests.Accept_LogsTheEntries_OnlyForWhoseDayItIs` |
 | `v5.0.0-14.2.3` Sensitive data not sent to third parties | Proven: secrets removed before the model reads the input; customer terms removed from drafted articles | `CrestApps.OrchardCore.Tests.AISuggestions.AISuggestionGuardsTests.SuggestAsync_SendsTheModelTheInputWithoutItsSecrets`, `CrestApps.OrchardCore.Tests.AISuggestions.AISuggestionGuardsTests.RedactSecrets_RemovesPasswordsPinsAndCardNumbers`, `CrestApps.OrchardCore.Tests.AISuggestions.AISuggestionGuardsTests.RedactSecrets_KeepsWordsAndNumbersThatAreNotSecrets` |
 | Quality gates per kind | Proven | `CrestApps.OrchardCore.Tests.AISuggestions.Evaluation.TicketTriageEvaluationTests.TriageSet_PassesGatesAndHoldsBaseline`, `CrestApps.OrchardCore.Tests.AISuggestions.Evaluation.ArticleFromTicketEvaluationTests.ArticleSet_PassesGatesAndHoldsBaseline` |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Suggestion decisions in the Audit Trail | Proven: accepted, rejected, undone and applied on its own, as the person who decided, without the suggestion's text (gap G6) | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.AISuggestionDecisions_AreRecordedAsTheDecider_NeverWithTheSuggestionsText` |
+| `v5.0.0-2.4.1`, `v5.0.0-15.2.2` Suggestion requests limited per user | Proven: with Rate Limits on, each signed-in user may ask for 30 suggestions in ten minutes, whatever address they share (gap G13) | `CrestApps.OrchardCore.Tests.AISuggestions.AISuggestionRateLimitTests` |
+| `v5.0.0-16.5.2` Model failure path | Proven: a failing model gives a message and stores nothing (gap G13) | `CrestApps.OrchardCore.Tests.AISuggestions.AISuggestionModelFailureTests.AModelThatFails_GivesAMessage_AndStoresNothing` |
 
 ## Unproven
 
-| Requirement | Plan |
-| --- | --- |
-| `v5.0.0-2.4.1`, `v5.0.0-15.2.2` no per-user limit on suggestion requests | Per-user rate-limit group (gap G13) |
-| `v5.0.0-16.5.2` model failure path | Test that a failing model gives a message and stores nothing (gap G13) |
-| `v5.0.0-16.3.x` accept, reject, undo and automatic application not in the Audit Trail | Audit Trail events (gap G6) |
+None.

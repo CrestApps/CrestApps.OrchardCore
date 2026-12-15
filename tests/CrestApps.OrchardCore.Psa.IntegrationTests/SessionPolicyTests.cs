@@ -51,6 +51,46 @@ public sealed class SessionPolicyTests
     }
 
     [Fact]
+    public async Task ThePsaTenant_RefusesAShortPassword_AndLocksAnAccountAfterRepeatedFailedSignIns()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync();
+
+        // Act: Identity's rules on the tenant, and a new user with a nine-character password that meets the rest.
+        var (password, lockout, refused, lockedAfterFive, lockedAfterSix) = await _host.InTenantAsync(tenant, async services =>
+        {
+            var options = services.GetRequiredService<IOptions<IdentityOptions>>().Value;
+            var users = services.GetRequiredService<UserManager<IUser>>();
+            var result = await users.CreateAsync(new User { UserName = "shorty", Email = "shorty@example.com", EmailConfirmed = true }, "Passw0rd!");
+
+            // Wrong passwords counted as the sign-in page counts them. Orchard Core's user store returns the count from
+            // before its increment, so Identity locks the account on the failure after MaxFailedAccessAttempts.
+            var user = new User { UserName = "locky", Email = "locky@example.com", EmailConfirmed = true };
+            Assert.True((await users.CreateAsync(user, PsaTestHost.AdminPassword)).Succeeded);
+
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                await users.AccessFailedAsync(user);
+            }
+
+            var afterFive = await users.IsLockedOutAsync(user);
+            await users.AccessFailedAsync(user);
+
+            return (options.Password, options.Lockout, result.Errors.Select(error => error.Code).ToArray(), afterFive, await users.IsLockedOutAsync(user));
+        });
+
+        // Assert
+        Assert.Equal(10, password.RequiredLength);
+        Assert.Equal(4, password.RequiredUniqueChars);
+        Assert.Contains(nameof(IdentityErrorDescriber.PasswordTooShort), refused);
+        Assert.Equal(5, lockout.MaxFailedAccessAttempts);
+        Assert.Equal(TimeSpan.FromMinutes(15), lockout.DefaultLockoutTimeSpan);
+        Assert.True(lockout.AllowedForNewUsers);
+        Assert.False(lockedAfterFive);
+        Assert.True(lockedAfterSix);
+    }
+
+    [Fact]
     public async Task IssuedThirteenHoursAgo_RequiresSignIn()
     {
         // Arrange

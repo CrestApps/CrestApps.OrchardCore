@@ -20,7 +20,7 @@ namespace CrestApps.OrchardCore.Agreements.Reports;
 /// One row per entitlement of each agreement in force or paused, with its balance in the period that holds today in the
 /// agreement's time zone: the allowance, what was carried in, bought and used, what is left, the overage and the share
 /// used. Hours, incidents and units are counted, never priced, so it needs only
-/// <see cref="AgreementsPermissions.ViewAgreements"/>.
+/// <see cref="AgreementsPermissions.ViewAccountAgreements"/>, and holds the agreements of the accounts its reader may see.
 /// </summary>
 public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow>, IAgreementsReportDataSet
 {
@@ -35,6 +35,7 @@ public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow
     private readonly IAuthorizationService _authorizationService;
     private readonly IAgreementBalanceService _balances;
     private readonly IClock _clock;
+    private readonly IAgreementAccessService _access;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AgreementBalancesDataSet"/> class.
@@ -44,6 +45,7 @@ public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow
         IAuthorizationService authorizationService,
         IAgreementBalanceService balances,
         IClock clock,
+        IAgreementAccessService access,
         IStringLocalizer<AgreementBalancesDataSet> stringLocalizer)
         : base(new DataSetDescriptor(
             DataSetName,
@@ -54,6 +56,7 @@ public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow
         _authorizationService = authorizationService;
         _balances = balances;
         _clock = clock;
+        _access = access;
 
         var S = stringLocalizer;
         var agreement = S["Agreement"].Value;
@@ -89,7 +92,7 @@ public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow
 
     /// <inheritdoc/>
     public override async Task<bool> CanReadAsync(DataSourceContext context, CancellationToken cancellationToken = default)
-        => context?.User is not null && await _authorizationService.AuthorizeAsync(context.User, AgreementsPermissions.ViewAgreements);
+        => context?.User is not null && await _authorizationService.AuthorizeAsync(context.User, AgreementsPermissions.ViewAccountAgreements);
 
     /// <inheritdoc/>
     protected override async IAsyncEnumerable<AgreementBalanceRow> LoadAsync(DataSourceQuery query, [EnumeratorCancellation] CancellationToken cancellationToken)
@@ -110,9 +113,15 @@ public sealed class AgreementBalancesDataSet : RecordDataSet<AgreementBalanceRow
             yield break;
         }
 
+        // Only the agreements of the accounts the reader may see.
+        if (await AgreementReportScope.RestrictAgreementsAsync(_access, query.Context, cancellationToken) is not { } scope)
+        {
+            yield break;
+        }
+
         IQueryIndex<AgreementIndex> Filter(IQueryIndex<AgreementIndex> rows)
         {
-            rows = rows.Where(index => index.Status.IsIn(_inForce));
+            rows = scope(rows).Where(index => index.Status.IsIn(_inForce));
 
             if (agreementIds is not null)
             {
