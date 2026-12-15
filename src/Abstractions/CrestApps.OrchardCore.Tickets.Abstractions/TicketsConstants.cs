@@ -127,6 +127,11 @@ public static class TicketsConstants
         /// The escalation chains.
         /// </summary>
         public const string EscalationChains = "TicketEscalationChains";
+
+        /// <summary>
+        /// New tickets created through the ticket service, such as the sample tickets of a demo site.
+        /// </summary>
+        public const string NewTickets = "NewTickets";
     }
 
     /// <summary>

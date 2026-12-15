@@ -271,6 +271,7 @@ public sealed class RecipesStartup : StartupBase
         services.AddRecipeExecutionStep<TicketDesksRecipeStep>();
         services.AddRecipeExecutionStep<TicketViewsRecipeStep>();
         services.AddRecipeExecutionStep<TicketBoardsRecipeStep>();
+        services.AddRecipeExecutionStep<NewTicketsRecipeStep>();
     }
 }
 
@@ -305,6 +306,7 @@ public sealed class RecipesSchemaStartup : StartupBase
         services.AddScoped<IRecipeStep, TicketDesksRecipeStepSchema>();
         services.AddScoped<IRecipeStep, TicketViewsRecipeStepSchema>();
         services.AddScoped<IRecipeStep, TicketBoardsRecipeStepSchema>();
+        services.AddScoped<IRecipeStep, NewTicketsRecipeStepSchema>();
         services.AddDeploymentStepSchema<TicketStatusesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<TicketPrioritiesDeploymentStepSchema>();
         services.AddDeploymentStepSchema<TicketDesksDeploymentStepSchema>();

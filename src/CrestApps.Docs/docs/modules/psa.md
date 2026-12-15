@@ -31,6 +31,10 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - the asset types **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**;
 - [Content Transfer](./content-transfer.md), for the [migration toolkit](./psa-migration.md).
 
+## The PSA with Demo Data recipe
+
+The **PSA with Demo Data** setup recipe (`PsaDemo`, `Recipes/psa-demo.recipe.json`) is for trials and demos. It runs the Psa recipe and the CRM starter recipe (`OmnichannelCrmStarter`, for the `Contact` type) with the `recipes` step, then adds sample records: two staff users without a password, **sam.taylor** (technician) and **priya.patel** (project manager), with the `Users` step; four accounts with six contacts (content step), three active agreements with entitlements (`Agreements`), six open tickets created through the ticket service (`NewTickets`), two projects with five tasks (`Projects`, `ProjectTasks`), five time entries of the technician over the last days (`TimeTracker`) and two draft invoices (`Invoices`). Dates are worked out when the recipe runs (`[js: ...]` expressions), so the sample time and projects are recent on any day. The sample records use made-up names; start a real site from the Psa recipe.
+
 ## Role templates
 
 The recipe adds these roles, each holding only permissions that exist. Change them under **Access Control > Roles** to suit your team.

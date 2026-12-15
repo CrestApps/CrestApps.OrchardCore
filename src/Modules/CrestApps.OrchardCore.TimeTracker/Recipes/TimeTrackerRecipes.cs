@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -137,8 +138,10 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
             var stageName = Text(node, "stage");
             var user = string.IsNullOrWhiteSpace(userName) ? null : await _userManager.FindByNameAsync(userName);
             var stage = stages.FirstOrDefault(item => string.Equals(item.Name, stageName, StringComparison.OrdinalIgnoreCase));
+            var startUtc = Date(node, "startUtc");
+            var endUtc = Date(node, "endUtc");
 
-            if (user is null || stage is null || node["startUtc"] is null || node["endUtc"] is null)
+            if (user is null || stage is null || startUtc is null || endUtc is null)
             {
                 context.Errors.Add($"An entry in the TimeTracker step needs a user that exists ('{userName}'), a stage that exists ('{stageName}'), a startUtc and an endUtc.");
 
@@ -150,8 +153,8 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
                 UserId = await _userManager.GetUserIdAsync(user),
                 UserName = user.UserName,
                 StageId = stage.ItemId,
-                StartUtc = node["startUtc"].GetValue<DateTime>().ToUniversalTime(),
-                EndUtc = node["endUtc"].GetValue<DateTime>().ToUniversalTime(),
+                StartUtc = startUtc.Value.ToUniversalTime(),
+                EndUtc = endUtc.Value.ToUniversalTime(),
                 Source = Text(node, "source") ?? TimeTrackerConstants.Sources.Import,
                 Note = Text(node, "note"),
             };
@@ -191,6 +194,17 @@ internal sealed class TimeTrackerRecipeStep : NamedRecipeStepHandler
 
     private static string Text(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
+
+    // A date read from the recipe file is a JSON string the serializer turns into a date; one a recipe works out, such as
+    // [js: ...], is a plain string, so it is parsed as one.
+    private static DateTime? Date(JsonObject node, string name)
+        => node[name] is not JsonValue value
+            ? null
+            : value.TryGetValue<DateTime>(out var date)
+                ? date
+                : value.TryGetValue<string>(out var text) && DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out date)
+                    ? date
+                    : null;
 
     private static decimal? Number(JsonObject node, string name)
         => node[name] is JsonValue value && value.TryGetValue<decimal>(out var number) ? number : null;

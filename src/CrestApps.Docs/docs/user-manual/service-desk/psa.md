@@ -20,6 +20,10 @@ The **PSA** setup recipe starts a site for a managed service provider with a ser
 
 Choose the **PSA** recipe when you set up the site. Sign in as the administrator. Because the recipe asks people who manage rates, costs and security to sign in with two factors, you are asked to set up an authenticator app first.
 
+## Try it with sample data
+
+For a trial or a demo, choose the **PSA with Demo Data** recipe instead. It sets up the same site and adds made-up records to look around: four accounts with their contacts, agreements with included hours, open tickets, two projects with tasks, a few days of time and two draft invoices. It also adds two staff users, **sam.taylor** and **priya.patel**, who have no password and can't sign in until you set one. Start your real site from the **PSA** recipe.
+
 ## Follow the checklist
 
 Go to **Settings** → **PSA** and open **Get Started**. Each step opens the page that does it and shows a check mark once it is done:
