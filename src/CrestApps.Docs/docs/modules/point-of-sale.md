@@ -341,6 +341,8 @@ Content-Type: application/json
 
 ## Tips and payroll
 
+Two AI tools of the **Point of Sale** category let an assistant read and correct them: **List Register Shifts** (`listRegisterShifts`) lists shifts with their cash and difference, and **Declare Shift Tips** (`declareShiftTips`) declares a closed shift's `cardTips` and `cashTips`. They need the **AI Agent** feature and are given to an AI profile like any tool.
+
 A closed shift keeps the declared tips (`RegisterShift.CardTips`, `CashTips`); `PosShiftService.DeclareTipsAsync` corrects them from the shift page until payroll took them. With Pay Setup and Staff on, `PosTipsPayInputSource` (source kind `RegisterShift`) gives them to payroll for the staff member who opened the shift, card tips on `TIPS` and cash tips on `CTIPS`, and stamps the shift (`RegisterShiftPayroll`) when a run takes them.
 
 ## Web register
