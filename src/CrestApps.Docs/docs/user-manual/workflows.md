@@ -112,6 +112,8 @@ To retry a busy line after 15 minutes from a workflow:
 
 Every Power, Progressive or Preview call that rings out now sends the text. Use `"Busy"`, `"AnsweringMachine"` or `"Disconnected"` in the condition to text on those outcomes instead. For automated (AI) calls, use **Activity disposition applied** with `input("Data").Outcome == "NoAnswer"`.
 
+<YouTube video="messaging-campaign-routing" title="Video of naming the campaign on a workflow's text" start={86} end={137} />
+
 ### Example: text a customer from the agent's own number after a call
 
 **Find Agent Numbers** looks up the numbers an agent calls and texts from and writes them to the workflow: `{{ Workflow.Output.AgentPhoneNumber }}` and `{{ Workflow.Output.AgentSmsNumber }}`. They come from the Omnichannel Address whose **Agents who dial from this number** or **Agents who text from this number** lists the agent, or else from the [default numbers](contact-center-settings.md#default-numbers). The **User name** field takes Liquid, and a user identifier or email works too. Leave it empty to get the default numbers. The task ends in **NotFound** only when it finds neither number.

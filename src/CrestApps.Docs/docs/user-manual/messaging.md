@@ -52,11 +52,15 @@ Open **Messaging** → **Inbox**. The left side lists your customers, most recen
 | Control | What it does |
 | --- | --- |
 | **Search** | Narrows the conversation list. |
-| **Filter** (funnel button) | **All conversations**, **My conversations**, **Favorites** or **Unassigned**, each with a count; and a channel filter when you have more than one channel. |
-| **More filters** (at the bottom of the filter menu) | Narrows the list to the conversations **Assigned to** one person (supervisors only), owned by one **Queue**, or handed off from one **Campaign**. Pick from a list and the conversations update at once. The filters you applied show as chips under the buttons, and the funnel button turns blue; click a chip to remove its filter. |
+| **Filter** (funnel button) | **All Conversations**, **My Conversations**, **Favorites** or **Unassigned**, each with a count; and a channel filter when you have more than one channel. |
+| **More Filters** (at the bottom of the filter menu) | Narrows the list to the conversations **Assigned to** one person (supervisors only), owned by one **Queue**, or of one **Campaign**. Each list starts on its empty choice (*Anyone*, *Any queue*, *Any campaign*). **Campaign** lists only the campaigns that run on a messaging channel. Pick from a list and the conversations update at once. The filters you applied show as chips under the buttons, and the funnel button turns blue; click a chip to remove its filter. |
 | **Unread only** (envelope button) | Shows only the conversations nobody has read yet, within the filter and channel you picked; the list then says **Unread**. The conversation you open keeps its place in the list while you answer it. Click the button again to see every conversation. |
 | **Available** switch | *Accept routed conversations to your inbox.* Only used by queues set to routed distribution: new conversations are given only to agents who are available and have the inbox open. |
 | **New conversation** (pencil button) | Starts a conversation with a contact or a number. |
+
+<YouTube video="messaging-inbox-filters" title="Video overview of filtering the messaging inbox: the filter menu, Assigned to, Queue and Campaign, and who sees which filter" />
+
+<YouTube video="messaging-inbox-filters" title="Video of narrowing the list with Assigned to, Queue and Campaign" start={110} end={155} />
 
 Open a conversation to read the thread. At the top:
 
@@ -97,7 +101,9 @@ Browsing other admin pages does not count as being at the inbox: queues set to r
 
 The **Queue distribution** of a text entry point decides who is given a new conversation. With **Shared pool (claim to own)**, every agent of the queue sees it and the first to claim it owns it. With **Routed**, the conversation is pushed to one available agent whose inbox is open and who has the fewest conversations. If that agent does not pick it up within five minutes, it is routed to another agent; after two such re-routes it returns to the shared pool, so it is never lost.
 
-A conversation nobody owns, such as the reply to a text a workflow or a broadcast sent without naming an agent, is not handled by queue distribution. Your administrator can give those to an agent automatically with [routing rules](messaging-routing-rules.md). An agent is picked only while their **Available** switch, at the top of the inbox, is on and the **Inbox** is open.
+A conversation nobody owns, such as the reply to a text a workflow or a broadcast sent without naming an agent, is not handled by queue distribution. Your administrator can give those to an agent automatically with [routing rules](messaging-routing-rules.md). An agent is picked only while their **Available** switch, on the line under the search box at the right of the tab name, is on and the **Inbox** is open.
+
+<YouTube video="messaging-routing-rules" title="Video overview of messaging routing rules: adding a rule, when it applies, which conversations it takes, who gets it and seeing it work" />
 
 ### Send and receive attachments
 

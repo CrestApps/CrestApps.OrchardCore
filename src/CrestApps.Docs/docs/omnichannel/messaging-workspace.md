@@ -60,6 +60,8 @@ The screens are described in the [User Manual](../user-manual/messaging.md). Wha
 - **Notifications on every admin page.** On any admin page other than the inbox, a notice appears when a customer writes on a conversation the user can see, when a conversation is transferred to them, and when one is sent back to a queue they serve.
 - **Menu count.** **Messaging** → **Inbox** shows the unread open conversations assigned to the user, plus the unread open conversations nobody has taken yet in the queues they serve (in every queue, for a supervisor with `ViewAllMessagingConversations`). The parent **Messaging** item carries no number; its icon turns red while the count is above zero.
 
+<YouTube video="messaging-inbox-filters" title="Video overview of filtering the messaging inbox: the filter menu, Assigned to, Queue and Campaign, and who sees which filter" />
+
 Only users with `UseMessagingWorkspace` get the notices and the count. Unless they can view all conversations, that starts once they have opened the workspace for the first time: that visit creates their agent profile, which is what ties them to their queues. Listening from another admin page never counts as being at the workspace: routed distribution only pushes conversations to agents whose **Inbox** is open, so an agent who is merely browsing other pages is not handed new work. The standalone soft phone page shows no notices.
 
 Every notification the server sends is logged at the `Information` level (delivery receipts at `Debug`) with the event, the conversation and the groups it went to, so a missing notice can be traced. A notification with no one to go to, and a hub connection that can reach no group, are logged as warnings. A message on a conversation that no route assigned to an agent or queue goes only to users with `ViewAllMessagingConversations`; the log says so when that happens.
@@ -144,6 +146,8 @@ While an automated (AI) activity is handling a contact on an endpoint, the works
 The conversation also records the activity's campaign (`MessagingConversation.CampaignId`, indexed), which is what the inbox's **Campaign** filter reads. A later handoff from another campaign moves the conversation to that campaign. Conversations handed off before version 7 of the messaging migration have no campaign recorded.
 
 ## Routing rules
+
+<YouTube video="messaging-routing-rules" title="Video overview of messaging routing rules: adding a rule, when it applies, which conversations it takes, who gets it and seeing it work" />
 
 A conversation nobody owns waits in the inbox until someone claims it. That includes every conversation a workflow's **Send Text Message** task or a broadcast starts without naming an agent: when the contact replies, the reply lands in a conversation that belongs to nobody, and a lead can go cold before anyone notices. **Routing rules** give such conversations to an agent automatically.
 
