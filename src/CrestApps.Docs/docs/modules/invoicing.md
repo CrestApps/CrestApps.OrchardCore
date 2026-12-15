@@ -231,6 +231,10 @@ A refused command answers `409` with the code `invalid-state` and the reasons; a
 
 ## AI tools
 
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Invoicing Agent about invoices" start={211} end={258} />
+
+The four tools belong to the **Invoicing Agent**: tick it on the profile, and give the role **Access AI agent - Invoicing Agent**.
+
 With the AI feature on, `InvoicingAIToolsStartup` registers four tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab (they are not safe for anonymous visitors). Each acts as the signed-in user and answers *not allowed* without a signed-in user holding the permission:
 
 | Tool | Permission | What it does |

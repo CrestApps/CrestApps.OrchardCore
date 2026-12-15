@@ -308,6 +308,14 @@ Money given back is tracked beside the status, so everything that checks for a p
 
 An order holds lines, not money. The payment, its tax, the payment attempts and any refund belong to the checkout session the order names; the order keeps a record of each refund for its page.
 
+### Ask an assistant
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of asking the Orders Agent about orders" start={112} end={158} />
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of refunds and gift cards by chat" start={201} end={245} />
+
+The **Orders Agent** lists orders, says in plain words what holds one back and makes draft orders, and the **Payments Agent** previews refunds, makes gift cards and settles payments. Tick them on the profile; each needs its own **Access AI agent** permission. Ask which orders are paid but not shipped, or for a preview of a full refund; making a gift card asks you to click **Allow** first.
+
 ### Managing an order
 
 A user with `ManageOrders` manages an order from its page, through `OrderOperationsService`:

@@ -235,6 +235,12 @@ The **Customers API** feature (`CrestApps.OrchardCore.Customers.Api`) maps into 
 
 See [Commerce API](commerce-api.md) for the endpoints, the conventions they share, and how apps sign in, and [Headless commerce API](../user-manual/commerce/headless-api.md) in the User Manual for setting it up in the admin.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Customer Agent about a customer" start={121} end={164} />
+
+The **Customer Agent** shows a customer's profile, addresses and recent orders, adds an address, and handles privacy requests. Tick it on the profile; the role needs **Access AI agent - Customer Agent**.
+
 ## Admin
 
 **Commerce** → **Customers** lists customers, the most recently active first, with a search by name, company or email and filters for *Active*, *With an account*, *Guests*, *Businesses*, *Disabled* and *All customers*. **Add customer** creates one by hand, for example for an order taken by phone. Each customer opens an editor for their details, with their account, when they became a customer and when they were last active, and their address book (`customers/{customerId}/addresses/...`). An anonymized customer's addresses can't be edited.
