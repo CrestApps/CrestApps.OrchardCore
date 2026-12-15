@@ -27,11 +27,11 @@ It works with other features when they are on:
 | Feature on | What it adds |
 | --- | --- |
 | SignalR (`OrchardCore.SignalR`) | Open boards reload when any visit changes (`DispatchHub`); without it, they reload each minute. |
-| Workflows | The **Visit Assigned** and **Visit Status Changed** events. |
+| Workflows | The **Visit Assigned**, **Visit Status Changed** and **Visit At Risk** events. |
 | Skills | Work order types can need skills (with a lowest level) and certifications; the candidate finder checks them on the day. |
 | Fleet (`CrestApps.OrchardCore.Assets.Fleet`) | Work order types can need equipment (asset types); assigning books a free one on its Equipment calendar. |
 | SMS (`OrchardCore.Sms`), Email (`OrchardCore.Email`) | Customer notices, by text when the contact has a phone, else by email. |
-| CrestApps AI (`CrestApps.OrchardCore.AI`) | The field service [AI tools](#ai-tools). |
+| Orchard Core AI Agent (`CrestApps.OrchardCore.AI.Agent`) | The field service [AI tools](#ai-tools) and the **Dispatch Agent**. |
 | Data Pipelines (`OrchardCore.DataPipelines.Core`) | The **Field Service** report data source, with work orders and visits, and with Assets on, assets, meter readings and service history ([Reports and KPIs](#reports-and-kpis)). |
 | Scheduling (`CrestApps.OrchardCore.Scheduling`) | Appointment types that make work orders offer only the times a technician can take the job ([Booking capacity](#booking-capacity)). |
 | Inventory, with Technician Mobile | The technician app lists stock locations for parts used, the van the technician drives first (`IFieldStockSource`). |
@@ -91,6 +91,8 @@ Geo's territory page lists who serves a territory through `ITerritoryMemberSourc
 
 ## Workflow events
 
+<YouTube video="field-service-workflows-and-ai" title="Video of the visit events of a workflow" start={157} end={207} />
+
 | Event | Starts when | Input |
 | --- | --- | --- |
 | Visit Assigned | A visit is scheduled, reassigned or moved. | `PreviousStatus`, `Moved` |
@@ -98,6 +100,8 @@ Geo's territory page lists who serves a territory through `ITerritoryMemberSourc
 | Visit At Risk | A visit becomes at risk. | `Reason` |
 
 Each has `VisitId`, `Number`, `WorkOrderId`, `WorkOrderNumber`, `Status`, `LeadWorkerId`, `WorkerIds`, `StartUtc`, `EndUtc`, `ArrivalStartUtc` and `ArrivalEndUtc`.
+
+In the workflow editor the three events are cards of the **Dispatch** group of the **Activities** list. Only **Visit Status Changed** has settings, the **Statuses** it reacts to; **Visit Assigned** and **Visit At Risk** have none.
 
 ## Technician Mobile
 
@@ -195,7 +199,11 @@ They filter by the day they were made (or read), and by their id, type, worker, 
 
 ## AI tools
 
-With CrestApps AI on, these tools can be chosen for an AI profile, under **Field Service**. Every tool but the last runs as the signed-in user, with the same permission as the admin page. The work order tools `workOrderCreate`, `workOrderStatus` and `workOrderSummarize` belong to Work Orders, so they work without Dispatch; with Dispatch on, the status and the summary also list the work order's visits.
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of asking the Work Orders and Dispatch agents in the admin chat" />
+
+<YouTube video="field-service-workflows-and-ai" title="Video of the field service tools in an AI profile" start={207} end={294} />
+
+With the **Orchard Core AI Agent** feature (`CrestApps.OrchardCore.AI.Agent`) on, these tools can be chosen for an AI profile, under **Field Service**. Every tool but the last runs as the signed-in user, with the same permission as the admin page. The work order tools `workOrderCreate`, `workOrderStatus` and `workOrderSummarize` belong to Work Orders, so they work without Dispatch; with Dispatch on, the status and the summary also list the work order's visits.
 
 | Tool | Name | Permission | Does |
 | --- | --- | --- | --- |
@@ -206,6 +214,10 @@ With CrestApps AI on, these tools can be chosen for an AI profile, under **Field
 | Where is my technician | `dispatchWhereIsMyTechnician` | None | For an AI agent or voice line that talks to customers: the caller's visits from today, found by their own phone number (the last ten digits of the work order's contact phone) or their tracking link's token, with only the status, the arrival window, the ETA when on the way and the technician's first name. |
 
 Times are given and read in the dispatch time zone.
+
+The **Dispatch Agent** carries these tools together with the eight visit and board tools listed under [Dispatch administration tools](../ai/tools.md#dispatch-administration-tools): List visits, Get visit, Create visits, Update visit, Set visit status, Close visit, Get dispatch board and Get field service KPIs. Ticked on a profile, it lets the people of a role with **Access AI agent - Dispatch Agent** ask about the board, find a technician, give a visit to one, and propose a better day. Setting a visit's status asks the person to allow the action first.
+
+<YouTube video="field-service-ai-work-orders-and-dispatch-agents" title="Video of the Dispatch Agent planning a day" start={213} end={282} />
 
 ### The technician's own visits
 

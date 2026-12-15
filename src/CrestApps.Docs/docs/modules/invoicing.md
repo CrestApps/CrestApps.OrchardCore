@@ -231,7 +231,9 @@ A refused command answers `409` with the code `invalid-state` and the reasons; a
 
 ## AI tools
 
-With the **Orchard Core AI Agent** feature on, the Invoicing features register tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab, and four agents that carry them. Each tool acts as the signed-in user (read from `IUserAccessor`, which the chat hubs set), checks the permission of the page or button it stands for, and answers *not allowed* otherwise. Tools that delete, e-mail, issue or charge ask for approval.
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Invoicing Agent about invoices" start={211} end={258} />
+
+With the **Orchard Core AI Agent** feature on, the Invoicing features register tools in the **Invoicing** group, which administrators tick on an AI profile's Capabilities tab, and four agents that carry them: tick an agent on the profile, and give the role its permission, such as **Access AI agent - Invoicing Agent**. Each tool acts as the signed-in user (read from `IUserAccessor`, which the chat hubs set), checks the permission of the page or button it stands for, and answers *not allowed* otherwise. Tools that delete, e-mail, issue or charge ask for approval.
 
 | Tool | Permission | What it does |
 | --- | --- | --- |

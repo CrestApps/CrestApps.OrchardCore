@@ -88,6 +88,12 @@ When three of an agent's last five calls were rated poor, the dashboard raises a
 
 Alerts appear only while the dashboard is open: a supervisor who opens it later sees none. The cross on an alert (**Dismiss**) hides it in your browser only; reloading the page brings the dashboard back without it.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-contact-center" title="Video of asking the Contact Center Supervisor Agent" start={181} end={236} />
+
+The **Contact Center Supervisor Agent** gives a health check, the state of each agent, callbacks and shared voicemails, and recordings. Tick it on a supervisor's profile; the role needs **Access AI agent - Contact Center Supervisor Agent**. Freeing an agent asks you to click **Allow** first.
+
 ## Free agent
 
 <YouTube video="contact-center-dashboard-diagnostics" title="Video of Free agent for an agent stuck on work that is already over" start={231} end={281} />

@@ -284,6 +284,12 @@ A time that was taken, or a booking the customer already has, returns `409 Confl
 
 ## AI tools
 
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent working with appointments" start={187} end={231} />
+
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Visitor Help Agent letting a visitor book" start={282} end={311} />
+
+The **Calendar Agent** works with appointments for staff; the **Visitor Help Agent** lets a visitor who is not signed in find a time and book, so give the **Anonymous** role **Access AI agent - Visitor Help Agent**.
+
 The video shows the Scheduling tools in an AI profile:
 
 <YouTube video="scheduling-workflows-and-ai" title="Video of the Scheduling AI tools" start={78} end={123} />

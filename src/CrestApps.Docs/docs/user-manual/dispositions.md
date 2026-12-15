@@ -40,6 +40,12 @@ After it is saved, a disposition's name cannot be changed (the edit page says *T
 
 A disposition only appears on an activity's Complete page when the activity's subject flow has an action for it.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-crm-and-customer-service" title="Video of changing the setup by chat" start={176} end={218} />
+
+The **Omnichannel Setup Agent** lists campaigns and dispositions and adds a disposition. Tick it on the profile; the role needs **Access AI agent - Omnichannel Setup Agent**.
+
 ## Outcomes
 
 <YouTube video="contact-center-dispositions" title="Video of the outcomes the platform applies by itself" start={140} end={217} />

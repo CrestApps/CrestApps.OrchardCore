@@ -169,6 +169,12 @@ Records kept outside the content store name the account by its content item id: 
 transaction's parent reference (`ParentReferenceType` `AccountsConstants.ReferenceTypes.Account`, `ParentReferenceId`
 the account's id), which is indexed and read with `ITransactionStore.GetByParentReferenceAsync`.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking the Account Agent about an account" start={164} end={211} />
+
+The **Account Agent** gives an account's owner, members and locations, and adds a member. Tick it on the profile; the role needs **Access AI agent - Account Agent**.
+
 ## Account members
 
 <YouTube video="account-invitations" title="Video of inviting people to an account and accepting an invitation" />

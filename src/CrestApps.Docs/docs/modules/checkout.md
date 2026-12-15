@@ -210,6 +210,12 @@ Each use is a `CouponRedemption` in the coupon collection (`CouponRedemptionInde
 
 Applying codes is throttled per address (`IPaymentAttemptLimiter`, scope `coupon-code`), since short codes can be guessed.
 
+### Ask an assistant
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Marketing Agent for a coupon" start={214} end={255} />
+
+The **Marketing Agent** creates and looks at coupons in the chat. Tick it on the profile; the role needs **Access AI agent - Marketing Agent**. Ask it for a coupon with the code, the discount and the dates; it shows what it is about to do and waits for you to click **Allow**.
+
 ### Several codes and combining rules
 
 A checkout carries up to `CheckoutCoupon.MaxCodes` (5) codes in `CheckoutCoupon.Codes` (a session saved before that used `Code`, which `GetCodes()` still reads). `CouponCheckoutFlowDisplayDriver` adds a code on **Apply** and takes one off for the form action `remove-coupon:{code}` (`CheckoutConstants.FormActions.RemoveCouponPrefix`).

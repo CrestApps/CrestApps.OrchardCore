@@ -148,6 +148,34 @@ Each of these agents looks after one part of the site and carries at most 20 too
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
 | **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
 
+For field service, the **Work Orders**, **Dispatch** and **Field Service Setup** agents work in the admin chat: see [Work orders](../field-service/work-orders.md#ask-an-assistant) and [Dispatch](../field-service/dispatch.md#ask-an-assistant).
+
+Each of these videos gives an assistant the agents of one area and asks them for real work in the admin chat:
+
+- **Catalog**, **Inventory** and **Marketing**: ask about products, stock and coupons.
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of the Catalog, Inventory and Marketing agents" />
+
+- **Orders**, **Payments**, **Fulfillment** and **Bookings**: ask about orders, shipments, refunds and bookings.
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of the Orders, Payments, Fulfillment and Bookings agents" />
+
+- **Customer**, **Account**, **Invoicing**, **Transactions** and **Subscriptions**: ask about a customer, an account, invoices and balances.
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of the Customer, Account, Invoicing, Transactions and Subscriptions agents" />
+
+- **Calendar**, **Calendar Setup** and **Visitor Help**: find a free time, book it, set up calendars and let visitors book.
+
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar, Calendar Setup and Visitor Help agents" />
+
+- **CRM**, **Omnichannel Setup** and **Customer Service**: work the day's activities, change the setup, answer tickets and the inbox.
+
+<YouTube video="ai-agents-crm-and-customer-service" title="Video of the CRM, Omnichannel Setup and Customer Service agents" />
+
+- **Contact Center Setup**, **Contact Center Supervisor** and **Contact Center Workspace**: set up queues, supervise the floor and ask about your own status.
+
+<YouTube video="ai-agents-contact-center" title="Video of the Contact Center Setup, Supervisor and Workspace agents" />
+
 The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Agent** and **Calendar Agent** in the **New AI Profile** picker still work, but the agents above replace them.
 
 When you tick an agent on the **Capabilities** tab, the tools it already has leave the **Tools** list, and a note says how many are hidden. They are unticked, so they aren't saved as tools of their own: the agent brings them. Untick the agent and they show again, unticked. A tool you tick on its own, with no ticked agent that has it, works as before.

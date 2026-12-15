@@ -160,7 +160,7 @@ The `TaxationPart` lets **any content type participate in taxation without modif
 
 | Property | Description |
 |----------|-------------|
-| `Taxable` | Whether the content item is taxable. |
+| `Taxable` | Whether the content item is taxed. Untick it and the item is sold with no tax, whatever its category: a product in a cart or offered as an order bump, and a subscription plan with its setup fee. |
 | `TaxCategoryCode` | The tax category (for example `Electronics`). |
 | `TaxClassificationCode` | The finer classification (for example `Television`). |
 | `ExternalTaxCode` | An optional external/provider tax code for mapping to third-party systems. |

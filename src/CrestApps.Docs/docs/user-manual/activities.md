@@ -92,6 +92,12 @@ If the caller is not in the system yet, create the contact first, then log the c
 
 <YouTube video="contact-center-agent-walkthroughs" title="Video of searching for an unknown caller, creating the contact and logging the inbound call" start={478} end={529} />
 
+## Ask an assistant
+
+<YouTube video="ai-agents-crm-and-customer-service" title="Video of working the day's activities by chat" start={120} end={176} />
+
+With **Orchard Core AI Agent** on, the **CRM Agent** lists the activities due today, completes one with a disposition and a note, converts a lead and records an opt-out. Tick it on the profile; the role needs **Access AI agent - CRM Agent**. Completing an activity asks you to click **Allow** first.
+
 ## Other actions on a contact's activities
 
 When the AI handed a customer to you, the **Complete** page starts with the **AI assistant's summary**: a blue banner with what the AI learned, and the time it was written. It is not part of your notes. **Review AI conversation** appears on a completed activity that an AI conversation worked, and opens that conversation in the AI chat screen, which follows the usual AI chat permissions.

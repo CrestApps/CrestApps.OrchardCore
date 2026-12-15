@@ -247,6 +247,12 @@ refund of a whole payment that settled several transactions is split back over t
 
 Each command returns a `TransactionCommandResult`: `Succeeded`, `Errors` (messages ready to show), the `Transaction` as saved (`null` when no transaction has that id), the timeline `Event` it recorded, the `Refunds` it requested, and, for a charge of a kept card, its `ChargeStatus`. A command takes a distributed lock on the transaction (`IDistributedLock`), loads it, checks the transaction accepts the command (`TransactionStateMachine`), saves it through `ITransactionManager` (which raises the lifecycle events) and commits the session before releasing the lock, so concurrent commands never overwrite each other; a conflict comes back as an error. Payment handlers run after that commit. The service does not check permissions; the caller decides who may run a command. The signed-in user is recorded as the event's actor.
 
+### Ask an assistant
+
+<YouTube video="ai-agents-customers-accounts-and-billing" title="Video of asking about balances and subscriptions" start={258} end={304} />
+
+The **Transactions Agent** lists what a customer still owes and adds a note to a transaction; the **Subscriptions Agent** lists subscriptions and pauses, resumes or cancels one. Tick them on the profile; each needs its own **Access AI agent** permission.
+
 ### Customer credit
 
 No money is left unaccounted. What a payer pays above a balance can be kept as their **customer credit**, and their credit pays toward a balance like any other payment. The credit is the payer's [store credit](customers.md#store-credit): the Customers **Store Credit** feature registers `ICustomerCreditService` (Customers.Abstractions, `StoreCreditCustomerCreditService`), and Transactions offers credit only when it is registered.

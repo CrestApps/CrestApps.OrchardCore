@@ -308,6 +308,14 @@ Money given back is tracked beside the status, so everything that checks for a p
 
 An order holds lines, not money. The payment, its tax, the payment attempts and any refund belong to the checkout session the order names; the order keeps a record of each refund for its page.
 
+### Ask an assistant
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of asking the Orders Agent about orders" start={112} end={158} />
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of refunds and gift cards by chat" start={201} end={245} />
+
+The **Orders Agent** lists orders, says in plain words what holds one back and makes draft orders, and the **Payments Agent** previews refunds, makes gift cards and settles payments. Tick them on the profile; each needs its own **Access AI agent** permission. Ask which orders are paid but not shipped, or for a preview of a full refund; making a gift card asks you to click **Allow** first.
+
 ### Managing an order
 
 A user with `ManageOrders` manages an order from its page, through `OrderOperationsService`:
@@ -494,7 +502,7 @@ Handlers run by `Order`, lowest first. Product add-ons are the first handler (or
 
 ## Checkout line details
 
-Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before.
+Carts are the first checkout source with several products, so a `BillingItem` can carry a `Quantity` (its `Amount` is then the unit amount), a `Sku`, a `TaxCategoryCode`, a `TaxClassificationCode` and a `TaxableKind`. The invoice bills every unit, and the tax calculation uses a line's own codes and kind when it has them and the checkout's defaults otherwise. Handlers that set none of these bill and tax exactly as before. A line whose product isn't taxable (its **Taxation** part's **Taxable** is unticked) is kept with `OrderLine.ExcludeFromTax` and billed with `BillingItem.ExcludeFromTax`, so checkout charges it no tax; an order bump does the same through `CheckoutOrderBump.ExcludeFromTax`.
 
 ## Not included
 

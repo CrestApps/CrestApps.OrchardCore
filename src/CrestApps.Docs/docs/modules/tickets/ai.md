@@ -5,6 +5,12 @@ description: "The ticket AI tools AI profiles can use, and the AI assistant on a
 user_manual: user-manual/service-desk/ai-assistant
 ---
 
+## Ask an assistant
+
+<YouTube video="ai-agents-crm-and-customer-service" title="Video of tickets and the inbox by chat" start={218} end={273} />
+
+The **Customer Service Agent** lists and makes tickets and tells how long a ticket has left on its service level. Tick it on the profile; the role needs **Access AI agent - Customer Service Agent**.
+
 ## AI tools
 
 With AI on, these tools can be picked on AI profiles (category **Tickets**). Each acts as the signed-in user, within their scope and permissions.

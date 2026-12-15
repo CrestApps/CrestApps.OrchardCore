@@ -79,6 +79,12 @@ When you accept a preview or dialer offer that is set to open the activity autom
 
 Use the soft phone for the call itself: hold, mute, keypad, transfer and hang up. See [Placing and Handling Calls](calls.md).
 
+## Ask an assistant
+
+<YouTube video="ai-agents-contact-center" title="Video of asking the Contact Center Workspace Agent" start={236} end={271} />
+
+The **Contact Center Workspace Agent** tells an agent their own state and signs them in to a queue. Tick it on the profile of the agents on the phones; the role needs **Access AI agent - Contact Center Workspace Agent**.
+
 ## Answer or decline an offer
 
 <YouTube video="contact-center-agent-calls" title="Video overview of offers, calls and wrap-up, with slides for the screens that need a live call" />

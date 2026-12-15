@@ -112,6 +112,12 @@ The handler resolves `BookingService` when an order changes rather than when it'
 
 The balance's transaction carries its charge from the start (`DeferredBalanceDebit.AutoCharge`, from `BookingBalanceCharger.NewAutoCharge`): the card the deposit's checkout kept (`SourceSessionId`), on the due date, retried a day later twice (`RetryDays` `[1, 1]`, three charges in all). The Transactions feature's saved card charge service charges it without the buyer present, as it does invoices and installment plan payments; see [Charging on a schedule](transactions#charging-on-a-schedule-with-retries). `BookingBalanceChargeHandler` keeps the `BookingBalance` in step with its events: a decline records the attempt, the failure and the next attempt and reports a failure that isn't final; a charge no longer retried marks the balance `Failed` and reports a final one. `BookingBalancePaymentHandler` marks it `Paid` once its invoice is paid. The bookings background task hands a due balance whose invoice carries no charge (one made before) to the service, and settles one paid or canceled meanwhile. Staff's **Charge the card now** on the booking charges it now through the same service (`BookingBalanceCharger.ChargeAsync`).
 
+## Ask an assistant
+
+<YouTube video="ai-agents-orders-payments-and-fulfillment" title="Video of asking the Bookings Agent about bookings" start={245} end={271} />
+
+The **Bookings Agent** lists the coming bookings with the balance still owed, and the dates of a tour with their capacity and price. Tick it on the profile; the role needs **Access AI agent - Bookings Agent**.
+
 ## Cancellation
 
 `BookingService.QuoteCancellationAsync` works out a cancellation:
