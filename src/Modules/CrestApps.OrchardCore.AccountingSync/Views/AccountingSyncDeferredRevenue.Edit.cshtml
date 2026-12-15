@@ -5,8 +5,16 @@
 <div class="ocat-wrapper">
     <label asp-for="DeferredRevenueItemId" class="ocat-label">@T["Deferred revenue item"]</label>
     <div class="ocat-end">
-        <input asp-for="DeferredRevenueItemId" class="form-control" autocomplete="off" />
-        <span class="hint">@T["The id of the package's item, posting to a deferred revenue account, that prepaid invoice lines use."]</span>
+        @if (Model.CanPickFromPackage)
+        {
+            @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.DeferredRevenueItemId).ToString(), inputName = Html.NameFor(m => m.DeferredRevenueItemId).ToString(), endpoint = Url.RouteUrl(AccountingRecordSearchEndpoints.PackageRouteName, new { kind = AccountingSyncConstants.MappingKinds.Item }), initialItemsJson = AccountingPickerItems.Json(Model.DeferredRevenueItemId), buttonText = T["Choose an item"].Value, searchPlaceholder = T["Search the package's items"].Value, emptyResultsText = T["The package has no item with this name."].Value, smallButton = false })
+        }
+        else
+        {
+            <input asp-for="DeferredRevenueItemId" class="form-control" autocomplete="off" readonly />
+            <span class="hint">@T["Choose the accounting package and set up its connection above, then save, to pick the item from the package."]</span>
+        }
+        <span class="hint">@T["The package's item, posting to a deferred revenue account, that prepaid invoice lines use."]</span>
     </div>
 </div>
 <div class="ocat-wrapper" asp-validation-class-for="DeferredRevenueAccountId">

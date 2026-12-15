@@ -1,6 +1,9 @@
+using CrestApps.OrchardCore.AccountingSync.Endpoints;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.AccountingSync.ViewModels;
+using CrestApps.OrchardCore.Parties.Models;
+using CrestApps.OrchardCore.Parties.Services;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.Extensions.Localization;
 using OrchardCore;
@@ -15,16 +18,19 @@ internal sealed class AccountingMappingDisplayDriver : DisplayDriver<AccountingM
 {
     private readonly IEnumerable<IAccountingProvider> _providers;
     private readonly ISiteService _siteService;
+    private readonly IPartyDirectory _parties;
 
     internal readonly IStringLocalizer S;
 
     public AccountingMappingDisplayDriver(
         IEnumerable<IAccountingProvider> providers,
         ISiteService siteService,
+        IPartyDirectory parties,
         IStringLocalizer<AccountingMappingDisplayDriver> stringLocalizer)
     {
         _providers = providers;
         _siteService = siteService;
+        _parties = parties;
         S = stringLocalizer;
     }
 
@@ -56,11 +62,16 @@ internal sealed class AccountingMappingDisplayDriver : DisplayDriver<AccountingM
         => Initialize<AccountingMappingViewModel>("AccountingMappingFields_Edit", async model =>
         {
             var providerName = mapping.ProviderName;
+            var settings = await _siteService.GetSettingsAsync<AccountingSyncSettings>();
 
             if (context.IsNew && string.IsNullOrEmpty(providerName))
             {
-                providerName = (await _siteService.GetSettingsAsync<AccountingSyncSettings>()).ProviderName;
+                providerName = settings.ProviderName;
             }
+
+            // The package's records are picked only from the package the sync is connected to.
+            model.CanPickFromPackage = (string.IsNullOrEmpty(providerName) || providerName == settings.ProviderName) &&
+                await AccountingRecordSearchEndpoints.FindSearchAsync(_providers, settings) is not null;
 
             model.ProviderName = providerName;
             model.Kind = mapping.Kind ?? AccountingSyncConstants.MappingKinds.Customer;
@@ -94,11 +105,23 @@ internal sealed class AccountingMappingDisplayDriver : DisplayDriver<AccountingM
 
         mapping.ProviderName = model.ProviderName;
         mapping.Kind = model.Kind;
-        mapping.LocalId = model.LocalId;
+        mapping.LocalId = PickedOrTyped(model.Kind == AccountingSyncConstants.MappingKinds.Customer ? model.PickedCustomerId : null, model.LocalId);
         mapping.LocalName = model.LocalName;
-        mapping.ExternalId = model.ExternalId;
+        mapping.ExternalId = PickedOrTyped(model.Kind is null ? null : model.PickedExternalIds?.GetValueOrDefault(model.Kind), model.ExternalId);
         mapping.ExternalName = model.ExternalName;
+
+        // A picked customer is named as the site names it, unless a name was typed.
+        if (string.IsNullOrWhiteSpace(mapping.LocalName) && model.Kind == AccountingSyncConstants.MappingKinds.Customer && PartyRef.TryParse(mapping.LocalId, out var party))
+        {
+            mapping.LocalName = await _parties.GetNameAsync(party);
+        }
 
         return Edit(mapping, context);
     }
+
+    /// <summary>
+    /// The picked value when one is picked, the typed one otherwise.
+    /// </summary>
+    internal static string PickedOrTyped(string picked, string typed)
+        => string.IsNullOrWhiteSpace(picked) ? typed : picked.Trim();
 }

@@ -21,9 +21,11 @@ The site stays the system of record for billing; the package keeps the books.
   with no item, no deferred revenue item) waits without using an attempt and says what to do.
 - **Mappings** (Commerce > Accounting Sync > Mappings, `ManageAccountingSync`) pair a customer, product, line kind
   (`kind:Labor`) or tax category with its record at the package. Customers and products are mapped by the sync the
-  first time it sends them; add or change one by hand when the package already has the record.
+  first time it sends them; add or change one by hand when the package already has the record. The editor picks the
+  customer by name, and the package's record from the package when its provider implements `IAccountingRecordSearch`
+  (QuickBooks Online and Xero do) and is connected; the settings' default and deferred revenue items are picked the same way.
 - **Sync Log** (Commerce > Accounting Sync > Sync Log, `ViewAccountingSyncLog`) lists every entry with its state,
-  attempts and last error; amounts only with `ViewAccountingFinancials`. **Sync Now**
+  attempts and last error; amounts only with `ViewAccountingFinancials`. **Sync Now** (unavailable until a package is chosen)
   queues issued invoices that were missed and runs what is due. A background task does the same every five minutes,
   and another queues prepaid revenue releases each night.
 - Permissions: **Manage the connections to outside systems** (`ManageIntegrations`), **Manage the accounting mappings

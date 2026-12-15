@@ -1,3 +1,4 @@
+using CrestApps.OrchardCore.AccountingSync.Endpoints;
 using CrestApps.OrchardCore.AccountingSync.Models;
 using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.AccountingSync.ViewModels;
@@ -76,11 +77,19 @@ internal sealed class AccountingSyncSettingsDisplayDriver : SiteDisplayDriver<Ac
                 .Location(l => l.Zone("Content", "10").Card(S["Accounting Package"], "10"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId),
-            Initialize<AccountingSyncSettingsViewModel>("AccountingSyncExport_Edit", model => Populate(model, settings))
+            Initialize<AccountingSyncSettingsViewModel>("AccountingSyncExport_Edit", async model =>
+                {
+                    Populate(model, settings);
+                    model.CanPickFromPackage = await AccountingRecordSearchEndpoints.FindSearchAsync(_providers, settings) is not null;
+                })
                 .Location(l => l.Zone("Content", "10").Card(S["What Is Synced"], "20"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId),
-            Initialize<AccountingSyncSettingsViewModel>("AccountingSyncDeferredRevenue_Edit", model => Populate(model, settings))
+            Initialize<AccountingSyncSettingsViewModel>("AccountingSyncDeferredRevenue_Edit", async model =>
+                {
+                    Populate(model, settings);
+                    model.CanPickFromPackage = await AccountingRecordSearchEndpoints.FindSearchAsync(_providers, settings) is not null;
+                })
                 .Location(l => l.Zone("Content", "10").Card(S["Prepaid Revenue"], "30"))
                 .RenderWhen(AuthorizeAsync)
                 .OnGroup(SettingsGroupId));

@@ -22,7 +22,7 @@ namespace CrestApps.OrchardCore.AccountingSync.Xero;
 /// webhooks (header <c>x-xero-signature</c>, HMAC-SHA256 in Base64 with the webhook key) report changed invoices; the
 /// payments are read from the invoice.
 /// </summary>
-public sealed partial class XeroAccountingProvider : IAccountingProvider
+public sealed partial class XeroAccountingProvider : IAccountingProvider, IAccountingRecordSearch
 {
     /// <summary>
     /// The technical name of the provider.
@@ -111,6 +111,43 @@ public sealed partial class XeroAccountingProvider : IAccountingProvider
         }
 
         return await CreateAsync("Contacts", "ContactID", Key("customer", customer.LocalId), contact, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<AccountingRecordOption>> SearchAsync(string kind, string query, int count, CancellationToken cancellationToken = default)
+    {
+        var text = query?.Trim();
+        var filtered = !string.IsNullOrEmpty(text);
+
+        // A contact is sent by its id, an item by its code and a tax rate by its tax type.
+        var (path, collection, idField) = kind switch
+        {
+            AccountingSyncConstants.MappingKinds.Customer => (filtered ? $"Contacts?summaryOnly=true&searchTerm={Uri.EscapeDataString(text)}" : "Contacts?summaryOnly=true&page=1", "Contacts", "ContactID"),
+            AccountingSyncConstants.MappingKinds.Item => ("Items", "Items", "Code"),
+            AccountingSyncConstants.MappingKinds.TaxCode => ("TaxRates", "TaxRates", "TaxType"),
+            _ => (null, null, null),
+        };
+
+        if (path is null)
+        {
+            return [];
+        }
+
+        var found = await GetAsync(path, cancellationToken);
+
+        if (found.Error is not null)
+        {
+            return [];
+        }
+
+        return [.. (found.Body?[collection]?.AsArray() ?? [])
+            .Where(row => row is not null)
+            .Select(row => new AccountingRecordOption(row[idField]?.GetValue<string>(), row[NameField]?.GetValue<string>()))
+            .Where(option => !string.IsNullOrEmpty(option.Id))
+            .Where(option => !filtered || kind == AccountingSyncConstants.MappingKinds.Customer ||
+                (option.Name?.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                option.Id.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Take(Math.Clamp(count, 1, 100))];
     }
 
     /// <inheritdoc/>
