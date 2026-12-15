@@ -4,7 +4,6 @@ using CrestApps.OrchardCore.Agreements.Services;
 using CrestApps.OrchardCore.Psa.IntegrationTests;
 using CrestApps.OrchardCore.Psa.PlaywrightTests.Infrastructure;
 using CrestApps.OrchardCore.Records;
-using CrestApps.OrchardCore.Staff.Services;
 using CrestApps.OrchardCore.Tickets.Models;
 using CrestApps.OrchardCore.Tickets.Services;
 using CrestApps.OrchardCore.TimeTracker;
@@ -77,14 +76,15 @@ public sealed class TimeApprovalWorkflowTests
         await admin.GotoAsync("Admin/commerce/unbilled-charges");
         var charges = await admin.Locator("body").InnerTextAsync();
 
-        // The list names the requester by their staff member, so by another test's name when one links a staff member to
-        // the administrator (ChangeWithCabTests does), or by user id when none does.
+        // The list names the requester as the period recorded them when it was first opened: their staff member's name
+        // then (another test links one to the administrator), or their user id when none was linked.
         var requester = await _site.Host.InTenantAsync(_site.Tenant, async services =>
         {
             var user = (User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(_site.UserName);
-            var member = await services.GetRequiredService<IStaffMemberManager>().FindByUserIdAsync(user.UserId);
+            var period = await services.GetRequiredService<CrestApps.OrchardCore.TimeTracker.Services.ITimeApprovalService>()
+                .FindAsync(user.UserId, await CurrentPeriodStartAsync(services, user.UserId));
 
-            return member?.DisplayName ?? user.UserId;
+            return period?.UserName ?? user.UserId;
         });
 
         // Assert
