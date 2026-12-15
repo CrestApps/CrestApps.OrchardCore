@@ -28,6 +28,8 @@ Choose **PSA** when you set up a site or a tenant. The recipe enables the featur
 - the [session policy](./users.md#session-policy): 30 minutes idle, 12 hours at most, and two-factor sign-in for the holders of rate, cost, finance, security and cross-account permissions and for portal administrators.
 - the Orchard Core **Audit Trail** with the **Users Audit Trail**, keeping events 400 days, so sign-ins and changes can be reviewed for a year;
 - the [Access Review](./users.md#access-review) data source, readable by the PSA Administrator role, for reports of who has access to what.
+- the asset types **Workstation**, **Server**, **Network device**, **Printer** and **Mobile device**;
+- [Content Transfer](./content-transfer.md), for the [migration toolkit](./psa-migration.md).
 
 ## Role templates
 
@@ -80,4 +82,4 @@ The recipe also gives Account Manager *View agreements* and gives Finance and Ex
 
 ## Get Started
 
-The **Get Started** page (`/Admin/psa/get-started`, not in the menu; linked from Settings > PSA) lists what to set up on a new site, each step linking to the page that does it and showing whether it is done: company profile, e-mail addresses, business hours, SLA policies, stages and rates, agreement types (with Agreements enabled), import accounts and contacts, and invite staff.
+The **Get Started** page (`/Admin/psa/get-started`, not in the menu; linked from Settings > PSA) lists what to set up on a new site, each step linking to the page that does it and showing whether it is done: company profile, e-mail addresses, business hours, SLA policies, stages and rates, agreement types (with Agreements enabled), import accounts and contacts, and invite staff. Below the checklist, the **Moving from Another System** card links the CSV templates of the [migration toolkit](./psa-migration.md).

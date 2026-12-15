@@ -1,0 +1,4 @@
+Card,Currency,Account,EffectiveFrom,EffectiveTo,DefaultRate,WorkRole,Stage,Kind,Rate
+Contoso rates,USD,Contoso Ltd.,2026-01-01,,140,TECH,,Rate,140
+Contoso rates,,,,,,SENG,,Rate,190
+Contoso rates,,,,,,,AFTERHOURS,Multiplier,1.5

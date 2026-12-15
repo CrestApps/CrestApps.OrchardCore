@@ -30,7 +30,7 @@ Go to **Settings** → **PSA** and open **Get Started**. Each step opens the pag
 4. **SLA Policies**: how fast tickets are answered. The recipe adds Gold, Silver and Bronze.
 5. **Stages and Rates**: the stages time is tracked in and an active rate card. The recipe adds both.
 6. **Agreement Types**: the agreements your accounts are on, when Agreements is on.
-7. **Import Accounts and Contacts**: the businesses you serve and their people.
+7. **Import Accounts and Contacts**: the businesses you serve and their people. Moving from another system? The **Moving from Another System** card below the checklist has a sample file for each list; see [Moving from another PSA](./moving-from-another-psa.md).
 8. **Invite Staff**: the people who work tickets and track time.
 
 ## PSA settings

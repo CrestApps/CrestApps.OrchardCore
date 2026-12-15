@@ -42,6 +42,30 @@ public sealed class AgreementStore : DocumentCatalog<Agreement, AgreementIndex>
     }
 
     /// <summary>
+    /// Finds an account's agreement by its name, as an import names it. The latest version wins when renewals share the
+    /// name.
+    /// </summary>
+    /// <param name="accountId">The account.</param>
+    /// <param name="name">The agreement's name.</param>
+    /// <param name="cancellationToken">A token to cancel the work.</param>
+    /// <returns>The agreement, or <see langword="null"/>.</returns>
+    public async ValueTask<Agreement> FindByAccountAndNameAsync(string accountId, string name, CancellationToken cancellationToken = default)
+    {
+        var text = name?.Trim();
+
+        if (string.IsNullOrEmpty(accountId) || string.IsNullOrEmpty(text))
+        {
+            return null;
+        }
+
+        var agreement = await Session.Query<Agreement, AgreementIndex>(index => index.AccountId == accountId && index.Name == text, collection: CollectionName)
+            .OrderByDescending(index => index.Version)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return agreement is null ? null : await LoadedAsync(agreement);
+    }
+
+    /// <summary>
     /// Writes a number as agreements are numbered: digits alone get the prefix and five digits (42 is SA-00042), and any
     /// other text is upper-cased.
     /// </summary>

@@ -14,6 +14,8 @@ The **PSA KPIs** bring together figures that no single list shows: how much of t
 | **Permission** | View PSA KPIs; View PSA financial KPIs for the money |
 | **Feature** | PSA Analytics |
 
+<AskYourAdmin />
+
 ## Read the KPIs
 
 1. Go to **Reports** and open **PSA KPIs** (or **PSA Financial KPIs**).

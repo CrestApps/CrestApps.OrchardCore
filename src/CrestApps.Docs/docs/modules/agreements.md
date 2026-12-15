@@ -78,6 +78,8 @@ The `Agreements` step creates or updates agreements by `ItemId`, with every valu
 }
 ```
 
+With Content Transfer on, the **Agreements** import target (`Agreements.Agreement`) loads agreements and their entitlements from a file, one row per entitlement, and activates each agreement it creates. See the [PSA migration toolkit](./psa-migration.md).
+
 ## Extending agreements
 
 - Keep your module's terms in `Properties` (`agreement.Put(new MyTerms { ... })`) and add a display driver on `Agreement` for their editor.

@@ -150,6 +150,11 @@ public static class TicketsConstants
         public const string Api = "Api";
 
         /// <summary>
+        /// Brought in from a file, such as the open tickets of the system a provider moves from.
+        /// </summary>
+        public const string Import = "Import";
+
+        /// <summary>
         /// Sent from a web form widget on the site.
         /// </summary>
         public const string WebForm = "WebForm";

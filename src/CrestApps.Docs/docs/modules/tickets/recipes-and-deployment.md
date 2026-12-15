@@ -15,6 +15,8 @@ user_manual: user-manual/service-desk/help-desk-starter
 
 Each has a deployment step and schemas for CrestApps Recipes. A record whose `ItemId` isn't a valid id (26 letters and digits) is refused with its name and id rather than imported under a new id, which would cut the links other records make to it. A status's or priority's color must be a hex color or a color name, in the editor and in a recipe. Tickets themselves are content items and travel with Orchard Core's content step; their entries with the `TimelineEntries` step. The backlog snapshots are history the site records and have no step.
 
+With Content Transfer on, the **Open tickets** import target (`Tickets.Ticket`) creates tickets from a CSV or Excel file through the ticket service, quietly (no e-mail, workflow or webhook) and with the `Import` channel, such as the tickets still open in another system. See the [PSA migration toolkit](../psa-migration.md).
+
 ## The Help desk starter recipe
 
 The **Help desk starter** recipe sets up weekday business hours, a `Tickets` service-level policy, the Support desk and an IT desk, an `ITRequest` ticket type with an **IT categories** taxonomy (Hardware routed to the IT desk) and conditional questions, and two example workflows that start turned off: one escalates a ticket whose target is breached and says why in a note, the other adds a note when a requester reopens a solved ticket.
