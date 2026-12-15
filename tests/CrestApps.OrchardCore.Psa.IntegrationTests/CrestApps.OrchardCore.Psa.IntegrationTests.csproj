@@ -24,6 +24,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The reference data set of the PSA budgets, shared with the benchmarks (WP16-T04 load run). -->
+    <Compile Include="..\CrestApps.OrchardCore.Benchmarks\Psa\ReferenceData\*.cs" Link="Performance\ReferenceData\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 

@@ -40,7 +40,10 @@ internal sealed class PsaKpiDataLoader
         await LoadStagesAsync(data, cancellationToken);
 
         // Time: the approved entries, and the approvals expected of people.
-        foreach (var row in await ReadAsync("TimeApproval", "TimeEntries", user, cancellationToken))
+        // The entries are read once: the work roles of people come from the same rows (WP16-T04, the largest data set).
+        var timeEntries = await ReadAsync("TimeApproval", "TimeEntries", user, cancellationToken);
+
+        foreach (var row in timeEntries)
         {
             if (row.Utc("StartUtc") is not { } start || row.Text("ApprovalState") is not ("Approved" or "Posted"))
             {
@@ -72,7 +75,7 @@ internal sealed class PsaKpiDataLoader
             data.TimeApprovals.Add(new KpiTimeApproval(row.Text("UserId"), start, end, end.AddDays(1), row.Utc("SubmittedUtc") is { } submitted ? Local(submitted) : null));
         }
 
-        await LoadStaffAsync(data, user, period, cancellationToken);
+        await LoadStaffAsync(data, user, period, timeEntries, cancellationToken);
         await LoadTicketsAsync(data, user, cancellationToken);
         await LoadAgreementsAsync(data, user, cancellationToken);
         await LoadBillingAsync(data, user, cancellationToken);
@@ -123,7 +126,7 @@ internal sealed class PsaKpiDataLoader
         }
     }
 
-    private async Task LoadStaffAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, CancellationToken cancellationToken)
+    private async Task LoadStaffAsync(PsaKpiData data, ClaimsPrincipal user, KpiPeriod period, IReadOnlyList<KpiRow> timeEntries, CancellationToken cancellationToken)
     {
         var staffMembers = _serviceProvider.GetService<IStaffMemberManager>();
         var capacityByUser = new Dictionary<string, decimal>(StringComparer.Ordinal);
@@ -146,7 +149,7 @@ internal sealed class PsaKpiDataLoader
 
         var rates = _serviceProvider.GetService<IRateResolver>();
         var people = data.TimeEntries.Select(entry => entry.Staff).Concat(capacityByUser.Keys).Where(id => !string.IsNullOrEmpty(id)).Distinct(StringComparer.Ordinal);
-        var workRoles = await ReadWorkRolesAsync(user, cancellationToken);
+        var workRoles = WorkRoles(timeEntries);
 
         foreach (var person in people)
         {
@@ -174,8 +177,8 @@ internal sealed class PsaKpiDataLoader
     }
 
     // The work role of each person: the one most of their entries in the period were logged under.
-    private async Task<Dictionary<string, string>> ReadWorkRolesAsync(ClaimsPrincipal user, CancellationToken cancellationToken)
-        => (await ReadAsync("TimeApproval", "TimeEntries", user, cancellationToken))
+    private static Dictionary<string, string> WorkRoles(IReadOnlyList<KpiRow> timeEntries)
+        => timeEntries
             .Where(row => !string.IsNullOrEmpty(row.Text("UserId")) && !string.IsNullOrEmpty(row.Text("WorkRoleId")))
             .GroupBy(row => row.Text("UserId"), StringComparer.Ordinal)
             .ToDictionary(
