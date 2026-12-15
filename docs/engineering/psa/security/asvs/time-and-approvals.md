@@ -15,10 +15,10 @@ WP16-T02. Modules: `CrestApps.OrchardCore.TimeTracker` (with its approvals featu
 | `v5.0.0-8.3.1` Unknown and forbidden answer alike | Proven | `CrestApps.OrchardCore.Tests.Approvals.ApprovalsAuthorizationTests.Decide_ARequestThePersonMayNeitherSeeNorDecide_IsNotFound`, `CrestApps.OrchardCore.Tests.Approvals.ApprovalsAuthorizationTests.ApproveTask_ForARequestTheWorkflowsPersonMayNotSee_IsNotFound` |
 | `v5.0.0-9.1.1`, `v5.0.0-9.2.1`, `v5.0.0-9.2.2` Decision links: signed, expiring, one use, for their approver | Proven | `CrestApps.OrchardCore.Tests.Approvals.ApprovalDelegationAndLinkTests.DecisionLink_OfSomeoneElse_OrAlteredOrRejectedWithoutNote_Refused`, `CrestApps.OrchardCore.Tests.Approvals.ApprovalDelegationAndLinkTests.DecisionLink_UsedTwice_SecondRefused`, `CrestApps.OrchardCore.Tests.Approvals.ApprovalDelegationAndLinkTests.DecisionLink_Expired_Refused` |
 | `v5.0.0-16.2.1` Who changed time and why | Proven | `CrestApps.OrchardCore.Tests.TimeTracker.TimeTrackerTests.AManagerEdit_NeedsAReason_KeepsWhatItWas_TellsObservers_AndOverlapsAreRefused`, `CrestApps.OrchardCore.Tests.Approvals.ApprovalServiceTests.DecideAsync_Reject_NeedsANote_AndRejectsAtOnce` |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Approval policies in the Audit Trail | Proven: added, changed and removed, with the approvers and the number of approvals (gap G10) | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.ApprovalPolicies_RecordAddChangeAndRemove_WithTheirApprovers` |
 
 ## Unproven
 
 | Requirement | Plan |
 | --- | --- |
 | `v5.0.0-2.4.1` the anonymous decision link has no rate limit | Rate-limit group on `approvals/decision/{token}` (gap G9) |
-| `v5.0.0-16.3.x` the Approvals Audit Trail events have no test | One test per event (gap G10) |

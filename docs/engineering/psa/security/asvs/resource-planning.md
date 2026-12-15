@@ -10,9 +10,8 @@ WP16-T02. Module: `CrestApps.OrchardCore.ResourcePlanning` (allocations, capacit
 | `v5.0.0-8.2.2` Data-level access | Proven | `CrestApps.OrchardCore.Tests.Architecture.Isolation.IsolationTests.NoUser_SeesAnotherAccountsRecords` (probes `AllocationListProbe`, `AllocationsDataSetProbe`) |
 | `v5.0.0-8.2.3` Field-level access (work outside the viewer's scope shows as busy) | Proven | `CrestApps.OrchardCore.Tests.ResourcePlanning.WorkItemSourceTests.ProjectTasks_ProjectTheViewerCantSee_MaskedAsBusy`, `CrestApps.OrchardCore.Tests.ResourcePlanning.WorkItemSourceTests.Tickets_PlannedTicketsOfThePeople_MaskedOutsideTheScope`, `CrestApps.OrchardCore.Tests.ResourcePlanning.WorkItemSourceTests.Directory_ReadsEverySource_FillsStaffMembers_AndMasksAgain`, `CrestApps.OrchardCore.Tests.ResourcePlanning.ResourcePlanningBoardTests.Board_MasksTitles` |
 | `v5.0.0-5.x`, `v5.0.0-4.x` | N/A: no uploads, no public API | — |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Allocations in the Audit Trail | Proven: booked (with an override's reason), changed (with what changed), released and removed (gap G6) | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.Allocations_RecordBookingChangeReleaseAndRemoval_WithWhatChanged` |
 
 ## Unproven
 
-| Requirement | Plan |
-| --- | --- |
-| `v5.0.0-16.3.x` capacity overrides not in the Audit Trail | Audit Trail event for an allocation booked over capacity (gap G6) |
+None.

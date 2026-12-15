@@ -52,13 +52,69 @@ public sealed class PurchaseOrderStore : DocumentCatalog<PurchaseOrder, Purchase
 {
     private const int SupplierLookback = 200;
 
+    private readonly IEnumerable<IPurchaseOrderObserver> _observers;
+
+    // The status of each order when this store read it, so a save can tell its observers what it was.
+    private readonly Dictionary<string, PurchaseOrderStatus> _readStatuses = new(StringComparer.Ordinal);
+
     public PurchaseOrderStore(ISession session)
+        : this(session, [])
+    {
+    }
+
+    public PurchaseOrderStore(ISession session, IEnumerable<IPurchaseOrderObserver> observers)
         : base(session)
     {
         CollectionName = InventoryConstants.CollectionName;
+        _observers = observers ?? [];
     }
 
     protected override bool CheckConcurrency => true;
+
+    protected override ValueTask LoadingAsync(PurchaseOrder record)
+    {
+        if (!string.IsNullOrEmpty(record?.ItemId))
+        {
+            _readStatuses[record.ItemId] = record.Status;
+        }
+
+        return ValueTask.CompletedTask;
+    }
+
+    protected override async ValueTask CreatedAsync(PurchaseOrder record, CancellationToken cancellationToken)
+    {
+        _readStatuses[record.ItemId] = record.Status;
+
+        foreach (var observer in _observers)
+        {
+            await observer.CreatedAsync(record, cancellationToken);
+        }
+    }
+
+    protected override async ValueTask SavingAsync(PurchaseOrder record)
+    {
+        // A new order has no document id yet; CreatedAsync tells of it once it is added.
+        if (record.Id == 0)
+        {
+            return;
+        }
+
+        PurchaseOrderStatus? previous = _readStatuses.TryGetValue(record.ItemId, out var status) ? status : null;
+        _readStatuses[record.ItemId] = record.Status;
+
+        foreach (var observer in _observers)
+        {
+            await observer.UpdatedAsync(record, previous);
+        }
+    }
+
+    protected override async ValueTask DeletingAsync(PurchaseOrder model)
+    {
+        foreach (var observer in _observers)
+        {
+            await observer.DeletedAsync(model);
+        }
+    }
 
     public async Task<(int Count, IReadOnlyList<PurchaseOrder> Orders)> PageAsync(PurchaseOrderQuery query, int skip, int take, CancellationToken cancellationToken = default)
     {

@@ -15,9 +15,8 @@ WP16-T02. Module: `CrestApps.OrchardCore.Agreements`. Threat model: [agreements 
 | `v5.0.0-8.2.3` Field-level access | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.GetAgreementBalanceToolTests.AnAccountsName_IsGivenOnlyForAnAccountTheCallerMayView`, `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.TheProjection_GivesTheAllowListedFields_AndNamesOtherFeaturesTermsWithoutTheirValues` |
 | `v5.0.0-15.3.1` Only the needed fields returned | Proven | `CrestApps.OrchardCore.Tests.Agreements.AI.AgreementRecordKindTests.TheProjection_GivesTheAllowListedFields_AndNamesOtherFeaturesTermsWithoutTheirValues` |
 | `v5.0.0-5.x` File handling | N/A: agreements store no files of their own | — |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Agreement changes in the Audit Trail | Proven: added, changed, removed, every status change, renewal, amendment and top-up, as the user who made it (gap G6) | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.Agreements_RecordAddChangeRemoveAndStatus_AsTheSignedInUser` |
 
 ## Unproven
 
-| Requirement | Plan |
-| --- | --- |
-| `v5.0.0-16.3.x` activation, renewal and end not in the Audit Trail | Audit Trail event provider for agreement lifecycle (gap G6) |
+None.

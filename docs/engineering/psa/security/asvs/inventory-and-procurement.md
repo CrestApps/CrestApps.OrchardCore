@@ -14,10 +14,10 @@ WP16-T02. Modules: `CrestApps.OrchardCore.Inventory` (stock, locations, purchase
 | `v5.0.0-1.2.10` *(L3, met)* CSV formula injection | Proven | `CrestApps.OrchardCore.Tests.Regression.CsvFormulaInjectionTests.StockCsv_GuardsATitleThatStartsLikeAFormula_AndStillReadsTheCounts` |
 | `v5.0.0-15.2.3` Only the needed functionality (no storefront on a PSA tenant) | Proven | `CrestApps.OrchardCore.Psa.IntegrationTests.InventoryWithoutStorefrontTests.PsaTenant_WithInventory_HasNoStorefront` |
 | `v5.0.0-5.x` CSV import | Partly proven | `CrestApps.OrchardCore.Tests.Inventory.InventoryStockLevelTests.Csv_RoundTripsCounts_FindingColumnsByName_AndQuotedValues` |
+| `v5.0.0-16.2.1`, `v5.0.0-16.3.x` Purchase requisitions and orders in the Audit Trail | Proven: added, changed, removed and every status change of both (gap G6); stock movements keep their own ledger with actor and reason | `CrestApps.OrchardCore.Tests.AuditTrail.PsaAuditTrailEventsTests.PurchaseRequisitionsAndOrders_RecordAddChangeRemove_AndAStatusChangeAsItsOwnEvent`, `CrestApps.OrchardCore.Tests.Inventory.PurchaseOrderStoreObserverTests.AddingSavingAndRemovingAnOrder_TellsTheObservers_WithTheStatusItHadWhenRead` |
 
 ## Unproven
 
 | Requirement | Plan |
 | --- | --- |
 | `v5.0.0-5.2.1` size of a stock count CSV import | Cap the import size and test it |
-| `v5.0.0-16.3.x` stock adjustments and purchase-order approval not in the Audit Trail | Audit Trail event provider for Inventory (gap G6) |
