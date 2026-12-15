@@ -42,7 +42,8 @@ using OrchardCore.Navigation;
 using OrchardCore.Recipes;
 using OrchardCore.Recipes.Services;
 using OrchardCore.Security.Permissions;
-using OrchardCore.Users.Events;
+using OrchardCore.Users.Handlers;
+using OrchardCore.Users.Models;
 using OrchardCore.Workflows.Helpers;
 
 namespace CrestApps.OrchardCore.Accounts;
@@ -124,6 +125,11 @@ public sealed class MembersStartup : StartupBase
             .UseDisplayDriver<AccountMembersPartDisplayDriver>()
             .AddHandler<AccountMembersPartHandler>();
 
+        // A user's account is chosen on the user editor, and changed once the user is saved.
+        services.AddScoped<UserAccountMembershipService>();
+        services.AddDisplayDriver<User, UserAccountMembershipDisplayDriver>();
+        services.AddScoped<IUserEventHandler, UserAccountMembershipEventHandler>();
+
         services.AddScoped<IAccountMemberService, AccountMemberService>();
 
         // The access review lists who belongs to which account and who administers it.
@@ -143,20 +149,6 @@ public sealed class MembersStartup : StartupBase
         services.AddNavigationProvider<AccountMembersAccountMenu>();
         services.AddPersonalDataContributor<AccountInvitationsPersonalDataContributor>();
         services.AddSingleton<IBackgroundTask, AccountInvitationExpiryBackgroundTask>();
-    }
-}
-
-/// <summary>
-/// Requires two-factor sign-in of the members of an account that asks for it.
-/// </summary>
-[Feature(AccountsConstants.MembersFeature)]
-[RequireFeatures(OrchardCoreFeatureIds.Users2FA)]
-public sealed class MembersTwoFactorStartup : StartupBase
-{
-    /// <inheritdoc/>
-    public override void ConfigureServices(IServiceCollection services)
-    {
-        services.AddScoped<ITwoFactorAuthenticationHandler, AccountTwoFactorAuthenticationHandler>();
     }
 }
 

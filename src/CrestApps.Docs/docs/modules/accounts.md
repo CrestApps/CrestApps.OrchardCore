@@ -183,16 +183,24 @@ it to the `Account` type at position 4; another account type can be given the pa
 | `Role` | `AccountMemberRole.Member`, or `Admin`: a member who also manages the account for the others. What an admin may do is up to each module; Accounts B2B lets admins see every order and approve them. |
 | `ContactContentItemId` | The account's contact with the member's email, or none. |
 
-- **Editor.** A **Members** card on the account's editor takes each member's user name or email and role. It needs
-  `ManageAccountMembers` (**Manage the users who sign in for accounts**), given to the Administrator role: adding
-  someone to an account lets them act for it, such as buying on its terms. It refuses a user who is a member of another
-  account.
+- **Editor.** Which account a user belongs to is the user's own property, so it is chosen on Orchard Core's user editor
+  (**Access Control > Users**, create or edit a user): the **Account Membership** card
+  (`UserAccountMembershipDisplayDriver`) has an **Account** picker, from the same account search as the other account
+  pickers, and a **Role** (Member or Admin). Choosing another account moves the user, and choosing none takes them
+  out. The change is made in the account's `AccountMembersPart`, its published version and its draft, once the user is
+  saved (`UserAccountMembershipEventHandler`), so a form that fails validation changes nothing and a new user is added
+  as soon as they are created. The card needs `ManageAccountMembers` (**Manage the users who sign in for accounts**),
+  given to the Administrator role, since adding someone to an account lets them act for it, such as buying on its
+  terms; and it changes only accounts the user may edit (`EditContent`), both the one chosen and the one the user
+  leaves. The **Members** tab of the account's editor lists the members, each with their e-mail, role and linked
+  contact and a link to their user page, and has no fields of its own; saving the account keeps its members as they
+  are. The `setAccountMembers` AI tool and the `Accounts` recipe step still set an account's whole list of members.
 - **Index.** `AccountMemberIndex` (`AccountContentItemId`, `UserId`, `Published`, `Latest`) holds one row per member
   of each version.
 - **Lookup.** `IAccountMemberService.FindAccountAsync(userId)` returns the published account a user signs in for, and
   the `FindMembershipAsync(user)` extension returns that account with the signed-in user's member entry and whether
   they are an admin (`AccountMembership`), so a page and its account menu link agree on who may open it;
-  `FindOtherAccountIdAsync(userId, exceptAccountId)` tells an editor the user already belongs to another one;
+  `FindOtherAccountIdAsync(userId, exceptAccountId)` tells the user already belongs to another one;
   `GetMemberUserIdsAsync(accountId)` returns the user ids of the members of the published account, and
   `GetMembersAsync(accountId)` its members with their roles.
 - **Party members.** The feature registers `AccountPartyMemberSource`, so `IPartyMembershipService` (see
@@ -210,8 +218,6 @@ limit that way:
 var account = await accountMemberService.FindAccountAsync(userId);
 var member = account?.Get<AccountMembersPart>()?.FindMember(userId);
 ```
-
-An account can **Require two-factor sign-in for this account's portal users** (on the Members tab of its editor, `AccountMembersPart.RequireTwoFactor`). When Orchard Core's two-factor sign-in is enabled, a member without a second factor is then sent to set one up before going on.
 
 ### Invitations
 

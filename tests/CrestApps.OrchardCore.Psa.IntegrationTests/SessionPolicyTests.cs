@@ -1,30 +1,25 @@
 using System.Net;
-using CrestApps.OrchardCore.Accounts;
-using CrestApps.OrchardCore.Accounts.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using OrchardCore.ContentManagement;
 using OrchardCore.Users;
-using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
 
 /// <summary>
 /// The session and sign-in policy the Psa recipe turns on: 30 minutes idle, 12 hours at most, and two-factor sign-in for
-/// the holders of finance, security and cross-account permissions, for portal administrators, and for the portal users
-/// of an account that asks for it. Each test signs in over HTTP with a sign-in cookie made for the case.
+/// the holders of finance, security and cross-account permissions and for portal administrators. Each test signs in over
+/// HTTP with a sign-in cookie made for the case.
 /// </summary>
 [Collection(PsaCollection.Name)]
 public sealed class SessionPolicyTests
 {
     private const string AgentRole = "Service Desk Agent";
     private const string FinanceRole = "Finance";
-    private const string PortalUserRole = "Portal User";
 
     private readonly PsaTestHost _host;
 
@@ -132,36 +127,6 @@ public sealed class SessionPolicyTests
         Assert.Equal(HttpStatusCode.OK, agent.StatusCode);
     }
 
-    [Fact]
-    public async Task PortalUserOfFlaggedAccount_Requires2fa()
-    {
-        // Arrange
-        var tenant = await _host.CreateTenantAsync();
-        await CreateUserAsync(tenant, "casey", PortalUserRole);
-        await CreateAccountAsync(tenant, "Contoso", "casey", requireTwoFactor: true);
-
-        // Act
-        var required = await IsTwoFactorRequiredAsync(tenant, "casey");
-
-        // Assert
-        Assert.True(required);
-    }
-
-    [Fact]
-    public async Task PortalUserOfUnflaggedAccount_NotRequired()
-    {
-        // Arrange
-        var tenant = await _host.CreateTenantAsync();
-        await CreateUserAsync(tenant, "casey", PortalUserRole);
-        await CreateAccountAsync(tenant, "Contoso", "casey", requireTwoFactor: false);
-
-        // Act
-        var required = await IsTwoFactorRequiredAsync(tenant, "casey");
-
-        // Assert
-        Assert.False(required);
-    }
-
     private static void AssertSignIn(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
@@ -183,31 +148,6 @@ public sealed class SessionPolicyTests
             var result = await services.GetRequiredService<UserManager<IUser>>().CreateAsync(user, PsaTestHost.AdminPassword);
 
             Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
-        });
-
-    private async Task CreateAccountAsync(PsaTenant tenant, string name, string memberUserName, bool requireTwoFactor)
-        => await _host.InTenantAsync(tenant, async services =>
-        {
-            var user = (User)await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(memberUserName);
-            var contentManager = services.GetRequiredService<IContentManager>();
-            var account = await contentManager.NewAsync(AccountsConstants.ContentTypes.Account);
-
-            account.DisplayText = name;
-            account.Alter<AccountMembersPart>(part =>
-            {
-                part.RequireTwoFactor = requireTwoFactor;
-                part.Members = [new AccountMember { UserId = user.UserId, UserName = user.UserName, Email = user.Email, Role = AccountMemberRole.Member }];
-            });
-
-            await contentManager.CreateAsync(account, VersionOptions.Published);
-        });
-
-    private Task<bool> IsTwoFactorRequiredAsync(PsaTenant tenant, string userName)
-        => _host.InTenantAsync(tenant, async services =>
-        {
-            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
-
-            return await services.GetRequiredService<ITwoFactorAuthenticationHandlerCoordinator>().IsRequiredAsync(user);
         });
 
     // Signs in as the user with a cookie stamped as the session policy stamps it, and asks for the admin dashboard.

@@ -67,15 +67,18 @@ The account's editor has tabs too: the account's name first, then **Members**, *
 
 ## The people who sign in for an account
 
-<YouTube video="accounts" title="Video of choosing the people who sign in for an account" start={274} end={326} />
+With **Account Members** on, the account a person signs in for is set on that person's user page:
 
-With **Account Members** on, an account's editor has a **Members** card. Enter the **User name or email** of each
-person who signs in for the account (they need a user account first) and choose a **Role**: a **Member** acts for the
-account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders. A
-person is a member of one account only. When a member's email is the email of one of the account's contacts, the
-member is linked to that contact. Save to get more empty rows; clear a row to remove a member.
+1. Open **Access Control** → **Users** and edit the person, or select **Add User** to create them.
+2. On the **Account Membership** card, pick the **Account**: start typing its name to find it.
+3. Choose a **Role**: a **Member** acts for the account in what they do themselves, and an **Admin** also manages it for the others, such as approving their orders.
+4. Save the user.
 
-You need **Manage the users who sign in for accounts** to see the card.
+A person is a member of one account only: picking another account moves them to it, and choosing **No account.** takes them out of their account. When a member's email is the email of one of the account's contacts, the member is linked to that contact.
+
+The account's editor lists its members on its **Members** tab, with their e-mail, role and contact; select a name to open that person's user page. The tab has nothing to fill in.
+
+You need **Manage the users who sign in for accounts** to see the card and the tab, and you can only add people to, or take them out of, accounts you may edit.
 
 ## Inviting people to an account
 

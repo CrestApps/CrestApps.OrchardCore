@@ -47,7 +47,7 @@ The recipe adds roles such as **Service Desk Agent**, **Service Manager**, **Dis
 
 ## Sessions and two-factor sign-in
 
-The recipe signs people out after 30 minutes without activity and after 12 hours in any case. New passwords need at least 10 characters, and a sixth wrong password in a row locks an account for 15 minutes. Change this under **Settings** → **Security** → **Session Policy**. To ask the people of one account to sign in with two factors, open the account, go to the **Members** tab and check **Require two-factor sign-in for this account's portal users**.
+The recipe signs people out after 30 minutes without activity and after 12 hours in any case. New passwords need at least 10 characters, and a sixth wrong password in a row locks an account for 15 minutes. Change this under **Settings** → **Security** → **Session Policy**.
 
 ## Review who has access
 
