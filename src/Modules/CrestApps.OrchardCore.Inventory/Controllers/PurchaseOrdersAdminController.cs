@@ -594,7 +594,7 @@ public sealed class PurchaseOrdersAdminController : Controller
         model.Currency ??= await PurchaseCurrencyDefaults.GetAsync(_siteService, currencies);
         model.Locations = locations.Select(location => new SelectListItem(location.Name, location.LocationId, location.LocationId == model.LocationId)).ToArray();
         model.LocationName = locations.FirstOrDefault(location => location.LocationId == (order?.LocationId ?? model.LocationId))?.Name ?? order?.LocationId;
-        model.Currencies = currencies.Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, currency.CurrencyCode == model.Currency)).ToArray();
+        model.Currencies = currencies.ToSelectList(model.Currency) ?? [];
         model.Suppliers = await _orders.ListSuppliersAsync(HttpContext.RequestAborted);
         model.SupplierAccounts = _suppliers is null
             ? []
