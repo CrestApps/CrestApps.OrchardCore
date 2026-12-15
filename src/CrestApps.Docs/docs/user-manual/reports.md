@@ -141,7 +141,7 @@ With the **Admin Dashboard** feature on (under **Tools** → **Features**), any 
 
 <YouTube video="reports-dashboard-widgets" title="Video of adding a Report widget" start={85} end={154} />
 
-Each tile names its report, says its period in words, says when its result was made, and has an **Open the full report** link that opens the report with its filters and exports.
+Each tile has its title at the top, says its period in words, says when its result was made, and has an **Open the full report** link that opens the report with its filters and exports. A figure with nothing to measure for the period, such as a rate when no tickets were solved, says **No data**.
 
 <YouTube video="reports-dashboard-widgets" title="Video of the dashboard tiles" start={154} end={175} />
 

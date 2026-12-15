@@ -18,7 +18,8 @@ success rate.
 - `PsaKpiCalculator` is a pure engine over `PsaKpiData`. Its test is the golden fixture
   `tests/fixtures/psa/analytics/kpis.json` (`PsaKpiGoldenTests`).
 - The reports `psa-kpis` (`ViewPsaAnalytics`) and `psa-financial-kpis` (`ViewPsaFinancials`) show the KPIs, link each
-  figure to its list, and chart the snapshots.
+  figure to its list, and chart the snapshots. A KPI with nothing to measure, such as a rate over no records, has no
+  value (so its card says **No data**) and no hint; a table cell shows `-`.
 - `PsaKpiSnapshotBackgroundTask` keeps one snapshot a day, computed as the site's super user, measured through
   `BackgroundTaskTelemetry`. The data sets `PsaAnalytics.KpiSnapshots` and `PsaAnalytics.FinancialKpiSnapshots`
   publish them; money is only in the second, behind `ViewPsaFinancials`.

@@ -72,7 +72,7 @@ internal sealed class TicketServiceLevelAttainmentReport : IReport
             [
                 new ReportMetric(S["Targets completed"].Value, ReportFormat.Number(completed.Count)),
                 new ReportMetric(S["Met"].Value, ReportFormat.Number(met)),
-                new ReportMetric(S["Attainment"].Value, Percent(ServiceLevelAttainment.Percent(met, completed.Count))),
+                new ReportMetric(S["Attainment"].Value, ServiceLevelAttainment.Percent(met, completed.Count) is { } attainment ? Percent(attainment) : null),
             ]));
 
         var rows = completed

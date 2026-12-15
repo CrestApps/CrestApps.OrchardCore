@@ -73,17 +73,26 @@
                                     <span class="visually-hidden">@metric.Description</span>
                                 }
                             </div>
-                            @if (string.IsNullOrEmpty(metric.Url))
+                            @if (string.IsNullOrWhiteSpace(metric.Value))
                             {
-                                <div class="display-6 fw-semibold">@metric.Value</div>
+                                @* A figure with nothing to measure says so, and leaves out the line about its value. *@
+                                <div class="display-6 text-muted">@T["No data"]</div>
                             }
                             else
                             {
-                                <a class="d-block display-6 fw-semibold text-reset" href="@Url.Content(metric.Url)">@metric.Value</a>
-                            }
-                            @if (!string.IsNullOrEmpty(metric.Hint))
-                            {
-                                <div class="text-muted small">@metric.Hint</div>
+                                if (string.IsNullOrEmpty(metric.Url))
+                                {
+                                    <div class="display-6 fw-semibold">@metric.Value</div>
+                                }
+                                else
+                                {
+                                    <a class="d-block display-6 fw-semibold text-reset" href="@Url.Content(metric.Url)">@metric.Value</a>
+                                }
+
+                                if (!string.IsNullOrEmpty(metric.Hint))
+                                {
+                                    <div class="text-muted small">@metric.Hint</div>
+                                }
                             }
                         </div>
                     </div>

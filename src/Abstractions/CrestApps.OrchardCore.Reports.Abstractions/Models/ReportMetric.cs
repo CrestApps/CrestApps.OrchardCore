@@ -31,12 +31,15 @@ public sealed class ReportMetric
     public string Label { get; set; }
 
     /// <summary>
-    /// Gets or sets the pre-formatted metric value.
+    /// Gets or sets the pre-formatted metric value. Leave it <see langword="null"/> when there is nothing to measure,
+    /// such as a rate over no records: the report page and the dashboard widget then show "No data" and leave out the
+    /// <see cref="Hint"/>, and exports leave the value empty.
     /// </summary>
     public string Value { get; set; }
 
     /// <summary>
-    /// Gets or sets an optional secondary hint shown under the value.
+    /// Gets or sets an optional secondary hint shown under the value. It is not shown when the metric has no
+    /// <see cref="Value"/>.
     /// </summary>
     public string Hint { get; set; }
 

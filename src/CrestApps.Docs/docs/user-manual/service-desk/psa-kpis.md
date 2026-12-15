@@ -43,7 +43,7 @@ You only see KPIs over the records you may see. A team lead who sees their team'
 | **Time approval compliance** | Weekly timesheets submitted on time. |
 | **Change success rate** | Changes implemented without being backed out. |
 
-An empty figure means there was nothing to measure, such as no tickets solved in the period; it never means zero.
+A figure that says **No data** had nothing to measure, such as no tickets solved in the period; it never means zero. Point at the information icon beside a figure's name, where there is one, to read how it is worked out.
 
 ## Trends
 

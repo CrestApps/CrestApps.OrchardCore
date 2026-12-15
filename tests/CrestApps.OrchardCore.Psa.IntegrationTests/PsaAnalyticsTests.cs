@@ -44,6 +44,13 @@ public sealed class PsaAnalyticsTests
 
                 Assert.NotEmpty(document.Sections);
                 Assert.Contains(document.Sections, section => section.Metrics?.Count > 0);
+
+                // A KPI with nothing to measure on the new tenant has no value, so its card says "No data", and no
+                // line about a value it doesn't have, such as "90% within -.".
+                var metrics = document.Sections.SelectMany(section => section.Metrics ?? []).ToList();
+                Assert.All(metrics, metric => Assert.NotEqual("-", metric.Value));
+                Assert.All(metrics.Where(metric => metric.Value is null), metric => Assert.Null(metric.Hint));
+                Assert.All(metrics, metric => Assert.DoesNotContain(" -", metric.Hint ?? string.Empty, StringComparison.Ordinal));
             }
         });
     }
