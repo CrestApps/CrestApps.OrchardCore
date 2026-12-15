@@ -196,8 +196,8 @@ public sealed class AccountingProviderTests
         // Assert
         Assert.Equal(
         [
-            new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Payment, "163", "2026-11-16T17:00:00.000Z"),
-            new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Invoice, "130", "2026-11-16T17:00:01.000Z"),
+            new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Payment, "163", "2026-11-16T17:00:00.000Z") { OccurredUtc = new DateTime(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc) },
+            new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Invoice, "130", "2026-11-16T17:00:01.000Z") { OccurredUtc = new DateTime(2026, 11, 16, 17, 0, 1, DateTimeKind.Utc) },
         ], changes);
     }
 
@@ -305,7 +305,8 @@ public sealed class AccountingProviderTests
         var intentToReceive = provider.ReadWebhook("""{"events":[],"firstEventSequence":0,"lastEventSequence":0,"entropy":"S0m3r4Nd0mt3xt"}""");
 
         // Assert
-        Assert.Equal([new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Invoice, "inv-ext-1", "2026-11-16T17:00:00.000")], changes);
+        // Xero writes the time without an offset; it is UTC.
+        Assert.Equal([new AccountingWebhookChange(AccountingSyncConstants.ChangeKinds.Invoice, "inv-ext-1", "2026-11-16T17:00:00.000") { OccurredUtc = new DateTime(2026, 11, 16, 17, 0, 0, DateTimeKind.Utc) }], changes);
         Assert.Empty(intentToReceive);
     }
 

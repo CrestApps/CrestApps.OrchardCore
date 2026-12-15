@@ -12,10 +12,10 @@ WP16-T02. Module: `CrestApps.OrchardCore.AccountingSync` (connections over OAuth
 | `v5.0.0-10.x` OAuth client: refresh token rotation and revocation | Proven | `CrestApps.OrchardCore.Tests.AccountingSync.AccountingProviderTests.QuickBooksOnline_CreatesAnInvoice_WithItsRequestId_AndKeepsTheRotatedRefreshToken`, `CrestApps.OrchardCore.Tests.AccountingSync.AccountingProviderTests.QuickBooksOnline_ARevokedRefreshToken_FailsUntilTheConnectionIsRenewed` |
 | `v5.0.0-16.5.2` Secure behaviour when the provider fails | Proven | `CrestApps.OrchardCore.Tests.AccountingSync.AccountingSyncTests.ProviderDown_AfterTheLastAttempt_GivesUp_AndCanBeRetried`, `CrestApps.OrchardCore.Tests.AccountingSync.AccountingProviderTests.Xero_AValidationError_IsReadForTheSyncLog_AndNotRetried` |
 | `v5.0.0-13.3.1` Tokens stored as secrets | Platform | [platform.md](platform.md#v13-configuration) |
+| `v5.0.0-9.2.1`, `v5.0.0-2.4.1` An old signed webhook is refused by age | Proven: the provider webhook inbox refuses a delivery whose newest change (QuickBooks Online `lastUpdated`, Xero `eventDateUtc`) is older than its freshness window (72 hours by default, never past the seven-day tombstones) or more than five minutes ahead; the endpoint answers 400 (gap G8) | `CrestApps.OrchardCore.Tests.Modules.Webhooks.ProviderWebhookInboxFreshnessTests`, `CrestApps.OrchardCore.Tests.AccountingSync.AccountingProviderTests` |
 
 ## Unproven
 
 | Requirement | Plan |
 | --- | --- |
-| `v5.0.0-9.2.1` an old signed webhook is not refused by age | Freshness window where the provider signs a timestamp (gap G8) |
 | `v5.0.0-8.2.1` sync log, mapping and retry actions refuse users without the permission | Controller tests per action |

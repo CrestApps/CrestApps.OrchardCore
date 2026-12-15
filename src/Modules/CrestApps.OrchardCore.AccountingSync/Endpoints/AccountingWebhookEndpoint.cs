@@ -117,7 +117,9 @@ internal static class AccountingWebhookEndpoint
         }
 
         // A package that checks the address with a signed empty or test body gets its answer and nothing is stored.
-        if (accountingProvider.ReadWebhook(body).Count == 0)
+        var changes = accountingProvider.ReadWebhook(body);
+
+        if (changes.Count == 0)
         {
             return TypedResults.Ok();
         }
@@ -133,6 +135,10 @@ internal static class AccountingWebhookEndpoint
                     DeliveryId = GetDeliveryId(accountingProvider.Name, body),
                     HandlerName = AccountingSyncConstants.WebhookHandlerName,
                     Payload = JsonSerializer.Serialize(new AccountingWebhookEnvelope { Provider = accountingProvider.Name, Body = body }, JsonSerializerOptions.Web),
+
+                    // The newest signed change time, so a replayed webhook older than the inbox's freshness window is
+                    // refused.
+                    OccurredUtc = changes.Max(change => change.OccurredUtc),
                 },
                 context.RequestAborted);
         }
@@ -147,6 +153,13 @@ internal static class AccountingWebhookEndpoint
         if (acceptance.Status == ProviderWebhookInboxAcceptanceStatus.Duplicate)
         {
             return TypedResults.Ok();
+        }
+
+        if (acceptance.Status == ProviderWebhookInboxAcceptanceStatus.Stale)
+        {
+            logger.LogWarning("Refused a webhook of {Provider} whose changes are older than the inbox's freshness window.", accountingProvider.Name.SanitizeLogValue());
+
+            return TypedResults.BadRequest();
         }
 
         if (acceptance.Status != ProviderWebhookInboxAcceptanceStatus.Accepted)

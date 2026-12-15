@@ -29,14 +29,16 @@ public sealed class RmmIntegrationTests
 {
     private const string WebhookKey = "integration-webhook-key";
 
+    // The alert times are set when the test runs: the provider webhook inbox refuses a delivery older than its
+    // freshness window (gap G8).
     private const string Triggered = """
-        {"id": 5101, "activityTime": 1797258600.0, "deviceId": 77, "severity": "MAJOR", "seriesUid": "series-int-1",
+        {"id": 5101, "activityTime": {time}, "deviceId": 77, "severity": "MAJOR", "seriesUid": "series-int-1",
          "activityType": "CONDITION", "statusCode": "TRIGGERED", "sourceName": "Disk space",
          "subject": "Disk C: free space below 10%", "message": "Disk C: has 8 GB free."}
         """;
 
     private const string Reset = """
-        {"id": 5102, "activityTime": 1797262200.0, "deviceId": 77, "severity": "MAJOR", "seriesUid": "series-int-1",
+        {"id": 5102, "activityTime": {time}, "deviceId": 77, "severity": "MAJOR", "seriesUid": "series-int-1",
          "activityType": "CONDITION", "statusCode": "RESET", "sourceName": "Disk space",
          "subject": "Disk C: free space below 10%", "message": "Disk C: has 30 GB free."}
         """;
@@ -56,9 +58,10 @@ public sealed class RmmIntegrationTests
         var connectionId = await AddConnectionAsync(tenant);
 
         // Act: the same delivery twice, a wrong key, then the clear.
-        var first = await PostAsync(tenant, connectionId, Triggered, WebhookKey);
-        var replay = await PostAsync(tenant, connectionId, Triggered, WebhookKey);
-        var forged = await PostAsync(tenant, connectionId, Triggered.Replace("5101", "5199", StringComparison.Ordinal), "wrong-key");
+        var triggered = At(Triggered, TimeSpan.FromMinutes(-10));
+        var first = await PostAsync(tenant, connectionId, triggered, WebhookKey);
+        var replay = await PostAsync(tenant, connectionId, triggered, WebhookKey);
+        var forged = await PostAsync(tenant, connectionId, triggered.Replace("5101", "5199", StringComparison.Ordinal), "wrong-key");
         var alert = await WaitForAsync(tenant, alert => alert.TicketId is not null);
 
         // Assert: one ticket on the triage desk, without an account.
@@ -68,7 +71,7 @@ public sealed class RmmIntegrationTests
         Assert.Equal(1, await RmmTicketCountAsync(tenant));
         Assert.Null(alert.AccountId);
 
-        var cleared = await PostAsync(tenant, connectionId, Reset, WebhookKey);
+        var cleared = await PostAsync(tenant, connectionId, At(Reset, TimeSpan.FromMinutes(-1)), WebhookKey);
         alert = await WaitForAsync(tenant, alert => alert.Status == RmmAlertStatus.Cleared);
 
         Assert.Equal(HttpStatusCode.OK, cleared);
@@ -83,6 +86,22 @@ public sealed class RmmIntegrationTests
         });
 
         Assert.Equal(TicketStatusCategory.Solved, category);
+    }
+
+    [Fact]
+    public async Task Webhook_SignedButOlderThanTheFreshnessWindow_IsRefused_AndOpensNoTicket()
+    {
+        // Arrange
+        var tenant = await _host.CreateTenantAsync(RmmConstants.Features.Rmm, RmmConstants.Features.NinjaOne);
+        var connectionId = await AddConnectionAsync(tenant);
+
+        // Act: a correctly signed delivery whose alert happened a month ago, as a captured webhook replayed after the
+        // inbox forgot it.
+        var replayed = await PostAsync(tenant, connectionId, At(Triggered, TimeSpan.FromDays(-30)), WebhookKey);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, replayed);
+        Assert.Equal(0, await RmmTicketCountAsync(tenant));
     }
 
     [Fact]
@@ -111,6 +130,10 @@ public sealed class RmmIntegrationTests
         // Assert
         Assert.Empty(pages.Where(page => page.Value != HttpStatusCode.OK).Select(page => $"{page.Key}: {page.Value}"));
     }
+
+    // A payload with its alert time set this far from now, in NinjaOne's seconds since the epoch.
+    private static string At(string payload, TimeSpan fromNow)
+        => payload.Replace("{time}", DateTimeOffset.UtcNow.Add(fromNow).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture) + ".0", StringComparison.Ordinal);
 
     // A data connection holding the webhook key, and a connection that sends unmapped alerts to the first desk.
     private Task<string> AddConnectionAsync(PsaTenant tenant)
