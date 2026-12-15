@@ -678,7 +678,7 @@ public sealed class PurchaseRequisitionsAdminController : Controller
         model.LocationId ??= locations[0].LocationId;
         model.Currency ??= await PurchaseCurrencyDefaults.GetAsync(_siteService, currencies);
         model.Locations = [.. locations.Where(location => location.OwnerKind is null).Select(location => new SelectListItem(location.Name, location.LocationId, location.LocationId == model.LocationId))];
-        model.Currencies = [.. currencies.Select(currency => new SelectListItem($"{currency.CurrencyCode} ({currency.DisplayName})", currency.CurrencyCode, currency.CurrencyCode == model.Currency))];
+        model.Currencies = currencies.ToSelectList(model.Currency) ?? [];
         model.Suppliers = _suppliers is null ? [] : [.. (await _suppliers.ListAsync(HttpContext.RequestAborted)).Select(supplier => new SelectListItem(supplier.Name, supplier.AccountId))];
         model.CanManage = await _authorizationService.AuthorizeAsync(User, ProcurementPermissions.ManageRequisitions);
         model.CanEdit = requisition is null || await _access.CanEditAsync(User, requisition);
