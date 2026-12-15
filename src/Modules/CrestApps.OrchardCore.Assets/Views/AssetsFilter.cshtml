@@ -31,7 +31,7 @@
         <option value="">@T["Every state"]</option>
         @foreach (var status in Enum.GetValues<AssetStatus>())
         {
-            <option value="@status" selected="@(model.Status == status.ToString())">@status</option>
+            <option value="@status" selected="@(model.Status == status.ToString())">@AssetNames.Of(Names, status)</option>
         }
     </select>
 </div>

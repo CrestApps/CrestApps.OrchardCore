@@ -21,8 +21,6 @@ namespace CrestApps.OrchardCore.Assets.Controllers;
 /// </summary>
 public sealed class AssetTypesController : Controller
 {
-    private const int BlankRows = 2;
-
     private readonly IAuthorizationService _authorizationService;
     private readonly AssetTypeManager _manager;
     private readonly AssetTypeStore _typeStore;
@@ -130,7 +128,6 @@ public sealed class AssetTypesController : Controller
             Meters = [.. item.Meters.Select(meter => new MeterEditModel { Name = meter.Name, Unit = meter.Unit, Cumulative = meter.Cumulative })],
         };
 
-        AddBlankRows(model);
         model.Editor = await _displayManager.BuildEditorAsync(model, _updateModelAccessor.ModelUpdater, string.IsNullOrEmpty(id));
 
         return View(model);
@@ -177,7 +174,6 @@ public sealed class AssetTypesController : Controller
 
         if (!ModelState.IsValid)
         {
-            AddBlankRows(form);
             form.Editor = await _displayManager.BuildEditorAsync(form, _updateModelAccessor.ModelUpdater, isNew);
 
             return View(form);
@@ -229,18 +225,5 @@ public sealed class AssetTypesController : Controller
         await _notifier.SuccessAsync(H["The asset type was deleted."]);
 
         return RedirectToAction(nameof(Index));
-    }
-
-    private static void AddBlankRows(AssetTypeEditViewModel model)
-    {
-        while (model.Attributes.Count(row => string.IsNullOrWhiteSpace(row.Name)) < BlankRows)
-        {
-            model.Attributes.Add(new AssetAttributeEditModel());
-        }
-
-        while (model.Meters.Count(row => string.IsNullOrWhiteSpace(row.Name)) < BlankRows)
-        {
-            model.Meters.Add(new MeterEditModel());
-        }
     }
 }

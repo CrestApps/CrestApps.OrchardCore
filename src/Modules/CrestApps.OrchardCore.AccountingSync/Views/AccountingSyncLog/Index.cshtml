@@ -10,14 +10,22 @@
             <div class="row gx-2">
                 <div class="col">
                     <div class="input-group">
-                        <input id="search-box" name="q" value="@Model.Search" class="form-control" placeholder="@T["Search by id"]" type="search" autocomplete="off" />
+                        <input id="search-box" name="q" value="@Model.Search" class="form-control" placeholder="@T["Search"]" aria-label="@T["Search the sync log"]" type="search" autocomplete="off" />
                         <button type="submit" class="btn btn-outline-secondary" title="@T["Search"]" aria-label="@T["Search"]"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></button>
                     </div>
                 </div>
-                @if (Model.CanManage)
+                @if (Model.CanManage && Model.HasProvider)
                 {
                     <div class="col-auto">
                         <button type="submit" form="accounting-sync-log-actions" formaction="@Url.Action("Run")" class="btn btn-secondary text-nowrap">@T["Sync Now"]</button>
+                    </div>
+                }
+                else if (Model.CanManage)
+                {
+                    <div class="col-auto">
+                        <span class="d-inline-block" tabindex="0" title="@T["Choose an accounting package under Settings > Integrations > Accounting first."]">
+                            <button type="button" class="btn btn-secondary text-nowrap" disabled>@T["Sync Now"]</button>
+                        </span>
                     </div>
                 }
             </div>

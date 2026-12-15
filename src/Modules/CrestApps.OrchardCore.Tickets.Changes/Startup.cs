@@ -82,6 +82,7 @@ public sealed class CalendarStartup : StartupBase
             .WithIcon("fa-solid fa-code-branch")
             .WithColor("#e8590c")
             .WithPosition(65)
+            .WithParentPage(LocalizationSource.Create<CalendarStartup>("Changes"), "TicketChanges")
             .ManagedByCode()
             .AddEventType(TicketsCmdbConstants.Changes.CalendarEventType, LocalizationSource.Create<CalendarStartup>("Change"), e => e.Color("#e8590c").Free()));
 

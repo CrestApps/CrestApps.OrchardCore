@@ -1,4 +1,5 @@
 @model ChangePanelViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
 
 @{
     var part = Model.Part;
@@ -11,22 +12,22 @@
         ChangeState.BackedOut => T["Back Out"].Value,
         ChangeState.Review => T["Review"].Value,
         ChangeState.Closed => T["Close"].Value,
-        _ => state.ToString(),
+        _ => CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, state),
     };
 }
 
 <div class="card mb-3" id="change-panel">
+    <h2 class="card-header fs-6 fw-normal">@(part.IsTemplate ? T["Standard Change Template"] : T["Change"])</h2>
     <div class="card-body">
-        <h2 class="h6">@(part.IsTemplate ? T["Standard Change Template"] : T["Change"])</h2>
         <dl class="row small mb-2">
             <dt class="col-5 fw-normal text-body-secondary">@T["Type"]</dt>
-            <dd class="col-7 mb-1">@part.Type</dd>
+            <dd class="col-7 mb-1">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.Type)</dd>
             @if (!part.IsTemplate)
             {
                 <dt class="col-5 fw-normal text-body-secondary">@T["State"]</dt>
-                <dd class="col-7 mb-1"><span class="badge ta-badge fw-normal change-state">@part.State</span></dd>
+                <dd class="col-7 mb-1"><span class="badge ta-badge fw-normal change-state" data-state="@part.State">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.State)</span></dd>
                 <dt class="col-5 fw-normal text-body-secondary">@T["Risk"]</dt>
-                <dd class="col-7 mb-1">@(part.State == ChangeState.Draft ? T["Scored when submitted"] : T["{0} (score {1})", part.Risk, part.RiskScore])</dd>
+                <dd class="col-7 mb-1">@(part.State == ChangeState.Draft ? T["Scored when submitted"] : T["{0} (score {1})", CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.Risk), part.RiskScore])</dd>
                 <dt class="col-5 fw-normal text-body-secondary">@T["Window"]</dt>
                 <dd class="col-7 mb-1">
                     @if (part.PlannedStartUtc is { } start && part.PlannedEndUtc is { } end)
@@ -46,11 +47,11 @@
                     <dd class="col-7 mb-1">
                         @if (!string.IsNullOrEmpty(part.ApprovalRequestId))
                         {
-                            <a asp-area="CrestApps.OrchardCore.Approvals" asp-controller="ApprovalRequests" asp-action="Decide" asp-route-id="@part.ApprovalRequestId" class="change-approval">@part.ApprovalOutcome</a>
+                            <a asp-area="CrestApps.OrchardCore.Approvals" asp-controller="ApprovalRequests" asp-action="Decide" asp-route-id="@part.ApprovalRequestId" class="change-approval">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.ApprovalOutcome)</a>
                         }
                         else
                         {
-                            @part.ApprovalOutcome
+                            @CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, part.ApprovalOutcome)
                         }
                         @if (part.Type == ChangeType.Emergency)
                         {

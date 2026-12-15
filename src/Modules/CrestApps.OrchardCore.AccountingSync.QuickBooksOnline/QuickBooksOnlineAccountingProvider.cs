@@ -18,7 +18,7 @@ namespace CrestApps.OrchardCore.AccountingSync.QuickBooksOnline;
 /// answer gives back the record made the first time. Webhooks are signed with the app's verifier token (header
 /// <c>intuit-signature</c>, HMAC-SHA256 in Base64) and name the changed payments and invoices of a company.
 /// </summary>
-public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider
+public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider, IAccountingRecordSearch
 {
     /// <summary>
     /// The technical name of the provider.
@@ -114,6 +114,32 @@ public sealed class QuickBooksOnlineAccountingProvider : IAccountingProvider
         }
 
         return await CreateAsync("customer", "Customer", RequestId("customer", customer.LocalId), body, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<AccountingRecordOption>> SearchAsync(string kind, string query, int count, CancellationToken cancellationToken = default)
+    {
+        var (entityName, field) = kind switch
+        {
+            AccountingSyncConstants.MappingKinds.Customer => ("Customer", DisplayNameField),
+            AccountingSyncConstants.MappingKinds.Item => ("Item", NameField),
+            AccountingSyncConstants.MappingKinds.TaxCode => ("TaxCode", NameField),
+            _ => (null, null),
+        };
+
+        if (entityName is null)
+        {
+            return [];
+        }
+
+        var where = string.IsNullOrWhiteSpace(query) ? string.Empty : $" where {field} like '%{Escape(query.Trim())}%'";
+        var found = await QueryAsync(entityName, $"select Id, {field} from {entityName}{where} orderby {field} maxresults {Math.Clamp(count, 1, 100)}", cancellationToken);
+
+        return found.Error is not null
+            ? []
+            : [.. found.Rows
+                .Select(row => new AccountingRecordOption(row["Id"]?.GetValue<string>(), row[field]?.GetValue<string>()))
+                .Where(option => !string.IsNullOrEmpty(option.Id))];
     }
 
     /// <inheritdoc/>

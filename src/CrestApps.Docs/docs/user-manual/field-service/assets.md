@@ -26,8 +26,8 @@ Watch the short video of adding an asset type and an asset, then follow the step
 
 1. Go to **Assets** → **Asset Types** and select **Add Asset Type**.
 2. Enter a name, such as *Boiler* or *Service van*, and choose its category.
-3. Under **Attributes**, list the values every asset of this type records, such as *Refrigerant* (text) or *Output kW* (a number).
-4. Under **Meters**, list the readings taken on it, such as *Hours run* or *Odometer*, with the unit. Leave **Only goes up** ticked for a meter that only counts up; a lower reading is then refused.
+3. Under **Attributes**, select **Add Attribute** for each value every asset of this type records, such as *Refrigerant* (text) or *Output kW* (a number). The trash button removes one.
+4. Under **Meters**, select **Add Meter** for each reading taken on it, such as *Hours run* or *Odometer*, with the unit. Leave **Only goes up** ticked for a meter that only counts up; a lower reading is then refused.
 5. Select **Save**.
 
 ## Add an asset
@@ -36,10 +36,10 @@ Watch the short video of adding an asset type and an asset, then follow the step
 
 1. Go to **Assets** → **Assets**, select **Add Asset** and choose its type.
 2. Enter its name, and its serial number, manufacturer and model. Leave the asset number empty for the next one.
-3. Under **Owner and place**, choose who owns it: the business, a customer, an account or a contact (an account and a contact are offered only while Accounts and the CRM's contact management are on), then search for them by name. Choose the asset it is part of, if any, and enter its address.
+3. Under **Owner and place**, choose who owns it: the business, a customer, an account or a contact (an account and a contact are offered only while Accounts and the CRM's contact management are on), then search for them by name. Choose the asset it is part of, if any, and enter where it is: choose the country first, and the address fields follow that country's format.
 4. Enter when it was installed and its warranty, and fill in the values its type records.
-5. Set its **State**: Active, In service, Out of service or Retired. Attach any **Documents** it needs.
-6. Select **Save**. The asset's page opens, with **Work Orders** and **Add a Part** buttons in its bar.
+5. Set its **State**: Active, In service, Out of service or Retired. Pick any **Documents** it needs, such as manuals and certificates, from the media library (or upload them there).
+6. Select **Save**. The asset's page opens, with **Work Orders** and **Add Part** buttons in its bar.
 
 Search the list by name, number or serial number, and filter it by category, type and state.
 

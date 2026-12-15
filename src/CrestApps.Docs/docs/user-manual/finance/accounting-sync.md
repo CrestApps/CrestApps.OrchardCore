@@ -34,11 +34,11 @@ The accounting sync sends each invoice and credit note to your accounting packag
 
 ## Map customers and items
 
-The sync finds or creates the customer and the items of each document the first time. Use **Mappings** to point a customer, a product, a kind of line (such as time) or a tax category to a record the package already has. Lines with no product use the **Default item**.
+The sync finds or creates the customer and the items of each document the first time. Use **Mappings** to point a customer, a product, a kind of line (such as time) or a tax category to a record the package already has. Choose the site's customer by name, and, once the package is chosen and its connection set up, pick the package's customer, item or tax code from the package instead of typing its id. A product, a kind of line or a tax category is still entered by its id or code. Lines with no product use the **Default item**, which is also picked from the package once it is connected.
 
 ## Follow the sync log
 
-**Sync Log** lists every document, payment check and release with its state, attempts and last error. A package that is down is tried again later on its own: after a minute, then longer each time, ten times. When an entry fails for good, fix the cause and click **Retry**. An entry that waits for you, such as a line with no item, says what to do. **Sync Now** sends what was missed.
+**Sync Log** lists every document, payment check and release with its state, attempts and last error. A package that is down is tried again later on its own: after a minute, then longer each time, ten times. When an entry fails for good, fix the cause and click **Retry**. An entry that waits for you, such as a line with no item, says what to do. **Sync Now** sends what was missed; it is unavailable until an accounting package is chosen.
 
 ## Release prepaid revenue
 

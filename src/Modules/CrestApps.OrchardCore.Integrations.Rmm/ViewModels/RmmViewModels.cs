@@ -101,6 +101,11 @@ public sealed record RmmAlertRow(RmmAlert Alert, string ConnectionName, string A
 /// </summary>
 public class RmmAlertListOptions
 {
+    /// <summary>
+    /// Gets or sets words of the alert's title, its device's name, its key or its severity.
+    /// </summary>
+    public string Search { get; set; }
+
     public string ConnectionId { get; set; }
 
     public RmmAlertStatus? Status { get; set; }

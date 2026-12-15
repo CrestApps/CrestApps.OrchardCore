@@ -29,7 +29,7 @@ A ticket type that carries the `ChangePart` (`Tickets.Abstractions`) is a change
 
 ## Risk
 
-**Settings** → **Service Desk**, card **Change Risk** (Manage ticket settings): questions (key, text, answers), points (a question, an answer, the points it adds) and the scores from which a change is of medium, high or critical risk. Each weight is a `ConditionRule` over the answers by question key; the card edits rules of one answer, and keeps rules of several answers set otherwise. `ChangeRiskCalculator` scores the answers when the change is submitted. Without questions, a default questionnaire applies.
+**Settings** → **Service Desk**, card **Change Risk** (Manage ticket settings): questions (key, text, answers) and points (a question, an answer, the points it adds), each list added to and removed from with **Add Question**, **Add Points** and the trash button (the shared `crestapps-repeater`), and the scores from which a change is of medium, high or critical risk. Each weight is a `ConditionRule` over the answers by question key; the card edits rules of one answer, and keeps rules of several answers set otherwise. `ChangeRiskCalculator` scores the answers when the change is submitted. Without questions, a default questionnaire applies.
 
 ## Approval
 
@@ -41,7 +41,7 @@ The **Change** approval type (`SubjectKind` `Change`). A policy of the type has 
 
 ## Change calendar
 
-With Calendars on, a calendar of the **Changes** type (managed by code, source `Changes`) holds an event of the free type **Change** for each change that is planned or under way, kept in step after every move and every save. **Service Desk** → **Change Calendar** opens it. `ChangeOverlapService` finds the other active changes whose planned window crosses the change's and that affect one of its assets; the change's panel lists them as a warning. Changes are never refused for overlapping.
+With Calendars on, a calendar of the **Changes** type (managed by code, source `Changes`) holds an event of the free type **Change** for each change that is planned or under way, kept in step after every move and every save. **Service Desk** → **Change Calendar** opens it, titled **Change Calendar** with a breadcrumb back to **Changes** (the calendar type is registered with `WithParentPage`). `ChangeOverlapService` finds the other active changes whose planned window crosses the change's and that affect one of its assets; the change's panel lists them as a warning. Changes are never refused for overlapping.
 
 ## Links, workflows and data
 

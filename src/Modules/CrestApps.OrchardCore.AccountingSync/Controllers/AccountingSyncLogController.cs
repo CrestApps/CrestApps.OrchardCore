@@ -16,6 +16,7 @@ using OrchardCore.Admin;
 using OrchardCore.DisplayManagement;
 using OrchardCore.DisplayManagement.Notify;
 using OrchardCore.Navigation;
+using OrchardCore.Settings;
 
 namespace CrestApps.OrchardCore.AccountingSync.Controllers;
 
@@ -27,6 +28,7 @@ public sealed class AccountingSyncLogController : Controller
     private readonly AccountingSyncProcessor _processor;
     private readonly IAuthorizationService _authorizationService;
     private readonly IShapeFactory _shapeFactory;
+    private readonly ISiteService _siteService;
     private readonly INotifier _notifier;
 
     internal readonly IHtmlLocalizer H;
@@ -38,6 +40,7 @@ public sealed class AccountingSyncLogController : Controller
         AccountingSyncProcessor processor,
         IAuthorizationService authorizationService,
         IShapeFactory shapeFactory,
+        ISiteService siteService,
         INotifier notifier,
         IHtmlLocalizer<AccountingSyncLogController> htmlLocalizer,
         IStringLocalizer<AccountingSyncLogController> stringLocalizer)
@@ -47,6 +50,7 @@ public sealed class AccountingSyncLogController : Controller
         _processor = processor;
         _authorizationService = authorizationService;
         _shapeFactory = shapeFactory;
+        _siteService = siteService;
         _notifier = notifier;
         H = htmlLocalizer;
         S = stringLocalizer;
@@ -93,6 +97,7 @@ public sealed class AccountingSyncLogController : Controller
             Kind = kind,
             Status = status,
             CanManage = await _authorizationService.AuthorizeAsync(User, AccountingSyncPermissions.ManageAccountingSync),
+            HasProvider = (await _siteService.GetSettingsAsync<AccountingSyncSettings>()).HasProvider(),
             List = new AdminListContext<AccountingSyncEntry>
             {
                 Source = entries,
@@ -155,6 +160,14 @@ public sealed class AccountingSyncLogController : Controller
         if (!await _authorizationService.AuthorizeAsync(User, AccountingSyncPermissions.ManageAccountingSync))
         {
             return Forbid();
+        }
+
+        // Nothing can be sent before an accounting package is chosen.
+        if (!(await _siteService.GetSettingsAsync<AccountingSyncSettings>()).HasProvider())
+        {
+            await _notifier.WarningAsync(H["Choose an accounting package under Settings > Integrations > Accounting first."]);
+
+            return RedirectToAction(nameof(Index));
         }
 
         var queued = await _syncService.QueueMissedInvoicesAsync(HttpContext.RequestAborted);

@@ -3,7 +3,7 @@
 @{
     var type = Model.Value.Type;
 }
-<span class="badge ta-badge fw-normal">@type.Category</span>
+<span class="badge ta-badge fw-normal">@AssetNames.Of(Names, type.Category)</span>
 <span class="badge ta-badge fw-normal">@(Model.Value.AssetCount == 1 ? T["1 asset"] : T["{0} assets", Model.Value.AssetCount])</span>
 @if (type.Meters.Count > 0)
 {

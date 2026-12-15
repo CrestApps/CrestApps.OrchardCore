@@ -120,6 +120,7 @@ internal sealed class TicketPartDisplayDriver : ContentPartDisplayDriver<TicketP
         model.TeamName = string.IsNullOrEmpty(part.TeamId) || _serviceProvider.GetService<ITeamManager>() is not { } teams
             ? null
             : (await teams.FindByIdAsync(part.TeamId, CancellationToken))?.Name;
+        model.ChannelName = TicketChannelNames.Get(S, part.Channel);
         model.IsReadOnly = TicketLifecycle.IsReadOnly(part);
         model.CanEdit = !model.IsReadOnly && await _access.CanAsync(User, ticket, TicketOperation.Edit, CancellationToken);
         model.CanAssign = !model.IsReadOnly && await _access.CanAsync(User, ticket, TicketOperation.Assign, CancellationToken);

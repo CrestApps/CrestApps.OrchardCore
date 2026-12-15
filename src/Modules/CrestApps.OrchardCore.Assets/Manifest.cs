@@ -1,4 +1,5 @@
 using CrestApps.OrchardCore;
+using CrestApps.OrchardCore.Addresses;
 using CrestApps.OrchardCore.Assets;
 using CrestApps.OrchardCore.Calendars;
 using CrestApps.OrchardCore.Resources;
@@ -19,6 +20,7 @@ using OrchardCore.Modules.Manifest;
     Dependencies =
     [
         ResourcesConstants.Feature.Area,
+        AddressConstants.Feature.ModuleId,
     ]
 )]
 

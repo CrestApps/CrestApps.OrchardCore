@@ -1,4 +1,5 @@
 @model ChangePartEditViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
 
 <style asp-name="bootstrap-select"></style>
 <script asp-name="bootstrap-select" depends-on="bootstrap" at="Foot"></script>
@@ -11,11 +12,11 @@
             @if (Model.TypeLocked)
             {
                 <input type="hidden" asp-for="Type" />
-                <p class="form-control-plaintext mb-0">@Model.Type</p>
+                <p class="form-control-plaintext mb-0">@CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, Model.Type)</p>
             }
             else
             {
-                <select asp-for="Type" asp-items="Html.GetEnumSelectList<ChangeType>()" class="form-select"></select>
+                <select asp-for="Type" asp-items="@(Enum.GetValues<ChangeType>().Select(type => new SelectListItem(CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames.Of(Names, type), type.ToString())).ToList())" class="form-select"></select>
             }
             <span class="hint">@T["A normal change waits for its CAB; an emergency change is approved after it is implemented; a standard change comes from a template and is pre-approved."]</span>
         </div>

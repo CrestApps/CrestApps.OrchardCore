@@ -16,9 +16,6 @@ namespace CrestApps.OrchardCore.Tickets.Escalations;
 /// </summary>
 internal sealed class TicketEscalationChainDisplayDriver : TicketSettingsDisplayDriverBase<TicketEscalationChain>
 {
-    // Empty steps the editor offers after the chain's own.
-    private const int BlankSteps = 2;
-
     private readonly ICatalog<TicketDesk> _desks;
     private readonly IRoleService _roles;
 
@@ -53,7 +50,7 @@ internal sealed class TicketEscalationChainDisplayDriver : TicketSettingsDisplay
         chain.DeskId = string.IsNullOrWhiteSpace(model.DeskId) ? null : model.DeskId.Trim();
         chain.Enabled = model.Enabled;
 
-        // A step keeps its id across edits, so the tickets it ran on still know it; a row left empty is dropped.
+        // A step keeps its id across edits, so the tickets it ran on still know it; a step with nothing set is dropped.
         chain.Steps = [.. (model.Steps ?? [])
             .Where(step => step.NotifyTeamLead || step.NotifyUserIds?.Count > 0 || step.NotifyRoles?.Count > 0 || !string.IsNullOrWhiteSpace(step.ReassignTeamId) || step.RaisePriority || step.RaiseLevel || !string.IsNullOrWhiteSpace(step.Name))
             .Select(step => new TicketEscalationStep
@@ -91,11 +88,6 @@ internal sealed class TicketEscalationChainDisplayDriver : TicketSettingsDisplay
             RaisePriority = step.RaisePriority,
             RaiseLevel = step.RaiseLevel,
         })];
-
-        for (var i = 0; i < BlankSteps; i++)
-        {
-            model.Steps.Add(new TicketEscalationStepViewModel { Trigger = TicketEscalationTrigger.Breach });
-        }
 
         model.Desks = [.. (await _desks.GetAllAsync()).OrderBy(desk => desk.Name, StringComparer.CurrentCultureIgnoreCase).Select(desk => new SelectListItem(desk.Name, desk.ItemId, desk.ItemId == chain.DeskId))];
         model.Metrics =
@@ -156,3 +148,12 @@ public class TicketEscalationStepViewModel
 
     public bool RaiseLevel { get; set; }
 }
+
+/// <summary>
+/// A step of the escalation chain editor, as one row of its repeater.
+/// </summary>
+/// <param name="Prefix">The steps' field name.</param>
+/// <param name="Key">The row's key, or <c>__KEY__</c> in the repeater's template.</param>
+/// <param name="Row">The step.</param>
+/// <param name="Editor">The chain editor, for its targets and roles.</param>
+public sealed record TicketEscalationStepRowEditor(string Prefix, string Key, TicketEscalationStepViewModel Row, TicketEscalationChainViewModel Editor);

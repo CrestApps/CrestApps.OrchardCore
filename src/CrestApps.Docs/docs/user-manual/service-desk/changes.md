@@ -62,4 +62,4 @@ To keep a routine change as a template, write it as a **Standard** change and ti
 ## Set up the CAB and the risk questions
 
 - **The CAB.** Under **Approvals** → **Policies**, add a policy of the **Change** type. In **Change Conditions**, choose the change types and risks it approves. Add a stage for each group that must approve, with **Members of the team** and your CAB's team. See [Approvals](../finance/approvals.md).
-- **The risk questions.** Under **Settings** → **Service Desk**, the **Change Risk** card lists the questions, the points each answer adds, and the scores from which a change is of medium, high or critical risk.
+- **The risk questions.** Under **Settings** → **Service Desk**, the **Change Risk** card lists the questions (**Add Question**), the points each answer adds (**Add Points**), and the scores from which a change is of medium, high or critical risk.

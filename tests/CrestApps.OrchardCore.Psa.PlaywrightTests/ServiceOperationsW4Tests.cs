@@ -64,9 +64,11 @@ public sealed class ServiceOperationsW4Tests
         await page.GotoAsync("Admin/tickets/escalations/create");
         await page.Locator("input[name$='.Name']").First.FillAsync("W4 escalations");
         await page.Locator("select[name$='.DeskId']").SelectOptionAsync(deskId);
-        await page.Locator("input[name$='Steps[0].Name']").FillAsync("W4 raise the level");
-        await page.Locator("select[name$='Steps[0].Trigger']").SelectOptionAsync(nameof(TicketEscalationTrigger.Warning));
-        await page.Locator("input[name$='Steps[0].RaiseLevel'][type='checkbox']").CheckAsync();
+        await page.Locator("[data-repeater-add]").ClickAsync();
+        var step = page.Locator("[data-repeater-row]").Last;
+        await step.Locator("input[name$='.Name']").FillAsync("W4 raise the level");
+        await step.Locator("select[name$='.Trigger']").SelectOptionAsync(nameof(TicketEscalationTrigger.Warning));
+        await step.Locator("input[name$='.RaiseLevel'][type='checkbox']").CheckAsync();
         await page.Locator(".action-bar-bottom button[type='submit']").ClickAsync();
         await page.WaitForURLAsync(url => url.EndsWith("/Admin/tickets/escalations", StringComparison.OrdinalIgnoreCase));
         var chains = await page.Locator("body").InnerTextAsync();

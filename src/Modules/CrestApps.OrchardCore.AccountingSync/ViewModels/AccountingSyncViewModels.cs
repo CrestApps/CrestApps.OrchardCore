@@ -49,6 +49,13 @@ public class AccountingSyncSettingsViewModel
 
     [BindNever]
     public string NotReadyReason { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the chosen package is set up and can be searched, so its items are
+    /// picked from it instead of typed.
+    /// </summary>
+    [BindNever]
+    public bool CanPickFromPackage { get; set; }
 }
 
 public class AccountingMappingViewModel
@@ -65,11 +72,27 @@ public class AccountingMappingViewModel
 
     public string ExternalName { get; set; }
 
+    /// <summary>
+    /// Gets or sets the customer picked as the site record (<c>Kind:Id</c> of a party).
+    /// </summary>
+    public string PickedCustomerId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the package record picked for each kind of mapping; the one of the mapping's kind is kept.
+    /// </summary>
+    public Dictionary<string, string> PickedExternalIds { get; set; } = [];
+
     [BindNever]
     public IList<SelectListItem> Providers { get; set; } = [];
 
     [BindNever]
     public IList<SelectListItem> Kinds { get; set; } = [];
+
+    /// <summary>
+    /// Gets or sets a value indicating whether the chosen package is set up and can be searched.
+    /// </summary>
+    [BindNever]
+    public bool CanPickFromPackage { get; set; }
 }
 
 public class AccountingMappingsIndexViewModel
@@ -92,6 +115,12 @@ public class AccountingSyncLogIndexViewModel
 
     [BindNever]
     public bool CanManage { get; set; }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether an accounting package is chosen, so entries can be sent.
+    /// </summary>
+    [BindNever]
+    public bool HasProvider { get; set; }
 
     [BindNever]
     public AdminListContext List { get; set; }

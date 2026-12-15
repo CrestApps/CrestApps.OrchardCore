@@ -1,0 +1,23 @@
+@model AssetAttributeRowEditor
+@{
+    var name = Model.Prefix + "[" + Model.Key + "].";
+    var kinds = AssetNames.Choices<AssetAttributeKind>(Names, AssetNames.Of);
+
+    foreach (var kind in kinds)
+    {
+        kind.Selected = kind.Value == Model.Row.Kind.ToString();
+    }
+}
+
+<tr data-repeater-row>
+    <td>
+        <input type="hidden" name="@(Model.Prefix).Index" value="@Model.Key" />
+        <input type="text" name="@(name)Name" value="@Model.Row.Name" class="form-control form-control-sm" aria-label="@T["Attribute name"]" />
+    </td>
+    <td>
+        <select name="@(name)Kind" asp-items="kinds" class="form-select form-select-sm" aria-label="@T["Kind"]"></select>
+    </td>
+    <td class="text-end">
+        <button type="button" class="btn btn-sm btn-outline-danger" data-repeater-remove title="@T["Remove"]" aria-label="@T["Remove"]"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </td>
+</tr>

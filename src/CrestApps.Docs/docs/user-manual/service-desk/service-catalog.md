@@ -20,7 +20,7 @@ Customers ask for things in the portal by choosing a ticket type, then a categor
 
 1. Open the category in the ticket type's category taxonomy.
 2. Under **Service catalog**:
-   - add **Approval** steps (a name, approvers and, if you like, **The requester's manager**) and the **Status while waiting**;
+   - add **Approval** steps with **Add Step** (a name, approvers and, if you like, **The requester's manager**) and the **Status while waiting**;
    - choose the **Fulfilment template**, whose child tickets open under the request once it is approved (or at once when it needs no approval);
    - choose the **Accounts** the category is offered to, or none for every account;
    - write the **Price customers see**, such as "$120 per laptop".

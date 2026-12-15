@@ -14,6 +14,7 @@ using CrestApps.OrchardCore.AccountingSync.Services;
 using CrestApps.OrchardCore.AccountingSync.Workflows;
 using CrestApps.OrchardCore.Core.Deployments;
 using CrestApps.OrchardCore.DataConnectors;
+using CrestApps.OrchardCore.Parties;
 using CrestApps.OrchardCore.Recipes.Core;
 using CrestApps.OrchardCore.Recipes.Core.Schemas.Workflows;
 using CrestApps.OrchardCore.Webhooks.Core;
@@ -65,10 +66,16 @@ public sealed class Startup : StartupBase
         services.AddSingleton<IBackgroundTask, AccountingSyncBackgroundTask>();
         services.AddSingleton<IBackgroundTask, AccountingPrepaidUsageBackgroundTask>();
         services.AddWebhookSignatureValidator(AccountingWebhookEndpoint.Sha256Base64);
+
+        // The mapping editor's customer picker searches the parties of the site's features.
+        services.AddPartyDirectory();
     }
 
     public override void Configure(IApplicationBuilder app, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
-        => routes.AddAccountingWebhookEndpoint();
+    {
+        routes.AddAccountingWebhookEndpoint();
+        routes.AddAccountingRecordSearchEndpoints();
+    }
 }
 
 /// <summary>

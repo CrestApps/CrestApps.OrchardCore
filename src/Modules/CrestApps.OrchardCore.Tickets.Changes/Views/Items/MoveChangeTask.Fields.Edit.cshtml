@@ -1,6 +1,7 @@
 @using CrestApps.OrchardCore.Tickets.Changes.Services
 @using CrestApps.OrchardCore.Tickets.Changes.Workflows
 @model MoveChangeTaskViewModel
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrestApps.OrchardCore.Tickets.Changes.Services.ChangeNames> Names
 
 <p class="hint">@T["Moves a change as a person could from its panel. A move the change's state doesn't allow takes the Refused outcome."]</p>
 <div class="ocat-wrapper">
@@ -16,7 +17,7 @@
         <select asp-for="State" class="form-select">
             @foreach (var state in ChangeStateMachine.ManualStates)
             {
-                <option value="@state" selected="@(state == Model.State)">@state</option>
+                <option value="@state" selected="@(state == Model.State)">@ChangeNames.Of(Names, state)</option>
             }
         </select>
     </div>

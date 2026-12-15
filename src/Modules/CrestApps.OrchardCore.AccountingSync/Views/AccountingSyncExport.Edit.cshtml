@@ -39,7 +39,15 @@
 <div class="ocat-wrapper">
     <label asp-for="DefaultItemId" class="ocat-label">@T["Default item"]</label>
     <div class="ocat-end">
-        <input asp-for="DefaultItemId" class="form-control" autocomplete="off" />
-        <span class="hint">@T["The id of the package's item for lines that have no product and no item mapped to their kind, such as time or expenses. Lines of products create their item in the package the first time."]</span>
+        @if (Model.CanPickFromPackage)
+        {
+            @await Component.InvokeAsync("ItemSelector", new { id = Html.IdFor(m => m.DefaultItemId).ToString(), inputName = Html.NameFor(m => m.DefaultItemId).ToString(), endpoint = Url.RouteUrl(AccountingRecordSearchEndpoints.PackageRouteName, new { kind = AccountingSyncConstants.MappingKinds.Item }), initialItemsJson = AccountingPickerItems.Json(Model.DefaultItemId), buttonText = T["Choose an item"].Value, searchPlaceholder = T["Search the package's items"].Value, emptyResultsText = T["The package has no item with this name."].Value, smallButton = false })
+        }
+        else
+        {
+            <input asp-for="DefaultItemId" class="form-control" autocomplete="off" readonly />
+            <span class="hint">@T["Choose the accounting package and set up its connection above, then save, to pick the item from the package."]</span>
+        }
+        <span class="hint">@T["The package's item for lines that have no product and no item mapped to their kind, such as time or expenses. Lines of products create their item in the package the first time."]</span>
     </div>
 </div>

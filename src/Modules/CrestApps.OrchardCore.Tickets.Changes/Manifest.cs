@@ -1,5 +1,6 @@
 using CrestApps.OrchardCore;
 using CrestApps.OrchardCore.Approvals;
+using CrestApps.OrchardCore.Resources;
 using CrestApps.OrchardCore.Tickets;
 using OrchardCore.Modules.Manifest;
 
@@ -19,5 +20,6 @@ using OrchardCore.Modules.Manifest;
     [
         TicketsCmdbConstants.Features.Assets,
         ApprovalsConstants.Features.Approvals,
+        ResourcesConstants.Feature.Area,
     ]
 )]

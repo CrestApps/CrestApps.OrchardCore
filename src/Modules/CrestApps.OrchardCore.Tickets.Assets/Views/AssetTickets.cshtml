@@ -1,7 +1,21 @@
 @model AssetTicketsViewModel
 
-<div class="card mb-3" id="asset-tickets"><div class="card-body">
-    <h2 class="h6">@T["Tickets"]</h2>
+@{
+    string Category(TicketStatusCategory? category) => category switch
+    {
+        TicketStatusCategory.New => T["New"].Value,
+        TicketStatusCategory.Open => T["Open"].Value,
+        TicketStatusCategory.Pending => T["Pending"].Value,
+        TicketStatusCategory.OnHold => T["On hold"].Value,
+        TicketStatusCategory.Solved => T["Solved"].Value,
+        TicketStatusCategory.Closed => T["Closed"].Value,
+        _ => null,
+    };
+}
+
+<div class="card mb-3" id="asset-tickets">
+<h2 class="card-header fs-6 fw-normal">@T["Tickets"]</h2>
+<div class="card-body">
     @if (Model.Tickets.Count == 0)
     {
         <p class="small text-muted mb-0">@T["No ticket affects this asset."]</p>
@@ -14,7 +28,7 @@
                 var part = ticket.GetOrCreate<TicketPart>();
                 <li class="py-1">
                     <a asp-area="CrestApps.OrchardCore.Tickets" asp-controller="Tickets" asp-action="Display" asp-route-id="@ticket.ContentItemId">@part?.Number @ticket.DisplayText</a>
-                    <span class="text-muted">@part?.StatusCategory</span>
+                    <span class="text-muted">@Category(part?.StatusCategory)</span>
                 </li>
             }
         </ul>

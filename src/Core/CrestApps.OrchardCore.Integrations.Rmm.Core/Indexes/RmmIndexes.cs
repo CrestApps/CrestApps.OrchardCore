@@ -57,6 +57,12 @@ public sealed class RmmAlertIndex : CatalogItemIndex
 
     /// <summary>Gets or sets when it cleared.</summary>
     public DateTime? ClearedUtc { get; set; }
+
+    /// <summary>Gets or sets the alert's title, which the alert list searches.</summary>
+    public string Title { get; set; }
+
+    /// <summary>Gets or sets the device's name, which the alert list searches.</summary>
+    public string DeviceName { get; set; }
 }
 
 /// <summary>Indexes RMM devices.</summary>
@@ -149,6 +155,8 @@ public sealed class RmmAlertIndexProvider : IndexProvider<RmmAlert>
                 Severity = RmmIndexing.Cut(alert.Severity, RmmIndexing.ShortLength),
                 RaisedUtc = alert.RaisedUtc,
                 ClearedUtc = alert.ClearedUtc,
+                Title = RmmIndexing.Cut(alert.Title, RmmIndexing.NameLength),
+                DeviceName = RmmIndexing.Cut(alert.DeviceName, RmmIndexing.NameLength),
             });
 }
 
@@ -207,6 +215,23 @@ public static class RmmIndexing
         => string.IsNullOrEmpty(value) || value.Length <= length ? value : value[..length];
 
     /// <summary>
+    /// Adds the alert list's search columns (the title and the device's name) to the alert index of a site made before
+    /// they were indexed.
+    /// </summary>
+    /// <param name="schemaBuilder">The schema builder.</param>
+    /// <returns>A task.</returns>
+    public static async Task AddAlertSearchColumnsAsync(ISchemaBuilder schemaBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(schemaBuilder);
+
+        await schemaBuilder.AlterIndexTableAsync<RmmAlertIndex>(table =>
+        {
+            table.AddColumn<string>("Title", column => column.Nullable().WithLength(NameLength));
+            table.AddColumn<string>("DeviceName", column => column.Nullable().WithLength(NameLength));
+        }, collection: RmmConstants.CollectionName);
+    }
+
+    /// <summary>
     /// Creates the index tables.
     /// </summary>
     /// <param name="schemaBuilder">The schema builder.</param>
@@ -247,7 +272,9 @@ public static class RmmIndexing
             .Column<string>("TicketId", column => column.Nullable().WithLength(ForeignIdLength))
             .Column<string>("Severity", column => column.Nullable().WithLength(ShortLength))
             .Column<DateTime>("RaisedUtc")
-            .Column<DateTime>("ClearedUtc", column => column.Nullable()),
+            .Column<DateTime>("ClearedUtc", column => column.Nullable())
+            .Column<string>("Title", column => column.Nullable().WithLength(NameLength))
+            .Column<string>("DeviceName", column => column.Nullable().WithLength(NameLength)),
             collection: collection);
         await schemaBuilder.AlterIndexTableAsync<RmmAlertIndex>(table =>
         {

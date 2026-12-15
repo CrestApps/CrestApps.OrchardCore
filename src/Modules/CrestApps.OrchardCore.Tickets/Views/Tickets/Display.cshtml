@@ -1,10 +1,12 @@
 @model TicketPageViewModel
+@using CrestApps.OrchardCore.Tickets.Controllers
 
 @{
     var part = Model.Part;
     var ticketId = Model.Ticket.ContentItemId;
     dynamic display = Model.Display;
     var canWrite = Model.CanReply || Model.CanNote;
+    var canSave = Model.CanEdit || Model.CanAssign;
 }
 
 <zone Name="Title"><breadcrumb name="TicketsDisplay" title="@T["{0} {1}", part.Number, Model.Ticket.DisplayText]">
@@ -25,6 +27,10 @@
     <div class="card-body">
         <div class="row gx-2 gy-2 align-items-center">
             <div class="col">
+                @if (!string.IsNullOrEmpty(Model.TypeName))
+                {
+                    <span class="badge ta-badge fw-normal" title="@T["Type"]">@Model.TypeName</span>
+                }
                 @if (Model.Status is not null)
                 {
                     <span class="badge text-bg-primary fw-normal" title="@T["Status"]">@Model.Status.Name</span>
@@ -107,18 +113,19 @@ else if (Model.IsReadOnly)
     <div class="col-12 col-lg-8">
         @* Details: what the ticket's type asks for, always shown. Who may edit changes it here; who may only view reads it. *@
         <style asp-name="@CrestApps.OrchardCore.Tickets.Services.TicketsResourceConfiguration.FormStyle"></style>
+        @* One Save for the ticket: the Details card's fields with the values of the Ticket and Planning panels, whose
+           inputs join this form (see the script below). Send, Add Link and the other actions keep their own buttons. *@
+        <form id="@TicketSaveForm.FormId" asp-action="Save" asp-route-id="@ticketId" method="post" enctype="multipart/form-data" class="no-multisubmit">
         <div class="card mb-3 ticket-fields" id="ticket-details">
             <div class="card-header">@T["Details"]</div>
             <div class="card-body">
                 @if (Model.Editor is not null)
                 {
-                    <form asp-action="EditPost" asp-route-id="@ticketId" method="post" enctype="multipart/form-data" class="no-multisubmit">
-                        @Html.ValidationSummary()
-                        @* The card has its own Save button; the content editor's would sit on top of it. *@
-                        @{ Model.Editor.Properties.Remove("Actions"); }
-                        @await DisplayAsync(Model.Editor)
-                        <button type="submit" class="btn btn-primary btn-sm">@T["Save"]</button>
-                    </form>
+                    @Html.ValidationSummary()
+                    <input type="hidden" name="@TicketSaveForm.FieldsMarker" value="true" />
+                    @* The page has its own action bar; the content editor's would sit on top of it. *@
+                    Model.Editor.Properties.Remove("Actions");
+                    @await DisplayAsync(Model.Editor)
                 }
                 else
                 {
@@ -141,6 +148,13 @@ else if (Model.IsReadOnly)
                 }
             </div>
         </div>
+        @if (canSave)
+        {
+            <div class="action-bar-bottom">
+                <button type="submit" class="btn btn-primary">@T["Save"]</button>
+            </div>
+        }
+        </form>
 
         @if (canWrite)
         {
@@ -270,6 +284,29 @@ else if (Model.IsReadOnly)
             </form>
         </div>
     </div>
+}
+
+@if (canSave)
+{
+    <script at="Foot">
+        // The panels' inputs (marked data-ticket-save-fields) belong to the page's Save form, though they sit in the
+        // sidebar: an input a picker adds after the page loaded joins it when the form is sent.
+        (() => {
+            const form = document.getElementById('@TicketSaveForm.FormId');
+            if (!form) {
+                return;
+            }
+            const join = () => {
+                for (const input of document.querySelectorAll('[data-ticket-save-fields] [name]')) {
+                    if (!input.form && 'form' in input) {
+                        input.setAttribute('form', form.id);
+                    }
+                }
+            };
+            join();
+            form.addEventListener('submit', join);
+        })();
+    </script>
 }
 
 <script at="Foot">
