@@ -162,6 +162,8 @@ Provides a floating AI chat widget on every admin page, allowing users to intera
 
 The widget is configured in the **Admin Widget** section of **Settings** → **Artificial Intelligence** (stored as site settings, editable with the **Manage AI profiles** permission): the chat profile, the maximum number of history sessions (1–50, default 10), the display style (`Floating`, the default, or `Offcanvas`, a full-height side panel docked to the end edge of the screen), the primary color (default `#41b670`), and whether it tells the AI which page the user is on (on by default; see [Page context](#page-context)). It renders on every admin page for signed-in users who are authorized to query the selected profile, and it stores its position, size, open state and current session in the browser's local storage.
 
+<YouTube video="ai-admin-assistant-side-panel" title="Video of the admin assistant as a side panel" />
+
 Setting it up and using it are described in [Chat widgets](../user-manual/ai/chat-widgets.md#turn-on-the-admin-chat-widget).
 
 :::tip[Pro Tip]
