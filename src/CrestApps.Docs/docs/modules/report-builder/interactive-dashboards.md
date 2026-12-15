@@ -8,7 +8,9 @@ user_manual:
 
 A designed report can work as an interactive dashboard: several queries grouped different ways on one page, containers that frame visuals and scroll them within a height, and click actions that filter some visuals by the value clicked in another. How people build one is described in the User Manual, at [Interactive dashboards](../../user-manual/report-builder/dashboards.md).
 
-<YouTube video="report-builder-dashboards" title="Video overview of Report Builder dashboards" />
+<YouTube video="report-builder-dashboards" title="Video of using a dashboard: clicking an agent, a queue or a day" start={72} end={117} />
+
+<YouTube video="report-builder-dashboards" title="Video of exporting a dashboard to Excel and PDF" start={219} end={256} />
 
 ## The design
 

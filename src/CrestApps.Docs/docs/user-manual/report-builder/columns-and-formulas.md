@@ -206,7 +206,7 @@ Links work in tables on screen. Exports write the link text.
 
 <YouTube video="report-builder-formulas" title="Video overview of Report Builder formulas" />
 
-<YouTube video="report-builder-formulas" title="Video of adding a calculated field" start={49} end={95} />
+<YouTube video="report-builder-formulas" title="Video of adding a calculated field" start={74} end={120} />
 
 A calculated field works out a new value with a formula, like a spreadsheet.
 
@@ -221,7 +221,7 @@ You don't have to type common formulas. The video below picks a quick formula fr
 
 - In the formula window, click **ƒ** next to a field to insert a formula that suits its type around it: **Sum**, **Average**, **Minimum**, **Maximum**, **Median**, **Count** and **Count (distinct)**, and functions such as **Round to 2 decimals**, **Upper case**, **Year**, **Start of the month** or **Days until today**. The choices depend on the type of the field, as they do for a column's aggregates. When the label is empty, it is filled for you, such as *Sum of Total*.
 - In the **Data** pane, right-click a field (or click its **More options** (⋮) button) and pick **New calculated field**, then a formula. The formula window opens with the formula and a label written. Pick **Custom formula…** to start from the field alone.
-- Type in **Search functions** to find a function in the list, which is grouped by category.
+- Type in **Search functions** to find a function in the list, which is grouped by category, and click a function to add it to the formula.
 
 You can always edit the formula, combine formulas, or write your own.
 
@@ -238,7 +238,7 @@ The new field appears under **Calculated fields**. Drag it onto **Columns**, **F
 
 ### Common formulas
 
-<YouTube video="report-builder-formulas" title="Video of a label, a fallback and a date formula" start={95} end={143} />
+<YouTube video="report-builder-formulas" title="Video of a label, a fallback and a date formula" start={120} end={190} />
 
 The examples use an *Order* content type with a *Total* field, and a *Customer* content type with *FirstName*, *LastName* and *Email* fields. Use your own fields.
 
@@ -261,7 +261,7 @@ The examples use an *Order* content type with a *Total* field, and a *Customer* 
 
 ### Formulas that work once per group
 
-<YouTube video="report-builder-formulas" title="Video of a formula that works once per group" start={143} end={180} />
+<YouTube video="report-builder-formulas" title="Video of a formula that works once per group" start={190} end={226} />
 
 A formula that uses an aggregate function (**SUM**, **AVG**, **MIN**, **MAX**, **COUNT**, **COUNTD**, **MEDIAN**) is worked out once per group, so it can divide one total by another. Inside such a formula, every field must be inside an aggregate function. **COUNT()** with nothing between the parentheses counts the rows of the group.
 

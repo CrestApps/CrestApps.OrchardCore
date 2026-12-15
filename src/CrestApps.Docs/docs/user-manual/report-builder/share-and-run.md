@@ -26,7 +26,7 @@ Watch the short video, then follow the steps below.
 
 <YouTube video="report-builder-groups-and-pdf" title="Video overview of report groups and PDF export" />
 
-<YouTube video="report-builder-groups-and-pdf" title="Video of putting a report in a group and in the admin menu" start={99} end={143} />
+<YouTube video="report-builder-groups-and-pdf" title="Video of putting a report in a group and in the admin menu" start={112} end={158} />
 
 On the **Settings** tab:
 
@@ -42,13 +42,13 @@ Publish the report to apply the settings.
 
 ## Organize reports into groups
 
-<YouTube video="report-builder-groups-and-pdf" title="Video of adding, nesting and ordering report groups" start={57} end={99} />
+<YouTube video="report-builder-groups-and-pdf" title="Video of adding, nesting and ordering report groups" start={71} end={112} />
 
 Report groups arrange the reports in the admin menu, like folders. A group can be nested in another one, so **Sales** can hold **Regional**, which holds the regional reports. In the admin menu, each group is an item under **Reports**, with the groups nested in it first and then its reports. A group shows only when it holds a report in the menu that you may open, so people never see empty groups.
 
 To manage the groups, open **Reports** → **Report Groups**. You need the *Manage report groups* permission.
 
-1. Click **Add Group**, or choose **Add a group inside** from a group's actions to nest the new group in it.
+1. Click **Add Group**, or choose **Add a Group Inside** from a group's actions to nest the new group in it.
 2. Enter the **Name**.
 3. Choose the **Parent group**, or **None (top level)**. A group cannot be placed in itself or in a group nested in it, so those groups are not offered.
 4. Set the **Display order**. Lower numbers come first among the groups that share a parent; groups with the same number are sorted by name.
@@ -132,7 +132,7 @@ The video below runs a report with **Show** and **Reset Filters**.
 
 <YouTube video="report-builder-filters" title="Video of the report page with Show and Reset Filters" start={239} end={269} />
 
-<YouTube video="report-builder-groups-and-pdf" title="Video of exporting a report to PDF" start={143} end={183} />
+<YouTube video="report-builder-groups-and-pdf" title="Video of exporting a report to PDF" start={158} end={197} />
 
 **Reports** → **Report Builder** (or **Shared Reports**) lists every report you can open. Click **Run**, or the report's title, to open it. A report pinned to the menu also opens from **Reports** > *its group* (or directly from **Reports** when it is in no group).
 
