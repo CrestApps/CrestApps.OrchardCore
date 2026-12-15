@@ -479,6 +479,12 @@ Three recipes show the feature end to end. They need a front-end theme on Bootst
 - **Product listing: real estate sample** creates a *Property* type that is listed but never sold online, with a city and neighborhood taxonomy, type, bedrooms, bathrooms, living area, year built, features and status, 20 properties (some with the price on request and an inquiry button that schedules a viewing), and a **Homes for sale** listing page at `/homes`.
 - **Product listing: vehicle dealership sample** creates a *Vehicle* product type with make and model, body style, year, mileage, fuel, drivetrain and color attributes, 28 vehicles (some for sale online, the rest listed only), and a **Vehicles** listing page at `/vehicles`.
 
+## Ask an assistant
+
+<YouTube video="ai-agents-catalog-inventory-and-marketing" title="Video of asking the Catalog Agent about products" start={116} end={162} />
+
+With **Orchard Core AI Agent** on, the **Catalog Agent** lists the products with their prices, sets a sale price and publishes a product; tick it on the **Capabilities** tab of an AI profile, and give the role **Access AI agent - Catalog Agent**. Ask it for the products with their prices, or to put one on sale until the end of the month.
+
 ## Product feeds
 
 The **Product Feeds** feature (`CrestApps.OrchardCore.Products.Feeds`) publishes the products for shopping channels:

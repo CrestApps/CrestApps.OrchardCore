@@ -404,6 +404,10 @@ The user search behind the calendar user pickers (`users/search`, route name `Ca
 
 ## AI tools
 
+<YouTube video="ai-agents-calendars-and-appointments" title="Video of the Calendar Agent finding a free time and booking it" start={134} end={187} />
+
+The **Calendar Agent** carries these tools, and the **Calendar Setup Agent** makes calendars and appointment types; the **Calendar Agent** profile template still works, but tick these agents instead on a site that has both. Each needs its own **Access AI agent** permission.
+
 With `CrestApps.OrchardCore.AI` enabled, Calendars registers these tools in the **Calendar** category (an `AIToolsStartup` with `[RequireFeatures("CrestApps.OrchardCore.AI")]`). They act for the signed-in person using the AI, with that person's calendar access, and refuse anonymous callers and callers without **Use calendars** (`AccessCalendars`). Without that permission, `createCalendarEvent` doesn't create the person's personal calendar either.
 
 | Function | Title | Description |
