@@ -47,9 +47,11 @@ In Orchard editors, prompt templates appear through a picker in the relevant AI 
 - compose reusable instructions for chat interactions
 - keep profile templates consistent across environments
 
-The screencast below enables the feature, opens an AI profile editor, and uses the prompt-template picker to attach reusable fragments — **Use Markdown Syntax** and **Chat Session Summarizer** — discovered from enabled modules.
+The video below shows adding reusable prompt templates to a profile.
 
-<YouTube video="ai-walkthroughs" title="Video of attaching reusable prompt templates to an AI profile" start={229} end={257} />
+<YouTube video="ai-profiles-personas-templates" title="Video of adding reusable prompt templates to a profile (recorded on a later version)" start={525} end={590} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Core documentation
 

@@ -21,8 +21,6 @@ A **content field** is one box on a content item's form, such as a title, a date
 
 <YouTube video="content-fields" title="Video overview of the phone and address fields" />
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Content Fields, adding the Phone Field, and using the country-aware phone input" start={7} end={42} />
-
 ## Add a phone field to a content type
 
 1. Open **Design** → **Content Definition** → **Content Types** and edit the content type.

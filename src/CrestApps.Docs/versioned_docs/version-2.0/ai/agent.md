@@ -14,9 +14,11 @@ description: Orchard Core module guidance for agent profiles and agent-enabled A
 
 The Orchard agent module surfaces agent profiles inside Orchard Core so they can participate in module-driven AI experiences such as profile-based chat, A2A hosting, and other Orchard-managed orchestration flows.
 
-The screencast below enables the feature, creates an Agent-type AI profile on the `gpt-4.1-mini` deployment, and grants it Orchard-aware tool categories from the profile's Capabilities tab.
+The video below is an overview of AI agents: creating an agent, giving it to an assistant and the site tools.
 
-<YouTube video="ai-walkthroughs" title="Video of enabling AI Agents and creating an agent profile with Orchard-aware tools" start={388} end={422} />
+<YouTube video="ai-agents" title="Video overview of AI agents: creating an agent, giving it to an assistant and the site tools (recorded on a later version)" />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## What this module adds in Orchard Core
 

@@ -27,13 +27,11 @@ Provides a way to display a user's display name.
 
 To set the display name format, navigate to **Settings** → **User Display Name**.
 
-The screencast below enables **User Display Name**, selects the *First Middle Last name* format with required first and last names, and shows the matching name fields appearing on the user editor.
+The video below shows choosing the display name format, editing a person and the name on the author badge.
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling User Display Name, choosing a format, and editing a user" start={105} end={135} />
+<YouTube video="users-roles" title="Video of choosing the display name format, editing a person and the name on the author badge (recorded on a later version)" start={225} end={268} />
 
-The next screencast shows the full effect end to end. It configures the *First Middle Last name* format with **First name** and **Last name** set to **Required**, edits the current user's own profile to set those names, then opens the **Content Items** list where the author badge that previously showed only the username now shows the user's full name.
-
-<YouTube video="site-administration-walkthroughs" title="Video of configuring the display name, setting a profile, and the content item author badge showing the full name" start={138} end={187} />
+This video was recorded on a later version; some names and screens differ.
 
 If you want to display the user display name in your project via code, you may do so by using the `IDisplayNameProvider` interface.
 

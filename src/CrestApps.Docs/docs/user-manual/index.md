@@ -41,7 +41,7 @@ What you see in the app depends on your role. Most people are not administrators
 
 ## Where things are in the menu
 
-<YouTube video="contact-center-setup-walkthroughs" title="Screencast touring the Interaction Center, Management, Messaging and Reports menus" start={7} end={35} />
+<YouTube video="contact-center-finding-your-way" title="Video of where things are in the menu: Interaction Center, Management, Messaging and Reports" start={105} end={204} />
 
 | Menu | What you find there |
 | --- | --- |

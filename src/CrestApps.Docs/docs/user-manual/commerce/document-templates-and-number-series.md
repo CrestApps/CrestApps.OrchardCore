@@ -16,10 +16,14 @@ Business documents are the papers your business sends: receipts, payment request
 
 <AskYourAdmin />
 
+<YouTube video="business-documents" title="Video overview of business documents: templates, the look, number series, an invoice printed as a PDF and managing templates" />
+
 ## Add a document template
 
+<YouTube video="business-documents" title="Video of adding a document template and choosing its look" start={84} end={188} />
+
 1. Go to **Settings** → **Business Documents** → **Document Templates**.
-2. Click **Add template**.
+2. Click **Add Template**.
 3. Fill in the fields below.
 4. Click **Save**.
 
@@ -52,7 +56,9 @@ A document that names a template is printed with it when the template is for the
 
 ## Choose how document numbers are written
 
-1. Go to **Settings** → **Business Documents** → **Number Series**. Every number series of the features you have enabled is listed, such as receipts and invoices.
+<YouTube video="business-documents" title="Video of choosing how document numbers are written" start={188} end={249} />
+
+1. Go to **Settings** → **Business Documents** → **Number Series**. The first card, **How Numbers Are Written**, explains patterns. Below it, every number series of the features you have enabled has a card of its own, such as receipts and invoices.
 2. For a series, change the fields below. The **Example** changes as you type.
 3. Click **Save**.
 

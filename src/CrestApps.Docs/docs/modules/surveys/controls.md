@@ -8,6 +8,12 @@ user_manual:
 
 Every question has a **question type** (in code, a *control*), registered by name. Everything a type does with its questions and answers goes through its handler: reading the form, checking answers, condition values, piping text, scoring, export columns, the answer index and the results summary. No code outside the type switches on its name, so a module adds a type without changing Surveys.
 
+<YouTube video="surveys-question-types-choice-and-text" title="Video overview of question types for choices and text: single and multiple choice, yes or no, ranking, short and long text, multiple text, contact information and validation" />
+
+<YouTube video="surveys-question-types-numbers-grids-and-more" title="Video overview of question types for numbers, grids and dates: number, slider, constant sum, rating, matrix, drop-down matrix and date and time" />
+
+<YouTube video="surveys-question-types-files-content-and-advanced" title="Video overview of file upload, signature, text block, hidden value, calculated value and the quiz question types" />
+
 ## Built-in question types
 
 | Name | Shown as | Category | Scored | Notes |

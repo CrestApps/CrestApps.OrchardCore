@@ -16,9 +16,11 @@ Provides custom Orchard Core content fields maintained by CrestApps.
 
 This module adds custom content fields for Orchard Core that extend the built-in field library with additional functionality. Each field ships with its own display driver, settings, edit and display views.
 
-The screencast below enables the **Content Fields** feature, adds the Phone Field to the **Page** content type, and shows the country-aware phone input with its flag dropdown when editing a content item.
+The video below shows adding a phone field to a content type.
 
-<YouTube video="site-administration-walkthroughs" title="Video of enabling Content Fields, adding the Phone Field, and using the country-aware phone input" start={7} end={42} />
+<YouTube video="content-fields" title="Video of adding a phone field to a content type (recorded on a later version)" start={104} end={156} />
+
+This video was recorded on a later version; some names and screens differ.
 
 ## Included fields
 

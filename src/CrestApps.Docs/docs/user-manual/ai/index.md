@@ -11,7 +11,7 @@ The AI features let you build assistants that answer questions, chat with your w
 
 This section explains each feature in plain words. For installation, configuration files and the technical details, see the [Technical Manual AI overview](../../ai/index.md).
 
-<YouTube video="ai-walkthroughs" title="Screencast touring the AI provider connections, deployments, and profiles admin screens" start={7} end={23} />
+<YouTube video="ai-overview" title="Video overview of the AI features: where connections, deployments, profiles, chat and knowledge are in the admin" />
 
 ## What each feature does
 

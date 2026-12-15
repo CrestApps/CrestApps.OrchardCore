@@ -81,6 +81,8 @@ Only pictures recognized by their bytes are shown in the page; every other file,
 
 ## The timeline's files
 
+<YouTube video="timeline-notes-and-attachments" title="Video of attaching files to a note on a record's timeline" start={117} end={165} />
+
 When Attachments is enabled, the timeline card's composer takes files. They belong to the entry (owner kind `TimelineEntry`), so they are exactly as visible as the entry: whoever may read the note or comment may download them. Redacting an entry removes its files too.
 
 ## Copies of certificates

@@ -38,9 +38,11 @@ This module provides AI data source management, knowledge base (KB) indexing, an
 
 ### End-to-End Screencast
 
-The following screencast shows the full Elasticsearch-backed RAG flow: reviewing the **Articles** content index and the **AI RAG Knowledge Base** index (both created with the Elasticsearch provider), creating an **AI Data Source** that maps the Articles index to the knowledge base, syncing the embeddings, creating an AI profile that is **restricted to the indexed data**, and finally asking a question. The assistant answers strictly from the indexed articles and renders the source article as a linked reference.
+The video below shows indexing content, creating a data source, choosing it on a profile and asking a question.
 
-<YouTube video="ai-walkthroughs" title="Video of an Elasticsearch-backed AI data source grounding answers on Article content" start={260} end={351} />
+<YouTube video="ai-data-sources" title="Video of indexing content, creating a data source, choosing it on a profile and asking a question (recorded on a later version)" start={85} end={264} />
+
+This video was recorded on a later version; some names and screens differ.
 
 The data source list now follows the deployments-style creation flow. **Add Data Source** opens a modal that lists the available source types. Built-in options include:
 

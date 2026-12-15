@@ -19,8 +19,6 @@ A **dialer profile** decides **how** outbound calls are placed: whether an agent
 
 <YouTube video="contact-center-dialer-modes-compared" title="Video overview comparing the Preview, Power, Progressive and Predictive dialing modes" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a dialer profile and switching between preview, power and progressive modes" start={1001} end={1067} />
-
 ## The dialing modes
 
 <YouTube video="contact-center-dialer-profiles" title="Video of the four dialing modes" start={60} end={113} />
@@ -58,13 +56,13 @@ A path that works for most teams:
 
 ### Preview dialing, start to finish
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of a live preview-dial call: the offer arrives, the agent clicks Dial, uses mute, hold, keypad and transfer, hangs up and completes the activity" start={172} end={222} />
+<YouTube video="contact-center-dialer-modes-compared" title="Video of Preview dialing: slides of the offer with Dial and Skip, and the Preview profile form" start={53} end={124} />
 
-The agent is signed in to the campaign in the soft phone (right). The record is offered in the docked bar and the workspace; the agent clicks **Dial**, the customer answers, and when the call ends the agent is in **Wrap-up** until the activity is completed.
+The agent is signed in to the campaign in the soft phone. The record is offered in the docked bar and the workspace; the agent clicks **Dial**, the customer answers, and when the call ends the agent is in **Wrap-up** until the activity is completed.
 
 ### Power dialing, start to finish
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of a live power-dial call: the agent signs in to the campaign, the dialer places the call, the record opens and the activity is completed" start={225} end={263} />
+<YouTube video="contact-center-dialer-modes-compared" title="Video of Power dialing: slides of what the agent sees, and the Power profile form" start={124} end={205} />
 
 With a Power profile the agent only signs in and stays **Available**. Within about a second the dialer places the call. Nothing appears on the agent's screen while the call rings: once the customer answers and the agent is connected, the docked agent bar opens and the activity's **Complete activity** page opens on its own (unless the page the agent is on has unsaved changes; **Open activity** on the bar then opens it). A call that does not reach the agent is never shown to them (see [What happens to each record](#what-happens-to-each-record)).
 

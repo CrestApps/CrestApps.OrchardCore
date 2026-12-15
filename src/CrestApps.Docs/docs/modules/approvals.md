@@ -14,6 +14,8 @@ The **Approvals** module records approvals for any module. A module registers an
 
 Projects: `CrestApps.OrchardCore.Approvals.Abstractions` (models and contracts: reference it from your module's `.Core` or `.Abstractions`), `CrestApps.OrchardCore.Approvals.Core` (store, rules, providers, resolver, inbox), `CrestApps.OrchardCore.Approvals` (the module). Approvals records decisions; reminders and escalations stay in Workflows.
 
+<YouTube video="approvals-deciding-requests" title="Video overview of approvals: asking for an approval, finding what waits for you, reading a request and deciding it, and following your own requests" />
+
 ## How a request moves
 
 1. A module calls `IApprovalService.RequestAsync` with an `ApprovalSubmission`: the type (`SubjectKind`), the record's id, an optional amount, currency and access scope, and optionally a policy.
@@ -137,6 +139,8 @@ Rules stored before providers were open held a number (0 Permission, 1 Role, 2 M
 
 ## Policies
 
+<YouTube video="approvals-policies" title="Video overview of approval policies: the list, adding a policy, stages and approvers, built-in rules and two stages at work" />
+
 An `ApprovalPolicy` (`INamedCatalogManager<ApprovalPolicy>`) has a `Name` modules and workflows ask for, a `Title`, the one `Type` it approves (chosen in the **Add approval policy** dialog and fixed afterwards), `Enabled` (chosen for requests that name none), `Order`, the conditions `MinimumAmount`, `MaximumAmount`, `Currency` and `AccessScope`, `Stages` (each a `Title`, `Approvers` and `RequiredApprovals`, ten at most), the two built-in rules and `DueAfterHours`. A policy without `Stages` is one stage made of its `Approvers` and `RequiredApprovals`, as policies saved before stages; `GetStages()` returns either. A request copies the stages when it is made, so a later change of the policy never changes a request already asked.
 
 Policies saved when a policy served a list of `Types` load with that list's type as `Type` when it held one; with several or none they stay **general** policies that serve any type (`Serves(type)`), show every standard condition, and keep `Types` as it was.
@@ -215,6 +219,8 @@ The module that owns a type registers an `ISourceAccess` for it (see [Banking: w
 With the AI feature on, `listApprovalRequests`, `getApprovalRequest`, `decideApprovalRequest` and `withdrawApprovalRequest` let an AI profile list the requests waiting for the user, read one, approve or reject it, and withdraw one with a reason, with the rules above; deciding and withdrawing ask the user for approval first. Approval policies are the `approvalPolicy` record kind, read with the record tools and written with `saveApprovalPolicy` and `deleteApprovalPolicy` (with **Manage approval policies**; both ask for approval), which apply the policy editor's rules. See [Approval tools](../ai/tools.md#approval-tools).
 
 ## Reference
+
+<YouTube video="approvals-reminders-and-automation" title="Video overview of approval reminders and automation: the reminder workflow, events and tasks, permissions, audit trail, reports and deployment" />
 
 `IApprovalService`:
 

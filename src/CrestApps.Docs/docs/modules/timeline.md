@@ -17,6 +17,8 @@ user_manual: user-manual/administration/timeline
 | `CrestApps.OrchardCore.Timeline.Core` | `TimelineEntryStore` and its index (collection `Timeline`), `DefaultTimelineService`, `DefaultTimelineAccessService` and `AddTimelineCore()` |
 | `CrestApps.OrchardCore.Timeline` (module) | The `Timeline` view component, the add and redact endpoints, mentions, the migration and the recipe and deployment step |
 
+<YouTube video="timeline-notes-and-attachments" title="Video overview of the timeline: writing a note, attaching files, mentioning a colleague, redacting an entry, and the report data and deployment step" />
+
 ## Entries
 
 | Member | Meaning |

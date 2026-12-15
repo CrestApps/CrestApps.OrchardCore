@@ -34,4 +34,6 @@ For QTI files from other learning and testing tools, see [Import QTI questions](
 
 ## Draw from a bank
 
-In the designer, open a page, select **Add pool**, choose the **Question bank**, the **Tags** and **Difficulty**, and the number of **Questions drawn**. Tags match without regard to case. The questions are copied into the survey when you publish. When a bank question changes, publish the survey again to use the change.
+<YouTube video="surveys-variables-quotas-and-pools" title="Video of drawing the questions of a pool from a question bank" start={262} end={288} />
+
+In the designer, open a page, select **Add Pool**, choose the **Question bank**, the **Tags** and **Difficulty**, and the number of **Questions drawn**. Tags match without regard to case. The questions are copied into the survey when you publish. When a bank question changes, publish the survey again to use the change.

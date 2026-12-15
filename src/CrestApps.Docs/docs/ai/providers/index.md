@@ -29,6 +29,7 @@ A provider is a module that implements the connection layer between CrestApps AI
 | Provider | Module | Description |
 |----------|--------|-------------|
 | [Azure AI Inference](azure-ai-inference) | `CrestApps.OrchardCore.AzureAIInference` | GitHub models via Azure AI Inference |
+| [Custom LLM (WebSocket)](custom-llm) | `CrestApps.OrchardCore.AI.CustomLlm` | Your own server, over a WebSocket |
 | [Azure OpenAI](azure-openai) | `CrestApps.OrchardCore.OpenAI.Azure` | Azure OpenAI Service integration |
 | [Ollama](ollama) | `CrestApps.OrchardCore.Ollama` | Local model support via Ollama |
 | [OpenAI](openai) | `CrestApps.OrchardCore.OpenAI` | OpenAI and any OpenAI-compatible provider |

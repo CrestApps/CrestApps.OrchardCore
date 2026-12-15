@@ -20,8 +20,6 @@ A **queue** is where waiting work lines up until an agent takes it: an inbound c
 
 <YouTube video="contact-center-routing-explained" title="Video overview of how a waiting call finds an agent: the routing chain, strategies, skills, priority, offers and overflow" />
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating a queue group and a queue with routing, service level, hours and caller treatment settings" start={257} end={340} />
-
 ## Create a queue group (optional)
 
 <YouTube video="contact-center-queues" title="Video of creating a queue group and a queue" start={79} end={122} />

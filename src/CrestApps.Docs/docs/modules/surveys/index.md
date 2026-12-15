@@ -9,6 +9,8 @@ user_manual:
 
 **Surveys** (`CrestApps.OrchardCore.Surveys`, with `Surveys.Abstractions` and `Surveys.Core`) is a building block for surveys, polls, forms and quizzes. It owns the survey definitions, their published versions, the question types (controls), logic, randomization, question banks, collectors, access rules and limits, responses, scoring and grading, results, and every integration. It needs no other product module. Other modules build on it: [Learning](../learning.md) runs ([how](./learning.md)) its course surveys and quizzes on Surveys.
 
+<YouTube video="surveys-create-a-survey" title="Video overview of surveys: why use them, how the pages are organized, creating a survey from a template, the survey list and the site defaults" />
+
 ## Features
 
 | Feature | Id | Depends on | Adds |
@@ -105,6 +107,8 @@ Other checks:
 Checks on one survey go through `ISurveyAuthorizationService`: the global permission, then the owner (`Survey.OwnerId`) for the *own* permissions, then every `ISurveyAccessProvider` ([Extending](./extending.md)). Pages that list the surveys a user may read or manage (the reports' survey filter, the Surveys data sets, the template picker) work out the same rules once with `SurveyAccessScopes`: the global permission skips the survey filter, owned surveys are read from the survey index, and each provider lists its grants with `ListGrantsAsync`, so no survey is loaded. The survey list, its tag filter and `GET /api/surveys` filter and page in the database.
 
 ## Site settings
+
+<YouTube video="surveys-create-a-survey" title="Video of the defaults for the site" start={341} end={384} />
 
 **Settings** → **Surveys** (permission `ManageSurveySettings`) sets the defaults of new surveys (retention days, idle hours before an unfinished response is abandoned, minimum group size), the smallest minimum group size any anonymous survey may use (`MinimumGroupSizeFloor`, 5 by default), the largest upload in MB (a file upload question takes the smaller of its own **Largest file** and this; a question without its own limit takes this), the hosts an ending may redirect to besides the site, and the most invitation and reminder e-mails the site sends a day (`InvitationEmailsPerDay`, 2,000 by default, counted from midnight in the site's time zone; invitations over it are held back and the hourly reminder task sends them on a later day, and invitations to users, which go to their notifications, don't count; the limit is exact across servers under a lock per site day, which on a web farm needs the Redis Lock feature; see [Invitations](./collecting.md#invitations)). The settings travel in Orchard Core's `Settings` recipe step under `SurveySettings`.
 

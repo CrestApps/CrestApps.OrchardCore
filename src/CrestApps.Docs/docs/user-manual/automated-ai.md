@@ -41,7 +41,7 @@ An **automatic** activity load creates activities that an **AI profile** works b
 
 ## Load automated SMS activities
 
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an automatic SMS activity load driven by an AI profile and loading it to generate automated activities" start={1231} end={1290} />
+<YouTube video="omnichannel-automated-sms" title="Video of creating an automatic SMS load with an AI profile and loading it" start={102} end={194} />
 
 1. Open **Interaction Center** → **Management** → **Load Activities**, click **Add Activity Load** and choose **Automatic**.
 2. Enter a **Title**, pick the **Subject content type** and the **Campaign**.
@@ -59,8 +59,6 @@ While the conversation runs:
 - The reply delay chosen on the load wins. The subject's **Response delay (seconds)** applies only when the load has none. Replies are paced naturally on top of it.
 
 ## Load automated voice calls
-
-<YouTube video="contact-center-setup-walkthroughs" title="Video of creating an automatic voice activity load with an AI profile, background office sound and reply delay" start={1293} end={1348} />
 
 <YouTube video="contact-center-ai-outbound-calls" title="Video of creating the AI profile, the outbound subject and the automatic voice load, and reviewing the conversation" start={63} end={229} />
 
@@ -168,7 +166,7 @@ The AI picks a disposition using your hints and what the customer said, the summ
 
 To find it, open the contact from **Interaction Center** → **Contacts**, click **List Activities**, and look under **Completed Activities**: each completed AI activity shows its disposition, channel and summary, with a **Review AI conversation** button. The transcript is read-only: the page says the conversation was handled automatically, and there is no reply box. The screencast opens a completed AI phone call and reads the whole conversation:
 
-<YouTube video="contact-center-agent-walkthroughs" title="Video of opening a contact's completed AI call and reading its transcript with Review AI conversation" start={695} end={717} />
+<YouTube video="contact-center-ai-outbound-calls" title="Video of a completed AI call on a contact and its transcript opened with Review AI conversation" start={315} end={362} />
 
 ### When an AI call is cut off
 

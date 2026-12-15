@@ -79,6 +79,10 @@ A product on the list by SKU costs its price there; any other product costs your
 
 ## Order limits, budgets and approvals
 
+This video follows one business order from the buyer asking for approval to the account paying its balance:
+
+<YouTube video="company-approvals" title="Video of one business order: asking for approval, approving it, paying on account" />
+
 <YouTube video="b2b-price-lists-approvals-quotes" title="Video of order limits, a buyer asking for approval and an admin approving the order" start={156} end={286} />
 
 Two settings send a buyer's order to the account's admins before it can be paid:

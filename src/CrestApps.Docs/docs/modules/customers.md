@@ -17,7 +17,7 @@ user_manual:
 
 The **Customers** feature keeps a record of everyone who buys from the store: a person or a business, with an account or as a guest. Orders, transactions and subscriptions can point at one customer, whatever later happens to the account.
 
-<YouTube video="customers-companies" title="Narrated video overview of the Customers and Companies modules" />
+<YouTube video="customers-companies" title="Video overview of the Customers module" />
 
 ## Customers and users
 
