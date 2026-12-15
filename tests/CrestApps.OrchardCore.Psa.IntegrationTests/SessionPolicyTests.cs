@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using OrchardCore.ContentManagement;
 using OrchardCore.Settings;
 using OrchardCore.Users;
+using OrchardCore.Users.Events;
 using OrchardCore.Users.Models;
 
 namespace CrestApps.OrchardCore.Psa.IntegrationTests;
@@ -176,6 +177,14 @@ public sealed class SessionPolicyTests
             var result = await services.GetRequiredService<UserManager<IUser>>().CreateAsync(user, PsaTestHost.AdminPassword);
 
             Assert.True(result.Succeeded, string.Join("; ", result.Errors.Select(error => error.Description)));
+        });
+
+    private Task<bool> IsTwoFactorRequiredAsync(PsaTenant tenant, string userName)
+        => _host.InTenantAsync(tenant, async services =>
+        {
+            var user = await services.GetRequiredService<UserManager<IUser>>().FindByNameAsync(userName);
+
+            return await services.GetRequiredService<ITwoFactorAuthenticationHandlerCoordinator>().IsRequiredAsync(user);
         });
 
     // Signs in as the user with a cookie stamped as the session policy stamps it, and asks for the admin dashboard.
