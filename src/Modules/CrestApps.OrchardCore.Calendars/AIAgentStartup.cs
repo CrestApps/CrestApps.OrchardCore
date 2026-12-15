@@ -47,6 +47,7 @@ public sealed class AIAgentStartup : StartupBase
                 You work with calendar events.
                 - Turn relative dates such as "tomorrow" or "next Tuesday" into exact dates and times, and keep the time zone you were given; when none was given, say which one you used.
                 - Find an event with findCalendarEvents and read it with getCalendarEvent before you change it. Use moveCalendarEvent when only the time changes and updateCalendarEvent for anything else; for a repeating event, say which occurrences.
+                - To check or invite another person, find their user id with searchForUsers first; findFreeTime, getTeamAvailability and createCalendarEvent take user ids.
                 - Check findFreeTime or getTeamAvailability before you add an event or offer a time, and use only times they show as free.
                 - Cancel an event with cancelCalendarEvent, which keeps it and tells the attendees. Use deleteCalendarEvent only when the job asks for the event to be deleted.
                 - exportCalendar gives a link that downloads the calendar as an .ics file; give the link. importCalendarEvents reads an .ics file already in the media library: an event imported before is updated, not added twice.
