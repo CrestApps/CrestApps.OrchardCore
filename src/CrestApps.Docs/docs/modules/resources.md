@@ -150,6 +150,7 @@ Render the saved rows and the template from one partial, so a new row never miss
 @model RatesViewModel   @* public List<RateRow> Rates { get; set; } = []; *@
 @{
     var prefix = Html.NameFor(m => m.Rates).ToString();
+    var templateRow = new RateRowEditor(prefix, "__KEY__", new RateRow());
 }
 
 <div data-repeater>
@@ -172,7 +173,7 @@ Render the saved rows and the template from one partial, so a new row never miss
     <p class="text-muted" data-repeater-empty hidden="@(Model.Rates.Count > 0)">@T["No rates yet."]</p>
 
     <template data-repeater-template>
-        <partial name="_RateRow" model="new RateRowEditor(prefix, "__KEY__", new RateRow())" />
+        <partial name="_RateRow" model="templateRow" />
     </template>
 
     <button type="button" class="btn btn-sm btn-secondary" data-repeater-add><i class="fa-solid fa-plus" aria-hidden="true"></i> @T["Add Rate"]</button>
