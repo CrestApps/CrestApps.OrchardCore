@@ -76,6 +76,8 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Tenants`
 
+<YouTube video="ai-agents-users-security-and-settings" title="Video of creating a tenant by chat" start={284} end={317} />
+
 | Function | Description |
 | --- | --- |
 | `listStartupRecipes` | Retrieves a list of Orchard Core recipes configured to run at application startup. |
@@ -91,6 +93,8 @@ With the **AI Quality** feature on, the admin AI agent can also look at QA resul
 ### Content tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Contents`
+
+<YouTube video="ai-agents-content-and-media" title="Video of writing and publishing pages by chat" start={133} end={187} />
 
 | Function | Description |
 | --- | --- |
@@ -171,6 +175,8 @@ It needs **View content types**. The part and field names come from Orchard Core
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.ContentTypes`
 
+<YouTube video="ai-agents-content-and-media" title="Video of adding fields to a content type by chat" start={187} end={216} />
+
 | Function | Description |
 | --- | --- |
 | `saveContentTypePart` | Attaches a part to a content type or updates how it is attached: display name and description (named parts), editor, display mode and the part's settings for this type, without resending the whole type definition. |
@@ -227,6 +233,8 @@ To find the content item behind a URL, a path, an alias or a handle, call `getCo
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Menu`
 
+<YouTube video="ai-agents-content-and-media" title="Video of menus and the home page by chat" start={216} end={263} />
+
 | Function | Description |
 | --- | --- |
 | `getMenuTree` | Returns a menu's items as a flat, ordered tree: item ID, type, title, URL or linked content item, parent ID, depth and required permissions. The menu is given by content item ID, alias or title; without one it lists the site's menus. |
@@ -272,6 +280,8 @@ The three tools need **Manage sitemaps**. `saveSitemap` checks every argument be
 ### Media library tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Media`
+
+<YouTube video="ai-agents-content-and-media" title="Video of tidying the media library by chat" start={263} end={301} />
 
 | Function | Description |
 | --- | --- |
@@ -367,8 +377,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 
 | Function | Description |
 | --- | --- |
-| `disableSiteFeature` | Disables site features. It needs **Manage features**. |
-| `enableSiteFeature` | Enables site features. It needs **Manage features**. |
+| `disableSiteFeature` | Disables site features. It needs **Manage features**. Asks for approval. |
+| `enableSiteFeature` | Enables site features. It needs **Manage features**. It does not ask for approval. |
 | `searchSiteFeature` | Searches available features for a match. |
 | `listSiteFeature` | Retrieves available site features. |
 | `getSiteFeature` | Retrieves info about a feature. |
@@ -386,6 +396,8 @@ When a saved query fails, `runQuery` says that it failed and leaves the error in
 ### User and role tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching user-management feature
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of asking about users and roles" start={130} end={169} />
 
 | Function | Required feature | Description |
 | --- | --- | --- |
@@ -503,6 +515,8 @@ The application tools need the `ManageApplications` permission (**View, add, edi
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.RateLimits`
 
+<YouTube video="ai-agents-users-security-and-settings" title="Video of rate limits by chat" start={169} end={207} />
+
 | Function | Description |
 | --- | --- |
 | `listRateLimitPolicies` | Lists the policies with scope, path or group, status and limiters, and the built-in route and group limits that modules register in code. Search text, status filter and paging. |
@@ -560,6 +574,12 @@ These tools are added beside `sendEmail` and `sendSmsMessage` and do what the **
 ### Site settings tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Settings` (always on)
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of site settings and features by chat" start={207} end={253} />
+
+The **Admin Design Agent** adds an admin color scheme and sets the default one; setting the default asks for approval.
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of admin color schemes by chat" start={253} end={284} />
 
 | Function | Description |
 | --- | --- |
@@ -714,6 +734,8 @@ The record type must be a `CatalogItem`. Writes need the record's editor to be b
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.Admin`
 
+<YouTube video="ai-agents-platform-and-data" title="Video of the Admin Inbox Agent finding pages and audit events" start={265} end={318} />
+
 | Function | Description |
 | --- | --- |
 | `findAdminPage` | Searches the admin menu the caller can see and returns the matching pages with their menu path and link. |
@@ -769,6 +791,8 @@ Both tools need **Manage background tasks**. Times are in the user's or the site
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `OrchardCore.UrlRewriting`
 
+<YouTube video="ai-agents-content-and-media" title="Video of redirects and search by chat" start={301} end={358} />
+
 | Function | Description |
 | --- | --- |
 | `listUrlRewriteRules` | Lists the redirect and rewrite rules in the order they are applied, with their pattern, substitution and options. Search text, a type filter and paging. |
@@ -791,6 +815,8 @@ All three tools need **Manage URLs rewriting rules**. `saveUrlRewriteRule` valid
 ### Workflow tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + the matching workflow feature set
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of deployment plans and workflows by chat" start={317} end={366} />
 
 | Function | Required feature(s) | Description |
 | --- | --- | --- |
@@ -875,6 +901,8 @@ The tools need **Manage shared links**. A link's URL holds a token that is only 
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI`
 
+<YouTube video="ai-agents-ai-setup" title="Video of making and checking a profile by chat" start={149} end={210} />
+
 | Function | Description |
 | --- | --- |
 | `listAITools` | Lists what can be attached to a profile: registered tools by category (whether they ask for approval and whether they are safe for visitors who are not signed in), tool instances and agent profiles. Only the tools and tool instances the user may use are listed, as in the profile editor. |
@@ -890,7 +918,7 @@ The tools need **Manage AI profiles**; `testAIProfile` needs **Query any AI prof
 
 Until a site-wide guard for AI configuration exists, the tools that change profiles, templates, personas or tool instances apply three rules themselves:
 
-- **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. This is a refusal, not an approval, because an approval can be clicked through and is not asked inside an agent.
+- **An assistant cannot change itself.** From inside a chat, the profile that runs the tool, the chat session's profile, the admin chat widget's profile, the agents those can call (including every always-available agent), and the persona, SystemPrompt templates, speaking styles, guardrail topics and tool instances they use cannot be changed or deleted. The tool refuses and names the admin page where a person can make the change. The tool always refuses; it never asks for approval.
 - **No powerful tools on a profile visitors can reach.** A profile is reachable when the Anonymous role may query it, an enabled browser API key names it, a published content item with an AI profile part shows it, it is an always-available agent, or it is an agent that a reachable profile names. `setAIProfileCapabilities`, `restoreAIProfileVersion` and `saveAIProfile` (also when it creates a profile from a template) may then only add tools marked safe for anonymous callers, and no tool instance, MCP or A2A connection or agent that runs tools. Making an agent always available, or letting an agent that is always available or that a reachable profile names run its tools, checks all of its tools. Phone numbers and messaging channels are not checked yet.
 - **Only tools the user may use.** Every tool and tool instance a change adds needs the user's own **Access AI tool** permission for it, as the profile editor asks.
 
@@ -944,6 +972,8 @@ The tools need **Manage AI provider connections**. Keys are never returned, only
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI`
 
+<YouTube video="ai-agents-ai-setup" title="Video of deployments and prices by chat" start={210} end={253} />
+
 | Function | Description |
 | --- | --- |
 | `listAIDeployments` | Lists deployments with provider, connection, model, capabilities, prices, whether a contained key is stored, whether they come from configuration, and which slot defaults and profiles use them. Filter by provider, connection or capability; `includeOptions` lists the providers and capabilities. |
@@ -982,6 +1012,8 @@ The tools need **Manage AI API keys** and apply the checks of the key editor, ex
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI.Chat`
 
+<YouTube video="ai-agents-ai-setup" title="Video of reading the chat figures by chat" start={296} end={342} />
+
 | Function | Description |
 | --- | --- |
 | `deleteAIConversation` | Deletes one of the user's own conversations and its transcript by session ID. It cannot be undone. Asks for approval. |
@@ -991,6 +1023,8 @@ Like a profile's chat **History** page, the tool deletes the user's own conversa
 ### MCP connection tools
 
 **Available when:** `CrestApps.OrchardCore.AI.Agent` + `CrestApps.OrchardCore.AI.Mcp`
+
+<YouTube video="ai-agents-ai-setup" title="Video of adding an MCP connection by chat" start={253} end={296} />
 
 | Function | Description |
 | --- | --- |
@@ -1091,6 +1125,8 @@ The tools need **Manage web crawlers**. Each given base or sitemap URL must be a
 
 **Available when:** `CrestApps.OrchardCore.DataConnectors` with `CrestApps.OrchardCore.AI.Agent` on
 
+<YouTube video="ai-agents-platform-and-data" title="Video of connecting outside data by chat" start={121} end={176} />
+
 | Function | Description |
 | --- | --- |
 | `listDataConnections` | Lists the connections to external systems with their connector and non-secret settings, with name search, or one connection by ID. Also returns the connectors enabled on the site. |
@@ -1173,6 +1209,8 @@ The tools need **Manage report subscriptions**. Saving goes through the subscrip
 ### Webhook tools
 
 **Available when:** `CrestApps.OrchardCore.Webhooks` with `CrestApps.OrchardCore.AI.Agent` on
+
+<YouTube video="ai-agents-platform-and-data" title="Video of webhooks by chat" start={176} end={223} />
 
 | Function | Description |
 | --- | --- |
@@ -1492,6 +1530,8 @@ Each tool needs the permission of the child tenants page action it mirrors: **Vi
 ### Tenant hierarchy platform tools
 
 **Available when:** `CrestApps.OrchardCore.TenantHierarchy.Platform` with `CrestApps.OrchardCore.AI.Agent` on, in the Default tenant
+
+<YouTube video="ai-agents-platform-and-data" title="Video of the tenant hierarchy by chat" start={223} end={265} />
 
 | Function | Description |
 | --- | --- |

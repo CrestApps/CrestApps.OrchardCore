@@ -141,12 +141,16 @@ Each of these agents looks after one part of the site and carries at most 20 too
 
 | Area | Agents |
 | --- | --- |
-| **Orchard Core** | Content, Content Type, Site Structure, Media, SEO, Search, User Access, Security, Site Configuration, Tenant, Deployment, Workflow and Admin Design (the admin color schemes) |
+| **Orchard Core** | Content (Contents), Content Type (Content Types), Site Structure (Menu, Taxonomies, Autoroute or Admin Menu), Media (Media), SEO (Sitemaps, robots.txt, URL rewriting or structured data), Search (indexes and queries), User Access (Users), Security (OpenID, Secrets, Rate Limits or shared links), Site Configuration (Features), Tenant (Tenants), Deployment (Recipes), Workflow (Workflows) and Admin Design (the admin color schemes) |
 | **AI** | AI Profiles, AI Models, AI Integrations, AI Operations and AI Knowledge |
 | **Commerce** | Catalog, Inventory, Orders, Fulfillment, Payments, Transactions, Invoicing, Subscriptions, Bookings, Marketing and Shop |
 | **CRM and contact center** | CRM, Omnichannel Setup, Customer Service, Contact Center Setup, Contact Center Supervisor, Contact Center Workspace and Visitor Help |
 | **Operations and workforce** | Calendar, Calendar Setup, Work Orders, Dispatch, Field Service Setup, Workforce Scheduling, Workforce Requests, Time and Attendance, Workforce Planning and My Work |
 | **People, data and platform** | Tenant Hierarchy, Parent Tenants, Staff, Skills, Customer, Account, Reports, Report Builder, Data Connectors, Webhooks, Learning Tutor, Surveys and Admin Inbox |
+
+The five **AI** agents each look after one part of the AI setup: **AI Profiles** makes, changes and checks profiles, **AI Models** works with deployments and their prices, **AI Integrations** adds MCP connections, **AI Operations** reads conversations and the chat figures, and **AI Knowledge** works with data sources. **AI Knowledge** needs a search service for the knowledge base index, such as Elasticsearch or Azure AI Search.
+
+Two of the platform agents show only in one place: **Parent Tenants** only on the Default tenant, with Tenant Hierarchy Platform on, and **Tenant Hierarchy** only inside a parent tenant, where its child tenants live.
 
 For field service, the **Work Orders**, **Dispatch** and **Field Service Setup** agents work in the admin chat: see [Work orders](../field-service/work-orders.md#ask-an-assistant) and [Dispatch](../field-service/dispatch.md#ask-an-assistant).
 
@@ -176,6 +180,22 @@ Each of these videos gives an assistant the agents of one area and asks them for
 
 <YouTube video="ai-agents-contact-center" title="Video of the Contact Center Setup, Supervisor and Workspace agents" />
 
+- **AI Profiles**, **AI Models**, **AI Integrations**, **AI Operations** and **AI Knowledge**: ask for a profile, check the deployments and prices, add an MCP connection and read the chat figures.
+
+<YouTube video="ai-agents-ai-setup" title="Video of the AI agents that set up profiles, models, connections and reports" />
+
+- **Content**, **Content Type**, **Site Structure**, **Media**, **SEO** and **Search**: write and publish pages, add fields, change menus and the home page, tidy files, add redirects and search.
+
+<YouTube video="ai-agents-content-and-media" title="Video of the Content, Content Type, Site Structure, Media, SEO and Search agents" />
+
+- **User Access**, **Security**, **Site Configuration**, **Admin Design**, **Tenant**, **Deployment** and **Workflow**: ask about roles, rate limits, settings, colors, tenants, deployment plans and workflows.
+
+<YouTube video="ai-agents-users-security-and-settings" title="Video of the User Access, Security, Site Configuration, Admin Design, Tenant, Deployment and Workflow agents" />
+
+- **Data Connectors**, **Webhooks**, **Parent Tenants** and **Admin Inbox**: connect outside data, check webhooks, see the tenants and search the admin and its audit trail.
+
+<YouTube video="ai-agents-platform-and-data" title="Video of the Data Connectors, Webhooks, Parent Tenants and Admin Inbox agents" />
+
 The profile templates **Content Agent**, **Workflow Agent**, **AI Operations Agent** and **Calendar Agent** in the **New AI Profile** picker still work, but the agents above replace them.
 
 When you tick an agent on the **Capabilities** tab, the tools it already has leave the **Tools** list, and a note says how many are hidden. They are unticked, so they aren't saved as tools of their own: the agent brings them. Untick the agent and they show again, unticked. A tool you tick on its own, with no ticked agent that has it, works as before.
@@ -189,6 +209,8 @@ Being allowed to chat with an assistant does not give a person its agents. Each 
 - On the **Capabilities** tab, people only see the agents they may use. An agent someone else ticked stays ticked when they save.
 - A workflow or background task that runs an assistant has no person chatting, so it uses every agent ticked on the profile.
 - An agent set to **Always available** is not ticked anywhere, so it has no permission of its own and runs for everyone.
+
+<YouTube video="ai-agents-ai-setup" title="Video of who may use the AI agents" start={381} end={415} />
 
 You set permissions per agent, not per tool. The tools inside an agent still check that the person may change the item they work on, so there is nothing else to set up.
 
